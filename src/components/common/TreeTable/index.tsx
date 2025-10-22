@@ -1,0 +1,580 @@
+import { GripVertical, ChevronRight, ChevronDown } from "lucide-react";
+import { useState, useRef, useEffect } from "react";
+import React from "react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+
+import type { DataTableConfig } from "./types";
+
+type DataTableProps<
+  T extends { id: number | string; isFavorite?: boolean; children?: T[] }
+> = {
+  data: T[];
+  config: DataTableConfig<T>;
+  selectedRows?: (number | string)[];
+  onToggleFavorite?: (id: number | string) => void;
+  onCellEdit?: (id: number | string, field: keyof T, value: any) => void;
+  onExpand?: (id: number | string) => Promise<void> | void; // FIXED: Allow Promise<void>
+  modifiedRows?: (number | string)[];
+  className?: string;
+  getChildRows?: (parentRow: T) => T[];
+  childRowLabel?: string;
+  startIndex?: number;
+};
+function findRowById<T extends { id: number | string; children?: T[] }>(
+  data: T[],
+  id: number | string
+): T | undefined {
+  for (const item of data) {
+    if (item.id === id) return item;
+    if (item.children) {
+      const found = findRowById(item.children, id);
+      if (found) return found;
+    }
+  }
+  return undefined;
+}
+
+export function DataTree<
+  T extends { id: number | string; isFavorite?: boolean; children?: T[]; isResource?: boolean }
+>({
+  data,
+  config,
+  selectedRows = [],
+  onCellEdit,
+  onExpand,
+  modifiedRows = [],
+  startIndex: externalStartIndex,
+}: DataTableProps<T>) {
+  const [currentPage, setCurrentPage] = useState(1);
+  const [editingCell, setEditingCell] = useState<{
+    rowId: number | string;
+    field: keyof T;
+  } | null>(null);
+  const [expandedRows, setExpandedRows] = useState<(number | string)[]>([]);
+  const [columnWidths, setColumnWidths] = useState<Record<string, number>>({});
+  const tableRef = useRef<HTMLTableElement>(null);
+  const resizingRef = useRef<{
+    columnId: string;
+    nextColumnId: string | null;
+    startX: number;
+    startWidth: number;
+    nextStartWidth: number;
+  } | null>(null);
+
+  const {
+    columns,
+    actions = [],
+    enablePagination = true,
+    itemsPerPage = 10,
+    emptyMessage = "Ma'lumot topilmadi",
+  } = config;
+
+  // Pagination
+  const internalStartIndex = (currentPage - 1) * itemsPerPage;
+  const startIndex = externalStartIndex !== undefined 
+    ? externalStartIndex 
+    : internalStartIndex;
+  const endIndex = internalStartIndex + itemsPerPage;
+  const currentData = enablePagination 
+    ? data.slice(internalStartIndex, endIndex)
+    : data;
+
+  // Initialize column widths
+  useEffect(() => {
+    const initialWidths: Record<string, number> = {};
+    columns.forEach((col) => {
+      initialWidths[col.id] = col.width || 150;
+    });
+    setColumnWidths(initialWidths);
+  }, [columns]);
+
+  const handleResizeStart = (
+    e: React.MouseEvent,
+    columnId: string,
+    columnIndex: number
+  ) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    const currentWidth = columnWidths[columnId] || 150;
+    const nextColumnId =
+      columnIndex < columns.length - 1 ? columns[columnIndex + 1].id : null;
+    const nextWidth = nextColumnId ? columnWidths[nextColumnId] || 150 : 0;
+
+    resizingRef.current = {
+      columnId,
+      nextColumnId,
+      startX: e.clientX,
+      startWidth: currentWidth,
+      nextStartWidth: nextWidth,
+    };
+
+    document.addEventListener("mousemove", handleMouseMove);
+    document.addEventListener("mouseup", handleMouseUp);
+  };
+
+  const handleMouseMove = (e: MouseEvent) => {
+    if (!resizingRef.current) return;
+
+    const { columnId, nextColumnId, startX, startWidth, nextStartWidth } =
+      resizingRef.current;
+    const diff = e.clientX - startX;
+
+    const newWidth = Math.max(80, startWidth + diff);
+    const newNextWidth = nextColumnId ? Math.max(80, nextStartWidth - diff) : 0;
+
+    const updates: Record<string, number> = {
+      [columnId]: newWidth,
+    };
+
+    if (nextColumnId) {
+      updates[nextColumnId] = newNextWidth;
+    }
+
+    setColumnWidths((prev) => ({
+      ...prev,
+      ...updates,
+    }));
+  };
+
+  const handleMouseUp = () => {
+    resizingRef.current = null;
+    document.removeEventListener("mousemove", handleMouseMove);
+    document.removeEventListener("mouseup", handleMouseUp);
+  };
+
+  useEffect(() => {
+    return () => {
+      document.removeEventListener("mousemove", handleMouseMove);
+      document.removeEventListener("mouseup", handleMouseUp);
+    };
+  }, []);
+
+  const handleCellClick = (
+    rowId: number | string,
+    field: keyof T,
+    editable?: boolean
+  ) => {
+    if (!editable || !onCellEdit) return;
+    setEditingCell({ rowId, field });
+  };
+
+  const handleInputChange = (
+    rowId: number | string,
+    field: keyof T,
+    value: any
+  ) => {
+    if (onCellEdit) {
+      onCellEdit(rowId, field, value);
+    }
+  };
+
+  const handleInputBlur = () => {
+    setEditingCell(null);
+  };
+
+  const toggleRowExpand = (rowId: number | string) => {
+    const row = findRowById(data, rowId);
+    if (row?.isResource) return; // YANGI: Resurslar uchun ochilishni bloklash
+
+    setExpandedRows((prev) => {
+      const isExpanded = prev.includes(rowId);
+      if (!isExpanded && row && row.children === undefined) {
+        onExpand?.(rowId);
+      }
+      return isExpanded
+        ? prev.filter((id) => id !== rowId)
+        : [...prev, rowId];
+    });
+  };
+
+  const renderChildRows = (
+    parentRow: T,
+    level = 1,
+    parentIndex = 0
+  ): React.ReactElement[] | null => {
+    const childRows = parentRow.children || [];
+    const hasPotentialChildren = !parentRow.isResource; // YANGI: Faqat isResource bo'lmaganlarda children bo'ladi
+
+    if (expandedRows.includes(parentRow.id) && parentRow.children === undefined && hasPotentialChildren) {
+      return [
+        <TableRow key={`loading-${parentRow.id}`}>
+          <TableCell colSpan={columns.length + 2 + (actions.length > 0 ? 1 : 0)} className="text-center py-4 text-gray-500">
+            Yuklanmoqda...
+          </TableCell>
+        </TableRow>
+      ];
+    }
+
+    if (childRows.length === 0) return null;
+
+    return childRows.map((childRow, childIndex) => {
+      const isExpanded = expandedRows.includes(childRow.id);
+      const hasChildren = !childRow.isResource; // YANGI: Resurslarda children yo'q
+      const isModified = modifiedRows.includes(childRow.id);
+
+      return (
+        <React.Fragment key={childRow.id}>
+          <TableRow
+            className={`hover:bg-gray-50 border-b border-gray-200 ${
+              isModified ? "bg-yellow-50" : ""
+            } ${selectedRows.includes(childRow.id) ? "bg-blue-50" : ""} ${
+              childRow.isFavorite ? "bg-amber-50" : ""
+            }`}
+            style={{ backgroundColor: `rgba(0, 0, 0, ${0.02 * level})` }}
+          >
+            <TableCell className="border border-gray-200 text-center font-medium">
+              <div className="flex items-center justify-center">
+                <div
+                  style={{ paddingLeft: `${level * 20}px` }}
+                  className="flex items-center"
+                >
+                  {hasChildren && (
+                    <button
+                      onClick={() => toggleRowExpand(childRow.id)}
+                      className="p-1 hover:bg-gray-200 rounded transition-colors mr-1"
+                    >
+                      {isExpanded ? (
+                        <ChevronDown size={14} />
+                      ) : (
+                        <ChevronRight size={14} />
+                      )}
+                    </button>
+                  )}
+                  { childIndex + 1}
+                </div>
+              </div>
+            </TableCell>
+
+            {columns.map((col) => {
+              const cellValue = String(childRow[col.accessor] || "");
+              const maxLength = col.maxLength || 50;
+              const displayValue = cellValue.length > maxLength ? cellValue.slice(0, maxLength) + "..." : cellValue;
+
+              return (
+                <TableCell key={col.id} className="border border-gray-200 p-1">
+                  {col.render ? (
+                    col.render(childRow[col.accessor], childRow)
+                  ) : editingCell?.rowId === childRow.id &&
+                    editingCell?.field === col.accessor &&
+                    col.editable ? (
+                    <input
+                      type="text"
+                      value={cellValue}
+                      onChange={(e) =>
+                        handleInputChange(
+                          childRow.id,
+                          col.accessor,
+                          e.target.value
+                        )
+                      }
+                      onBlur={handleInputBlur}
+                      className="w-full px-2 py-1 border border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
+                      autoFocus
+                    />
+                  ) : (
+                    <div
+                      onClick={() =>
+                        handleCellClick(childRow.id, col.accessor, col.editable)
+                      }
+                      className={`w-full px-2 py-1 min-h-[10px] ${
+                        col.editable ? "cursor-text hover:bg-blue-50" : ""
+                      } truncate`}
+                      title={cellValue}
+                    >
+                      {displayValue || (
+                        <span className="text-gray-400 italic">Bo'sh</span>
+                      )}
+                    </div>
+                  )}
+                </TableCell>
+              );
+            })}
+
+            {actions.length > 0 && (
+              <TableCell className="border border-gray-200">
+                <div className="flex gap-1 justify-center">
+                  {actions.map((action, idx) => {
+                    const shouldShow = action.show ? action.show(childRow) : true;
+                    if (!shouldShow) return null;
+                    return (
+                      <Button
+                        key={idx}
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => action.onClick(childRow)}
+                        title={action.label}
+                        className="bg-transparent hover:bg-transparent text-black hover:text-blue-600 p-1"
+                      >
+                        {action.icon}
+                      </Button>
+                    );
+                  })}
+                </div>
+              </TableCell>
+            )}
+          </TableRow>
+
+          {isExpanded && renderChildRows(childRow, level + 1, parentIndex + childIndex)}
+        </React.Fragment>
+      );
+    });
+  };
+
+  return (
+    <div className="space-y-4 w-full ">
+      <div className="border border-gray-200 rounded-md w-[97%] overflow-x-auto px-4 py-3 ">
+        <div className="min-w-full inline-block align-middle overflow-x-auto">
+          <Table
+            ref={tableRef}
+            className="border-collapse w-full  overflow-x-auto"
+            style={{ tableLayout: "auto", minWidth: "100%" }}
+          >
+            <colgroup>
+              <col style={{ width: "60px" }} />
+              {columns.map((col) => (
+                <col
+                  key={col.id}
+                  style={{
+                    width: `${columnWidths[col.id] || 150}px`,
+                  }}
+                />
+              ))}
+              {actions.length > 0 && <col style={{ width: "120px" }} />}
+            </colgroup>
+            <TableHeader>
+              <TableRow className="bg-gray-100">
+                <TableHead className="border border-gray-200 text-center font-bold ">
+                  #
+                </TableHead>
+                {columns.map((col, index) => (
+                  <TableHead
+                    key={col.id}
+                    className="border border-gray-200 font-bold text-left pl-3 relative select-none"
+                  >
+                    <div className="flex items-center justify-between pr-2">
+                      <span className="truncate">{col.label}</span>
+                      <div
+                        onMouseDown={(e) => handleResizeStart(e, col.id, index)}
+                        className="absolute right-0 top-0 bottom-0 flex items-center justify-center w-3 cursor-col-resize hover:bg-blue-100 transition-colors z-10"
+                        style={{ userSelect: "none" }}
+                      >
+                        <GripVertical
+                          size={14}
+                          className="text-gray-400 hover:text-blue-500 transition-colors"
+                        />
+                      </div>
+                    </div>
+                  </TableHead>
+                ))}
+                {actions.length > 0 && (
+                  <TableHead className="border border-gray-200 font-bold text-center">
+                    Amallar
+                  </TableHead>
+                )}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {currentData.length === 0 ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={
+                      columns.length +
+                      (actions.length > 0 ? 1 : 0) +
+                      1
+                    }
+                    className="text-center py-8 text-gray-500 border border-gray-200"
+                  >
+                    {emptyMessage}
+                  </TableCell>
+                </TableRow>
+              ) : (
+                currentData.map((row, index) => {
+                  const isExpanded = expandedRows.includes(row.id);
+                  const hasPotentialChildren = !row.isResource; // YANGI: Faqat isResource bo'lmaganlarda children bo'ladi
+                  const isModified = modifiedRows.includes(row.id);
+
+                  return (
+                    <React.Fragment key={row.id}>
+                      <TableRow
+                        className={`hover:bg-gray-50 border-b border-gray-200 ${
+                          isModified ? "bg-yellow-50" : ""
+                        } ${
+                          selectedRows.includes(row.id) ? "bg-blue-50" : ""
+                        } ${(row as any).isFavorite ? "bg-amber-50" : ""}`}
+                      >
+                        <TableCell className="border border-gray-200 text-center font-medium">
+                          <div className="flex items-center justify-center">
+                            {hasPotentialChildren && (
+                              <button
+                                onClick={() => toggleRowExpand(row.id)}
+                                className="p-1 hover:bg-gray-200 rounded transition-colors mr-1"
+                              >
+                                {isExpanded ? (
+                                  <ChevronDown size={14} />
+                                ) : (
+                                  <ChevronRight size={14} />
+                                )}
+                              </button>
+                            )}
+                            {startIndex + index + 1}
+                          </div>
+                        </TableCell>
+
+                        {columns.map((col) => {
+                          const cellValue = String(row[col.accessor] || "");
+                          const maxLength = col.maxLength || 50;
+                          const displayValue = cellValue.length > maxLength ? cellValue.slice(0, maxLength) + "..." : cellValue;
+
+                          return (
+                            <TableCell
+                              key={col.id}
+                              className="border border-gray-200 p-1"
+                            >
+                              {col.render ? (
+                                col.render(row[col.accessor], row)
+                              ) : editingCell?.rowId === row.id &&
+                                editingCell?.field === col.accessor &&
+                                col.editable ? (
+                                <input
+                                  type="text"
+                                  value={cellValue}
+                                  onChange={(e) =>
+                                    handleInputChange(
+                                      row.id,
+                                      col.accessor,
+                                      e.target.value
+                                    )
+                                  }
+                                  onBlur={handleInputBlur}
+                                  className="w-full px-2 py-1 border border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
+                                  autoFocus
+                                />
+                              ) : (
+                                <div
+                                  onClick={() =>
+                                    handleCellClick(
+                                      row.id,
+                                      col.accessor,
+                                      col.editable
+                                    )
+                                  }
+                                  className={`w-full px-2 py-1 min-h-[10px] ${
+                                    col.editable
+                                      ? "cursor-text hover:bg-blue-50"
+                                      : ""
+                                  } truncate`}
+                                  title={cellValue}
+                                >
+                                  {displayValue || (
+                                    <span className="text-gray-400 italic">
+                                      Bo'sh
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                            </TableCell>
+                          );
+                        })}
+
+                        {actions.length > 0 && (
+                          <TableCell className="border border-gray-200">
+                            <div className="flex gap-1 justify-center">
+                              {actions.map((action, idx) => {
+                                const shouldShow = action.show
+                                  ? action.show(row)
+                                  : true;
+                                if (!shouldShow) return null;
+                                return (
+                                  <Button
+                                    key={idx}
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={() => action.onClick(row)}
+                                    title={action.label}
+                                    className="bg-transparent hover:bg-transparent text-black hover:text-blue-600 p-1"
+                                  >
+                                    {action.icon}
+                                  </Button>
+                                );
+                              })}
+                            </div>
+                          </TableCell>
+                        )}
+                      </TableRow>
+
+                      {isExpanded && renderChildRows(row, 1, startIndex + index)}
+                    </React.Fragment>
+                  );
+                })
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </div>
+
+      {/* Pagination */}
+      {/* {enablePagination && totalPages > 1 && (
+        <Pagination>
+          <PaginationContent>
+            <PaginationItem>
+              <PaginationPrevious
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                className={
+                  currentPage === 1
+                    ? "pointer-events-none opacity-50 cursor-not-allowed"
+                    : "cursor-pointer"
+                }
+              />
+            </PaginationItem>
+
+            {[...Array(totalPages)].map((_, i) => {
+              const pageNum = i + 1;
+              if (
+                pageNum === 1 ||
+                pageNum === totalPages ||
+                Math.abs(pageNum - currentPage) <= 1
+              ) {
+                return (
+                  <PaginationItem key={pageNum}>
+                    <PaginationLink
+                      onClick={() => setCurrentPage(pageNum)}
+                      isActive={currentPage === pageNum}
+                      className="cursor-pointer"
+                    >
+                      {pageNum}
+                    </PaginationLink>
+                  </PaginationItem>
+                );
+              } else if (Math.abs(pageNum - currentPage) === 2) {
+                return <PaginationEllipsis key={pageNum} />;
+              }
+              return null;
+            })}
+
+            <PaginationItem>
+              <PaginationNext
+                onClick={() =>
+                  setCurrentPage((p) => Math.min(totalPages, p + 1))
+                }
+                className={
+                  currentPage === totalPages
+                    ? "pointer-events-none opacity-50 cursor-not-allowed"
+                    : "cursor-pointer"
+                }
+              />
+            </PaginationItem>
+          </PaginationContent>
+        </Pagination>
+      )} */}
+    </div>
+  );
+}

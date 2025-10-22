@@ -1,0 +1,239 @@
+import { useEffect, useState } from "react";
+import {
+  worksRequiredGet,
+  worksRequiredCreate,
+  worksRequiredUpdate,
+  worksRequiredDelete,
+  getWorkTypeUnits,
+  getMoneyTypes,
+  getRequiredResources,
+  createResource,
+  updateResource,
+  deleteResource,
+  type WorksRequiredParams,
+  type WorkCreateRequest,
+  type WorkUpdateRequest,
+  type ResourceCreateRequest,
+  type ResourceUpdateRequest,
+} from "../api/workplanApi";
+import type { WorkItem, UnitItem, MoneyTypeItem, ResourceItem } from "../types/workPlan";
+
+// ======================================
+// WORKS REQUIRED HOOK
+// ======================================
+
+export const useWorksRequired = (params: WorksRequiredParams) => {
+  const [works, setWorks] = useState<WorkItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [metadata, setMetadata] = useState({
+    page: 0,
+    size: 10,
+    total: 0,
+  });
+
+  const fetchWorks = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await worksRequiredGet(params);
+      setWorks(res.data || []);
+      setMetadata(res.metadata);
+    } catch (err: any) {
+      console.error("API Error:", err);
+      setError(err.message || "Ma'lumot yuklashda xatolik yuz berdi");
+      setWorks([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchWorks();
+  }, [JSON.stringify(params)]);
+
+  // ======================================
+  // PARENT WORKS CRUD
+  // ======================================
+
+  const createWork = async (data: WorkCreateRequest) => {
+    try {
+      await worksRequiredCreate(data);
+      await fetchWorks();
+      return { success: true };
+    } catch (err: any) {
+      console.error("Create Error:", err);
+      return { success: false, error: err.message };
+    }
+  };
+
+  const updateWork = async (id: number, data: WorkUpdateRequest) => {
+    try {
+      await worksRequiredUpdate(id, data);
+      await fetchWorks();
+      return { success: true };
+    } catch (err: any) {
+      console.error("Update Error:", err);
+      return { success: false, error: err.message };
+    }
+  };
+
+  const deleteWork = async (id: number) => {
+    try {
+      await worksRequiredDelete(id);
+      await fetchWorks();
+      return { success: true };
+    } catch (err: any) {
+      console.error("Delete Error:", err);
+      return { success: false, error: err.message };
+    }
+  };
+
+  // ======================================
+  // RESOURCES (CHILDREN) CRUD
+  // ======================================
+
+  // GET Resources
+  const getResources = async (requiredWorkId: number) => {
+    try {
+      const res = await getRequiredResources(requiredWorkId);
+      return (res.data as ResourceItem[] || []).map((resource: ResourceItem) => ({
+        id: resource.id,
+        categoryName: resource.type,
+        workCode: resource.resourceCode,
+        workTypeName: resource.resourceName,
+        workTypeUnit: resource.unit || "",
+        amount: resource.amount,
+        moneyType: resource.moneyType,
+        moneyTypeId: resource.moneyTypeId,
+        unitPrice: resource.unitPrice,
+        status: "",
+        buildingSectionName: "",
+        buildingSectionId: 0,
+        start: "",
+        end: "",
+        comment: null,
+        isResource: true,
+        requiredWorkId: resource.requiredWorkId,
+      } as WorkItem));
+    } catch (err: any) {
+      console.error("Resources Error:", err);
+      return [];
+    }
+  };
+
+  // 🆕 CREATE Resource
+  const createResourceItem = async (data: ResourceCreateRequest) => {
+    try {
+      await createResource(data);
+      await fetchWorks(); // Refresh parent works
+      return { success: true };
+    } catch (err: any) {
+      console.error("Create Resource Error:", err);
+      return { success: false, error: err.message };
+    }
+  };
+
+  // 🆕 UPDATE Resource
+  const updateResourceItem = async (id: number, data: ResourceUpdateRequest) => {
+    try {
+      await updateResource(id, data);
+      await fetchWorks(); // Refresh parent works
+      return { success: true };
+    } catch (err: any) {
+      console.error("Update Resource Error:", err);
+      return { success: false, error: err.message };
+    }
+  };
+
+  // 🆕 DELETE Resource
+  const deleteResourceItem = async (id: number) => {
+    try {
+      await deleteResource(id);
+      await fetchWorks(); // Refresh parent works
+      return { success: true };
+    } catch (err: any) {
+      console.error("Delete Resource Error:", err);
+      return { success: false, error: err.message };
+    }
+  };
+
+  return {
+    works,
+    loading,
+    error,
+    metadata,
+    // Parent CRUD
+    createWork,
+    updateWork,
+    deleteWork,
+    // Resources CRUD
+    getResources,
+    createResourceItem,  // 🆕
+    updateResourceItem,  // 🆕
+    deleteResourceItem,  // 🆕
+    refetch: fetchWorks,
+  };
+};
+
+// ======================================
+// WORK TYPE UNITS HOOK
+// ======================================
+
+export const useWorkTypeUnits = () => {
+  const [units, setUnits] = useState<UnitItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchUnits = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await getWorkTypeUnits();
+        setUnits(res.data || []);
+      } catch (err: any) {
+        console.error("Units API Error:", err);
+        setError(err.message || "Birliklar yuklashda xatolik");
+        setUnits([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchUnits();
+  }, []);
+
+  return { units, loading, error };
+};
+
+// ======================================
+// MONEY TYPES HOOK
+// ======================================
+
+export const useMoneyTypes = () => {
+  const [moneyTypes, setMoneyTypes] = useState<MoneyTypeItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchMoneyTypes = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await getMoneyTypes();
+        setMoneyTypes(res.data || []);
+      } catch (err: any) {
+        console.error("Money Types API Error:", err);
+        setError(err.message || "Pul birliklari yuklashda xatolik");
+        setMoneyTypes([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchMoneyTypes();
+  }, []);
+
+  return { moneyTypes, loading, error };
+};
