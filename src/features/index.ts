@@ -12,3 +12,4 @@ export { default as EmployeesPage } from "@/features/employees/components/Employ
 export { default as LoginPage } from "@/features/auth/components/LoginPage";
 export { default as ProtectedRoute } from "@/components/common/ProtectedRoute";
 export { default as WorkPlan } from "@/features/tasks/pages/work-plan/components/WorkPlan";
+export { default as WorkTypesPage } from "@/features/tasks/pages/work-type/components/WorkTypesPage";

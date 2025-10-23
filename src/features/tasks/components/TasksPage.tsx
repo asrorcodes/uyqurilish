@@ -16,32 +16,32 @@ const TasksPage = () => {
           қуйидаги бўлимлардан бирини танланг.
         </p>
 
-          <div className="flex space-x-4 mt-4  p-2 rounded-md w-fit">
-        <button className="flex items-center gap-2 py-3 px-5 text-blue-600 bg-white rounded-md shadow-sm">
-          <ClipboardList size={18} />
-          Ишлар
-        </button>
+        <div className="flex space-x-4 mt-4  p-2 rounded-md w-fit">
+          <button className="flex items-center gap-2 py-3 px-5 text-blue-600 bg-white rounded-md shadow-sm">
+            <ClipboardList size={18} />
+            Ишлар
+          </button>
 
-        <button className=" gap-2 py-3 px-5 text-gray-700 ">
-          <Link to={"work-plan"} className="flex items-center">
-            <CalendarCheck size={18} />
-            Ишлар режаси
-          </Link>
-        </button>
+          <button className=" gap-2 py-3 px-5 text-gray-700 ">
+            <Link to={"work-plan"} className="flex items-center">
+              <CalendarCheck size={18} />
+              Ишлар режаси
+            </Link>
+          </button>
 
-        <button className="flex items-center gap-2 py-3 px-5 text-gray-700 ">
-          <ListChecks size={18} />
-          Иш турлари рўйхати
-        </button>
+          <button className="flex items-center gap-2 py-3 px-5 text-gray-700 ">
+            <Link to={"work-type"} className="flex items-center">
+              <ListChecks size={18} />
+              Иш турлари рўйхати
+            </Link>
+          </button>
 
-        <button className="flex items-center gap-2 py-3 px-5 text-gray-700 ">
-          <Building2 size={18} />
-          Иш бўлимлари
-        </button>
+          <button className="flex items-center gap-2 py-3 px-5 text-gray-700 ">
+            <Building2 size={18} />
+            Иш бўлимлари
+          </button>
+        </div>
       </div>
-      </div>
-
-    
     </div>
   );
 };
