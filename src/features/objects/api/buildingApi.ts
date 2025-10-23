@@ -1,0 +1,59 @@
+import { api } from "@/shared/lib/axios";
+import type {
+  BuildingResponse,
+  BuildingItem,
+  BuildingCreateRequest,
+  BuildingUpdateRequest,
+} from "../types/building";
+
+// ======================================
+// BUILDINGS API
+// ======================================
+
+export interface BuildingsParams {
+  page?: number;
+  size?: number;
+  search?: string;
+  status?: "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED" | "SUSPENDED" | null;
+}
+
+// GET - Barcha obyektlarni olish
+export const buildingsGet = async (
+  params: BuildingsParams
+): Promise<BuildingResponse> => {
+  const query = new URLSearchParams();
+
+  query.append("page", String(params.page || 0));
+  query.append("size", String(params.size || 10));
+
+  if (params.search && params.search.trim() !== "")
+    query.append("search", params.search);
+  if (params.status) query.append("status", params.status);
+
+  const res = await api.get<BuildingResponse>(
+    `/pto/buildings?${query.toString()}`
+  );
+  return res.data;
+};
+
+// POST - Yangi obyekt qo'shish
+export const buildingCreate = async (
+  data: BuildingCreateRequest
+): Promise<BuildingItem> => {
+  const res = await api.post<BuildingItem>("/pto/buildings", data);
+  return res.data;
+};
+
+// PUT - Obyektni tahrirlash
+export const buildingUpdate = async (
+  id: number,
+  data: BuildingUpdateRequest
+): Promise<BuildingItem> => {
+  const res = await api.put<BuildingItem>(`/pto/buildings/${id}`, data);
+  return res.data;
+};
+
+// DELETE - Obyektni o'chirish
+export const buildingDelete = async (id: number): Promise<void> => {
+  await api.delete(`/pto/buildings/${id}`);
+};
