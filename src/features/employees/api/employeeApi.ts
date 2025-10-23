@@ -1,62 +1,80 @@
-import type { RowData } from '../types';
+import { api } from "@/shared/lib/axios";
+import type {
+  EmployeeResponse,
+  EmployeeItem,
+  EmployeeCreateRequest,
+  EmployeeUpdateRequest,
+  MoneyTypeItem,
+} from "../types/index";
 
-// Bitta xodimni saqlash
-export const saveEmployee = async (employee: RowData): Promise<boolean> => {
-  try {
-    // TODO: Keyinchalik real API endpoint qo'shiladi
-    // const response = await fetch('/api/employees', {
-    //   method: 'POST',
-    //   headers: { 'Content-Type': 'application/json' },
-    //   body: JSON.stringify(employee),
-    // });
-    // return response.ok;
+// ======================================
+// EMPLOYEES API
+// ======================================
 
-    // Hozircha mock
-    console.log('✅ Xodim saqlandi:', employee);
-    await new Promise(resolve => setTimeout(resolve, 500));
-    return true;
-  } catch (error) {
-    console.error('❌ Saqlashda xatolik:', error);
-    return false;
-  }
+export interface EmployeesParams {
+  page?: number;
+  size?: number;
+  searchText?: string;
+  status?: "ACTIVE" | "INACTIVE" | "SUSPENDED" | null;
+  buildingId?: number | null;
+  roleId?: string | null;
+}
+
+// GET - Barcha xodimlarni olish (filterlash bilan)
+export const employeesGet = async (
+  params: EmployeesParams
+): Promise<EmployeeResponse> => {
+  const query = new URLSearchParams();
+
+  query.append("page", String(params.page || 0));
+  query.append("size", String(params.size || 10));
+
+  if (params.searchText && params.searchText.trim() !== "")
+    query.append("searchText", params.searchText);
+  if (params.status) query.append("status", params.status);
+  if (params.buildingId) query.append("buildingId", String(params.buildingId));
+  if (params.roleId) query.append("roleId", params.roleId);
+
+  const res = await api.get<EmployeeResponse>(
+    `/hr/staffs?${query.toString()}`
+  );
+  return res.data;
 };
 
-// Bitta xodimni o'chirish
-export const deleteEmployee = async (id: number): Promise<boolean> => {
-  try {
-    // TODO: Keyinchalik real API endpoint qo'shiladi
-    // const response = await fetch(`/api/employees/${id}`, {
-    //   method: 'DELETE',
-    // });
-    // return response.ok;
-
-    // Hozircha mock
-    console.log('✅ Xodim o\'chirildi, ID:', id);
-    await new Promise(resolve => setTimeout(resolve, 300));
-    return true;
-  } catch (error) {
-    console.error('❌ O\'chirishda xatolik:', error);
-    return false;
-  }
+// POST - Yangi xodim qo'shish
+export const employeeCreate = async (
+  data: EmployeeCreateRequest
+): Promise<EmployeeItem> => {
+  const res = await api.post<EmployeeItem>("/hr/staffs", data);
+  return res.data;
 };
 
-// Bir nechta xodimni o'chirish
-export const deleteEmployees = async (ids: number[]): Promise<boolean> => {
-  try {
-    // TODO: Keyinchalik real API endpoint qo'shiladi
-    // const response = await fetch('/api/employees/bulk-delete', {
-    //   method: 'DELETE',
-    //   headers: { 'Content-Type': 'application/json' },
-    //   body: JSON.stringify({ ids }),
-    // });
-    // return response.ok;
+// PUT - Xodimni tahrirlash
+export const employeeUpdate = async (
+  id: number,
+  data: EmployeeUpdateRequest
+): Promise<EmployeeItem> => {
+  const res = await api.put<EmployeeItem>(`/hr/staffs/${id}`, data);
+  return res.data;
+};
 
-    // Hozircha mock
-    console.log('✅ Xodimlar o\'chirildi, IDs:', ids);
-    await new Promise(resolve => setTimeout(resolve, 500));
-    return true;
-  } catch (error) {
-    console.error('❌ O\'chirishda xatolik:', error);
-    return false;
-  }
+// DELETE - Xodimni o'chirish
+export const employeeDelete = async (id: number): Promise<void> => {
+  await api.delete(`/hr/staffs/${id}`);
+};
+
+// ======================================
+// MONEY TYPES API (Reuse from workplan)
+// ======================================
+
+export interface MoneyTypesResponse {
+  data: MoneyTypeItem[];
+  message: string | null;
+  statusCode: number;
+  metadata: null;
+}
+
+export const getMoneyTypes = async (): Promise<MoneyTypesResponse> => {
+  const res = await api.get<MoneyTypesResponse>("/moneys/types");
+  return res.data;
 };

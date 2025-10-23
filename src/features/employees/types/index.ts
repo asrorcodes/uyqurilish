@@ -1,24 +1,115 @@
-export type Column = {
-  id: string;
-  label: string;
-  accessor: keyof RowData;
-  width: number; // %
-};
+// ======================================
+// EMPLOYEE TYPES
+// ======================================
 
-export type RowData = {
+export interface EmployeeItem {
+  id: number;
+  fullName: string;
+  phoneNumber: string;
+  password?: string;
+  buildings: string[];
+  buildingIds?: number[];
+  jobTitle: string;
+  salary: number;
+  moneyType: string;
+  moneyTypeId: number;
+  roles: RoleItem[];
+  createdAt: string;
+  comment: string | null;
+  files: any[];
+  status: "ACTIVE" | "INACTIVE" | "SUSPENDED";
+}
+
+export interface RoleItem {
+  id: string;
+  name: string;
+}
+
+export interface BuildingItem {
   id: number;
   name: string;
-  company: string;
-  role: string;
-  country: string;
-  isFavorite: boolean;
+  code?: string;
+}
+
+export interface MoneyTypeItem {
+  id: number;
+  name: string;
+  code: string;
+}
+
+// ======================================
+// API REQUEST/RESPONSE TYPES
+// ======================================
+
+export interface EmployeeCreateRequest {
+  fullName: string;
+  phoneNumber: string;
+  password: string;
+  buildingIds: number[];
+  salary: number;
+  moneyTypeId: number;
+  jobTitle: string;
+  roles: RoleItem[];
+  comment?: string | null;
+}
+
+export interface EmployeeUpdateRequest {
+  fullName: string;
+  phoneNumber: string;
+  password?: string;
+  buildingIds: number[];
+  salary: number;
+  moneyTypeId: number;
+  jobTitle: string;
+  roles: RoleItem[];
+  comment?: string | null;
+}
+
+// ======================================
+// PAGINATION & METADATA
+// ======================================
+
+export interface Metadata {
+  page: number;
+  size: number;
+  total: number;
+}
+
+export interface EmployeeResponse {
+  data: EmployeeItem[];
+  message: string | null;
+  statusCode: number;
+  metadata: Metadata;
+}
+
+// ======================================
+// TABLE TYPES
+// ======================================
+
+export type DataTableColumn<T> = {
+  id: string;
+  label: string;
+  accessor: keyof T;
+  width?: number;
+  editable?: boolean | ((row: T) => boolean);
+  render?: (value: any, row: T) => React.ReactNode;
+  maxLength?: number;
 };
 
-export type EmployeeState = {
-  employees: RowData[];
-  modifiedRows: number[];
-  savingRows: number[];
-  selectedRows: number[];
-  selectAll: boolean;
-  favoriteCount: number;
+export type DataTableAction<T> = {
+  label: string;
+  icon?: React.ReactNode;
+  onClick: (row: T) => void;
+  variant?: "default" | "destructive" | "outline" | "ghost";
+  show?: (row: T) => boolean;
+};
+
+export type DataTableConfig<T> = {
+  columns: DataTableColumn<T>[];
+  actions?: DataTableAction<T>[];
+  enableSelection?: boolean;
+  enableFavorite?: boolean;
+  enablePagination?: boolean;
+  itemsPerPage?: number;
+  emptyMessage?: string;
 };
