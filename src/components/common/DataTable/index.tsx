@@ -75,6 +75,7 @@ export function DataTable<
     enablePagination = true,
     itemsPerPage = 10,
     emptyMessage = "Ma'lumot topilmadi",
+    onRowClick,
   } = config;
 
   // Initialize column widths
@@ -235,7 +236,7 @@ export function DataTable<
           </colgroup>
           <TableHeader>
             <TableRow className="bg-gray-100">
-              <TableHead className="border border-gray-200 text-center font-bold">
+              <TableHead className="border border-gray-200 text-center font-bold text-black">
                 #
               </TableHead>
 
@@ -261,7 +262,7 @@ export function DataTable<
                   className="border border-gray-200 font-bold text-left pl-3 relative select-none"
                 >
                   <div className="flex items-center justify-between pr-2">
-                    <span className="truncate">{col.label}</span>
+                    <span className="truncate text-black">{col.label}</span>
                     <div
                       onMouseDown={(e) => handleResizeStart(e, col.id, index)}
                       className="absolute right-0 top-0 bottom-0 flex items-center justify-center w-3 cursor-col-resize hover:bg-blue-100 transition-colors z-10"
@@ -277,7 +278,7 @@ export function DataTable<
               ))}
 
               {actions.length > 0 && (
-                <TableHead className="border border-gray-200 font-bold text-center">
+                <TableHead className="border border-gray-200 font-bold text-black text-center">
                   Amallar
                 </TableHead>
               )}
@@ -302,11 +303,12 @@ export function DataTable<
               currentData.map((row, index) => (
                 <TableRow
                   key={row.id}
+                  onClick={() => onRowClick?.(row)}
                   className={`hover:bg-gray-50 border-b border-gray-200 ${
                     modifiedRows.includes(row.id) ? "bg-yellow-50" : ""
                   } ${selectedRows.includes(row.id) ? "bg-blue-50" : ""} ${
                     row.isFavorite ? "bg-amber-50" : ""
-                  }`}
+                  } ${onRowClick ? "cursor-pointer" : ""}`}
                 >
                   <TableCell className="border border-gray-200 text-center font-medium">
                     {(currentPage - 1) * itemsPerPage + index + 1}
