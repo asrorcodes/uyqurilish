@@ -83,11 +83,10 @@ export function DataTable<
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        console.log("📦 Loaded from localStorage:", parsed);
         setColumnWidths(parsed);
         return; // Agar localStorage'da bor bo'lsa, uni ishlatamiz
       } catch (e) {
-        console.error("Failed to parse saved widths", e);
+        // Failed to parse saved widths, use defaults
       }
     }
 
@@ -100,7 +99,6 @@ export function DataTable<
         initialWidths[col.id] = 150; // Default 150px
       }
     });
-    console.log("🆕 Using default widths:", initialWidths);
     setColumnWidths(initialWidths);
   }, [storageKey, columns]);
 

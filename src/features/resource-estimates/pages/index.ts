@@ -1,0 +1,6 @@
+export {default as Technologies} from "./technologies/components/Technologies"
+export {default as Salaries} from "./salaries/components/Salaries"
+export {default as Others} from "./other/components/Others"
+export {default as Instruments} from "./instruments/components/Instruments"
+export {default as Materials} from "./materials/components/Materials"
+export {default as All} from "./all/components/All"

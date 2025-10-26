@@ -1,0 +1,76 @@
+import { api } from "@/shared/lib/axios";
+import type {
+  ResourceEstimateResponse,
+  ResourceEstimateItem,
+  ResourceEstimateCreateRequest,
+  ResourceEstimateUpdateRequest,
+  ResourceType,
+} from "../types/resourcestimateTypes";
+
+// ======================================
+// RESOURCE ESTIMATES API (SHARED)
+// ======================================
+
+export interface ResourceEstimatesParams {
+  page?: number;
+  size?: number;
+  search?: string;
+  type?: ResourceType; // MATERIAL, INSTRUMENT, TECHNIQUE, SALARY, OTHER, WORK
+  workCategoryId?: number;
+  categoryId?: number;
+  buildingId?: number;
+}
+
+// GET - Barcha resurslarni olish (type bo'yicha)
+export const resourceEstimatesGet = async (
+  params: ResourceEstimatesParams
+): Promise<ResourceEstimateResponse> => {
+  const query = new URLSearchParams();
+
+  query.append("page", String(params.page || 0));
+  query.append("size", String(params.size || 10));
+
+  // Agar type berilsa qo'shamiz, yo'qsa All uchun hammasi keladi
+  if (params.type) {
+    query.append("type", params.type);
+  }
+
+  if (params.search && params.search.trim() !== "")
+    query.append("search", params.search);
+  if (params.workCategoryId)
+    query.append("workCategoryId", String(params.workCategoryId));
+  if (params.categoryId)
+    query.append("categoryId", String(params.categoryId));
+  if (params.buildingId)
+    query.append("buildingId", String(params.buildingId));
+
+  const res = await api.get<ResourceEstimateResponse>(
+    `/resources/required?${query.toString()}`
+  );
+  return res.data;
+};
+
+// POST - Yangi resurs qo'shish
+export const resourceEstimateCreate = async (
+  data: ResourceEstimateCreateRequest
+): Promise<ResourceEstimateItem> => {
+  const res = await api.post<ResourceEstimateItem>("/resources/types", data);
+  return res.data;
+};
+
+// PUT - Resursni tahrirlash
+export const resourceEstimateUpdate = async (
+  id: number,
+  data: ResourceEstimateUpdateRequest
+): Promise<ResourceEstimateItem> => {
+  const res = await api.put<ResourceEstimateItem>(
+    `/resources/types/${id}`,
+    data
+  );
+  return res.data;
+};
+
+// DELETE - Resursni o'chirish
+export const resourceEstimateDelete = async (id: number): Promise<void> => {
+  await api.delete(`/resources/types/${id}`);
+};

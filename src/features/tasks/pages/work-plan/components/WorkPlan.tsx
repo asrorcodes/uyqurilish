@@ -221,8 +221,9 @@ const WorkPlan = () => {
   }, [works]);
 
   // Children yuklash funksiyasi
-  const loadChildren = async (parentId: number) => {
-    const children = await getResources(parentId);
+  const loadChildren = async (parentId: number | string) => {
+    const numId = typeof parentId === 'string' ? parseInt(parentId) : parentId;
+    const children = await getResources(numId);
     setData((prev) =>
       prev.map((item) => {
         if (item.id === parentId) {
@@ -806,7 +807,7 @@ const WorkPlan = () => {
           <div className="mt-3">
             <label className="text-sm font-medium">Объект бўлими</label>
             <Select
-              value={selectedSection}
+              value={selectedSection || undefined}
               onValueChange={(v) => setSelectedSection(v)}
             >
               <SelectTrigger className="mt-2">
@@ -873,10 +874,6 @@ const WorkPlan = () => {
             <AlertDialogCancel>Бекор қилиш</AlertDialogCancel>
             <Button
               onClick={() => {
-                console.log("Import bosqichi yakunlandi:", {
-                  selectedSection,
-                  file,
-                });
                 setOpenImportStep2(false);
               }}
             >

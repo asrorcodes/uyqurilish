@@ -39,14 +39,12 @@ export function EditableCombobox({
   }, [open]);
 
   const handleSelect = (selectedValue: string) => {
-    console.log("✅ Selected:", selectedValue);
     onChange(selectedValue);
     setOpen(false);
     setSearchValue("");
   };
 
   const handleAddCustom = () => {
-    console.log("➕ Adding custom:", searchValue);
     if (searchValue.trim()) {
       onChange(searchValue.trim());
       setOpen(false);

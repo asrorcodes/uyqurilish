@@ -1,0 +1,68 @@
+import { api } from "@/shared/lib/axios";
+import type {
+  MaterialResponse,
+  MaterialItem,
+  MaterialCreateRequest,
+  MaterialUpdateRequest,
+} from "../types/material";
+
+// ======================================
+// MATERIALS API
+// ======================================
+
+export interface MaterialsParams {
+  page?: number;
+  size?: number;
+  search?: string;
+  type?: "MATERIAL";
+  workCategoryId?: number;
+  categoryId?: number;
+  buildingId?: number;
+}
+
+// GET - Barcha materiallarni olish
+export const materialsGet = async (
+  params: MaterialsParams
+): Promise<MaterialResponse> => {
+  const query = new URLSearchParams();
+
+  query.append("page", String(params.page || 0));
+  query.append("size", String(params.size || 10));
+  query.append("type", "MATERIAL");
+
+  if (params.search && params.search.trim() !== "")
+    query.append("search", params.search);
+  if (params.workCategoryId)
+    query.append("workCategoryId", String(params.workCategoryId));
+  if (params.categoryId)
+    query.append("categoryId", String(params.categoryId));
+  if (params.buildingId)
+    query.append("buildingId", String(params.buildingId));
+
+  const res = await api.get<MaterialResponse>(
+    `/resources/all?${query.toString()}`
+  );
+  return res.data;
+};
+
+// POST - Yangi material qo'shish
+export const materialCreate = async (
+  data: MaterialCreateRequest
+): Promise<MaterialItem> => {
+  const res = await api.post<MaterialItem>("/resources/types", data);
+  return res.data;
+};
+
+// PUT - Materialni tahrirlash
+export const materialUpdate = async (
+  id: number,
+  data: MaterialUpdateRequest
+): Promise<MaterialItem> => {
+  const res = await api.put<MaterialItem>(`/resources/types/${id}`, data);
+  return res.data;
+};
+
+// DELETE - Materialni o'chirish
+export const materialDelete = async (id: number): Promise<void> => {
+  await api.delete(`/resources/types/${id}`);
+};

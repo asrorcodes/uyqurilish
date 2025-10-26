@@ -3,15 +3,15 @@ import type { Categories } from "@/types/categories";
 import { useEffect, useState } from "react";
 
 export const useRoles = () => {
-  const [rolesAll, useRolesAll] = useState<Categories[]>([]);
+  const [rolesAll, setRolesAll] = useState<Categories[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const fetchBuildings = async () => {
+    const fetchRoles = async () => {
       try {
         const res = await roles();
-        useRolesAll(res.data);
+        setRolesAll(res.data);
       } catch (err: any) {
         setError(err.message || "Xatolik yuz berdi");
       } finally {
@@ -19,8 +19,8 @@ export const useRoles = () => {
       }
     };
 
-    fetchBuildings();
+    fetchRoles();
   }, []);
 
-  return { roles:rolesAll, loading, error };
+  return { roles: rolesAll, loading, error };
 };

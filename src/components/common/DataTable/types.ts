@@ -5,6 +5,7 @@ export type DataTableColumn<T> = {
   width?: number; // %
   editable?: boolean; // Tahrirlash mumkinmi
   render?: (value: any, row: T) => React.ReactNode; // Custom render
+  maxLength?: number; // Maximum length for text inputs
 };
 
 export type DataTableAction<T> = {
