@@ -34,14 +34,14 @@ export default function MainLayout() {
 
   return (
     <SidebarProvider>
-     <div className="flex min-h-screen w-full overflow-x-hidden">
+     <div className="flex min-h-screen w-full">
         {/* Sidebar */}
         <AppSidebar />
 
         {/* Asosiy kontent qismi */}
         <div className="flex flex-1 flex-col">
           {/* Header */}
-          <header className="flex items-center gap-2 border-b px-4 py-2 bg-white dark:bg-gray-950">
+          <header className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-gray-950">
             <SidebarTrigger />
             <h1 className="text-xl font-semibold">{pageTitle}</h1>
           </header>
