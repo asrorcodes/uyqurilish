@@ -12,6 +12,26 @@ interface BuildingSectionResponse {
   };
 }
 
+export interface BuildingSectionCreateRequest {
+  name: string;
+  buildingId: number;
+  totalValue: number;
+  moneyTypeId: number;
+  contractNumber: string;
+  startedDate: string; // YYYY-MM-DD format
+  endedDate: string;   // YYYY-MM-DD format
+}
+
+export interface BuildingSectionUpdateRequest {
+  name: string;
+  buildingId: number;
+  totalValue: number;
+  moneyTypeId: number;
+  contractNumber: string;
+  startedDate: string;
+  endedDate: string;
+}
+
 // Barcha bo'limlarni olish
 export const buildingSectionApi = async (): Promise<BuildingSectionResponse> => {
   const res = await api.get<BuildingSectionResponse>("/pto/buildings/sections?page=0&size=1000");
@@ -28,4 +48,26 @@ export const getBuildingSectionsByBuildingId = async (
     `/pto/buildings/sections?buildingId=${buildingId}&page=${page}&size=${size}`
   );
   return res.data;
+};
+
+// POST - Yangi bo'lim qo'shish
+export const createBuildingSection = async (
+  data: BuildingSectionCreateRequest
+): Promise<BuildingSection> => {
+  const res = await api.post<BuildingSection>("/pto/buildings/sections", data);
+  return res.data;
+};
+
+// PUT - Bo'limni tahrirlash
+export const updateBuildingSection = async (
+  id: number,
+  data: BuildingSectionUpdateRequest
+): Promise<BuildingSection> => {
+  const res = await api.put<BuildingSection>(`/pto/buildings/sections/${id}`, data);
+  return res.data;
+};
+
+// DELETE - Bo'limni o'chirish
+export const deleteBuildingSection = async (id: number): Promise<void> => {
+  await api.delete(`/pto/buildings/sections/${id}`);
 };

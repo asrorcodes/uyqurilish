@@ -9,7 +9,7 @@ import { EditableCombobox } from "@/components/common/EditableCombobox";
 import { useEmployees, useMoneyTypes } from "../hooks/useEmployees";
 import { useBuildings } from "@/hooks/common/useBuildings";
 import { useRoles } from "@/hooks/common/useRoles";
-import type { EmployeeItem, RoleItem } from "../types/index";
+import type { EmployeeItem, RoleItem, EmployeeCreateRequest, EmployeeUpdateRequest } from "../types/index";
 import type { DataTableConfig } from "@/components/common/DataTable/types";
 import {
   Select,
@@ -153,21 +153,21 @@ const EmployeesPage = () => {
   };
 
   // Special handler for roles using EditableCombobox
-  const handleRoleChange = (id: number, roleId: string) => {
+  const handleRoleChange = (id: number, roleId: string | number) => {
     const currentData =
       editingData[id] || employees.find((e) => e.id === id) || {};
     const currentRoles = currentData.roles || [];
 
     // Check if role already exists
-    const roleExists = currentRoles.find((r: RoleItem) => r.id === roleId);
+    const roleExists = currentRoles.find((r: RoleItem) => String(r.id) === String(roleId));
 
     if (roleExists) {
       // Remove role
-      const newRoles = currentRoles.filter((r: RoleItem) => r.id !== roleId);
+      const newRoles = currentRoles.filter((r: RoleItem) => String(r.id) !== String(roleId));
       handleCellEdit(id, "roles", newRoles);
       toast.info(
         "Rol o'chirildi",
-        roles.find((r) => r.id === roleId)?.name || roleId
+        roles.find((r) => String(r.id) === String(roleId))?.name || String(roleId)
       );
     } else {
       // Add role
@@ -277,13 +277,13 @@ const EmployeesPage = () => {
         return;
       }
 
-      const createData = {
+      const createData: EmployeeCreateRequest = {
         fullName: mergedData.fullName,
         phoneNumber: mergedData.phoneNumber,
         password: mergedData.password,
         buildingIds: mergedData.buildingIds,
         salary: mergedData.salary,
-        moneyTypeId: mergedData.moneyTypeId,
+        moneyTypeId: mergedData.moneyTypeId!,
         jobTitle: mergedData.jobTitle,
         roles: mergedData.roles,
         comment: mergedData.comment || null,
@@ -303,12 +303,12 @@ const EmployeesPage = () => {
       }
     } else {
       // Update existing employee
-      const updateData = {
+      const updateData: EmployeeUpdateRequest = {
         fullName: mergedData.fullName,
         phoneNumber: mergedData.phoneNumber,
         buildingIds: mergedData.buildingIds,
         salary: mergedData.salary,
-        moneyTypeId: mergedData.moneyTypeId,
+        moneyTypeId: mergedData.moneyTypeId!,
         jobTitle: mergedData.jobTitle,
         roles: mergedData.roles,
         comment: mergedData.comment || null,

@@ -8,7 +8,14 @@ import { useAppToast } from "@/components/common/Toast";
 import { EditableCombobox } from "@/components/common/EditableCombobox";
 import { useBuildings } from "../hooks/useBuildings";
 import { useMoneyTypes } from "@/features/employees/hooks/useEmployees";
-import { getBuildingSectionsByBuildingId } from "@/shared/common/buildingSectionApi";
+import { 
+  getBuildingSectionsByBuildingId,
+  createBuildingSection,
+  updateBuildingSection,
+  deleteBuildingSection,
+  type BuildingSectionCreateRequest,
+  type BuildingSectionUpdateRequest
+} from "@/shared/common/buildingSectionApi";
 import type { BuildingItem } from "../types/building";
 import type { BuildingSection } from "@/types/buildSection";
 import type { DataTableConfig } from "@/components/common/DataTable/types";
@@ -29,6 +36,10 @@ const ObjectsPage = () => {
   
   // Expandable Rows States
   const [buildingSections, setBuildingSections] = useState<Record<number, BuildingSection[]>>({});
+  
+  // Section editing states
+  const [modifiedSections, setModifiedSections] = useState<number[]>([]);
+  const [editingSections, setEditingSections] = useState<Record<number, Partial<BuildingSection>>>({});
 
   const [deleteDialog, setDeleteDialog] = useState<{
     open: boolean;
@@ -63,12 +74,12 @@ const ObjectsPage = () => {
     value: String(m.id),
   }));
 
-  // const statusOptions = [
-  //   { label: "Boshlanmagan", value: "NOT_STARTED" },
-  //   { label: "Jarayonda", value: "IN_PROGRESS" },
-  //   { label: "Yakunlangan", value: "COMPLETED" },
-  //   { label: "To'xtatilgan", value: "SUSPENDED" },
-  // ];
+  const statusOptions = [
+    { label: "Boshlanmagan", value: "NOT_STARTED" },
+    { label: "Jarayonda", value: "IN_PROGRESS" },
+    { label: "Yakunlangan", value: "COMPLETED" },
+    { label: "To'xtatilgan", value: "SUSPENDED" },
+  ];
 
   // ======================================
   // HANDLERS
@@ -115,6 +126,30 @@ const ObjectsPage = () => {
 
     if (!modifiedRows.includes(numId)) {
       setModifiedRows((prev) => [...prev, numId]);
+    }
+  };
+
+  // Universal cell edit handler (building yoki section)
+  const handleUniversalCellEdit = (
+    id: number | string,
+    field: string,
+    value: any
+  ) => {
+    const numId = typeof id === "string" ? parseInt(id) : id;
+
+    // Check if this is a section ID (sections dan topib ko'ramiz)
+    let isSection = false;
+    for (const sections of Object.values(buildingSections)) {
+      if (sections.find(s => s.id === numId)) {
+        isSection = true;
+        break;
+      }
+    }
+
+    if (isSection) {
+      handleSectionCellEdit(numId, field as keyof BuildingSection, value);
+    } else {
+      handleCellEdit(numId, field as keyof BuildingItem, value);
     }
   };
 
@@ -286,6 +321,12 @@ const ObjectsPage = () => {
   // };
 
   const handleRowEdit = (row: BuildingItem) => {
+    // @ts-ignore - Check if section
+    if (row.isResource) {
+      handleSectionRowEdit(row as unknown as BuildingSection);
+      return;
+    }
+
     // Agar qator allaqachon edit rejimida bo'lsa, hech narsa qilma
     if (modifiedRows.includes(row.id)) {
       return;
@@ -306,6 +347,27 @@ const ObjectsPage = () => {
     }));
   };
 
+  const handleSectionRowEdit = (section: BuildingSection) => {
+    // Agar allaqachon edit rejimida bo'lsa, hech narsa qilma
+    if (modifiedSections.includes(section.id)) {
+      return;
+    }
+
+    // Yangi section bo'lsa, hech narsa qilma (allaqachon edit rejimida)
+    if (section.id < 0) {
+      return;
+    }
+
+    // Section ni edit rejimiga o'tkazish
+    setModifiedSections((prev) => [...prev, section.id]);
+    
+    // Original ma'lumotlarni editingSections ga qo'shish
+    setEditingSections((prev) => ({
+      ...prev,
+      [section.id]: { ...section },
+    }));
+  };
+
   // Toggle expand/collapse building sections
   const handleToggleExpand = async (buildingId: number | string) => {
     const numId = typeof buildingId === "string" ? parseInt(buildingId) : buildingId;
@@ -315,14 +377,233 @@ const ObjectsPage = () => {
     if (!buildingSections[numId]) {
       try {
         const response = await getBuildingSectionsByBuildingId(numId);
+        // API dan kelgan sectionlarga buildingId qo'shamiz
+        const sectionsWithBuildingId = (response.data || []).map(section => ({
+          ...section,
+          buildingId: numId
+        }));
         setBuildingSections((prev) => ({
           ...prev,
-          [numId]: response.data || [],
+          [numId]: sectionsWithBuildingId,
         }));
       } catch (error) {
         console.error("Error loading building sections:", error);
         toast.error("Xatolik", "Bo'limlarni yuklashda xatolik");
       }
+    }
+  };
+
+  // ======================================
+  // SECTION HANDLERS
+  // ======================================
+
+  // Building ga yangi section qo'shish
+  const handleAddSectionToBuilding = (buildingId: number) => {
+    // Minimum ID ni topish (negative qilish uchun)
+    const allSections = Object.values(buildingSections).flat();
+    const newSectionId = Math.min(...allSections.map(s => s.id), 0) - 1;
+
+    const newSection: BuildingSection = {
+      id: newSectionId,
+      name: "",
+      buildingId: buildingId,
+      contractNumber: "",
+      startDate: "",
+      endDate: "",
+      totalAmount: 0,
+      totalAmountMoney: "UZS",
+      status: "NOT_STARTED",
+      usedAmount: 0,
+      usedAmountMoney: "UZS",
+      difference: 0,
+      completionPercent: 0,
+      comment: null,
+      imageUrl: null,
+    };
+
+    // Section ni buildingSections ga qo'shish
+    setBuildingSections((prev) => ({
+      ...prev,
+      [buildingId]: [...(prev[buildingId] || []), newSection],
+    }));
+
+    // Editing states ga qo'shish
+    setEditingSections((prev) => ({ ...prev, [newSectionId]: newSection }));
+    setModifiedSections((prev) => [...prev, newSectionId]);
+    
+    toast.success("Yangi bo'lim qo'shildi", "Ma'lumotlarni to'ldiring va saqlang");
+  };
+
+  // Section qatorini tahrirlash
+  const handleSectionCellEdit = (
+    sectionId: number,
+    field: keyof BuildingSection,
+    value: any
+  ) => {
+    setEditingSections((prev) => ({
+      ...prev,
+      [sectionId]: {
+        ...(prev[sectionId] || {}),
+        [field]: value,
+      },
+    }));
+
+    if (!modifiedSections.includes(sectionId)) {
+      setModifiedSections((prev) => [...prev, sectionId]);
+    }
+  };
+
+  // Section ni saqlash (create yoki update)
+  const handleSaveSection = async (section: BuildingSection) => {
+    const editedData = editingSections[section.id];
+    
+    if (!editedData) {
+      toast.error("Xatolik", "O'zgarishlar topilmadi");
+      return;
+    }
+
+    const mergedData: BuildingSection = { ...section, ...editedData };
+
+    // Validation
+    if (!mergedData.name?.trim()) {
+      toast.error("Xatolik", "Bo'lim nomi majburiy");
+      return;
+    }
+
+    if (!mergedData.contractNumber?.trim()) {
+      toast.error("Xatolik", "Shartnoma raqami majburiy");
+      return;
+    }
+
+    if (!mergedData.totalAmount || mergedData.totalAmount <= 0) {
+      toast.error("Xatolik", "Umumiy summa musbat son bo'lishi kerak");
+      return;
+    }
+
+    if (!mergedData.startDate) {
+      toast.error("Xatolik", "Boshlanish sanasi majburiy");
+      return;
+    }
+
+    if (!mergedData.endDate) {
+      toast.error("Xatolik", "Tugash sanasi majburiy");
+      return;
+    }
+
+    try {
+      if (section.id < 0) {
+        // Create yangi section
+        const createData: BuildingSectionCreateRequest = {
+          name: mergedData.name,
+          buildingId: mergedData.buildingId!,
+          totalValue: mergedData.totalAmount,
+          moneyTypeId: moneyTypes.find(m => m.code === mergedData.totalAmountMoney)?.id || 1,
+          contractNumber: mergedData.contractNumber,
+          startedDate: mergedData.startDate,
+          endedDate: mergedData.endDate,
+        };
+
+        await createBuildingSection(createData);
+        toast.success("Muvaffaqiyatli", "Bo'lim qo'shildi");
+        
+        // Sections ni qayta yuklash
+        const response = await getBuildingSectionsByBuildingId(mergedData.buildingId!);
+        const sectionsWithBuildingId = (response.data || []).map(section => ({
+          ...section,
+          buildingId: mergedData.buildingId!
+        }));
+        setBuildingSections((prev) => ({
+          ...prev,
+          [mergedData.buildingId!]: sectionsWithBuildingId,
+        }));
+      } else {
+        // Update existing section
+        const updateData: BuildingSectionUpdateRequest = {
+          name: mergedData.name,
+          buildingId: mergedData.buildingId!,
+          totalValue: mergedData.totalAmount,
+          moneyTypeId: moneyTypes.find(m => m.code === mergedData.totalAmountMoney)?.id || 1,
+          contractNumber: mergedData.contractNumber,
+          startedDate: mergedData.startDate,
+          endedDate: mergedData.endDate,
+        };
+
+        await updateBuildingSection(section.id, updateData);
+        toast.success("Muvaffaqiyatli", "Bo'lim yangilandi");
+        
+        // Sections ni qayta yuklash
+        const response = await getBuildingSectionsByBuildingId(mergedData.buildingId!);
+        const sectionsWithBuildingId = (response.data || []).map(section => ({
+          ...section,
+          buildingId: mergedData.buildingId!
+        }));
+        setBuildingSections((prev) => ({
+          ...prev,
+          [mergedData.buildingId!]: sectionsWithBuildingId,
+        }));
+      }
+
+      // Clear editing state
+      setModifiedSections((prev) => prev.filter((id) => id !== section.id));
+      setEditingSections((prev) => {
+        const newData = { ...prev };
+        delete newData[section.id];
+        return newData;
+      });
+    } catch (error: any) {
+      console.error("Section save error:", error);
+      const errorMessage = error?.response?.data?.message || error.message || "Saqlashda xatolik";
+      toast.error("Xatolik", errorMessage);
+    }
+  };
+
+  // Section tahrirlashni bekor qilish
+  const handleCancelSectionEdit = (section: BuildingSection) => {
+    setEditingSections((prev) => {
+      const newData = { ...prev };
+      delete newData[section.id];
+      return newData;
+    });
+    setModifiedSections((prev) => prev.filter((id) => id !== section.id));
+
+    // Agar yangi section bo'lsa, ro'yxatdan o'chirish
+    if (section.id < 0 && section.buildingId) {
+      setBuildingSections((prev) => ({
+        ...prev,
+        [section.buildingId!]: prev[section.buildingId!]?.filter(s => s.id !== section.id) || [],
+      }));
+    }
+  };
+
+  // Section ni o'chirish
+  const handleDeleteSection = async (section: BuildingSection) => {
+    if (section.id < 0) {
+      // Yangi section ni bekor qilish
+      handleCancelSectionEdit(section);
+      toast.success("O'chirildi", "Yangi bo'lim bekor qilindi");
+      return;
+    }
+
+    try {
+      await deleteBuildingSection(section.id);
+      toast.success("Muvaffaqiyatli", "Bo'lim o'chirildi");
+      
+      // Sections ni qayta yuklash
+      if (section.buildingId) {
+        const response = await getBuildingSectionsByBuildingId(section.buildingId);
+        const sectionsWithBuildingId = (response.data || []).map(s => ({
+          ...s,
+          buildingId: section.buildingId!
+        }));
+        setBuildingSections((prev) => ({
+          ...prev,
+          [section.buildingId!]: sectionsWithBuildingId,
+        }));
+      }
+    } catch (error: any) {
+      console.error("Section delete error:", error);
+      const errorMessage = error?.response?.data?.message || error.message || "O'chirishda xatolik";
+      toast.error("Xatolik", errorMessage);
     }
   };
 
@@ -336,24 +617,31 @@ const ObjectsPage = () => {
     if (sections !== undefined) {
       return {
         ...buildingData,
-        children: sections.map(section => ({
-          ...section,
-          id: section.id,
-          name: section.name,
-          contractNumber: section.contractNumber,
-          startDate: section.startDate,
-          endDate: section.endDate,
-          totalAmount: section.totalAmount,
-          totalAmountMoney: section.totalAmountMoney,
-          status: section.status as "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED" | "SUSPENDED",
-          usedAmount: section.usedAmount,
-          usedAmountMoney: section.usedAmountMoney,
-          difference: section.difference,
-          completionPercent: section.completionPercent,
-          comment: section.comment,
-          imageUrl: section.imageUrl,
-          isResource: true, // ⭐ Sections uchun strelka ko'rinmasligi uchun
-        }))
+        children: sections.map(section => {
+          // Apply editing state if exists
+          const sectionEdited = editingSections[section.id];
+          const sectionData = sectionEdited ? { ...section, ...sectionEdited } : section;
+          
+          return {
+            ...sectionData,
+            id: section.id,
+            name: sectionData.name,
+            contractNumber: sectionData.contractNumber,
+            startDate: sectionData.startDate,
+            endDate: sectionData.endDate,
+            totalAmount: sectionData.totalAmount,
+            totalAmountMoney: sectionData.totalAmountMoney,
+            status: sectionData.status as "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED" | "SUSPENDED",
+            usedAmount: sectionData.usedAmount,
+            usedAmountMoney: sectionData.usedAmountMoney,
+            difference: sectionData.difference,
+            completionPercent: sectionData.completionPercent,
+            comment: sectionData.comment,
+            imageUrl: sectionData.imageUrl,
+            buildingId: section.buildingId || building.id, // ⭐ Ensure buildingId is always present
+            isResource: true, // ⭐ Sections uchun strelka ko'rinmasligi uchun
+          };
+        })
       };
     }
     
@@ -379,6 +667,48 @@ const ObjectsPage = () => {
         width: 15,
         editable: true,
         maxLength: 200,
+        render: (value, row) => {
+          // @ts-ignore - Check if section or building
+          const isSection = row.isResource;
+          const isEditing = isSection 
+            ? modifiedSections.includes(row.id)
+            : modifiedRows.includes(row.id);
+
+          if (isEditing) {
+            const editValue = isSection
+              ? (editingSections[row.id]?.name || value || "")
+              : (editingData[row.id]?.name || value || "");
+
+            return (
+              <Input
+                type="text"
+                value={editValue}
+                onChange={(e) => handleUniversalCellEdit(row.id, "name", e.target.value)}
+                className="w-full h-8 text-xs"
+                placeholder="Obyekt nomi"
+                maxLength={200}
+                onClick={(e) => e.stopPropagation()}
+              />
+            );
+          }
+
+          return (
+            <span 
+              className="cursor-pointer hover:bg-gray-100 px-2 py-1 rounded block truncate"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (isSection) {
+                  handleSectionRowEdit(row as unknown as BuildingSection);
+                } else {
+                  handleRowEdit(row);
+                }
+              }}
+              title={value || ""}
+            >
+              {value || "-"}
+            </span>
+          );
+        },
       },
       {
         id: "contractNumber",
@@ -387,6 +717,48 @@ const ObjectsPage = () => {
         width: 12,
         editable: true,
         maxLength: 100,
+        render: (value, row) => {
+          // @ts-ignore - Check if section or building
+          const isSection = row.isResource;
+          const isEditing = isSection 
+            ? modifiedSections.includes(row.id)
+            : modifiedRows.includes(row.id);
+
+          if (isEditing) {
+            const editValue = isSection
+              ? (editingSections[row.id]?.contractNumber || value || "")
+              : (editingData[row.id]?.contractNumber || value || "");
+
+            return (
+              <Input
+                type="text"
+                value={editValue}
+                onChange={(e) => handleUniversalCellEdit(row.id, "contractNumber", e.target.value)}
+                className="w-full h-8 text-xs"
+                placeholder="Shartnoma raqami"
+                maxLength={100}
+                onClick={(e) => e.stopPropagation()}
+              />
+            );
+          }
+
+          return (
+            <span 
+              className="cursor-pointer hover:bg-gray-100 px-2 py-1 rounded block truncate"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (isSection) {
+                  handleSectionRowEdit(row as unknown as BuildingSection);
+                } else {
+                  handleRowEdit(row);
+                }
+              }}
+              title={value || ""}
+            >
+              {value || "-"}
+            </span>
+          );
+        },
       },
       {
         id: "startDate",
@@ -395,21 +767,43 @@ const ObjectsPage = () => {
         width: 10,
         editable: true,
         render: (value, row) => {
-          const isEditing = modifiedRows.includes(row.id);
+          // @ts-ignore - Check if section or building
+          const isSection = row.isResource;
+          const isEditing = isSection 
+            ? modifiedSections.includes(row.id)
+            : modifiedRows.includes(row.id);
 
           if (isEditing) {
+            const editValue = isSection
+              ? (editingSections[row.id]?.startDate || value || "")
+              : (editingData[row.id]?.startDate || value || "");
+
             return (
               <Input
                 type="date"
-                value={editingData[row.id]?.startDate || value || ""}
-                onChange={(e) => handleCellEdit(row.id, "startDate", e.target.value)}
+                value={editValue}
+                onChange={(e) => handleUniversalCellEdit(row.id, "startDate", e.target.value)}
                 className="w-full h-8 text-xs"
                 onClick={(e) => e.stopPropagation()}
               />
             );
           }
 
-          return <span>{value || "-"}</span>;
+          return (
+            <span 
+              className="cursor-pointer hover:bg-gray-100 px-2 py-1 rounded block"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (isSection) {
+                  handleSectionRowEdit(row as unknown as BuildingSection);
+                } else {
+                  handleRowEdit(row);
+                }
+              }}
+            >
+              {value || "-"}
+            </span>
+          );
         },
       },
       {
@@ -419,21 +813,43 @@ const ObjectsPage = () => {
         width: 10,
         editable: true,
         render: (value, row) => {
-          const isEditing = modifiedRows.includes(row.id);
+          // @ts-ignore - Check if section or building
+          const isSection = row.isResource;
+          const isEditing = isSection 
+            ? modifiedSections.includes(row.id)
+            : modifiedRows.includes(row.id);
 
           if (isEditing) {
+            const editValue = isSection
+              ? (editingSections[row.id]?.endDate || value || "")
+              : (editingData[row.id]?.endDate || value || "");
+
             return (
               <Input
                 type="date"
-                value={editingData[row.id]?.endDate || value || ""}
-                onChange={(e) => handleCellEdit(row.id, "endDate", e.target.value)}
+                value={editValue}
+                onChange={(e) => handleUniversalCellEdit(row.id, "endDate", e.target.value)}
                 className="w-full h-8 text-xs"
                 onClick={(e) => e.stopPropagation()}
               />
             );
           }
 
-          return <span>{value || "-"}</span>;
+          return (
+            <span 
+              className="cursor-pointer hover:bg-gray-100 px-2 py-1 rounded block"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (isSection) {
+                  handleSectionRowEdit(row as unknown as BuildingSection);
+                } else {
+                  handleRowEdit(row);
+                }
+              }}
+            >
+              {value || "-"}
+            </span>
+          );
         },
       },
       {
@@ -443,16 +859,28 @@ const ObjectsPage = () => {
         width: 12,
         editable: true,
         render: (value, row) => {
-          const isEditing = modifiedRows.includes(row.id);
+          // @ts-ignore - Check if section or building
+          const isSection = row.isResource;
+          const isEditing = isSection 
+            ? modifiedSections.includes(row.id)
+            : modifiedRows.includes(row.id);
 
           if (isEditing) {
+            const editValue = isSection
+              ? (editingSections[row.id]?.totalAmount ?? value ?? 0)
+              : (editingData[row.id]?.totalAmount ?? value ?? 0);
+            
+            const moneyValue = isSection
+              ? (editingSections[row.id]?.totalAmountMoney || row.totalAmountMoney)
+              : (editingData[row.id]?.totalAmountMoney || row.totalAmountMoney);
+
             return (
               <div className="flex gap-1">
                 <Input
                   type="number"
-                  value={editingData[row.id]?.totalAmount ?? value ?? 0}
+                  value={editValue}
                   onChange={(e) =>
-                    handleCellEdit(row.id, "totalAmount", Number(e.target.value))
+                    handleUniversalCellEdit(row.id, "totalAmount", Number(e.target.value))
                   }
                   placeholder="Summa"
                   className="w-20 h-8 text-xs"
@@ -460,15 +888,13 @@ const ObjectsPage = () => {
                 />
                 <EditableCombobox
                   value={
-                    moneyTypes.find(
-                      (m) => m.code === (editingData[row.id]?.totalAmountMoney || row.totalAmountMoney)
-                    )?.id.toString() || "1"
+                    moneyTypes.find((m) => m.code === moneyValue)?.id.toString() || "1"
                   }
                   options={moneyTypeOptions}
                   onChange={(newValue) => {
                     const money = moneyTypes.find((m) => m.id === Number(newValue));
                     if (money) {
-                      handleCellEdit(row.id, "totalAmountMoney", money.code);
+                      handleUniversalCellEdit(row.id, "totalAmountMoney", money.code);
                     }
                   }}
                   placeholder="Valyuta"
@@ -479,7 +905,17 @@ const ObjectsPage = () => {
           }
 
           return (
-            <span className="font-medium">
+            <span 
+              className="font-medium cursor-pointer hover:bg-gray-100 px-2 py-1 rounded block"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (isSection) {
+                  handleSectionRowEdit(row as unknown as BuildingSection);
+                } else {
+                  handleRowEdit(row);
+                }
+              }}
+            >
               {value ? value.toLocaleString() : "0"} {row.totalAmountMoney}
             </span>
           );
@@ -530,25 +966,33 @@ const ObjectsPage = () => {
         accessor: "status",
         width: 10,
         editable: true,
-        render: (value) => {
-          // const isEditing = modifiedRows.includes(row.id);
+        render: (value, row) => {
+          // @ts-ignore - Check if section or building
+          const isSection = row.isResource;
+          const isEditing = isSection 
+            ? modifiedSections.includes(row.id)
+            : modifiedRows.includes(row.id);
 
-          // if (isEditing) {
-          //   return (
-          //     <select
-          //       value={value || "NOT_STARTED"}
-          //       onChange={(e) => handleCellEdit(row.id, "status", e.target.value)}
-          //       className="w-full border rounded px-2 py-1 text-xs"
-          //       onClick={(e) => e.stopPropagation()}
-          //     >
-          //       {statusOptions.map((opt) => (
-          //         <option key={opt.value} value={opt.value}>
-          //           {opt.label}
-          //         </option>
-          //       ))}
-          //     </select>
-          //   );
-          // }
+          if (isEditing) {
+            const editValue = isSection
+              ? (editingSections[row.id]?.status || value || "NOT_STARTED")
+              : (editingData[row.id]?.status || value || "NOT_STARTED");
+
+            return (
+              <select
+                value={editValue}
+                onChange={(e) => handleUniversalCellEdit(row.id, "status", e.target.value)}
+                className="w-full border rounded px-2 py-1 text-xs"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {statusOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            );
+          }
 
           const statusColors = {
             NOT_STARTED: "bg-gray-100 text-gray-700",
@@ -566,9 +1010,17 @@ const ObjectsPage = () => {
 
           return (
             <span
-              className={`px-2 py-1 rounded text-xs font-medium ${
+              className={`px-2 py-1 rounded text-xs font-medium cursor-pointer hover:opacity-80 ${
                 statusColors[value as keyof typeof statusColors]
               }`}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (isSection) {
+                  handleSectionRowEdit(row as unknown as BuildingSection);
+                } else {
+                  handleRowEdit(row);
+                }
+              }}
             >
               {statusLabels[value as keyof typeof statusLabels]}
             </span>
@@ -582,29 +1034,122 @@ const ObjectsPage = () => {
         width: 10,
         editable: true,
         maxLength: 500,
+        render: (value, row) => {
+          // @ts-ignore - Check if section or building
+          const isSection = row.isResource;
+          const isEditing = isSection 
+            ? modifiedSections.includes(row.id)
+            : modifiedRows.includes(row.id);
+
+          if (isEditing) {
+            const editValue = isSection
+              ? (editingSections[row.id]?.comment || value || "")
+              : (editingData[row.id]?.comment || value || "");
+
+            return (
+              <Input
+                type="text"
+                value={editValue}
+                onChange={(e) => handleUniversalCellEdit(row.id, "comment", e.target.value)}
+                className="w-full h-8 text-xs"
+                placeholder="Izoh"
+                maxLength={500}
+                onClick={(e) => e.stopPropagation()}
+              />
+            );
+          }
+
+          return (
+            <span 
+              className="cursor-pointer hover:bg-gray-100 px-2 py-1 rounded block truncate"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (isSection) {
+                  handleSectionRowEdit(row as unknown as BuildingSection);
+                } else {
+                  handleRowEdit(row);
+                }
+              }}
+              title={value || ""}
+            >
+              {value || "-"}
+            </span>
+          );
+        },
       },
     ],
     actions: [
       {
+        label: "Bo'lim qo'shish",
+        icon: <Plus size={16} />,
+        variant: "outline",
+        onClick: (row) => {
+          handleAddSectionToBuilding(row.id);
+        },
+        show: (row) => {
+          // @ts-ignore - Faqat building uchun (section emas)
+          return !row.isResource && !modifiedRows.includes(row.id) && buildingSections[row.id] !== undefined;
+        },
+      },
+      {
         label: "Saqlash",
         icon: <Save size={16} />,
         variant: "default",
-        onClick: (row) => handleSaveRow(row.id),
-        show: (row) => modifiedRows.includes(row.id),
+        onClick: (row) => {
+          // @ts-ignore - isResource section uchun
+          if (row.isResource) {
+            handleSaveSection(row as unknown as BuildingSection);
+          } else {
+            handleSaveRow(row.id);
+          }
+        },
+        show: (row) => {
+          // @ts-ignore
+          if (row.isResource) {
+            return modifiedSections.includes(row.id);
+          }
+          return modifiedRows.includes(row.id);
+        },
       },
       {
         label: "Bekor qilish",
         icon: <X size={16} />,
         variant: "outline",
-        onClick: (row) => handleCancelEdit(row.id),
-        show: (row) => modifiedRows.includes(row.id),
+        onClick: (row) => {
+          // @ts-ignore
+          if (row.isResource) {
+            handleCancelSectionEdit(row as unknown as BuildingSection);
+          } else {
+            handleCancelEdit(row.id);
+          }
+        },
+        show: (row) => {
+          // @ts-ignore
+          if (row.isResource) {
+            return modifiedSections.includes(row.id);
+          }
+          return modifiedRows.includes(row.id);
+        },
       },
       {
         label: "O'chirish",
         icon: <Trash2 size={16} />,
         variant: "destructive",
-        onClick: (row) => handleDeleteClick(row.id),
-        show: (row) => !modifiedRows.includes(row.id),
+        onClick: (row) => {
+          // @ts-ignore
+          if (row.isResource) {
+            handleDeleteSection(row as unknown as BuildingSection);
+          } else {
+            handleDeleteClick(row.id);
+          }
+        },
+        show: (row) => {
+          // @ts-ignore
+          if (row.isResource) {
+            return !modifiedSections.includes(row.id);
+          }
+          return !modifiedRows.includes(row.id);
+        },
       },
     ],
     enableSelection: true,
@@ -708,9 +1253,9 @@ const ObjectsPage = () => {
         data={allDisplayData}
         config={tableConfig}
         selectedRows={selectedRows}
-        onCellEdit={handleCellEdit}
+        onCellEdit={handleUniversalCellEdit}
         onExpand={handleToggleExpand}
-        modifiedRows={modifiedRows}
+        modifiedRows={[...modifiedRows, ...modifiedSections]}
       />
 
       {/* Pagination */}

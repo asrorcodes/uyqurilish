@@ -6,10 +6,8 @@ import {
   employeeDelete,
   getMoneyTypes,
   type EmployeesParams,
-  type EmployeeCreateRequest,
-  type EmployeeUpdateRequest,
 } from "../api/employeeApi";
-import type { EmployeeItem, MoneyTypeItem, RoleItem } from "../types/index";
+import type { EmployeeItem, MoneyTypeItem, EmployeeCreateRequest, EmployeeUpdateRequest } from "../types/index";
 
 // ======================================
 // EMPLOYEES HOOK
@@ -34,7 +32,8 @@ export const useEmployees = (params: EmployeesParams) => {
       setMetadata(res.metadata);
     } catch (err: any) {
       console.error("API Error:", err);
-      setError(err.message || "Ma'lumot yuklashda xatolik yuz berdi");
+      const errorMessage = err?.response?.data?.message || err.message || "Ma'lumot yuklashda xatolik yuz berdi";
+      setError(errorMessage);
       setEmployees([]);
     } finally {
       setLoading(false);
@@ -43,7 +42,15 @@ export const useEmployees = (params: EmployeesParams) => {
 
   useEffect(() => {
     fetchEmployees();
-  }, [JSON.stringify(params)]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    params.page,
+    params.size,
+    params.searchText,
+    params.status,
+    params.buildingId,
+    params.roleId,
+  ]);
 
   // ======================================
   // CRUD OPERATIONS
@@ -56,7 +63,8 @@ export const useEmployees = (params: EmployeesParams) => {
       return { success: true };
     } catch (err: any) {
       console.error("Create Error:", err);
-      return { success: false, error: err.message };
+      const errorMessage = err?.response?.data?.message || err.message || "Xodim qo'shishda xatolik";
+      return { success: false, error: errorMessage };
     }
   };
 
@@ -67,7 +75,8 @@ export const useEmployees = (params: EmployeesParams) => {
       return { success: true };
     } catch (err: any) {
       console.error("Update Error:", err);
-      return { success: false, error: err.message };
+      const errorMessage = err?.response?.data?.message || err.message || "Xodim yangilashda xatolik";
+      return { success: false, error: errorMessage };
     }
   };
 
@@ -78,7 +87,8 @@ export const useEmployees = (params: EmployeesParams) => {
       return { success: true };
     } catch (err: any) {
       console.error("Delete Error:", err);
-      return { success: false, error: err.message };
+      const errorMessage = err?.response?.data?.message || err.message || "Xodim o'chirishda xatolik";
+      return { success: false, error: errorMessage };
     }
   };
 
@@ -113,7 +123,8 @@ export const useMoneyTypes = () => {
         setMoneyTypes(res.data || []);
       } catch (err: any) {
         console.error("Money Types API Error:", err);
-        setError(err.message || "Pul birliklari yuklashda xatolik");
+        const errorMessage = err?.response?.data?.message || err.message || "Pul birliklari yuklashda xatolik";
+        setError(errorMessage);
         setMoneyTypes([]);
       } finally {
         setLoading(false);
