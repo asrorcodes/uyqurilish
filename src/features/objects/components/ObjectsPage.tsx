@@ -1,14 +1,16 @@
-import { Plus, Trash2, Save, X } from "lucide-react";
+import { Plus, Trash2, Save, X, Search } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { DataTable } from "@/components/common/DataTable";
+import { DataTree } from "@/components/common/TreeTable";
 import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 import { useAppToast } from "@/components/common/Toast";
 import { EditableCombobox } from "@/components/common/EditableCombobox";
 import { useBuildings } from "../hooks/useBuildings";
 import { useMoneyTypes } from "@/features/employees/hooks/useEmployees";
+import { getBuildingSectionsByBuildingId } from "@/shared/common/buildingSectionApi";
 import type { BuildingItem } from "../types/building";
+import type { BuildingSection } from "@/types/buildSection";
 import type { DataTableConfig } from "@/components/common/DataTable/types";
 
 const ObjectsPage = () => {
@@ -18,9 +20,15 @@ const ObjectsPage = () => {
   const [page, setPage] = useState(0);
   const [size] = useState(20);
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
-  const [selectAll, setSelectAll] = useState(false);
+  // const [selectAll, setSelectAll] = useState(false);
   const [modifiedRows, setModifiedRows] = useState<number[]>([]);
   const [editingData, setEditingData] = useState<Record<number, Partial<BuildingItem>>>({});
+  
+  // Filter States
+  const [searchText, setSearchText] = useState("");
+  
+  // Expandable Rows States
+  const [buildingSections, setBuildingSections] = useState<Record<number, BuildingSection[]>>({});
 
   const [deleteDialog, setDeleteDialog] = useState<{
     open: boolean;
@@ -41,6 +49,7 @@ const ObjectsPage = () => {
   } = useBuildings({
     page,
     size,
+    search: searchText.trim() || undefined,
   });
 
   const { moneyTypes } = useMoneyTypes();
@@ -54,12 +63,12 @@ const ObjectsPage = () => {
     value: String(m.id),
   }));
 
-  const statusOptions = [
-    { label: "Boshlanmagan", value: "NOT_STARTED" },
-    { label: "Jarayonda", value: "IN_PROGRESS" },
-    { label: "Yakunlangan", value: "COMPLETED" },
-    { label: "To'xtatilgan", value: "SUSPENDED" },
-  ];
+  // const statusOptions = [
+  //   { label: "Boshlanmagan", value: "NOT_STARTED" },
+  //   { label: "Jarayonda", value: "IN_PROGRESS" },
+  //   { label: "Yakunlangan", value: "COMPLETED" },
+  //   { label: "To'xtatilgan", value: "SUSPENDED" },
+  // ];
 
   // ======================================
   // HANDLERS
@@ -255,31 +264,100 @@ const ObjectsPage = () => {
       if (successCount > 0) {
         toast.success("Muvaffaqiyatli", `${successCount} ta obyekt o'chirildi`);
         setSelectedRows([]);
-        setSelectAll(false);
+        // setSelectAll(false);
       }
     }
     setDeleteDialog({ open: false, type: "single" });
   };
 
-  const handleSelectRow = (id: number | string) => {
-    const numId = typeof id === "string" ? parseInt(id) : id;
+  // const handleSelectRow = (id: number | string) => {
+  //   const numId = typeof id === "string" ? parseInt(id) : id;
 
-    setSelectedRows((prev) =>
-      prev.includes(numId)
-        ? prev.filter((rowId) => rowId !== numId)
-        : [...prev, numId]
-    );
+  //   setSelectedRows((prev) =>
+  //     prev.includes(numId)
+  //       ? prev.filter((rowId) => rowId !== numId)
+  //       : [...prev, numId]
+  //   );
+  // };
+
+  // const handleSelectAll = (select: boolean) => {
+  //   setSelectAll(select);
+  //   setSelectedRows(select ? buildings.map((b) => b.id) : []);
+  // };
+
+  const handleRowEdit = (row: BuildingItem) => {
+    // Agar qator allaqachon edit rejimida bo'lsa, hech narsa qilma
+    if (modifiedRows.includes(row.id)) {
+      return;
+    }
+
+    // Yangi qator bo'lsa, hech narsa qilma (allaqachon edit rejimida)
+    if (row.id < 0) {
+      return;
+    }
+
+    // Qatorni edit rejimiga o'tkazish
+    setModifiedRows((prev) => [...prev, row.id]);
+    
+    // Original ma'lumotlarni editingData'ga qo'shish
+    setEditingData((prev) => ({
+      ...prev,
+      [row.id]: { ...row },
+    }));
   };
 
-  const handleSelectAll = (select: boolean) => {
-    setSelectAll(select);
-    setSelectedRows(select ? buildings.map((b) => b.id) : []);
+  // Toggle expand/collapse building sections
+  const handleToggleExpand = async (buildingId: number | string) => {
+    const numId = typeof buildingId === "string" ? parseInt(buildingId) : buildingId;
+    
+    // Agar sections allaqachon yuklangan bo'lsa, TreeTable o'zi expand/collapse qiladi
+    // Agar sections yuklangan bo'lmasa, API'dan olamiz
+    if (!buildingSections[numId]) {
+      try {
+        const response = await getBuildingSectionsByBuildingId(numId);
+        setBuildingSections((prev) => ({
+          ...prev,
+          [numId]: response.data || [],
+        }));
+      } catch (error) {
+        console.error("Error loading building sections:", error);
+        toast.error("Xatolik", "Bo'limlarni yuklashda xatolik");
+      }
+    }
   };
 
-  // Get display data
+  // Get display data with children (building sections)
   const displayData = buildings.map((building) => {
     const edited = editingData[building.id];
-    return edited ? { ...building, ...edited } : building;
+    const buildingData = edited ? { ...building, ...edited } : building;
+    
+    // Add children if sections were loaded (even if empty)
+    const sections = buildingSections[building.id];
+    if (sections !== undefined) {
+      return {
+        ...buildingData,
+        children: sections.map(section => ({
+          ...section,
+          id: section.id,
+          name: section.name,
+          contractNumber: section.contractNumber,
+          startDate: section.startDate,
+          endDate: section.endDate,
+          totalAmount: section.totalAmount,
+          totalAmountMoney: section.totalAmountMoney,
+          status: section.status as "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED" | "SUSPENDED",
+          usedAmount: section.usedAmount,
+          usedAmountMoney: section.usedAmountMoney,
+          difference: section.difference,
+          completionPercent: section.completionPercent,
+          comment: section.comment,
+          imageUrl: section.imageUrl,
+          isResource: true, // ⭐ Sections uchun strelka ko'rinmasligi uchun
+        }))
+      };
+    }
+    
+    return buildingData;
   });
 
   const newRows = Object.entries(editingData)
@@ -360,7 +438,7 @@ const ObjectsPage = () => {
       },
       {
         id: "totalAmount",
-        label: "Umumiy summa",
+        label: "Obyekt summasi",
         accessor: "totalAmount",
         width: 12,
         editable: true,
@@ -452,25 +530,25 @@ const ObjectsPage = () => {
         accessor: "status",
         width: 10,
         editable: true,
-        render: (value, row) => {
-          const isEditing = modifiedRows.includes(row.id);
+        render: (value) => {
+          // const isEditing = modifiedRows.includes(row.id);
 
-          if (isEditing) {
-            return (
-              <select
-                value={value || "NOT_STARTED"}
-                onChange={(e) => handleCellEdit(row.id, "status", e.target.value)}
-                className="w-full border rounded px-2 py-1 text-xs"
-                onClick={(e) => e.stopPropagation()}
-              >
-                {statusOptions.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            );
-          }
+          // if (isEditing) {
+          //   return (
+          //     <select
+          //       value={value || "NOT_STARTED"}
+          //       onChange={(e) => handleCellEdit(row.id, "status", e.target.value)}
+          //       className="w-full border rounded px-2 py-1 text-xs"
+          //       onClick={(e) => e.stopPropagation()}
+          //     >
+          //       {statusOptions.map((opt) => (
+          //         <option key={opt.value} value={opt.value}>
+          //           {opt.label}
+          //         </option>
+          //       ))}
+          //     </select>
+          //   );
+          // }
 
           const statusColors = {
             NOT_STARTED: "bg-gray-100 text-gray-700",
@@ -532,6 +610,7 @@ const ObjectsPage = () => {
     enableSelection: true,
     enablePagination: true,
     itemsPerPage: size,
+    onRowClick: handleRowEdit,
   };
 
   // ======================================
@@ -567,59 +646,71 @@ const ObjectsPage = () => {
     <div className="w-full">
       {/* Navbar */}
       <div className="bg-white border-b shadow-sm py-3 px-4">
-        <div className="flex justify-between items-center gap-4">
-          <div className="flex gap-3">
-            {selectedRows.length > 0 && (
-              <Button
-                variant="destructive"
-                onClick={handleDeleteSelectedClick}
-                className="flex items-center gap-2"
-              >
-                <Trash2 size={16} />
-                O'chirish ({selectedRows.length})
-              </Button>
-            )}
-
-            <Button onClick={handleAddNew} className="flex items-center gap-2">
-              <Plus size={16} />
-              Yangi Obyekt
-            </Button>
+        <div className="flex justify-between items-center gap-3">
+          {/* Left side - Search */}
+          <div className="flex gap-2 items-center">
+            {/* Search */}
+            <div className="relative w-[400px]">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
+              <Input
+                placeholder="Қидириш..."
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
+                className="pl-9 h-9"
+              />
+            </div>
           </div>
 
-          {modifiedRows.length > 0 && (
-            <div className="flex items-center gap-2 px-3 py-2 bg-yellow-100 text-yellow-800 rounded text-sm font-medium">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" />
-              </svg>
-              {modifiedRows.length} ta o'zgartirilgan
-            </div>
-          )}
+          {/* Right side - Add Button */}
+          <div className="flex items-center gap-3">
+            <Button 
+              onClick={handleAddNew} 
+              className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-9"
+            >
+              <Plus size={16} />
+              Янги қўшиш
+            </Button>
+          </div>
         </div>
       </div>
 
-      {/* Stats Bar */}
-      <div className="bg-gray-50 border-b px-4 py-2 flex items-center gap-4 text-sm">
-        <span className="text-gray-600">
-          Jami: <span className="font-semibold text-gray-900">{metadata.total}</span>
-        </span>
-        {selectedRows.length > 0 && (
-          <span className="text-blue-600">
-            Tanlangan: <span className="font-semibold">{selectedRows.length}</span>
-          </span>
-        )}
-      </div>
+      {/* Stats and Actions Bar */}
+      {(selectedRows.length > 0 || modifiedRows.length > 0) && (
+        <div className="bg-white border-b shadow-sm py-3 px-4">
+          <div className="flex justify-between items-center gap-4">
+            <div className="flex gap-3">
+              {selectedRows.length > 0 && (
+                <Button
+                  variant="destructive"
+                  onClick={handleDeleteSelectedClick}
+                  className="flex items-center gap-2"
+                >
+                  <Trash2 size={16} />
+                  O'chirish ({selectedRows.length})
+                </Button>
+              )}
+            </div>
+
+            {modifiedRows.length > 0 && (
+              <div className="flex items-center gap-2 px-3 py-2 bg-yellow-100 text-yellow-800 rounded text-sm font-medium">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" />
+                </svg>
+                {modifiedRows.length} ta o'zgartirilgan
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Table */}
-      <DataTable
+      <DataTree
         data={allDisplayData}
         config={tableConfig}
         selectedRows={selectedRows}
-        onSelectRow={handleSelectRow}
-        onSelectAll={handleSelectAll}
-        selectAll={selectAll}
         onCellEdit={handleCellEdit}
+        onExpand={handleToggleExpand}
         modifiedRows={modifiedRows}
-        storageKey="buildings-table-widths"
       />
 
       {/* Pagination */}

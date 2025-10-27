@@ -16,6 +16,9 @@ export interface WorkTypesParams {
   page?: number;
   size?: number;
   type?: "WORK" | "MATERIAL" | "EQUIPMENT";
+  categoryId?: number;
+  unitId?: number;
+  search?: string;
 }
 
 // GET - Barcha ish turlarini olish
@@ -27,6 +30,18 @@ export const workTypesGet = async (
   query.append("page", String(params.page || 0));
   query.append("size", String(params.size || 10));
   query.append("type", params.type || "WORK");
+  
+  if (params.categoryId) {
+    query.append("categoryId", String(params.categoryId));
+  }
+  
+  if (params.unitId) {
+    query.append("unitId", String(params.unitId));
+  }
+  
+  if (params.search) {
+    query.append("search", params.search);
+  }
 
   const res = await api.get<WorkTypeResponse>(
     `/resources/types?${query.toString()}`

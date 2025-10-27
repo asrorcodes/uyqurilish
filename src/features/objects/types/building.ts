@@ -17,6 +17,8 @@ export interface BuildingItem {
   completionPercent: number;
   comment: string | null;
   imageUrl: string | null;
+  children?: BuildingItem[];
+  isResource?: boolean;
 }
 
 // ======================================

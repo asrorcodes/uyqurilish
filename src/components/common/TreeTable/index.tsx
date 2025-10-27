@@ -53,7 +53,7 @@ export function DataTree<
   modifiedRows = [],
   startIndex: externalStartIndex,
 }: DataTableProps<T>) {
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage] = useState(1); // setCurrentPage is not used (pagination is disabled)
   const [editingCell, setEditingCell] = useState<{
     rowId: number | string;
     field: keyof T;
@@ -214,6 +214,17 @@ export function DataTree<
       ];
     }
 
+    // Agar sections yuklangan lekin bo'sh bo'lsa
+    if (expandedRows.includes(parentRow.id) && parentRow.children !== undefined && childRows.length === 0) {
+      return [
+        <TableRow key={`empty-${parentRow.id}`}>
+          <TableCell colSpan={columns.length + 2 + (actions.length > 0 ? 1 : 0)} className="text-center py-4 text-gray-400 italic">
+            Ma'lumot mavjud emas
+          </TableCell>
+        </TableRow>
+      ];
+    }
+
     if (childRows.length === 0) return null;
 
     return childRows.map((childRow, childIndex) => {
@@ -259,13 +270,15 @@ export function DataTree<
               const maxLength = col.maxLength || 50;
               const displayValue = cellValue.length > maxLength ? cellValue.slice(0, maxLength) + "..." : cellValue;
 
+              const isEditable = typeof col.editable === 'function' ? col.editable(childRow) : col.editable;
+              
               return (
                 <TableCell key={col.id} className="border border-gray-200 p-1">
                   {col.render ? (
                     col.render(childRow[col.accessor], childRow)
                   ) : editingCell?.rowId === childRow.id &&
                     editingCell?.field === col.accessor &&
-                    col.editable ? (
+                    isEditable ? (
                     <input
                       type="text"
                       value={cellValue}
@@ -283,10 +296,10 @@ export function DataTree<
                   ) : (
                     <div
                       onClick={() =>
-                        handleCellClick(childRow.id, col.accessor, col.editable)
+                        handleCellClick(childRow.id, col.accessor, isEditable)
                       }
                       className={`w-full px-2 py-1 min-h-[10px] ${
-                        col.editable ? "cursor-text hover:bg-blue-50" : ""
+                        isEditable ? "cursor-text hover:bg-blue-50" : ""
                       } truncate`}
                       title={cellValue}
                     >
@@ -352,13 +365,13 @@ export function DataTree<
             </colgroup>
             <TableHeader>
               <TableRow className="bg-gray-100">
-                <TableHead className="border border-gray-200 text-center font-bold ">
+                <TableHead className="border border-gray-200 text-center text-black font-bold ">
                   #
                 </TableHead>
                 {columns.map((col, index) => (
                   <TableHead
                     key={col.id}
-                    className="border border-gray-200 font-bold text-left pl-3 relative select-none"
+                    className="border border-gray-200 font-bold text-black text-left pl-3 relative select-none"
                   >
                     <div className="flex items-center justify-between pr-2">
                       <span className="truncate">{col.label}</span>
@@ -376,7 +389,7 @@ export function DataTree<
                   </TableHead>
                 ))}
                 {actions.length > 0 && (
-                  <TableHead className="border border-gray-200 font-bold text-center">
+                  <TableHead className="border border-gray-200 font-bold text-black text-center">
                     Amallar
                   </TableHead>
                 )}
@@ -433,6 +446,7 @@ export function DataTree<
                           const cellValue = String(row[col.accessor] || "");
                           const maxLength = col.maxLength || 50;
                           const displayValue = cellValue.length > maxLength ? cellValue.slice(0, maxLength) + "..." : cellValue;
+                          const isEditable = typeof col.editable === 'function' ? col.editable(row) : col.editable;
 
                           return (
                             <TableCell
@@ -443,7 +457,7 @@ export function DataTree<
                                 col.render(row[col.accessor], row)
                               ) : editingCell?.rowId === row.id &&
                                 editingCell?.field === col.accessor &&
-                                col.editable ? (
+                                isEditable ? (
                                 <input
                                   type="text"
                                   value={cellValue}
@@ -464,11 +478,11 @@ export function DataTree<
                                     handleCellClick(
                                       row.id,
                                       col.accessor,
-                                      col.editable
+                                      isEditable
                                     )
                                   }
                                   className={`w-full px-2 py-1 min-h-[10px] ${
-                                    col.editable
+                                    isEditable
                                       ? "cursor-text hover:bg-blue-50"
                                       : ""
                                   } truncate`}

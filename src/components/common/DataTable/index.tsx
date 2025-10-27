@@ -211,7 +211,7 @@ export function DataTable<
 
   return (
     <div className={`space-y-4 px-1 ${className}`}>
-      <div className="border border-gray-200 rounded-md overflow-auto h-[640px]">
+      <div className="border border-gray-200 rounded-md overflow-auto h-full">
         <Table
           ref={tableRef}
           className="border-collapse"
