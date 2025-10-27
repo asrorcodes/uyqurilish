@@ -1,6 +1,7 @@
 export interface BuildingSection {
   id: number;
   name: string;
+  buildingId?: number; // Section ning building ID si
   contractNumber: string;
   startDate: string;
   endDate: string;
@@ -12,5 +13,5 @@ export interface BuildingSection {
   difference: number;
   completionPercent: number;
   comment: string | null;
-  imageUrl: string;
+  imageUrl: string | null;
 }

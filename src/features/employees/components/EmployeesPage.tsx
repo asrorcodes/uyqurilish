@@ -1,4 +1,4 @@
-import { Plus, Trash2, Save, X } from "lucide-react";
+import { Plus, Trash2, Save, X, Search, Copy, Check, Eye, EyeOff, ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,25 +9,51 @@ import { EditableCombobox } from "@/components/common/EditableCombobox";
 import { useEmployees, useMoneyTypes } from "../hooks/useEmployees";
 import { useBuildings } from "@/hooks/common/useBuildings";
 import { useRoles } from "@/hooks/common/useRoles";
-import type { EmployeeItem, RoleItem } from "../types/index";
+import type { EmployeeItem, RoleItem, EmployeeCreateRequest, EmployeeUpdateRequest } from "../types/index";
 import type { DataTableConfig } from "@/components/common/DataTable/types";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 
 const EmployeesPage = () => {
   const toast = useAppToast();
 
   // States
   const [page, setPage] = useState(0);
-  const [size] = useState(20);
+  const [size, setSize] = useState(20);
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
   const [selectAll, setSelectAll] = useState(false);
   const [modifiedRows, setModifiedRows] = useState<number[]>([]);
-  const [editingData, setEditingData] = useState<Record<number, Partial<EmployeeItem>>>({});
+  const [editingData, setEditingData] = useState<
+    Record<number, Partial<EmployeeItem>>
+  >({});
 
   const [deleteDialog, setDeleteDialog] = useState<{
     open: boolean;
     type: "single" | "multiple";
     id?: number;
   }>({ open: false, type: "single" });
+
+  // Filter States
+  const [searchText, setSearchText] = useState("");
+  const [filterStatus, setFilterStatus] = useState<string | null>(null);
+  const [filterBuildingId, setFilterBuildingId] = useState<number | null>(null);
+  const [filterRoleId, setFilterRoleId] = useState<string | null>(null);
+  
+  // Copy States
+  const [copiedPhone, setCopiedPhone] = useState<number | null>(null);
+  
+  // Password Visibility States
+  const [visiblePasswords, setVisiblePasswords] = useState<Set<number>>(new Set());
 
   // Hooks
   const {
@@ -42,6 +68,10 @@ const EmployeesPage = () => {
   } = useEmployees({
     page,
     size,
+    searchText: searchText.trim() || undefined,
+    status: filterStatus as "ACTIVE" | "INACTIVE" | null,
+    buildingId: filterBuildingId,
+    roleId: filterRoleId,
   });
 
   const { buildings } = useBuildings();
@@ -55,11 +85,6 @@ const EmployeesPage = () => {
   const moneyTypeOptions = moneyTypes.map((m) => ({
     label: m.code,
     value: String(m.id),
-  }));
-
-  const roleOptions = roles.map((r) => ({
-    label: r.name,
-    value: String(r.id),
   }));
 
   // ======================================
@@ -128,21 +153,21 @@ const EmployeesPage = () => {
   };
 
   // Special handler for roles using EditableCombobox
-  const handleRoleChange = (id: number, roleId: string) => {
+  const handleRoleChange = (id: number, roleId: string | number) => {
     const currentData =
       editingData[id] || employees.find((e) => e.id === id) || {};
     const currentRoles = currentData.roles || [];
 
     // Check if role already exists
-    const roleExists = currentRoles.find((r: RoleItem) => r.id === roleId);
+    const roleExists = currentRoles.find((r: RoleItem) => String(r.id) === String(roleId));
 
     if (roleExists) {
       // Remove role
-      const newRoles = currentRoles.filter((r: RoleItem) => r.id !== roleId);
+      const newRoles = currentRoles.filter((r: RoleItem) => String(r.id) !== String(roleId));
       handleCellEdit(id, "roles", newRoles);
       toast.info(
         "Rol o'chirildi",
-        roles.find((r) => r.id === roleId)?.name || roleId
+        roles.find((r) => String(r.id) === String(roleId))?.name || String(roleId)
       );
     } else {
       // Add role
@@ -156,6 +181,45 @@ const EmployeesPage = () => {
         toast.success("Rol qo'shildi", roleToAdd.name);
       }
     }
+  };
+
+  // Copy phone number and password to clipboard
+  const handleCopyPhone = async (phoneNumber: string, employeeId: number, password?: string) => {
+    try {
+      // Telefon va parolni birga copy qilish
+      const textToCopy = password 
+        ? `${phoneNumber} ${password}` 
+        : phoneNumber;
+      
+      await navigator.clipboard.writeText(textToCopy);
+      setCopiedPhone(employeeId);
+      
+      if (password) {
+        toast.success("Nusxalandi", `${phoneNumber} ${password}`);
+      } else {
+        toast.success("Nusxalandi", phoneNumber);
+      }
+      
+      // Reset copied state after 2 seconds
+      setTimeout(() => {
+        setCopiedPhone(null);
+      }, 2000);
+    } catch (err) {
+      toast.error("Xatolik", "Nusxalashda xatolik yuz berdi");
+    }
+  };
+
+  // Toggle password visibility
+  const togglePasswordVisibility = (employeeId: number) => {
+    setVisiblePasswords((prev) => {
+      const newSet = new Set(prev);
+      if (newSet.has(employeeId)) {
+        newSet.delete(employeeId);
+      } else {
+        newSet.add(employeeId);
+      }
+      return newSet;
+    });
   };
 
   const handleSaveRow = async (id: number) => {
@@ -213,13 +277,13 @@ const EmployeesPage = () => {
         return;
       }
 
-      const createData = {
+      const createData: EmployeeCreateRequest = {
         fullName: mergedData.fullName,
         phoneNumber: mergedData.phoneNumber,
         password: mergedData.password,
         buildingIds: mergedData.buildingIds,
         salary: mergedData.salary,
-        moneyTypeId: mergedData.moneyTypeId,
+        moneyTypeId: mergedData.moneyTypeId!,
         jobTitle: mergedData.jobTitle,
         roles: mergedData.roles,
         comment: mergedData.comment || null,
@@ -239,12 +303,12 @@ const EmployeesPage = () => {
       }
     } else {
       // Update existing employee
-      const updateData = {
+      const updateData: EmployeeUpdateRequest = {
         fullName: mergedData.fullName,
         phoneNumber: mergedData.phoneNumber,
         buildingIds: mergedData.buildingIds,
         salary: mergedData.salary,
-        moneyTypeId: mergedData.moneyTypeId,
+        moneyTypeId: mergedData.moneyTypeId!,
         jobTitle: mergedData.jobTitle,
         roles: mergedData.roles,
         comment: mergedData.comment || null,
@@ -339,6 +403,27 @@ const EmployeesPage = () => {
     setSelectedRows(select ? employees.map((e) => e.id) : []);
   };
 
+  const handleRowEdit = (row: EmployeeItem) => {
+    // Agar qator allaqachon edit rejimida bo'lsa, hech narsa qilma
+    if (modifiedRows.includes(row.id)) {
+      return;
+    }
+
+    // Yangi qator bo'lsa, hech narsa qilma (allaqachon edit rejimida)
+    if (row.id < 0) {
+      return;
+    }
+
+    // Qatorni edit rejimiga o'tkazish
+    setModifiedRows((prev) => [...prev, row.id]);
+    
+    // Original ma'lumotlarni editingData'ga qo'shish
+    setEditingData((prev) => ({
+      ...prev,
+      [row.id]: { ...row },
+    }));
+  };
+
   // Get display data
   const displayData = employees.map((emp) => {
     const edited = editingData[emp.id];
@@ -364,6 +449,32 @@ const EmployeesPage = () => {
         width: 15,
         editable: true,
         maxLength: 100,
+        render: (value, row) => {
+          const isEditing = modifiedRows.includes(row.id);
+
+          if (isEditing) {
+            return (
+              <Input
+                value={editingData[row.id]?.fullName ?? value ?? ""}
+                onChange={(e) =>
+                  handleCellEdit(row.id, "fullName", e.target.value)
+                }
+                placeholder="F.I.O kiriting"
+                className="w-full h-8 text-xs"
+                onClick={(e) => e.stopPropagation()}
+              />
+            );
+          }
+
+          return (
+            <span
+              className="max-w-[25ch] block truncate text-sm"
+              title={value || ""}
+            >
+              {value || <span className="text-gray-400 italic">Bo'sh</span>}
+            </span>
+          );
+        },
       },
       {
         id: "phoneNumber",
@@ -372,6 +483,43 @@ const EmployeesPage = () => {
         width: 12,
         editable: true,
         maxLength: 13,
+        render: (value, row) => {
+          const isEditing = modifiedRows.includes(row.id);
+
+          if (isEditing) {
+            return (
+              <Input
+                value={editingData[row.id]?.phoneNumber ?? value ?? ""}
+                onChange={(e) =>
+                  handleCellEdit(row.id, "phoneNumber", e.target.value)
+                }
+                placeholder="Telefon"
+                className="w-full h-8 text-xs"
+                onClick={(e) => e.stopPropagation()}
+              />
+            );
+          }
+
+          return (
+            <div className="flex items-center justify-between gap-2 group">
+              <span className="text-sm">{value}</span>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleCopyPhone(value, row.id, row.password);
+                }}
+                className="transition-opacity p-1 hover:bg-[#8300ff]/20 rounded"
+                title="Telefon va parolni nusxalash"
+              >
+                {copiedPhone === row.id ? (
+                  <Check size={14} className="text-green-600" />
+                ) : (
+                  <Copy size={14} className="text-gray-500" />
+                )}
+              </button>
+            </div>
+          );
+        },
       },
       {
         id: "password",
@@ -379,24 +527,50 @@ const EmployeesPage = () => {
         accessor: "password",
         width: 10,
         editable: true,
-        render: (_, row) => {
+        render: (value, row) => {
           const isEditing = modifiedRows.includes(row.id);
           const isNew = row.id < 0;
+          const isVisible = visiblePasswords.has(row.id);
 
           if (isEditing || isNew) {
             return (
               <Input
-                type="password"
-                value={editingData[row.id]?.password || ""}
-                onChange={(e) => handleCellEdit(row.id, "password", e.target.value)}
-                placeholder={isNew ? "Parol kiriting" : "Yangi parol (ixtiyoriy)"}
+                type="text"
+                value={editingData[row.id]?.password ?? value ?? ""}
+                onChange={(e) =>
+                  handleCellEdit(row.id, "password", e.target.value)
+                }
+                placeholder={
+                  isNew ? "Parol kiriting" : "Yangi parol (ixtiyoriy)"
+                }
                 className="w-full h-8 text-xs"
                 onClick={(e) => e.stopPropagation()}
               />
             );
           }
 
-          return <span className="text-gray-400">••••••••</span>;
+          // View mode with password visibility toggle
+          return (
+            <div className="flex items-center justify-between gap-2 group">
+              <span className="text-sm">
+                {isVisible ? (value || "••••••••") : "••••••••"}
+              </span>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  togglePasswordVisibility(row.id);
+                }}
+                className="transition-opacity p-1 hover:bg-[#8300ff]/20 rounded"
+                title={isVisible ? "Yashirish" : "Ko'rsatish"}
+              >
+                {isVisible ? (
+                  <EyeOff size={14} className="text-gray-500" />
+                ) : (
+                  <Eye size={14} className="text-gray-500" />
+                )}
+              </button>
+            </div>
+          );
         },
       },
       {
@@ -406,6 +580,32 @@ const EmployeesPage = () => {
         width: 10,
         editable: true,
         maxLength: 50,
+        render: (value, row) => {
+          const isEditing = modifiedRows.includes(row.id);
+
+          if (isEditing) {
+            return (
+              <Input
+                value={editingData[row.id]?.jobTitle ?? value ?? ""}
+                onChange={(e) =>
+                  handleCellEdit(row.id, "jobTitle", e.target.value)
+                }
+                placeholder="Lavozim"
+                className="w-full h-8 text-xs"
+                onClick={(e) => e.stopPropagation()}
+              />
+            );
+          }
+
+          return (
+            <span
+              className="max-w-[25ch] block truncate text-sm"
+              title={value || ""}
+            >
+              {value || <span className="text-gray-400 italic">Bo'sh</span>}
+            </span>
+          );
+        },
       },
       {
         id: "salary",
@@ -421,7 +621,9 @@ const EmployeesPage = () => {
               <Input
                 type="number"
                 value={editingData[row.id]?.salary ?? value ?? 0}
-                onChange={(e) => handleCellEdit(row.id, "salary", Number(e.target.value))}
+                onChange={(e) =>
+                  handleCellEdit(row.id, "salary", Number(e.target.value))
+                }
                 placeholder="Maosh"
                 className="w-full h-8 text-xs"
                 onClick={(e) => e.stopPropagation()}
@@ -452,7 +654,9 @@ const EmployeesPage = () => {
                 options={moneyTypeOptions}
                 onChange={(newValue) => {
                   handleCellEdit(row.id, "moneyTypeId", Number(newValue));
-                  const money = moneyTypes.find((m) => m.id === Number(newValue));
+                  const money = moneyTypes.find(
+                    (m) => m.id === Number(newValue)
+                  );
                   if (money) {
                     handleCellEdit(row.id, "moneyType", money.code);
                   }
@@ -490,7 +694,9 @@ const EmployeesPage = () => {
                       <input
                         type="checkbox"
                         checked={isSelected}
-                        onChange={() => handleBuildingToggle(row.id, building.id)}
+                        onChange={() =>
+                          handleBuildingToggle(row.id, building.id)
+                        }
                         className="rounded"
                       />
                       <span>{building.name}</span>
@@ -512,8 +718,11 @@ const EmployeesPage = () => {
           }
 
           return (
-            <div className="flex flex-wrap gap-1">
-              {buildingNames.slice(0, 2).map((name, idx) => (
+            <div
+              className="flex flex-wrap gap-1 w-[150px] truncate"
+              title={buildingNames.join(", ")}
+            >
+              {buildingNames.slice(0, 1).map((name, idx) => (
                 <span
                   key={idx}
                   className="px-2 py-0.5 bg-blue-100 text-blue-700 rounded text-xs"
@@ -542,43 +751,58 @@ const EmployeesPage = () => {
 
           if (isEditing) {
             return (
-              <div className="flex flex-col gap-1">
-                <EditableCombobox
-                  value=""
-                  options={roleOptions}
-                  onChange={(roleId) => handleRoleChange(row.id, roleId)}
-                  placeholder="Rol tanlang..."
-                  searchPlaceholder="Rol qidirish..."
-                  allowCustomValue={false}
-                />
-                {currentRoles.length > 0 && (
-                  <div className="flex flex-wrap gap-1 mt-1">
-                    {currentRoles.map((role) => (
-                      <span
-                        key={role.id}
-                        className="px-2 py-0.5 bg-purple-100 text-purple-700 rounded text-xs flex items-center gap-1"
-                      >
-                        {role.name}
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleRoleChange(row.id, role.id);
-                          }}
-                          className="hover:text-purple-900"
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full h-8 justify-between text-xs"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <span className="truncate">
+                      {currentRoles.length === 0
+                        ? "Rol tanlang..."
+                        : `${currentRoles.length} ta tanlangan`}
+                    </span>
+                    <ChevronDown className="h-4 w-4 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent
+                  className="w-[250px] p-2"
+                  onClick={(e) => e.stopPropagation()}
+                  align="start"
+                >
+                  <div className="max-h-64 overflow-y-auto space-y-1">
+                    {roles.map((role) => {
+                      const isSelected = currentRoles.find(
+                        (r: RoleItem) => r.id === String(role.id)
+                      );
+                      return (
+                        <label
+                          key={role.id}
+                          className="flex items-center gap-2 cursor-pointer hover:bg-gray-50 p-2 rounded text-xs"
                         >
-                          ×
-                        </button>
-                      </span>
-                    ))}
+                          <input
+                            type="checkbox"
+                            checked={!!isSelected}
+                            onChange={() => handleRoleChange(row.id, String(role.id))}
+                            className="rounded"
+                          />
+                          <span className="flex-1">{role.name}</span>
+                        </label>
+                      );
+                    })}
                   </div>
-                )}
-              </div>
+                </PopoverContent>
+              </Popover>
             );
           }
 
           return (
-            <div className="flex flex-wrap gap-1">
-              {currentRoles.slice(0, 2).map((role, idx) => (
+            <div
+              className="flex gap-1 w-[150px] truncate"
+              title={currentRoles.map((r) => r.name).join(", ")}
+            >
+              {currentRoles.slice(0, 1).map((role, idx) => (
                 <span
                   key={idx}
                   className="px-2 py-0.5 bg-purple-100 text-purple-700 rounded text-xs"
@@ -608,13 +832,14 @@ const EmployeesPage = () => {
             return (
               <select
                 value={value || "ACTIVE"}
-                onChange={(e) => handleCellEdit(row.id, "status", e.target.value)}
+                onChange={(e) =>
+                  handleCellEdit(row.id, "status", e.target.value)
+                }
                 className="w-full border rounded px-2 py-1 text-xs"
                 onClick={(e) => e.stopPropagation()}
               >
                 <option value="ACTIVE">ACTIVE</option>
                 <option value="INACTIVE">INACTIVE</option>
-                <option value="SUSPENDED">SUSPENDED</option>
               </select>
             );
           }
@@ -622,7 +847,6 @@ const EmployeesPage = () => {
           const statusColors = {
             ACTIVE: "bg-green-100 text-green-700",
             INACTIVE: "bg-gray-100 text-gray-700",
-            SUSPENDED: "bg-red-100 text-red-700",
           };
           return (
             <span
@@ -642,6 +866,51 @@ const EmployeesPage = () => {
         width: 10,
         editable: true,
         maxLength: 500,
+        render: (value, row) => {
+          const isEditing = modifiedRows.includes(row.id);
+
+          if (isEditing) {
+            return (
+              <Input
+                value={editingData[row.id]?.comment ?? value ?? ""}
+                onChange={(e) =>
+                  handleCellEdit(row.id, "comment", e.target.value)
+                }
+                placeholder="Izoh"
+                className="w-full h-8 text-xs"
+                onClick={(e) => e.stopPropagation()}
+              />
+            );
+          }
+
+          return (
+            <span className="max-w-[25ch] block truncate text-sm" title={value || ""}>
+              {value || <span className="text-gray-400 italic">Bo'sh</span>}
+            </span>
+          );
+        },
+      },
+      {
+        id: "createdAt",
+        label: "Yaratilgan sana",
+        accessor: "createdAt",
+        width: 12,
+        editable: false,
+        render: (value) => {
+          if (!value) return <span className="text-gray-400">-</span>;
+          
+          // Format date: DD.MM.YYYY HH:mm
+          const date = new Date(value);
+          const day = String(date.getDate()).padStart(2, '0');
+          const month = String(date.getMonth() + 1).padStart(2, '0');
+          const year = date.getFullYear();
+          
+          return (
+            <span className="text-sm text-gray-600">
+              {`${day}.${month}.${year}`}
+            </span>
+          );
+        },
       },
     ],
     actions: [
@@ -670,6 +939,7 @@ const EmployeesPage = () => {
     enableSelection: true,
     enablePagination: true,
     itemsPerPage: size,
+    onRowClick: handleRowEdit,
   };
 
   // ======================================
@@ -703,54 +973,172 @@ const EmployeesPage = () => {
 
   return (
     <div className="w-full">
-      {/* Navbar */}
+      {/* All in One Row: Search + Filters + Add Button + Pagination */}
       <div className="bg-white border-b shadow-sm py-3 px-4">
-        <div className="flex justify-between items-center gap-4">
-          <div className="flex gap-3">
-            {selectedRows.length > 0 && (
-              <Button
-                variant="destructive"
-                onClick={handleDeleteSelectedClick}
-                className="flex items-center gap-2"
-              >
-                <Trash2 size={16} />
-                O'chirish ({selectedRows.length})
-              </Button>
-            )}
+        <div className="flex justify-between items-center gap-3">
+          {/* Left side - Search + Filters */}
+          <div className="flex gap-2 items-center">
+            {/* Search */}
+            <div className="relative w-[400px]">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
+              <Input
+                placeholder="Қидириш..."
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
+                className="pl-9 h-9"
+              />
+            </div>
 
-            <Button onClick={handleAddNew} className="flex items-center gap-2">
-              <Plus size={16} />
-              Yangi Xodim
-            </Button>
+            {/* Obyekt Filter */}
+            <Select
+              value={filterBuildingId?.toString() || "all"}
+              onValueChange={(value) =>
+                setFilterBuildingId(value === "all" ? null : Number(value))
+              }
+            >
+              <SelectTrigger className="w-[120px] h-9">
+                <SelectValue placeholder="Объект" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Объект</SelectItem>
+                {buildings.map((building) => (
+                  <SelectItem key={building.id} value={building.id.toString()}>
+                    {building.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            {/* Rollar Filter */}
+            <Select
+              value={filterRoleId || "all"}
+              onValueChange={(value) =>
+                setFilterRoleId(value === "all" ? null : value)
+              }
+            >
+              <SelectTrigger className="w-[120px] h-9">
+                <SelectValue placeholder="Роллар" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Роллар</SelectItem>
+                {roles.map((role) => (
+                  <SelectItem key={role.id} value={String(role.id)}>
+                    {role.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            {/* Status Filter */}
+            <Select
+              value={filterStatus || "all"}
+              onValueChange={(value) =>
+                setFilterStatus(value === "all" ? null : value)
+              }
+            >
+              <SelectTrigger className="w-[120px] h-9">
+                <SelectValue placeholder="Статус" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Статус</SelectItem>
+                <SelectItem value="ACTIVE">ACTIVE</SelectItem>
+                <SelectItem value="INACTIVE">INACTIVE</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
-          {modifiedRows.length > 0 && (
-            <div className="flex items-center gap-2 px-3 py-2 bg-yellow-100 text-yellow-800 rounded text-sm font-medium">
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="currentColor"
+          {/* Right side - Add Button + Pagination */}
+          <div className="flex items-center gap-3">
+            {/* Pagination */}
+            <div className="flex items-center gap-2">
+              <Select
+                value={String(size)}
+                onValueChange={(value) => {
+                  setSize(Number(value));
+                  setPage(0);
+                }}
               >
-                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" />
-              </svg>
-              {modifiedRows.length} ta o'zgartirilgan
+                <SelectTrigger className="w-[70px] h-9">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="10">10</SelectItem>
+                  <SelectItem value="20">20</SelectItem>
+                  <SelectItem value="50">50</SelectItem>
+                  <SelectItem value="100">100</SelectItem>
+                </SelectContent>
+              </Select>
+
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setPage((p) => Math.max(0, p - 1))}
+                disabled={page === 0}
+                className="h-9 w-9 p-0"
+              >
+                ‹
+              </Button>
+
+              <span className="text-sm text-gray-600 min-w-[50px] text-center">
+                {page + 1}/{Math.max(1, Math.ceil(metadata.total / size))}
+              </span>
+
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setPage((p) => p + 1)}
+                disabled={(page + 1) * size >= metadata.total}
+                className="h-9 w-9 p-0"
+              >
+                ›
+              </Button>
             </div>
-          )}
+
+            {/* Add Button */}
+            <Button 
+              onClick={handleAddNew} 
+              className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-9"
+            >
+              <Plus size={16} />
+              Янги қўшиш
+            </Button>
+          </div>
         </div>
       </div>
 
-      {/* Stats Bar */}
-      <div className="bg-gray-50 border-b px-4 py-2 flex items-center gap-4 text-sm">
-        <span className="text-gray-600">
-          Jami: <span className="font-semibold text-gray-900">{metadata.total}</span>
-        </span>
-        {selectedRows.length > 0 && (
-          <span className="text-blue-600">
-            Tanlangan: <span className="font-semibold">{selectedRows.length}</span>
-          </span>
-        )}
-      </div>
+      {/* Stats and Actions Bar */}
+      {(selectedRows.length > 0 || modifiedRows.length > 0) && (
+        <div className="bg-white border-b shadow-sm py-3 px-4">
+          <div className="flex justify-between items-center gap-4">
+            <div className="flex gap-3">
+              {selectedRows.length > 0 && (
+                <Button
+                  variant="destructive"
+                  onClick={handleDeleteSelectedClick}
+                  className="flex items-center gap-2"
+                >
+                  <Trash2 size={16} />
+                  O'chirish ({selectedRows.length})
+                </Button>
+              )}
+            </div>
+
+            {modifiedRows.length > 0 && (
+              <div className="flex items-center gap-2 px-3 py-2 bg-yellow-100 text-yellow-800 rounded text-sm font-medium">
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                >
+                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" />
+                </svg>
+                {modifiedRows.length} ta o'zgartirilgan
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Table */}
       <DataTable
@@ -764,33 +1152,6 @@ const EmployeesPage = () => {
         modifiedRows={modifiedRows}
         storageKey="employees-table-widths"
       />
-
-      {/* Pagination */}
-      {metadata.total > size && (
-        <div className="bg-white border-t px-4 py-3 flex items-center justify-between">
-          <div className="text-sm text-gray-600">
-            {page * size + 1}-{Math.min((page + 1) * size, metadata.total)} / {metadata.total}
-          </div>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage((p) => Math.max(0, p - 1))}
-              disabled={page === 0}
-            >
-              Oldingi
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage((p) => p + 1)}
-              disabled={(page + 1) * size >= metadata.total}
-            >
-              Keyingi
-            </Button>
-          </div>
-        </div>
-      )}
 
       {/* Delete Confirmation Dialog */}
       <ConfirmDialog

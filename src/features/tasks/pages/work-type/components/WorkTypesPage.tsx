@@ -1,6 +1,14 @@
-import { Plus, Trash2, Save, X } from "lucide-react";
+import { Plus, Trash2, Save, X, Search, ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { DataTable } from "@/components/common/DataTable";
 import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 import { useAppToast } from "@/components/common/Toast";
@@ -14,7 +22,10 @@ const WorkTypesPage = () => {
 
   // States
   const [page, setPage] = useState(0);
-  const [size] = useState(20);
+  const [size, setSize] = useState(10);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterCategoryId, setFilterCategoryId] = useState<number | undefined>();
+  const [filterUnitId, setFilterUnitId] = useState<number | undefined>();
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
   const [selectAll, setSelectAll] = useState(false);
   const [modifiedRows, setModifiedRows] = useState<number[]>([]);
@@ -40,6 +51,9 @@ const WorkTypesPage = () => {
     page,
     size,
     type: "WORK",
+    categoryId: filterCategoryId,
+    unitId: filterUnitId,
+    search: searchQuery || undefined,
   });
 
   const { units } = useUnits();
@@ -368,7 +382,7 @@ const WorkTypesPage = () => {
           const date = new Date(value);
           return (
             <span className="text-xs text-gray-600">
-              {date.toLocaleDateString("uz-UZ")} {date.toLocaleTimeString("uz-UZ", { hour: '2-digit', minute: '2-digit' })}
+              {date.toLocaleDateString("uz-UZ")} 
             </span>
           );
         },
@@ -383,7 +397,7 @@ const WorkTypesPage = () => {
           const date = new Date(value);
           return (
             <span className="text-xs text-gray-600">
-              {date.toLocaleDateString("uz-UZ")} {date.toLocaleTimeString("uz-UZ", { hour: '2-digit', minute: '2-digit' })}
+              {date.toLocaleDateString("uz-UZ")} 
             </span>
           );
         },
@@ -450,24 +464,132 @@ const WorkTypesPage = () => {
     <div className="w-full">
       {/* Navbar */}
       <div className="bg-white border-b shadow-sm py-3 px-4">
-        <div className="flex justify-between items-center gap-4">
-          <div className="flex gap-3">
-            {selectedRows.length > 0 && (
-              <Button
-                variant="destructive"
-                onClick={handleDeleteSelectedClick}
-                className="flex items-center gap-2"
-              >
-                <Trash2 size={16} />
-                O'chirish ({selectedRows.length})
-              </Button>
-            )}
+        {/* Filters Row */}
+        <div className="flex items-center justify-between gap-3 mb-3">
+          <div className="flex items-center gap-3">
+            {/* Search Input */}
+            <div className="relative w-[300px]">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
+              <Input
+                type="text"
+                placeholder="Иш тури ёки булим буйича қидириш..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-10 w-full"
+              />
+            </div>
 
+            {/* Category Filter */}
+            <Select
+              value={filterCategoryId ? String(filterCategoryId) : "all"}
+              onValueChange={(value) => {
+                setFilterCategoryId(value === "all" ? undefined : Number(value));
+                setPage(0);
+              }}
+            >
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="Барча бўлимлар" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Барча бўлимлар</SelectItem>
+                {categories.map((category) => (
+                  <SelectItem key={category.id} value={String(category.id)}>
+                    {category.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            {/* Unit Filter */}
+            <Select
+              value={filterUnitId ? String(filterUnitId) : "all"}
+              onValueChange={(value) => {
+                setFilterUnitId(value === "all" ? undefined : Number(value));
+                setPage(0);
+              }}
+            >
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="Барча бирлик" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Барча бирлик</SelectItem>
+                {units.map((unit) => (
+                  <SelectItem key={unit.id} value={String(unit.id)}>
+                    {unit.code}{unit.name ? ` - ${unit.name}` : ""}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            {/* Add Button */}
             <Button onClick={handleAddNew} className="flex items-center gap-2">
               <Plus size={16} />
-              Yangi Ish Turi
+              Янги иш тури
             </Button>
           </div>
+
+          {/* Pagination */}
+          <div className="flex items-center gap-3">
+            {/* Range Info */}
+            <div className="text-sm text-gray-600">
+              {page * size + 1}-{Math.min((page + 1) * size, metadata.total)} / {metadata.total}
+            </div>
+
+            {/* Page Size Selector */}
+            <Select
+              value={String(size)}
+              onValueChange={(value) => {
+                setSize(Number(value));
+                setPage(0);
+              }}
+            >
+              <SelectTrigger className="w-[70px] h-8">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="10">10</SelectItem>
+                <SelectItem value="20">20</SelectItem>
+                <SelectItem value="50">50</SelectItem>
+                <SelectItem value="100">100</SelectItem>
+              </SelectContent>
+            </Select>
+
+            {/* Navigation Buttons */}
+            <div className="flex items-center gap-1">
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => setPage((p) => Math.max(0, p - 1))}
+                disabled={page === 0}
+              >
+                <ChevronLeft size={16} />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => setPage((p) => p + 1)}
+                disabled={(page + 1) * size >= metadata.total}
+              >
+                <ChevronRight size={16} />
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        {/* Actions Row */}
+        <div className="flex items-center gap-3">
+          {selectedRows.length > 0 && (
+            <Button
+              variant="destructive"
+              onClick={handleDeleteSelectedClick}
+              className="flex items-center gap-2"
+            >
+              <Trash2 size={16} />
+              O'chirish ({selectedRows.length})
+            </Button>
+          )}
 
           {modifiedRows.length > 0 && (
             <div className="flex items-center gap-2 px-3 py-2 bg-yellow-100 text-yellow-800 rounded text-sm font-medium">
@@ -481,7 +603,7 @@ const WorkTypesPage = () => {
       </div>
 
       {/* Stats Bar */}
-      <div className="bg-gray-50 border-b px-4 py-2 flex items-center gap-4 text-sm">
+      {/* <div className="bg-gray-50 border-b px-4 py-2 flex items-center gap-4 text-sm">
         <span className="text-gray-600">
           Jami: <span className="font-semibold text-gray-900">{metadata.total}</span>
         </span>
@@ -490,7 +612,7 @@ const WorkTypesPage = () => {
             Tanlangan: <span className="font-semibold">{selectedRows.length}</span>
           </span>
         )}
-      </div>
+      </div> */}
 
       {/* Table */}
       <DataTable
@@ -504,33 +626,6 @@ const WorkTypesPage = () => {
         modifiedRows={modifiedRows}
         storageKey="work-types-table-widths"
       />
-
-      {/* Pagination */}
-      {metadata.total > size && (
-        <div className="bg-white border-t px-4 py-3 flex items-center justify-between">
-          <div className="text-sm text-gray-600">
-            {page * size + 1}-{Math.min((page + 1) * size, metadata.total)} / {metadata.total}
-          </div>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage((p) => Math.max(0, p - 1))}
-              disabled={page === 0}
-            >
-              Oldingi
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage((p) => p + 1)}
-              disabled={(page + 1) * size >= metadata.total}
-            >
-              Keyingi
-            </Button>
-          </div>
-        </div>
-      )}
 
       {/* Delete Confirmation Dialog */}
       <ConfirmDialog

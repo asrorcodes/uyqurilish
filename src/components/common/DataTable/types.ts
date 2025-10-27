@@ -24,4 +24,5 @@ export type DataTableConfig<T> = {
   enablePagination?: boolean;
   itemsPerPage?: number;
   emptyMessage?: string;
+  onRowClick?: (row: T) => void; // Qatorni bosish
 };

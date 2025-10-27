@@ -8,7 +8,7 @@ export interface EmployeeItem {
   phoneNumber: string;
   password?: string;
   buildings: string[];
-  buildingIds?: number[];
+  buildingIds: number[];
   jobTitle: string;
   salary: number;
   moneyType: string;
@@ -21,7 +21,7 @@ export interface EmployeeItem {
 }
 
 export interface RoleItem {
-  id: string;
+  id: string | number;
   name: string;
 }
 
