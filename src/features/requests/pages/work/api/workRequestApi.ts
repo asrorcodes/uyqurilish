@@ -62,6 +62,23 @@ export interface BuildingSection {
   imageUrl: string;
 }
 
+export interface RequiredWork {
+  id: number;
+  categoryName: string;
+  workCode: string;
+  workTypeName: string;
+  workTypeUnit: string;
+  amount: number;
+  moneyType: string;
+  unitPrice: number | null;
+  status: string;
+  buildingSectionName: string;
+  buildingSectionId: number;
+  start: string;
+  end: string;
+  comment: string | null;
+}
+
 export const getWorkTypes = async (params?: { page?: number; size?: number; search?: string }) => {
   const response = await api.get<{
     data: WorkType[];
@@ -71,6 +88,20 @@ export const getWorkTypes = async (params?: { page?: number; size?: number; sear
       type: "WORK",
       page: params?.page ?? 0,
       size: params?.size ?? 100,
+      search: params?.search,
+    },
+  });
+  return response.data;
+};
+
+export const getResourceTypes = async (params?: { page?: number; size?: number; search?: string }) => {
+  const response = await api.get<{
+    data: WorkType[];
+    metadata: { page: number; size: number; total: number };
+  }>("/resources/types", {
+    params: {
+      page: params?.page ?? 0,
+      size: params?.size ?? 1000,
       search: params?.search,
     },
   });
@@ -101,6 +132,19 @@ export const getBuildingSections = async (params?: { page?: number; size?: numbe
   return response.data;
 };
 
+export const getRequiredWorks = async (params?: { page?: number; size?: number }) => {
+  const response = await api.get<{
+    data: RequiredWork[];
+    metadata: { page: number; size: number; total: number };
+  }>("/pto/works/required", {
+    params: {
+      page: params?.page ?? 0,
+      size: params?.size ?? 100,
+    },
+  });
+  return response.data;
+};
+
 // ==========================================
 // WORK ORDERS (Parent)
 // ==========================================
@@ -118,6 +162,7 @@ export const getWorkOrders = async (params: {
       page: params.page,
       size: params.size,
       search: params.search,
+      type: "WORK",
     },
   });
   return response.data;

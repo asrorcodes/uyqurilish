@@ -266,6 +266,12 @@ export function DataTree<
             </TableCell>
 
             {columns.map((col) => {
+              // Check if column should be shown for this row
+              // @ts-ignore
+              if (col.show && !col.show(childRow)) {
+                return null;
+              }
+
               const cellValue = String(childRow[col.accessor] || "");
               const maxLength = col.maxLength || 50;
               const displayValue = cellValue.length > maxLength ? cellValue.slice(0, maxLength) + "..." : cellValue;
@@ -443,6 +449,12 @@ export function DataTree<
                         </TableCell>
 
                         {columns.map((col) => {
+                          // Check if column should be shown for this row
+                          // @ts-ignore
+                          if (col.show && !col.show(row)) {
+                            return null;
+                          }
+
                           const cellValue = String(row[col.accessor] || "");
                           const maxLength = col.maxLength || 50;
                           const displayValue = cellValue.length > maxLength ? cellValue.slice(0, maxLength) + "..." : cellValue;
@@ -534,61 +546,6 @@ export function DataTree<
           </Table>
         </div>
       </div>
-
-      {/* Pagination */}
-      {/* {enablePagination && totalPages > 1 && (
-        <Pagination>
-          <PaginationContent>
-            <PaginationItem>
-              <PaginationPrevious
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                className={
-                  currentPage === 1
-                    ? "pointer-events-none opacity-50 cursor-not-allowed"
-                    : "cursor-pointer"
-                }
-              />
-            </PaginationItem>
-
-            {[...Array(totalPages)].map((_, i) => {
-              const pageNum = i + 1;
-              if (
-                pageNum === 1 ||
-                pageNum === totalPages ||
-                Math.abs(pageNum - currentPage) <= 1
-              ) {
-                return (
-                  <PaginationItem key={pageNum}>
-                    <PaginationLink
-                      onClick={() => setCurrentPage(pageNum)}
-                      isActive={currentPage === pageNum}
-                      className="cursor-pointer"
-                    >
-                      {pageNum}
-                    </PaginationLink>
-                  </PaginationItem>
-                );
-              } else if (Math.abs(pageNum - currentPage) === 2) {
-                return <PaginationEllipsis key={pageNum} />;
-              }
-              return null;
-            })}
-
-            <PaginationItem>
-              <PaginationNext
-                onClick={() =>
-                  setCurrentPage((p) => Math.min(totalPages, p + 1))
-                }
-                className={
-                  currentPage === totalPages
-                    ? "pointer-events-none opacity-50 cursor-not-allowed"
-                    : "cursor-pointer"
-                }
-              />
-            </PaginationItem>
-          </PaginationContent>
-        </Pagination>
-      )} */}
     </div>
   );
 }

@@ -16,6 +16,8 @@ export interface WorkOrder {
   buildingId: number;
   buildingSectionName: string | null;
   buildingSectionId: number | null;
+  requiredWorkId?: number;
+  requiredWorkName?: string;
   start: string;
   end: string;
   comment: string | null;
