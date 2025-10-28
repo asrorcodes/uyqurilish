@@ -43,7 +43,7 @@ const SettingsPage = () => {
           <Button
             key={tab.id}
             onClick={() => setActiveTab(tab.id as any)}
-            className={`flex items-center gap-2 transition-all duration-200 ${
+            className={`flex items-center gap-2 t ${
               activeTab === tab.id
                 ? "bg-blue-600 text-white shadow-md hover:bg-blue-700"
                 : "bg-white text-gray-700 border hover:bg-gray-100"
