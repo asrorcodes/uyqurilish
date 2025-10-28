@@ -212,12 +212,16 @@ export function DataTable<
   };
 
   return (
-    <div className={`space-y-4 px-1 ${className}`}>
-      <div className="border border-gray-200 rounded-md overflow-auto h-full">
+   <>
+    <div className="space-y-4 w-full ">
+      <div className="border border-gray-200 rounded-md w-full overflow-x-auto px-4 py-3 ">
+        <div className="min-w-full inline-block align-middle overflow-x-auto">
         <Table
           ref={tableRef}
-          className="border-collapse"
-          style={{ tableLayout: "fixed", width: "max-content" }}
+          // className="border-collapse"
+          // style={{ tableLayout: "fixed", width: "max-content" }}
+          className="border-collapse w-full  overflow-x-auto"
+          style={{ tableLayout: "auto", minWidth: "100%" }}
         >
           <colgroup>
             <col style={{ width: "60px" }} />
@@ -416,9 +420,8 @@ export function DataTable<
             )}
           </TableBody>
         </Table>
+        </div>
       </div>
-
-      {/* Pagination */}
       {enablePagination && totalPages > 1 && (
         <Pagination>
           <PaginationContent>
@@ -473,5 +476,7 @@ export function DataTable<
         </Pagination>
       )}
     </div>
+     
+    </>
   );
 }
