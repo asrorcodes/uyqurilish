@@ -3,7 +3,7 @@ export type DataTableColumn<T> = {
   label: string;
   accessor: keyof T;
   width?: number; // %
-  editable?: boolean; // Tahrirlash mumkinmi
+  editable?: boolean | ((row: T) => boolean); // Tahrirlash mumkinmi
   render?: (value: any, row: T) => React.ReactNode; // Custom render
   maxLength?: number; // Maximum length for text inputs
 };

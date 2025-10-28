@@ -96,7 +96,7 @@ export interface ResourceCreateRequest {
   type: string;
   resourceCode: string;
   resourceName: string;
-  unit: string | null;
+  unit: string;
   amount: number;
   unitPrice: number;
   moneyTypeId: number;
@@ -107,7 +107,7 @@ export interface ResourceUpdateRequest {
   type: string;
   resourceCode: string;
   resourceName: string;
-  unit: string | null;
+  unit: string;
   amount: number;
   unitPrice: number;
   moneyTypeId: number;

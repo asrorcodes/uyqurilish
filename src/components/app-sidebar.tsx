@@ -34,8 +34,8 @@ const data = {
   navMain: [
     { title: "Ходимлар", url: "/employees", icon: Users },
     { title: "Объектлар", url: "/objects", icon: MapPin },
-    { title: "Ишлар", url: "/tasks", icon: ClipboardList },
-    { title: "Манбалар", url: "/resources", icon: Database },
+    { title: "Ишлар", url: "/tasks/works", icon: ClipboardList },
+    { title: "Ресурслар", url: "/resources", icon: Database },
     {
       title: "Ресурслар сметаси",
       url: "/resource-estimates",

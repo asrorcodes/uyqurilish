@@ -5,9 +5,12 @@ import {
   buildingUpdate,
   buildingDelete,
   type BuildingsParams,
+} from "../api/buildingApi";
+import {
   type BuildingCreateRequest,
   type BuildingUpdateRequest,
-} from "../api/buildingApi";
+} from "../types/building";
+
 import type { BuildingItem } from "../types/building";
 
 // ======================================

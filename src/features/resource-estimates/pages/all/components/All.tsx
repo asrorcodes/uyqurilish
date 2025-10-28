@@ -10,8 +10,8 @@ import { ResourceDialog } from "@/features/resource-estimates/components/Resourc
 import { ResourceDeleteDialog } from "@/features/resource-estimates/components/Resourcedeletedialog";
 
 const All = () => {
-  const [page, setPage] = useState(0);
-  const [size, setSize] = useState(10);
+  const page = 0;
+  const size = 10;
 
   // Dialog states
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -26,8 +26,6 @@ const All = () => {
   // Resources hook - type berilmaydi, hammasi keladi
   const {
     resources,
-    loading,
-    error,
     totalAmount,
     moneyType,
     createResource,

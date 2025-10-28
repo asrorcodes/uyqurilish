@@ -1,5 +1,6 @@
-import { Plus, Trash2, Save, X, Search, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, Trash2, Save, X, Search, ChevronLeft, ChevronRight, ClipboardList, CalendarCheck, ListChecks, Building2 } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -65,12 +66,12 @@ const WorkTypesPage = () => {
 
   const unitOptions = units.map((u) => ({
     label: `${u.code}${u.name ? ` - ${u.name}` : ""}`,
-    value: String(u.id),
+    value: u.code, // Code'ni to'g'ridan-to'g'ri value sifatida
   }));
 
   const categoryOptions = categories.map((c) => ({
     label: c.name,
-    value: String(c.id),
+    value: c.name, // Name'ni to'g'ridan-to'g'ri value sifatida
   }));
 
   // ======================================
@@ -267,6 +268,25 @@ const WorkTypesPage = () => {
     setSelectedRows(select ? workTypes.map((wt) => wt.id) : []);
   };
 
+  const handleRowClick = (row: WorkTypeItem) => {
+    // Agar row allaqachon edit mode'da bo'lsa, hech narsa qilma
+    if (modifiedRows.includes(row.id)) {
+      return;
+    }
+    
+    // Agar yangi qator bo'lsa (id < 0), hech narsa qilma
+    if (row.id < 0) {
+      return;
+    }
+
+    // Qatorni edit mode'ga o'tkazish
+    setEditingData((prev) => ({
+      ...prev,
+      [row.id]: { ...row },
+    }));
+    setModifiedRows((prev) => [...prev, row.id]);
+  };
+
   // Get display data
   const displayData = workTypes.map((workType) => {
     const edited = editingData[workType.id];
@@ -289,7 +309,7 @@ const WorkTypesPage = () => {
         id: "name",
         label: "Ish turi nomi",
         accessor: "name",
-        width: 30,
+        width: 20,
         editable: true,
         maxLength: 500,
       },
@@ -313,18 +333,21 @@ const WorkTypesPage = () => {
           if (isEditing) {
             return (
               <EditableCombobox
-                value={String(editingData[row.id]?.category_id || row.category_id || "")}
+                value={String(editingData[row.id]?.category || row.category || "")}
                 options={categoryOptions}
                 onChange={(newValue) => {
-                  const category = categories.find((c) => c.id === Number(newValue));
+                  const category = categories.find((c) => c.name === newValue);
                   if (category) {
                     handleCellEdit(row.id, "category_id", category.id);
                     handleCellEdit(row.id, "category", category.name);
+                  } else {
+                    // Yangi kategoriya nomini to'g'ridan-to'g'ri saqlash
+                    handleCellEdit(row.id, "category", newValue);
                   }
                 }}
                 placeholder="Kategoriya tanlang"
                 searchPlaceholder="Kategoriya qidirish..."
-                allowCustomValue={false}
+                allowCustomValue={true}
               />
             );
           }
@@ -348,19 +371,22 @@ const WorkTypesPage = () => {
           if (isEditing) {
             return (
               <EditableCombobox
-                value={String(editingData[row.id]?.unit_id || row.unit_id || "")}
+                value={String(editingData[row.id]?.unitCode || row.unitCode || "")}
                 options={unitOptions}
                 onChange={(newValue) => {
-                  const unit = units.find((u) => u.id === Number(newValue));
+                  const unit = units.find((u) => u.code === newValue);
                   if (unit) {
                     handleCellEdit(row.id, "unit_id", unit.id);
                     handleCellEdit(row.id, "unitCode", unit.code);
                     handleCellEdit(row.id, "unit", unit.name);
+                  } else {
+                    // Yangi birlik kodini to'g'ridan-to'g'ri saqlash
+                    handleCellEdit(row.id, "unitCode", newValue);
                   }
                 }}
                 placeholder="O'lchov birligi tanlang"
                 searchPlaceholder="Qidirish..."
-                allowCustomValue={false}
+                allowCustomValue={true}
               />
             );
           }
@@ -429,6 +455,7 @@ const WorkTypesPage = () => {
     enableSelection: true,
     enablePagination: true,
     itemsPerPage: size,
+    onRowClick: handleRowClick,
   };
 
   // ======================================
@@ -462,6 +489,36 @@ const WorkTypesPage = () => {
 
   return (
     <div className="w-full">
+      <div className="w-fit ms-4 mt-4 bg-white rounded-lg shadow-sm border p-2">
+          <div className="flex space-x-4 bg-white rounded-md w-fit">
+            <button className="gap-2 py-1 px-5 text-gray-700 hover:bg-gray-100 rounded-md">
+              <Link to={"/tasks/works"} className="flex items-center font-bold">
+                <ClipboardList size={18} />
+                Ишлар
+              </Link>
+            </button>
+
+            <button className="gap-2 py-1 px-5 text-gray-700 hover:bg-gray-100 rounded-md">
+              <Link to={"/tasks/work-plan"} className="flex items-center font-bold">
+                <CalendarCheck size={18} />
+                Ишлар режаси
+              </Link>
+            </button>
+
+            <button className="flex items-center gap-2 py-1 px-5 text-white font-bold bg-blue-600 rounded-md">
+              <ListChecks size={18} />
+              Иш турлари рўйхати
+            </button>
+
+            <button className="gap-2 py-1 px-5 text-gray-700 hover:bg-gray-100 rounded-md">
+              <Link to={"/tasks/work-categories"} className="flex items-center font-bold">
+                <Building2 size={18} />
+                Иш бўлимлари
+              </Link>
+            </button>
+          </div>
+        </div>
+
       {/* Navbar */}
       <div className="bg-white border-b shadow-sm py-3 px-4">
         {/* Filters Row */}
@@ -522,7 +579,7 @@ const WorkTypesPage = () => {
             </Select>
 
             {/* Add Button */}
-            <Button onClick={handleAddNew} className="flex items-center gap-2">
+            <Button onClick={handleAddNew} className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white">
               <Plus size={16} />
               Янги иш тури
             </Button>

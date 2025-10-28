@@ -29,9 +29,9 @@ const Instruments = () => {
   // ======================================
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedBuilding, setSelectedBuilding] = useState<string>("all");
-  const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const [selectedCategory] = useState<string>("all");
   const [page, setPage] = useState(0);
-  const [size, setSize] = useState(10);
+  const [size] = useState(10);
 
   // Dialog states
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -49,9 +49,6 @@ const Instruments = () => {
   // Instruments hook with filters
   const {
     instruments,
-    loading,
-    error,
-    metadata,
     createInstrument,
     updateInstrument,
     deleteInstrument,

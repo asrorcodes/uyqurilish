@@ -9,14 +9,13 @@ import type { DataTableAction, DataTableColumn } from "@/features/employees/type
 import { ResourceDialog } from "@/features/resource-estimates/components/Resourcedialog";
 import { ResourceDeleteDialog } from "@/features/resource-estimates/components/Resourcedeletedialog";
 const Materials = () => {
-  const [page, setPage] = useState(0);
-  const [size, setSize] = useState(10);
-
   // Dialog states
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [selectedResource, setSelectedResource] =
     useState<ResourceEstimateItem | null>(null);
+  const page = 0;
+  const size = 10;
 
   // Hooks
   const { categoriesAll } = useCategories();
@@ -25,8 +24,6 @@ const Materials = () => {
   // Resources hook - type=MATERIAL
   const {
     resources,
-    loading,
-    error,
     totalAmount,
     moneyType,
     createResource,

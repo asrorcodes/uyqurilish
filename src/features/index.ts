@@ -13,3 +13,5 @@ export { default as LoginPage } from "@/features/auth/components/LoginPage";
 export { default as ProtectedRoute } from "@/components/common/ProtectedRoute";
 export { default as WorkPlan } from "@/features/tasks/pages/work-plan/components/WorkPlan";
 export { default as WorkTypesPage } from "@/features/tasks/pages/work-type/components/WorkTypesPage";
+export { default as WorkCategoriesPage } from "@/features/tasks/pages/work-categories/components/WorkCategoriesPage";
+export { default as WorksPage } from "@/features/tasks/pages/works/components/WorksPage";

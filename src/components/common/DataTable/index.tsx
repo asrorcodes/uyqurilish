@@ -189,9 +189,11 @@ export function DataTable<
   const handleCellClick = (
     rowId: number | string,
     field: keyof T,
-    editable?: boolean
+    editable?: boolean | ((row: T) => boolean),
+    row?: T
   ) => {
-    if (!editable || !onCellEdit) return;
+    const isEditable = typeof editable === "function" ? (row ? editable(row) : false) : editable;
+    if (!isEditable || !onCellEdit) return;
     setEditingCell({ rowId, field });
   };
 
@@ -340,46 +342,50 @@ export function DataTable<
                     </TableCell>
                   )}
 
-                  {columns.map((col) => (
-                    <TableCell
-                      key={col.id}
-                      className="border border-gray-200 p-1"
-                    >
-                      {col.render ? (
-                        col.render(row[col.accessor], row)
-                      ) : editingCell?.rowId === row.id &&
-                        editingCell?.field === col.accessor &&
-                        col.editable ? (
-                        <input
-                          type="text"
-                          value={String(row[col.accessor]) || ""}
-                          onChange={(e) =>
-                            handleInputChange(
-                              row.id,
-                              col.accessor,
-                              e.target.value
-                            )
-                          }
-                          onBlur={handleInputBlur}
-                          className="w-full px-2 py-1 border border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
-                          autoFocus
-                        />
-                      ) : (
-                        <div
-                          onClick={() =>
-                            handleCellClick(row.id, col.accessor, col.editable)
-                          }
-                          className={`w-full px-2 py-1 min-h-[10px] flex items-center ${
-                            col.editable ? "cursor-text hover:bg-blue-50" : ""
-                          }`}
-                        >
-                          {String(row[col.accessor]) || (
-                            <span className="text-gray-400 italic">Bo'sh</span>
-                          )}
-                        </div>
-                      )}
-                    </TableCell>
-                  ))}
+                  {columns.map((col) => {
+                    const isEditable = typeof col.editable === "function" ? col.editable(row) : col.editable;
+                    return (
+                      <TableCell
+                        key={col.id}
+                        className="border border-gray-200 p-1"
+                      >
+                        {col.render ? (
+                          col.render(row[col.accessor], row)
+                        ) : editingCell?.rowId === row.id &&
+                          editingCell?.field === col.accessor &&
+                          isEditable ? (
+                          <input
+                            type="text"
+                            value={String(row[col.accessor]) || ""}
+                            onChange={(e) =>
+                              handleInputChange(
+                                row.id,
+                                col.accessor,
+                                e.target.value
+                              )
+                            }
+                            onBlur={handleInputBlur}
+                            className="w-full px-2 py-1 border border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
+                            autoFocus
+                          />
+                        ) : (
+                          <div
+                            onClick={() =>
+                              handleCellClick(row.id, col.accessor, col.editable, row)
+                            }
+                            title={String(row[col.accessor]) || ""}
+                            className={`px-2 py-1 min-h-[10px] flex items-center truncate ${
+                              isEditable ? "cursor-text hover:bg-blue-50" : ""
+                            }`}
+                          >
+                            {String(row[col.accessor]).slice(0, 25) || (
+                              <span className="text-gray-400 italic">Bo'sh</span>
+                            )}
+                          </div>
+                        )}
+                      </TableCell>
+                    );
+                  })}
 
                   {actions.length > 0 && (
                     <TableCell className="border border-gray-200">

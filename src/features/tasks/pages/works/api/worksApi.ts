@@ -1,0 +1,51 @@
+import { api } from "@/shared/lib/axios";
+import type { WorksResponse, WorksParams, WorkUpdateRequest, WorkItem } from "../types/works";
+export type { WorksParams } from "../types/works";
+
+// ======================================
+// WORKS API
+// ======================================
+
+// GET - Barcha ishlarni olish
+export const getWorks = async (params: WorksParams): Promise<WorksResponse> => {
+  const query = new URLSearchParams();
+
+  query.append("page", String(params.page || 0));
+  query.append("size", String(params.size || 1000));
+
+  if (params.search) {
+    query.append("search", params.search);
+  }
+
+  if (params.bossId) {
+    query.append("bossId", String(params.bossId));
+  }
+
+  if (params.buildingId) {
+    query.append("buildingId", String(params.buildingId));
+  }
+
+  if (params.status) {
+    query.append("status", params.status);
+  }
+
+  const res = await api.get<WorksResponse>(
+    `/foreman/works/orders?${query.toString()}`
+  );
+  return res.data;
+};
+
+// PUT - Ishni tahrirlash
+export const updateWork = async (
+  id: number,
+  data: WorkUpdateRequest
+): Promise<WorkItem> => {
+  const res = await api.put<WorkItem>(`/foreman/works/orders/${id}`, data);
+  return res.data;
+};
+
+// DELETE - Ishni o'chirish
+export const deleteWork = async (id: number): Promise<void> => {
+  await api.delete(`/foreman/works/orders/${id}`);
+};
+

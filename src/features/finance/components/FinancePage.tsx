@@ -1,4 +1,4 @@
-import { Plus, Trash2, Save, X, Search, Calendar as CalendarIcon, ChevronDown, ArrowUp, ArrowDown, Paperclip } from "lucide-react";
+import { Plus, Trash2, Save, X, Search, Calendar as CalendarIcon, ChevronDown, ArrowUp, ArrowDown, Paperclip, Filter } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,6 +29,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { Badge } from "@/components/ui/badge";
 
 const FinancePage = () => {
   const toast = useAppToast();
@@ -59,6 +60,7 @@ const FinancePage = () => {
   const [filterFrom, setFilterFrom] = useState<string>("");
   const [filterTo, setFilterTo] = useState<string>("");
   const [filterTagId, setFilterTagId] = useState<number | null>(null);
+  const [showFilters, setShowFilters] = useState(false);
 
   // Hooks
   const {
@@ -290,13 +292,7 @@ const FinancePage = () => {
     setDeleteDialog({ open: true, type: "single", id });
   };
 
-  const handleDeleteSelectedClick = () => {
-    if (selectedRows.length === 0) {
-      toast.error("Xatolik", "Hech narsa tanlanmagan");
-      return;
-    }
-    setDeleteDialog({ open: true, type: "multiple" });
-  };
+
 
   const confirmDelete = async () => {
     if (deleteDialog.type === "single" && deleteDialog.id) {
@@ -808,7 +804,6 @@ const FinancePage = () => {
   // ======================================
   // Calculate totals
   // ======================================
-  const totals = metadata.other || [];
 
   // ======================================
   // RENDER
@@ -840,323 +835,324 @@ const FinancePage = () => {
   }
 
   return (
-    <div className="w-full">
-      {/* Totals Summary */}
-      {totals.length > 0 && (
-        <div className="bg-gradient-to-r from-blue-50 to-purple-50 border-b shadow-sm py-4 px-6 mb-4">
-          <div className="flex gap-8 items-center justify-center">
-            {totals.map((total, idx) => (
-              <div key={idx} className="flex flex-col items-center">
-                <span className="text-xs text-gray-600 mb-1">{total.moneyType}</span>
-                <div className="flex gap-6">
-                  <div className="flex flex-col items-center">
-                    <span className="text-lg font-bold text-green-600">
-                      +{total.totalIncome.toLocaleString()}
-                    </span>
-                    <span className="text-xs text-gray-500">Daromad</span>
-                  </div>
-                  <div className="flex flex-col items-center">
-                    <span className="text-lg font-bold text-red-600">
-                      -{total.totalExpense.toLocaleString()}
-                    </span>
-                    <span className="text-xs text-gray-500">Xarajat</span>
-                  </div>
-                  <div className="flex flex-col items-center">
-                    <span className="text-lg font-bold text-blue-600">
-                      {(total.totalIncome - total.totalExpense).toLocaleString()}
-                    </span>
-                    <span className="text-xs text-gray-500">Balans</span>
-                  </div>
-                </div>
+    <div className="w-full h-full flex flex-col bg-gray-50">
+      {/* Header Section */}
+      <div className="bg-white border-b shadow-sm">
+        <div className="px-4 sm:px-6 lg:px-8 py-4">
+          {/* Top Bar - Search, Filters Toggle, Pagination, Add Button */}
+          <div className="flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-3">
+            {/* Left side - Search and Filter Toggle */}
+            <div className="flex gap-2 flex-1 max-w-2xl">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
+                <Input
+                  placeholder="Қидириш (изох, сумма, масъул...)"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="pl-10 h-10 border-gray-300 focus:border-[#635bff] focus:ring-[#635bff]"
+                />
               </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Filters */}
-      <div className="bg-white border-b shadow-sm py-3 px-4">
-        <div className="flex justify-between items-center gap-3 mb-3">
-          {/* Left side - Search */}
-          <div className="relative w-[400px]">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
-            <Input
-              placeholder="Қидириш..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 h-9"
-            />
-          </div>
-
-          {/* Right side - Add Button + Pagination */}
-          <div className="flex items-center gap-3">
-            {/* Pagination */}
-            <div className="flex items-center gap-2">
-              <Select
-                value={String(size)}
-                onValueChange={(value) => {
-                  setSize(Number(value));
-                  setPage(0);
-                }}
-              >
-                <SelectTrigger className="w-[70px] h-9">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="10">10</SelectItem>
-                  <SelectItem value="20">20</SelectItem>
-                  <SelectItem value="50">50</SelectItem>
-                  <SelectItem value="100">100</SelectItem>
-                </SelectContent>
-              </Select>
-
+              
+              {/* Filter Toggle Button */}
               <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setPage((p) => Math.max(0, p - 1))}
-                disabled={page === 0}
-                className="h-9 w-9 p-0"
+                variant={showFilters ? "default" : "outline"}
+                onClick={() => setShowFilters(!showFilters)}
+                className={`h-10 px-4 gap-2 ${showFilters ? 'bg-[#635bff] hover:bg-[#7200e0]' : ''}`}
               >
-                ‹
-              </Button>
-
-              <span className="text-sm text-gray-600 min-w-[50px] text-center">
-                {page + 1}/{Math.max(1, Math.ceil((metadata?.total || 0) / size))}
-              </span>
-
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setPage((p) => p + 1)}
-                disabled={(page + 1) * size >= (metadata?.total || 0)}
-                className="h-9 w-9 p-0"
-              >
-                ›
+                <Filter size={18} />
+                <span className="hidden sm:inline">Филтр</span>
+                {(filterType || filterMoneyTypeId || filterBuildingId || filterUserId || filterStatus || filterFrom || filterTo || filterTagId) && (
+                  <Badge variant="secondary" className="ml-1 px-1.5 py-0 text-xs">
+                    {[filterType, filterMoneyTypeId, filterBuildingId, filterUserId, filterStatus, filterFrom, filterTo, filterTagId].filter(Boolean).length}
+                  </Badge>
+                )}
               </Button>
             </div>
 
-            {/* Add Button */}
-            <Button 
-              onClick={handleAddNew} 
-              className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-9"
-            >
-              <Plus size={16} />
-              Янги қўшиш
-            </Button>
+            {/* Right side - Pagination and Add Button */}
+            <div className="flex items-center gap-3 justify-between lg:justify-end">
+              {/* Pagination */}
+              <div className="flex items-center gap-2">
+                <Select
+                  value={String(size)}
+                  onValueChange={(value) => {
+                    setSize(Number(value));
+                    setPage(0);
+                  }}
+                >
+                  <SelectTrigger className="w-[70px] h-10">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="10">10</SelectItem>
+                    <SelectItem value="20">20</SelectItem>
+                    <SelectItem value="50">50</SelectItem>
+                    <SelectItem value="100">100</SelectItem>
+                  </SelectContent>
+                </Select>
+
+                <div className="hidden sm:flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setPage((p) => Math.max(0, p - 1))}
+                    disabled={page === 0}
+                    className="h-10 w-10 p-0"
+                  >
+                    ‹
+                  </Button>
+
+                  <span className="text-sm text-gray-600 min-w-[60px] text-center font-medium">
+                    {page + 1} / {Math.max(1, Math.ceil((metadata?.total || 0) / size))}
+                  </span>
+
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setPage((p) => p + 1)}
+                    disabled={(page + 1) * size >= (metadata?.total || 0)}
+                    className="h-10 w-10 p-0"
+                  >
+                    ›
+                  </Button>
+                </div>
+              </div>
+
+              {/* Add Button */}
+              <Button 
+                onClick={handleAddNew} 
+                className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-10 px-4 shadow-sm"
+              >
+                <Plus size={18} />
+                <span className="hidden sm:inline">Янги қўшиш</span>
+                <span className="sm:hidden">Қўшиш</span>
+              </Button>
+            </div>
           </div>
-        </div>
 
-        {/* Filters Row 2 */}
-        <div className="flex gap-2 items-center flex-wrap">
-          {/* Date Range */}
-          <div className="flex items-center gap-2">
-            <CalendarIcon className="w-4 h-4 text-gray-500" />
-            <Input
-              type="date"
-              value={filterFrom}
-              onChange={(e) => setFilterFrom(e.target.value)}
-              className="w-[140px] h-9 text-xs"
-              placeholder="Dan"
-            />
-            <span className="text-gray-500">-</span>
-            <Input
-              type="date"
-              value={filterTo}
-              onChange={(e) => setFilterTo(e.target.value)}
-              className="w-[140px] h-9 text-xs"
-              placeholder="Gacha"
-            />
-          </div>
+          {/* Filters Section - Collapsible */}
+          {showFilters && (
+            <div className="mt-4 pt-4 border-t border-gray-200">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3">
+                {/* Date Range */}
+                <div className="sm:col-span-2 flex items-center gap-2">
+                  <CalendarIcon className="w-4 h-4 text-gray-500 flex-shrink-0" />
+                  <Input
+                    type="date"
+                    value={filterFrom}
+                    onChange={(e) => setFilterFrom(e.target.value)}
+                    className="flex-1 h-9 text-xs"
+                    placeholder="Dan"
+                  />
+                  <span className="text-gray-400">-</span>
+                  <Input
+                    type="date"
+                    value={filterTo}
+                    onChange={(e) => setFilterTo(e.target.value)}
+                    className="flex-1 h-9 text-xs"
+                    placeholder="Gacha"
+                  />
+                </div>
 
-          {/* Type Filter */}
-          <Select
-            value={filterType || "all"}
-            onValueChange={(value) =>
-              setFilterType(value === "all" ? null : value)
-            }
-          >
-            <SelectTrigger className="w-[120px] h-9">
-              <SelectValue placeholder="Turi" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Hammasi</SelectItem>
-              <SelectItem value="INCOME">Kirim</SelectItem>
-              <SelectItem value="EXPENSE">Chiqim</SelectItem>
-            </SelectContent>
-          </Select>
+                {/* Type Filter */}
+                <Select
+                  value={filterType || "all"}
+                  onValueChange={(value) =>
+                    setFilterType(value === "all" ? null : value)
+                  }
+                >
+                  <SelectTrigger className="h-9">
+                    <SelectValue placeholder="Turi" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Барча турлар</SelectItem>
+                    <SelectItem value="INCOME">Кирим</SelectItem>
+                    <SelectItem value="EXPENSE">Чиқим</SelectItem>
+                  </SelectContent>
+                </Select>
 
-          {/* MoneyType Filter */}
-          <Select
-            value={filterMoneyTypeId?.toString() || "all"}
-            onValueChange={(value) =>
-              setFilterMoneyTypeId(value === "all" ? null : Number(value))
-            }
-          >
-            <SelectTrigger className="w-[100px] h-9">
-              <SelectValue placeholder="Valyuta" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Pul turi</SelectItem>
-              {moneyTypes.map((money) => (
-                <SelectItem key={money.id} value={money.id.toString()}>
-                  {money.code}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+                {/* MoneyType Filter */}
+                <Select
+                  value={filterMoneyTypeId?.toString() || "all"}
+                  onValueChange={(value) =>
+                    setFilterMoneyTypeId(value === "all" ? null : Number(value))
+                  }
+                >
+                  <SelectTrigger className="h-9">
+                    <SelectValue placeholder="Валюта" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Барча валюталар</SelectItem>
+                    {moneyTypes.map((money) => (
+                      <SelectItem key={money.id} value={money.id.toString()}>
+                        {money.code}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
 
-          {/* Building Filter */}
-          <Select
-            value={filterBuildingId?.toString() || "all"}
-            onValueChange={(value) =>
-              setFilterBuildingId(value === "all" ? null : Number(value))
-            }
-          >
-            <SelectTrigger className="w-[120px] h-9">
-              <SelectValue placeholder="Bino" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Obyekt</SelectItem>
-              {buildings.map((building) => (
-                <SelectItem key={building.id} value={building.id.toString()}>
-                  {building.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+                {/* Building Filter */}
+                <Select
+                  value={filterBuildingId?.toString() || "all"}
+                  onValueChange={(value) =>
+                    setFilterBuildingId(value === "all" ? null : Number(value))
+                  }
+                >
+                  <SelectTrigger className="h-9">
+                    <SelectValue placeholder="Объект" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Барча объектлар</SelectItem>
+                    {buildings.map((building) => (
+                      <SelectItem key={building.id} value={building.id.toString()}>
+                        {building.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
 
-          {/* User Filter */}
-          <Select
-            value={filterUserId?.toString() || "all"}
-            onValueChange={(value) =>
-              setFilterUserId(value === "all" ? null : Number(value))
-            }
-          >
-            <SelectTrigger className="w-[140px] h-9">
-              <SelectValue placeholder="Mas'ul" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Masul</SelectItem>
-              {employees.map((emp) => (
-                <SelectItem key={emp.id} value={emp.id.toString()}>
-                  {emp.fullName}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+                {/* User Filter */}
+                <Select
+                  value={filterUserId?.toString() || "all"}
+                  onValueChange={(value) =>
+                    setFilterUserId(value === "all" ? null : Number(value))
+                  }
+                >
+                  <SelectTrigger className="h-9">
+                    <SelectValue placeholder="Масъул" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Барча ходимлар</SelectItem>
+                    {employees.map((emp) => (
+                      <SelectItem key={emp.id} value={emp.id.toString()}>
+                        {emp.fullName}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
 
-          {/* Status Filter */}
-          <Select
-            value={filterStatus || "all"}
-            onValueChange={(value) =>
-              setFilterStatus(value === "all" ? null : value)
-            }
-          >
-            <SelectTrigger className="w-[120px] h-9">
-              <SelectValue placeholder="Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Status</SelectItem>
-              <SelectItem value="ACCEPTED">Qabul qilindi</SelectItem>
-              <SelectItem value="PENDING">Kutilmoqda</SelectItem>
-              <SelectItem value="REJECTED">Rad etildi</SelectItem>
-            </SelectContent>
-          </Select>
+                {/* Status Filter */}
+                <Select
+                  value={filterStatus || "all"}
+                  onValueChange={(value) =>
+                    setFilterStatus(value === "all" ? null : value)
+                  }
+                >
+                  <SelectTrigger className="h-9">
+                    <SelectValue placeholder="Статус" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Барча статуслар</SelectItem>
+                    <SelectItem value="ACCEPTED">Тасдиқланди</SelectItem>
+                    <SelectItem value="PENDING">Кутилмоқда</SelectItem>
+                    <SelectItem value="REJECTED">Рад этилди</SelectItem>
+                  </SelectContent>
+                </Select>
 
-          {/* Tags Filter */}
-          <Select
-            value={filterTagId?.toString() || "all"}
-            onValueChange={(value) =>
-              setFilterTagId(value === "all" ? null : Number(value))
-            }
-          >
-            <SelectTrigger className="w-[120px] h-9">
-              <SelectValue placeholder="Teglar" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Teglar</SelectItem>
-              {tags.map((tag) => (
-                <SelectItem key={tag.id} value={tag.id.toString()}>
-                  {tag.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+                {/* Tags Filter */}
+                <Select
+                  value={filterTagId?.toString() || "all"}
+                  onValueChange={(value) =>
+                    setFilterTagId(value === "all" ? null : Number(value))
+                  }
+                >
+                  <SelectTrigger className="h-9">
+                    <SelectValue placeholder="Теглар" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Барча теглар</SelectItem>
+                    {tags.map((tag) => (
+                      <SelectItem key={tag.id} value={tag.id.toString()}>
+                        {tag.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Clear Filters */}
+              {(filterType || filterMoneyTypeId || filterBuildingId || filterUserId || filterStatus || filterFrom || filterTo || filterTagId) && (
+                <div className="mt-3 flex justify-end">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setFilterType(null);
+                      setFilterMoneyTypeId(null);
+                      setFilterBuildingId(null);
+                      setFilterUserId(null);
+                      setFilterStatus(null);
+                      setFilterFrom("");
+                      setFilterTo("");
+                      setFilterTagId(null);
+                    }}
+                    className="text-gray-600 hover:text-gray-900"
+                  >
+                    <X size={16} className="mr-2" />
+                    Филтрларни тозалаш
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Stats and Actions Bar */}
-      {(selectedRows.length > 0 || modifiedRows.length > 0) && (
-        <div className="bg-white border-b shadow-sm py-3 px-4">
-          <div className="flex justify-between items-center gap-4">
-            <div className="flex gap-3">
-              {selectedRows.length > 0 && (
-                <Button
-                  variant="destructive"
-                  onClick={handleDeleteSelectedClick}
-                  className="flex items-center gap-2"
-                >
-                  <Trash2 size={16} />
-                  O'chirish ({selectedRows.length})
-                </Button>
-              )}
-            </div>
+    
 
-            {modifiedRows.length > 0 && (
-              <div className="flex items-center gap-2 px-3 py-2 bg-yellow-100 text-yellow-800 rounded text-sm font-medium">
+      {/* Table Container */}
+      <div className="flex-1 overflow-hidden bg-white mx-4 sm:mx-6 lg:mx-8 mt-4 rounded-lg shadow-sm border border-gray-200">
+        {allDisplayData.length === 0 && !loading ? (
+          <div className="flex flex-col items-center justify-center py-16 px-4">
+            <div className="text-center">
+              <div className="mx-auto h-16 w-16 rounded-full bg-gradient-to-br from-blue-100 to-purple-100 flex items-center justify-center mb-4">
                 <svg
-                  width="16"
-                  height="16"
+                  className="h-8 w-8 text-gray-400"
+                  fill="none"
                   viewBox="0 0 24 24"
-                  fill="currentColor"
+                  stroke="currentColor"
+                  aria-hidden="true"
                 >
-                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" />
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                  />
                 </svg>
-                {modifiedRows.length} ta o'zgartirilgan
               </div>
-            )}
+              <h3 className="mt-2 text-base font-semibold text-gray-900">Транзакциялар топилмади</h3>
+              <p className="mt-2 text-sm text-gray-500 max-w-sm mx-auto">
+                Янги транзакция қўшиш учун юқоридаги "Янги қўшиш" тугмасини босинг ёки филтрларни текширинг
+              </p>
+              <div className="mt-6">
+                <Button
+                  onClick={handleAddNew}
+                  className="bg-[#635bff] hover:bg-[#7200e0]"
+                >
+                  <Plus size={18} className="mr-2" />
+                  Янги қўшиш
+                </Button>
+              </div>
+            </div>
           </div>
-        </div>
-      )}
-
-      {/* Table */}
-      {allDisplayData.length === 0 && !loading ? (
-        <div className="flex flex-col items-center justify-center py-16 px-4">
-          <div className="text-center">
-            <svg
-              className="mx-auto h-12 w-12 text-gray-400"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              aria-hidden="true"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-              />
-            </svg>
-            <h3 className="mt-2 text-sm font-medium text-gray-900">Transactionlar topilmadi</h3>
-            <p className="mt-1 text-sm text-gray-500">
-              Yangi transaction qo'shish uchun yuqoridagi tugmani bosing
-            </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <DataTable
+              data={allDisplayData}
+              config={tableConfig}
+              selectedRows={selectedRows}
+              onSelectRow={handleSelectRow}
+              onSelectAll={handleSelectAll}
+              selectAll={selectAll}
+              onCellEdit={handleCellEdit}
+              modifiedRows={modifiedRows}
+              storageKey="finance-table-widths"
+            />
           </div>
-        </div>
-      ) : (
-        <DataTable
-          data={allDisplayData}
-          config={tableConfig}
-          selectedRows={selectedRows}
-          onSelectRow={handleSelectRow}
-          onSelectAll={handleSelectAll}
-          selectAll={selectAll}
-          onCellEdit={handleCellEdit}
-          modifiedRows={modifiedRows}
-          storageKey="finance-table-widths"
-        />
-      )}
-
+        )}
+      </div>
+     
       {/* Delete Confirmation Dialog */}
       <ConfirmDialog
         open={deleteDialog.open}

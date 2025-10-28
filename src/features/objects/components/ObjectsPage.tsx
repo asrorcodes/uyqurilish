@@ -195,7 +195,7 @@ const ObjectsPage = () => {
       // New building
       const createData = {
         name: mergedData.name,
-        status: mergedData.status,
+        status: mergedData.status || "NOT_STARTED",
         totalValue: mergedData.totalAmount,
         moneyTypeId: moneyTypes.find(m => m.code === mergedData.totalAmountMoney)?.id || 1,
         contractNumber: mergedData.contractNumber,
@@ -222,7 +222,7 @@ const ObjectsPage = () => {
       // Update existing building
       const updateData = {
         name: mergedData.name,
-        status: mergedData.status,
+        status: mergedData.status || "NOT_STARTED",
         totalValue: mergedData.totalAmount,
         moneyTypeId: moneyTypes.find(m => m.code === mergedData.totalAmountMoney)?.id || 1,
         contractNumber: mergedData.contractNumber,
