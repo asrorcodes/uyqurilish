@@ -535,7 +535,7 @@ const WorksPage = () => {
   return (
     <div className="">
       <div className="bg-white rounded-lg shadow-sm">
-      <div className="w-fit bg-white rounded-lg shadow-sm border p-2">
+      <div className="w-fit ms-4 mt-4 bg-white rounded-lg shadow-sm border p-2">
           <div className="flex space-x-4 rounded-md w-fit">
             <button className="flex items-center gap-2 py-1 px-5 text-white font-bold bg-blue-600 rounded-md">
               <ClipboardList size={18} />

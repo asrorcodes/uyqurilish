@@ -15,7 +15,7 @@ const pageTitles: Record<string, string> = {
   "/tasks/work-plan": "Ишлар режаси",
   "/tasks/work-type": "Иш турлари рўйхати",
   "/tasks/works": "Ишлар",
-  "/resources": "Манбалар",
+  "/resources": "Ресурслар",
   "/resource-estimates": "Ресурслар сметаси",
   "/finance": "Кирим-чиқим",
   "/permissions": "Рухсатлар",

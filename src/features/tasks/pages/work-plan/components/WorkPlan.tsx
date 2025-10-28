@@ -15,11 +15,8 @@ import {
   Plus,
   Trash2,
   Save,
-  X,
   ChevronLeft,
   ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
   ClipboardList,
   CalendarCheck,
   ListChecks,
@@ -35,9 +32,6 @@ import {
   AlertDialogTitle,
   AlertDialogCancel,
 } from "@/components/ui/alert-dialog";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { DataTree } from "@/components/common/TreeTable";
 import { EditableCombobox } from "@/components/common/EditableCombobox";
 import { useBuildings } from "@/hooks/common/useBuildings";
@@ -67,46 +61,21 @@ const STATUS_OPTIONS = [
   { label: "Tugallangan", value: "COMPLETED" },
 ];
 
-// Forma validatsiyasi uchun schema (Ish uchun)
-const workSchema = z.object({
-  categoryName: z.string().min(1, "Kategoriya nomi kiritilishi kerak"),
-  workCode: z.string().min(1, "Resurs kodi kiritilishi kerak"),
-  workTypeName: z.string().min(1, "Ish turi nomi kiritilishi kerak"),
-  workTypeUnit: z.string().min(1, "Ish birligi tanlanishi kerak"),
-  amount: z.number().min(0, "Miqdor 0 dan katta bo'lishi kerak"),
-  unitPrice: z.number().min(0, "Narx 0 dan katta bo'lishi kerak"),
-  moneyTypeId: z.number().nullable().optional(),
-  status: z.string().min(1, "Holat tanlanishi kerak"),
-  buildingSectionId: z.number().min(1, "Bo'lim tanlanishi kerak"),
-  start: z.string().min(1, "Boshlanish sanasi kiritilishi kerak"),
-  end: z.string().min(1, "Tugash sanasi kiritilishi kerak"),
-  comment: z.string().nullable().optional(),
-});
-
-// Forma validatsiyasi uchun schema (Resurs uchun)
-const resourceSchema = z.object({
-  type: z.string().min(1, "Turi kiritilishi kerak"),
-  resourceCode: z.string().min(1, "Resurs kodi kiritilishi kerak"),
-  resourceName: z.string().min(1, "Resurs nomi kiritilishi kerak"),
-  unit: z.string().nullable().optional(),
-  amount: z.number().min(0, "Miqdor 0 dan katta bo'lishi kerak"),
-  unitPrice: z.number().min(0, "Narx 0 dan katta bo'lishi kerak"),
-  moneyTypeId: z.number().min(1, "Pul birligi tanlanishi kerak"),
-  requiredWorkId: z.number().min(1, "Ish ID si kiritilishi kerak"),
-});
-
-type WorkFormValues = z.infer<typeof workSchema>;
-type ResourceFormValues = z.infer<typeof resourceSchema>;
+const RESOURCE_TYPE_OPTIONS = [
+  { label: "Иш", value: "WORK" },
+  { label: "Материал", value: "MATERIAL" },
+  { label: "Асбоб", value: "INSTRUMENT" },
+  { label: "Иш ҳақи", value: "SALARY" },
+  { label: "Бошқа", value: "OTHER" },
+];
 
 const WorkPlan = () => {
   // Dialogs
   const [openImportStep1, setOpenImportStep1] = useState(false);
   const [openImportStep2, setOpenImportStep2] = useState(false);
   const [openExport, setOpenExport] = useState(false);
-  const [openAddWork, setOpenAddWork] = useState(false);
-  const [openAddResource, setOpenAddResource] = useState(false); // YANGI: Resurs qo'shish dialogi
-  const [selectedWorkId, setSelectedWorkId] = useState<number | null>(null); // YANGI: Resurs qo'shish uchun ish ID
   const [file, setFile] = useState<File | null>(null);
+  const [tempIdCounter, setTempIdCounter] = useState<number>(-1); // Yangi qatorlar uchun temporary ID
 
 
   // Data
@@ -167,51 +136,6 @@ const WorkPlan = () => {
     searchText: searchText,
   });
 
-  // Forma boshqaruvi (Ish uchun)
-  const {
-    register: registerWork,
-    handleSubmit: handleSubmitWork,
-    formState: { errors: workErrors, isSubmitting: isSubmittingWork },
-    reset: resetWork,
-    setValue: setWorkValue,
-  } = useForm<WorkFormValues>({
-    resolver: zodResolver(workSchema),
-    defaultValues: {
-      categoryName: "",
-      workCode: "",
-      workTypeName: "",
-      workTypeUnit: "",
-      amount: 0,
-      unitPrice: 0,
-      moneyTypeId: null,
-      status: "NOT_STARTED",
-      buildingSectionId: 0,
-      start: "",
-      end: "",
-      comment: "",
-    },
-  });
-
-  // Forma boshqaruvi (Resurs uchun)
-  const {
-    register: registerResource,
-    handleSubmit: handleSubmitResource,
-    formState: { errors: resourceErrors, isSubmitting: isSubmittingResource },
-    reset: resetResource,
-    setValue: setResourceValue,
-  } = useForm<ResourceFormValues>({
-    resolver: zodResolver(resourceSchema),
-    defaultValues: {
-      type: "",
-      resourceCode: "",
-      resourceName: "",
-      unit: "",
-      amount: 0,
-      unitPrice: 0,
-      moneyTypeId: 0,
-      requiredWorkId: 0,
-    },
-  });
 
   useEffect(() => {
     if (works) {
@@ -261,11 +185,31 @@ const WorkPlan = () => {
     value: any
   ) => {
     const numericId = typeof id === "string" ? parseInt(id) : id;
+    console.log(`🔧 handleCellEdit: id=${numericId}, field=${field}, value=`, value);
     setData((prev) =>
       prev.map((item) => {
+        // Asosiy elementni tekshirish
         if (item.id === numericId) {
           setModifiedRows((rows) => new Set(rows).add(numericId));
+          console.log(`✅ Updated main item: ${item.workTypeName || 'N/A'}`);
           return { ...item, [field]: value, isModified: true };
+        }
+        // Children ichidagi elementni tekshirish
+        if (item.children && item.children.length > 0) {
+          let childUpdated = false;
+          const updatedChildren = item.children.map((child) => {
+            if (child.id === numericId) {
+              setModifiedRows((rows) => new Set(rows).add(numericId));
+              childUpdated = true;
+              console.log(`✅ Updated child resource: ${child.workTypeName || 'N/A'}, parent: ${item.workTypeName || 'N/A'}`);
+              return { ...child, [field]: value, isModified: true };
+            }
+            return child;
+          });
+          // Agar biror child o'zgargan bo'lsa, yangilangan item ni qaytarish
+          if (childUpdated) {
+            return { ...item, children: updatedChildren };
+          }
         }
         return item;
       })
@@ -274,98 +218,221 @@ const WorkPlan = () => {
 
   const handleSaveRow = async (row: TableWorkItem) => {
     if (row.isResource) {
-      const updateData: ResourceUpdateRequest = {
-        type: row.categoryName,
-        resourceCode: row.workCode,
-        resourceName: row.workTypeName,
-        unit: row.workTypeUnit || null,
-        amount: row.amount,
-        unitPrice: row.unitPrice || 0,
-        moneyTypeId: row.moneyTypeId || 0,
-        requiredWorkId: row.requiredWorkId || 0,
-      };
+      // Yangi resurs (ID < 0)
+      if (row.id < 0) {
+        const createData: ResourceCreateRequest = {
+          type: row.categoryName || "WORK",
+          resourceCode: row.workCode,
+          resourceName: row.workTypeName,
+          unit: row.workTypeUnit || "",
+          amount: row.amount,
+          unitPrice: row.unitPrice || 0,
+          moneyTypeId: row.moneyTypeId || 0,
+          requiredWorkId: row.requiredWorkId || 0,
+        };
+        
+        console.log("📤 Creating new resource:", createData);
+        const result = await createResourceItem(createData);
+        if (result.success) {
+          // Parent ishning children laridan vaqtinchalik qatorni o'chirish
+          setData((prev) =>
+            prev.map((item) => {
+              if (item.id === row.requiredWorkId && item.children) {
+                return {
+                  ...item,
+                  children: item.children.filter((child) => child.id !== row.id),
+                };
+              }
+              return item;
+            })
+          );
+          setModifiedRows((rows) => {
+            const newRows = new Set(rows);
+            newRows.delete(row.id);
+            return newRows;
+          });
+          // Children ni qayta yuklash
+          if (row.requiredWorkId) {
+            await loadChildren(row.requiredWorkId);
+          }
+        }
+      } else {
+        // Mavjud resursni yangilash
+        const updateData: ResourceUpdateRequest = {
+          type: row.categoryName || "WORK",
+          resourceCode: row.workCode,
+          resourceName: row.workTypeName,
+          unit: row.workTypeUnit || "",
+          amount: row.amount,
+          unitPrice: row.unitPrice || 0,
+          moneyTypeId: row.moneyTypeId || 0,
+          requiredWorkId: row.requiredWorkId || 0,
+        };
 
-      const result = await updateResourceItem(row.id, updateData);
-      if (result.success) {
-        setModifiedRows((rows) => {
-          const newRows = new Set(rows);
-          newRows.delete(row.id);
-          return newRows;
-        });
-      } 
+        const result = await updateResourceItem(row.id, updateData);
+        if (result.success) {
+          setModifiedRows((rows) => {
+            const newRows = new Set(rows);
+            newRows.delete(row.id);
+            return newRows;
+          });
+        }
+      }
     } else {
-      const updateData: WorkUpdateRequest = {
-        categoryName: row.categoryName,
-        workCode: row.workCode,
-        workTypeName: row.workTypeName,
-        workTypeUnit: row.workTypeUnit,
-        amount: row.amount,
-        unitPrice: row.unitPrice || 0,
-        moneyTypeId: row.moneyTypeId || null,
-        status: row.status,
-        buildingSectionId: row.buildingSectionId,
-        start: row.start,
-        end: row.end,
-        comment: row.comment || null,
-      };
+      // Yangi qator (ID < 0)
+      if (row.id < 0) {
+        const createData: WorkCreateRequest = {
+          categoryName: row.categoryName,
+          workCode: row.workCode,
+          workTypeName: row.workTypeName,
+          workTypeUnit: row.workTypeUnit,
+          amount: row.amount,
+          unitPrice: row.unitPrice || 0,
+          moneyTypeId: row.moneyTypeId || null,
+          status: row.status,
+          buildingSectionId: row.buildingSectionId,
+          start: row.start,
+          end: row.end,
+          comment: row.comment || null,
+        };
 
-      const result = await updateWork(row.id, updateData);
-      if (result.success) {
-        setModifiedRows((rows) => {
-          const newRows = new Set(rows);
-          newRows.delete(row.id);
-          return newRows;
-        });
-      } 
+        const result = await createWork(createData);
+        if (result.success) {
+          // Yangi qatorni o'chirish va yangi ma'lumotni qayta yuklash
+          setData((prev) => prev.filter((item) => item.id !== row.id));
+          setModifiedRows((rows) => {
+            const newRows = new Set(rows);
+            newRows.delete(row.id);
+            return newRows;
+          });
+        }
+      } else {
+        // Mavjud qatorni yangilash
+        const updateData: WorkUpdateRequest = {
+          categoryName: row.categoryName,
+          workCode: row.workCode,
+          workTypeName: row.workTypeName,
+          workTypeUnit: row.workTypeUnit,
+          amount: row.amount,
+          unitPrice: row.unitPrice || 0,
+          moneyTypeId: row.moneyTypeId || null,
+          status: row.status,
+          buildingSectionId: row.buildingSectionId,
+          start: row.start,
+          end: row.end,
+          comment: row.comment || null,
+        };
+
+        const result = await updateWork(row.id, updateData);
+        if (result.success) {
+          setModifiedRows((rows) => {
+            const newRows = new Set(rows);
+            newRows.delete(row.id);
+            return newRows;
+          });
+        }
+      }
     }
   };
 
   const handleDelete = async (row: TableWorkItem) => {
-    if (confirm(`"${row.workTypeName}" ni o'chirmoqchimisiz?`)) {
- row.isResource? await deleteResourceItem(row.id) : await deleteWork(row.id);
+    const itemName = row.workTypeName || "Bu element";
+    if (confirm(`"${itemName}" ni o'chirmoqchimisiz?`)) {
+      // Agar yangi qator bo'lsa (ID < 0), API ga so'rov yubormasdan o'chirish
+      if (row.id < 0) {
+        if (row.isResource) {
+          // Yangi resursni parent ning children dan o'chirish
+          setData((prev) =>
+            prev.map((item) => {
+              if (item.id === row.requiredWorkId && item.children) {
+                return {
+                  ...item,
+                  children: item.children.filter((child) => child.id !== row.id),
+                };
+              }
+              return item;
+            })
+          );
+        } else {
+          // Yangi ishni asosiy ro'yxatdan o'chirish
+          setData((prev) => prev.filter((item) => item.id !== row.id));
+        }
+        setModifiedRows((rows) => {
+          const newRows = new Set(rows);
+          newRows.delete(row.id);
+          return newRows;
+        });
+      } else {
+        // Mavjud qatorni API orqali o'chirish
+        row.isResource ? await deleteResourceItem(row.id) : await deleteWork(row.id);
+      }
     }
   };
 
   const handleAddNew = () => {
-    resetWork();
-    setOpenAddWork(true);
+    const newRow: TableWorkItem = {
+      id: tempIdCounter,
+      categoryName: "",
+      workCode: "",
+      workTypeName: "",
+      workTypeUnit: "",
+      amount: 0,
+      unitPrice: 0,
+      moneyTypeId: null,
+      moneyType: "",
+      status: "NOT_STARTED",
+      buildingSectionId: 0,
+      buildingSectionName: "",
+      start: new Date().toISOString().split('T')[0],
+      end: new Date().toISOString().split('T')[0],
+      comment: "",
+      isResource: false,
+      requiredWorkId: 0,
+      isFavorite: false,
+      isModified: true,
+    };
+    
+    setData((prev) => [newRow, ...prev]);
+    setModifiedRows((prev) => new Set(prev).add(tempIdCounter));
+    setTempIdCounter((prev) => prev - 1);
   };
 
   const handleAddNewResource = (workId: number) => {
-    resetResource();
-    setResourceValue("requiredWorkId", workId);
-    setSelectedWorkId(workId);
-    setOpenAddResource(true);
-  };
-
-  const onSubmitWork = async (formData: WorkFormValues) => {
-    const createData: WorkCreateRequest = {
-      ...formData,
-      moneyTypeId: formData.moneyTypeId || null,
-      comment: formData.comment || null,
+    const newResource: TableWorkItem = {
+      id: tempIdCounter,
+      categoryName: "WORK", // Type - default value
+      workCode: "", // Resource Code
+      workTypeName: "", // Resource Name
+      workTypeUnit: "",
+      amount: 0,
+      unitPrice: 0,
+      moneyTypeId: null,
+      moneyType: "",
+      status: "",
+      buildingSectionId: 0,
+      buildingSectionName: "",
+      start: "",
+      end: "",
+      comment: "",
+      isResource: true,
+      requiredWorkId: workId,
+      isFavorite: false,
+      isModified: true,
     };
 
-    const result = await createWork(createData);
-    if (result.success) {
-      setOpenAddWork(false);
-      resetWork();
-    } 
-  };
-
-  const onSubmitResource = async (formData: ResourceFormValues) => {
-    const createData: ResourceCreateRequest = {
-      ...formData,
-      unit: formData.unit || null,
-    };
-
-    const result = await createResourceItem(createData);
-    if (result.success) {
-      setOpenAddResource(false);
-      resetResource();
-      if (selectedWorkId) {
-        await loadChildren(selectedWorkId); // Yangi resurs qo'shilgandan so'ng children ni yangilash
-      }
-    } 
+    // Parent ishni topib, unga yangi resursni children sifatida qo'shish
+    setData((prev) =>
+      prev.map((item) => {
+        if (item.id === workId) {
+          const updatedChildren = item.children ? [newResource, ...item.children] : [newResource];
+          return { ...item, children: updatedChildren };
+        }
+        return item;
+      })
+    );
+    
+    setModifiedRows((prev) => new Set(prev).add(tempIdCounter));
+    setTempIdCounter((prev) => prev - 1);
   };
 
   // Options
@@ -384,11 +451,6 @@ const WorkPlan = () => {
     value: String(money.id),
   }));
 
-  const sectionOptions = buildingSection.map((section: any) => ({
-    label: section.name,
-    value: String(section.id),
-  }));
-
   // Config
   const config = {
     columns: [
@@ -399,17 +461,35 @@ const WorkPlan = () => {
         width: 150,
         editable: true,
         maxLength: 50,
-        render: (value: string, row: TableWorkItem) => (
-          <EditableCombobox
-            value={String(value || "")}
-            options={categoryOptions}
-            onChange={(newValue) =>
-              handleCellEdit(row.id, "categoryName", newValue)
-            }
-            placeholder="Kategoriya"
-            allowCustomValue={true}
-          />
-        ),
+        render: (value: string, row: TableWorkItem) => {
+          if (row.isResource) {
+            // Resurslar uchun type dropdown
+            return (
+              <EditableCombobox
+                value={String(value || "WORK")}
+                options={RESOURCE_TYPE_OPTIONS}
+                onChange={(newValue) =>
+                  handleCellEdit(row.id, "categoryName", newValue)
+                }
+                placeholder="Tur"
+                allowCustomValue={false}
+              />
+            );
+          } else {
+            // Ishlar uchun kategoriya dropdown
+            return (
+              <EditableCombobox
+                value={String(value || "")}
+                options={categoryOptions}
+                onChange={(newValue) =>
+                  handleCellEdit(row.id, "categoryName", newValue)
+                }
+                placeholder="Kategoriya"
+                allowCustomValue={true}
+              />
+            );
+          }
+        },
       },
       {
         id: "workCode",
@@ -520,7 +600,34 @@ const WorkPlan = () => {
         label: "Объект бўлими",
         accessor: "buildingSectionName" as keyof TableWorkItem,
         width: 150,
+        editable: (row: TableWorkItem) => !row.isResource,
         maxLength: 50,
+        render: (value: string, row: TableWorkItem) => {
+          if (row.isResource) {
+            return <span>{value}</span>;
+          }
+          const sectionOptions = buildingSection.map((section: any) => ({
+            label: section.name,
+            value: String(section.id),
+          }));
+          return (
+            <EditableCombobox
+              value={String(row.buildingSectionId || "")}
+              options={sectionOptions}
+              onChange={(newValue) => {
+                handleCellEdit(row.id, "buildingSectionId", Number(newValue));
+                const selectedSection = buildingSection.find(
+                  (s: any) => s.id === Number(newValue)
+                );
+                if (selectedSection) {
+                  handleCellEdit(row.id, "buildingSectionName", selectedSection.name);
+                }
+              }}
+              placeholder="Bo'lim tanlang"
+              allowCustomValue={false}
+            />
+          );
+        },
       },
       {
         id: "start",
@@ -576,7 +683,7 @@ const WorkPlan = () => {
   return (
       <div className="w-full space-y-4">
         {/* Header - Navigation Tabs */}
-        <div className="w-fit bg-white rounded-lg shadow-sm border p-2">
+        <div className="w-fit ms-4 mt-4 bg-white rounded-lg shadow-sm border p-2">
           <div className="flex space-x-4 rounded-md w-fit">
             <button className="gap-2 py-1 px-5 text-gray-700 hover:bg-gray-100 rounded-md">
               <Link to={"/tasks/works"} className="flex items-center font-bold">
@@ -607,12 +714,12 @@ const WorkPlan = () => {
         </div>
 
         {/* Filters */}
-        <div className="flex items-center w-full gap-2">
+        <div className="flex items-center w-full px-4 gap-2">
           <Input
             placeholder="Qidirish..."
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
-            className="flex-1"
+            className="w-[250px]"
           />
 
           <Select
@@ -621,7 +728,7 @@ const WorkPlan = () => {
               setSelectedBuilding(value === "all" ? null : value)
             }
           >
-            <SelectTrigger className="w-[140px]">
+            <SelectTrigger className="w-[100px]">
               <SelectValue placeholder="Bino" />
             </SelectTrigger>
             <SelectContent>
@@ -640,7 +747,7 @@ const WorkPlan = () => {
               setSelectedSection(value === "all" ? null : value)
             }
           >
-            <SelectTrigger className="w-[140px]">
+            <SelectTrigger className="w-[100px]">
               <SelectValue placeholder="Bo'lim" />
             </SelectTrigger>
             <SelectContent>
@@ -659,7 +766,7 @@ const WorkPlan = () => {
               setSelectedCategory(value === "all" ? null : value)
             }
           >
-            <SelectTrigger className="w-[140px]">
+            <SelectTrigger className="w-[100px]">
               <SelectValue placeholder="Kategoriya" />
             </SelectTrigger>
             <SelectContent>
@@ -678,7 +785,7 @@ const WorkPlan = () => {
               setSelectedStatus(value === "all" ? null : value)
             }
           >
-            <SelectTrigger className="w-[140px]">
+            <SelectTrigger className="w-[100px]">
               <SelectValue placeholder="Holat" />
             </SelectTrigger>
             <SelectContent>
@@ -697,7 +804,6 @@ const WorkPlan = () => {
             onClick={() => setOpenImportStep1(true)}
           >
             <Upload className="mr-2 h-4 w-4" />
-            Import
           </Button>
           <Button
             variant="outline"
@@ -705,20 +811,61 @@ const WorkPlan = () => {
             onClick={() => setOpenExport(true)}
           >
             <Download className="mr-2 h-4 w-4" />
-            Export
           </Button>
           <Button size="sm" onClick={handleAddNew} style={{ backgroundColor: '#635bff' }} className="hover:opacity-90 text-white">
             <Plus className="mr-2 h-4 w-4" />
             Янги иш
           </Button>
+
+          {/* Minimal Pagination */}
+          {total > 0 && (
+            <div className="flex items-center gap-2 ml-auto">
+              <span className="text-sm text-gray-600">
+                {page * pageSize + 1}-{Math.min((page + 1) * pageSize, total)} / {total}
+              </span>
+              <Select
+                value={String(pageSize)}
+                onValueChange={handlePageSizeChange}
+              >
+                <SelectTrigger className="w-16 h-8">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="10">10</SelectItem>
+                  <SelectItem value="20">20</SelectItem>
+                  <SelectItem value="50">50</SelectItem>
+                  <SelectItem value="100">100</SelectItem>
+                </SelectContent>
+              </Select>
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handlePageChange(page - 1)}
+                  disabled={page === 0}
+                  className="h-8 w-8 p-0"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handlePageChange(page + 1)}
+                  disabled={page >= totalPages - 1}
+                  className="h-8 w-8 p-0"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Table */}
         {loading ? (
           <div className="text-center py-8">Yuklanmoqda...</div>
         ) : (
-          <div className="w-full overflow-x-auto">
-            <DataTree
+          <DataTree
               data={data}
               config={config}
               onCellEdit={handleCellEdit}
@@ -726,105 +873,6 @@ const WorkPlan = () => {
               startIndex={page * pageSize}
               onExpand={loadChildren}
             />
-
-            {/* Pagination */}
-            {total > 0 && (
-              <div className="flex items-center justify-between px-2 py-4 border-t bg-white rounded-b-lg">
-                <div className="flex items-center gap-2 text-sm text-gray-600">
-                  <span>
-                    Jami: <strong>{total}</strong> ta
-                  </span>
-                  <span className="text-gray-400">•</span>
-                  <span>
-                    Sahifa: <strong>{page + 1}</strong> / {totalPages}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <span className="text-sm text-gray-600">Sahifada:</span>
-                  <Select
-                    value={String(pageSize)}
-                    onValueChange={handlePageSizeChange}
-                  >
-                    <SelectTrigger className="w-20 h-8">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="10">10</SelectItem>
-                      <SelectItem value="20">20</SelectItem>
-                      <SelectItem value="50">50</SelectItem>
-                      <SelectItem value="100">100</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="flex items-center gap-1">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handlePageChange(0)}
-                    disabled={page === 0}
-                    className="h-8 w-8 p-0"
-                  >
-                    <ChevronsLeft className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handlePageChange(page - 1)}
-                    disabled={page === 0}
-                    className="h-8 w-8 p-0"
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </Button>
-                  <div className="flex items-center gap-1 mx-2">
-                    {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                      let pageNumber: number;
-                      if (totalPages <= 5) {
-                        pageNumber = i;
-                      } else if (page < 3) {
-                        pageNumber = i;
-                      } else if (page >= totalPages - 3) {
-                        pageNumber = totalPages - 5 + i;
-                      } else {
-                        pageNumber = page - 2 + i;
-                      }
-
-                      return (
-                        <Button
-                          key={pageNumber}
-                          variant={page === pageNumber ? "default" : "outline"}
-                          size="sm"
-                          onClick={() => handlePageChange(pageNumber)}
-                          className="h-8 w-8 p-0"
-                        >
-                          {pageNumber + 1}
-                        </Button>
-                      );
-                    })}
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handlePageChange(page + 1)}
-                    disabled={page >= totalPages - 1}
-                    className="h-8 w-8 p-0"
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handlePageChange(totalPages - 1)}
-                    disabled={page >= totalPages - 1}
-                    className="h-8 w-8 p-0"
-                  >
-                    <ChevronsRight className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-            )}
-          </div>
         )}
 
 
@@ -934,524 +982,6 @@ const WorkPlan = () => {
         </AlertDialogContent>
       </AlertDialog>
 
-        {/* Add Work Dialog */}
-        <AlertDialog open={openAddWork} onOpenChange={setOpenAddWork}>
-          <AlertDialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-            <form onSubmit={handleSubmitWork(onSubmitWork)}>
-              <AlertDialogHeader className="pb-3 border-b">
-                <div className="flex items-center justify-between">
-                  <AlertDialogTitle className="text-lg font-semibold">
-                    Янги иш қўшиш
-                  </AlertDialogTitle>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="h-6 w-6 p-0"
-                    onClick={() => setOpenAddWork(false)}
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                </div>
-              </AlertDialogHeader>
-
-              <div className="py-4 space-y-4">
-                {/* Asosiy ma'lumotlar */}
-                <div className="space-y-3">
-                  <h3 className="text-base font-medium text-gray-700 border-b pb-1">
-                    Asosiy ma'lumotlar
-                  </h3>
-                  <div className="grid grid-cols-1 gap-3">
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-xs font-medium text-gray-700">
-                          Категория номи *
-                        </label>
-                        <Input
-                          {...registerWork("categoryName")}
-                          className="mt-1 h-9 text-sm border-gray-300 focus:ring-2 focus:ring-blue-500 rounded-md"
-                          placeholder="Kategoriya"
-                        />
-                        {workErrors.categoryName && (
-                          <p className="text-xs text-red-500 mt-1">
-                            {workErrors.categoryName.message}
-                          </p>
-                        )}
-                      </div>
-                      <div>
-                        <label className="text-xs font-medium text-gray-700">
-                          Ресурс коди *
-                        </label>
-                        <Input
-                          {...registerWork("workCode")}
-                          className="mt-1 h-9 text-sm border-gray-300 focus:ring-2 focus:ring-blue-500 rounded-md"
-                          placeholder="Kod"
-                        />
-                        {workErrors.workCode && (
-                          <p className="text-xs text-red-500 mt-1">
-                            {workErrors.workCode.message}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="text-xs font-medium text-gray-700">
-                        Иш тури номи *
-                      </label>
-                      <Input
-                        {...registerWork("workTypeName")}
-                        className="mt-1 h-9 text-sm border-gray-300 focus:ring-2 focus:ring-blue-500 rounded-md"
-                        placeholder="Ish turi"
-                      />
-                      {workErrors.workTypeName && (
-                        <p className="text-xs text-red-500 mt-1">
-                          {workErrors.workTypeName.message}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-xs font-medium text-gray-700">
-                          Иш бирлиги *
-                        </label>
-                        <Select
-                          onValueChange={(value) =>
-                            setWorkValue("workTypeUnit", value)
-                          }
-                        >
-                          <SelectTrigger className="mt-1 h-9 text-sm border-gray-300 focus:ring-2 focus:ring-blue-500 rounded-md">
-                            <SelectValue placeholder="Birlik" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {units.map((unit) => (
-                              <SelectItem key={unit.id} value={unit.code}>
-                                {unit.name
-                                  ? `${unit.name} (${unit.code})`
-                                  : unit.code}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        {workErrors.workTypeUnit && (
-                          <p className="text-xs text-red-500 mt-1">
-                            {workErrors.workTypeUnit.message}
-                          </p>
-                        )}
-                      </div>
-                      <div>
-                        <label className="text-xs font-medium text-gray-700">
-                          Ҳолати *
-                        </label>
-                        <Select
-                          onValueChange={(value) =>
-                            setWorkValue("status", value)
-                          }
-                        >
-                          <SelectTrigger className="mt-1 h-9 text-sm border-gray-300 focus:ring-2 focus:ring-blue-500 rounded-md">
-                            <SelectValue placeholder="Holat" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {STATUS_OPTIONS.map((status) => (
-                              <SelectItem
-                                key={status.value}
-                                value={status.value}
-                              >
-                                {status.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        {workErrors.status && (
-                          <p className="text-xs text-red-500 mt-1">
-                            {workErrors.status.message}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="text-xs font-medium text-gray-700">
-                        Объект бўлими *
-                      </label>
-                      <Select
-                        onValueChange={(value) =>
-                          setWorkValue("buildingSectionId", Number(value))
-                        }
-                      >
-                        <SelectTrigger className="mt-1 h-9 text-sm border-gray-300 focus:ring-2 focus:ring-blue-500 rounded-md">
-                          <SelectValue placeholder="Bo'lim" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {sectionOptions.map((section) => (
-                            <SelectItem
-                              key={section.value}
-                              value={section.value}
-                            >
-                              {section.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      {workErrors.buildingSectionId && (
-                        <p className="text-xs text-red-500 mt-1">
-                          {workErrors.buildingSectionId.message}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Qo'shimcha ma'lumotlar */}
-                <div className="space-y-3">
-                  <h3 className="text-base font-medium text-gray-700 border-b pb-1">
-                    Qo'shimcha ma'lumotlar
-                  </h3>
-                  <div className="grid grid-cols-1 gap-3">
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-xs font-medium text-gray-700">
-                          Миқдори *
-                        </label>
-                        <Input
-                          type="number"
-                          {...registerWork("amount", { valueAsNumber: true })}
-                          className="mt-1 h-9 text-sm border-gray-300 focus:ring-2 focus:ring-blue-500 rounded-md"
-                          placeholder="Miqdor"
-                        />
-                        {workErrors.amount && (
-                          <p className="text-xs text-red-500 mt-1">
-                            {workErrors.amount.message}
-                          </p>
-                        )}
-                      </div>
-                      <div>
-                        <label className="text-xs font-medium text-gray-700">
-                          Бирлик нарх *
-                        </label>
-                        <Input
-                          type="number"
-                          {...registerWork("unitPrice", {
-                            valueAsNumber: true,
-                          })}
-                          className="mt-1 h-9 text-sm border-gray-300 focus:ring-2 focus:ring-blue-500 rounded-md"
-                          placeholder="Narx"
-                        />
-                        {workErrors.unitPrice && (
-                          <p className="text-xs text-red-500 mt-1">
-                            {workErrors.unitPrice.message}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="text-xs font-medium text-gray-700">
-                        Пул бирлиги (ixtiyoriy)
-                      </label>
-                      <Select
-                        onValueChange={(value) =>
-                          setWorkValue(
-                            "moneyTypeId",
-                            value ? Number(value) : null
-                          )
-                        }
-                      >
-                        <SelectTrigger className="mt-1 h-9 text-sm border-gray-300 focus:ring-2 focus:ring-blue-500 rounded-md">
-                          <SelectValue placeholder="Pul birligi" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {moneyTypes.map((money: MoneyTypeItem) => (
-                            <SelectItem key={money.id} value={String(money.id)}>
-                              {money.name} ({money.code})
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      {workErrors.moneyTypeId && (
-                        <p className="text-xs text-red-500 mt-1">
-                          {workErrors.moneyTypeId.message}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-xs font-medium text-gray-700">
-                          Бошланиш санаси *
-                        </label>
-                        <Input
-                          type="date"
-                          {...registerWork("start")}
-                          className="mt-1 h-9 text-sm border-gray-300 focus:ring-2 focus:ring-blue-500 rounded-md"
-                        />
-                        {workErrors.start && (
-                          <p className="text-xs text-red-500 mt-1">
-                            {workErrors.start.message}
-                          </p>
-                        )}
-                      </div>
-                      <div>
-                        <label className="text-xs font-medium text-gray-700">
-                          Тугаш санаси *
-                        </label>
-                        <Input
-                          type="date"
-                          {...registerWork("end")}
-                          className="mt-1 h-9 text-sm border-gray-300 focus:ring-2 focus:ring-blue-500 rounded-md"
-                        />
-                        {workErrors.end && (
-                          <p className="text-xs text-red-500 mt-1">
-                            {workErrors.end.message}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="text-xs font-medium text-gray-700">
-                        Изоҳ (ixtiyoriy)
-                      </label>
-                      <Input
-                        {...registerWork("comment")}
-                        className="mt-1 h-9 text-sm border-gray-300 focus:ring-2 focus:ring-blue-500 rounded-md"
-                        placeholder="Izoh"
-                      />
-                      {workErrors.comment && (
-                        <p className="text-xs text-red-500 mt-1">
-                          {workErrors.comment.message}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <AlertDialogFooter className="mt-4 flex justify-end gap-2 pt-2 border-t">
-                <AlertDialogCancel
-                  type="button"
-                  className="h-9 text-sm hover:bg-gray-100"
-                >
-                  Бекор қилиш
-                </AlertDialogCancel>
-                <Button
-                  type="submit"
-                  disabled={isSubmittingWork}
-                  className="h-9 text-sm bg-blue-600 hover:bg-blue-700"
-                >
-                  {isSubmittingWork ? "Yuklanmoqda..." : "Қўшиш"}
-                </Button>
-              </AlertDialogFooter>
-            </form>
-          </AlertDialogContent>
-        </AlertDialog>
-
-        {/* Add Resource Dialog */}
-        <AlertDialog open={openAddResource} onOpenChange={setOpenAddResource}>
-          <AlertDialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-            <form onSubmit={handleSubmitResource(onSubmitResource)}>
-              <AlertDialogHeader className="pb-3 border-b">
-                <div className="flex items-center justify-between">
-                  <AlertDialogTitle className="text-lg font-semibold">
-                    Янги ресурс қўшиш
-                  </AlertDialogTitle>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="h-6 w-6 p-0"
-                    onClick={() => setOpenAddResource(false)}
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                </div>
-              </AlertDialogHeader>
-
-              <div className="py-4 space-y-4">
-                {/* Asosiy ma'lumotlar */}
-                <div className="space-y-3">
-                  <h3 className="text-base font-medium text-gray-700 border-b pb-1">
-                    Asosiy ma'lumotlar
-                  </h3>
-                  <div className="grid grid-cols-1 gap-3">
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-xs font-medium text-gray-700">
-                          Тури *
-                        </label>
-                        <Input
-                          {...registerResource("type")}
-                          className="mt-1 h-9 text-sm border-gray-300 focus:ring-2 focus:ring-blue-500 rounded-md"
-                          placeholder="Tur"
-                        />
-                        {resourceErrors.type && (
-                          <p className="text-xs text-red-500 mt-1">
-                            {resourceErrors.type.message}
-                          </p>
-                        )}
-                      </div>
-                      <div>
-                        <label className="text-xs font-medium text-gray-700">
-                          Ресурс коди *
-                        </label>
-                        <Input
-                          {...registerResource("resourceCode")}
-                          className="mt-1 h-9 text-sm border-gray-300 focus:ring-2 focus:ring-blue-500 rounded-md"
-                          placeholder="Kod"
-                        />
-                        {resourceErrors.resourceCode && (
-                          <p className="text-xs text-red-500 mt-1">
-                            {resourceErrors.resourceCode.message}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="text-xs font-medium text-gray-700">
-                        Ресурс номи *
-                      </label>
-                      <Input
-                        {...registerResource("resourceName")}
-                        className="mt-1 h-9 text-sm border-gray-300 focus:ring-2 focus:ring-blue-500 rounded-md"
-                        placeholder="Resurs nomi"
-                      />
-                      {resourceErrors.resourceName && (
-                        <p className="text-xs text-red-500 mt-1">
-                          {resourceErrors.resourceName.message}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-xs font-medium text-gray-700">
-                          Бирлиги
-                        </label>
-                        <Select
-                          onValueChange={(value) =>
-                            setResourceValue("unit", value || null)
-                          }
-                        >
-                          <SelectTrigger className="mt-1 h-9 text-sm border-gray-300 focus:ring-2 focus:ring-blue-500 rounded-md">
-                            <SelectValue placeholder="Birlik" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {units.map((unit) => (
-                              <SelectItem key={unit.id} value={unit.code}>
-                                {unit.name
-                                  ? `${unit.name} (${unit.code})`
-                                  : unit.code}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        {resourceErrors.unit && (
-                          <p className="text-xs text-red-500 mt-1">
-                            {resourceErrors.unit.message}
-                          </p>
-                        )}
-                      </div>
-                      <div>
-                        <label className="text-xs font-medium text-gray-700">
-                          Пул бирлиги *
-                        </label>
-                        <Select
-                          onValueChange={(value) =>
-                            setResourceValue("moneyTypeId", Number(value))
-                          }
-                        >
-                          <SelectTrigger className="mt-1 h-9 text-sm border-gray-300 focus:ring-2 focus:ring-blue-500 rounded-md">
-                            <SelectValue placeholder="Pul birligi" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {moneyTypes.map((money: MoneyTypeItem) => (
-                              <SelectItem
-                                key={money.id}
-                                value={String(money.id)}
-                              >
-                                {money.name} ({money.code})
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        {resourceErrors.moneyTypeId && (
-                          <p className="text-xs text-red-500 mt-1">
-                            {resourceErrors.moneyTypeId.message}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Qo'shimcha ma'lumotlar */}
-                <div className="space-y-3">
-                  <h3 className="text-base font-medium text-gray-700 border-b pb-1">
-                    Qo'shimcha ma'lumotlar
-                  </h3>
-                  <div className="grid grid-cols-1 gap-3">
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-xs font-medium text-gray-700">
-                          Миқдори *
-                        </label>
-                        <Input
-                          type="number"
-                          {...registerResource("amount", {
-                            valueAsNumber: true,
-                          })}
-                          className="mt-1 h-9 text-sm border-gray-300 focus:ring-2 focus:ring-blue-500 rounded-md"
-                          placeholder="Miqdor"
-                        />
-                        {resourceErrors.amount && (
-                          <p className="text-xs text-red-500 mt-1">
-                            {resourceErrors.amount.message}
-                          </p>
-                        )}
-                      </div>
-                      <div>
-                        <label className="text-xs font-medium text-gray-700">
-                          Бирлик нарх *
-                        </label>
-                        <Input
-                          type="number"
-                          {...registerResource("unitPrice", {
-                            valueAsNumber: true,
-                          })}
-                          className="mt-1 h-9 text-sm border-gray-300 focus:ring-2 focus:ring-blue-500 rounded-md"
-                          placeholder="Narx"
-                        />
-                        {resourceErrors.unitPrice && (
-                          <p className="text-xs text-red-500 mt-1">
-                            {resourceErrors.unitPrice.message}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <AlertDialogFooter className="mt-4 flex justify-end gap-2 pt-2 border-t">
-                <AlertDialogCancel
-                  type="button"
-                  className="h-9 text-sm hover:bg-gray-100"
-                >
-                  Бекор қилиш
-                </AlertDialogCancel>
-                <Button
-                  type="submit"
-                  disabled={isSubmittingResource}
-                  className="h-9 text-sm bg-blue-600 hover:bg-blue-700"
-                >
-                  {isSubmittingResource ? "Yuklanmoqda..." : "Қўшиш"}
-                </Button>
-              </AlertDialogFooter>
-            </form>
-          </AlertDialogContent>
-        </AlertDialog>
       </div>
   );
 };

@@ -682,28 +682,47 @@ const EmployeesPage = () => {
 
           if (isEditing) {
             return (
-              <div className="flex flex-col gap-1 max-h-40 overflow-y-auto">
-                {buildings.map((building) => {
-                  const isSelected = currentBuildingIds.includes(building.id);
-                  return (
-                    <label
-                      key={building.id}
-                      className="flex items-center gap-2 cursor-pointer hover:bg-gray-50 p-1 rounded text-xs"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={isSelected}
-                        onChange={() =>
-                          handleBuildingToggle(row.id, building.id)
-                        }
-                        className="rounded"
-                      />
-                      <span>{building.name}</span>
-                    </label>
-                  );
-                })}
-              </div>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full h-8 justify-between text-xs"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <span className="truncate">
+                      {currentBuildingIds.length === 0
+                        ? "Bino tanlang..."
+                        : `${currentBuildingIds.length} ta tanlangan`}
+                    </span>
+                    <ChevronDown className="h-4 w-4 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent
+                  className="w-[250px] p-2"
+                  onClick={(e) => e.stopPropagation()}
+                  align="start"
+                >
+                  <div className="max-h-64 overflow-y-auto space-y-1">
+                    {buildings.map((building) => {
+                      const isSelected = currentBuildingIds.includes(building.id);
+                      return (
+                        <label
+                          key={building.id}
+                          className="flex items-center gap-2 cursor-pointer hover:bg-gray-50 p-2 rounded text-xs"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={() => handleBuildingToggle(row.id, building.id)}
+                            className="rounded"
+                          />
+                          <span className="flex-1">{building.name}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </PopoverContent>
+              </Popover>
             );
           }
 
@@ -719,7 +738,7 @@ const EmployeesPage = () => {
 
           return (
             <div
-              className="flex flex-wrap gap-1 w-[150px] truncate"
+              className="flex gap-1 w-[150px] truncate"
               title={buildingNames.join(", ")}
             >
               {buildingNames.slice(0, 1).map((name, idx) => (
@@ -1106,41 +1125,8 @@ const EmployeesPage = () => {
         </div>
       </div>
 
-      {/* Stats and Actions Bar */}
-      {(selectedRows.length > 0 || modifiedRows.length > 0) && (
-        <div className="bg-white border-b shadow-sm py-3 px-4">
-          <div className="flex justify-between items-center gap-4">
-            <div className="flex gap-3">
-              {selectedRows.length > 0 && (
-                <Button
-                  variant="destructive"
-                  onClick={handleDeleteSelectedClick}
-                  className="flex items-center gap-2"
-                >
-                  <Trash2 size={16} />
-                  O'chirish ({selectedRows.length})
-                </Button>
-              )}
-            </div>
-
-            {modifiedRows.length > 0 && (
-              <div className="flex items-center gap-2 px-3 py-2 bg-yellow-100 text-yellow-800 rounded text-sm font-medium">
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                >
-                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" />
-                </svg>
-                {modifiedRows.length} ta o'zgartirilgan
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
       {/* Table */}
+      <div className="w-[85vw] overflow-x-auto">
       <DataTable
         data={allDisplayData}
         config={tableConfig}
@@ -1152,6 +1138,7 @@ const EmployeesPage = () => {
         modifiedRows={modifiedRows}
         storageKey="employees-table-widths"
       />
+      </div>
 
       {/* Delete Confirmation Dialog */}
       <ConfirmDialog

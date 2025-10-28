@@ -35,7 +35,7 @@ const data = {
     { title: "Ходимлар", url: "/employees", icon: Users },
     { title: "Объектлар", url: "/objects", icon: MapPin },
     { title: "Ишлар", url: "/tasks/works", icon: ClipboardList },
-    { title: "Манбалар", url: "/resources", icon: Database },
+    { title: "Ресурслар", url: "/resources", icon: Database },
     {
       title: "Ресурслар сметаси",
       url: "/resource-estimates",

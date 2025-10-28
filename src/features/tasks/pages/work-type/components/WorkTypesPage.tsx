@@ -489,8 +489,8 @@ const WorkTypesPage = () => {
 
   return (
     <div className="w-full">
-      <div className="w-fit bg-white rounded-lg shadow-sm border p-2">
-          <div className="flex space-x-4 rounded-md w-fit">
+      <div className="w-fit ms-4 mt-4 bg-white rounded-lg shadow-sm border p-2">
+          <div className="flex space-x-4 bg-white rounded-md w-fit">
             <button className="gap-2 py-1 px-5 text-gray-700 hover:bg-gray-100 rounded-md">
               <Link to={"/tasks/works"} className="flex items-center font-bold">
                 <ClipboardList size={18} />
