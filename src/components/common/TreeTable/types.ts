@@ -6,6 +6,7 @@ export type DataTableColumn<T> = {
   editable?: boolean | ((row: T) => boolean); // Tahrirlash mumkinmi (boolean yoki function)
   render?: (value: any, row: T) => React.ReactNode; // Custom render
   maxLength?: number; // Maximum length for text inputs
+  show?: (row: T) => boolean; // Qachon ko'rinsin
 };
 
 export type DataTableAction<T> = {
