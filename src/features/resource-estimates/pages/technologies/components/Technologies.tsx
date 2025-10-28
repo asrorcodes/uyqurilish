@@ -10,11 +10,11 @@ import { ResourceDialog } from "@/features/resource-estimates/components/Resourc
 import { ResourceDeleteDialog } from "@/features/resource-estimates/components/Resourcedeletedialog";
 
 const Technologies = () => {
-  const [page, setPage] = useState(0);
-  const [size, setSize] = useState(10);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [selectedResource, setSelectedResource] = useState<ResourceEstimateItem | null>(null);
+  const page = 0;
+  const size = 10;
 
   const { categoriesAll } = useCategories();
   const { unit } = useUnits();

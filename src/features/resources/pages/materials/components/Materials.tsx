@@ -31,7 +31,7 @@ const Materials = () => {
   const [selectedBuilding, setSelectedBuilding] = useState<string>("all");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [page, setPage] = useState(0);
-  const [size, setSize] = useState(10);
+  const [size] = useState(10);
 
   // Dialog states
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -49,9 +49,6 @@ const Materials = () => {
   // Materials hook with filters
   const {
     materials,
-    loading,
-    error,
-    metadata,
     createMaterial,
     updateMaterial,
     deleteMaterial,

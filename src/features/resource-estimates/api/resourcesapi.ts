@@ -2,10 +2,15 @@ import { api } from "@/shared/lib/axios";
 import type {
   ResourceEstimateResponse,
   ResourceEstimateItem,
-  ResourceEstimateCreateRequest,
-  ResourceEstimateUpdateRequest,
   ResourceType,
 } from "../types/resourcestimateTypes";
+import type {
+  ResourceEstimateCreateRequest,
+  ResourceEstimateUpdateRequest,
+} from "../types/resourcestimateTypes";
+
+// Re-export types for convenience
+export type { ResourceEstimateCreateRequest, ResourceEstimateUpdateRequest };
 
 // ======================================
 // RESOURCE ESTIMATES API (SHARED)

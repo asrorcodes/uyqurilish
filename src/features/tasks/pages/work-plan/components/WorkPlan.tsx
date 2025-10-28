@@ -20,7 +20,6 @@ import {
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
-  ArrowLeft,
   ClipboardList,
   CalendarCheck,
   ListChecks,

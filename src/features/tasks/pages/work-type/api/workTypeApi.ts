@@ -2,11 +2,13 @@ import { api } from "@/shared/lib/axios";
 import type {
   WorkTypeResponse,
   WorkTypeItem,
-  WorkTypeCreateRequest,
-  WorkTypeUpdateRequest,
   UnitsResponse,
   CategoriesResponse,
 } from "../types/workType";
+import type { WorkTypeCreateRequest, WorkTypeUpdateRequest } from "../types/workType";
+
+// Re-export types for convenience
+export type { WorkTypeCreateRequest, WorkTypeUpdateRequest };
 
 // ======================================
 // WORK TYPES API

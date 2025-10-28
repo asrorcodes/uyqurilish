@@ -2,9 +2,11 @@ import { api } from "@/shared/lib/axios";
 import type {
   MaterialResponse,
   MaterialItem,
-  MaterialCreateRequest,
-  MaterialUpdateRequest,
 } from "../types/material";
+import type { MaterialCreateRequest, MaterialUpdateRequest } from "../types/material";
+
+// Re-export types for convenience
+export type { MaterialCreateRequest, MaterialUpdateRequest };
 
 // ======================================
 // MATERIALS API
