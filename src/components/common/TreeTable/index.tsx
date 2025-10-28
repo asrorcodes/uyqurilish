@@ -344,7 +344,7 @@ export function DataTree<
 
   return (
     <div className="space-y-4 w-full ">
-      <div className="border border-gray-200 rounded-md w-[97%] overflow-x-auto px-4 py-3 ">
+      <div className="border border-gray-200 rounded-md w-full overflow-x-auto px-4 py-3 ">
         <div className="min-w-full inline-block align-middle overflow-x-auto">
           <Table
             ref={tableRef}

@@ -15,9 +15,10 @@ import {
   ResourceEstimatesPage,
   ResourcesPage,
   SettingsPage,
-  TasksPage,
   WorkPlan,
   WorkTypesPage,
+  WorkCategoriesPage,
+  WorksPage,
 } from "../../features/index";
 
 export const router = createBrowserRouter([
@@ -40,9 +41,10 @@ export const router = createBrowserRouter([
           },
           { path: "objects", element: <ObjectsPage /> },
           { path: "employees", element: <EmployeesPage /> },
-          { path: "tasks", element: <TasksPage /> },
+          { path: "tasks/works", element: <WorksPage /> },
           { path: "tasks/work-plan", element: <WorkPlan /> },
-          { path: "tasks/work-type", element: <WorkTypesPage /> },
+          { path: "tasks/work-types", element: <WorkTypesPage /> },
+          { path: "tasks/work-categories", element: <WorkCategoriesPage /> },
           { path: "resources", element: <ResourcesPage /> },
           { path: "resource-estimates", element: <ResourceEstimatesPage /> },
           { path: "finance", element: <FinancePage /> },

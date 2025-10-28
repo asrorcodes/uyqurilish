@@ -369,11 +369,12 @@ export function DataTable<
                           onClick={() =>
                             handleCellClick(row.id, col.accessor, col.editable)
                           }
-                          className={`w-full px-2 py-1 min-h-[10px] flex items-center ${
+                          title={String(row[col.accessor]) || ""}
+                          className={`px-2 py-1 min-h-[10px] flex items-center truncate ${
                             col.editable ? "cursor-text hover:bg-blue-50" : ""
                           }`}
                         >
-                          {String(row[col.accessor]) || (
+                          {String(row[col.accessor]).slice(0, 25) || (
                             <span className="text-gray-400 italic">Bo'sh</span>
                           )}
                         </div>

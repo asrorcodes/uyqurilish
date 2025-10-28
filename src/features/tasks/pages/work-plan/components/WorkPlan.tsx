@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,6 +20,11 @@ import {
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
+  ArrowLeft,
+  ClipboardList,
+  CalendarCheck,
+  ListChecks,
+  Building2,
 } from "lucide-react";
 import {
   AlertDialog,
@@ -418,19 +424,20 @@ const WorkPlan = () => {
         id: "workTypeName",
         label: "Иш тури номи",
         accessor: "workTypeName" as keyof TableWorkItem,
-        width: 200,
+        width: 180,
         editable: true,
-        maxLength: 30,
+        maxLength: 20,
       },
       {
         id: "workTypeUnit",
         label: "Иш бирлиги",
         accessor: "workTypeUnit" as keyof TableWorkItem,
-        width: 150,
+        width: 120,
         editable: true,
-        maxLength: 20,
+        maxLength: 15,
         render: (value: string, row: TableWorkItem) => (
-          <EditableCombobox
+          <div className="w-[120px]">
+            <EditableCombobox
             value={String(value || "")}
             options={unitOptions}
             onChange={(newValue) =>
@@ -439,6 +446,7 @@ const WorkPlan = () => {
             placeholder="Tanlang"
             allowCustomValue={true}
           />
+          </div>
         ),
       },
       {
@@ -567,18 +575,54 @@ const WorkPlan = () => {
   };
 
   return (
-      <div className="p-1 w-[1420px] space-y-4">
-        {/* Header */}
+      <div className="w-full space-y-4">
+        {/* Header - Navigation Tabs */}
+        <div className="w-fit bg-white rounded-lg shadow-sm border p-2">
+          <div className="flex space-x-4 rounded-md w-fit">
+            <button className="gap-2 py-1 px-5 text-gray-700 hover:bg-gray-100 rounded-md">
+              <Link to={"/tasks/works"} className="flex items-center font-bold">
+                <ClipboardList size={18} />
+                Ишлар
+              </Link>
+            </button>
+
+            <button className="flex items-center gap-2 py-1 px-5 text-white font-bold bg-blue-600 rounded-md">
+              <CalendarCheck size={18} />
+              Ишлар режаси
+            </button>
+
+            <button className="gap-2 py-1 px-5 text-gray-700 hover:bg-gray-100 rounded-md">
+              <Link to={"/tasks/work-types"} className="flex items-center font-bold">
+                <ListChecks size={18} />
+                Иш турлари рўйхати
+              </Link>
+            </button>
+
+            <button className="gap-2 py-1 px-5 text-gray-700 hover:bg-gray-100 rounded-md">
+              <Link to={"/tasks/work-categories"} className="flex items-center font-bold">
+                <Building2 size={18} />
+                Иш бўлимлари
+              </Link>
+            </button>
+          </div>
+        </div>
 
         {/* Filters */}
-        <div className="grid grid-cols-4 gap-3 w-full">
+        <div className="flex items-center w-full gap-2">
+          <Input
+            placeholder="Qidirish..."
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
+            className="flex-1"
+          />
+
           <Select
             value={selectedBuilding || "all"}
             onValueChange={(value) =>
               setSelectedBuilding(value === "all" ? null : value)
             }
           >
-            <SelectTrigger>
+            <SelectTrigger className="w-[140px]">
               <SelectValue placeholder="Bino" />
             </SelectTrigger>
             <SelectContent>
@@ -597,7 +641,7 @@ const WorkPlan = () => {
               setSelectedSection(value === "all" ? null : value)
             }
           >
-            <SelectTrigger>
+            <SelectTrigger className="w-[140px]">
               <SelectValue placeholder="Bo'lim" />
             </SelectTrigger>
             <SelectContent>
@@ -616,7 +660,7 @@ const WorkPlan = () => {
               setSelectedCategory(value === "all" ? null : value)
             }
           >
-            <SelectTrigger>
+            <SelectTrigger className="w-[140px]">
               <SelectValue placeholder="Kategoriya" />
             </SelectTrigger>
             <SelectContent>
@@ -635,7 +679,7 @@ const WorkPlan = () => {
               setSelectedStatus(value === "all" ? null : value)
             }
           >
-            <SelectTrigger>
+            <SelectTrigger className="w-[140px]">
               <SelectValue placeholder="Holat" />
             </SelectTrigger>
             <SelectContent>
@@ -647,43 +691,34 @@ const WorkPlan = () => {
               ))}
             </SelectContent>
           </Select>
-        </div>
 
-        <div className="flex justify-between items-center w-full gap-3">
-          <Input
-            placeholder="Qidirish..."
-            value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
-          />
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setOpenImportStep1(true)}
-            >
-              <Upload className="mr-2 h-4 w-4" />
-              Import
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setOpenExport(true)}
-            >
-              <Download className="mr-2 h-4 w-4" />
-              Export
-            </Button>
-            <Button size="sm" onClick={handleAddNew}>
-              <Plus className="mr-2 h-4 w-4" />
-              Янги иш
-            </Button>
-          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setOpenImportStep1(true)}
+          >
+            <Upload className="mr-2 h-4 w-4" />
+            Import
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setOpenExport(true)}
+          >
+            <Download className="mr-2 h-4 w-4" />
+            Export
+          </Button>
+          <Button size="sm" onClick={handleAddNew} style={{ backgroundColor: '#635bff' }} className="hover:opacity-90 text-white">
+            <Plus className="mr-2 h-4 w-4" />
+            Янги иш
+          </Button>
         </div>
 
         {/* Table */}
         {loading ? (
           <div className="text-center py-8">Yuklanmoqda...</div>
         ) : (
-          <>
+          <div className="w-full overflow-x-auto">
             <DataTree
               data={data}
               config={config}
@@ -745,7 +780,7 @@ const WorkPlan = () => {
                   </Button>
                   <div className="flex items-center gap-1 mx-2">
                     {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                      let pageNumber;
+                      let pageNumber: number;
                       if (totalPages <= 5) {
                         pageNumber = i;
                       } else if (page < 3) {
@@ -790,7 +825,7 @@ const WorkPlan = () => {
                 </div>
               </div>
             )}
-          </>
+          </div>
         )}
 
 

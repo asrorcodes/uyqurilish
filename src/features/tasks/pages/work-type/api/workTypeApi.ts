@@ -32,7 +32,7 @@ export const workTypesGet = async (
   query.append("type", params.type || "WORK");
   
   if (params.categoryId) {
-    query.append("categoryId", String(params.categoryId));
+    query.append("workCategoryId", String(params.categoryId));
   }
   
   if (params.unitId) {

@@ -1,0 +1,91 @@
+// ======================================
+// WORKS TYPES
+// ======================================
+
+export interface WorkItem {
+  id: number;
+  workType: string;
+  workTypeId: number;
+  bossName: string;
+  boosId: number;
+  unit: string;
+  unitId: number;
+  amount: number;
+  moneyType: string;
+  moneyTypeId: number;
+  unitPrice: number;
+  requisitionStatus: "PENDING" | "APPROVED" | "REJECTED" | "COMPLETED" | "CREATED" | "IN_PROGRESS";
+  buildingName: string;
+  buildingId: number;
+  buildingSectionName: string;
+  buildingSectionId: number;
+  start: string;
+  end: string;
+  comment: string | null;
+}
+
+// ======================================
+// API REQUEST/RESPONSE TYPES
+// ======================================
+
+export interface WorksParams {
+  page?: number;
+  size?: number;
+  search?: string;
+  bossId?: number;
+  buildingId?: number;
+  status?: string;
+}
+
+export interface WorkUpdateRequest {
+  workTypeId: number;
+  bossName: string;
+  boosId: number;
+  unitId: number;
+  amount: number;
+  unitPrice: number;
+  status: "CREATED" | "IN_PROGRESS" | "COMPLETED" | "APPROVED" | "REJECTED";
+  moneyTypeId: number;
+  requiredWorkId: number;
+  requisitionId: number;
+  start: string;
+  end: string;
+  comment: string | null;
+}
+
+// ======================================
+// PAGINATION & METADATA
+// ======================================
+
+export interface Metadata {
+  page: number;
+  size: number;
+  total: number;
+}
+
+export interface WorksResponse {
+  data: WorkItem[];
+  message: string | null;
+  statusCode: number;
+  metadata: Metadata;
+}
+
+// ======================================
+// FILTER TYPES
+// ======================================
+
+export interface BossItem {
+  id: number;
+  name: string;
+}
+
+export interface BuildingItem {
+  id: number;
+  name: string;
+}
+
+export interface StatusItem {
+  value: string;
+  label: string;
+}
+
