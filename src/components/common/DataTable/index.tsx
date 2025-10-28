@@ -47,7 +47,6 @@ export function DataTable<
   onToggleFavorite,
   onCellEdit,
   modifiedRows = [],
-  className = "",
   storageKey = "datatable-widths",
 }: DataTableProps<T>) {
   const [currentPage, setCurrentPage] = useState(1);
