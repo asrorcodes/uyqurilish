@@ -13,15 +13,18 @@ import {
   updateWorkResource,
   deleteWorkResource,
   getWorkTypes,
+  getResourceTypes,
   getChiefStaffs,
   getBuildingSections,
+  getRequiredWorks,
   type WorkResourceCreateRequest,
   type WorkResourceUpdateRequest,
   type WorkType,
   type Staff,
   type BuildingSection,
+  type RequiredWork,
 } from "../api/workRequestApi";
-import type { WorkOrder, WorkResource } from "../types";
+import type { WorkOrder, WorkResource, WorkOrderCreateRequest, WorkOrderUpdateRequest } from "../types";
 import type { DataTableConfig } from "@/components/common/DataTable/types";
 
 const WorkRequest = () => {
@@ -52,8 +55,10 @@ const WorkRequest = () => {
 
   // Lookup data states
   const [workTypes, setWorkTypes] = useState<WorkType[]>([]);
+  const [resourceTypes, setResourceTypes] = useState<WorkType[]>([]);
   const [chiefStaffs, setChiefStaffs] = useState<Staff[]>([]);
   const [buildingSections, setBuildingSections] = useState<BuildingSection[]>([]);
+  const [requiredWorks, setRequiredWorks] = useState<RequiredWork[]>([]);
 
   // Hooks
   const {
@@ -61,6 +66,8 @@ const WorkRequest = () => {
     loading,
     error,
     metadata,
+    createWorkOrder,
+    updateWorkOrder,
     deleteWorkOrder,
     refetch,
   } = useWorkRequest({
@@ -73,14 +80,18 @@ const WorkRequest = () => {
   useEffect(() => {
     const fetchLookupData = async () => {
       try {
-        const [workTypesRes, staffsRes, sectionsRes] = await Promise.all([
+        const [workTypesRes, resourceTypesRes, staffsRes, sectionsRes, requiredWorksRes] = await Promise.all([
           getWorkTypes({ size: 1000 }),
+          getResourceTypes({ size: 1000 }),
           getChiefStaffs(),
           getBuildingSections({ size: 1000 }),
+          getRequiredWorks({ size: 1000 }),
         ]);
         setWorkTypes(workTypesRes.data || []);
+        setResourceTypes(resourceTypesRes.data || []);
         setChiefStaffs(staffsRes.data || []);
         setBuildingSections(sectionsRes.data || []);
+        setRequiredWorks(requiredWorksRes.data || []);
       } catch (err) {
         console.error("Error fetching lookup data:", err);
       }
@@ -98,6 +109,11 @@ const WorkRequest = () => {
     value: String(wt.id),
   }));
 
+  const resourceTypeOptions = resourceTypes.map((rt) => ({
+    label: rt.name,
+    value: String(rt.id),
+  }));
+
   const chiefStaffOptions = chiefStaffs.map((staff) => ({
     label: staff.fullName,
     value: String(staff.id),
@@ -106,6 +122,11 @@ const WorkRequest = () => {
   const buildingSectionOptions = buildingSections.map((section) => ({
     label: section.name,
     value: String(section.id),
+  }));
+
+  const requiredWorkOptions = requiredWorks.map((work) => ({
+    label: work.workTypeName,
+    value: String(work.id),
   }));
 
   // ======================================
@@ -132,6 +153,8 @@ const WorkRequest = () => {
       buildingId: 0,
       buildingSectionName: null,
       buildingSectionId: null,
+      requiredWorkId: 0,
+      requiredWorkName: "",
       start: "",
       end: "",
       comment: null,
@@ -198,13 +221,13 @@ const WorkRequest = () => {
     const mergedData = { ...originalWorkOrder, ...editedData };
 
     // Validation
-    if (!mergedData.workType?.trim()) {
+    if (!mergedData.workTypeId || mergedData.workTypeId <= 0) {
       toast.error("Хатолик", "Иш тури мажбурий");
       return;
     }
 
-    if (!mergedData.bossName?.trim()) {
-      toast.error("Хатолик", "Масъул исми мажбурий");
+    if (!mergedData.boosId || mergedData.boosId <= 0) {
+      toast.error("Хатолик", "Масъул мажбурий");
       return;
     }
 
@@ -223,10 +246,87 @@ const WorkRequest = () => {
       return;
     }
 
-    // For now, we'll show a message that create/update is not fully implemented
-    // because the POST endpoint requires a complex structure
-    toast.error("Хатолик", "Янги қатор қўшиш учун модал ишлатинг");
-    handleCancelEdit(id);
+    if (!mergedData.buildingSectionId) {
+      toast.error("Хатолик", "Объект бўлими мажбурий");
+      return;
+    }
+
+    if (!mergedData.requiredWorkId || mergedData.requiredWorkId <= 0) {
+      toast.error("Хатолик", "Асосий иш мажбурий");
+      return;
+    }
+
+    // Create or Update
+    if (id < 0) {
+      // New work order
+      const createData: WorkOrderCreateRequest = {
+        type: "WORK",
+        sub: {
+          requiredWorkId: mergedData.requiredWorkId,
+          items: [
+            {
+              bossId: mergedData.boosId,
+              workTypeId: mergedData.workTypeId,
+              startDate: mergedData.start,
+              endDate: mergedData.end,
+              amount: mergedData.amount,
+              moneyTypeId: mergedData.moneyTypeId || 1,
+              unitPrice: mergedData.unitPrice || 0,
+            },
+          ],
+        },
+      };
+
+      const result = await createWorkOrder(createData);
+      if (result.success) {
+        toast.success("Муваффақиятли", "Иш сўрови қўшилди");
+        setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
+        setEditingData((prev) => {
+          const newData = { ...prev };
+          delete newData[id];
+          return newData;
+        });
+      } else {
+        toast.error("Хатолик", result.error || "Қўшишда хатолик");
+      }
+    } else {
+      // Update existing work order
+      const updateData: WorkOrderUpdateRequest = {
+        workTypeId: mergedData.workTypeId,
+        bossName: mergedData.bossName || "",
+        boosId: mergedData.boosId,
+        unitId: mergedData.unitId || 0,
+        amount: mergedData.amount,
+        unitPrice: mergedData.unitPrice || 0,
+        status: mergedData.requisitionStatus || "PENDING",
+        moneyTypeId: mergedData.moneyTypeId || 1,
+        requiredWorkId: mergedData.requiredWorkId || 0,
+        requisitionId: id,
+        start: mergedData.start,
+        end: mergedData.end,
+        comment: mergedData.comment || null,
+      };
+
+      try {
+        const result = await updateWorkOrder(id, updateData);
+        if (result.success) {
+          toast.success("Муваффақиятли", "Иш сўрови янгиланди");
+          setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
+          setEditingData((prev) => {
+            const newData = { ...prev };
+            delete newData[id];
+            return newData;
+          });
+        } else {
+          toast.error("Хатолик", result.error || "Янгилашда хатолик");
+        }
+      } catch (error: any) {
+        console.error("Update error:", error);
+        const errorMessage =
+          error?.response?.data?.message || error.message || "Янгилашда хатолик";
+        toast.error("Хатолик", errorMessage);
+      }
+    }
   };
 
   const handleCancelEdit = (id: number) => {
@@ -547,13 +647,18 @@ const WorkRequest = () => {
             ? { ...resource, ...resourceEdited }
             : resource;
 
+          // Find resource type name
+          const resourceType = resourceTypes.find((rt) => rt.id === resourceData.resourceTypeId);
+
           return {
             ...resourceData,
             id: resource.id,
             resourceTypeId: resourceData.resourceTypeId,
+            resourceTypeName: resourceData.resourceTypeName || resourceType?.name,
             unitPrice: resourceData.unitPrice,
             amount: resourceData.amount,
             moneyTypeId: resourceData.moneyTypeId,
+            moneyType: resourceData.moneyType,
             workOrderId: resource.workOrderId || workOrder.id,
             isResource: true,
           };
@@ -590,32 +695,56 @@ const WorkRequest = () => {
             : modifiedRows.includes(row.id);
 
           if (isEditing) {
-            const editWorkTypeId = isResource
-              ? ((editingResources[row.id] as any)?.workTypeId ?? row.workTypeId)
-              : (editingData[row.id]?.workTypeId ?? row.workTypeId);
+            if (isResource) {
+              // Resources uchun resourceTypeId
+              const editResourceTypeId = (editingResources[row.id] as any)?.resourceTypeId ?? (row as any).resourceTypeId;
 
-            return (
-              <div onClick={(e) => e.stopPropagation()}>
-                <EditableCombobox
-                  value={String(editWorkTypeId || "")}
-                  options={workTypeOptions}
-                  onChange={(newValue) => {
-                    const workType = workTypes.find((wt) => wt.id === Number(newValue));
-                    if (workType) {
-                      handleUniversalCellEdit(row.id, "workTypeId", workType.id);
-                      handleUniversalCellEdit(row.id, "workType", workType.name);
-                      // Also set unit info
-                      handleUniversalCellEdit(row.id, "unit", workType.unit);
-                      handleUniversalCellEdit(row.id, "unitId", workType.unit_id);
-                    }
-                  }}
-                  placeholder="Иш турини танланг"
-                  searchPlaceholder="Қидириш..."
-                  emptyMessage="Топилмади"
-                  allowCustomValue={false}
-                />
-              </div>
-            );
+              return (
+                <div onClick={(e) => e.stopPropagation()}>
+                  <EditableCombobox
+                    value={String(editResourceTypeId || "")}
+                    options={resourceTypeOptions}
+                    onChange={(newValue) => {
+                      const resourceType = resourceTypes.find((rt) => rt.id === Number(newValue));
+                      if (resourceType) {
+                        handleUniversalCellEdit(row.id, "resourceTypeId", resourceType.id);
+                        handleUniversalCellEdit(row.id, "resourceTypeName", resourceType.name);
+                      }
+                    }}
+                    placeholder="Ресурс турини танланг"
+                    searchPlaceholder="Қидириш..."
+                    emptyMessage="Топилмади"
+                    allowCustomValue={false}
+                  />
+                </div>
+              );
+            } else {
+              // Work Orders uchun workTypeId
+              const editWorkTypeId = editingData[row.id]?.workTypeId ?? row.workTypeId;
+
+              return (
+                <div onClick={(e) => e.stopPropagation()}>
+                  <EditableCombobox
+                    value={String(editWorkTypeId || "")}
+                    options={workTypeOptions}
+                    onChange={(newValue) => {
+                      const workType = workTypes.find((wt) => wt.id === Number(newValue));
+                      if (workType) {
+                        handleUniversalCellEdit(row.id, "workTypeId", workType.id);
+                        handleUniversalCellEdit(row.id, "workType", workType.name);
+                        // Also set unit info
+                        handleUniversalCellEdit(row.id, "unit", workType.unit);
+                        handleUniversalCellEdit(row.id, "unitId", workType.unit_id);
+                      }
+                    }}
+                    placeholder="Иш турини танланг"
+                    searchPlaceholder="Қидириш..."
+                    emptyMessage="Топилмади"
+                    allowCustomValue={false}
+                  />
+                </div>
+              );
+            }
           }
 
           return (
@@ -632,7 +761,8 @@ const WorkRequest = () => {
               }}
               title={value || ""}
             >
-              {value || "-"}
+              {/* @ts-ignore */}
+              {isResource ? ((row as any).resourceTypeName || "-") : (value || "-")}
             </span>
           );
         },
@@ -692,6 +822,72 @@ const WorkRequest = () => {
               {value || "-"}
             </span>
           );
+        },
+        show: (row) => {
+          // @ts-ignore
+          return !row.isResource; // Фақат ота қаторлар учун
+        },
+      },
+      {
+        id: "requiredWorkName",
+        label: "Асосий иш",
+        accessor: "requiredWorkName",
+        width: 15,
+        editable: true,
+        render: (value, row) => {
+          // @ts-ignore
+          const isResource = row.isResource;
+          const isEditing = isResource 
+            ? modifiedResources.includes(row.id)
+            : modifiedRows.includes(row.id);
+
+          if (isEditing) {
+            const editRequiredWorkId = isResource
+              ? ((editingResources[row.id] as any)?.requiredWorkId ?? row.requiredWorkId)
+              : (editingData[row.id]?.requiredWorkId ?? row.requiredWorkId);
+
+            return (
+              <div onClick={(e) => e.stopPropagation()}>
+                <EditableCombobox
+                  value={String(editRequiredWorkId || "")}
+                  options={requiredWorkOptions}
+                  onChange={(newValue) => {
+                    const work = requiredWorks.find((w) => w.id === Number(newValue));
+                    if (work) {
+                      handleUniversalCellEdit(row.id, "requiredWorkId", work.id);
+                      handleUniversalCellEdit(row.id, "requiredWorkName", work.workTypeName);
+                    }
+                  }}
+                  placeholder="Асосий ишни танланг"
+                  searchPlaceholder="Қидириш..."
+                  emptyMessage="Топилмади"
+                  allowCustomValue={false}
+                />
+              </div>
+            );
+          }
+
+          return (
+            <span 
+              className="cursor-pointer hover:bg-gray-100 px-2 py-1 rounded block truncate"
+              onClick={(e) => {
+                e.stopPropagation();
+                // @ts-ignore
+                if (isResource) {
+                  handleResourceRowEdit(row as unknown as WorkResource);
+                } else {
+                  handleRowEdit(row);
+                }
+              }}
+              title={value || ""}
+            >
+              {value || "-"}
+            </span>
+          );
+        },
+        show: (row) => {
+          // @ts-ignore
+          return !row.isResource; // Фақат ота қаторлар учун
         },
       },
       {
@@ -754,6 +950,10 @@ const WorkRequest = () => {
               )}
             </div>
           );
+        },
+        show: (row) => {
+          // @ts-ignore
+          return !row.isResource; // Фақат ота қаторлар учун
         },
       },
       {
@@ -908,6 +1108,10 @@ const WorkRequest = () => {
             </span>
           );
         },
+        show: (row) => {
+          // @ts-ignore
+          return !row.isResource; // Фақат ота қаторлар учун
+        },
       },
       {
         id: "end",
@@ -954,6 +1158,10 @@ const WorkRequest = () => {
               {value || "-"}
             </span>
           );
+        },
+        show: (row) => {
+          // @ts-ignore
+          return !row.isResource; // Фақат ота қаторлар учун
         },
       },
       {
@@ -1030,6 +1238,10 @@ const WorkRequest = () => {
             </span>
           );
         },
+        show: (row) => {
+          // @ts-ignore
+          return !row.isResource; // Фақат ота қаторлар учун
+        },
       },
       {
         id: "comment",
@@ -1080,6 +1292,10 @@ const WorkRequest = () => {
               {value || "-"}
             </span>
           );
+        },
+        show: (row) => {
+          // @ts-ignore
+          return !row.isResource; // Фақат ота қаторлар учун
         },
       },
     ],

@@ -21,17 +21,8 @@ import {
   CalendarCheck,
   ListChecks,
   Building2,
+  UserPlus,
 } from "lucide-react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogCancel,
-} from "@/components/ui/alert-dialog";
 import { DataTree } from "@/components/common/TreeTable";
 import { EditableCombobox } from "@/components/common/EditableCombobox";
 import { useBuildings } from "@/hooks/common/useBuildings";
@@ -49,6 +40,10 @@ import type {
   ResourceUpdateRequest,
   WorkUpdateRequest,
 } from "../api/workplanApi";
+import { ImportStep1Dialog } from "./ImportStep1Dialog";
+import { ImportStep2Dialog } from "./ImportStep2Dialog";
+import { ExportDialog } from "./ExportDialog";
+import { WorkTypeModal } from "./WorkTypeModal";
 
 interface TableWorkItem extends WorkItem {
   isFavorite?: boolean;
@@ -74,6 +69,7 @@ const WorkPlan = () => {
   const [openImportStep1, setOpenImportStep1] = useState(false);
   const [openImportStep2, setOpenImportStep2] = useState(false);
   const [openExport, setOpenExport] = useState(false);
+  const [openWorkTypeModal, setOpenWorkTypeModal] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [tempIdCounter, setTempIdCounter] = useState<number>(-1); // Yangi qatorlar uchun temporary ID
 
@@ -675,6 +671,13 @@ const WorkPlan = () => {
         show: (row: TableWorkItem) => !row.isResource, // YANGI: Faqat ota qatorlarda ko'rinadi
         variant: "ghost" as const,
       },
+      {
+        label: "Ish turi qo'shish",
+        icon: <UserPlus size={16} />,
+        onClick: () => setOpenWorkTypeModal(true),
+        show: (row: TableWorkItem) => !row.isResource,
+        variant: "ghost" as const,
+      },
     ],
     enablePagination: false,
     emptyMessage: "Ishlar topilmadi",
@@ -876,111 +879,32 @@ const WorkPlan = () => {
         )}
 
 
-      {/* STEP 1: Tanlash */}
-      <AlertDialog open={openImportStep1} onOpenChange={setOpenImportStep1}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Маълумотларни импорт қилиш</AlertDialogTitle>
-            <AlertDialogDescription>
-              Объект бўлимини танланг
-            </AlertDialogDescription>
-          </AlertDialogHeader>
+      {/* Modals */}
+      <ImportStep1Dialog
+        open={openImportStep1}
+        onOpenChange={setOpenImportStep1}
+        selectedSection={selectedSection}
+        onSectionChange={setSelectedSection}
+        onContinue={handleContinueStep1}
+      />
 
-          <div className="mt-3">
-            <label className="text-sm font-medium">Объект бўлими</label>
-            <Select
-              value={selectedSection || undefined}
-              onValueChange={(v) => setSelectedSection(v)}
-            >
-              <SelectTrigger className="mt-2">
-                <SelectValue placeholder="Tanlang" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="New Park">New Park</SelectItem>
-                <SelectItem value="Mega Mall">Mega Mall</SelectItem>
-                <SelectItem value="Business Center">Business Center</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+      <ImportStep2Dialog
+        open={openImportStep2}
+        onOpenChange={setOpenImportStep2}
+        selectedSection={selectedSection}
+        file={file}
+        onFileChange={handleFileChange}
+        onUpload={() => setOpenImportStep2(false)}
+      />
 
-          <p className="text-gray-600 text-sm mt-4">
-            Танланган объект бўлимига маълумотлар юкланади. Давом этишдан олдин
-            тўғри бўлимни танлаганингизга ишонч ҳосил қилинг.
-          </p>
+      <ExportDialog open={openExport} onOpenChange={setOpenExport} />
 
-          <AlertDialogFooter className="mt-6">
-            <AlertDialogCancel>Бекор қилиш</AlertDialogCancel>
-            <Button onClick={handleContinueStep1}>Давом этиш</Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-            {/* STEP 2: Fayl yuklash */}
-      <AlertDialog open={openImportStep2} onOpenChange={setOpenImportStep2}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Маълумотларни импорт қилиш</AlertDialogTitle>
-            <AlertDialogDescription>Excel файлни юкланг</AlertDialogDescription>
-          </AlertDialogHeader>
-
-          <div className="mt-4 border rounded-lg p-4 bg-gray-50 text-center">
-            <input
-              type="file"
-              accept=".xlsx,.xls,.csv"
-              id="file-upload"
-              className="hidden"
-              onChange={handleFileChange}
-            />
-            <label
-              htmlFor="file-upload"
-              className="cursor-pointer text-blue-600 hover:underline font-medium"
-            >
-              Файл танлаш
-            </label>
-            <p className="text-sm text-gray-500 mt-1">
-              .xlsx, .xls ёки .csv форматидаги файлларни юкланг
-            </p>
-          </div>
-
-          {file && (
-            <p className="text-sm mt-2 text-center text-green-600">
-              ✅ {file.name} tanlandi
-            </p>
-          )}
-
-          <div className="mt-5 text-sm text-gray-700">
-            <strong>Объект бўлими:</strong> {selectedSection}
-          </div>
-
-          <AlertDialogFooter className="mt-6">
-            <AlertDialogCancel>Бекор қилиш</AlertDialogCancel>
-            <Button
-              onClick={() => {
-                setOpenImportStep2(false);
-              }}
-            >
-              Юклаш
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-        {/* Export Dialog */}
-       <AlertDialog open={openExport} onOpenChange={setOpenExport}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Экспорт</AlertDialogTitle>
-            <AlertDialogDescription>
-              Маълумотлар Excel файлга юкланмоқда...
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogAction onClick={() => setOpenExport(false)}>
-              OK
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <WorkTypeModal
+        open={openWorkTypeModal}
+        onOpenChange={setOpenWorkTypeModal}
+        categoriesAll={categoriesAll}
+        unitOptions={unitOptions}
+      />
 
       </div>
   );
