@@ -6,7 +6,7 @@ const ResourcesPage = () => {
   const [inventar, setInventar] = useState<"material" | "instrument">("material");
 
   return (
-    <div>
+    <div className="p-1">
       <div className="bg-gray-300 flex justify-between items-center w-full p-1 gap-2 rounded-md">
         <button
           onClick={() => setInventar("material")}

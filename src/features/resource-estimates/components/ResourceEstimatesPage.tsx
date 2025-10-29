@@ -34,9 +34,9 @@ const ResourceEstimatesPage = () => {
   >("all");
 
   return (
-    <div className="p-6">
+    <div className="px-4 bg-white h-full">
       {/* Tabs */}
-      <div className="flex flex-wrap gap-2 bg-gray-100 p-2 rounded-lg border mb-6">
+      <div className="w-fit flex flex-wrap gap-2 bg-gray-100 p-2 rounded-lg border">
         {tabs.map((tab) => (
           <Button
             key={tab.id}
@@ -53,14 +53,8 @@ const ResourceEstimatesPage = () => {
         ))}
       </div>
 
-      {/* Filters */}
-      <div className="flex items-center gap-3 bg-gray-50 p-4 rounded-lg border mb-6">
-        <Search className="w-4 h-4 text-gray-500" />
-        <Input placeholder="Search resources..." className="max-w-sm" />
-      </div>
-
       {/* Dynamic content */}
-      <div className="border rounded-lg bg-white p-4 shadow-sm">
+      <div className="rounded-lg pt-4 shadow-sm">
         {activeTab === "all" && <All />}
         {activeTab === "material" && <Materials />}
         {activeTab === "instrument" && <Instruments />}

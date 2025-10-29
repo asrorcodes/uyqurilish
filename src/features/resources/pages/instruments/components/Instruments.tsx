@@ -8,20 +8,24 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Plus, Search, Pencil, Trash2 } from "lucide-react";
+import { Plus, Search, Trash2, X, Check } from "lucide-react";
 import { useCategories } from "@/hooks/common/useCategories";
 import { useBuildings } from "@/hooks/common/useBuildings";
 import { useUnits } from "@/hooks/common/useUnits";
-import { DataTable } from "@/components/common/DataTable";
 import type {
-  DataTableAction,
-  DataTableColumn,
   InstrumentCreateRequest,
   InstrumentItem,
 } from "../types/instrumentTypes";
 import { useInstruments } from "../hooks/useInstrument";
-import { InstrumentDialog } from "./Instrumentdialog";
 import { InstrumentDeleteDialog } from "./Instrumentdeletedialog";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 const Instruments = () => {
   // ======================================
@@ -33,11 +37,19 @@ const Instruments = () => {
   const [page, setPage] = useState(0);
   const [size] = useState(10);
 
-  // Dialog states
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  // Inline editing states
+  const [isAddingNew, setIsAddingNew] = useState(false);
+  const [newInstrument, setNewInstrument] = useState<InstrumentCreateRequest>({
+    name: "",
+    code: "",
+    category_id: 0,
+    unit_id: 0,
+  });
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editingData, setEditingData] = useState<InstrumentCreateRequest | null>(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [selectedInstrument, setSelectedInstrument] =
-    useState<InstrumentItem | null>(null);
+  const [selectedInstrument, setSelectedInstrument] = useState<InstrumentItem | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   // ======================================
   // HOOKS
@@ -66,123 +78,110 @@ const Instruments = () => {
   // ======================================
   // TABLE CONFIGURATION
   // ======================================
-  const columns: DataTableColumn<InstrumentItem>[] = [
-    {
-      id: "code",
-      label: "Kod",
-      accessor: "code",
-      width: 10,
-    },
-    {
-      id: "materialType",
-      label: "Instrument nomi",
-      accessor: "materialType",
-      width: 50,
-    },
-    {
-      id: "categoryName",
-      label: "Kategoriya",
-      accessor: "categoryName",
-      width: 15,
-    },
-    {
-      id: "unit",
-      label: "Birlik",
-      accessor: "unit",
-      width: 10,
-    },
-    {
-      id: "amount",
-      label: "Miqdor",
-      accessor: "amount",
-      width: 10,
-      render: (value) => value || "0",
-    },
-    {
-      id: "price",
-      label: "Narx",
-      accessor: "price",
-      width: 10,
-      render: (value, row) => {
-        return `${value || 0} ${row.moneyType}`;
-      },
-    },
-    {
-      id: "sourceName",
-      label: "Manba",
-      accessor: "sourceName",
-      width: 10,
-    },
-    {
-      id: "createdAt",
-      label: "Yaratilgan",
-      accessor: "createdAt",
-      width: 10,
-      render: (value) => {
-        if (!value || value === "9999-12-31T00:00:00") return "-";
-        return new Date(value).toLocaleDateString("uz-UZ");
-      },
-    },
-  ];
-
-  const actions: DataTableAction<InstrumentItem>[] = [
-    {
-      label: "Tahrirlash",
-      icon: <Pencil className="w-4 h-4" />,
-      onClick: (row) => handleEdit(row),
-      variant: "outline",
-    },
-    {
-      label: "O'chirish",
-      icon: <Trash2 className="w-4 h-4" />,
-      onClick: (row) => handleDeleteClick(row),
-      variant: "destructive",
-    },
-  ];
+  // Custom table ishlatamiz - columns va actions endi kerak emas
 
   // ======================================
   // CRUD HANDLERS
   // ======================================
 
-  // Create handler
-  const handleAddInstrument = () => {
-    setSelectedInstrument(null);
-    setIsDialogOpen(true);
+  // Validatsiya
+  const validate = (data: InstrumentCreateRequest): boolean => {
+    const newErrors: Record<string, string> = {};
+
+    if (!data.name.trim()) {
+      newErrors.name = "Instrument nomi kiritilishi shart";
+    }
+    if (!data.code.trim()) {
+      newErrors.code = "Kod kiritilishi shart";
+    }
+    if (!data.category_id || data.category_id === 0) {
+      newErrors.category_id = "Kategoriya tanlanishi shart";
+    }
+    if (!data.unit_id || data.unit_id === 0) {
+      newErrors.unit_id = "Birlik tanlanishi shart";
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
   };
 
-  // Edit handler
-  const handleEdit = (instrument: InstrumentItem) => {
-    setSelectedInstrument(instrument);
-    setIsDialogOpen(true);
+  // Yangi qator qo'shishni boshlash
+  const handleStartAddNew = () => {
+    setIsAddingNew(true);
+    setEditingId(null);
+    setNewInstrument({
+      name: "",
+      code: "",
+      category_id: 0,
+      unit_id: 0,
+    });
+    setErrors({});
   };
 
-  // Delete click handler
+  // Yangi instrumentni saqlash
+  const handleSaveNew = async () => {
+    if (!validate(newInstrument)) return;
+
+    const result = await createInstrument(newInstrument);
+    if (result.success) {
+      setIsAddingNew(false);
+      setNewInstrument({ name: "", code: "", category_id: 0, unit_id: 0 });
+      setErrors({});
+    } else {
+      setErrors({ submit: result.error || "Xatolik yuz berdi" });
+    }
+  };
+
+  // Yangi instrumentni bekor qilish
+  const handleCancelNew = () => {
+    setIsAddingNew(false);
+    setNewInstrument({ name: "", code: "", category_id: 0, unit_id: 0 });
+    setErrors({});
+  };
+
+  // Tahrirlashni boshlash
+  const handleStartEdit = (instrument: InstrumentItem) => {
+    setEditingId(instrument.resourceTypeId);
+    setEditingData({
+      name: instrument.materialType,
+      code: instrument.code,
+      category_id: instrument.categoryId,
+      unit_id: instrument.unitId,
+    });
+    setIsAddingNew(false);
+    setErrors({});
+  };
+
+  // Tahrirlashni saqlash
+  const handleSaveEdit = async (id: number) => {
+    if (!editingData || !validate(editingData)) return;
+
+    const result = await updateInstrument(id, editingData);
+    if (result.success) {
+      setEditingId(null);
+      setEditingData(null);
+      setErrors({});
+    } else {
+      setErrors({ submit: result.error || "Xatolik yuz berdi" });
+    }
+  };
+
+  // Tahrirlashni bekor qilish
+  const handleCancelEdit = () => {
+    setEditingId(null);
+    setEditingData(null);
+    setErrors({});
+  };
+
+  // O'chirish
   const handleDeleteClick = (instrument: InstrumentItem) => {
     setSelectedInstrument(instrument);
     setIsDeleteDialogOpen(true);
   };
 
-  // Submit handler (Create or Update)
-  const handleSubmit = async (data: InstrumentCreateRequest) => {
-    if (selectedInstrument) {
-      // Update existing instrument
-      return await updateInstrument(selectedInstrument.resourceTypeId, data);
-    } else {
-      // Create new instrument
-      return await createInstrument(data);
-    }
-  };
-
-  // Delete confirm handler
   const handleDeleteConfirm = async () => {
     if (!selectedInstrument) return { success: false };
     return await deleteInstrument(selectedInstrument.resourceTypeId);
-  };
-
-  // Close dialogs
-  const handleCloseDialog = () => {
-    setIsDialogOpen(false);
-    setSelectedInstrument(null);
   };
 
   const handleCloseDeleteDialog = () => {
@@ -234,33 +233,325 @@ const Instruments = () => {
         {/* Add button */}
         <Button
           className="flex items-center gap-2"
-          onClick={handleAddInstrument}
+          onClick={handleStartAddNew}
+          disabled={isAddingNew}
         >
           <Plus className="w-4 h-4" /> Instrument qo'shish
         </Button>
       </div>
 
-      {/* Data Table */}
-      <DataTable
-        data={instruments}
-        config={{
-          columns,
-          actions,
-          enablePagination: false,
-          enableSelection: true,
-          emptyMessage: "Hech qanday instrument topilmadi",
-        }}
-      />
+      {/* Error message */}
+      {errors.submit && (
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded mb-4">
+          {errors.submit}
+        </div>
+      )}
 
-      {/* Create/Edit Dialog */}
-      <InstrumentDialog
-        open={isDialogOpen}
-        onClose={handleCloseDialog}
-        onSubmit={handleSubmit}
-        instrument={selectedInstrument}
-        categories={categoriesAll || []}
-        units={unit || []}
-      />
+      {/* Custom Inline Table */}
+      <div className="border border-gray-200 rounded-md overflow-x-auto">
+        <Table>
+          <TableHeader>
+            <TableRow className="bg-gray-100">
+              <TableHead className="border border-gray-200 text-center font-bold text-black w-16">
+                #
+              </TableHead>
+              <TableHead className="border border-gray-200 font-bold text-black">
+                Kod
+              </TableHead>
+              <TableHead className="border border-gray-200 font-bold text-black">
+                Instrument nomi
+              </TableHead>
+              <TableHead className="border border-gray-200 font-bold text-black">
+                Kategoriya
+              </TableHead>
+              <TableHead className="border border-gray-200 font-bold text-black">
+                Birlik
+              </TableHead>
+              <TableHead className="border border-gray-200 font-bold text-black">
+                Miqdor
+              </TableHead>
+              <TableHead className="border border-gray-200 font-bold text-black">
+                Narx
+              </TableHead>
+              <TableHead className="border border-gray-200 font-bold text-black">
+                Manba
+              </TableHead>
+              <TableHead className="border border-gray-200 font-bold text-black">
+                Yaratilgan
+              </TableHead>
+              <TableHead className="border border-gray-200 font-bold text-black text-center w-32">
+                Amallar
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {/* Yangi qator qo'shish */}
+            {isAddingNew && (
+              <TableRow className="bg-blue-50">
+                <TableCell className="border border-gray-200 text-center">
+                  <Plus className="w-4 h-4 inline" />
+                </TableCell>
+                <TableCell className="border border-gray-200 p-1">
+                  <Input
+                    value={newInstrument.code}
+                    onChange={(e) =>
+                      setNewInstrument({ ...newInstrument, code: e.target.value })
+                    }
+                    placeholder="Kod"
+                    className={`h-8 ${errors.code ? "border-red-500" : ""}`}
+                  />
+                </TableCell>
+                <TableCell className="border border-gray-200 p-1">
+                  <Input
+                    value={newInstrument.name}
+                    onChange={(e) =>
+                      setNewInstrument({ ...newInstrument, name: e.target.value })
+                    }
+                    placeholder="Instrument nomi"
+                    className={`h-8 ${errors.name ? "border-red-500" : ""}`}
+                  />
+                </TableCell>
+                <TableCell className="border border-gray-200 p-1">
+                  <Select
+                    value={newInstrument.category_id.toString()}
+                    onValueChange={(value) =>
+                      setNewInstrument({
+                        ...newInstrument,
+                        category_id: Number(value),
+                      })
+                    }
+                  >
+                    <SelectTrigger className={`h-8 ${errors.category_id ? "border-red-500" : ""}`}>
+                      <SelectValue placeholder="Tanlang" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {categoriesAll?.map((cat: any) => (
+                        <SelectItem key={cat.id} value={cat.id.toString()}>
+                          {cat.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </TableCell>
+                <TableCell className="border border-gray-200 p-1">
+                  <Select
+                    value={newInstrument.unit_id.toString()}
+                    onValueChange={(value) =>
+                      setNewInstrument({ ...newInstrument, unit_id: Number(value) })
+                    }
+                  >
+                    <SelectTrigger className={`h-8 ${errors.unit_id ? "border-red-500" : ""}`}>
+                      <SelectValue placeholder="Tanlang" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {unit?.map((u: any) => (
+                        <SelectItem key={u.id} value={u.id.toString()}>
+                          {u.code}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </TableCell>
+                <TableCell className="border border-gray-200 text-center">-</TableCell>
+                <TableCell className="border border-gray-200 text-center">-</TableCell>
+                <TableCell className="border border-gray-200 text-center">-</TableCell>
+                <TableCell className="border border-gray-200 text-center">-</TableCell>
+                <TableCell className="border border-gray-200 p-1">
+                  <div className="flex gap-1 justify-center">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={handleSaveNew}
+                      className="h-7 w-7 p-0 hover:bg-green-100"
+                    >
+                      <Check className="w-4 h-4 text-green-600" />
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={handleCancelNew}
+                      className="h-7 w-7 p-0 hover:bg-red-100"
+                    >
+                      <X className="w-4 h-4 text-red-600" />
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            )}
+
+            {/* Mavjud instrumentlar */}
+            {instruments.length === 0 && !isAddingNew ? (
+              <TableRow>
+                <TableCell
+                  colSpan={10}
+                  className="text-center py-8 text-gray-500 border border-gray-200"
+                >
+                  Hech qanday instrument topilmadi
+                </TableCell>
+              </TableRow>
+            ) : (
+              instruments.map((instrument, index) => {
+                const isEditing = editingId === instrument.resourceTypeId;
+                return (
+                  <TableRow
+                    key={instrument.id}
+                    onClick={() => {
+                      if (!isEditing && !isAddingNew && editingId === null) {
+                        handleStartEdit(instrument);
+                      }
+                    }}
+                    className={`hover:bg-gray-50 transition-colors ${
+                      isEditing ? "bg-yellow-50" : "cursor-pointer"
+                    }`}
+                  >
+                    <TableCell className="border border-gray-200 text-center">
+                      {index + 1}
+                    </TableCell>
+                    <TableCell className="border border-gray-200 p-1">
+                      {isEditing ? (
+                        <Input
+                          value={editingData?.code || ""}
+                          onChange={(e) =>
+                            setEditingData({
+                              ...editingData!,
+                              code: e.target.value,
+                            })
+                          }
+                          className={`h-8 ${errors.code ? "border-red-500" : ""}`}
+                        />
+                      ) : (
+                        <div className="px-2 py-1">{instrument.code}</div>
+                      )}
+                    </TableCell>
+                    <TableCell className="border border-gray-200 p-1">
+                      {isEditing ? (
+                        <Input
+                          value={editingData?.name || ""}
+                          onChange={(e) =>
+                            setEditingData({
+                              ...editingData!,
+                              name: e.target.value,
+                            })
+                          }
+                          className={`h-8 ${errors.name ? "border-red-500" : ""}`}
+                        />
+                      ) : (
+                        <div className="px-2 py-1">{instrument.materialType}</div>
+                      )}
+                    </TableCell>
+                    <TableCell className="border border-gray-200 p-1">
+                      {isEditing ? (
+                        <Select
+                          value={editingData?.category_id.toString() || "0"}
+                          onValueChange={(value) =>
+                            setEditingData({
+                              ...editingData!,
+                              category_id: Number(value),
+                            })
+                          }
+                        >
+                          <SelectTrigger className={`h-8 ${errors.category_id ? "border-red-500" : ""}`}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {categoriesAll?.map((cat: any) => (
+                              <SelectItem key={cat.id} value={cat.id.toString()}>
+                                {cat.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      ) : (
+                        <div className="px-2 py-1">{instrument.categoryName}</div>
+                      )}
+                    </TableCell>
+                    <TableCell className="border border-gray-200 p-1">
+                      {isEditing ? (
+                        <Select
+                          value={editingData?.unit_id.toString() || "0"}
+                          onValueChange={(value) =>
+                            setEditingData({
+                              ...editingData!,
+                              unit_id: Number(value),
+                            })
+                          }
+                        >
+                          <SelectTrigger className={`h-8 ${errors.unit_id ? "border-red-500" : ""}`}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {unit?.map((u: any) => (
+                              <SelectItem key={u.id} value={u.id.toString()}>
+                                {u.code}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      ) : (
+                        <div className="px-2 py-1">{instrument.unit}</div>
+                      )}
+                    </TableCell>
+                    <TableCell className="border border-gray-200 px-2 py-1">
+                      {instrument.amount || 0}
+                    </TableCell>
+                    <TableCell className="border border-gray-200 px-2 py-1">
+                      {instrument.price || 0} {instrument.moneyType}
+                    </TableCell>
+                    <TableCell className="border border-gray-200 px-2 py-1">
+                      {instrument.sourceName}
+                    </TableCell>
+                    <TableCell className="border border-gray-200 px-2 py-1">
+                      {instrument.createdAt &&
+                      instrument.createdAt !== "9999-12-31T00:00:00"
+                        ? new Date(instrument.createdAt).toLocaleDateString(
+                            "uz-UZ"
+                          )
+                        : "-"}
+                    </TableCell>
+                    <TableCell className="border border-gray-200 p-1" onClick={(e) => e.stopPropagation()}>
+                      {isEditing ? (
+                        <div className="flex gap-1 justify-center">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleSaveEdit(instrument.resourceTypeId)}
+                            className="h-7 w-7 p-0 hover:bg-green-100"
+                            title="Saqlash"
+                          >
+                            <Check className="w-4 h-4 text-green-600" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={handleCancelEdit}
+                            className="h-7 w-7 p-0 hover:bg-red-100"
+                            title="Bekor qilish"
+                          >
+                            <X className="w-4 h-4 text-red-600" />
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="flex gap-1 justify-center">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleDeleteClick(instrument)}
+                            disabled={isAddingNew || editingId !== null}
+                            className="h-7 w-7 p-0 hover:bg-red-100"
+                            title="O'chirish"
+                          >
+                            <Trash2 className="w-4 h-4 text-red-600" />
+                          </Button>
+                        </div>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                );
+              })
+            )}
+          </TableBody>
+        </Table>
+      </div>
 
       {/* Delete Confirmation Dialog */}
       <InstrumentDeleteDialog

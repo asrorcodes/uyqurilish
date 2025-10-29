@@ -42,6 +42,18 @@ export interface ResourceEstimateUpdateRequest {
   unit_id: number;
 }
 
+// Yangi API uchun (PUT /api/v1/pto/works/required/resources/{id})
+export interface RequiredResourceUpdateRequest {
+  type: ResourceType;
+  resourceCode: string;
+  resourceName: string;
+  unit: string;
+  amount: number;
+  unitPrice: number;
+  moneyTypeId: number;
+  requiredWorkId: number;
+}
+
 // ======================================
 // PAGINATION & METADATA
 // ======================================
