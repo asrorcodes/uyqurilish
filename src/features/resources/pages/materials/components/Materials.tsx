@@ -8,24 +8,20 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Plus, Upload, Download, Search, Trash2, X, Check } from "lucide-react";
+import { Plus, Upload, Download, Search, Trash2, X, Check, Star } from "lucide-react";
+// import { Checkbox } from "@/components/ui/checkbox";
+import { updateFavorite } from "@/features/resource-estimates/api/resourcesapi";
 import { useCategories } from "@/hooks/common/useCategories";
 import { useBuildings } from "@/hooks/common/useBuildings";
 import { useUnits } from "@/hooks/common/useUnits";
+import type { DataTableConfig } from "@/components/common/DataTable/types";
 import type {
   MaterialCreateRequest,
   MaterialItem,
 } from "../types/material";
 import { useMaterials } from "../hooks/useMaterial";
 import { MaterialDeleteDialog } from "./MaterialDeleteDialog";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { DataTable } from "@/components/common/DataTable";
 
 const Materials = () => {
   // ======================================
@@ -35,7 +31,7 @@ const Materials = () => {
   const [selectedBuilding, setSelectedBuilding] = useState<string>("all");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [page, setPage] = useState(0);
-  const [size] = useState(10);
+  const [size] = useState(100);
 
   // Inline editing states
   const [isAddingNew, setIsAddingNew] = useState(false);
@@ -50,6 +46,8 @@ const Materials = () => {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [selectedMaterial, setSelectedMaterial] = useState<MaterialItem | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [selectAll, setSelectAll] = useState<boolean>(false);
 
   // ======================================
   // HOOKS
@@ -64,6 +62,7 @@ const Materials = () => {
     createMaterial,
     updateMaterial,
     deleteMaterial,
+    refetch,
   } = useMaterials({
     page,
     size,
@@ -75,6 +74,266 @@ const Materials = () => {
       selectedCategory !== "all" ? Number(selectedCategory) : undefined,
   });
 
+  // DataTable uchun ko'rsatish ma'lumotlari (yangi qatorni ham ichiga qo'shamiz)
+  const tableData = isAddingNew
+    ? ([
+        {
+          id: "new" as any,
+          favorite: false,
+          code: newMaterial.code,
+          materialType: newMaterial.name,
+          categoryName: "",
+          unit: "",
+          amount: 0,
+          price: 0,
+          moneyType: "",
+          sourceName: "",
+          createdAt: "",
+          resourceTypeId: 0,
+        } as unknown as MaterialItem,
+        ...materials,
+      ] as MaterialItem[])
+    : materials;
+
+  const config: DataTableConfig<MaterialItem> = {
+    columns: [
+      {
+        id: "favorite",
+        label: "",
+        accessor: "favorite" as any,
+        width: 5,
+        render: (_value, row) => (
+          <div className="flex items-center justify-center">
+            {(row as any).id === ("new" as any) ? null : (
+              <Star
+                className={`w-4 h-4 cursor-pointer ${row.favorite ? "text-yellow-500 fill-yellow-500" : "text-gray-400"}`}
+                onClick={(e) => { e.stopPropagation(); handleFavoriteToggle(row as any); }}
+              />
+            )}
+          </div>
+        ),
+      },
+      {
+        id: "code",
+        label: "Kod",
+        accessor: "code",
+        width: 10,
+        render: (v, row) => {
+          const isNew = (row as any).id === ("new" as any);
+          const isEditing = editingId === (row as any).resourceTypeId;
+          if (isNew) {
+            return (
+              <Input
+                value={newMaterial.code}
+                onClick={(e) => e.stopPropagation()}
+                onChange={(e) => setNewMaterial({ ...newMaterial, code: e.target.value })}
+                className={`h-8 ${errors.code ? "border-red-500" : ""}`}
+                placeholder="Kod"
+              />
+            );
+          }
+          if (isEditing) {
+            return (
+              <Input
+                value={editingData?.code || ""}
+                onClick={(e) => e.stopPropagation()}
+                onChange={(e) => setEditingData({ ...editingData!, code: e.target.value })}
+                className={`h-8 ${errors.code ? "border-red-500" : ""}`}
+              />
+            );
+          }
+          return <div className="px-2 py-1">{v}</div>;
+        },
+      },
+      {
+        id: "materialType",
+        label: "Material nomi",
+        accessor: "materialType",
+        width: 50,
+        render: (v, row) => {
+          const isNew = (row as any).id === ("new" as any);
+          const isEditing = editingId === (row as any).resourceTypeId;
+          if (isNew) {
+            return (
+              <Input
+                value={newMaterial.name}
+                onClick={(e) => e.stopPropagation()}
+                onChange={(e) => setNewMaterial({ ...newMaterial, name: e.target.value })}
+                className={`h-8 ${errors.name ? "border-red-500" : ""}`}
+                placeholder="Material nomi"
+              />
+            );
+          }
+          if (isEditing) {
+            return (
+              <Input
+                value={editingData?.name || ""}
+                onClick={(e) => e.stopPropagation()}
+                onChange={(e) => setEditingData({ ...editingData!, name: e.target.value })}
+                className={`h-8 ${errors.name ? "border-red-500" : ""}`}
+              />
+            );
+          }
+          return (
+            <div className="px-2 py-1" title={v}>
+              {String(v).slice(0, 30)}
+              {String(v).length > 30 ? "..." : ""}
+            </div>
+          );
+        },
+      },
+      {
+        id: "categoryName",
+        label: "Kategoriya",
+        accessor: "categoryName",
+        width: 15,
+        render: (_v, row) => {
+          const isNew = (row as any).id === ("new" as any);
+          const isEditing = editingId === (row as any).resourceTypeId;
+          if (isNew) {
+            return (
+              <Select
+                value={newMaterial.category_id.toString()}
+                onValueChange={(value) => setNewMaterial({ ...newMaterial, category_id: Number(value) })}
+              >
+                <SelectTrigger className={`h-8 ${errors.category_id ? "border-red-500" : ""}`}>
+                  <SelectValue placeholder="Tanlang" />
+                </SelectTrigger>
+                <SelectContent>
+                  {categoriesAll?.map((cat: any) => (
+                    <SelectItem key={cat.id} value={cat.id.toString()}>
+                      {cat.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            );
+          }
+          if (isEditing) {
+            return (
+              <Select
+                value={editingData?.category_id.toString() || "0"}
+                onValueChange={(value) => setEditingData({ ...editingData!, category_id: Number(value) })}
+              >
+                <SelectTrigger className={`h-8 ${errors.category_id ? "border-red-500" : ""}`}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {categoriesAll?.map((cat: any) => (
+                    <SelectItem key={cat.id} value={cat.id.toString()}>
+                      {cat.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            );
+          }
+          return <div className="px-2 py-1">{(row as any).categoryName}</div>;
+        },
+      },
+      {
+        id: "unit",
+        label: "Birlik",
+        accessor: "unit",
+        width: 10,
+        render: (_v, row) => {
+          const isNew = (row as any).id === ("new" as any);
+          const isEditing = editingId === (row as any).resourceTypeId;
+          if (isNew) {
+            return (
+              <Select
+                value={newMaterial.unit_id.toString()}
+                onValueChange={(value) => setNewMaterial({ ...newMaterial, unit_id: Number(value) })}
+              >
+                <SelectTrigger className={`h-8 ${errors.unit_id ? "border-red-500" : ""}`}>
+                  <SelectValue placeholder="Tanlang" />
+                </SelectTrigger>
+                <SelectContent>
+                  {unit?.map((u: any) => (
+                    <SelectItem key={u.id} value={u.id.toString()}>
+                      {u.code}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            );
+          }
+          if (isEditing) {
+            return (
+              <Select
+                value={editingData?.unit_id.toString() || "0"}
+                onValueChange={(value) => setEditingData({ ...editingData!, unit_id: Number(value) })}
+              >
+                <SelectTrigger className={`h-8 ${errors.unit_id ? "border-red-500" : ""}`}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {unit?.map((u: any) => (
+                    <SelectItem key={u.id} value={u.id.toString()}>
+                      {u.code}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            );
+          }
+          return <div className="px-2 py-1">{(row as any).unit}</div>;
+        },
+      },
+      { id: "amount", label: "Miqdor", accessor: "amount", width: 10, render: (v) => <div className="px-2 py-1">{v || 0}</div> },
+      { id: "price", label: "Narx", accessor: "price", width: 10, render: (v, r) => <div className="px-2 py-1">{v || 0} {(r as any).moneyType}</div> },
+      { id: "sourceName", label: "Manba", accessor: "sourceName", width: 15, render: (v) => <div className="px-2 py-1">{v}</div> },
+      { id: "createdAt", label: "Yaratilgan", accessor: "createdAt", width: 10, render: (v) => <div className="px-2 py-1">{v && v !== "9999-12-31T00:00:00" ? new Date(v).toLocaleDateString("uz-UZ") : "-"}</div> },
+    ],
+    actions: [
+      {
+        label: "Saqlash",
+        icon: <Check className="w-4 h-4 text-green-600" />,
+        onClick: () => handleSaveNew(),
+        show: (row) => (row as any).id === ("new" as any),
+        variant: "ghost",
+      },
+      {
+        label: "Bekor qilish",
+        icon: <X className="w-4 h-4 text-red-600" />,
+        onClick: () => handleCancelNew(),
+        show: (row) => (row as any).id === ("new" as any),
+        variant: "ghost",
+      },
+      {
+        label: "Saqlash",
+        icon: <Check className="w-4 h-4 text-green-600" />,
+        onClick: (row) => handleSaveEdit((row as any).resourceTypeId),
+        show: (row) => editingId === (row as any).resourceTypeId,
+        variant: "ghost",
+      },
+      {
+        label: "Bekor qilish",
+        icon: <X className="w-4 h-4 text-red-600" />,
+        onClick: () => handleCancelEdit(),
+        show: (row) => editingId === (row as any).resourceTypeId,
+        variant: "ghost",
+      },
+      {
+        label: "O'chirish",
+        icon: <Trash2 className="w-4 h-4" />,
+        onClick: (row) => handleDeleteClick(row as any),
+        show: (row) => editingId !== (row as any).resourceTypeId && (row as any).id !== ("new" as any),
+        variant: "destructive",
+      },
+    ],
+    enableSelection: true,
+    enablePagination: false,
+    emptyMessage: "Hech qanday material topilmadi",
+    onRowClick: (row) => {
+      if ((row as any).id === ("new" as any)) return;
+      const isEditing = editingId === (row as any).resourceTypeId;
+      if (!isEditing && editingId === null) {
+        handleStartEdit(row as any);
+      }
+    },
+  }
+
   // ======================================
   // TABLE CONFIGURATION
   // ======================================
@@ -83,6 +342,16 @@ const Materials = () => {
   // ======================================
   // CRUD HANDLERS
   // ======================================
+  // Favorite toggle handler
+  const handleFavoriteToggle = async (material: MaterialItem) => {
+    try {
+      await updateFavorite("ResourceTypeEntity", material.resourceTypeId, !Boolean(material.favorite));
+      await refetch();
+    } catch (e) {
+      // swallow
+    }
+  };
+
 
   // Validatsiya
   const validate = (data: MaterialCreateRequest): boolean => {
@@ -289,311 +558,33 @@ const Materials = () => {
         </div>
       )}
 
-      {/* Custom Inline Table */}
-      <div className="border border-gray-200 rounded-md overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow className="bg-gray-100">
-              <TableHead className="border border-gray-200 text-center font-bold text-black w-16">
-                #
-              </TableHead>
-              <TableHead className="border border-gray-200 font-bold text-black">
-                Kod
-              </TableHead>
-              <TableHead className="border border-gray-200 font-bold text-black">
-                Material nomi
-              </TableHead>
-              <TableHead className="border border-gray-200 font-bold text-black">
-                Kategoriya
-              </TableHead>
-              <TableHead className="border border-gray-200 font-bold text-black">
-                Birlik
-              </TableHead>
-              <TableHead className="border border-gray-200 font-bold text-black">
-                Miqdor
-              </TableHead>
-              <TableHead className="border border-gray-200 font-bold text-black">
-                Narx
-              </TableHead>
-              <TableHead className="border border-gray-200 font-bold text-black">
-                Manba
-              </TableHead>
-              <TableHead className="border border-gray-200 font-bold text-black">
-                Yaratilgan
-              </TableHead>
-              <TableHead className="border border-gray-200 font-bold text-black text-center w-32">
-                Amallar
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {/* Yangi qator qo'shish */}
-            {isAddingNew && (
-              <TableRow className="bg-blue-50">
-                <TableCell className="border border-gray-200 text-center">
-                  <Plus className="w-4 h-4 inline" />
-                </TableCell>
-                <TableCell className="border border-gray-200 p-1">
-                  <Input
-                    value={newMaterial.code}
-                    onChange={(e) =>
-                      setNewMaterial({ ...newMaterial, code: e.target.value })
-                    }
-                    placeholder="Kod"
-                    className={`h-8 ${errors.code ? "border-red-500" : ""}`}
-                  />
-                </TableCell>
-                <TableCell className="border border-gray-200 p-1">
-                  <Input
-                    value={newMaterial.name}
-                    onChange={(e) =>
-                      setNewMaterial({ ...newMaterial, name: e.target.value })
-                    }
-                    placeholder="Material nomi"
-                    className={`h-8 ${errors.name ? "border-red-500" : ""}`}
-                  />
-                </TableCell>
-                <TableCell className="border border-gray-200 p-1">
-                  <Select
-                    value={newMaterial.category_id.toString()}
-                    onValueChange={(value) =>
-                      setNewMaterial({
-                        ...newMaterial,
-                        category_id: Number(value),
-                      })
-                    }
-                  >
-                    <SelectTrigger className={`h-8 ${errors.category_id ? "border-red-500" : ""}`}>
-                      <SelectValue placeholder="Tanlang" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {categoriesAll?.map((cat: any) => (
-                        <SelectItem key={cat.id} value={cat.id.toString()}>
-                          {cat.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </TableCell>
-                <TableCell className="border border-gray-200 p-1">
-                  <Select
-                    value={newMaterial.unit_id.toString()}
-                    onValueChange={(value) =>
-                      setNewMaterial({ ...newMaterial, unit_id: Number(value) })
-                    }
-                  >
-                    <SelectTrigger className={`h-8 ${errors.unit_id ? "border-red-500" : ""}`}>
-                      <SelectValue placeholder="Tanlang" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {unit?.map((u: any) => (
-                        <SelectItem key={u.id} value={u.id.toString()}>
-                          {u.code}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </TableCell>
-                <TableCell className="border border-gray-200 text-center">-</TableCell>
-                <TableCell className="border border-gray-200 text-center">-</TableCell>
-                <TableCell className="border border-gray-200 text-center">-</TableCell>
-                <TableCell className="border border-gray-200 text-center">-</TableCell>
-                <TableCell className="border border-gray-200 p-1">
-                  <div className="flex gap-1 justify-center">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={handleSaveNew}
-                      className="h-7 w-7 p-0 hover:bg-green-100"
-                    >
-                      <Check className="w-4 h-4 text-green-600" />
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={handleCancelNew}
-                      className="h-7 w-7 p-0 hover:bg-red-100"
-                    >
-                      <X className="w-4 h-4 text-red-600" />
-                    </Button>
-                  </div>
-                </TableCell>
-              </TableRow>
-            )}
-
-            {/* Mavjud materiallar */}
-            {materials.length === 0 && !isAddingNew ? (
-              <TableRow>
-                <TableCell
-                  colSpan={10}
-                  className="text-center py-8 text-gray-500 border border-gray-200"
-                >
-                  Hech qanday material topilmadi
-                </TableCell>
-              </TableRow>
-            ) : (
-              materials.map((material, index) => {
-                const isEditing = editingId === material.resourceTypeId;
-                return (
-                  <TableRow
-                    key={material.id}
-                    onClick={() => {
-                      if (!isEditing && !isAddingNew && editingId === null) {
-                        handleStartEdit(material);
-                      }
-                    }}
-                    className={`hover:bg-gray-50 transition-colors ${
-                      isEditing ? "bg-yellow-50" : "cursor-pointer"
-                    }`}
-                  >
-                    <TableCell className="border border-gray-200 text-center">
-                      {index + 1}
-                    </TableCell>
-                    <TableCell className="border border-gray-200 p-1">
-                      {isEditing ? (
-                        <Input
-                          value={editingData?.code || ""}
-                          onChange={(e) =>
-                            setEditingData({
-                              ...editingData!,
-                              code: e.target.value,
-                            })
-                          }
-                          className={`h-8 ${errors.code ? "border-red-500" : ""}`}
-                        />
-                      ) : (
-                        <div className="px-2 py-1">{material.code}</div>
-                      )}
-                    </TableCell>
-                    <TableCell className="border border-gray-200 p-1">
-                      {isEditing ? (
-                        <Input
-                          value={editingData?.name || ""}
-                          onChange={(e) =>
-                            setEditingData({
-                              ...editingData!,
-                              name: e.target.value,
-                            })
-                          }
-                          className={`h-8 ${errors.name ? "border-red-500" : ""}`}
-                        />
-                      ) : (
-                        <div className="px-2 py-1">{material.materialType}</div>
-                      )}
-                    </TableCell>
-                    <TableCell className="border border-gray-200 p-1">
-                      {isEditing ? (
-                        <Select
-                          value={editingData?.category_id.toString() || "0"}
-                          onValueChange={(value) =>
-                            setEditingData({
-                              ...editingData!,
-                              category_id: Number(value),
-                            })
-                          }
-                        >
-                          <SelectTrigger className={`h-8 ${errors.category_id ? "border-red-500" : ""}`}>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {categoriesAll?.map((cat: any) => (
-                              <SelectItem key={cat.id} value={cat.id.toString()}>
-                                {cat.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      ) : (
-                        <div className="px-2 py-1">{material.categoryName}</div>
-                      )}
-                    </TableCell>
-                    <TableCell className="border border-gray-200 p-1">
-                      {isEditing ? (
-                        <Select
-                          value={editingData?.unit_id.toString() || "0"}
-                          onValueChange={(value) =>
-                            setEditingData({
-                              ...editingData!,
-                              unit_id: Number(value),
-                            })
-                          }
-                        >
-                          <SelectTrigger className={`h-8 ${errors.unit_id ? "border-red-500" : ""}`}>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {unit?.map((u: any) => (
-                              <SelectItem key={u.id} value={u.id.toString()}>
-                                {u.code}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      ) : (
-                        <div className="px-2 py-1">{material.unit}</div>
-                      )}
-                    </TableCell>
-                    <TableCell className="border border-gray-200 px-2 py-1">
-                      {material.amount || 0}
-                    </TableCell>
-                    <TableCell className="border border-gray-200 px-2 py-1">
-                      {material.price || 0} {material.moneyType}
-                    </TableCell>
-                    <TableCell className="border border-gray-200 px-2 py-1">
-                      {material.sourceName}
-                    </TableCell>
-                    <TableCell className="border border-gray-200 px-2 py-1">
-                      {material.createdAt &&
-                      material.createdAt !== "9999-12-31T00:00:00"
-                        ? new Date(material.createdAt).toLocaleDateString(
-                            "uz-UZ"
-                          )
-                        : "-"}
-                    </TableCell>
-                    <TableCell className="border border-gray-200 p-1" onClick={(e) => e.stopPropagation()}>
-                      {isEditing ? (
-                        <div className="flex gap-1 justify-center">
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => handleSaveEdit(material.resourceTypeId)}
-                            className="h-7 w-7 p-0 hover:bg-green-100"
-                            title="Saqlash"
-                          >
-                            <Check className="w-4 h-4 text-green-600" />
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={handleCancelEdit}
-                            className="h-7 w-7 p-0 hover:bg-red-100"
-                            title="Bekor qilish"
-                          >
-                            <X className="w-4 h-4 text-red-600" />
-                          </Button>
-                        </div>
-                      ) : (
-                        <div className="flex gap-1 justify-center">
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => handleDeleteClick(material)}
-                            disabled={isAddingNew || editingId !== null}
-                            className="h-7 w-7 p-0 hover:bg-red-100"
-                            title="O'chirish"
-                          >
-                            <Trash2 className="w-4 h-4 text-red-600" />
-                          </Button>
-                        </div>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      {/* DataTable */}
+      <DataTable
+        data={tableData}
+        config={config}
+        selectedRows={selectedIds}
+        onSelectRow={(id) => {
+          if (id === ("new" as any)) return;
+          setSelectedIds((prev) => {
+            const exists = prev.includes(Number(id));
+            const next = exists ? prev.filter((x) => x !== Number(id)) : [...prev, Number(id)];
+            setSelectAll(next.length > 0 && next.length === materials.length);
+            return next;
+          });
+        }}
+        onSelectAll={(checked) => {
+          if (checked) {
+            const allIds = materials.map((m) => Number(m.id));
+            setSelectedIds(allIds);
+            setSelectAll(true);
+          } else {
+            setSelectedIds([]);
+            setSelectAll(false);
+          }
+        }}
+        selectAll={selectAll}
+        modifiedRows={editingId !== null ? [editingId] : []}
+      />
 
       {/* Delete Confirmation Dialog */}
       <MaterialDeleteDialog

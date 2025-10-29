@@ -22,6 +22,7 @@ export interface ResourceEstimateItem {
   moneyType: string;
   comment: string | null;
   resourceTypeId: number;
+  favorite: boolean;
 }
 
 // ======================================

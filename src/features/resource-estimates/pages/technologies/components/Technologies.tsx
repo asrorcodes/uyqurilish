@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Trash2, X, Check, Search } from "lucide-react";
+import { Trash2, X, Check, Search, Star } from "lucide-react";
 import { useUnits } from "@/hooks/common/useUnits";
 import { DataTable } from "@/components/common/DataTable";
 import type { ResourceEstimateCreateRequest, ResourceEstimateItem } from "@/features/resource-estimates/types/resourcestimateTypes";
 import { useResourceEstimates } from "@/features/resource-estimates/hooks/useResourcestimate";
 import type { DataTableAction, DataTableColumn } from "@/components/common/DataTable/types";
 import { ResourceDeleteDialog } from "@/features/resource-estimates/components/Resourcedeletedialog";
+import { updateFavorite } from "@/features/resource-estimates/api/resourcesapi";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -28,6 +29,8 @@ const Technologies = () => {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [selectedResource, setSelectedResource] = useState<ResourceEstimateItem | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [selectAll, setSelectAll] = useState<boolean>(false);
 
   // Hooks
   const { unit } = useUnits();
@@ -46,6 +49,25 @@ const Technologies = () => {
   // ======================================
 
   const columns: DataTableColumn<ResourceEstimateItem>[] = [
+    {
+      id: "favorite",
+      label: "",
+      accessor: "favorite" as keyof ResourceEstimateItem,
+      width: 3,
+      render: (value, row) => (
+        <div className="flex items-center justify-center">
+          <Star 
+          className={`w-4 h-4 cursor-pointer ${
+            row.favorite ? "text-yellow-500 fill-yellow-500" : "text-gray-400"
+          }`}
+          onClick={(e) => {
+            e.stopPropagation();
+            handleFavoriteToggle(row);
+          }}
+        />
+        </div>
+      ),
+    },
     {
       id: "code",
       label: "Kod",
@@ -181,6 +203,17 @@ const Technologies = () => {
   // CRUD HANDLERS
   // ======================================
 
+  // Favorite toggle handler
+  const handleFavoriteToggle = async (resource: ResourceEstimateItem) => {
+    try {
+      await updateFavorite("RequiredResourceEntity", resource.resourceTypeId, !resource.favorite);
+      // TODO: Update local state or refetch data
+      console.log(`Favorite toggled for resource ${resource.resourceTypeId}`);
+    } catch (error) {
+      console.error("Error toggling favorite:", error);
+    }
+  };
+
   // Validatsiya
   const validate = (data: ResourceEstimateCreateRequest): boolean => {
     const newErrors: Record<string, string> = {};
@@ -280,6 +313,13 @@ const Technologies = () => {
         </div>
       </div>
 
+      {/* Tanlanganlar hisoblagichi */}
+      {selectedIds.length > 0 && (
+        <div className="bg-cyan-50 border border-cyan-200 px-3 py-2 rounded-md text-sm text-cyan-700">
+          Tanlangan: {selectedIds.length} ta
+        </div>
+      )}
+
       {/* Error messages */}
       {(errors.submit || errors.name || errors.code || errors.unit_id) && (
         <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded mb-4">
@@ -297,7 +337,7 @@ const Technologies = () => {
           columns,
           actions,
           enablePagination: false,
-          enableSelection: false,
+          enableSelection: true,
           emptyMessage: "Hech qanday texnologiya topilmadi",
           onRowClick: (row) => {
             if (editingId !== row.resourceTypeId && editingId === null) {
@@ -305,6 +345,26 @@ const Technologies = () => {
             }
           },
         }}
+        selectedRows={selectedIds}
+        onSelectRow={(id) => {
+          setSelectedIds((prev) => {
+            const exists = prev.includes(Number(id));
+            const next = exists ? prev.filter((x) => x !== Number(id)) : [...prev, Number(id)];
+            setSelectAll(next.length > 0 && next.length === resources.length);
+            return next;
+          });
+        }}
+        onSelectAll={(checked) => {
+          if (checked) {
+            const allIds = resources.map((r) => Number(r.id));
+            setSelectedIds(allIds);
+            setSelectAll(true);
+          } else {
+            setSelectedIds([]);
+            setSelectAll(false);
+          }
+        }}
+        selectAll={selectAll}
         modifiedRows={editingId !== null ? [editingId] : []}
       />
 

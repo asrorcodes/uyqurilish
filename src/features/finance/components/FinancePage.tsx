@@ -1,4 +1,4 @@
-import { Plus, Trash2, Save, X, Search, Calendar as CalendarIcon, ChevronDown, ArrowUp, ArrowDown, Paperclip, Filter } from "lucide-react";
+import { Plus, Trash2, Save, X, Search, ArrowUp, ArrowDown, Paperclip } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,6 +6,7 @@ import { DataTable } from "@/components/common/DataTable";
 import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 import { useAppToast } from "@/components/common/Toast";
 import { EditableCombobox } from "@/components/common/EditableCombobox";
+import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
 import { useTransactions, useTags } from "../hooks/useFinance";
 import { useBuildings } from "@/hooks/common/useBuildings";
 import { useMoneyTypes } from "@/features/employees/hooks/useEmployees";
@@ -24,12 +25,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { Badge } from "@/components/ui/badge";
 
 const FinancePage = () => {
   const toast = useAppToast();
@@ -60,7 +55,6 @@ const FinancePage = () => {
   const [filterFrom, setFilterFrom] = useState<string>("");
   const [filterTo, setFilterTo] = useState<string>("");
   const [filterTagId, setFilterTagId] = useState<number | null>(null);
-  const [showFilters, setShowFilters] = useState(false);
 
   // Hooks
   const {
@@ -99,30 +93,75 @@ const FinancePage = () => {
     value: String(m.id),
   }));
 
+  const tagOptions = tags
+    .filter(t => t.id !== null)
+    .map((t) => ({
+      label: t.name || (t.id !== null ? t.id.toString() : ""),
+      value: t.id !== null ? t.id.toString() : "",
+    }));
+
   // ======================================
   // HANDLERS
   // ======================================
 
-  // Special handler for tags (multi-select)
-  const handleTagToggle = (id: number, tagId: number) => {
+  // Handler for tags using MultiSelectEditableCombobox
+  const handleTagChange = (id: number, tagIds: string[]) => {
     const currentData =
       editingData[id] || transactions.find((t) => t.id === id) || {};
     const currentTags = currentData.tags || [];
 
-    const tagExists = currentTags.find((t: TagItem) => t.id === tagId);
+    // Convert current tags to IDs/names for comparison
+    const currentTagIds = currentTags.map(t => {
+      // Try to find tag by ID first
+      const tagById = tags.find(opt => (t.id !== null && opt.id === t.id) || opt.id === t.tag?.id);
+      if (tagById && tagById.id !== null) return tagById.id.toString();
+      // If not found, it's a custom tag - use name
+      return t.name;
+    });
 
-    if (tagExists) {
-      // Remove tag
-      const newTags = currentTags.filter((t: TagItem) => t.id !== tagId);
-      handleCellEdit(id, "tags", newTags);
-    } else {
-      // Add tag
-      const tagToAdd = tags.find((t) => t.id === tagId);
-      if (tagToAdd) {
-        const newTags = [...currentTags, tagToAdd];
-        handleCellEdit(id, "tags", newTags);
+    // Find added and removed tags
+    const addedIds = tagIds.filter(id => !currentTagIds.includes(id));
+    const removedIds = currentTagIds.filter(id => !tagIds.includes(id));
+
+    // Remove tags
+    let newTags = currentTags.filter(t => {
+      // Find matching tag ID or name
+      const tagById = tags.find(opt => (t.id !== null && opt.id === t.id) || opt.id === t.tag?.id);
+      const tagId = tagById && tagById.id !== null ? tagById.id.toString() : t.name;
+      return !removedIds.includes(tagId);
+    });
+
+    // Add new tags
+    addedIds.forEach(tagId => {
+      // Check if it's an existing tag from the tags list (by ID)
+      const existingTag = tags.find(t => t.id !== null && t.id.toString() === tagId);
+      
+      if (existingTag && existingTag.id !== null) {
+        // Add existing tag
+        if (!newTags.find(t => (t.id !== null && t.id === existingTag.id) || (t.tag && t.tag.id === existingTag.id))) {
+          newTags.push(existingTag);
+        }
+      } else {
+        // Check if it's an existing custom tag (by name)
+        const existingCustomTag = newTags.find(t => {
+          const tagById = tags.find(opt => (t.id !== null && opt.id === t.id) || opt.id === t.tag?.id);
+          return !tagById && t.name === tagId;
+        });
+        
+        if (!existingCustomTag) {
+          // Create new custom tag (allowCustomValue: true allows this)
+          // The tagId here is the custom name
+          const newTag: TagItem = {
+            id: null, // New custom tags have null id
+            name: tagId, // Custom value is the tag name
+            tag: null,
+          };
+          newTags.push(newTag);
+        }
       }
-    }
+    });
+
+    handleCellEdit(id, "tags", newTags);
   };
 
   const handleAddNew = () => {
@@ -434,6 +473,7 @@ const FinancePage = () => {
           
           const date = new Date(value);
           const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+          const year = date.getFullYear();
           const month = months[date.getMonth()];
           const day = date.getDate();
           const hours = String(date.getHours()).padStart(2, '0');
@@ -441,7 +481,7 @@ const FinancePage = () => {
           
           return (
             <div className="flex flex-col">
-              <span className="text-xs text-gray-500">{month} {day}</span>
+              <span className="text-xs text-gray-500">{day} {month} {year}</span>
               <span className="text-xs text-gray-400">{hours}:{minutes}</span>
             </div>
           );
@@ -542,50 +582,40 @@ const FinancePage = () => {
           const currentTags = value || [];
 
           if (isEditing) {
+            // Find custom tags (tags that are not in the tags list)
+            const customTags = currentTags.filter(t => {
+              const matchingTag = tags.find(opt => opt.id === t.id || opt.id === t.tag?.id);
+              return !matchingTag;
+            });
+
+            // Add custom tags to options for this row
+            const customTagOptions = customTags.map(t => ({
+              label: t.name,
+              value: t.name, // Use name as value for custom tags
+            }));
+
+            // Combine standard tagOptions with custom tag options
+            const allTagOptions = [...tagOptions, ...customTagOptions];
+
+            // Convert current tags to IDs/names for MultiSelectEditableCombobox
+            const currentTagIds = currentTags.map(t => {
+              // Try to find tag by matching ID in tags list
+              const matchingTag = tags.find(opt => (t.id !== null && opt.id === t.id) || opt.id === t.tag?.id);
+              if (matchingTag && matchingTag.id !== null) return matchingTag.id.toString();
+              // If not found in tags list, use the tag name (custom tag)
+              return t.name;
+            });
+
             return (
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className="w-full h-8 justify-between text-xs"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <span className="truncate">
-                      {currentTags.length === 0
-                        ? "Teg tanlang..."
-                        : `${currentTags.length} ta tanlangan`}
-                    </span>
-                    <ChevronDown className="h-4 w-4 opacity-50" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent
-                  className="w-[250px] p-2"
-                  onClick={(e) => e.stopPropagation()}
-                  align="start"
-                >
-                  <div className="max-h-64 overflow-y-auto space-y-1">
-                    {tags.map((tag) => {
-                      const isSelected = currentTags.find(
-                        (t: TagItem) => t.id === tag.id
-                      );
-                      return (
-                        <label
-                          key={tag.id}
-                          className="flex items-center gap-2 cursor-pointer hover:bg-gray-50 p-2 rounded text-xs"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={!!isSelected}
-                            onChange={() => handleTagToggle(row.id, tag.id)}
-                            className="rounded"
-                          />
-                          <span className="flex-1">{tag.name}</span>
-                        </label>
-                      );
-                    })}
-                  </div>
-                </PopoverContent>
-              </Popover>
+              <div className="w-full">
+                <MultiSelectEditableCombobox
+                  values={currentTagIds}
+                  options={allTagOptions}
+                  onChange={(newValues) => handleTagChange(row.id, newValues)}
+                  placeholder="Teg tanlang yoki yangi teg kiriting..."
+                  allowCustomValue={true}
+                />
+              </div>
             );
           }
 
@@ -605,7 +635,8 @@ const FinancePage = () => {
           return (
             <div className="flex gap-1 flex-wrap max-w-[180px]">
               {currentTags.map((tag, idx) => {
-                const colorIndex = tag.id % tagColors.length;
+                // Use index for color if tag.id is null
+                const colorIndex = tag.id !== null ? tag.id % tagColors.length : idx % tagColors.length;
                 const color = tagColors[colorIndex];
                 return (
                   <span
@@ -839,269 +870,194 @@ const FinancePage = () => {
       {/* Header Section */}
       <div className="bg-white border-b shadow-sm">
         <div className="px-4 sm:px-6 lg:px-8 py-4">
-          {/* Top Bar - Search, Filters Toggle, Pagination, Add Button */}
-          <div className="flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-3">
-            {/* Left side - Search and Filter Toggle */}
-            <div className="flex gap-2 flex-1 max-w-2xl">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
-                <Input
-                  placeholder="Қидириш (изох, сумма, масъул...)"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="pl-10 h-10 border-gray-300 focus:border-[#635bff] focus:ring-[#635bff]"
-                />
-              </div>
-              
-              {/* Filter Toggle Button */}
+          {/* Single Row: Search + Filters + Add Button */}
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Search */}
+            <div className="relative flex-1 min-w-[100px]">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
+              <Input
+                placeholder="Қидириш (изох, сумма, масъул...)"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-10 h-9 border-gray-300 focus:border-[#635bff] focus:ring-[#635bff] text-sm"
+              />
+            </div>
+
+            {/* Date Range */}
+            <div className="flex items-center gap-2">
+              <Input
+                type="date"
+                value={filterFrom}
+                onChange={(e) => setFilterFrom(e.target.value)}
+                className="w-[140px] h-9 text-xs"
+                placeholder="Dan"
+              />
+              <span className="text-gray-400">-</span>
+              <Input
+                type="date"
+                value={filterTo}
+                onChange={(e) => setFilterTo(e.target.value)}
+                className="w-[140px] h-9 text-xs"
+                placeholder="Gacha"
+              />
+            </div>
+
+            {/* Type Filter */}
+            <Select
+              value={filterType || "all"}
+              onValueChange={(value) =>
+                setFilterType(value === "all" ? null : value)
+              }
+            >
+              <SelectTrigger className="h-9 w-[70px]">
+                <SelectValue placeholder="Turi" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Тур</SelectItem>
+                <SelectItem value="INCOME">Кирим</SelectItem>
+                <SelectItem value="EXPENSE">Чиқим</SelectItem>
+              </SelectContent>
+            </Select>
+
+            {/* MoneyType Filter */}
+            <Select
+              value={filterMoneyTypeId?.toString() || "all"}
+              onValueChange={(value) =>
+                setFilterMoneyTypeId(value === "all" ? null : Number(value))
+              }
+            >
+              <SelectTrigger className="h-9 w-[90px]">
+                <SelectValue placeholder="Валюта" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Валюта</SelectItem>
+                {moneyTypes.map((money) => (
+                  <SelectItem key={money.id} value={money.id.toString()}>
+                    {money.code}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            {/* Building Filter */}
+            <Select
+              value={filterBuildingId?.toString() || "all"}
+              onValueChange={(value) =>
+                setFilterBuildingId(value === "all" ? null : Number(value))
+              }
+            >
+              <SelectTrigger className="h-9 w-[90px]">
+                <SelectValue placeholder="Объект" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Объект</SelectItem>
+                {buildings.map((building) => (
+                  <SelectItem key={building.id} value={building.id.toString()}>
+                    {building.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            {/* User Filter */}
+            <Select
+              value={filterUserId?.toString() || "all"}
+              onValueChange={(value) =>
+                setFilterUserId(value === "all" ? null : Number(value))
+              }
+            >
+              <SelectTrigger className="h-9 w-[100px]">
+                <SelectValue placeholder="Масъул" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Ходим</SelectItem>
+                {employees.map((emp) => (
+                  <SelectItem key={emp.id} value={emp.id.toString()}>
+                    {emp.fullName}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            {/* Status Filter */}
+            <Select
+              value={filterStatus || "all"}
+              onValueChange={(value) =>
+                setFilterStatus(value === "all" ? null : value)
+              }
+            >
+              <SelectTrigger className="h-9 w-[90px]">
+                <SelectValue placeholder="Статус" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Статус</SelectItem>
+                <SelectItem value="ACCEPTED">Тасдиқланди</SelectItem>
+                <SelectItem value="PENDING">Кутилмоқда</SelectItem>
+                <SelectItem value="REJECTED">Рад этилди</SelectItem>
+              </SelectContent>
+            </Select>
+
+            {/* Tags Filter */}
+            <Select
+              value={filterTagId?.toString() || "all"}
+              onValueChange={(value) =>
+                setFilterTagId(value === "all" ? null : Number(value))
+              }
+            >
+              <SelectTrigger className="h-9 w-[90px]">
+                <SelectValue placeholder="Теглар" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Теглар</SelectItem>
+                {tags
+                  .filter((tag): tag is TagItem & { id: number } => tag.id !== null)
+                  .map((tag) => (
+                    <SelectItem key={tag.id} value={tag.id.toString()}>
+                      {tag.name}
+                    </SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
+
+            {/* Clear Filters Button */}
+            {(filterType || filterMoneyTypeId || filterBuildingId || filterUserId || filterStatus || filterFrom || filterTo || filterTagId) && (
               <Button
-                variant={showFilters ? "default" : "outline"}
-                onClick={() => setShowFilters(!showFilters)}
-                className={`h-10 px-4 gap-2 ${showFilters ? 'bg-[#635bff] hover:bg-[#7200e0]' : ''}`}
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setFilterType(null);
+                  setFilterMoneyTypeId(null);
+                  setFilterBuildingId(null);
+                  setFilterUserId(null);
+                  setFilterStatus(null);
+                  setFilterFrom("");
+                  setFilterTo("");
+                  setFilterTagId(null);
+                }}
+                className="h-9 text-gray-600 hover:text-gray-900"
               >
-                <Filter size={18} />
-                <span className="hidden sm:inline">Филтр</span>
-                {(filterType || filterMoneyTypeId || filterBuildingId || filterUserId || filterStatus || filterFrom || filterTo || filterTagId) && (
-                  <Badge variant="secondary" className="ml-1 px-1.5 py-0 text-xs">
-                    {[filterType, filterMoneyTypeId, filterBuildingId, filterUserId, filterStatus, filterFrom, filterTo, filterTagId].filter(Boolean).length}
-                  </Badge>
-                )}
+                <X size={16} className="mr-1" />
+                Тозалаш
               </Button>
-            </div>
+            )}
 
-            {/* Right side - Pagination and Add Button */}
-            <div className="flex items-center gap-3 justify-between lg:justify-end">
-              {/* Pagination */}
-              <div className="flex items-center gap-2">
-                <Select
-                  value={String(size)}
-                  onValueChange={(value) => {
-                    setSize(Number(value));
-                    setPage(0);
-                  }}
-                >
-                  <SelectTrigger className="w-[70px] h-10">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="10">10</SelectItem>
-                    <SelectItem value="20">20</SelectItem>
-                    <SelectItem value="50">50</SelectItem>
-                    <SelectItem value="100">100</SelectItem>
-                  </SelectContent>
-                </Select>
-
-                <div className="hidden sm:flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setPage((p) => Math.max(0, p - 1))}
-                    disabled={page === 0}
-                    className="h-10 w-10 p-0"
-                  >
-                    ‹
-                  </Button>
-
-                  <span className="text-sm text-gray-600 min-w-[60px] text-center font-medium">
-                    {page + 1} / {Math.max(1, Math.ceil((metadata?.total || 0) / size))}
-                  </span>
-
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setPage((p) => p + 1)}
-                    disabled={(page + 1) * size >= (metadata?.total || 0)}
-                    className="h-10 w-10 p-0"
-                  >
-                    ›
-                  </Button>
-                </div>
-              </div>
-
-              {/* Add Button */}
-              <Button 
-                onClick={handleAddNew} 
-                className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-10 px-4 shadow-sm"
-              >
-                <Plus size={18} />
-                <span className="hidden sm:inline">Янги қўшиш</span>
-                <span className="sm:hidden">Қўшиш</span>
-              </Button>
-            </div>
+            {/* Add Button */}
+            <Button 
+              onClick={handleAddNew} 
+              className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-9 px-4 shadow-sm ml-auto"
+            >
+              <Plus size={18} />
+              <span className="hidden sm:inline">Янги қўшиш</span>
+              <span className="sm:hidden">Қўшиш</span>
+            </Button>
           </div>
-
-          {/* Filters Section - Collapsible */}
-          {showFilters && (
-            <div className="mt-4 pt-4 border-t border-gray-200">
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3">
-                {/* Date Range */}
-                <div className="sm:col-span-2 flex items-center gap-2">
-                  <CalendarIcon className="w-4 h-4 text-gray-500 flex-shrink-0" />
-                  <Input
-                    type="date"
-                    value={filterFrom}
-                    onChange={(e) => setFilterFrom(e.target.value)}
-                    className="flex-1 h-9 text-xs"
-                    placeholder="Dan"
-                  />
-                  <span className="text-gray-400">-</span>
-                  <Input
-                    type="date"
-                    value={filterTo}
-                    onChange={(e) => setFilterTo(e.target.value)}
-                    className="flex-1 h-9 text-xs"
-                    placeholder="Gacha"
-                  />
-                </div>
-
-                {/* Type Filter */}
-                <Select
-                  value={filterType || "all"}
-                  onValueChange={(value) =>
-                    setFilterType(value === "all" ? null : value)
-                  }
-                >
-                  <SelectTrigger className="h-9">
-                    <SelectValue placeholder="Turi" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Барча турлар</SelectItem>
-                    <SelectItem value="INCOME">Кирим</SelectItem>
-                    <SelectItem value="EXPENSE">Чиқим</SelectItem>
-                  </SelectContent>
-                </Select>
-
-                {/* MoneyType Filter */}
-                <Select
-                  value={filterMoneyTypeId?.toString() || "all"}
-                  onValueChange={(value) =>
-                    setFilterMoneyTypeId(value === "all" ? null : Number(value))
-                  }
-                >
-                  <SelectTrigger className="h-9">
-                    <SelectValue placeholder="Валюта" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Барча валюталар</SelectItem>
-                    {moneyTypes.map((money) => (
-                      <SelectItem key={money.id} value={money.id.toString()}>
-                        {money.code}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-
-                {/* Building Filter */}
-                <Select
-                  value={filterBuildingId?.toString() || "all"}
-                  onValueChange={(value) =>
-                    setFilterBuildingId(value === "all" ? null : Number(value))
-                  }
-                >
-                  <SelectTrigger className="h-9">
-                    <SelectValue placeholder="Объект" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Барча объектлар</SelectItem>
-                    {buildings.map((building) => (
-                      <SelectItem key={building.id} value={building.id.toString()}>
-                        {building.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-
-                {/* User Filter */}
-                <Select
-                  value={filterUserId?.toString() || "all"}
-                  onValueChange={(value) =>
-                    setFilterUserId(value === "all" ? null : Number(value))
-                  }
-                >
-                  <SelectTrigger className="h-9">
-                    <SelectValue placeholder="Масъул" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Барча ходимлар</SelectItem>
-                    {employees.map((emp) => (
-                      <SelectItem key={emp.id} value={emp.id.toString()}>
-                        {emp.fullName}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-
-                {/* Status Filter */}
-                <Select
-                  value={filterStatus || "all"}
-                  onValueChange={(value) =>
-                    setFilterStatus(value === "all" ? null : value)
-                  }
-                >
-                  <SelectTrigger className="h-9">
-                    <SelectValue placeholder="Статус" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Барча статуслар</SelectItem>
-                    <SelectItem value="ACCEPTED">Тасдиқланди</SelectItem>
-                    <SelectItem value="PENDING">Кутилмоқда</SelectItem>
-                    <SelectItem value="REJECTED">Рад этилди</SelectItem>
-                  </SelectContent>
-                </Select>
-
-                {/* Tags Filter */}
-                <Select
-                  value={filterTagId?.toString() || "all"}
-                  onValueChange={(value) =>
-                    setFilterTagId(value === "all" ? null : Number(value))
-                  }
-                >
-                  <SelectTrigger className="h-9">
-                    <SelectValue placeholder="Теглар" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Барча теглар</SelectItem>
-                    {tags.map((tag) => (
-                      <SelectItem key={tag.id} value={tag.id.toString()}>
-                        {tag.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {/* Clear Filters */}
-              {(filterType || filterMoneyTypeId || filterBuildingId || filterUserId || filterStatus || filterFrom || filterTo || filterTagId) && (
-                <div className="mt-3 flex justify-end">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      setFilterType(null);
-                      setFilterMoneyTypeId(null);
-                      setFilterBuildingId(null);
-                      setFilterUserId(null);
-                      setFilterStatus(null);
-                      setFilterFrom("");
-                      setFilterTo("");
-                      setFilterTagId(null);
-                    }}
-                    className="text-gray-600 hover:text-gray-900"
-                  >
-                    <X size={16} className="mr-2" />
-                    Филтрларни тозалаш
-                  </Button>
-                </div>
-              )}
-            </div>
-          )}
         </div>
       </div>
 
     
 
       {/* Table Container */}
-      <div className="flex-1 overflow-hidden bg-white mx-4 sm:mx-6 lg:mx-8 mt-4 rounded-lg shadow-sm border border-gray-200">
+      <div className="flex-1 overflow-hidden bg-white">
         {allDisplayData.length === 0 && !loading ? (
           <div className="flex flex-col items-center justify-center py-16 px-4">
             <div className="text-center">
@@ -1168,6 +1124,26 @@ const FinancePage = () => {
         cancelText="Bekor qilish"
         variant="destructive"
       />
+
+      {/* Totals Footer */}
+      {metadata && metadata.other && metadata.other.length > 0 && (
+        <div className="w-full bg-white border-t px-4 sm:px-6 lg:px-8 py-2">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs">
+            <span className="font-semibold text-gray-700">Totals:</span>
+            {metadata.other.map((m) => (
+              <div key={m.moneyType} className="flex items-center gap-2">
+                <span className="font-medium text-gray-700">{m.moneyType}:</span>
+                <span className="text-green-600">
+                  +{(m.totalIncome || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })}
+                </span>
+                <span className="text-red-600">
+                  -{(m.totalExpense || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

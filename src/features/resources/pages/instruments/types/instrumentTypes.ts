@@ -20,6 +20,7 @@ export interface InstrumentItem {
   comment: string | null;
   url: string;
   createdAt: string;
+  favorite?: boolean;
 }
 
 // ======================================

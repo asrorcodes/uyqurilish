@@ -8,24 +8,20 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Plus, Search, Trash2, X, Check } from "lucide-react";
+import { Plus, Search, Trash2, X, Check, Star } from "lucide-react";
+// import { Checkbox } from "@/components/ui/checkbox";
+import { updateFavorite } from "@/features/resource-estimates/api/resourcesapi";
 import { useCategories } from "@/hooks/common/useCategories";
 import { useBuildings } from "@/hooks/common/useBuildings";
 import { useUnits } from "@/hooks/common/useUnits";
+import type { DataTableConfig } from "@/components/common/DataTable/types";
 import type {
   InstrumentCreateRequest,
   InstrumentItem,
 } from "../types/instrumentTypes";
 import { useInstruments } from "../hooks/useInstrument";
 import { InstrumentDeleteDialog } from "./Instrumentdeletedialog";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { DataTable } from "@/components/common/DataTable";
 
 const Instruments = () => {
   // ======================================
@@ -50,6 +46,8 @@ const Instruments = () => {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [selectedInstrument, setSelectedInstrument] = useState<InstrumentItem | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [selectAll, setSelectAll] = useState<boolean>(false);
 
   // ======================================
   // HOOKS
@@ -64,6 +62,7 @@ const Instruments = () => {
     createInstrument,
     updateInstrument,
     deleteInstrument,
+    refetch,
   } = useInstruments({
     page,
     size,
@@ -83,6 +82,279 @@ const Instruments = () => {
   // ======================================
   // CRUD HANDLERS
   // ======================================
+  // Favorite toggle handler
+  const handleFavoriteToggle = async (instrument: InstrumentItem) => {
+    try {
+      await updateFavorite("ResourceTypeEntity", instrument.resourceTypeId, !Boolean(instrument.favorite));
+      await refetch();
+    } catch (e) {
+      // swallow
+    }
+  };
+
+  // DataTable uchun vizual ma'lumotlar (yangi qatorni boshiga qo'shamiz)
+  const tableData = isAddingNew
+    ? ([
+        {
+          id: "new" as any,
+          favorite: false,
+          code: newInstrument.code,
+          materialType: newInstrument.name,
+          categoryName: "",
+          unit: "",
+          amount: 0,
+          price: 0,
+          moneyType: "",
+          sourceName: "",
+          createdAt: "",
+          resourceTypeId: 0,
+        } as unknown as InstrumentItem,
+        ...instruments,
+      ] as InstrumentItem[])
+    : instruments;
+
+  const config: DataTableConfig<InstrumentItem> = {
+    columns: [
+      {
+        id: "favorite",
+        label: "",
+        accessor: "favorite" as any,
+        width: 5,
+        render: (_value, row) => {
+          const isNew = (row as any).id === ("new" as any);
+          return (
+            <div className="flex items-center justify-center">
+              {isNew ? null : (
+                <Star
+                  className={`w-4 h-4 cursor-pointer ${row.favorite ? "text-yellow-500 fill-yellow-500" : "text-gray-400"}`}
+                  onClick={(e) => { e.stopPropagation(); handleFavoriteToggle(row as any); }}
+                />
+              )}
+            </div>
+          );
+        },
+      },
+      {
+        id: "code",
+        label: "Kod",
+        accessor: "code",
+        width: 10,
+        render: (v, row) => {
+          const isNew = (row as any).id === ("new" as any);
+          const isEditing = editingId === (row as any).resourceTypeId;
+          if (isNew) {
+            return (
+              <Input
+                value={newInstrument.code}
+                onClick={(e) => e.stopPropagation()}
+                onChange={(e) => setNewInstrument({ ...newInstrument, code: e.target.value })}
+                className={`h-8 ${errors.code ? "border-red-500" : ""}`}
+                placeholder="Kod"
+              />
+            );
+          }
+          if (isEditing) {
+            return (
+              <Input
+                value={editingData?.code || ""}
+                onClick={(e) => e.stopPropagation()}
+                onChange={(e) => setEditingData({ ...editingData!, code: e.target.value })}
+                className={`h-8 ${errors.code ? "border-red-500" : ""}`}
+              />
+            );
+          }
+          return <div className="px-2 py-1">{v}</div>;
+        },
+      },
+      {
+        id: "materialType",
+        label: "Instrument nomi",
+        accessor: "materialType",
+        width: 25,
+        render: (v, row) => {
+          const isNew = (row as any).id === ("new" as any);
+          const isEditing = editingId === (row as any).resourceTypeId;
+          if (isNew) {
+            return (
+              <Input
+                value={newInstrument.name}
+                onClick={(e) => e.stopPropagation()}
+                onChange={(e) => setNewInstrument({ ...newInstrument, name: e.target.value })}
+                className={`h-8 ${errors.name ? "border-red-500" : ""}`}
+                placeholder="Instrument nomi"
+              />
+            );
+          }
+          if (isEditing) {
+            return (
+              <Input
+                value={editingData?.name || ""}
+                onClick={(e) => e.stopPropagation()}
+                onChange={(e) => setEditingData({ ...editingData!, name: e.target.value })}
+                className={`h-8 ${errors.name ? "border-red-500" : ""}`}
+              />
+            );
+          }
+          return (
+            <div className="px-2 py-1" title={v}>
+              {String(v).slice(0, 30)}
+              {String(v).length > 30 ? "..." : ""}
+            </div>
+          );
+        },
+      },
+      {
+        id: "categoryName",
+        label: "Kategoriya",
+        accessor: "categoryName",
+        width: 15,
+        render: (_v, row) => {
+          const isNew = (row as any).id === ("new" as any);
+          const isEditing = editingId === (row as any).resourceTypeId;
+          if (isNew) {
+            return (
+              <Select
+                value={newInstrument.category_id.toString()}
+                onValueChange={(value) => setNewInstrument({ ...newInstrument, category_id: Number(value) })}
+              >
+                <SelectTrigger className={`h-8 ${errors.category_id ? "border-red-500" : ""}`}>
+                  <SelectValue placeholder="Tanlang" />
+                </SelectTrigger>
+                <SelectContent>
+                  {categoriesAll?.map((cat: any) => (
+                    <SelectItem key={cat.id} value={cat.id.toString()}>
+                      {cat.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            );
+          }
+          if (isEditing) {
+            return (
+              <Select
+                value={editingData?.category_id.toString() || "0"}
+                onValueChange={(value) => setEditingData({ ...editingData!, category_id: Number(value) })}
+              >
+                <SelectTrigger className={`h-8 ${errors.category_id ? "border-red-500" : ""}`}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {categoriesAll?.map((cat: any) => (
+                    <SelectItem key={cat.id} value={cat.id.toString()}>
+                      {cat.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            );
+          }
+          return <div className="px-2 py-1">{(row as any).categoryName}</div>;
+        },
+      },
+      {
+        id: "unit",
+        label: "Birlik",
+        accessor: "unit",
+        width: 10,
+        render: (_v, row) => {
+          const isNew = (row as any).id === ("new" as any);
+          const isEditing = editingId === (row as any).resourceTypeId;
+          if (isNew) {
+            return (
+              <Select
+                value={newInstrument.unit_id.toString()}
+                onValueChange={(value) => setNewInstrument({ ...newInstrument, unit_id: Number(value) })}
+              >
+                <SelectTrigger className={`h-8 ${errors.unit_id ? "border-red-500" : ""}`}>
+                  <SelectValue placeholder="Tanlang" />
+                </SelectTrigger>
+                <SelectContent>
+                  {unit?.map((u: any) => (
+                    <SelectItem key={u.id} value={u.id.toString()}>
+                      {u.code}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            );
+          }
+          if (isEditing) {
+            return (
+              <Select
+                value={editingData?.unit_id.toString() || "0"}
+                onValueChange={(value) => setEditingData({ ...editingData!, unit_id: Number(value) })}
+              >
+                <SelectTrigger className={`h-8 ${errors.unit_id ? "border-red-500" : ""}`}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {unit?.map((u: any) => (
+                    <SelectItem key={u.id} value={u.id.toString()}>
+                      {u.code}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            );
+          }
+          return <div className="px-2 py-1">{(row as any).unit}</div>;
+        },
+      },
+      { id: "amount", label: "Miqdor", accessor: "amount", width: 10, render: (v) => <div className="px-2 py-1">{v || 0}</div> },
+      { id: "price", label: "Narx", accessor: "price", width: 10, render: (v, r) => <div className="px-2 py-1">{v || 0} {(r as any).moneyType}</div> },
+      { id: "sourceName", label: "Manba", accessor: "sourceName", width: 15, render: (v) => <div className="px-2 py-1">{v}</div> },
+      { id: "createdAt", label: "Yaratilgan", accessor: "createdAt", width: 10, render: (v) => <div className="px-2 py-1">{v && v !== "9999-12-31T00:00:00" ? new Date(v).toLocaleDateString("uz-UZ") : "-"}</div> },
+    ],
+    actions: [
+      {
+        label: "Saqlash",
+        icon: <Check className="w-4 h-4 text-green-600" />,
+        onClick: () => handleSaveNew(),
+        show: (row) => (row as any).id === ("new" as any),
+        variant: "ghost",
+      },
+      {
+        label: "Bekor qilish",
+        icon: <X className="w-4 h-4 text-red-600" />,
+        onClick: () => handleCancelNew(),
+        show: (row) => (row as any).id === ("new" as any),
+        variant: "ghost",
+      },
+      {
+        label: "Saqlash",
+        icon: <Check className="w-4 h-4 text-green-600" />,
+        onClick: (row) => handleSaveEdit((row as any).resourceTypeId),
+        show: (row) => editingId === (row as any).resourceTypeId,
+        variant: "ghost",
+      },
+      {
+        label: "Bekor qilish",
+        icon: <X className="w-4 h-4 text-red-600" />,
+        onClick: () => handleCancelEdit(),
+        show: (row) => editingId === (row as any).resourceTypeId,
+        variant: "ghost",
+      },
+      {
+        label: "O'chirish",
+        icon: <Trash2 className="w-4 h-4" />,
+        onClick: (row) => handleDeleteClick(row as any),
+        show: (row) => editingId !== (row as any).resourceTypeId && (row as any).id !== ("new" as any),
+        variant: "destructive",
+      },
+    ],
+    enableSelection: true,
+    enablePagination: false,
+    emptyMessage: "Hech qanday instrument topilmadi",
+    onRowClick: (row) => {
+      if ((row as any).id === ("new" as any)) return;
+      const isEditing = editingId === (row as any).resourceTypeId;
+      if (!isEditing && editingId === null) {
+        handleStartEdit(row as any);
+      }
+    },
+  }
+
 
   // Validatsiya
   const validate = (data: InstrumentCreateRequest): boolean => {
@@ -247,311 +519,33 @@ const Instruments = () => {
         </div>
       )}
 
-      {/* Custom Inline Table */}
-      <div className="border border-gray-200 rounded-md overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow className="bg-gray-100">
-              <TableHead className="border border-gray-200 text-center font-bold text-black w-16">
-                #
-              </TableHead>
-              <TableHead className="border border-gray-200 font-bold text-black">
-                Kod
-              </TableHead>
-              <TableHead className="border border-gray-200 font-bold text-black">
-                Instrument nomi
-              </TableHead>
-              <TableHead className="border border-gray-200 font-bold text-black">
-                Kategoriya
-              </TableHead>
-              <TableHead className="border border-gray-200 font-bold text-black">
-                Birlik
-              </TableHead>
-              <TableHead className="border border-gray-200 font-bold text-black">
-                Miqdor
-              </TableHead>
-              <TableHead className="border border-gray-200 font-bold text-black">
-                Narx
-              </TableHead>
-              <TableHead className="border border-gray-200 font-bold text-black">
-                Manba
-              </TableHead>
-              <TableHead className="border border-gray-200 font-bold text-black">
-                Yaratilgan
-              </TableHead>
-              <TableHead className="border border-gray-200 font-bold text-black text-center w-32">
-                Amallar
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {/* Yangi qator qo'shish */}
-            {isAddingNew && (
-              <TableRow className="bg-blue-50">
-                <TableCell className="border border-gray-200 text-center">
-                  <Plus className="w-4 h-4 inline" />
-                </TableCell>
-                <TableCell className="border border-gray-200 p-1">
-                  <Input
-                    value={newInstrument.code}
-                    onChange={(e) =>
-                      setNewInstrument({ ...newInstrument, code: e.target.value })
-                    }
-                    placeholder="Kod"
-                    className={`h-8 ${errors.code ? "border-red-500" : ""}`}
-                  />
-                </TableCell>
-                <TableCell className="border border-gray-200 p-1">
-                  <Input
-                    value={newInstrument.name}
-                    onChange={(e) =>
-                      setNewInstrument({ ...newInstrument, name: e.target.value })
-                    }
-                    placeholder="Instrument nomi"
-                    className={`h-8 ${errors.name ? "border-red-500" : ""}`}
-                  />
-                </TableCell>
-                <TableCell className="border border-gray-200 p-1">
-                  <Select
-                    value={newInstrument.category_id.toString()}
-                    onValueChange={(value) =>
-                      setNewInstrument({
-                        ...newInstrument,
-                        category_id: Number(value),
-                      })
-                    }
-                  >
-                    <SelectTrigger className={`h-8 ${errors.category_id ? "border-red-500" : ""}`}>
-                      <SelectValue placeholder="Tanlang" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {categoriesAll?.map((cat: any) => (
-                        <SelectItem key={cat.id} value={cat.id.toString()}>
-                          {cat.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </TableCell>
-                <TableCell className="border border-gray-200 p-1">
-                  <Select
-                    value={newInstrument.unit_id.toString()}
-                    onValueChange={(value) =>
-                      setNewInstrument({ ...newInstrument, unit_id: Number(value) })
-                    }
-                  >
-                    <SelectTrigger className={`h-8 ${errors.unit_id ? "border-red-500" : ""}`}>
-                      <SelectValue placeholder="Tanlang" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {unit?.map((u: any) => (
-                        <SelectItem key={u.id} value={u.id.toString()}>
-                          {u.code}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </TableCell>
-                <TableCell className="border border-gray-200 text-center">-</TableCell>
-                <TableCell className="border border-gray-200 text-center">-</TableCell>
-                <TableCell className="border border-gray-200 text-center">-</TableCell>
-                <TableCell className="border border-gray-200 text-center">-</TableCell>
-                <TableCell className="border border-gray-200 p-1">
-                  <div className="flex gap-1 justify-center">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={handleSaveNew}
-                      className="h-7 w-7 p-0 hover:bg-green-100"
-                    >
-                      <Check className="w-4 h-4 text-green-600" />
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={handleCancelNew}
-                      className="h-7 w-7 p-0 hover:bg-red-100"
-                    >
-                      <X className="w-4 h-4 text-red-600" />
-                    </Button>
-                  </div>
-                </TableCell>
-              </TableRow>
-            )}
-
-            {/* Mavjud instrumentlar */}
-            {instruments.length === 0 && !isAddingNew ? (
-              <TableRow>
-                <TableCell
-                  colSpan={10}
-                  className="text-center py-8 text-gray-500 border border-gray-200"
-                >
-                  Hech qanday instrument topilmadi
-                </TableCell>
-              </TableRow>
-            ) : (
-              instruments.map((instrument, index) => {
-                const isEditing = editingId === instrument.resourceTypeId;
-                return (
-                  <TableRow
-                    key={instrument.id}
-                    onClick={() => {
-                      if (!isEditing && !isAddingNew && editingId === null) {
-                        handleStartEdit(instrument);
-                      }
-                    }}
-                    className={`hover:bg-gray-50 transition-colors ${
-                      isEditing ? "bg-yellow-50" : "cursor-pointer"
-                    }`}
-                  >
-                    <TableCell className="border border-gray-200 text-center">
-                      {index + 1}
-                    </TableCell>
-                    <TableCell className="border border-gray-200 p-1">
-                      {isEditing ? (
-                        <Input
-                          value={editingData?.code || ""}
-                          onChange={(e) =>
-                            setEditingData({
-                              ...editingData!,
-                              code: e.target.value,
-                            })
-                          }
-                          className={`h-8 ${errors.code ? "border-red-500" : ""}`}
-                        />
-                      ) : (
-                        <div className="px-2 py-1">{instrument.code}</div>
-                      )}
-                    </TableCell>
-                    <TableCell className="border border-gray-200 p-1">
-                      {isEditing ? (
-                        <Input
-                          value={editingData?.name || ""}
-                          onChange={(e) =>
-                            setEditingData({
-                              ...editingData!,
-                              name: e.target.value,
-                            })
-                          }
-                          className={`h-8 ${errors.name ? "border-red-500" : ""}`}
-                        />
-                      ) : (
-                        <div className="px-2 py-1">{instrument.materialType}</div>
-                      )}
-                    </TableCell>
-                    <TableCell className="border border-gray-200 p-1">
-                      {isEditing ? (
-                        <Select
-                          value={editingData?.category_id.toString() || "0"}
-                          onValueChange={(value) =>
-                            setEditingData({
-                              ...editingData!,
-                              category_id: Number(value),
-                            })
-                          }
-                        >
-                          <SelectTrigger className={`h-8 ${errors.category_id ? "border-red-500" : ""}`}>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {categoriesAll?.map((cat: any) => (
-                              <SelectItem key={cat.id} value={cat.id.toString()}>
-                                {cat.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      ) : (
-                        <div className="px-2 py-1">{instrument.categoryName}</div>
-                      )}
-                    </TableCell>
-                    <TableCell className="border border-gray-200 p-1">
-                      {isEditing ? (
-                        <Select
-                          value={editingData?.unit_id.toString() || "0"}
-                          onValueChange={(value) =>
-                            setEditingData({
-                              ...editingData!,
-                              unit_id: Number(value),
-                            })
-                          }
-                        >
-                          <SelectTrigger className={`h-8 ${errors.unit_id ? "border-red-500" : ""}`}>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {unit?.map((u: any) => (
-                              <SelectItem key={u.id} value={u.id.toString()}>
-                                {u.code}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      ) : (
-                        <div className="px-2 py-1">{instrument.unit}</div>
-                      )}
-                    </TableCell>
-                    <TableCell className="border border-gray-200 px-2 py-1">
-                      {instrument.amount || 0}
-                    </TableCell>
-                    <TableCell className="border border-gray-200 px-2 py-1">
-                      {instrument.price || 0} {instrument.moneyType}
-                    </TableCell>
-                    <TableCell className="border border-gray-200 px-2 py-1">
-                      {instrument.sourceName}
-                    </TableCell>
-                    <TableCell className="border border-gray-200 px-2 py-1">
-                      {instrument.createdAt &&
-                      instrument.createdAt !== "9999-12-31T00:00:00"
-                        ? new Date(instrument.createdAt).toLocaleDateString(
-                            "uz-UZ"
-                          )
-                        : "-"}
-                    </TableCell>
-                    <TableCell className="border border-gray-200 p-1" onClick={(e) => e.stopPropagation()}>
-                      {isEditing ? (
-                        <div className="flex gap-1 justify-center">
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => handleSaveEdit(instrument.resourceTypeId)}
-                            className="h-7 w-7 p-0 hover:bg-green-100"
-                            title="Saqlash"
-                          >
-                            <Check className="w-4 h-4 text-green-600" />
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={handleCancelEdit}
-                            className="h-7 w-7 p-0 hover:bg-red-100"
-                            title="Bekor qilish"
-                          >
-                            <X className="w-4 h-4 text-red-600" />
-                          </Button>
-                        </div>
-                      ) : (
-                        <div className="flex gap-1 justify-center">
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => handleDeleteClick(instrument)}
-                            disabled={isAddingNew || editingId !== null}
-                            className="h-7 w-7 p-0 hover:bg-red-100"
-                            title="O'chirish"
-                          >
-                            <Trash2 className="w-4 h-4 text-red-600" />
-                          </Button>
-                        </div>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      {/* DataTable */}
+      <DataTable
+        data={tableData}
+        config={config}
+        selectedRows={selectedIds}
+        onSelectRow={(id) => {
+          if (id === ("new" as any)) return;
+          setSelectedIds((prev) => {
+            const exists = prev.includes(Number(id));
+            const next = exists ? prev.filter((x) => x !== Number(id)) : [...prev, Number(id)];
+            setSelectAll(next.length > 0 && next.length === instruments.length);
+            return next;
+          });
+        }}
+        onSelectAll={(checked) => {
+          if (checked) {
+            const allIds = instruments.map((m) => Number(m.id));
+            setSelectedIds(allIds);
+            setSelectAll(true);
+          } else {
+            setSelectedIds([]);
+            setSelectAll(false);
+          }
+        }}
+        selectAll={selectAll}
+        modifiedRows={editingId !== null ? [editingId] : []}
+      />
 
       {/* Delete Confirmation Dialog */}
       <InstrumentDeleteDialog

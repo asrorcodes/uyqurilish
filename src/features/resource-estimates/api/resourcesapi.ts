@@ -84,3 +84,22 @@ export const resourceEstimateUpdate = async (
 export const resourceEstimateDelete = async (id: number): Promise<void> => {
   await api.delete(`/resources/types/${id}`);
 };
+
+// PUT - Favorite ni yangilash
+export const updateFavorite = async (
+  type: string,
+  id: number,
+  isFavorite: boolean
+): Promise<void> => {
+  await api.put(
+    "/favorites",
+    undefined,
+    {
+      params: {
+        isFavorite,
+        type,
+        id,
+      },
+    }
+  );
+};
