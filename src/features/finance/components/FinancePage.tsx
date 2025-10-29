@@ -30,8 +30,8 @@ const FinancePage = () => {
   const toast = useAppToast();
 
   // States
-  const [page, setPage] = useState(0);
-  const [size, setSize] = useState(20);
+  const [page] = useState(0);
+  const [size] = useState(20);
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
   const [selectAll, setSelectAll] = useState(false);
   const [modifiedRows, setModifiedRows] = useState<number[]>([]);

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Check, ChevronsUpDown, X } from "lucide-react";
+import { Check, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
@@ -24,13 +24,6 @@ export function MultiSelectEditableCombobox({
   searchPlaceholder = "Qidirish...",
   emptyMessage = "Natija topilmadi",
   allowCustomValue = true,
-  badgeColors = [
-    { bg: "bg-orange-100", text: "text-orange-700" },
-    { bg: "bg-yellow-100", text: "text-yellow-700" },
-    { bg: "bg-pink-100", text: "text-pink-700" },
-    { bg: "bg-purple-100", text: "text-purple-700" },
-    { bg: "bg-blue-100", text: "text-blue-700" },
-  ],
 }: MultiSelectEditableComboboxProps) {
   const [open, setOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
@@ -58,10 +51,6 @@ export function MultiSelectEditableCombobox({
     // Don't close popover, allow multiple selections
   };
 
-  const handleRemoveBadge = (valueToRemove: string) => {
-    onChange(values.filter(v => v !== valueToRemove));
-  };
-
   const handleAddCustom = () => {
     if (searchValue.trim() && !values.includes(searchValue.trim())) {
       onChange([...values, searchValue.trim()]);
@@ -81,11 +70,6 @@ export function MultiSelectEditableCombobox({
   const filteredOptions = options.filter((option) =>
     option.label.toLowerCase().includes(searchValue.toLowerCase())
   );
-
-  // Get label for a value
-  const getLabel = (value: string) => {
-    return options.find((opt) => opt.value === value)?.label || value;
-  };
 
   return (
     <div className="w-full">

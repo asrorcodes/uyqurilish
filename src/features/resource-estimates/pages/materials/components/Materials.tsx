@@ -58,7 +58,7 @@ const Materials = () => {
       label: "",
       accessor: "favorite" as keyof ResourceEstimateItem,
       width: 3,
-      render: (value, row) => (
+      render: (_value, row) => (
         <div className="flex items-center justify-center">
           <Star 
           className={`w-4 h-4 cursor-pointer ${
