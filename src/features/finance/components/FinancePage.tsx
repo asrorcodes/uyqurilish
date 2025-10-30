@@ -571,7 +571,7 @@ const FinancePage = () => {
                   value={editingData[row.id]?.amount ?? value ?? 0}
                   onChange={(num) => handleCellEdit(row.id, "amount", num)}
                   placeholder="Сумма"
-                  className="w-full h-8 text-xs"
+                  className="w-[200px] h-8 text-xs"
                   inputProps={{ onClick: (e) => e.stopPropagation() }}
                 />
                 <EditableCombobox
