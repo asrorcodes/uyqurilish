@@ -14,7 +14,7 @@ const ResourcesPage = () => {
             inventar === "material" ? "bg-white shadow" : "bg-gray-200"
           }`}
         >
-          Materials
+          Материаллар
         </button>
         <button
           onClick={() => setInventar("instrument")}
@@ -22,7 +22,7 @@ const ResourcesPage = () => {
             inventar === "instrument" ? "bg-white shadow" : "bg-gray-200"
           }`}
         >
-          Instruments
+          Инструментлар
         </button>
       </div>
 

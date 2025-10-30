@@ -282,7 +282,7 @@ export function DataTable<
 
               {actions.length > 0 && (
                 <TableHead className="border border-gray-200 font-bold text-black text-center">
-                  Amallar
+                  Амаллар
                 </TableHead>
               )}
             </TableRow>

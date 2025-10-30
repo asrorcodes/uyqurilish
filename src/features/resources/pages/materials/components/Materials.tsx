@@ -115,7 +115,7 @@ const Materials = () => {
       },
       {
         id: "code",
-        label: "Kod",
+        label: "Код",
         accessor: "code",
         width: 10,
         render: (v, row) => {
@@ -128,7 +128,7 @@ const Materials = () => {
                 onClick={(e) => e.stopPropagation()}
                 onChange={(e) => setNewMaterial({ ...newMaterial, code: e.target.value })}
                 className={`h-8 ${errors.code ? "border-red-500" : ""}`}
-                placeholder="Kod"
+                placeholder="Код"
               />
             );
           }
@@ -147,7 +147,7 @@ const Materials = () => {
       },
       {
         id: "materialType",
-        label: "Material nomi",
+        label: "Материал номи",
         accessor: "materialType",
         width: 50,
         render: (v, row) => {
@@ -160,7 +160,7 @@ const Materials = () => {
                 onClick={(e) => e.stopPropagation()}
                 onChange={(e) => setNewMaterial({ ...newMaterial, name: e.target.value })}
                 className={`h-8 ${errors.name ? "border-red-500" : ""}`}
-                placeholder="Material nomi"
+                placeholder="Материал номи"
               />
             );
           }
@@ -233,7 +233,7 @@ const Materials = () => {
       },
       {
         id: "unit",
-        label: "Birlik",
+        label: "Бирлик",
         accessor: "unit",
         width: 10,
         render: (_v, row) => {
@@ -281,9 +281,9 @@ const Materials = () => {
         },
       },
       { id: "amount", label: "Миқдор", accessor: "amount", width: 10, render: (v) => <div className="px-2 py-1">{v || 0}</div> },
-      { id: "price", label: "Narx", accessor: "price", width: 10, render: (v, r) => <div className="px-2 py-1">{v || 0} {(r as any).moneyType}</div> },
-      { id: "sourceName", label: "Manba", accessor: "sourceName", width: 15, render: (v) => <div className="px-2 py-1">{v}</div> },
-      { id: "createdAt", label: "Yaratilgan", accessor: "createdAt", width: 10, render: (v) => <div className="px-2 py-1">{v && v !== "9999-12-31T00:00:00" ? new Date(v).toLocaleDateString("uz-UZ") : "-"}</div> },
+      { id: "price", label: "Нарх", accessor: "price", width: 10, render: (v, r) => <div className="px-2 py-1">{v || 0} {(r as any).moneyType}</div> },
+      { id: "sourceName", label: "Манба", accessor: "sourceName", width: 15, render: (v) => <div className="px-2 py-1">{v}</div> },
+      { id: "createdAt", label: "Яратилган", accessor: "createdAt", width: 10, render: (v) => <div className="px-2 py-1">{v && v !== "9999-12-31T00:00:00" ? new Date(v).toLocaleDateString("uz-UZ") : "-"}</div> },
     ],
     actions: [
       {
@@ -358,16 +358,16 @@ const Materials = () => {
     const newErrors: Record<string, string> = {};
 
     if (!data.name.trim()) {
-      newErrors.name = "Material nomi kiritilishi shart";
+      newErrors.name = "Материал номи киритилиши шарт";
     }
     if (!data.code.trim()) {
-      newErrors.code = "Kod kiritilishi shart";
+      newErrors.code = "Код киритилиши шарт";
     }
     if (!data.category_id || data.category_id === 0) {
-      newErrors.category_id = "Kategoriya tanlanishi shart";
+      newErrors.category_id = "Категория танланиши шарт";
     }
     if (!data.unit_id || data.unit_id === 0) {
-      newErrors.unit_id = "Birlik tanlanishi shart";
+      newErrors.unit_id = "Бирлик танланиши шарт";
     }
 
     setErrors(newErrors);
@@ -397,7 +397,7 @@ const Materials = () => {
       setNewMaterial({ name: "", code: "", category_id: 0, unit_id: 0 });
       setErrors({});
     } else {
-      setErrors({ submit: result.error || "Xatolik yuz berdi" });
+      setErrors({ submit: result.error || "Хатолик юз берди" });
     }
   };
 
@@ -431,7 +431,7 @@ const Materials = () => {
       setEditingData(null);
       setErrors({});
     } else {
-      setErrors({ submit: result.error || "Xatolik yuz berdi" });
+      setErrors({ submit: result.error || "Хатолик юз берди" });
     }
   };
 
@@ -491,7 +491,7 @@ const Materials = () => {
           <Search className="w-4 h-4 text-gray-500" />
           <Input
             type="search"
-            placeholder="Materiallarni qidirish..."
+            placeholder="Материалларни қидириш..."
             value={searchQuery}
             onChange={handleSearchChange}
           />
@@ -500,10 +500,10 @@ const Materials = () => {
         {/* Building select */}
         <Select value={selectedBuilding} onValueChange={setSelectedBuilding}>
           <SelectTrigger className="w-full">
-            <SelectValue placeholder="Obyekt tanlang" />
+            <SelectValue placeholder="Объект танланг" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Barcha obyektlar</SelectItem>
+            <SelectItem value="all">Барча объектлар</SelectItem>
             {buildings?.map((item: any) => (
               <SelectItem key={item.id} value={item.id.toString()}>
                 {item.name}
@@ -515,10 +515,10 @@ const Materials = () => {
         {/* Category select */}
         <Select value={selectedCategory} onValueChange={setSelectedCategory}>
           <SelectTrigger className="w-full">
-            <SelectValue placeholder="Kategoriya tanlang" />
+            <SelectValue placeholder="Категория танланг" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Barcha kategoriyalar</SelectItem>
+            <SelectItem value="all">Барча категориялар</SelectItem>
             {categoriesAll?.map((cat: any) => (
               <SelectItem key={cat.id} value={cat.id.toString()}>
                 {cat.name}
@@ -533,21 +533,21 @@ const Materials = () => {
           onClick={handleStartAddNew}
           disabled={isAddingNew}
         >
-          <Plus className="w-4 h-4" /> Material qo'shish
+          <Plus className="w-4 h-4" /> Материал қўшиш
         </Button>
         <Button
           variant="outline"
           className="flex items-center gap-2"
           onClick={handleImport}
         >
-          <Upload className="w-4 h-4" /> Import
+          <Upload className="w-4 h-4" /> Импорт
         </Button>
         <Button
           variant="outline"
           className="flex items-center gap-2"
           onClick={handleExport}
         >
-          <Download className="w-4 h-4" /> Export
+          <Download className="w-4 h-4" /> Экспорт
         </Button>
       </div>
 

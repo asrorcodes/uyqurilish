@@ -14,7 +14,7 @@ import { DataTable } from "@/components/common/DataTable";
 import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 import { useAppToast } from "@/components/common/Toast";
 import { useWorkCategories } from "../hooks/useWorkCategories";
-import type { WorkCategoryItem } from "../types/workCategory";
+import type { WorkCategoryItem, WorkCategoryUpdateRequest } from "../types/workCategory";
 import type { DataTableConfig } from "@/components/common/DataTable/types";
 
 const WorkCategoriesPage = () => {
@@ -128,7 +128,7 @@ const WorkCategoriesPage = () => {
       }
     } else {
       // Update existing work category
-      const updateData = {
+      const updateData: WorkCategoryUpdateRequest = {
         name: mergedData.name,
         comment: mergedData.comment || undefined,
       };
@@ -259,7 +259,7 @@ const WorkCategoriesPage = () => {
     columns: [
       {
         id: "name",
-        label: "Bo'lim nomi",
+        label: "Бўлим номи",
         accessor: "name",
         width: 30,
         editable: true,
@@ -267,7 +267,7 @@ const WorkCategoriesPage = () => {
       },
       {
         id: "createdAt",
-        label: "Yaratilgan sana",
+        label: "Яратилган сана",
         accessor: "createdAt",
         width: 20,
         render: (value) => {
@@ -282,7 +282,7 @@ const WorkCategoriesPage = () => {
       },
       {
         id: "comment",
-        label: "Izoh",
+        label: "Изоҳ",
         accessor: "comment",
         width: 40,
         editable: true,
