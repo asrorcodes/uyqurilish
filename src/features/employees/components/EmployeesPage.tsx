@@ -891,7 +891,7 @@ const EmployeesPage = () => {
       },
       {
         id: "comment",
-        label: "Izoh",
+        label: "Изоҳ",
         accessor: "comment",
         width: 10,
         editable: true,
@@ -906,7 +906,7 @@ const EmployeesPage = () => {
                 onChange={(e) =>
                   handleCellEdit(row.id, "comment", e.target.value)
                 }
-                placeholder="Izoh"
+                placeholder="Изоҳ"
                 className="w-full h-8 text-xs"
                 onClick={(e) => e.stopPropagation()}
               />
@@ -948,21 +948,21 @@ const EmployeesPage = () => {
     ],
     actions: [
       {
-        label: "Saqlash",
+        label: "Сақлаш",
         icon: <Save size={16} />,
         variant: "default",
         onClick: (row) => handleSaveRow(row.id),
         show: (row) => modifiedRows.includes(row.id),
       },
       {
-        label: "Bekor qilish",
+        label: "Бекор қилиш",
         icon: <X size={16} />,
         variant: "outline",
         onClick: (row) => handleCancelEdit(row.id),
         show: (row) => modifiedRows.includes(row.id),
       },
       {
-        label: "O'chirish",
+        label: "Ўчириш",
         icon: <Trash2 size={16} />,
         variant: "destructive",
         onClick: (row) => handleDeleteClick(row.id),
@@ -984,7 +984,7 @@ const EmployeesPage = () => {
       <div className="w-full h-96 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Yuklanmoqda...</p>
+          <p className="text-gray-600">Юкланмоқда...</p>
         </div>
       </div>
     );
@@ -1157,7 +1157,7 @@ const EmployeesPage = () => {
                   className="flex items-center gap-2"
                 >
                   <Trash2 size={16} />
-                  O'chirish ({selectedRows.length})
+                  Ўчириш ({selectedRows.length})
                 </Button>
               )}
             </div>
@@ -1197,14 +1197,14 @@ const EmployeesPage = () => {
         open={deleteDialog.open}
         onOpenChange={(open) => setDeleteDialog({ ...deleteDialog, open })}
         onConfirm={confirmDelete}
-        title="Ishonchingiz komilmi?"
+        title="Ишончингиз комилми?"
         description={
           deleteDialog.type === "single"
-            ? `Xodim o'chiriladi. Bu amalni qaytarib bo'lmaydi.`
-            : `${selectedRows.length} ta xodim o'chiriladi. Bu amalni qaytarib bo'lmaydi.`
+            ? `Ходим ўчирилади. Бу амални қайтариб бўлмайди.`
+            : `${selectedRows.length} та ходим ўчирилади. Бу амални қайтариб бўлмайди.`
         }
-        confirmText="O'chirish"
-        cancelText="Bekor qilish"
+        confirmText="Ўчириш"
+        cancelText="Бекор қилиш"
         variant="destructive"
       />
     </div>

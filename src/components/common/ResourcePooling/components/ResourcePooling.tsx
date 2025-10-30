@@ -1,3 +1,4 @@
+import React from "react";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -40,6 +41,25 @@ const ResourcePooling = ({ open, onOpenChange, onSave, requiredWorkId }: Resourc
     updateQuantity,
     getAllSelectedItems,
   } = useResourcePooling({ open, requiredWorkId });
+
+  // Display values for grouped quantity inputs
+  const [displayQuantities, setDisplayQuantities] = React.useState<Record<number, string>>({});
+  const groupInt = (s: string) => s.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  const fmtDisplay = (raw: string | number) => {
+    const str = String(raw ?? "");
+    if (!str) return "";
+    const cleaned = str.replace(/[^0-9.,\s]/g, "").replace(/\s+/g, "");
+    const norm = cleaned.replace(/,/g, ".");
+    const [i, d = ""] = norm.split(".");
+    const gi = groupInt(i.replace(/[^0-9]/g, ""));
+    return d ? `${gi}.${d}` : gi;
+  };
+  const parseNum = (raw: string) => {
+    if (!raw) return 0;
+    const norm = raw.replace(/\s+/g, "").replace(/,/g, ".").replace(/[^0-9.]/g, "");
+    const n = Number(norm);
+    return isNaN(n) ? 0 : n;
+  };
 
   const handleSave = () => {
     const allSelected = getAllSelectedItems();
@@ -166,11 +186,19 @@ const ResourcePooling = ({ open, onOpenChange, onSave, requiredWorkId }: Resourc
                     <div className="w-[160px]">
                       <div className="text-xs text-gray-500 mb-1">Миқдор</div>
                       <Input
-                        type="number"
-                        value={qty}
-                        onChange={(e) => updateQuantity(item.resourceTypeId, Number(e.target.value))}
+                        type="text"
+                        inputMode="decimal"
+                        value={displayQuantities[item.resourceTypeId] ?? (qty ? fmtDisplay(qty) : "")}
+                        onChange={(e) => {
+                          const display = fmtDisplay(e.target.value);
+                          setDisplayQuantities((prev) => ({ ...prev, [item.resourceTypeId]: display }));
+                          updateQuantity(item.resourceTypeId, parseNum(display));
+                        }}
+                        onBlur={() => {
+                          const val = quantities[item.resourceTypeId] ?? 0;
+                          setDisplayQuantities((prev) => ({ ...prev, [item.resourceTypeId]: val > 0 ? fmtDisplay(val) : "" }));
+                        }}
                         className="h-9 text-right"
-                        min={0}
                       />
                     </div>
                   </div>

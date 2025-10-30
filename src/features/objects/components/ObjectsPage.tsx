@@ -685,7 +685,7 @@ const ObjectsPage = () => {
                 value={editValue}
                 onChange={(e) => handleUniversalCellEdit(row.id, "name", e.target.value)}
                 className="w-full h-8 text-xs"
-                placeholder="Obyekt nomi"
+                placeholder="Объект номи"
                 maxLength={200}
                 onClick={(e) => e.stopPropagation()}
               />
@@ -735,7 +735,7 @@ const ObjectsPage = () => {
                 value={editValue}
                 onChange={(e) => handleUniversalCellEdit(row.id, "contractNumber", e.target.value)}
                 className="w-full h-8 text-xs"
-                placeholder="Shartnoma raqami"
+                placeholder="Шартнома рақами"
                 maxLength={100}
                 onClick={(e) => e.stopPropagation()}
               />
@@ -882,7 +882,7 @@ const ObjectsPage = () => {
                   onChange={(e) =>
                     handleUniversalCellEdit(row.id, "totalAmount", Number(e.target.value))
                   }
-                  placeholder="Summa"
+                  placeholder="Сумма"
                   className="w-20 h-8 text-xs"
                   onClick={(e) => e.stopPropagation()}
                 />
@@ -897,7 +897,7 @@ const ObjectsPage = () => {
                       handleUniversalCellEdit(row.id, "totalAmountMoney", money.code);
                     }
                   }}
-                  placeholder="Valyuta"
+                  placeholder="Валюта"
                   allowCustomValue={false}
                 />
               </div>
@@ -1052,7 +1052,7 @@ const ObjectsPage = () => {
                 value={editValue}
                 onChange={(e) => handleUniversalCellEdit(row.id, "comment", e.target.value)}
                 className="w-full h-8 text-xs"
-                placeholder="Izoh"
+                placeholder="Изоҳ"
                 maxLength={500}
                 onClick={(e) => e.stopPropagation()}
               />

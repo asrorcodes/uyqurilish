@@ -209,8 +209,8 @@ const PermissionsPage = () => {
   const handleSaveNew = async () => {
     if (!newPermission.fromRole || !newPermission.toRole || !newPermissionType) {
       toast({
-        title: "Xatolik",
-        description: "Kimdan roli va Kimga roli majburiy!",
+        title: "Хатолик",
+        description: "Кимдан роли ва Кимга роли мажбурий!",
         variant: "destructive",
       });
       return;
@@ -221,14 +221,14 @@ const PermissionsPage = () => {
 
     if (result.success) {
       toast({
-        title: "Muvaffaqiyatli",
-        description: "Ruxsat muvaffaqiyatli qo'shildi",
+        title: "Муффақиятли",
+        description: "Рухсат муваффақиятли қўшилди",
       });
       handleCancelNew();
     } else {
       toast({
-        title: "Xatolik",
-        description: result.error || "Qo'shishda xatolik yuz berdi",
+        title: "Хатолик",
+        description: result.error || "Қўшишда хатолик юз берди",
         variant: "destructive",
       });
     }
@@ -237,8 +237,8 @@ const PermissionsPage = () => {
   const handleSaveEdit = async () => {
     if (!editingData?.fromRole || !editingData?.toRole || !editingId || !editingData.type) {
       toast({
-        title: "Xatolik",
-        description: "Kimdan roli va Kimga roli majburiy!",
+        title: "Хатолик",
+        description: "Кимдан роли ва Кимга роли мажбурий!",
         variant: "destructive",
       });
       return;
@@ -249,14 +249,14 @@ const PermissionsPage = () => {
 
     if (result.success) {
       toast({
-        title: "Muvaffaqiyatli",
-        description: "Ruxsat muvaffaqiyatli yangilandi",
+        title: "Муффақиятли",
+        description: "Рухсат муваффақиятли янгиланди",
       });
       handleCancelEdit();
     } else {
       toast({
-        title: "Xatolik",
-        description: result.error || "Yangilashda xatolik yuz berdi",
+        title: "Хатолик",
+        description: result.error || "Янгилашда хатолик юз берди",
         variant: "destructive",
       });
     }
@@ -274,13 +274,13 @@ const PermissionsPage = () => {
 
     if (result.success) {
       toast({
-        title: "Muvaffaqiyatli",
-        description: "Ruxsat muvaffaqiyatli o'chirildi",
+        title: "Муффақиятли",
+        description: "Рухсат муваффақиятли ўчирилди",
       });
     } else {
       toast({
-        title: "Xatolik",
-        description: result.error || "O'chirishda xatolik yuz berdi",
+        title: "Хатолик",
+        description: result.error || "Ўчиришда хатолик юз берди",
         variant: "destructive",
       });
     }
@@ -409,7 +409,7 @@ const PermissionsPage = () => {
                 }}
               >
                 <SelectTrigger className="h-8" onClick={(e) => e.stopPropagation()}>
-                  <SelectValue placeholder="Tanlang" />
+                <SelectValue placeholder="Танланг" />
                 </SelectTrigger>
                 <SelectContent>
                   {roles.map((role) => (
@@ -447,7 +447,7 @@ const PermissionsPage = () => {
                 }}
               >
                 <SelectTrigger className="h-8" onClick={(e) => e.stopPropagation()}>
-                  <SelectValue placeholder="Tanlang" />
+                  <SelectValue placeholder="Танланг" />
                 </SelectTrigger>
                 <SelectContent>
                   {roles.map((role) => (
@@ -487,7 +487,7 @@ const PermissionsPage = () => {
                 }}
               >
                 <SelectTrigger className="h-8" onClick={(e) => e.stopPropagation()}>
-                  <SelectValue placeholder="Tanlang" />
+                  <SelectValue placeholder="Танланг" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="WAREHOUSE">{sourceTypeLabels.WAREHOUSE}</SelectItem>
@@ -528,7 +528,7 @@ const PermissionsPage = () => {
                 }}
               >
                 <SelectTrigger className="h-8" onClick={(e) => e.stopPropagation()}>
-                  <SelectValue placeholder="Tanlang" />
+                  <SelectValue placeholder="Танланг" />
                 </SelectTrigger>
                 <SelectContent>
                   {roles.map((role) => (
@@ -572,7 +572,7 @@ const PermissionsPage = () => {
                 }}
               >
                 <SelectTrigger className="h-8" onClick={(e) => e.stopPropagation()}>
-                  <SelectValue placeholder="Tanlang" />
+                  <SelectValue placeholder="Танланг" />
                 </SelectTrigger>
                 <SelectContent>
                   {roles.map((role) => (
@@ -616,7 +616,7 @@ const PermissionsPage = () => {
                 }}
               >
                 <SelectTrigger className="h-8" onClick={(e) => e.stopPropagation()}>
-                  <SelectValue placeholder="Tanlang" />
+                  <SelectValue placeholder="Танланг" />
                 </SelectTrigger>
                 <SelectContent>
                   {roles.map((role) => (
@@ -660,7 +660,7 @@ const PermissionsPage = () => {
                 }}
               >
                 <SelectTrigger className="h-8" onClick={(e) => e.stopPropagation()}>
-                  <SelectValue placeholder="Tanlang" />
+                  <SelectValue placeholder="Танланг" />
                 </SelectTrigger>
                 <SelectContent>
                   {roles.map((role) => (
@@ -704,7 +704,7 @@ const PermissionsPage = () => {
                 }}
               >
                 <SelectTrigger className="h-8" onClick={(e) => e.stopPropagation()}>
-                  <SelectValue placeholder="Tanlang" />
+                  <SelectValue placeholder="Танланг" />
                 </SelectTrigger>
                 <SelectContent>
                   {roles.map((role) => (
@@ -763,7 +763,7 @@ const PermissionsPage = () => {
     ],
     enableSelection: true,
     enablePagination: false,
-    emptyMessage: "Hech qanday ruxsat topilmadi",
+    emptyMessage: "Ҳеч қандай рухсат топилмади",
     onRowClick: (row) => {
       if ((row as any).id === ("new" as any)) return;
       if (editingId === null && !isAddingNew) {
@@ -775,7 +775,7 @@ const PermissionsPage = () => {
   if (loading) {
     return (
       <div className="w-full h-full flex items-center justify-center">
-        <div className="text-gray-500">Yuklanmoqda...</div>
+        <div className="text-gray-500">Юкланмоқда...</div>
       </div>
     );
   }

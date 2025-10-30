@@ -94,7 +94,7 @@ const Salaries = () => {
     },
     {
       id: "name",
-      label: "Ish haqi nomi",
+      label: "Иш ҳақи номи",
       accessor: "name",
       width: 30,
       render: (value, row) => {
@@ -151,7 +151,7 @@ const Salaries = () => {
     },
     {
       id: "amount",
-      label: "Miqdor",
+      label: "Миқдор",
       accessor: "amount",
       width: 10,
       render: (value) => <div className="px-2 py-1">{value?.toLocaleString() || 0}</div>,
@@ -165,7 +165,7 @@ const Salaries = () => {
     },
     {
       id: "total",
-      label: "Jami",
+      label: "Жами",
       accessor: "amount",
       width: 15,
       render: (_, row) => {
@@ -177,21 +177,21 @@ const Salaries = () => {
 
   const actions: DataTableAction<ResourceEstimateItem>[] = [
     {
-      label: "Saqlash",
+      label: "Сақлаш",
       icon: <Check className="w-4 h-4 text-green-600" />,
       onClick: (row) => handleSaveEdit(row.resourceTypeId),
       variant: "ghost",
       show: (row) => editingId === row.resourceTypeId,
     },
     {
-      label: "Bekor qilish",
+      label: "Бекор қилиш",
       icon: <X className="w-4 h-4 text-red-600" />,
       onClick: () => handleCancelEdit(),
       variant: "ghost",
       show: (row) => editingId === row.resourceTypeId,
     },
     {
-      label: "O'chirish",
+      label: "Ўчириш",
       icon: <Trash2 className="w-4 h-4" />,
       onClick: (row) => handleDeleteClick(row),
       variant: "destructive",
@@ -219,7 +219,7 @@ const Salaries = () => {
     const newErrors: Record<string, string> = {};
 
     if (!data.name.trim()) {
-      newErrors.name = "Ish haqi nomi kiritilishi shart";
+      newErrors.name = "Иш ҳақи номи киритилиши шарт";
     }
     if (!data.code.trim()) {
       newErrors.code = "Kod kiritilishi shart";
@@ -296,7 +296,7 @@ const Salaries = () => {
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
             <Input
               type="text"
-              placeholder="Qidiruv..."
+              placeholder="Қидирув..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-10 h-[42px]"
@@ -306,7 +306,7 @@ const Salaries = () => {
 
         {/* Summary */}
         <div className="bg-amber-50 border border-amber-200 px-4 py-2 rounded-md flex items-center gap-4 min-w-[300px]">
-          <h3 className="text-sm font-medium text-gray-700 whitespace-nowrap">Ish haqi jami summa:</h3>
+          <h3 className="text-sm font-medium text-gray-700 whitespace-nowrap">Иш ҳақи жами сумма:</h3>
           <p className="text-lg font-bold text-amber-600 whitespace-nowrap">
             {totalAmount.toLocaleString()} {moneyType}
           </p>
@@ -316,7 +316,7 @@ const Salaries = () => {
       {/* Tanlanganlar hisoblagichi */}
       {selectedIds.length > 0 && (
         <div className="bg-amber-50 border border-amber-200 px-3 py-2 rounded-md text-sm text-amber-700">
-          Tanlangan: {selectedIds.length} ta
+          Танланган: {selectedIds.length} та
         </div>
       )}
 
@@ -338,7 +338,7 @@ const Salaries = () => {
           actions,
           enablePagination: false,
           enableSelection: true,
-          emptyMessage: "Hech qanday ish haqi topilmadi",
+          emptyMessage: "Ҳеч қандай иш ҳақи топилмади",
           onRowClick: (row) => {
             if (editingId !== row.resourceTypeId && editingId === null) {
               handleStartEdit(row);
@@ -374,7 +374,7 @@ const Salaries = () => {
         onClose={handleCloseDeleteDialog}
         onConfirm={handleDeleteConfirm}
         resource={selectedResource}
-        title="Ish haqi"
+        title="Иш ҳақи"
       />
     </div>
   );

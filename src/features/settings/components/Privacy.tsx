@@ -183,7 +183,7 @@ const Privacy = () => {
               value={editValue}
               onChange={(e) => handleCellEdit(row.id, "roleName", e.target.value)}
               className="w-full"
-              placeholder="Rol nomi"
+              placeholder="Рол номи"
             />
           ) : (
             <span className="font-medium">{row.roleName || "-"}</span>
@@ -202,7 +202,7 @@ const Privacy = () => {
               value={editValue}
               onChange={(e) => handleCellEdit(row.id, "description", e.target.value)}
               className="w-full"
-              placeholder="Tavsif"
+              placeholder="Тавсиф"
             />
           ) : (
             <span className="text-sm text-gray-600">{row.description || "-"}</span>
@@ -347,7 +347,7 @@ const Privacy = () => {
           <div className="relative flex-1 max-w-md">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
             <Input
-              placeholder="Rol qidirish..."
+              placeholder="Рол қидириш..."
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               className="pl-10"
