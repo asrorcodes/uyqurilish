@@ -70,7 +70,7 @@ const Technologies = () => {
     },
     {
       id: "code",
-      label: "Kod",
+      label: "Код",
       accessor: "code",
       width: 5,
       render: (value, row) => {
@@ -94,7 +94,7 @@ const Technologies = () => {
     },
     {
       id: "name",
-      label: "Texnologiya nomi",
+      label: "Технология номи",
       accessor: "name",
       width: 30,
       render: (value, row) => {
@@ -118,7 +118,7 @@ const Technologies = () => {
     },
     {
       id: "unit",
-      label: "Birlik",
+      label: "Бирлик",
       accessor: "unit",
       width: 10,
       render: (value, row) => {
@@ -158,7 +158,7 @@ const Technologies = () => {
     },
     {
       id: "price",
-      label: "Narx",
+      label: "Нарх",
       accessor: "price",
       width: 15,
       render: (value) => <div className="px-2 py-1">{value?.toLocaleString() || 0} {moneyType}</div>,
@@ -219,14 +219,14 @@ const Technologies = () => {
     const newErrors: Record<string, string> = {};
 
     if (!data.name.trim()) {
-      newErrors.name = "Texnologiya nomi kiritilishi shart";
+      newErrors.name = "Технология номи киритилиши шарт";
     }
     if (!data.code.trim()) {
-      newErrors.code = "Kod kiritilishi shart";
+      newErrors.code = "Код киритилиши шарт";
     }
     // category_id API dan kelmaydi, shuning uchun validatsiya qilmaymiz
     if (!data.unit_id || data.unit_id === 0) {
-      newErrors.unit_id = "Birlik tanlanishi shart";
+      newErrors.unit_id = "Бирлик танланиши шарт";
     }
 
     setErrors(newErrors);
@@ -306,7 +306,7 @@ const Technologies = () => {
 
         {/* Summary */}
         <div className="bg-cyan-50 border border-cyan-200 px-4 py-2 rounded-md flex items-center gap-4 min-w-[300px]">
-          <h3 className="text-sm font-medium text-gray-700 whitespace-nowrap">Texnologiyalar jami summa:</h3>
+          <h3 className="text-sm font-medium text-gray-700 whitespace-nowrap">Технологиялар жами сумма:</h3>
           <p className="text-lg font-bold text-cyan-600 whitespace-nowrap">
             {totalAmount.toLocaleString()} {moneyType}
           </p>
@@ -374,7 +374,7 @@ const Technologies = () => {
         onClose={handleCloseDeleteDialog}
         onConfirm={handleDeleteConfirm}
         resource={selectedResource}
-        title="Texnologiya"
+        title="Технология"
       />
     </div>
   );

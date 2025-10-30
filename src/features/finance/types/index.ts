@@ -18,14 +18,14 @@ export interface TransactionItem {
   type: "INCOME" | "EXPENSE";
   date: string;
   comment: string | null;
-  amount: number;
+  amount: string;
   moneyType: string;
   moneyTypeId: number;
   tags: TagItem[];
   userName: string;
-  userId: number;
+  userId: number | null;
   buildingName: string;
-  buildingId: number;
+  buildingId: number | null;
   status: "ACCEPTED" | "PENDING" | "REJECTED";
   files: any[];
 }
@@ -51,11 +51,11 @@ export interface TransactionCreateRequest {
   type: "INCOME" | "EXPENSE";
   date: string;
   comment?: string | null;
-  amount: number;
+  amount: string;
   moneyTypeId: number;
   tags: TagItem[];
-  userId: number;
-  buildingId: number;
+  userId: number | null;
+  buildingId: number | null;
   status: "ACCEPTED" | "PENDING" | "REJECTED";
 }
 
@@ -63,11 +63,11 @@ export interface TransactionUpdateRequest {
   type: "INCOME" | "EXPENSE";
   date: string;
   comment?: string | null;
-  amount: number;
+  amount: string;
   moneyTypeId: number;
   tags: TagItem[];
-  userId: number;
-  buildingId: number;
+  userId: number | null;
+  buildingId: number | null;
   status: "ACCEPTED" | "PENDING" | "REJECTED";
 }
 

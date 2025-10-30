@@ -70,7 +70,7 @@ const Others = () => {
     },
     {
       id: "code",
-      label: "Kod",
+      label: "Код",
       accessor: "code",
       width: 5,
       render: (value, row) => {
@@ -94,7 +94,7 @@ const Others = () => {
     },
     {
       id: "name",
-      label: "Boshqa resurs nomi",
+      label: "Бошқа ресурс номи",
       accessor: "name",
       width: 30,
       render: (value, row) => {
@@ -118,7 +118,7 @@ const Others = () => {
     },
     {
       id: "unit",
-      label: "Birlik",
+      label: "Бирлик",
       accessor: "unit",
       width: 10,
       render: (value, row) => {
@@ -158,7 +158,7 @@ const Others = () => {
     },
     {
       id: "price",
-      label: "Narx",
+      label: "Нарх",
       accessor: "price",
       width: 15,
       render: (value) => <div className="px-2 py-1">{value?.toLocaleString() || 0} {moneyType}</div>,
@@ -219,14 +219,14 @@ const Others = () => {
     const newErrors: Record<string, string> = {};
 
     if (!data.name.trim()) {
-      newErrors.name = "Boshqa resurs nomi kiritilishi shart";
+      newErrors.name = "Бошқа ресурс номи киритилиши шарт";
     }
     if (!data.code.trim()) {
-      newErrors.code = "Kod kiritilishi shart";
+      newErrors.code = "Код киритилиши шарт";
     }
     // category_id API dan kelmaydi, shuning uchun validatsiya qilmaymiz
     if (!data.unit_id || data.unit_id === 0) {
-      newErrors.unit_id = "Birlik tanlanishi shart";
+      newErrors.unit_id = "Бирлик танланиши шарт";
     }
 
     setErrors(newErrors);
@@ -259,7 +259,7 @@ const Others = () => {
       setEditingData(null);
       setErrors({});
     } else {
-      setErrors({ submit: result.error || "Xatolik yuz berdi" });
+      setErrors({ submit: result.error || "Хатолик юз берди" });
     }
   };
 
@@ -306,7 +306,7 @@ const Others = () => {
 
         {/* Summary */}
         <div className="bg-gray-50 border border-gray-200 px-4 py-2 rounded-md flex items-center gap-4 min-w-[300px]">
-          <h3 className="text-sm font-medium text-gray-700 whitespace-nowrap">Boshqa resurslar jami summa:</h3>
+          <h3 className="text-sm font-medium text-gray-700 whitespace-nowrap">Бошқа ресурслар жами сумма:</h3>
           <p className="text-lg font-bold text-gray-600 whitespace-nowrap">
             {totalAmount.toLocaleString()} {moneyType}
           </p>
@@ -374,7 +374,7 @@ const Others = () => {
         onClose={handleCloseDeleteDialog}
         onConfirm={handleDeleteConfirm}
         resource={selectedResource}
-        title="Boshqa resurs"
+        title="Бошқа ресурс"
       />
     </div>
   );

@@ -83,7 +83,7 @@ const FinancePage = () => {
   const { buildings } = useBuildings();
   const { moneyTypes } = useMoneyTypes();
   const { employees } = useEmployees({ page: 0, size: 1000 });
-  const { tags } = useTags();
+  const { tags, refetch: refetchTags } = useTags();
 
   // ======================================
   // OPTIONS for EditableCombobox
@@ -167,20 +167,28 @@ const FinancePage = () => {
 
   const handleAddNew = () => {
     const newId = Math.min(...transactions.map((t) => t.id), 0) - 1;
+    // Joriy lokal vaqt (sekund/millisiz) ni ISO (UTC) ga moslab saqlaymiz
+    const now = new Date();
+    now.setSeconds(0, 0);
+    const localForInput = new Date(now.getTime() - now.getTimezoneOffset() * 60_000)
+      .toISOString()
+      .slice(0, 16);
+    const initialIso = new Date(localForInput).toISOString();
+
     const newTransaction: TransactionItem = {
       id: newId,
       type: "INCOME",
-      date: new Date().toISOString(),
+      date: initialIso,
       comment: null,
-      amount: 0,
+      amount: '',
       moneyType: "UZS",
       moneyTypeId: 1,
       tags: [],
       userName: "",
-      userId: 0,
+      userId: null,
       buildingName: "",
-      buildingId: 0,
-      status: "PENDING",
+      buildingId: null,
+      status: "ACCEPTED",
       files: [],
     };
 
@@ -234,7 +242,7 @@ const FinancePage = () => {
       return;
     }
 
-    if (!mergedData.amount || mergedData.amount <= 0) {
+    if (!mergedData.amount || Number(mergedData.amount) <= 0) {
       toast.error("Xatolik", "Summa musbat son bo'lishi kerak");
       return;
     }
@@ -244,15 +252,20 @@ const FinancePage = () => {
       return;
     }
 
-    if (!mergedData.buildingId) {
-      toast.error("Xatolik", "Bino tanlanishi shart");
+    if (!mergedData.tags || mergedData.tags.length === 0) {
+      toast.error("Xatolik", "Tag kiritilishi shart");
       return;
     }
 
-    if (!mergedData.userId) {
-      toast.error("Xatolik", "Mas'ul tanlanishi shart");
-      return;
-    }
+    // if (!mergedData.buildingId) {
+    //   toast.error("Xatolik", "Bino tanlanishi shart");
+    //   return;
+    // }
+
+    // if (!mergedData.userId) {
+    //   toast.error("Xatolik", "Mas'ul tanlanishi shart");
+    //   return;
+    // }
 
     // Create or Update
     if (id < 0) {
@@ -261,17 +274,21 @@ const FinancePage = () => {
         type: mergedData.type,
         date: mergedData.date,
         comment: mergedData.comment || null,
-        amount: mergedData.amount,
+        amount: mergedData.amount.toString(),
         moneyTypeId: mergedData.moneyTypeId!,
         tags: mergedData.tags || [],
-        userId: mergedData.userId!,
-        buildingId: mergedData.buildingId!,
+        userId: mergedData.userId || null,
+        buildingId: mergedData.buildingId || null, 
         status: mergedData.status || "PENDING",
       };
 
       const result = await createTransaction(createData);
       if (result.success) {
         toast.success("Muvaffaqiyatli", "Transaction qo'shildi");
+        // Yangi tag yaratilgan bo'lsa, taglar ro'yxatini yangilaymiz
+        if (refetchTags) {
+          refetchTags();
+        }
         setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
         setEditingData((prev) => {
           const newData = { ...prev };
@@ -287,17 +304,21 @@ const FinancePage = () => {
         type: mergedData.type,
         date: mergedData.date,
         comment: mergedData.comment || null,
-        amount: mergedData.amount,
+        amount: mergedData.amount.toString(),
         moneyTypeId: mergedData.moneyTypeId!,
         tags: mergedData.tags || [],
-        userId: mergedData.userId!,
-        buildingId: mergedData.buildingId!,
+        userId: mergedData.userId || null,
+        buildingId: mergedData.buildingId || null,
         status: mergedData.status || "PENDING",
       };
 
       const result = await updateTransaction(id, updateData);
       if (result.success) {
         toast.success("Muvaffaqiyatli", "Transaction yangilandi");
+        // Taglar o'zgargan bo'lsa, taglar ro'yxatini yangilaymiz
+        if (refetchTags) {
+          refetchTags();
+        }
         setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
         setEditingData((prev) => {
           const newData = { ...prev };
@@ -412,7 +433,7 @@ const FinancePage = () => {
     columns: [
       {
         id: "type",
-        label: "Type",
+        label: "Тури",
         accessor: "type",
         width: 5,
         editable: true,
@@ -448,7 +469,7 @@ const FinancePage = () => {
       },
       {
         id: "date",
-        label: "Date & Time",
+        label: "Сана ва вақт",
         accessor: "date",
         width: 10,
         editable: true,
@@ -456,13 +477,25 @@ const FinancePage = () => {
           const isEditing = modifiedRows.includes(row.id);
 
           if (isEditing) {
-            const dateValue = value ? new Date(value).toISOString().slice(0, 16) : "";
+            // datetime-local uchun lokal vaqtni ko'rsatish (UTC ofsetsiz)
+            const toLocalInputValue = (iso?: string) => {
+              if (!iso) return "";
+              const d = new Date(iso);
+              const tzOffset = d.getTimezoneOffset();
+              const local = new Date(d.getTime() - tzOffset * 60_000);
+              return local.toISOString().slice(0, 16);
+            };
+            const dateValue = value ? toLocalInputValue(value) : "";
             return (
               <Input
                 type="datetime-local"
                 value={dateValue}
                 onChange={(e) =>
-                  handleCellEdit(row.id, "date", new Date(e.target.value).toISOString())
+                  {
+                    const d = new Date(e.target.value);
+                    d.setSeconds(0, 0);
+                    handleCellEdit(row.id, "date", d.toISOString());
+                  }
                 }
                 className="w-full h-8 text-xs"
                 onClick={(e) => e.stopPropagation()}
@@ -472,25 +505,28 @@ const FinancePage = () => {
 
           if (!value) return <span className="text-gray-400">-</span>;
           
-          const date = new Date(value);
+          // Lokal ko'rsatish uchun timezone ofsetini hisobga olamiz
+          const utcDate = new Date(value);
+          const tzOffsetMin = utcDate.getTimezoneOffset();
+          const localDate = new Date(utcDate.getTime() - tzOffsetMin * 60_000);
           const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-          const year = date.getFullYear();
-          const month = months[date.getMonth()];
-          const day = date.getDate();
-          const hours = String(date.getHours()).padStart(2, '0');
-          const minutes = String(date.getMinutes()).padStart(2, '0');
+          const year = localDate.getFullYear();
+          const month = months[localDate.getMonth()];
+          const day = localDate.getDate();
+          const hours = String(localDate.getHours()).padStart(2, '0');
+          const minutes = String(localDate.getMinutes()).padStart(2, '0');
           
-          return (
-            <div className="flex flex-col">
-              <span className="text-xs text-gray-500">{day} {month} {year}</span>
-              <span className="text-xs text-gray-400">{hours}:{minutes}</span>
-            </div>
-          );
+            return (
+              <div className="flex flex-row gap-2 whitespace-nowrap">
+                <span className="text-xs text-gray-500">{day} {month} {year}</span>
+                <span className="text-xs text-gray-400">{hours}:{minutes}</span>
+              </div>
+            );
         },
       },
       {
         id: "comment",
-        label: "Comment",
+        label: "Изоҳ",
         accessor: "comment",
         width: 15,
         editable: true,
@@ -514,14 +550,14 @@ const FinancePage = () => {
 
           return (
             <span className="text-sm text-gray-700" title={value || ""}>
-              {value || <span className="text-gray-400 italic">-</span>}
+              {value?.slice(0, 15) || <span className="text-gray-400 italic">-</span>}
             </span>
           );
         },
       },
       {
         id: "amount",
-        label: "Amount*",
+        label: "Сумма*",
         accessor: "amount",
         width: 12,
         editable: true,
@@ -535,7 +571,7 @@ const FinancePage = () => {
                   value={editingData[row.id]?.amount ?? value ?? 0}
                   onChange={(num) => handleCellEdit(row.id, "amount", num)}
                   placeholder="Сумма"
-                  className="w-full h-8 text-xs"
+                  className="w-[200px] h-8 text-xs"
                   inputProps={{ onClick: (e) => e.stopPropagation() }}
                 />
                 <EditableCombobox
@@ -570,7 +606,7 @@ const FinancePage = () => {
       },
       {
         id: "tags",
-        label: "Tags*",
+        label: "Теглар*",
         accessor: "tags",
         width: 10,
         editable: true,
@@ -609,7 +645,7 @@ const FinancePage = () => {
                   values={currentTagIds}
                   options={allTagOptions}
                   onChange={(newValues) => handleTagChange(row.id, newValues)}
-                  placeholder="Teg tanlang yoki yangi teg kiriting..."
+                  placeholder="Teg tanlang"
                   allowCustomValue={true}
                 />
               </div>
@@ -630,27 +666,30 @@ const FinancePage = () => {
           ];
 
           return (
-            <div className="flex gap-1 flex-wrap max-w-[180px]">
-              {currentTags.map((tag, idx) => {
-                // Use index for color if tag.id is null
-                const colorIndex = tag.id !== null ? tag.id % tagColors.length : idx % tagColors.length;
+            <div className="flex gap-1 flex-wrap max-w-[180px]" title={currentTags.map((tag) => tag.name).join(", ")}> 
+              {(() => {
+                const firstTag = currentTags[0];
+                if (!firstTag) return null;
+                const colorIndex = firstTag.id !== null ? firstTag.id % tagColors.length : 0;
                 const color = tagColors[colorIndex];
                 return (
+                  <>
                   <span
-                    key={idx}
                     className={`px-2 py-0.5 ${color.bg} ${color.text} rounded text-xs font-medium whitespace-nowrap`}
                   >
-                    {tag.name}
+                    {firstTag.name}
                   </span>
+                  <span>{currentTags.length > 1 ? `+${currentTags.length - 1}` : ""}</span>
+                  </>
                 );
-              })}
+              })()}
             </div>
           );
         },
       },
       {
         id: "userId",
-        label: "Responsible",
+        label: "Масъул",
         accessor: "userId",
         width: 12,
         editable: true,
@@ -689,7 +728,7 @@ const FinancePage = () => {
       },
       {
         id: "buildingId",
-        label: "Building",
+        label: "Бино",
         accessor: "buildingId",
         width: 10,
         editable: true,
@@ -728,7 +767,7 @@ const FinancePage = () => {
       },
       {
         id: "status",
-        label: "Status",
+        label: "Ҳолат",
         accessor: "status",
         width: 10,
         editable: true,
@@ -802,28 +841,28 @@ const FinancePage = () => {
     ],
     actions: [
       {
-        label: "Сақлаш",
-        icon: <Save size={16} />,
+        label: "Saqlash",
+        icon: <Save size={16} className="text-green-600" />,
         variant: "default",
         onClick: (row) => handleSaveRow(row.id),
         show: (row) => modifiedRows.includes(row.id),
       },
       {
-        label: "Бекор қилиш",
-        icon: <X size={16} />,
+        label: "Bekor qilish",
+        icon: <X size={16} className="text-red-600" />,
         variant: "outline",
         onClick: (row) => handleCancelEdit(row.id),
         show: (row) => modifiedRows.includes(row.id),
       },
       {
-        label: "Ўчириш",
-        icon: <Trash2 size={16} />,
+        label: "O'chirish",
+        icon: <Trash2 size={16} className="text-red-600" />,
         variant: "destructive",
         onClick: (row) => handleDeleteClick(row.id),
         show: (row) => !modifiedRows.includes(row.id),
       },
     ],
-    enableSelection: true,
+    enableSelection: false,
     enablePagination: true,
     itemsPerPage: size,
     onRowClick: handleRowEdit,
@@ -1125,7 +1164,7 @@ const FinancePage = () => {
       {/* Totals Footer */}
       {metadata && metadata.other && metadata.other.length > 0 && (
         <div className="w-full bg-white border-t px-4 sm:px-6 lg:px-8 py-2">
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
             <span className="font-semibold text-gray-700">Totals:</span>
             {metadata.other.map((m) => (
               <div key={m.moneyType} className="flex items-center gap-2">
@@ -1135,6 +1174,13 @@ const FinancePage = () => {
                 </span>
                 <span className="text-red-600">
                   -{(m.totalExpense || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })}
+                </span>
+                <span
+                  className={((m.totalIncome || 0) - (m.totalExpense || 0)) >= 0 ? 'text-green-600' : 'text-red-600'}
+                >
+                  =
+                  {((m.totalIncome || 0) - (m.totalExpense || 0)) >= 0 ? ' +' : ' '}
+                  {(((m.totalIncome || 0) - (m.totalExpense || 0)) || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })}
                 </span>
               </div>
             ))}
