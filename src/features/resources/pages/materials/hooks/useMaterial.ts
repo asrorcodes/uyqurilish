@@ -20,7 +20,7 @@ export const useMaterials = (params: MaterialsParams) => {
   const [error, setError] = useState<string | null>(null);
   const [metadata, setMetadata] = useState({
     page: 0,
-    size: 10,
+    size: 100,
     total: 0,
   });
 

@@ -3,7 +3,7 @@
 // ======================================
 
 export interface TagItem {
-  id: number;
+  id: number | null;
   name: string;
   tag: {
     id: number;

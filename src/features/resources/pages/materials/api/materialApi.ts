@@ -29,7 +29,7 @@ export const materialsGet = async (
   const query = new URLSearchParams();
 
   query.append("page", String(params.page || 0));
-  query.append("size", String(params.size || 10));
+  query.append("size", String(params.size || 100));
   query.append("type", "MATERIAL");
 
   if (params.search && params.search.trim() !== "")

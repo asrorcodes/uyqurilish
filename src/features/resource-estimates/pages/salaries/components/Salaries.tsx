@@ -1,50 +1,279 @@
 import { useState } from "react";
-import { Pencil, Trash2 } from "lucide-react";
-import { useCategories } from "@/hooks/common/useCategories";
+import { Trash2, X, Check, Search, Star } from "lucide-react";
 import { useUnits } from "@/hooks/common/useUnits";
 import { DataTable } from "@/components/common/DataTable";
 import type { ResourceEstimateCreateRequest, ResourceEstimateItem } from "@/features/resource-estimates/types/resourcestimateTypes";
 import { useResourceEstimates } from "@/features/resource-estimates/hooks/useResourcestimate";
-import type { DataTableAction, DataTableColumn } from "@/features/employees/types";
-import { ResourceDialog } from "@/features/resource-estimates/components/Resourcedialog";
+import type { DataTableAction, DataTableColumn } from "@/components/common/DataTable/types";
 import { ResourceDeleteDialog } from "@/features/resource-estimates/components/Resourcedeletedialog";
+import { updateFavorite } from "@/features/resource-estimates/api/resourcesapi";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const Salaries = () => {
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [selectedResource, setSelectedResource] = useState<ResourceEstimateItem | null>(null);
   const page = 0;
   const size = 10;
 
-  const { categoriesAll } = useCategories();
+  // Search state
+  const [searchQuery, setSearchQuery] = useState("");
+
+  // Inline editing states
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editingData, setEditingData] = useState<ResourceEstimateCreateRequest | null>(null);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [selectedResource, setSelectedResource] = useState<ResourceEstimateItem | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [selectAll, setSelectAll] = useState<boolean>(false);
+
+  // Hooks
   const { unit } = useUnits();
 
+  // Resources hook - type=SALARY
   const {
     resources,
     totalAmount,
     moneyType,
-    createResource,
     updateResource,
     deleteResource,
-  } = useResourceEstimates({ page, size, type: "SALARY" });
+  } = useResourceEstimates({ page, size, type: "SALARY", search: searchQuery });
+
+  // ======================================
+  // TABLE CONFIGURATION
+  // ======================================
 
   const columns: DataTableColumn<ResourceEstimateItem>[] = [
-    { id: "code", label: "Kod", accessor: "code", width: 120 },
-    { id: "name", label: "Ish haqi nomi", accessor: "name", width: 300 },
-    { id: "unit", label: "Birlik", accessor: "unit", width: 100 },
-    { id: "amount", label: "Miqdor", accessor: "amount", width: 100, render: (value) => value?.toLocaleString() || "0" },
-    { id: "price", label: "Narx", accessor: "price", width: 150, render: (value) => `${value?.toLocaleString() || 0} ${moneyType}` },
-    { id: "total", label: "Jami", accessor: "amount", width: 150, render: (_, row) => `${((row.amount || 0) * (row.price || 0)).toLocaleString()} ${moneyType}` },
+    {
+      id: "favorite",
+      label: "",
+      accessor: "favorite" as keyof ResourceEstimateItem,
+      width: 3,
+      render: (_value, row) => (
+          <div className="flex items-center justify-center">
+          <Star 
+          className={`w-4 h-4 cursor-pointer ${
+            row.favorite ? "text-yellow-500 fill-yellow-500" : "text-gray-400"
+          }`}
+          onClick={(e) => {
+            e.stopPropagation();
+            handleFavoriteToggle(row);
+          }}
+        />
+        </div>
+      ),
+    },
+    {
+      id: "code",
+      label: "Kod",
+      accessor: "code",
+      width: 5,
+      render: (value, row) => {
+        const isEditing = editingId === row.resourceTypeId;
+        return isEditing ? (
+          <Input
+            value={editingData?.code || ""}
+            onChange={(e) =>
+              setEditingData({
+                ...editingData!,
+                code: e.target.value,
+              })
+            }
+            className={`h-8 ${errors.code ? "border-red-500" : ""}`}
+            onClick={(e) => e.stopPropagation()}
+          />
+        ) : (
+          <div className="px-2 py-1" title={value}>{value}</div>
+        );
+      },
+    },
+    {
+      id: "name",
+      label: "Ish haqi nomi",
+      accessor: "name",
+      width: 30,
+      render: (value, row) => {
+        const isEditing = editingId === row.resourceTypeId;
+        return isEditing ? (
+          <Input
+            value={editingData?.name || ""}
+            onChange={(e) =>
+              setEditingData({
+                ...editingData!,
+                name: e.target.value,
+              })
+            }
+            className={`h-8 ${errors.name ? "border-red-500" : ""}`}
+            onClick={(e) => e.stopPropagation()}
+          />
+        ) : (
+          <div className="px-2 py-1" title={value}>{value.slice(0, 30)}{value.length > 30 ? "..." : ""}</div>
+        );
+      },
+    },
+    {
+      id: "unit",
+      label: "Birlik",
+      accessor: "unit",
+      width: 10,
+      render: (value, row) => {
+        const isEditing = editingId === row.resourceTypeId;
+        return isEditing ? (
+          <Select
+            value={editingData?.unit_id.toString() || "0"}
+            onValueChange={(val) =>
+              setEditingData({
+                ...editingData!,
+                unit_id: Number(val),
+              })
+            }
+          >
+            <SelectTrigger className={`h-8 ${errors.unit_id ? "border-red-500" : ""}`} onClick={(e) => e.stopPropagation()}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {unit?.map((u: any) => (
+                <SelectItem key={u.id} value={u.id.toString()}>
+                  {u.code}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : (
+          <div className="px-2 py-1">{value}</div>
+        );
+      },
+    },
+    {
+      id: "amount",
+      label: "Miqdor",
+      accessor: "amount",
+      width: 10,
+      render: (value) => <div className="px-2 py-1">{value?.toLocaleString() || 0}</div>,
+    },
+    {
+      id: "price",
+      label: "Narx",
+      accessor: "price",
+      width: 15,
+      render: (value) => <div className="px-2 py-1">{value?.toLocaleString() || 0} {moneyType}</div>,
+    },
+    {
+      id: "total",
+      label: "Jami",
+      accessor: "amount",
+      width: 15,
+      render: (_, row) => {
+        const total = (row.amount || 0) * (row.price || 0);
+        return <div className="px-2 py-1 font-semibold">{total.toLocaleString()} {moneyType}</div>;
+      },
+    },
   ];
 
   const actions: DataTableAction<ResourceEstimateItem>[] = [
-    { label: "Tahrirlash", icon: <Pencil className="w-4 h-4" />, onClick: (row) => { setSelectedResource(row); setIsDialogOpen(true); }, variant: "outline" },
-    { label: "O'chirish", icon: <Trash2 className="w-4 h-4" />, onClick: (row) => { setSelectedResource(row); setIsDeleteDialogOpen(true); }, variant: "destructive" },
+    {
+      label: "Saqlash",
+      icon: <Check className="w-4 h-4 text-green-600" />,
+      onClick: (row) => handleSaveEdit(row.resourceTypeId),
+      variant: "ghost",
+      show: (row) => editingId === row.resourceTypeId,
+    },
+    {
+      label: "Bekor qilish",
+      icon: <X className="w-4 h-4 text-red-600" />,
+      onClick: () => handleCancelEdit(),
+      variant: "ghost",
+      show: (row) => editingId === row.resourceTypeId,
+    },
+    {
+      label: "O'chirish",
+      icon: <Trash2 className="w-4 h-4" />,
+      onClick: (row) => handleDeleteClick(row),
+      variant: "destructive",
+      show: (row) => editingId !== row.resourceTypeId,
+    },
   ];
 
-  const handleSubmit = async (data: ResourceEstimateCreateRequest) => {
-    if (selectedResource) return await updateResource(selectedResource.resourceTypeId, data);
-    return await createResource(data);
+  // ======================================
+  // CRUD HANDLERS
+  // ======================================
+
+  // Favorite toggle handler
+  const handleFavoriteToggle = async (resource: ResourceEstimateItem) => {
+    try {
+      await updateFavorite("RequiredResourceEntity", resource.resourceTypeId, !resource.favorite);
+      // TODO: Update local state or refetch data
+      console.log(`Favorite toggled for resource ${resource.resourceTypeId}`);
+    } catch (error) {
+      console.error("Error toggling favorite:", error);
+    }
+  };
+
+  // Validatsiya
+  const validate = (data: ResourceEstimateCreateRequest): boolean => {
+    const newErrors: Record<string, string> = {};
+
+    if (!data.name.trim()) {
+      newErrors.name = "Ish haqi nomi kiritilishi shart";
+    }
+    if (!data.code.trim()) {
+      newErrors.code = "Kod kiritilishi shart";
+    }
+    // category_id API dan kelmaydi, shuning uchun validatsiya qilmaymiz
+    if (!data.unit_id || data.unit_id === 0) {
+      newErrors.unit_id = "Birlik tanlanishi shart";
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  // Tahrirlashni boshlash
+  const handleStartEdit = (resource: ResourceEstimateItem) => {
+    setEditingId(resource.resourceTypeId);
+    setEditingData({
+      name: resource.name,
+      code: resource.code,
+      category_id: 0, // API dan category_id kelmaydi
+      unit_id: resource.unitId,
+    });
+    setErrors({});
+  };
+
+  // Tahrirlashni saqlash
+  const handleSaveEdit = async (id: number) => {
+    if (!editingData) return;
+    
+    const isValid = validate(editingData);
+    if (!isValid) return;
+
+    const result = await updateResource(id, editingData);
+    
+    if (result.success) {
+      setEditingId(null);
+      setEditingData(null);
+      setErrors({});
+    } else {
+      setErrors({ submit: result.error || "Xatolik yuz berdi" });
+    }
+  };
+
+  // Tahrirlashni bekor qilish
+  const handleCancelEdit = () => {
+    setEditingId(null);
+    setEditingData(null);
+    setErrors({});
+  };
+
+  // O'chirish
+  const handleDeleteClick = (resource: ResourceEstimateItem) => {
+    setSelectedResource(resource);
+    setIsDeleteDialogOpen(true);
   };
 
   const handleDeleteConfirm = async () => {
@@ -52,17 +281,101 @@ const Salaries = () => {
     return await deleteResource(selectedResource.resourceTypeId);
   };
 
+  const handleCloseDeleteDialog = () => {
+    setIsDeleteDialogOpen(false);
+    setSelectedResource(null);
+  };
+
   return (
     <div>
-      <div className="bg-amber-50 border border-amber-200 p-4 rounded-lg mb-4">
-        <div className="flex justify-between items-center">
-          <h3 className="text-lg font-semibold">Ish haqi jami summa:</h3>
-          <p className="text-2xl font-bold text-amber-600">{totalAmount.toLocaleString()} {moneyType}</p>
+      {/* Search va Summary - Yonma-yon */}
+      <div className="flex gap-3 mb-3">
+        {/* Search Input */}
+        <div className="flex-1">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+            <Input
+              type="text"
+              placeholder="Qidiruv..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10 h-[42px]"
+            />
+          </div>
+        </div>
+
+        {/* Summary */}
+        <div className="bg-amber-50 border border-amber-200 px-4 py-2 rounded-md flex items-center gap-4 min-w-[300px]">
+          <h3 className="text-sm font-medium text-gray-700 whitespace-nowrap">Ish haqi jami summa:</h3>
+          <p className="text-lg font-bold text-amber-600 whitespace-nowrap">
+            {totalAmount.toLocaleString()} {moneyType}
+          </p>
         </div>
       </div>
-      <DataTable data={resources} config={{ columns, actions, enablePagination: false, enableSelection: true, emptyMessage: "Hech qanday ish haqi topilmadi" }} />
-      <ResourceDialog open={isDialogOpen} onClose={() => { setIsDialogOpen(false); setSelectedResource(null); }} onSubmit={handleSubmit} resource={selectedResource} categories={categoriesAll || []} units={unit || []} title="Ish haqi" />
-      <ResourceDeleteDialog open={isDeleteDialogOpen} onClose={() => { setIsDeleteDialogOpen(false); setSelectedResource(null); }} onConfirm={handleDeleteConfirm} resource={selectedResource} title="Ish haqi" />
+
+      {/* Tanlanganlar hisoblagichi */}
+      {selectedIds.length > 0 && (
+        <div className="bg-amber-50 border border-amber-200 px-3 py-2 rounded-md text-sm text-amber-700">
+          Tanlangan: {selectedIds.length} ta
+        </div>
+      )}
+
+      {/* Error messages */}
+      {(errors.submit || errors.name || errors.code || errors.unit_id) && (
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded mb-4">
+          {errors.submit && <div>{errors.submit}</div>}
+          {errors.name && <div>• {errors.name}</div>}
+          {errors.code && <div>• {errors.code}</div>}
+          {errors.unit_id && <div>• {errors.unit_id}</div>}
+        </div>
+      )}
+
+      {/* DataTable with Inline Editing */}
+      <DataTable
+        data={resources}
+        config={{
+          columns,
+          actions,
+          enablePagination: false,
+          enableSelection: true,
+          emptyMessage: "Hech qanday ish haqi topilmadi",
+          onRowClick: (row) => {
+            if (editingId !== row.resourceTypeId && editingId === null) {
+              handleStartEdit(row);
+            }
+          },
+        }}
+        selectedRows={selectedIds}
+        onSelectRow={(id) => {
+          setSelectedIds((prev) => {
+            const exists = prev.includes(Number(id));
+            const next = exists ? prev.filter((x) => x !== Number(id)) : [...prev, Number(id)];
+            setSelectAll(next.length > 0 && next.length === resources.length);
+            return next;
+          });
+        }}
+        onSelectAll={(checked) => {
+          if (checked) {
+            const allIds = resources.map((r) => Number(r.id));
+            setSelectedIds(allIds);
+            setSelectAll(true);
+          } else {
+            setSelectedIds([]);
+            setSelectAll(false);
+          }
+        }}
+        selectAll={selectAll}
+        modifiedRows={editingId !== null ? [editingId] : []}
+      />
+
+      {/* Delete Confirmation Dialog */}
+      <ResourceDeleteDialog
+        open={isDeleteDialogOpen}
+        onClose={handleCloseDeleteDialog}
+        onConfirm={handleDeleteConfirm}
+        resource={selectedResource}
+        title="Ish haqi"
+      />
     </div>
   );
 };

@@ -22,6 +22,7 @@ export interface ResourceEstimateItem {
   moneyType: string;
   comment: string | null;
   resourceTypeId: number;
+  favorite: boolean;
 }
 
 // ======================================
@@ -40,6 +41,18 @@ export interface ResourceEstimateUpdateRequest {
   code: string;
   category_id: number;
   unit_id: number;
+}
+
+// Yangi API uchun (PUT /api/v1/pto/works/required/resources/{id})
+export interface RequiredResourceUpdateRequest {
+  type: ResourceType;
+  resourceCode: string;
+  resourceName: string;
+  unit: string;
+  amount: number;
+  unitPrice: number;
+  moneyTypeId: number;
+  requiredWorkId: number;
 }
 
 // ======================================

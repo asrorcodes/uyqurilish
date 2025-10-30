@@ -1,17 +1,8 @@
-import { Plus, Pencil } from "lucide-react";
+import { Plus, X, Check, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/common/DataTable";
 import type { DataTableConfig } from "@/components/common/DataTable/types";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -19,90 +10,289 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { usePermissions } from "../hooks/usePermissions";
+import type { PermissionItem, RequisitionType, SourceType, RoleType } from "../types/index";
+import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
+import { useToast } from "@/hooks/use-toast";
 
-interface PermissionItem {
+// Type mapping: UI -> API
+const mapUITypeToAPI = (
+  type: "ISH" | "MATERIAL" | "MATERIAL_WAREHOUSE" | "PUL"
+): RequisitionType => {
+  switch (type) {
+    case "ISH":
+      return "WORK";
+    case "MATERIAL":
+      return "REQUEST_MATERIAL";
+    case "MATERIAL_WAREHOUSE":
+      return "REQUEST_MATERIAL_WAREHOUSE";
+    case "PUL":
+      return "REQUEST_MONEY";
+    default:
+      return "WORK";
+  }
+};
+
+// Type mapping: API -> UI
+const mapAPITypeToUI = (
+  type: RequisitionType
+): "ISH" | "MATERIAL" | "MATERIAL_WAREHOUSE" | "PUL" => {
+  switch (type) {
+    case "WORK":
+      return "ISH";
+    case "REQUEST_MATERIAL":
+      return "MATERIAL";
+    case "REQUEST_MATERIAL_WAREHOUSE":
+      return "MATERIAL_WAREHOUSE";
+    case "REQUEST_MONEY":
+      return "PUL";
+    default:
+      return "ISH";
+  }
+};
+
+// PermissionItem with UI types (for display)
+interface UIPermissionItem {
   id: number;
-  type: "ISH" | "MATERIAL" | "PUL";
-  fromRole: string;
-  toRole: string;
-  sourceType: string | null;
-  moneyRequest: string | null;
-  materialRequestFrom: string | null;
-  materialRequestTo: string | null;
-  materialReturnFrom: string | null;
-  materialReturnTo: string | null;
+  type: "ISH" | "MATERIAL" | "MATERIAL_WAREHOUSE" | "PUL";
+  fromRole: RoleType;
+  toRole: RoleType;
+  sourceType: SourceType;
+  moneyRequest: RoleType | null;
+  materialRequestFrom: RoleType | null;
+  materialRequestTo: RoleType | null;
+  materialReturnFrom: RoleType | null;
+  materialReturnTo: RoleType | null;
 }
 
-// Mock data
-const mockPermissions: PermissionItem[] = [
-  {
-    id: 1,
-    type: "ISH",
-    fromRole: "Menedjer",
-    toRole: "Xodim",
-    sourceType: "Ombor",
-    moneyRequest: "Moliya",
-    materialRequestFrom: "Administrator",
-    materialRequestTo: "Ustoz",
-    materialReturnFrom: "Omborchi",
-    materialReturnTo: "Nazoratchi",
-  },
-  {
-    id: 2,
-    type: "MATERIAL",
-    fromRole: "Administrator",
-    toRole: "Obyekt",
-    sourceType: "Obyekt",
-    moneyRequest: "Moliya",
-    materialRequestFrom: null,
-    materialRequestTo: null,
-    materialReturnFrom: null,
-    materialReturnTo: null,
-  },
-  {
-    id: 3,
-    type: "PUL",
-    fromRole: "Moliya",
-    toRole: "Menedjer",
+// Available roles
+const roles: RoleType[] = [
+  "ADMIN",
+  "EMPLOYEE",
+  "PTO",
+  "HR",
+  "DRIVER",
+  "ACCOUNTANT",
+  "STAFF",
+  "MECHANIC",
+  "SUPPLIER",
+  "FOREMAN",
+  "DIRECTOR",
+  "SUPER_ADMIN",
+  "CHIEF",
+  "WAREHOUSEMAN",
+];
+
+// Role labels for display
+const roleLabels: Record<RoleType, string> = {
+  ADMIN: "Administrator",
+  EMPLOYEE: "Xodim",
+  PTO: "PTO",
+  HR: "HR",
+  DRIVER: "Haydovchi",
+  ACCOUNTANT: "Buxgalter",
+  STAFF: "Xodimlar",
+  MECHANIC: "Mexanik",
+  SUPPLIER: "Yetkazib beruvchi",
+  FOREMAN: "Ustoz",
+  DIRECTOR: "Direktor",
+  SUPER_ADMIN: "Super Administrator",
+  CHIEF: "Boshliq",
+  WAREHOUSEMAN: "Omborchi",
+};
+
+// Source type labels
+const sourceTypeLabels: Record<"WAREHOUSE" | "BUILDING", string> = {
+  WAREHOUSE: "Ombor",
+  BUILDING: "Bino",
+};
+
+const PermissionsPage = () => {
+  const { toast } = useToast();
+  const { permissions, loading, error, createPermission, updatePermission, deletePermission } = usePermissions();
+  const [selectedRows, setSelectedRows] = useState<number[]>([]);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+
+  // Inline editing states
+  const [isAddingNew, setIsAddingNew] = useState(false);
+  const [newPermissionType, setNewPermissionType] = useState<"ISH" | "MATERIAL" | "MATERIAL_WAREHOUSE" | "PUL" | null>(null);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editingData, setEditingData] = useState<Partial<UIPermissionItem> | null>(null);
+
+  // New permission data
+  const [newPermission, setNewPermission] = useState<Partial<UIPermissionItem>>({
+    fromRole: undefined,
+    toRole: undefined,
     sourceType: null,
     moneyRequest: null,
     materialRequestFrom: null,
     materialRequestTo: null,
     materialReturnFrom: null,
     materialReturnTo: null,
-  },
-];
+  });
 
-const PermissionsPage = () => {
-  const [permissions] = useState<PermissionItem[]>(mockPermissions);
-  const [selectedRows, setSelectedRows] = useState<number[]>([]);
-
-  // Modal states
-  const [workModalOpen, setWorkModalOpen] = useState(false);
-  const [materialModalOpen, setMaterialModalOpen] = useState(false);
-  const [moneyModalOpen, setMoneyModalOpen] = useState(false);
-  const [editModalOpen, setEditModalOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState<PermissionItem | null>(null);
-
-  const handleAddWork = () => {
-    setWorkModalOpen(true);
+  // Convert API PermissionItem to UI PermissionItem
+  const convertToUIItem = (item: PermissionItem): UIPermissionItem => {
+    return {
+      id: item.id,
+      type: mapAPITypeToUI(item.requisitionType),
+      fromRole: item.roleFrom,
+      toRole: item.roleTo,
+      sourceType: item.sourceType,
+      moneyRequest: item.requestMoney,
+      materialRequestFrom: item.requestMaterialFrom,
+      materialRequestTo: item.requestMaterialTo,
+      materialReturnFrom: item.returnMaterialFrom,
+      materialReturnTo: item.returnMaterialTo,
+    };
   };
 
-  const handleAddMaterial = () => {
-    setMaterialModalOpen(true);
+  // Convert UI PermissionItem to API format
+  const convertToAPIItem = (item: Partial<UIPermissionItem> & { type: "ISH" | "MATERIAL" | "MATERIAL_WAREHOUSE" | "PUL" }) => {
+    return {
+      requisitionType: mapUITypeToAPI(item.type),
+      roleFrom: item.fromRole || roles[0],
+      roleTo: item.toRole || roles[0],
+      sourceType: item.sourceType || null,
+      requestMoney: item.moneyRequest || null,
+      requestMaterialFrom: item.materialRequestFrom || null,
+      requestMaterialTo: item.materialRequestTo || null,
+      returnMaterialFrom: item.materialReturnFrom || null,
+      returnMaterialTo: item.materialReturnTo || null,
+    };
   };
 
-  const handleAddMoney = () => {
-    setMoneyModalOpen(true);
+  const uiPermissions: UIPermissionItem[] = permissions.map(convertToUIItem);
+
+  const handleAddNew = () => {
+    setNewPermissionType("ISH");
+    setIsAddingNew(true);
+    setNewPermission({
+      type: "ISH",
+      fromRole: undefined,
+      toRole: undefined,
+      sourceType: null,
+      moneyRequest: null,
+      materialRequestFrom: null,
+      materialRequestTo: null,
+      materialReturnFrom: null,
+      materialReturnTo: null,
+    });
   };
 
-  const handleEdit = (row: PermissionItem) => {
-    setEditingItem(row);
-    setEditModalOpen(true);
+  const handleStartEdit = (row: UIPermissionItem) => {
+    setEditingId(row.id);
+    setEditingData({ ...row });
+  };
+
+  const handleCancelEdit = () => {
+    setEditingId(null);
+    setEditingData(null);
+  };
+
+  const handleCancelNew = () => {
+    setIsAddingNew(false);
+    setNewPermissionType(null);
+    setNewPermission({
+      fromRole: undefined,
+      toRole: undefined,
+      sourceType: null,
+      moneyRequest: null,
+      materialRequestFrom: null,
+      materialRequestTo: null,
+      materialReturnFrom: null,
+      materialReturnTo: null,
+    });
+  };
+
+  const handleSaveNew = async () => {
+    if (!newPermission.fromRole || !newPermission.toRole || !newPermissionType) {
+      toast({
+        title: "Xatolik",
+        description: "Kimdan roli va Kimga roli majburiy!",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const apiData = convertToAPIItem({ ...newPermission, type: newPermissionType });
+    const result = await createPermission(apiData);
+
+    if (result.success) {
+      toast({
+        title: "Muvaffaqiyatli",
+        description: "Ruxsat muvaffaqiyatli qo'shildi",
+      });
+      handleCancelNew();
+    } else {
+      toast({
+        title: "Xatolik",
+        description: result.error || "Qo'shishda xatolik yuz berdi",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editingData?.fromRole || !editingData?.toRole || !editingId || !editingData.type) {
+      toast({
+        title: "Xatolik",
+        description: "Kimdan roli va Kimga roli majburiy!",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const apiData = convertToAPIItem(editingData as UIPermissionItem);
+    const result = await updatePermission(editingId, apiData);
+
+    if (result.success) {
+      toast({
+        title: "Muvaffaqiyatli",
+        description: "Ruxsat muvaffaqiyatli yangilandi",
+      });
+      handleCancelEdit();
+    } else {
+      toast({
+        title: "Xatolik",
+        description: result.error || "Yangilashda xatolik yuz berdi",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleDeleteClick = (id: number) => {
+    setDeletingId(id);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deletingId) return;
+
+    const result = await deletePermission(deletingId);
+
+    if (result.success) {
+      toast({
+        title: "Muvaffaqiyatli",
+        description: "Ruxsat muvaffaqiyatli o'chirildi",
+      });
+    } else {
+      toast({
+        title: "Xatolik",
+        description: result.error || "O'chirishda xatolik yuz berdi",
+        variant: "destructive",
+      });
+    }
+
+    setDeleteDialogOpen(false);
+    setDeletingId(null);
   };
 
   const handleSelectRow = (id: number | string) => {
     const numId = typeof id === "string" ? parseInt(id) : id;
+    if (numId === ("new" as any)) return;
+    
     setSelectedRows((prev) =>
       prev.includes(numId)
         ? prev.filter((rowId) => rowId !== numId)
@@ -111,47 +301,77 @@ const PermissionsPage = () => {
   };
 
   const handleSelectAll = (select: boolean) => {
-    setSelectedRows(select ? permissions.map((p) => p.id) : []);
+    setSelectedRows(select ? uiPermissions.map((p) => p.id) : []);
   };
 
-  const handleSaveWork = () => {
-    console.log("Save Work Permission");
-    setWorkModalOpen(false);
-  };
+  // Create table data with new row if adding
+  const tableData = isAddingNew
+    ? ([
+        {
+          id: "new" as any,
+          type: newPermissionType!,
+          fromRole: newPermission.fromRole || roles[0],
+          toRole: newPermission.toRole || roles[0],
+          sourceType: newPermission.sourceType || null,
+          moneyRequest: newPermission.moneyRequest || null,
+          materialRequestFrom: newPermission.materialRequestFrom || null,
+          materialRequestTo: newPermission.materialRequestTo || null,
+          materialReturnFrom: newPermission.materialReturnFrom || null,
+          materialReturnTo: newPermission.materialReturnTo || null,
+        } as unknown as UIPermissionItem,
+        ...uiPermissions,
+      ] as UIPermissionItem[])
+    : uiPermissions;
 
-  const handleSaveMaterial = () => {
-    console.log("Save Material Permission");
-    setMaterialModalOpen(false);
-  };
-
-  const handleSaveMoney = () => {
-    console.log("Save Money Permission");
-    setMoneyModalOpen(false);
-  };
-
-  const handleSaveEdit = () => {
-    console.log("Save Edit:", editingItem);
-    setEditModalOpen(false);
-    setEditingItem(null);
-  };
-
-  const tableConfig: DataTableConfig<PermissionItem> = {
+  const tableConfig: DataTableConfig<UIPermissionItem> = {
     columns: [
       {
         id: "type",
         label: "TURЪ",
         accessor: "type",
         width: 8,
-        render: (value) => {
+        render: (value, row) => {
+          const isNew = (row as any).id === ("new" as any);
+          const isEditing = editingId === row.id;
+          
+          if (isNew || isEditing) {
+            const currentType = isNew ? newPermissionType : editingData?.type;
+            return (
+              <Select
+                value={currentType || ""}
+                onValueChange={(val) => {
+                  if (isNew) {
+                    setNewPermissionType(val as "ISH" | "MATERIAL" | "MATERIAL_WAREHOUSE" | "PUL");
+                    setNewPermission({ ...newPermission, type: val as "ISH" | "MATERIAL" | "MATERIAL_WAREHOUSE" | "PUL" });
+                  } else {
+                    setEditingData({ ...editingData, type: val as "ISH" | "MATERIAL" | "MATERIAL_WAREHOUSE" | "PUL" });
+                  }
+                }}
+              >
+                <SelectTrigger className="h-8" onClick={(e) => e.stopPropagation()}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ISH">Ish</SelectItem>
+                  <SelectItem value="MATERIAL">Material</SelectItem>
+                  <SelectItem value="MATERIAL_WAREHOUSE">Material (Ombor)</SelectItem>
+                  <SelectItem value="PUL">Pul</SelectItem>
+                </SelectContent>
+              </Select>
+            );
+          }
+
           const typeColors = {
             ISH: "bg-blue-100 text-blue-700",
             MATERIAL: "bg-purple-100 text-purple-700",
+            MATERIAL_WAREHOUSE: "bg-pink-100 text-pink-700",
             PUL: "bg-green-100 text-green-700",
           };
 
           const typeLabels = {
             ISH: "Ish",
             MATERIAL: "Material",
+            MATERIAL_WAREHOUSE: "Material (Ombor)",
             PUL: "Pul",
           };
 
@@ -171,86 +391,402 @@ const PermissionsPage = () => {
         label: "KIMDAN ROLI",
         accessor: "fromRole",
         width: 10,
-        render: (value) => (
-          <span className="text-green-600 font-medium">{value}</span>
-        ),
+        render: (value, row) => {
+          const isNew = (row as any).id === ("new" as any);
+          const isEditing = editingId === row.id;
+          
+          if (isNew || isEditing) {
+            const currentValue = isNew ? newPermission.fromRole : editingData?.fromRole;
+            return (
+              <Select
+                value={currentValue || ""}
+                onValueChange={(val) => {
+                  if (isNew) {
+                    setNewPermission({ ...newPermission, fromRole: val as RoleType });
+                  } else {
+                    setEditingData({ ...editingData, fromRole: val as RoleType });
+                  }
+                }}
+              >
+                <SelectTrigger className="h-8" onClick={(e) => e.stopPropagation()}>
+                  <SelectValue placeholder="Tanlang" />
+                </SelectTrigger>
+                <SelectContent>
+                  {roles.map((role) => (
+                    <SelectItem key={role} value={role}>
+                      {roleLabels[role]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            );
+          }
+          return <span className="text-green-600 font-medium">{roleLabels[value as RoleType] || value}</span>;
+        },
       },
       {
         id: "toRole",
         label: "KIMGA ROLI",
         accessor: "toRole",
         width: 10,
-        render: (value) => (
-          <span className="text-purple-600 font-medium">{value}</span>
-        ),
+        render: (value, row) => {
+          const isNew = (row as any).id === ("new" as any);
+          const isEditing = editingId === row.id;
+          
+          if (isNew || isEditing) {
+            const currentValue = isNew ? newPermission.toRole : editingData?.toRole;
+            return (
+              <Select
+                value={currentValue || ""}
+                onValueChange={(val) => {
+                  if (isNew) {
+                    setNewPermission({ ...newPermission, toRole: val as RoleType });
+                  } else {
+                    setEditingData({ ...editingData, toRole: val as RoleType });
+                  }
+                }}
+              >
+                <SelectTrigger className="h-8" onClick={(e) => e.stopPropagation()}>
+                  <SelectValue placeholder="Tanlang" />
+                </SelectTrigger>
+                <SelectContent>
+                  {roles.map((role) => (
+                    <SelectItem key={role} value={role}>
+                      {roleLabels[role]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            );
+          }
+          return <span className="text-purple-600 font-medium">{roleLabels[value as RoleType] || value}</span>;
+        },
       },
       {
         id: "sourceType",
         label: "MANBA TURЪ",
         accessor: "sourceType",
         width: 8,
-        render: (value) => (
-          <span className="text-orange-600 font-medium">{value || "-"}</span>
-        ),
+        render: (value, row) => {
+          const isNew = (row as any).id === ("new" as any);
+          const isEditing = editingId === row.id;
+          
+          // Show for all types now
+          if (isNew || isEditing) {
+            const currentValue = isNew ? newPermission.sourceType : editingData?.sourceType;
+            return (
+              <Select
+                value={currentValue || ""}
+                onValueChange={(val) => {
+                  const sourceValue = val === "" ? null : (val as SourceType);
+                  if (isNew) {
+                    setNewPermission({ ...newPermission, sourceType: sourceValue });
+                  } else {
+                    setEditingData({ ...editingData, sourceType: sourceValue });
+                  }
+                }}
+              >
+                <SelectTrigger className="h-8" onClick={(e) => e.stopPropagation()}>
+                  <SelectValue placeholder="Tanlang" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="WAREHOUSE">{sourceTypeLabels.WAREHOUSE}</SelectItem>
+                  <SelectItem value="BUILDING">{sourceTypeLabels.BUILDING}</SelectItem>
+                </SelectContent>
+              </Select>
+            );
+          }
+          return (
+            <span className="text-orange-600 font-medium">
+              {value ? sourceTypeLabels[value as "WAREHOUSE" | "BUILDING"] : "-"}
+            </span>
+          );
+        },
       },
       {
         id: "moneyRequest",
         label: "PUL SU'RASH",
         accessor: "moneyRequest",
         width: 8,
-        render: (value) => (
-          <span className="text-blue-600 font-medium">{value || "-"}</span>
-        ),
+        render: (value, row) => {
+          const isNew = (row as any).id === ("new" as any);
+          const isEditing = editingId === row.id;
+          
+          // Show for all types now
+          if (isNew || isEditing) {
+            const currentValue = isNew ? newPermission.moneyRequest : editingData?.moneyRequest;
+            return (
+              <Select
+                value={currentValue || ""}
+                onValueChange={(val) => {
+                  const roleValue = val === "" ? null : (val as RoleType);
+                  if (isNew) {
+                    setNewPermission({ ...newPermission, moneyRequest: roleValue });
+                  } else {
+                    setEditingData({ ...editingData, moneyRequest: roleValue });
+                  }
+                }}
+              >
+                <SelectTrigger className="h-8" onClick={(e) => e.stopPropagation()}>
+                  <SelectValue placeholder="Tanlang" />
+                </SelectTrigger>
+                <SelectContent>
+                  {roles.map((role) => (
+                    <SelectItem key={role} value={role}>
+                      {roleLabels[role]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            );
+          }
+          return (
+            <span className="text-blue-600 font-medium">
+              {value ? roleLabels[value as RoleType] : "-"}
+            </span>
+          );
+        },
       },
       {
         id: "materialRequestFrom",
         label: "MATERIAL SU'RASH (KIMDAN)",
         accessor: "materialRequestFrom",
         width: 12,
-        render: (value) => (
-          <span className="text-blue-600 font-medium">{value || "-"}</span>
-        ),
+        render: (value, row) => {
+          const isNew = (row as any).id === ("new" as any);
+          const isEditing = editingId === row.id;
+          
+          // Show for all types now
+          if (isNew || isEditing) {
+            const currentValue = isNew ? newPermission.materialRequestFrom : editingData?.materialRequestFrom;
+            return (
+              <Select
+                value={currentValue || ""}
+                onValueChange={(val) => {
+                  const roleValue = val === "" ? null : (val as RoleType);
+                  if (isNew) {
+                    setNewPermission({ ...newPermission, materialRequestFrom: roleValue });
+                  } else {
+                    setEditingData({ ...editingData, materialRequestFrom: roleValue });
+                  }
+                }}
+              >
+                <SelectTrigger className="h-8" onClick={(e) => e.stopPropagation()}>
+                  <SelectValue placeholder="Tanlang" />
+                </SelectTrigger>
+                <SelectContent>
+                  {roles.map((role) => (
+                    <SelectItem key={role} value={role}>
+                      {roleLabels[role]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            );
+          }
+          return (
+            <span className="text-blue-600 font-medium">
+              {value ? roleLabels[value as RoleType] : "-"}
+            </span>
+          );
+        },
       },
       {
         id: "materialRequestTo",
         label: "MATERIAL SU'RASH (KIMGA)",
         accessor: "materialRequestTo",
         width: 12,
-        render: (value) => (
-          <span className="text-blue-600 font-medium">{value || "-"}</span>
-        ),
+        render: (value, row) => {
+          const isNew = (row as any).id === ("new" as any);
+          const isEditing = editingId === row.id;
+          
+          // Show for all types now
+          if (isNew || isEditing) {
+            const currentValue = isNew ? newPermission.materialRequestTo : editingData?.materialRequestTo;
+            return (
+              <Select
+                value={currentValue || ""}
+                onValueChange={(val) => {
+                  const roleValue = val === "" ? null : (val as RoleType);
+                  if (isNew) {
+                    setNewPermission({ ...newPermission, materialRequestTo: roleValue });
+                  } else {
+                    setEditingData({ ...editingData, materialRequestTo: roleValue });
+                  }
+                }}
+              >
+                <SelectTrigger className="h-8" onClick={(e) => e.stopPropagation()}>
+                  <SelectValue placeholder="Tanlang" />
+                </SelectTrigger>
+                <SelectContent>
+                  {roles.map((role) => (
+                    <SelectItem key={role} value={role}>
+                      {roleLabels[role]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            );
+          }
+          return (
+            <span className="text-blue-600 font-medium">
+              {value ? roleLabels[value as RoleType] : "-"}
+            </span>
+          );
+        },
       },
       {
         id: "materialReturnFrom",
         label: "MATERIAL ҚАЙТАРИШ (KIMDAN)",
         accessor: "materialReturnFrom",
         width: 12,
-        render: (value) => (
-          <span className="text-blue-600 font-medium">{value || "-"}</span>
-        ),
+        render: (value, row) => {
+          const isNew = (row as any).id === ("new" as any);
+          const isEditing = editingId === row.id;
+          
+          // Show for all types now
+          if (isNew || isEditing) {
+            const currentValue = isNew ? newPermission.materialReturnFrom : editingData?.materialReturnFrom;
+            return (
+              <Select
+                value={currentValue || ""}
+                onValueChange={(val) => {
+                  const roleValue = val === "" ? null : (val as RoleType);
+                  if (isNew) {
+                    setNewPermission({ ...newPermission, materialReturnFrom: roleValue });
+                  } else {
+                    setEditingData({ ...editingData, materialReturnFrom: roleValue });
+                  }
+                }}
+              >
+                <SelectTrigger className="h-8" onClick={(e) => e.stopPropagation()}>
+                  <SelectValue placeholder="Tanlang" />
+                </SelectTrigger>
+                <SelectContent>
+                  {roles.map((role) => (
+                    <SelectItem key={role} value={role}>
+                      {roleLabels[role]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            );
+          }
+          return (
+            <span className="text-blue-600 font-medium">
+              {value ? roleLabels[value as RoleType] : "-"}
+            </span>
+          );
+        },
       },
       {
         id: "materialReturnTo",
         label: "MATERIAL ҚАЙТАРИШ (KIMGA)",
         accessor: "materialReturnTo",
         width: 12,
-        render: (value) => (
-          <span className="text-blue-600 font-medium">{value || "-"}</span>
-        ),
+        render: (value, row) => {
+          const isNew = (row as any).id === ("new" as any);
+          const isEditing = editingId === row.id;
+          
+          // Show for all types now
+          if (isNew || isEditing) {
+            const currentValue = isNew ? newPermission.materialReturnTo : editingData?.materialReturnTo;
+            return (
+              <Select
+                value={currentValue || ""}
+                onValueChange={(val) => {
+                  const roleValue = val === "" ? null : (val as RoleType);
+                  if (isNew) {
+                    setNewPermission({ ...newPermission, materialReturnTo: roleValue });
+                  } else {
+                    setEditingData({ ...editingData, materialReturnTo: roleValue });
+                  }
+                }}
+              >
+                <SelectTrigger className="h-8" onClick={(e) => e.stopPropagation()}>
+                  <SelectValue placeholder="Tanlang" />
+                </SelectTrigger>
+                <SelectContent>
+                  {roles.map((role) => (
+                    <SelectItem key={role} value={role}>
+                      {roleLabels[role]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            );
+          }
+          return (
+            <span className="text-blue-600 font-medium">
+              {value ? roleLabels[value as RoleType] : "-"}
+            </span>
+          );
+        },
       },
     ],
     actions: [
       {
-        label: "Tahrirlash",
-        icon: <Pencil size={16} />,
-        variant: "outline",
-        onClick: (row) => handleEdit(row),
-        show: () => true,
+        label: "Saqlash",
+        icon: <Check className="w-4 h-4 text-green-600" />,
+        onClick: () => handleSaveNew(),
+        show: (row) => (row as any).id === ("new" as any),
+        variant: "ghost",
+      },
+      {
+        label: "Bekor qilish",
+        icon: <X className="w-4 h-4 text-red-600" />,
+        onClick: () => handleCancelNew(),
+        show: (row) => (row as any).id === ("new" as any),
+        variant: "ghost",
+      },
+      {
+        label: "Saqlash",
+        icon: <Check className="w-4 h-4 text-green-600" />,
+        onClick: () => handleSaveEdit(),
+        show: (row) => editingId === row.id,
+        variant: "ghost",
+      },
+      {
+        label: "Bekor qilish",
+        icon: <X className="w-4 h-4 text-red-600" />,
+        onClick: () => handleCancelEdit(),
+        show: (row) => editingId === row.id,
+        variant: "ghost",
+      },
+      {
+        label: "O'chirish",
+        icon: <Trash2 className="w-4 h-4" />,
+        onClick: (row) => handleDeleteClick(row.id),
+        show: (row) => editingId !== row.id && (row as any).id !== ("new" as any),
+        variant: "destructive",
       },
     ],
     enableSelection: true,
     enablePagination: false,
+    emptyMessage: "Hech qanday ruxsat topilmadi",
+    onRowClick: (row) => {
+      if ((row as any).id === ("new" as any)) return;
+      if (editingId === null && !isAddingNew) {
+        handleStartEdit(row);
+      }
+    },
   };
+
+  if (loading) {
+    return (
+      <div className="w-full h-full flex items-center justify-center">
+        <div className="text-gray-500">Yuklanmoqda...</div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="w-full h-full flex items-center justify-center">
+        <div className="text-red-500">Xatolik: {error}</div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full h-full flex flex-col">
@@ -258,25 +794,11 @@ const PermissionsPage = () => {
       <div className="bg-white border-b shadow-sm py-3 px-4 flex-shrink-0">
         <div className="flex justify-end items-center gap-3 flex-wrap">
           <Button
-            onClick={handleAddWork}
+            onClick={handleAddNew}
             className="flex items-center gap-2 bg-[#4F46E5] hover:bg-[#4338CA] text-white h-9"
           >
             <Plus size={16} />
-            Ish ruxsat yaratish
-          </Button>
-          <Button
-            onClick={handleAddMaterial}
-            className="flex items-center gap-2 bg-[#EC4899] hover:bg-[#DB2777] text-white h-9"
-          >
-            <Plus size={16} />
-            Material ruxsat yaratish
-          </Button>
-          <Button
-            onClick={handleAddMoney}
-            className="flex items-center gap-2 bg-[#10B981] hover:bg-[#059669] text-white h-9"
-          >
-            <Plus size={16} />
-            Pul su'rash yaratish
+            Ruxsat yaratish
           </Button>
         </div>
       </div>
@@ -284,7 +806,7 @@ const PermissionsPage = () => {
       {/* Table - Full Height */}
       <div className="flex-1 overflow-auto">
         <DataTable
-          data={permissions}
+          data={tableData}
           config={tableConfig}
           selectedRows={selectedRows}
           onSelectRow={handleSelectRow}
@@ -292,316 +814,14 @@ const PermissionsPage = () => {
         />
       </div>
 
-      {/* Work Permission Modal */}
-      <Dialog open={workModalOpen} onOpenChange={setWorkModalOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="text-xl font-semibold">
-              Ish ruxsat yaratish
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="work-from-role">Kimdan roli *</Label>
-                <Select>
-                  <SelectTrigger id="work-from-role">
-                    <SelectValue placeholder="Rolni tanlang" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="menedjer">Menedjer</SelectItem>
-                    <SelectItem value="admin">Administrator</SelectItem>
-                    <SelectItem value="moliya">Moliya</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="work-to-role">Kimga roli *</Label>
-                <Select>
-                  <SelectTrigger id="work-to-role">
-                    <SelectValue placeholder="Rolni tanlang" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="xodim">Xodim</SelectItem>
-                    <SelectItem value="obyekt">Obyekt</SelectItem>
-                    <SelectItem value="menedjer">Menedjer</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setWorkModalOpen(false)}>
-              Bekor qilish
-            </Button>
-            <Button onClick={handleSaveWork} className="bg-[#4F46E5] hover:bg-[#4338CA]">
-              Saqlash
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Material Permission Modal */}
-      <Dialog open={materialModalOpen} onOpenChange={setMaterialModalOpen}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="text-xl font-semibold">
-              Material ruxsat yaratish
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="mat-from-role">Kimdan roli *</Label>
-                <Select>
-                  <SelectTrigger id="mat-from-role">
-                    <SelectValue placeholder="Rolni tanlang" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="admin">Administrator</SelectItem>
-                    <SelectItem value="menedjer">Menedjer</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="mat-to-role">Kimga roli *</Label>
-                <Select>
-                  <SelectTrigger id="mat-to-role">
-                    <SelectValue placeholder="Rolni tanlang" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="obyekt">Obyekt</SelectItem>
-                    <SelectItem value="xodim">Xodim</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="mat-source">Manba turi</Label>
-                <Select>
-                  <SelectTrigger id="mat-source">
-                    <SelectValue placeholder="Manba turini tanlang" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="ombor">Ombor</SelectItem>
-                    <SelectItem value="obyekt">Obyekt</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="mat-money">Pul su'rash</Label>
-                <Select>
-                  <SelectTrigger id="mat-money">
-                    <SelectValue placeholder="Rolni tanlang" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="moliya">Moliya</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            
-            <div className="border-t pt-4 mt-4">
-              <h3 className="font-semibold mb-3">Material su'rash</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="req-from">Kimdan</Label>
-                  <Select>
-                    <SelectTrigger id="req-from">
-                      <SelectValue placeholder="Rolni tanlang" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="admin">Administrator</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label htmlFor="req-to">Kimga</Label>
-                  <Select>
-                    <SelectTrigger id="req-to">
-                      <SelectValue placeholder="Rolni tanlang" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="ustoz">Ustoz</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-            </div>
-
-            <div className="border-t pt-4 mt-4">
-              <h3 className="font-semibold mb-3">Material qaytarish</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="ret-from">Kimdan</Label>
-                  <Select>
-                    <SelectTrigger id="ret-from">
-                      <SelectValue placeholder="Rolni tanlang" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="omborchi">Omborchi</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label htmlFor="ret-to">Kimga</Label>
-                  <Select>
-                    <SelectTrigger id="ret-to">
-                      <SelectValue placeholder="Rolni tanlang" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="nazoratchi">Nazoratchi</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setMaterialModalOpen(false)}>
-              Bekor qilish
-            </Button>
-            <Button onClick={handleSaveMaterial} className="bg-[#EC4899] hover:bg-[#DB2777]">
-              Saqlash
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Money Request Modal */}
-      <Dialog open={moneyModalOpen} onOpenChange={setMoneyModalOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="text-xl font-semibold">
-              Pul su'rash yaratish
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="money-from-role">Kimdan roli *</Label>
-                <Select>
-                  <SelectTrigger id="money-from-role">
-                    <SelectValue placeholder="Rolni tanlang" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="moliya">Moliya</SelectItem>
-                    <SelectItem value="admin">Administrator</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="money-to-role">Kimga roli *</Label>
-                <Select>
-                  <SelectTrigger id="money-to-role">
-                    <SelectValue placeholder="Rolni tanlang" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="menedjer">Menedjer</SelectItem>
-                    <SelectItem value="xodim">Xodim</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setMoneyModalOpen(false)}>
-              Bekor qilish
-            </Button>
-            <Button onClick={handleSaveMoney} className="bg-[#10B981] hover:bg-[#059669]">
-              Saqlash
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Edit Modal */}
-      <Dialog open={editModalOpen} onOpenChange={setEditModalOpen}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="text-xl font-semibold">
-              Ruxsatni tahrirlash
-            </DialogTitle>
-          </DialogHeader>
-          {editingItem && (
-            <div className="space-y-4 py-4">
-              <div className="bg-gray-100 p-3 rounded-lg">
-                <span className="text-sm font-medium">Turi: </span>
-                <span
-                  className={`px-3 py-1 rounded-md text-xs font-medium ${
-                    editingItem.type === "ISH"
-                      ? "bg-blue-100 text-blue-700"
-                      : editingItem.type === "MATERIAL"
-                      ? "bg-purple-100 text-purple-700"
-                      : "bg-green-100 text-green-700"
-                  }`}
-                >
-                  {editingItem.type === "ISH"
-                    ? "Ish"
-                    : editingItem.type === "MATERIAL"
-                    ? "Material"
-                    : "Pul"}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <Label>Kimdan roli</Label>
-                  <Select defaultValue={editingItem.fromRole.toLowerCase()}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="menedjer">Menedjer</SelectItem>
-                      <SelectItem value="admin">Administrator</SelectItem>
-                      <SelectItem value="moliya">Moliya</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label>Kimga roli</Label>
-                  <Select defaultValue={editingItem.toRole.toLowerCase()}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="xodim">Xodim</SelectItem>
-                      <SelectItem value="obyekt">Obyekt</SelectItem>
-                      <SelectItem value="menedjer">Menedjer</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                {editingItem.type === "MATERIAL" && (
-                  <>
-                    <div>
-                      <Label>Manba turi</Label>
-                      <Input defaultValue={editingItem.sourceType || ""} />
-                    </div>
-                    <div>
-                      <Label>Pul su'rash</Label>
-                      <Input defaultValue={editingItem.moneyRequest || ""} />
-                    </div>
-                  </>
-                )}
-              </div>
-            </div>
-          )}
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setEditModalOpen(false);
-                setEditingItem(null);
-              }}
-            >
-              Bekor qilish
-            </Button>
-            <Button onClick={handleSaveEdit} className="bg-blue-600 hover:bg-blue-700">
-              Saqlash
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        onConfirm={handleConfirmDelete}
+        title="Ruxsatni o'chirish"
+        description="Bu ruxsatni o'chirishni xohlaysizmi? Bu amalni qaytarib bo'lmaydi."
+      />
     </div>
   );
 };
