@@ -196,3 +196,13 @@ export const getMoneyTypes = async (): Promise<MoneyTypesResponse> => {
   const res = await api.get<MoneyTypesResponse>("/moneys/types");
   return res.data;
 };
+
+
+
+
+// Brigadirlar API 
+
+export const getBrigadirs = async ()=> {
+  const res = await api.get("/me/staffs?role=CHIEF");
+  return res.data;
+}

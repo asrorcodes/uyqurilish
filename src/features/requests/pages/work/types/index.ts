@@ -66,13 +66,13 @@ export interface WorkOrderUpdateRequest {
   unitId: number;
   amount: number;
   unitPrice: number;
-  status: string;
   moneyTypeId: number;
   requiredWorkId: number;
   requisitionId: number;
   start: string;
   end: string;
-  comment: string | null;
+  status?: string;
+  comment?: string | null;
 }
 
 export interface WorkResourceCreateRequest {

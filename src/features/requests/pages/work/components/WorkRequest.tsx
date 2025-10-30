@@ -298,13 +298,12 @@ const WorkRequest = () => {
         unitId: mergedData.unitId || 0,
         amount: mergedData.amount,
         unitPrice: mergedData.unitPrice || 0,
-        status: mergedData.requisitionStatus || "PENDING",
         moneyTypeId: mergedData.moneyTypeId || 1,
         requiredWorkId: mergedData.requiredWorkId || 0,
         requisitionId: id,
         start: mergedData.start,
         end: mergedData.end,
-        comment: mergedData.comment || null,
+        // status va comment optional, API га юборилмайди
       };
 
       try {
@@ -351,13 +350,7 @@ const WorkRequest = () => {
     setDeleteDialog({ open: true, type: "single", id });
   };
 
-  const handleDeleteSelectedClick = () => {
-    if (selectedRows.length === 0) {
-      toast.error("Хатолик", "Ҳеч нарса танланмаган");
-      return;
-    }
-    setDeleteDialog({ open: true, type: "multiple" });
-  };
+
 
   const confirmDelete = async () => {
     if (deleteDialog.type === "single" && deleteDialog.id) {
@@ -1164,140 +1157,6 @@ const WorkRequest = () => {
           return !row.isResource; // Фақат ота қаторлар учун
         },
       },
-      {
-        id: "requisitionStatus",
-        label: "Статус",
-        accessor: "requisitionStatus",
-        width: 10,
-        editable: true,
-        render: (value, row) => {
-          // @ts-ignore
-          const isResource = row.isResource;
-          const isEditing = isResource 
-            ? modifiedResources.includes(row.id)
-            : modifiedRows.includes(row.id);
-
-          if (isEditing) {
-            const editValue = isResource
-              ? ((editingResources[row.id] as any)?.requisitionStatus || value || "PENDING")
-              : (editingData[row.id]?.requisitionStatus || value || "PENDING");
-
-            const statusOptions = [
-              { label: "Кутилмоқда", value: "PENDING" },
-              { label: "Тасдиқланган", value: "APPROVED" },
-              { label: "Рад этилган", value: "REJECTED" },
-              { label: "Якунланган", value: "COMPLETED" },
-            ];
-
-            return (
-              <select
-                value={editValue}
-                onChange={(e) => handleUniversalCellEdit(row.id, "requisitionStatus", e.target.value)}
-                className="w-full border rounded px-2 py-1 text-xs"
-                onClick={(e) => e.stopPropagation()}
-              >
-                {statusOptions.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            );
-          }
-
-          const statusColors = {
-            PENDING: "bg-yellow-100 text-yellow-700",
-            APPROVED: "bg-green-100 text-green-700",
-            REJECTED: "bg-red-100 text-red-700",
-            COMPLETED: "bg-blue-100 text-blue-700",
-          };
-
-          const statusLabels = {
-            PENDING: "Кутилмоқда",
-            APPROVED: "Тасдиқланган",
-            REJECTED: "Рад етилган",
-            COMPLETED: "Якунланган",
-          };
-
-          return (
-            <span
-              className={`px-2 py-1 rounded text-xs font-medium cursor-pointer hover:opacity-80 ${
-                statusColors[value as keyof typeof statusColors]
-              }`}
-              onClick={(e) => {
-                e.stopPropagation();
-                // @ts-ignore
-                if (isResource) {
-                  handleResourceRowEdit(row as unknown as WorkResource);
-                } else {
-                  handleRowEdit(row);
-                }
-              }}
-            >
-              {statusLabels[value as keyof typeof statusLabels]}
-            </span>
-          );
-        },
-        show: (row) => {
-          // @ts-ignore
-          return !row.isResource; // Фақат ота қаторлар учун
-        },
-      },
-      {
-        id: "comment",
-        label: "Изох",
-        accessor: "comment",
-        width: 8,
-        editable: true,
-        maxLength: 500,
-        render: (value, row) => {
-          // @ts-ignore
-          const isResource = row.isResource;
-          const isEditing = isResource 
-            ? modifiedResources.includes(row.id)
-            : modifiedRows.includes(row.id);
-
-          if (isEditing) {
-            const editValue = isResource
-              ? ((editingResources[row.id] as any)?.comment || value || "")
-              : (editingData[row.id]?.comment || value || "");
-
-            return (
-              <Input
-                type="text"
-                value={editValue}
-                onChange={(e) => handleUniversalCellEdit(row.id, "comment", e.target.value)}
-                className="w-full h-8 text-xs"
-                placeholder="Изох"
-                maxLength={500}
-                onClick={(e) => e.stopPropagation()}
-              />
-            );
-          }
-
-          return (
-            <span 
-              className="cursor-pointer hover:bg-gray-100 px-2 py-1 rounded block truncate"
-              onClick={(e) => {
-                e.stopPropagation();
-                // @ts-ignore
-                if (isResource) {
-                  handleResourceRowEdit(row as unknown as WorkResource);
-                } else {
-                  handleRowEdit(row);
-                }
-              }}
-              title={value || ""}
-            >
-              {value || "-"}
-            </span>
-          );
-        },
-        show: (row) => {
-          // @ts-ignore
-          return !row.isResource; // Фақат ота қаторлар учун
-        },
-      },
     ],
     actions: [
       {
@@ -1442,34 +1301,7 @@ const WorkRequest = () => {
         </div>
       </div>
 
-      {/* Stats and Actions Bar */}
-      {(selectedRows.length > 0 || modifiedRows.length > 0) && (
-        <div className="bg-white border-b shadow-sm py-3 px-4">
-          <div className="flex justify-between items-center gap-4">
-            <div className="flex gap-3">
-              {selectedRows.length > 0 && (
-                <Button
-                  variant="destructive"
-                  onClick={handleDeleteSelectedClick}
-                  className="flex items-center gap-2"
-                >
-                  <Trash2 size={16} />
-                  Ўчириш ({selectedRows.length})
-                </Button>
-              )}
-            </div>
-
-            {modifiedRows.length > 0 && (
-              <div className="flex items-center gap-2 px-3 py-2 bg-yellow-100 text-yellow-800 rounded text-sm font-medium">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" />
-                </svg>
-                {modifiedRows.length} та ўзгартирилган
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+     
 
       {/* Table */}
       <DataTree
