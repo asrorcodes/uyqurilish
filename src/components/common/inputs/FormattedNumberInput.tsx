@@ -1,6 +1,5 @@
 import React from "react";
 import { Input } from "@/components/ui/input";
-import { useEffect  } from "react";
 type FormattedNumberInputProps = {
   value: number | null | undefined;
   onChange: (value: number) => void;
