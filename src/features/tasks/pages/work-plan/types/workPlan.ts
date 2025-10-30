@@ -4,6 +4,7 @@ export interface WorkItem {
   categoryName: string;
   workCode: string;
   workTypeName: string;
+  workTypeId?: number; // Ish turi ID
   workTypeUnit: string;
   amount: number;
   moneyType: string | null;

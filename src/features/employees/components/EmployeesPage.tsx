@@ -1,4 +1,15 @@
-import { Plus, Trash2, Save, X, Search, Copy, Check, Eye, EyeOff, ChevronDown } from "lucide-react";
+import {
+  Plus,
+  Trash2,
+  Save,
+  X,
+  Search,
+  Copy,
+  Check,
+  Eye,
+  EyeOff,
+  ChevronDown,
+} from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,7 +20,12 @@ import { EditableCombobox } from "@/components/common/EditableCombobox";
 import { useEmployees, useMoneyTypes } from "../hooks/useEmployees";
 import { useBuildings } from "@/hooks/common/useBuildings";
 import { useRoles } from "@/hooks/common/useRoles";
-import type { EmployeeItem, RoleItem, EmployeeCreateRequest, EmployeeUpdateRequest } from "../types/index";
+import type {
+  EmployeeItem,
+  RoleItem,
+  EmployeeCreateRequest,
+  EmployeeUpdateRequest,
+} from "../types/index";
 import type { DataTableConfig } from "@/components/common/DataTable/types";
 import {
   Select,
@@ -23,6 +39,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+
 
 const EmployeesPage = () => {
   const toast = useAppToast();
@@ -45,15 +62,19 @@ const EmployeesPage = () => {
 
   // Filter States
   const [searchText, setSearchText] = useState("");
+  // ResourcePooling modal state (must be top-level to avoid hook order issues)
+
   const [filterStatus, setFilterStatus] = useState<string | null>(null);
   const [filterBuildingId, setFilterBuildingId] = useState<number | null>(null);
   const [filterRoleId, setFilterRoleId] = useState<string | null>(null);
-  
+
   // Copy States
   const [copiedPhone, setCopiedPhone] = useState<number | null>(null);
-  
+
   // Password Visibility States
-  const [visiblePasswords, setVisiblePasswords] = useState<Set<number>>(new Set());
+  const [visiblePasswords, setVisiblePasswords] = useState<Set<number>>(
+    new Set()
+  );
 
   // Hooks
   const {
@@ -159,15 +180,20 @@ const EmployeesPage = () => {
     const currentRoles = currentData.roles || [];
 
     // Check if role already exists
-    const roleExists = currentRoles.find((r: RoleItem) => String(r.id) === String(roleId));
+    const roleExists = currentRoles.find(
+      (r: RoleItem) => String(r.id) === String(roleId)
+    );
 
     if (roleExists) {
       // Remove role
-      const newRoles = currentRoles.filter((r: RoleItem) => String(r.id) !== String(roleId));
+      const newRoles = currentRoles.filter(
+        (r: RoleItem) => String(r.id) !== String(roleId)
+      );
       handleCellEdit(id, "roles", newRoles);
       toast.info(
         "Rol o'chirildi",
-        roles.find((r) => String(r.id) === String(roleId))?.name || String(roleId)
+        roles.find((r) => String(r.id) === String(roleId))?.name ||
+          String(roleId)
       );
     } else {
       // Add role
@@ -184,22 +210,24 @@ const EmployeesPage = () => {
   };
 
   // Copy phone number and password to clipboard
-  const handleCopyPhone = async (phoneNumber: string, employeeId: number, password?: string) => {
+  const handleCopyPhone = async (
+    phoneNumber: string,
+    employeeId: number,
+    password?: string
+  ) => {
     try {
       // Telefon va parolni birga copy qilish
-      const textToCopy = password 
-        ? `${phoneNumber} ${password}` 
-        : phoneNumber;
-      
+      const textToCopy = password ? `${phoneNumber} ${password}` : phoneNumber;
+
       await navigator.clipboard.writeText(textToCopy);
       setCopiedPhone(employeeId);
-      
+
       if (password) {
         toast.success("Nusxalandi", `${phoneNumber} ${password}`);
       } else {
         toast.success("Nusxalandi", phoneNumber);
       }
-      
+
       // Reset copied state after 2 seconds
       setTimeout(() => {
         setCopiedPhone(null);
@@ -416,7 +444,7 @@ const EmployeesPage = () => {
 
     // Qatorni edit rejimiga o'tkazish
     setModifiedRows((prev) => [...prev, row.id]);
-    
+
     // Original ma'lumotlarni editingData'ga qo'shish
     setEditingData((prev) => ({
       ...prev,
@@ -553,7 +581,7 @@ const EmployeesPage = () => {
           return (
             <div className="flex items-center justify-between gap-2 group">
               <span className="text-sm">
-                {isVisible ? (value || "••••••••") : "••••••••"}
+                {isVisible ? value || "••••••••" : "••••••••"}
               </span>
               <button
                 onClick={(e) => {
@@ -784,7 +812,9 @@ const EmployeesPage = () => {
                           <input
                             type="checkbox"
                             checked={!!isSelected}
-                            onChange={() => handleRoleChange(row.id, String(role.id))}
+                            onChange={() =>
+                              handleRoleChange(row.id, String(role.id))
+                            }
                             className="rounded"
                           />
                           <span className="flex-1">{role.name}</span>
@@ -884,7 +914,10 @@ const EmployeesPage = () => {
           }
 
           return (
-            <span className="max-w-[25ch] block truncate text-sm" title={value || ""}>
+            <span
+              className="max-w-[25ch] block truncate text-sm"
+              title={value || ""}
+            >
               {value || <span className="text-gray-400 italic">Bo'sh</span>}
             </span>
           );
@@ -898,13 +931,13 @@ const EmployeesPage = () => {
         editable: false,
         render: (value) => {
           if (!value) return <span className="text-gray-400">-</span>;
-          
+
           // Format date: DD.MM.YYYY HH:mm
           const date = new Date(value);
-          const day = String(date.getDate()).padStart(2, '0');
-          const month = String(date.getMonth() + 1).padStart(2, '0');
+          const day = String(date.getDate()).padStart(2, "0");
+          const month = String(date.getMonth() + 1).padStart(2, "0");
           const year = date.getFullYear();
-          
+
           return (
             <span className="text-sm text-gray-600">
               {`${day}.${month}.${year}`}
@@ -973,6 +1006,9 @@ const EmployeesPage = () => {
 
   return (
     <div className="w-full">
+     
+
+   
       {/* All in One Row: Search + Filters + Add Button + Pagination */}
       <div className="bg-white border-b shadow-sm py-3 px-4">
         <div className="flex justify-between items-center gap-3">
@@ -980,7 +1016,10 @@ const EmployeesPage = () => {
           <div className="flex gap-2 items-center">
             {/* Search */}
             <div className="relative w-[400px]">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
+              <Search
+                className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
+                size={16}
+              />
               <Input
                 placeholder="Қидириш..."
                 value={searchText}
@@ -1095,8 +1134,8 @@ const EmployeesPage = () => {
             </div>
 
             {/* Add Button */}
-            <Button 
-              onClick={handleAddNew} 
+            <Button
+              onClick={handleAddNew}
               className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-9"
             >
               <Plus size={16} />

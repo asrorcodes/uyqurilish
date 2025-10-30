@@ -70,6 +70,8 @@ const WorkPlan = () => {
   const [openImportStep2, setOpenImportStep2] = useState(false);
   const [openExport, setOpenExport] = useState(false);
   const [openWorkTypeModal, setOpenWorkTypeModal] = useState(false);
+  const [selectedWorkId, setSelectedWorkId] = useState<number | null>(null); // Tanlangan ish ID (requiredWorkId uchun)
+  const [selectedWorkTypeId, setSelectedWorkTypeId] = useState<number | null>(null); // Tanlangan ish turi ID (workTypeId uchun)
   const [file, setFile] = useState<File | null>(null);
   const [tempIdCounter, setTempIdCounter] = useState<number>(-1); // Yangi qatorlar uchun temporary ID
 
@@ -467,7 +469,7 @@ const WorkPlan = () => {
                 onChange={(newValue) =>
                   handleCellEdit(row.id, "categoryName", newValue)
                 }
-                placeholder="Tur"
+                placeholder="Тур"
                 allowCustomValue={false}
               />
             );
@@ -480,7 +482,7 @@ const WorkPlan = () => {
                 onChange={(newValue) =>
                   handleCellEdit(row.id, "categoryName", newValue)
                 }
-                placeholder="Kategoriya"
+                placeholder="Категория"
                 allowCustomValue={true}
               />
             );
@@ -518,7 +520,7 @@ const WorkPlan = () => {
             onChange={(newValue) =>
               handleCellEdit(row.id, "workTypeUnit", newValue)
             }
-            placeholder="Tanlang"
+            placeholder="Танланг"
             allowCustomValue={true}
           />
           </div>
@@ -545,7 +547,7 @@ const WorkPlan = () => {
                   handleCellEdit(row.id, "moneyType", selectedMoney.name);
                 }
               }}
-              placeholder="Tanlang"
+              placeholder="Танланг"
               allowCustomValue={false}
             />
           );
@@ -619,7 +621,7 @@ const WorkPlan = () => {
                   handleCellEdit(row.id, "buildingSectionName", selectedSection.name);
                 }
               }}
-              placeholder="Bo'lim tanlang"
+              placeholder="Бўлим танланг"
               allowCustomValue={false}
             />
           );
@@ -652,35 +654,39 @@ const WorkPlan = () => {
     ],
     actions: [
       {
-        label: "Saqlash",
+        label: "Сақлаш",
         icon: <Save size={16} />,
         onClick: handleSaveRow,
         show: (row: TableWorkItem) => modifiedRows.has(row.id),
         variant: "ghost" as const,
       },
       {
-        label: "O'chirish",
+        label: "Ўчириш",
         icon: <Trash2 size={16} />,
         onClick: handleDelete,
         variant: "ghost" as const,
       },
       {
-        label: "Resurs qo'shish",
+        label: "Ресурс қўшиш",
         icon: <Plus size={16} />,
         onClick: (row: TableWorkItem) => handleAddNewResource(row.id),
         show: (row: TableWorkItem) => !row.isResource, // YANGI: Faqat ota qatorlarda ko'rinadi
         variant: "ghost" as const,
       },
       {
-        label: "Ish turi qo'shish",
+        label: "Иш тури қўшиш",
         icon: <UserPlus size={16} />,
-        onClick: () => setOpenWorkTypeModal(true),
+        onClick: (row: TableWorkItem) => {
+          setSelectedWorkId(row.id); // requiredWorkId uchun
+          setSelectedWorkTypeId(row.workTypeId || null); // workTypeId uchun
+          setOpenWorkTypeModal(true);
+        },
         show: (row: TableWorkItem) => !row.isResource,
         variant: "ghost" as const,
       },
     ],
     enablePagination: false,
-    emptyMessage: "Ishlar topilmadi",
+    emptyMessage: "Ишлар топилмади",
   };
 
   return (
@@ -719,7 +725,7 @@ const WorkPlan = () => {
         {/* Filters */}
         <div className="flex items-center w-full px-4 gap-2">
           <Input
-            placeholder="Qidirish..."
+            placeholder="Қидириш..."
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
             className="w-[250px]"
@@ -735,7 +741,7 @@ const WorkPlan = () => {
               <SelectValue placeholder="Bino" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Barchasi</SelectItem>
+              <SelectItem value="all">Барчаси</SelectItem>
               {buildings.map((building: any) => (
                 <SelectItem key={building.id} value={String(building.id)}>
                   {building.name}
@@ -751,10 +757,10 @@ const WorkPlan = () => {
             }
           >
             <SelectTrigger className="w-[100px]">
-              <SelectValue placeholder="Bo'lim" />
+              <SelectValue placeholder="Бўлим" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Barchasi</SelectItem>
+              <SelectItem value="all">Барчаси</SelectItem>
               {buildingSection.map((section: any) => (
                 <SelectItem key={section.id} value={String(section.id)}>
                   {section.name}
@@ -770,10 +776,10 @@ const WorkPlan = () => {
             }
           >
             <SelectTrigger className="w-[100px]">
-              <SelectValue placeholder="Kategoriya" />
+              <SelectValue placeholder="Категория" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Barchasi</SelectItem>
+              <SelectItem value="all">Барчаси</SelectItem>
               {categoriesAll.map((category: any) => (
                 <SelectItem key={category.id} value={String(category.id)}>
                   {category.name}
@@ -789,7 +795,7 @@ const WorkPlan = () => {
             }
           >
             <SelectTrigger className="w-[100px]">
-              <SelectValue placeholder="Holat" />
+              <SelectValue placeholder="Ҳолат" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Barchasi</SelectItem>
@@ -901,9 +907,17 @@ const WorkPlan = () => {
 
       <WorkTypeModal
         open={openWorkTypeModal}
-        onOpenChange={setOpenWorkTypeModal}
+        onOpenChange={(open) => {
+          setOpenWorkTypeModal(open);
+          if (!open) {
+            setSelectedWorkId(null); // Modal yopilganda state'ni tozalash
+            setSelectedWorkTypeId(null); // Modal yopilganda state'ni tozalash
+          }
+        }}
         categoriesAll={categoriesAll}
         unitOptions={unitOptions}
+        requiredWorkId={selectedWorkId || undefined}
+        workTypeId={selectedWorkTypeId || undefined}
       />
 
       </div>
