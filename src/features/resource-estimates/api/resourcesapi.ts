@@ -7,10 +7,15 @@ import type {
 import type {
   ResourceEstimateCreateRequest,
   ResourceEstimateUpdateRequest,
+  RequiredResourceUpdateRequest,
 } from "../types/resourcestimateTypes";
 
 // Re-export types for convenience
-export type { ResourceEstimateCreateRequest, ResourceEstimateUpdateRequest };
+export type { 
+  ResourceEstimateCreateRequest, 
+  ResourceEstimateUpdateRequest,
+  RequiredResourceUpdateRequest 
+};
 
 // ======================================
 // RESOURCE ESTIMATES API (SHARED)
@@ -63,13 +68,13 @@ export const resourceEstimateCreate = async (
   return res.data;
 };
 
-// PUT - Resursni tahrirlash
+// PUT - Resursni tahrirlash (yangi API)
 export const resourceEstimateUpdate = async (
   id: number,
-  data: ResourceEstimateUpdateRequest
+  data: RequiredResourceUpdateRequest
 ): Promise<ResourceEstimateItem> => {
   const res = await api.put<ResourceEstimateItem>(
-    `/resources/types/${id}`,
+    `/api/v1/pto/works/required/resources/${id}`,
     data
   );
   return res.data;
@@ -78,4 +83,23 @@ export const resourceEstimateUpdate = async (
 // DELETE - Resursni o'chirish
 export const resourceEstimateDelete = async (id: number): Promise<void> => {
   await api.delete(`/resources/types/${id}`);
+};
+
+// PUT - Favorite ni yangilash
+export const updateFavorite = async (
+  type: string,
+  id: number,
+  isFavorite: boolean
+): Promise<void> => {
+  await api.put(
+    "/favorites",
+    undefined,
+    {
+      params: {
+        isFavorite,
+        type,
+        id,
+      },
+    }
+  );
 };

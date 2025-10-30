@@ -6,7 +6,7 @@ import {
   resourceEstimateDelete,
   type ResourceEstimatesParams,
   type ResourceEstimateCreateRequest,
-  type ResourceEstimateUpdateRequest,
+  type RequiredResourceUpdateRequest,
 } from "../api/resourcesapi";
 import type { ResourceEstimateItem } from "../types/resourcestimateTypes";
 
@@ -70,10 +70,28 @@ export const useResourceEstimates = (params: ResourceEstimatesParams) => {
 
   const updateResource = async (
     id: number,
-    data: ResourceEstimateUpdateRequest
+    editingData: ResourceEstimateCreateRequest
   ) => {
     try {
-      await resourceEstimateUpdate(id, data);
+      // Find original row from resources
+      const originalRow = resources.find((r) => r.resourceTypeId === id);
+      if (!originalRow) {
+        return { success: false, error: "Resurs topilmadi" };
+      }
+
+      // Build RequiredResourceUpdateRequest
+      const updateRequest: RequiredResourceUpdateRequest = {
+        type: params.type || "WORK",
+        resourceCode: editingData.code,
+        resourceName: editingData.name,
+        unit: originalRow.unit,
+        amount: originalRow.amount,
+        unitPrice: originalRow.price,
+        moneyTypeId: 1, // TODO: get from backend
+        requiredWorkId: 1, // TODO: get from backend
+      };
+
+      await resourceEstimateUpdate(id, updateRequest);
       await fetchResources();
       return { success: true };
     } catch (err: any) {
