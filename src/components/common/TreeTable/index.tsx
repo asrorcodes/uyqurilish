@@ -74,7 +74,7 @@ export function DataTree<
     actions = [],
     enablePagination = true,
     itemsPerPage = 10,
-    emptyMessage = "Ma'lumot topilmadi",
+    emptyMessage = "Маълумот топилмади",
   } = config;
 
   // Pagination
@@ -208,7 +208,7 @@ export function DataTree<
       return [
         <TableRow key={`loading-${parentRow.id}`}>
           <TableCell colSpan={columns.length + 2 + (actions.length > 0 ? 1 : 0)} className="text-center py-4 text-gray-500">
-            Yuklanmoqda...
+            Юкланмоқда...
           </TableCell>
         </TableRow>
       ];

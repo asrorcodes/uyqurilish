@@ -73,7 +73,7 @@ export function DataTable<
     enableFavorite = false,
     enablePagination = true,
     itemsPerPage = 10,
-    emptyMessage = "Ma'lumot topilmadi",
+    emptyMessage = "Маълумот топилмади",
     onRowClick,
   } = config;
 

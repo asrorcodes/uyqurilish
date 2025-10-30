@@ -156,7 +156,7 @@ const All = () => {
     },
     {
       id: "amount",
-      label: "Miqdor",
+      label: "Миқдор",
       accessor: "amount",
       width: 10,
       render: (value) => <div className="px-2 py-1">{value?.toLocaleString() || 0}</div>,
@@ -170,7 +170,7 @@ const All = () => {
     },
     {
       id: "total",
-      label: "Jami",
+      label: "Жами",
       accessor: "amount",
       width: 15,
       render: (_, row) => {
@@ -182,21 +182,21 @@ const All = () => {
 
   const actions: DataTableAction<ResourceEstimateItem>[] = [
     {
-      label: "Saqlash",
+      label: "Сақлаш",
       icon: <Check className="w-4 h-4 text-green-600" />,
       onClick: (row) => handleSaveEdit(row.resourceTypeId),
       variant: "ghost",
       show: (row) => editingId === row.resourceTypeId,
     },
     {
-      label: "Bekor qilish",
+      label: "Бекор қилиш",
       icon: <X className="w-4 h-4 text-red-600" />,
       onClick: () => handleCancelEdit(),
       variant: "ghost",
       show: (row) => editingId === row.resourceTypeId,
     },
     {
-      label: "O'chirish",
+      label: "Ўчириш",
       icon: <Trash2 className="w-4 h-4" />,
       onClick: (row) => handleDeleteClick(row),
       variant: "destructive",
@@ -313,7 +313,7 @@ const All = () => {
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
             <Input
               type="text"
-              placeholder="Qidiruv..."
+              placeholder="Қидирув..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-10 h-[42px]"
@@ -323,7 +323,7 @@ const All = () => {
 
         {/* Summary */}
         <div className="bg-blue-50 border border-blue-200 px-4 py-2 rounded-md flex items-center gap-4 min-w-[300px]">
-          <h3 className="text-sm font-medium text-gray-700 whitespace-nowrap">Jami summa:</h3>
+          <h3 className="text-sm font-medium text-gray-700 whitespace-nowrap">Жами сумма:</h3>
           <p className="text-lg font-bold text-blue-600 whitespace-nowrap">
             {totalAmount.toLocaleString()} {moneyType}
           </p>
@@ -333,7 +333,7 @@ const All = () => {
       {/* Tanlanganlar hisoblagichi */}
       {selectedIds.length > 0 && (
         <div className="bg-blue-50 border border-blue-200 px-3 py-2 rounded-md text-sm text-blue-700">
-          Tanlangan: {selectedIds.length} ta
+          Танланган: {selectedIds.length} та
         </div>
       )}
 
@@ -355,7 +355,7 @@ const All = () => {
           actions,
           enablePagination: false,
           enableSelection: true,
-          emptyMessage: "Hech qanday resurs topilmadi",
+          emptyMessage: "Ҳеч қандай ресурс топилмади",
           onRowClick: (row) => {
             if (editingId !== row.resourceTypeId && editingId === null) {
               handleStartEdit(row);
@@ -391,7 +391,7 @@ const All = () => {
         onClose={handleCloseDeleteDialog}
         onConfirm={handleDeleteConfirm}
         resource={selectedResource}
-        title="Resurs"
+        title="Ресурс"
       />
     </div>
   );

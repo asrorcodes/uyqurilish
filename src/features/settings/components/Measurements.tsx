@@ -159,7 +159,7 @@ const Measurements = () => {
               value={editValue}
               onChange={(e) => handleCellEdit(row.id, "name", e.target.value)}
               className="w-full"
-              placeholder="O'lchov birligi nomi"
+              placeholder="Ўлчов бирлиги номи"
             />
           ) : (
             <span className="font-medium">{row.name || "-"}</span>
@@ -277,7 +277,7 @@ const Measurements = () => {
           <div className="relative flex-1 max-w-md">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
             <Input
-              placeholder="O'lchov birligi qidirish..."
+              placeholder="Ўлчов бирлиги қидириш..."
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               className="pl-10"
@@ -285,7 +285,7 @@ const Measurements = () => {
           </div>
           <Select value={filterType || "ALL"} onValueChange={(v) => setFilterType(v === "ALL" ? null : v)}>
             <SelectTrigger className="w-40">
-              <SelectValue placeholder="Barcha turlar" />
+              <SelectValue placeholder="Барча турлар" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="ALL">Barcha turlar</SelectItem>

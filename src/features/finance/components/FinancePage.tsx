@@ -2,6 +2,7 @@ import { Plus, Trash2, Save, X, Search, ArrowUp, ArrowDown, Paperclip } from "lu
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import FormattedNumberInput from "@/components/common/inputs/FormattedNumberInput";
 import { DataTable } from "@/components/common/DataTable";
 import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 import { useAppToast } from "@/components/common/Toast";
@@ -224,7 +225,7 @@ const FinancePage = () => {
     const originalTransaction = transactions.find((t) => t.id === id);
 
     if (!editedData) {
-      toast.error("Xatolik", "O'zgarishlar topilmadi");
+      toast.error("Хатолик", "Ўзгаришлар топилмади");
       return;
     }
 
@@ -295,7 +296,7 @@ const FinancePage = () => {
           return newData;
         });
       } else {
-        toast.error("Xatolik", result.error || "Qo'shishda xatolik");
+        toast.error("Хатолик", result.error || "Қўшишда хатолик");
       }
     } else {
       // Update existing transaction
@@ -361,7 +362,7 @@ const FinancePage = () => {
         toast.success("Muvaffaqiyatli", `Transaction o'chirildi`);
         setSelectedRows([]);
       } else {
-        toast.error("Xatolik", result.error || "O'chirishda xatolik");
+        toast.error("Хатолик", result.error || "Ўчиришда хатолик");
       }
     } else if (deleteDialog.type === "multiple") {
       let successCount = 0;
@@ -540,7 +541,7 @@ const FinancePage = () => {
                 onChange={(e) =>
                   handleCellEdit(row.id, "comment", e.target.value)
                 }
-                placeholder="Izoh"
+                placeholder="Изоҳ"
                 className="w-full h-8 text-xs"
                 onClick={(e) => e.stopPropagation()}
               />
@@ -566,16 +567,12 @@ const FinancePage = () => {
           if (isEditing) {
             return (
               <div className="flex gap-2">
-                <Input
-                  type="number"
-                  step="0.01"
-                  value={editingData[row.id]?.amount ?? value ?? ''}
-                  onChange={(e) =>
-                    handleCellEdit(row.id, "amount", e.target.value)
-                  }
-                  placeholder="Summa"
-                  className="w-[200px] h-8 text-xs"
-                  onClick={(e) => e.stopPropagation()}
+                <FormattedNumberInput
+                  value={editingData[row.id]?.amount ?? value ?? 0}
+                  onChange={(num) => handleCellEdit(row.id, "amount", num)}
+                  placeholder="Сумма"
+                  className="w-full h-8 text-xs"
+                  inputProps={{ onClick: (e) => e.stopPropagation() }}
                 />
                 <EditableCombobox
                   value={String((editingData[row.id]?.moneyTypeId ?? row.moneyTypeId) || 1)}
@@ -714,7 +711,7 @@ const FinancePage = () => {
                 className="w-full border rounded px-2 py-1 text-xs"
                 onClick={(e) => e.stopPropagation()}
               >
-                <option value="">Tanlang...</option>
+                <option value="">Танланг...</option>
                 {employees.map((emp) => (
                   <option key={emp.id} value={emp.id}>
                     {emp.fullName}
@@ -753,7 +750,7 @@ const FinancePage = () => {
                 className="w-full border rounded px-2 py-1 text-xs"
                 onClick={(e) => e.stopPropagation()}
               >
-                <option value="">Tanlang...</option>
+                <option value="">Танланг...</option>
                 {buildings.map((building) => (
                   <option key={building.id} value={building.id}>
                     {building.name}
@@ -884,7 +881,7 @@ const FinancePage = () => {
       <div className="w-full h-96 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Yuklanmoqda...</p>
+          <p className="text-gray-600">Юкланмоқда...</p>
         </div>
       </div>
     );
@@ -1153,14 +1150,14 @@ const FinancePage = () => {
         open={deleteDialog.open}
         onOpenChange={(open) => setDeleteDialog({ ...deleteDialog, open })}
         onConfirm={confirmDelete}
-        title="Ishonchingiz komilmi?"
+        title="Ишончингиз комилми?"
         description={
           deleteDialog.type === "single"
             ? `Transaction o'chiriladi. Bu amalni qaytarib bo'lmaydi.`
             : `${selectedRows.length} ta transaction o'chiriladi. Bu amalni qaytarib bo'lmaydi.`
         }
-        confirmText="O'chirish"
-        cancelText="Bekor qilish"
+        confirmText="Ўчириш"
+        cancelText="Бекор қилиш"
         variant="destructive"
       />
 
