@@ -125,26 +125,26 @@ export const useTags = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const fetchTags = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const res = await tagsGet();
-        setTags(res.data || []);
-      } catch (err: any) {
-        console.error("Tags API Error:", err);
-        const errorMessage = err?.response?.data?.message || err.message || "Taglar yuklashda xatolik";
-        setError(errorMessage);
-        setTags([]);
-      } finally {
-        setLoading(false);
-      }
-    };
+  const fetchTags = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await tagsGet();
+      setTags(res.data || []);
+    } catch (err: any) {
+      console.error("Tags API Error:", err);
+      const errorMessage = err?.response?.data?.message || err.message || "Taglar yuklashda xatolik";
+      setError(errorMessage);
+      setTags([]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
+  useEffect(() => {
     fetchTags();
   }, []);
 
-  return { tags, loading, error };
+  return { tags, loading, error, refetch: fetchTags };
 };
 

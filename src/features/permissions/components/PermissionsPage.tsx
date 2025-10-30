@@ -327,7 +327,7 @@ const PermissionsPage = () => {
     columns: [
       {
         id: "type",
-        label: "TURЪ",
+        label: "Тури",
         accessor: "type",
         width: 8,
         render: (value, row) => {
@@ -388,7 +388,7 @@ const PermissionsPage = () => {
       },
       {
         id: "fromRole",
-        label: "KIMDAN ROLI",
+        label: "Кимдан роли",
         accessor: "fromRole",
         width: 10,
         render: (value, row) => {
@@ -426,7 +426,7 @@ const PermissionsPage = () => {
       },
       {
         id: "toRole",
-        label: "KIMGA ROLI",
+        label: "Кимга роли",
         accessor: "toRole",
         width: 10,
         render: (value, row) => {
@@ -464,7 +464,7 @@ const PermissionsPage = () => {
       },
       {
         id: "sourceType",
-        label: "MANBA TURЪ",
+        label: "Манба тури",
         accessor: "sourceType",
         width: 8,
         render: (value, row) => {
@@ -505,7 +505,7 @@ const PermissionsPage = () => {
       },
       {
         id: "moneyRequest",
-        label: "PUL SU'RASH",
+        label: "Пул сўраш",
         accessor: "moneyRequest",
         width: 8,
         render: (value, row) => {
@@ -549,7 +549,7 @@ const PermissionsPage = () => {
       },
       {
         id: "materialRequestFrom",
-        label: "MATERIAL SU'RASH (KIMDAN)",
+        label: "Материал сўраш (кимдан)",
         accessor: "materialRequestFrom",
         width: 12,
         render: (value, row) => {
@@ -593,7 +593,7 @@ const PermissionsPage = () => {
       },
       {
         id: "materialRequestTo",
-        label: "MATERIAL SU'RASH (KIMGA)",
+        label: "Материал сўраш (кимга)",
         accessor: "materialRequestTo",
         width: 12,
         render: (value, row) => {
@@ -637,7 +637,7 @@ const PermissionsPage = () => {
       },
       {
         id: "materialReturnFrom",
-        label: "MATERIAL ҚАЙТАРИШ (KIMDAN)",
+        label: "Материал қайтариш (кимдан)",
         accessor: "materialReturnFrom",
         width: 12,
         render: (value, row) => {
@@ -681,7 +681,7 @@ const PermissionsPage = () => {
       },
       {
         id: "materialReturnTo",
-        label: "MATERIAL ҚАЙТАРИШ (KIMGA)",
+        label: "Материал қайтариш (кимга)",
         accessor: "materialReturnTo",
         width: 12,
         render: (value, row) => {
