@@ -1,5 +1,5 @@
 const RequestMoney = () => {
-  return <div>RequestMoney</div>;
+  return <div>Пул сўровлари</div>;
 };
 
 export default RequestMoney;

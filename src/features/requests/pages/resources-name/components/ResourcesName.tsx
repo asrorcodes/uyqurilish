@@ -1,5 +1,5 @@
 const ResourcesName = () => {
-  return <div>ResourcesName</div>;
+  return <div>Ресурслар</div>;
 };
 
 export default ResourcesName;

@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Trash2, X, Check, Search, Star } from "lucide-react";
 import { useUnits } from "@/hooks/common/useUnits";
+import { useBuildings } from "@/hooks/common/useBuildings";
+import { getBuildingSectionsByBuildingId } from "@/shared/common/buildingSectionApi";
 import { DataTable } from "@/components/common/DataTable";
 import type { ResourceEstimateCreateRequest, ResourceEstimateItem } from "@/features/resource-estimates/types/resourcestimateTypes";
 import { useResourceEstimates } from "@/features/resource-estimates/hooks/useResourcestimate";
@@ -20,8 +22,25 @@ const Others = () => {
   const page = 0;
   const size = 10;
 
-  // Search state
+  // Search and filters
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedBuilding, setSelectedBuilding] = useState<string>("all");
+  const [selectedSection, setSelectedSection] = useState<string>("all");
+  const { buildings } = useBuildings();
+  const [sections, setSections] = useState<{ id: number; name: string }[]>([]);
+
+  useEffect(() => {
+    const load = async () => {
+      if (selectedBuilding !== "all") {
+        const res = await getBuildingSectionsByBuildingId(Number(selectedBuilding));
+        setSections(res.data || []);
+      } else {
+        setSections([]);
+        setSelectedSection("all");
+      }
+    };
+    load();
+  }, [selectedBuilding]);
 
   // Inline editing states
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -42,7 +61,7 @@ const Others = () => {
     moneyType,
     updateResource,
     deleteResource,
-  } = useResourceEstimates({ page, size, type: "OTHER", search: searchQuery });
+  } = useResourceEstimates({ page, size, type: "OTHER", search: searchQuery, buildingId: selectedBuilding !== "all" ? Number(selectedBuilding) : undefined, buildingSectionId: selectedSection !== "all" ? Number(selectedSection) : undefined });
 
   // ======================================
   // TABLE CONFIGURATION
@@ -302,6 +321,22 @@ const Others = () => {
               className="pl-10 h-[42px]"
             />
           </div>
+        </div>
+
+        {/* Building */}
+        <div className="min-w-[220px]">
+          <select className="border rounded h-[42px] px-3 text-sm w-full" value={selectedBuilding} onChange={(e) => setSelectedBuilding(e.target.value)}>
+            <option value="all">Барча объектлар</option>
+            {buildings.map((b) => (<option key={b.id} value={b.id.toString()}>{b.name}</option>))}
+          </select>
+        </div>
+
+        {/* Section */}
+        <div className="min-w-[220px]">
+          <select className="border rounded h-[42px] px-3 text-sm w-full" value={selectedSection} onChange={(e) => setSelectedSection(e.target.value)} disabled={selectedBuilding === "all"}>
+            <option value="all">Барча бўлимлар</option>
+            {sections.map((s) => (<option key={s.id} value={s.id.toString()}>{s.name}</option>))}
+          </select>
         </div>
 
         {/* Summary */}

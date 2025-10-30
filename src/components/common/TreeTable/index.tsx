@@ -219,7 +219,7 @@ export function DataTree<
       return [
         <TableRow key={`empty-${parentRow.id}`}>
           <TableCell colSpan={columns.length + 2 + (actions.length > 0 ? 1 : 0)} className="text-center py-4 text-gray-400 italic">
-            Ma'lumot mavjud emas
+            Маълумот мавжуд эмас
           </TableCell>
         </TableRow>
       ];
@@ -310,7 +310,7 @@ export function DataTree<
                       title={cellValue}
                     >
                       {displayValue || (
-                        <span className="text-gray-400 italic">Bo'sh</span>
+                        <span className="text-gray-400 italic">Бўш</span>
                       )}
                     </div>
                   )}
@@ -502,7 +502,7 @@ export function DataTree<
                                 >
                                   {displayValue || (
                                     <span className="text-gray-400 italic">
-                                      Bo'sh
+                                      Бўш
                                     </span>
                                   )}
                                 </div>

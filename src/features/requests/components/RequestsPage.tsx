@@ -16,10 +16,10 @@ import {
 } from "../pages";
 
 const tabs = [
-  { id: "work", label: "Work Requests", icon: ClipboardList },
-  { id: "inventar", label: "Inventory Requests", icon: Package },
-  { id: "money", label: "Money Requests", icon: DollarSign },
-  { id: "resources", label: "Resources", icon: Layers },
+  { id: "work", label: "Иш сўровлари", icon: ClipboardList },
+  { id: "inventar", label: "Инвентар сўровлари", icon: Package },
+  { id: "money", label: "Пул сўровлари", icon: DollarSign },
+  { id: "resources", label: "Ресурслар", icon: Layers },
 ] as const;
 
 type TabId = (typeof tabs)[number]["id"];
@@ -35,10 +35,8 @@ const RequestsPage = () => {
           <Wrench className="w-6 h-6" />
         </div>
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Requests</h1>
-          <p className="text-sm text-gray-500">
-            Manage work, money, and inventory requests
-          </p>
+          <h1 className="text-2xl font-bold text-gray-900">Сўровлар</h1>
+          <p className="text-sm text-gray-500">Иш, пул ва инвентар сўровларини бошқаринг</p>
         </div>
       </div>
 

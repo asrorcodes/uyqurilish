@@ -1,5 +1,5 @@
 const InventarRequest = () => {
-  return <div>InventarRequest</div>;
+  return <div>Инвентар сўровлари</div>;
 };
 
 export default InventarRequest;
