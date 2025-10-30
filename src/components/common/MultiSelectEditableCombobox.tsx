@@ -20,9 +20,9 @@ export function MultiSelectEditableCombobox({
   values = [],
   options,
   onChange,
-  placeholder = "Tanlang...",
-  searchPlaceholder = "Qidirish...",
-  emptyMessage = "Natija topilmadi",
+  placeholder = "Танланг...",
+  searchPlaceholder = "Қидириш...",
+  emptyMessage = "Натижа топилмади",
   allowCustomValue = true,
 }: MultiSelectEditableComboboxProps) {
   const [open, setOpen] = useState(false);

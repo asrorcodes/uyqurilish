@@ -11,7 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Plus } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useBrigadirs } from "../hooks/useWorkPlan";
 import { api } from "@/shared/lib/axios";
 import { useAppToast } from "@/components/common/Toast";
@@ -50,6 +50,54 @@ export const WorkTypeModal = ({
   // State: selected resources from ResourcePooling
   const [materials, setMaterials] = useState<any[]>([]);
   const [instruments, setInstruments] = useState<any[]>([]);
+
+  // Locale helpers for numeric inputs
+  const numberLocale = "uz-UZ";
+  const formatNumber = (value: number) => {
+    try {
+      return Number(value || 0).toLocaleString(numberLocale);
+    } catch {
+      return String(value || 0);
+    }
+  };
+  const parseNumber = (value: string) => {
+    if (!value) return 0;
+    // Remove spaces and non-numeric except dot/comma, then normalize comma to dot
+    const normalized = value
+      .toString()
+      .replace(/\s+/g, "")
+      .replace(/,/g, ".")
+      .replace(/[^0-9.]/g, "");
+    const num = Number(normalized);
+    return isNaN(num) ? 0 : num;
+  };
+
+  // Display strings for inputs to allow grouping separators during typing
+  const [amountInput, setAmountInput] = useState<string>("");
+  const [unitPriceInput, setUnitPriceInput] = useState<string>("");
+
+  const groupInteger = (intPart: string) => intPart.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  const formatDisplayFromString = (input: string) => {
+    if (!input) return "";
+    // keep only digits, spaces, comma and dot for user convenience
+    const cleaned = input.replace(/[^0-9.,\s]/g, "").replace(/\s+/g, "");
+    const normalized = cleaned.replace(/,/g, ".");
+    const [intPartRaw, decPartRaw = ""] = normalized.split(".");
+    const intPart = intPartRaw.replace(/[^0-9]/g, "");
+    const groupedInt = groupInteger(intPart);
+    return decPartRaw.length > 0 ? `${groupedInt}.${decPartRaw}` : groupedInt;
+  };
+
+  // Keep input displays in sync when modal opens/closes
+  useEffect(() => {
+    if (open) {
+      setAmountInput(amount > 0 ? formatDisplayFromString(String(amount)) : "");
+      setUnitPriceInput(unitPrice > 0 ? formatDisplayFromString(String(unitPrice)) : "");
+    } else {
+      setAmountInput("");
+      setUnitPriceInput("");
+    }
+  }, [open]);
 
   const handleSubmit = async () => {
     // Validation
@@ -181,9 +229,23 @@ export const WorkTypeModal = ({
                   <td className="px-4 py-3 align-top">
                     <div className="space-y-1">
                       <Input
-                        type="number"
-                        value={amount || ""}
-                        onChange={(e) => setAmount(Number(e.target.value))}
+                        type="text"
+                        inputMode="decimal"
+                        value={amountInput}
+                        onChange={(e) => {
+                          const display = formatDisplayFromString(e.target.value);
+                          setAmountInput(display);
+                          setAmount(parseNumber(display));
+                        }}
+                        onBlur={() => {
+                          // Normalize display from numeric value; keep empty if zero
+                          if (!amount || amount === 0) {
+                            setAmountInput("");
+                          } else {
+                            const normalized = formatDisplayFromString(String(amount));
+                            setAmountInput(normalized);
+                          }
+                        }}
                         placeholder="Миқдор"
                         className="h-9"
                       />
@@ -193,9 +255,22 @@ export const WorkTypeModal = ({
                   <td className="px-4 py-3 align-top">
                     <div className="space-y-1">
                       <Input
-                        type="number"
-                        value={unitPrice || ""}
-                        onChange={(e) => setUnitPrice(Number(e.target.value))}
+                        type="text"
+                        inputMode="decimal"
+                        value={unitPriceInput}
+                        onChange={(e) => {
+                          const display = formatDisplayFromString(e.target.value);
+                          setUnitPriceInput(display);
+                          setUnitPrice(parseNumber(display));
+                        }}
+                        onBlur={() => {
+                          if (!unitPrice || unitPrice === 0) {
+                            setUnitPriceInput("");
+                          } else {
+                            const normalized = formatDisplayFromString(String(unitPrice));
+                            setUnitPriceInput(normalized);
+                          }
+                        }}
                         placeholder="Бирлик нарх"
                         className="h-9"
                       />
@@ -205,7 +280,7 @@ export const WorkTypeModal = ({
                   <td className="px-4 py-3 align-top">
                     <div className="space-y-1">
                       <Input
-                        value={Number((amount || 0) * (unitPrice || 0)).toLocaleString()}
+                        value={formatNumber((amount || 0) * (unitPrice || 0))}
                         readOnly
                         className="h-9 bg-gray-50"
                       />

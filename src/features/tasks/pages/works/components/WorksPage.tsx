@@ -156,7 +156,7 @@ const WorksPage = () => {
     const originalWork = works.find((w) => w.id === id);
 
     if (!editedData || !originalWork) {
-      toast.error("Xatolik", "O'zgarishlar topilmadi");
+      toast.error("Хатолик", "Ўзгаришлар топилмади");
       return;
     }
 
@@ -169,17 +169,17 @@ const WorksPage = () => {
     }
 
     if (!mergedData.unitId) {
-      toast.error("Xatolik", "Ish birligini tanlang");
+      toast.error("Хатолик", "Иш бирлигини танланг");
       return;
     }
 
     if (!mergedData.start) {
-      toast.error("Xatolik", "Boshlanish sanasini kiriting");
+      toast.error("Хатолик", "Бошланиш санасини киритинг");
       return;
     }
 
     if (!mergedData.end) {
-      toast.error("Xatolik", "Tugash sanasini kiriting");
+      toast.error("Хатолик", "Тугаш санасини киритинг");
       return;
     }
 
@@ -202,7 +202,7 @@ const WorksPage = () => {
 
     const result = await updateWorkItem(id, updateData);
     if (result.success) {
-      toast.success("Muvaffaqiyatli", "Ish yangilandi");
+      toast.success("Муффақиятли", "Иш янгиланди");
       setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
       setEditingData((prev) => {
         const newData = { ...prev };
@@ -244,10 +244,10 @@ const WorksPage = () => {
   };
 
   const handleDelete = async (work: WorkItem) => {
-    if (window.confirm("Ishni o'chirishni xohlaysizmi?")) {
+    if (window.confirm("Ишни ўчиришни хоҳлайсизми?")) {
       const result = await deleteWorkItem(work.id);
       if (result.success) {
-        alert("Ish muvaffaqiyatli o'chirildi");
+        alert("Иш муваффақиятли ўчирилди");
       } else {
         alert("Xatolik: " + result.error);
       }
@@ -327,8 +327,8 @@ const WorksPage = () => {
                     handleCellEdit(row.id, "unit", unit.name);
                   }
                 }}
-                placeholder="Ish birligini tanlang"
-                searchPlaceholder="Qidirish..."
+                placeholder="Иш бирлигини танланг"
+                searchPlaceholder="Қидириш..."
               />
             );
           }
@@ -411,8 +411,8 @@ const WorksPage = () => {
                 onChange={(newValue) => {
                   handleCellEdit(row.id, "requisitionStatus", newValue);
                 }}
-                placeholder="Holat tanlang"
-                searchPlaceholder="Qidirish..."
+                placeholder="Ҳолат танланг"
+                searchPlaceholder="Қидириш..."
               />
             );
           }
@@ -573,7 +573,7 @@ const WorksPage = () => {
             </div>
 
 
-            {/* Qidiruv - kattaroq */}
+            {/* Қидирув - каттароқ */}
             <div className="relative flex-1 max-w-md">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
               <Input

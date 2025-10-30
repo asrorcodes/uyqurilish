@@ -151,7 +151,7 @@ const Instruments = () => {
     },
     {
       id: "amount",
-      label: "Miqdor",
+      label: "Миқдор",
       accessor: "amount",
       width: 10,
       render: (value) => <div className="px-2 py-1">{value?.toLocaleString() || 0}</div>,
@@ -165,7 +165,7 @@ const Instruments = () => {
     },
     {
       id: "total",
-      label: "Jami",
+      label: "Жами",
       accessor: "amount",
       width: 15,
       render: (_, row) => {
@@ -177,21 +177,21 @@ const Instruments = () => {
 
   const actions: DataTableAction<ResourceEstimateItem>[] = [
     {
-      label: "Saqlash",
+      label: "Сақлаш",
       icon: <Check className="w-4 h-4 text-green-600" />,
       onClick: (row) => handleSaveEdit(row.resourceTypeId),
       variant: "ghost",
       show: (row) => editingId === row.resourceTypeId,
     },
     {
-      label: "Bekor qilish",
+      label: "Бекор қилиш",
       icon: <X className="w-4 h-4 text-red-600" />,
       onClick: () => handleCancelEdit(),
       variant: "ghost",
       show: (row) => editingId === row.resourceTypeId,
     },
     {
-      label: "O'chirish",
+      label: "Ўчириш",
       icon: <Trash2 className="w-4 h-4" />,
       onClick: (row) => handleDeleteClick(row),
       variant: "destructive",
@@ -308,7 +308,7 @@ const Instruments = () => {
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
             <Input
               type="text"
-              placeholder="Qidiruv..."
+              placeholder="Қидирув..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-10 h-[42px]"
@@ -328,7 +328,7 @@ const Instruments = () => {
       {/* Tanlanganlar hisoblagichi */}
       {selectedIds.length > 0 && (
         <div className="bg-purple-50 border border-purple-200 px-3 py-2 rounded-md text-sm text-purple-700">
-          Tanlangan: {selectedIds.length} ta
+          Танланган: {selectedIds.length} та
         </div>
       )}
 
@@ -350,7 +350,7 @@ const Instruments = () => {
           actions,
           enablePagination: false,
           enableSelection: true,
-          emptyMessage: "Hech qanday instrument topilmadi",
+          emptyMessage: "Ҳеч қандай инструмент топилмади",
           onRowClick: (row) => {
             if (editingId !== row.resourceTypeId && editingId === null) {
               handleStartEdit(row);

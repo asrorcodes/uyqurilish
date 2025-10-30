@@ -205,7 +205,7 @@ const Instruments = () => {
       },
       {
         id: "categoryName",
-        label: "Kategoriya",
+        label: "Категория",
         accessor: "categoryName",
         width: 15,
         render: (_v, row) => {
@@ -218,7 +218,7 @@ const Instruments = () => {
                 onValueChange={(value) => setNewInstrument({ ...newInstrument, category_id: Number(value) })}
               >
                 <SelectTrigger className={`h-8 ${errors.category_id ? "border-red-500" : ""}`}>
-                  <SelectValue placeholder="Tanlang" />
+                  <SelectValue placeholder="Танланг" />
                 </SelectTrigger>
                 <SelectContent>
                   {categoriesAll?.map((cat: any) => (
@@ -267,7 +267,7 @@ const Instruments = () => {
                 onValueChange={(value) => setNewInstrument({ ...newInstrument, unit_id: Number(value) })}
               >
                 <SelectTrigger className={`h-8 ${errors.unit_id ? "border-red-500" : ""}`}>
-                  <SelectValue placeholder="Tanlang" />
+                  <SelectValue placeholder="Танланг" />
                 </SelectTrigger>
                 <SelectContent>
                   {unit?.map((u: any) => (
@@ -301,42 +301,42 @@ const Instruments = () => {
           return <div className="px-2 py-1">{(row as any).unit}</div>;
         },
       },
-      { id: "amount", label: "Miqdor", accessor: "amount", width: 10, render: (v) => <div className="px-2 py-1">{v || 0}</div> },
+      { id: "amount", label: "Миқдор", accessor: "amount", width: 10, render: (v) => <div className="px-2 py-1">{v || 0}</div> },
       { id: "price", label: "Narx", accessor: "price", width: 10, render: (v, r) => <div className="px-2 py-1">{v || 0} {(r as any).moneyType}</div> },
       { id: "sourceName", label: "Manba", accessor: "sourceName", width: 15, render: (v) => <div className="px-2 py-1">{v}</div> },
       { id: "createdAt", label: "Yaratilgan", accessor: "createdAt", width: 10, render: (v) => <div className="px-2 py-1">{v && v !== "9999-12-31T00:00:00" ? new Date(v).toLocaleDateString("uz-UZ") : "-"}</div> },
     ],
     actions: [
       {
-        label: "Saqlash",
+        label: "Сақлаш",
         icon: <Check className="w-4 h-4 text-green-600" />,
         onClick: () => handleSaveNew(),
         show: (row) => (row as any).id === ("new" as any),
         variant: "ghost",
       },
       {
-        label: "Bekor qilish",
+        label: "Бекор қилиш",
         icon: <X className="w-4 h-4 text-red-600" />,
         onClick: () => handleCancelNew(),
         show: (row) => (row as any).id === ("new" as any),
         variant: "ghost",
       },
       {
-        label: "Saqlash",
+        label: "Сақлаш",
         icon: <Check className="w-4 h-4 text-green-600" />,
         onClick: (row) => handleSaveEdit((row as any).resourceTypeId),
         show: (row) => editingId === (row as any).resourceTypeId,
         variant: "ghost",
       },
       {
-        label: "Bekor qilish",
+        label: "Бекор қилиш",
         icon: <X className="w-4 h-4 text-red-600" />,
         onClick: () => handleCancelEdit(),
         show: (row) => editingId === (row as any).resourceTypeId,
         variant: "ghost",
       },
       {
-        label: "O'chirish",
+        label: "Ўчириш",
         icon: <Trash2 className="w-4 h-4" />,
         onClick: (row) => handleDeleteClick(row as any),
         show: (row) => editingId !== (row as any).resourceTypeId && (row as any).id !== ("new" as any),
@@ -345,7 +345,7 @@ const Instruments = () => {
     ],
     enableSelection: true,
     enablePagination: false,
-    emptyMessage: "Hech qanday instrument topilmadi",
+    emptyMessage: "Ҳеч қандай инструмент топилмади",
     onRowClick: (row) => {
       if ((row as any).id === ("new" as any)) return;
       const isEditing = editingId === (row as any).resourceTypeId;

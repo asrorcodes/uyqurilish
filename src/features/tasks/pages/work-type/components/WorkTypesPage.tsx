@@ -345,8 +345,8 @@ const WorkTypesPage = () => {
                     handleCellEdit(row.id, "category", newValue);
                   }
                 }}
-                placeholder="Kategoriya tanlang"
-                searchPlaceholder="Kategoriya qidirish..."
+                placeholder="Категория танланг"
+                searchPlaceholder="Категория қидириш..."
                 allowCustomValue={true}
               />
             );
@@ -384,8 +384,8 @@ const WorkTypesPage = () => {
                     handleCellEdit(row.id, "unitCode", newValue);
                   }
                 }}
-                placeholder="O'lchov birligi tanlang"
-                searchPlaceholder="Qidirish..."
+                placeholder="Ўлчов бирлиги танланг"
+                searchPlaceholder="Қидириш..."
                 allowCustomValue={true}
               />
             );

@@ -161,7 +161,7 @@ const Tags = () => {
               value={editValue}
               onChange={(e) => handleCellEdit(row.id, "name", e.target.value)}
               className="w-full"
-              placeholder="Tag nomi"
+              placeholder="Тег номи"
             />
           ) : (
             <div className="flex items-center gap-2">
@@ -313,7 +313,7 @@ const Tags = () => {
           <div className="relative flex-1 max-w-md">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
             <Input
-              placeholder="Tag qidirish..."
+              placeholder="Тег қидириш..."
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               className="pl-10"
@@ -324,7 +324,7 @@ const Tags = () => {
             onValueChange={(v) => setFilterType(v === "ALL" ? null : v)}
           >
             <SelectTrigger className="w-40">
-              <SelectValue placeholder="Barcha turlar" />
+              <SelectValue placeholder="Барча турлар" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="ALL">Barcha turlar</SelectItem>
