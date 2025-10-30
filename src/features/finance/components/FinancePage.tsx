@@ -516,12 +516,12 @@ const FinancePage = () => {
           const hours = String(localDate.getHours()).padStart(2, '0');
           const minutes = String(localDate.getMinutes()).padStart(2, '0');
           
-          return (
-            <div className="flex flex-col">
-              <span className="text-xs text-gray-500">{day} {month} {year}</span>
-              <span className="text-xs text-gray-400">{hours}:{minutes}</span>
-            </div>
-          );
+            return (
+              <div className="flex flex-row gap-2 whitespace-nowrap">
+                <span className="text-xs text-gray-500">{day} {month} {year}</span>
+                <span className="text-xs text-gray-400">{hours}:{minutes}</span>
+              </div>
+            );
         },
       },
       {
