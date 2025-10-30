@@ -662,7 +662,7 @@ const ObjectsPage = () => {
     columns: [
       {
         id: "name",
-        label: "Obyekt nomi",
+        label: "Объект номи",
         accessor: "name",
         width: 15,
         editable: true,
@@ -712,7 +712,7 @@ const ObjectsPage = () => {
       },
       {
         id: "contractNumber",
-        label: "Shartnoma raqami",
+        label: "Шартнома рақами",
         accessor: "contractNumber",
         width: 12,
         editable: true,
@@ -762,7 +762,7 @@ const ObjectsPage = () => {
       },
       {
         id: "startDate",
-        label: "Boshlanish",
+        label: "Бошланиш",
         accessor: "startDate",
         width: 10,
         editable: true,
@@ -808,7 +808,7 @@ const ObjectsPage = () => {
       },
       {
         id: "endDate",
-        label: "Tugash",
+        label: "Тугаш",
         accessor: "endDate",
         width: 10,
         editable: true,
@@ -854,7 +854,7 @@ const ObjectsPage = () => {
       },
       {
         id: "totalAmount",
-        label: "Obyekt summasi",
+        label: "Объект суммаси",
         accessor: "totalAmount",
         width: 12,
         editable: true,
@@ -923,7 +923,7 @@ const ObjectsPage = () => {
       },
       {
         id: "usedAmount",
-        label: "Ishlatilgan",
+        label: "Ишлатилган",
         accessor: "usedAmount",
         width: 10,
         render: (value, row) => (
@@ -934,7 +934,7 @@ const ObjectsPage = () => {
       },
       {
         id: "difference",
-        label: "Qolgan",
+        label: "Қолган",
         accessor: "difference",
         width: 10,
         render: (value, row) => (
@@ -945,7 +945,7 @@ const ObjectsPage = () => {
       },
       {
         id: "completionPercent",
-        label: "Foiz",
+        label: "Фоиз",
         accessor: "completionPercent",
         width: 8,
         render: (value) => (
@@ -962,7 +962,7 @@ const ObjectsPage = () => {
       },
       {
         id: "status",
-        label: "Status",
+        label: "Статус",
         accessor: "status",
         width: 10,
         editable: true,
@@ -1029,7 +1029,7 @@ const ObjectsPage = () => {
       },
       {
         id: "comment",
-        label: "Izoh",
+        label: "Изоҳ",
         accessor: "comment",
         width: 10,
         editable: true,

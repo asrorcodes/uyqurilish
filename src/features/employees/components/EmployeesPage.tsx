@@ -472,7 +472,7 @@ const EmployeesPage = () => {
     columns: [
       {
         id: "fullName",
-        label: "F.I.O",
+        label: "Ф.И.О",
         accessor: "fullName",
         width: 15,
         editable: true,
@@ -506,7 +506,7 @@ const EmployeesPage = () => {
       },
       {
         id: "phoneNumber",
-        label: "Telefon",
+        label: "Телефон",
         accessor: "phoneNumber",
         width: 12,
         editable: true,
@@ -551,7 +551,7 @@ const EmployeesPage = () => {
       },
       {
         id: "password",
-        label: "Parol",
+        label: "Парол",
         accessor: "password",
         width: 10,
         editable: true,
@@ -603,7 +603,7 @@ const EmployeesPage = () => {
       },
       {
         id: "jobTitle",
-        label: "Lavozim",
+        label: "Лавозим",
         accessor: "jobTitle",
         width: 10,
         editable: true,
@@ -637,7 +637,7 @@ const EmployeesPage = () => {
       },
       {
         id: "salary",
-        label: "Maosh",
+        label: "Маош",
         accessor: "salary",
         width: 10,
         editable: true,
@@ -668,7 +668,7 @@ const EmployeesPage = () => {
       },
       {
         id: "moneyTypeId",
-        label: "Valyuta",
+        label: "Валюта",
         accessor: "moneyTypeId",
         width: 8,
         editable: true,
@@ -700,7 +700,7 @@ const EmployeesPage = () => {
       },
       {
         id: "buildingIds",
-        label: "Binolar",
+        label: "Бинолар",
         accessor: "buildingIds",
         width: 12,
         editable: true,
@@ -769,7 +769,7 @@ const EmployeesPage = () => {
       },
       {
         id: "roles",
-        label: "Rollar",
+        label: "Роллар",
         accessor: "roles",
         width: 12,
         editable: true,
@@ -851,7 +851,7 @@ const EmployeesPage = () => {
       },
       {
         id: "status",
-        label: "Status",
+        label: "Статус",
         accessor: "status",
         width: 10,
         editable: true,
@@ -925,7 +925,7 @@ const EmployeesPage = () => {
       },
       {
         id: "createdAt",
-        label: "Yaratilgan sana",
+        label: "Яратилган сана",
         accessor: "createdAt",
         width: 12,
         editable: false,

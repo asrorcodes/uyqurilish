@@ -70,7 +70,7 @@ const Salaries = () => {
     },
     {
       id: "code",
-      label: "Kod",
+      label: "Код",
       accessor: "code",
       width: 5,
       render: (value, row) => {
@@ -118,7 +118,7 @@ const Salaries = () => {
     },
     {
       id: "unit",
-      label: "Birlik",
+      label: "Бирлик",
       accessor: "unit",
       width: 10,
       render: (value, row) => {
@@ -158,7 +158,7 @@ const Salaries = () => {
     },
     {
       id: "price",
-      label: "Narx",
+      label: "Нарх",
       accessor: "price",
       width: 15,
       render: (value) => <div className="px-2 py-1">{value?.toLocaleString() || 0} {moneyType}</div>,
@@ -222,11 +222,11 @@ const Salaries = () => {
       newErrors.name = "Иш ҳақи номи киритилиши шарт";
     }
     if (!data.code.trim()) {
-      newErrors.code = "Kod kiritilishi shart";
+      newErrors.code = "Код киритилиши шарт";
     }
     // category_id API dan kelmaydi, shuning uchun validatsiya qilmaymiz
     if (!data.unit_id || data.unit_id === 0) {
-      newErrors.unit_id = "Birlik tanlanishi shart";
+      newErrors.unit_id = "Бирлик танланиши шарт";
     }
 
     setErrors(newErrors);

@@ -388,7 +388,7 @@ const PermissionsPage = () => {
       },
       {
         id: "fromRole",
-        label: "Кимдан роли",
+        label: "Кимдан",
         accessor: "fromRole",
         width: 10,
         render: (value, row) => {
@@ -426,7 +426,7 @@ const PermissionsPage = () => {
       },
       {
         id: "toRole",
-        label: "Кимга роли",
+        label: "Кимга",
         accessor: "toRole",
         width: 10,
         render: (value, row) => {
@@ -593,7 +593,7 @@ const PermissionsPage = () => {
       },
       {
         id: "materialRequestTo",
-        label: "Материал сўраш (кимга)",
+        label: "Сўраш (кимга)",
         accessor: "materialRequestTo",
         width: 12,
         render: (value, row) => {
@@ -637,7 +637,7 @@ const PermissionsPage = () => {
       },
       {
         id: "materialReturnFrom",
-        label: "Материал қайтариш (кимдан)",
+        label: "Қайтариш (кимдан)",
         accessor: "materialReturnFrom",
         width: 12,
         render: (value, row) => {
@@ -681,7 +681,7 @@ const PermissionsPage = () => {
       },
       {
         id: "materialReturnTo",
-        label: "Материал қайтариш (кимга)",
+        label: "Қайтариш (кимга)",
         accessor: "materialReturnTo",
         width: 12,
         render: (value, row) => {
@@ -783,7 +783,7 @@ const PermissionsPage = () => {
   if (error) {
     return (
       <div className="w-full h-full flex items-center justify-center">
-        <div className="text-red-500">Xatolik: {error}</div>
+        <div className="text-red-500">Хатолик: {error}</div>
       </div>
     );
   }
@@ -798,7 +798,7 @@ const PermissionsPage = () => {
             className="flex items-center gap-2 bg-[#4F46E5] hover:bg-[#4338CA] text-white h-9"
           >
             <Plus size={16} />
-            Ruxsat yaratish
+            Рухсат қўшиш
           </Button>
         </div>
       </div>
@@ -819,8 +819,8 @@ const PermissionsPage = () => {
         open={deleteDialogOpen}
         onOpenChange={setDeleteDialogOpen}
         onConfirm={handleConfirmDelete}
-        title="Ruxsatni o'chirish"
-        description="Bu ruxsatni o'chirishni xohlaysizmi? Bu amalni qaytarib bo'lmaydi."
+        title="Рухсатни ўчириш"
+        description="Рухсатни ўчиришни хоҳлайсизми? Бу амални қайтариб бўлмайди."
       />
     </div>
   );

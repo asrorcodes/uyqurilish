@@ -136,7 +136,7 @@ const Instruments = () => {
       },
       {
         id: "code",
-        label: "Kod",
+        label: "Код",
         accessor: "code",
         width: 10,
         render: (v, row) => {
@@ -149,7 +149,7 @@ const Instruments = () => {
                 onClick={(e) => e.stopPropagation()}
                 onChange={(e) => setNewInstrument({ ...newInstrument, code: e.target.value })}
                 className={`h-8 ${errors.code ? "border-red-500" : ""}`}
-                placeholder="Kod"
+                placeholder="Код"
               />
             );
           }
@@ -168,7 +168,7 @@ const Instruments = () => {
       },
       {
         id: "materialType",
-        label: "Instrument nomi",
+        label: "Инструмент номи",
         accessor: "materialType",
         width: 25,
         render: (v, row) => {
@@ -181,7 +181,7 @@ const Instruments = () => {
                 onClick={(e) => e.stopPropagation()}
                 onChange={(e) => setNewInstrument({ ...newInstrument, name: e.target.value })}
                 className={`h-8 ${errors.name ? "border-red-500" : ""}`}
-                placeholder="Instrument nomi"
+                placeholder="Инструмент номи"
               />
             );
           }
@@ -302,9 +302,9 @@ const Instruments = () => {
         },
       },
       { id: "amount", label: "Миқдор", accessor: "amount", width: 10, render: (v) => <div className="px-2 py-1">{v || 0}</div> },
-      { id: "price", label: "Narx", accessor: "price", width: 10, render: (v, r) => <div className="px-2 py-1">{v || 0} {(r as any).moneyType}</div> },
-      { id: "sourceName", label: "Manba", accessor: "sourceName", width: 15, render: (v) => <div className="px-2 py-1">{v}</div> },
-      { id: "createdAt", label: "Yaratilgan", accessor: "createdAt", width: 10, render: (v) => <div className="px-2 py-1">{v && v !== "9999-12-31T00:00:00" ? new Date(v).toLocaleDateString("uz-UZ") : "-"}</div> },
+      { id: "price", label: "Нарх", accessor: "price", width: 10, render: (v, r) => <div className="px-2 py-1">{v || 0} {(r as any).moneyType}</div> },
+      { id: "sourceName", label: "Манба", accessor: "sourceName", width: 15, render: (v) => <div className="px-2 py-1">{v}</div> },
+      { id: "createdAt", label: "Яратилган", accessor: "createdAt", width: 10, render: (v) => <div className="px-2 py-1">{v && v !== "9999-12-31T00:00:00" ? new Date(v).toLocaleDateString("uz-UZ") : "-"}</div> },
     ],
     actions: [
       {
@@ -361,16 +361,16 @@ const Instruments = () => {
     const newErrors: Record<string, string> = {};
 
     if (!data.name.trim()) {
-      newErrors.name = "Instrument nomi kiritilishi shart";
+      newErrors.name = "Инструмент номи киритилиши шарт";
     }
     if (!data.code.trim()) {
-      newErrors.code = "Kod kiritilishi shart";
+      newErrors.code = "Код киритилиши шарт";
     }
     if (!data.category_id || data.category_id === 0) {
-      newErrors.category_id = "Kategoriya tanlanishi shart";
+      newErrors.category_id = "Категория танланиши шарт";
     }
     if (!data.unit_id || data.unit_id === 0) {
-      newErrors.unit_id = "Birlik tanlanishi shart";
+      newErrors.unit_id = "Бирлик танланиши шарт";
     }
 
     setErrors(newErrors);
@@ -400,7 +400,7 @@ const Instruments = () => {
       setNewInstrument({ name: "", code: "", category_id: 0, unit_id: 0 });
       setErrors({});
     } else {
-      setErrors({ submit: result.error || "Xatolik yuz berdi" });
+      setErrors({ submit: result.error || "Хатолик юз берди" });
     }
   };
 
@@ -434,7 +434,7 @@ const Instruments = () => {
       setEditingData(null);
       setErrors({});
     } else {
-      setErrors({ submit: result.error || "Xatolik yuz berdi" });
+      setErrors({ submit: result.error || "Хатолик юз берди" });
     }
   };
 
@@ -481,7 +481,7 @@ const Instruments = () => {
           <Search className="w-4 h-4 text-gray-500" />
           <Input
             type="search"
-            placeholder="Instrumentlarni qidirish..."
+            placeholder="Инструментларни қидириш..."
             value={searchQuery}
             onChange={handleSearchChange}
           />
@@ -490,10 +490,10 @@ const Instruments = () => {
         {/* Building select */}
         <Select value={selectedBuilding} onValueChange={setSelectedBuilding}>
           <SelectTrigger className="w-full">
-            <SelectValue placeholder="Obyekt tanlang" />
+            <SelectValue placeholder="Объект танланг" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Barcha obyektlar</SelectItem>
+            <SelectItem value="all">Барча объектлар</SelectItem>
             {buildings?.map((item: any) => (
               <SelectItem key={item.id} value={item.id.toString()}>
                 {item.name}
@@ -508,7 +508,7 @@ const Instruments = () => {
           onClick={handleStartAddNew}
           disabled={isAddingNew}
         >
-          <Plus className="w-4 h-4" /> Instrument qo'shish
+          <Plus className="w-4 h-4" /> Инструмент қўшиш
         </Button>
       </div>
 

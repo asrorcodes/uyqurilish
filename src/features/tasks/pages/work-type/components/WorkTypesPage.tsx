@@ -307,7 +307,7 @@ const WorkTypesPage = () => {
     columns: [
       {
         id: "name",
-        label: "Ish turi nomi",
+        label: "Иш тури номи",
         accessor: "name",
         width: 20,
         editable: true,
@@ -315,7 +315,7 @@ const WorkTypesPage = () => {
       },
       {
         id: "code",
-        label: "Kod",
+        label: "Код",
         accessor: "code",
         width: 15,
         editable: true,
@@ -323,7 +323,7 @@ const WorkTypesPage = () => {
       },
       {
         id: "category",
-        label: "Kategoriya",
+        label: "Категория",
         accessor: "category",
         width: 15,
         editable: true,
@@ -361,7 +361,7 @@ const WorkTypesPage = () => {
       },
       {
         id: "unitCode",
-        label: "O'lchov birligi",
+        label: "Ўлчов бирлиги",
         accessor: "unitCode",
         width: 15,
         editable: true,
@@ -400,7 +400,7 @@ const WorkTypesPage = () => {
       },
       {
         id: "createdAt",
-        label: "Yaratilgan",
+        label: "Яратилган",
         accessor: "createdAt",
         width: 15,
         render: (value) => {
@@ -415,7 +415,7 @@ const WorkTypesPage = () => {
       },
       {
         id: "updatedAt",
-        label: "O'zgartirilgan",
+        label: "Ўзгартирилган",
         accessor: "updatedAt",
         width: 15,
         render: (value) => {
