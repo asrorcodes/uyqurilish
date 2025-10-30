@@ -42,6 +42,8 @@ import type {
 } from "../api/workplanApi";
 import { ImportStep1Dialog } from "./ImportStep1Dialog";
 import { ImportStep2Dialog } from "./ImportStep2Dialog";
+import { useAppToast } from "@/components/common/Toast";
+import { useExcelImport } from "../hooks/useExcel";
 import { ExportDialog } from "./ExportDialog";
 import { WorkTypeModal } from "./WorkTypeModal";
 
@@ -74,6 +76,9 @@ const WorkPlan = () => {
   const [selectedWorkTypeId, setSelectedWorkTypeId] = useState<number | null>(null); // Tanlangan ish turi ID (workTypeId uchun)
   const [file, setFile] = useState<File | null>(null);
   const [tempIdCounter, setTempIdCounter] = useState<number>(-1); // Yangi qatorlar uchun temporary ID
+  // Excel import state
+  const toast = useAppToast();
+  const { loading: excelReadLoading, error: excelReadError, token: excelToken, cells: excelCells, read: readExcel, confirm: confirmExcel, reset: resetExcel } = useExcelImport();
 
 
   // Data
@@ -89,21 +94,35 @@ const WorkPlan = () => {
   const [selectedSection, setSelectedSection] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [selectedStatus, setSelectedStatus] = useState<string | null>(null);
-  const [searchText, setSearchText] = useState<string>("");
-
+const [searchText, setSearchText] = useState<string>("");
   const handleContinueStep1 = () => {
     setOpenImportStep1(false);
     setOpenImportStep2(true);
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const uploaded = e.target.files?.[0];
     if (uploaded) {
       setFile(uploaded);
+      await readExcel(uploaded);
     }
   };
-
-
+  const handleConfirmExcel = async () => {
+    if (!selectedSection) {
+      toast.error("Хатолик", "Объект бўлими танланмаган");
+      return;
+    }
+    try {
+      await confirmExcel(Number(selectedSection));
+      toast.success("Муффақиятли", "Импорт тасдиқланди");
+      setOpenImportStep2(false);
+      resetExcel();
+      setFile(null);
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || err.message || "Тасдиқлашда хатолик";
+      toast.error("Хатолик", msg);
+    }
+  };
 
 
 
@@ -892,6 +911,7 @@ const WorkPlan = () => {
         selectedSection={selectedSection}
         onSectionChange={setSelectedSection}
         onContinue={handleContinueStep1}
+        buildingSection={buildingSection}
       />
 
       <ImportStep2Dialog
@@ -900,10 +920,22 @@ const WorkPlan = () => {
         selectedSection={selectedSection}
         file={file}
         onFileChange={handleFileChange}
-        onUpload={() => setOpenImportStep2(false)}
+        cells={excelCells}
+        loading={excelReadLoading}
+        error={excelReadError}
+        onUpload={handleConfirmExcel}
+        selectedBuildingId={selectedBuilding}
+        selectedBuildingName={
+          selectedBuilding ? buildings.find((b:any)=> String(b.id)===String(selectedBuilding))?.name : ""
+        }
       />
 
-      <ExportDialog open={openExport} onOpenChange={setOpenExport} />
+      <ExportDialog
+        open={openExport}
+        onOpenChange={setOpenExport}
+        buildingSection={buildingSection}
+        selectedSection={selectedSection}
+      />
 
       <WorkTypeModal
         open={openWorkTypeModal}

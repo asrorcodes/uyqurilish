@@ -15,13 +15,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-
 interface ImportStep1DialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   selectedSection: string | null;
   onSectionChange: (section: string) => void;
   onContinue: () => void;
+  buildingSection: Array<{ id: number; name: string }>;
 }
 
 export const ImportStep1Dialog = ({
@@ -30,9 +30,18 @@ export const ImportStep1Dialog = ({
   selectedSection,
   onSectionChange,
   onContinue,
+  buildingSection,
 }: ImportStep1DialogProps) => {
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
+    <AlertDialog
+      open={open}
+      onOpenChange={(o) => {
+        if (o) {
+          (document.activeElement as HTMLElement | null)?.blur();
+        }
+        onOpenChange(o);
+      }}
+    >
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Маълумотларни импорт қилиш</AlertDialogTitle>
@@ -44,16 +53,18 @@ export const ImportStep1Dialog = ({
         <div className="mt-3">
           <label className="text-sm font-medium">Объект бўлими</label>
           <Select
-            value={selectedSection || undefined}
+            value={selectedSection ?? ""}
             onValueChange={onSectionChange}
           >
             <SelectTrigger className="mt-2">
               <SelectValue placeholder="Tanlang" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="New Park">New Park</SelectItem>
-              <SelectItem value="Mega Mall">Mega Mall</SelectItem>
-              <SelectItem value="Business Center">Business Center</SelectItem>
+              {buildingSection.map((section) => (
+                <SelectItem key={section.id} value={section.id.toString()}>
+                  {section.name}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
