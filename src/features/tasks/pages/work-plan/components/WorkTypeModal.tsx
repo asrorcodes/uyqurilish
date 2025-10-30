@@ -176,9 +176,30 @@ export const WorkTypeModal = ({
       toast.error("Хатолик", errorMessage);
     }
   };
+
+  const handleCancel = () => {
+    setSelectedBrigadirId(null);
+    setAmount(0);
+    setUnitPrice(0);
+    setStartDate("");
+    setEndDate("");
+    setMaterials([]);
+    setInstruments([]);
+    setAmountInput("");
+    setUnitPriceInput("");
+    onOpenChange(false);
+  };
   return (
     <>
-      <AlertDialog open={open} onOpenChange={onOpenChange}>
+      <AlertDialog
+        open={open}
+        onOpenChange={(o) => {
+          if (o) {
+            (document.activeElement as HTMLElement | null)?.blur();
+          }
+          onOpenChange(o);
+        }}
+      >
         <AlertDialogContent className="max-w-6xl">
           <AlertDialogHeader>
             <AlertDialogTitle>Иш тури қўшиш</AlertDialogTitle>
@@ -310,7 +331,14 @@ export const WorkTypeModal = ({
                     </div>
                   </td>
                   <td className="px-4 py-3 align-top">
-                    <Button variant="outline" className="h-9 gap-2" onClick={() => setOpenResourseModal(true)}>
+                    <Button
+                      variant="outline"
+                      className="h-9 gap-2"
+                      onClick={() => {
+                        (document.activeElement as HTMLElement | null)?.blur();
+                        setOpenResourseModal(true);
+                      }}
+                    >
                       <Plus className="size-4" /> Ресурс қўшиш
                     </Button>
                     <p className="mt-1 text-[11px] text-gray-400">Материал ва асбоблар</p>
@@ -323,7 +351,7 @@ export const WorkTypeModal = ({
             Илтимос, юқоридан бригадирни танланг
           </h1>
           <AlertDialogFooter>
-            <AlertDialogCancel>Бекор қилиш</AlertDialogCancel>
+            <AlertDialogCancel onClick={handleCancel}>Бекор қилиш</AlertDialogCancel>
             <Button onClick={handleSubmit}>Сақлаш</Button>
           </AlertDialogFooter>
         </AlertDialogContent>
