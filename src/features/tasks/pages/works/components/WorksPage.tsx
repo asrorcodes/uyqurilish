@@ -21,6 +21,7 @@ import { useUnits } from "@/hooks/common/useUnits";
 import { useAppToast } from "@/components/common/Toast";
 import { EditableCombobox } from "@/components/common/EditableCombobox";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -30,6 +31,8 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DataTable } from "@/components/common/DataTable";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { createMoneyRequest } from "../api/moneyRequestApi";
 import type { DataTableColumn, DataTableAction } from "@/components/common/DataTable/types";
 import type { WorkItem } from "../types/works";
 
@@ -47,11 +50,14 @@ const WorksPage = () => {
   // Inline editing state
   const [modifiedRows, setModifiedRows] = useState<number[]>([]);
   const [editingData, setEditingData] = useState<Record<number, Partial<WorkItem>>>({});
+  const [moneyDialogOpen, setMoneyDialogOpen] = useState(false);
+  const [moneyRequestWork, setMoneyRequestWork] = useState<WorkItem | null>(null);
+  const [moneyAmount, setMoneyAmount] = useState<string>("");
 
   // ======================================
   // HOOKS
   // ======================================
-  const { works, loading, error, updateWorkItem, deleteWorkItem } = useWorks({
+  const { works, loading, error, updateWorkItem, deleteWorkItem, refetch } = useWorks({
     page: 0,
     size: 1000,
     search: search || undefined,
@@ -224,8 +230,38 @@ const WorksPage = () => {
   };
 
   const handleRequestMoney = (work: WorkItem) => {
-    console.log("Pul so'rash:", work.id);
-    // TODO: Pul so'rash funksiyasini qo'shish kerak
+    setMoneyRequestWork(work);
+    setMoneyAmount("");
+    setMoneyDialogOpen(true);
+  };
+
+  const remainingAmount = useMemo(() => {
+    if (!moneyRequestWork) return 0;
+    if (moneyRequestWork.finance) return moneyRequestWork.finance.rest || 0;
+    const total = moneyRequestWork.amount * moneyRequestWork.unitPrice;
+    return Math.max(total, 0);
+  }, [moneyRequestWork]);
+
+  const submitMoneyRequest = async () => {
+    if (!moneyRequestWork) return;
+    const amountNum = Number(moneyAmount);
+    if (!amountNum || amountNum <= 0) {
+      toast.error("Хатолик", "Сумма киритинг");
+      return;
+    }
+    try {
+      await createMoneyRequest(
+        moneyRequestWork.requisitionId,
+        moneyRequestWork.id,
+        { amount: amountNum, moneyTypeId: moneyRequestWork.moneyTypeId || 1 }
+      );
+      toast.success("Муваффақиятли", "Пул сўрови юборилди");
+      await refetch();
+      setMoneyDialogOpen(false);
+    } catch (e: any) {
+      const msg = e?.response?.data?.message || e.message || "Сўров юборишда хатолик";
+      toast.error("Хатолик", msg);
+    }
   };
 
   const handleAttachResource = (work: WorkItem) => {
@@ -702,6 +738,41 @@ const WorksPage = () => {
           )}
         </div>
       </div>
+      {/* Money Request Dialog */}
+      <Dialog open={moneyDialogOpen} onOpenChange={setMoneyDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Пул сўраш</DialogTitle>
+          </DialogHeader>
+          {moneyRequestWork && (
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-2 text-sm">
+                <div className="text-gray-600">Объект:</div>
+                <div className="text-right font-medium">{moneyRequestWork.buildingName}</div>
+                <div className="text-gray-600">Умумий нарх:</div>
+                <div className="text-right">{(moneyRequestWork.amount * moneyRequestWork.unitPrice).toLocaleString()} {moneyRequestWork.moneyType}</div>
+                <div className="text-gray-600">Берилган сумма:</div>
+                <div className="text-right text-green-600">{(moneyRequestWork.finance?.made || 0).toLocaleString()} {moneyRequestWork.moneyType}</div>
+                <div className="text-gray-600">Бериладиган сумма:</div>
+                <div className="text-right text-blue-600 font-semibold">{remainingAmount.toLocaleString()} {moneyRequestWork.moneyType}</div>
+              </div>
+              <div className="space-y-1">
+                <label className="text-sm text-gray-700">Пул миқдори ({moneyRequestWork.moneyType})</label>
+                <input value={moneyAmount} onChange={(e) => setMoneyAmount(e.target.value)} placeholder="Сумма киритинг" className="w-full h-10 border rounded px-3" />
+              </div>
+              <div className="flex items-center gap-2">
+                {[25,50,100].map((p)=> (
+                  <button key={p} onClick={()=> setMoneyAmount(String(Math.floor(remainingAmount * p / 100)))} className="flex-1 h-9 border rounded text-sm hover:bg-gray-50">{p}%</button>
+                ))}
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={()=> setMoneyDialogOpen(false)}>Бекор қилиш</Button>
+            <Button onClick={submitMoneyRequest}>Сақлаш</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

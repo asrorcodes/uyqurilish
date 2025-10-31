@@ -19,9 +19,17 @@ export interface WorkItem {
   buildingId: number;
   buildingSectionName: string;
   buildingSectionId: number;
+  requisitionId: number;
   start: string;
   end: string;
   comment: string | null;
+  finance?: {
+    moneyType: string;
+    moneyTypeId: number;
+    total: number;
+    made: number;
+    rest: number;
+  };
 }
 
 // ======================================
