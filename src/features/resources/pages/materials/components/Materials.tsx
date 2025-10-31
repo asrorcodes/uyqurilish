@@ -14,6 +14,7 @@ import { updateFavorite } from "@/features/resource-estimates/api/resourcesapi";
 import { useCategories } from "@/hooks/common/useCategories";
 import { useBuildings } from "@/hooks/common/useBuildings";
 import { useUnits } from "@/hooks/common/useUnits";
+import { EditableCombobox } from "@/components/common/EditableCombobox";
 import type { DataTableConfig } from "@/components/common/DataTable/types";
 import type {
   MaterialCreateRequest,
@@ -38,8 +39,9 @@ const Materials = () => {
   const [newMaterial, setNewMaterial] = useState<MaterialCreateRequest>({
     name: "",
     code: "",
-    category_id: 0,
-    unit_id: 0,
+    category: "",
+    unit: "",
+    type: "MATERIAL",
   });
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editingData, setEditingData] = useState<MaterialCreateRequest | null>(null);
@@ -70,9 +72,21 @@ const Materials = () => {
     type: "MATERIAL",
     buildingId:
       selectedBuilding !== "all" ? Number(selectedBuilding) : undefined,
-    categoryId:
+      workCategoryId:
       selectedCategory !== "all" ? Number(selectedCategory) : undefined,
   });
+
+  // Unit options for EditableCombobox
+  const unitOptions = unit?.map((u: any) => ({
+    label: u.code,
+    value: u.code, // string value
+  })) || [];
+
+  // Category options for EditableCombobox
+  const categoryOptions = categoriesAll?.map((cat: any) => ({
+    label: cat.name,
+    value: cat.name, // string value
+  })) || [];
 
   // DataTable uchun ko'rsatish ma'lumotlari (yangi qatorni ham ichiga qo'shamiz)
   const tableData = isAddingNew
@@ -192,40 +206,24 @@ const Materials = () => {
           const isEditing = editingId === (row as any).resourceTypeId;
           if (isNew) {
             return (
-              <Select
-                value={newMaterial.category_id.toString()}
-                onValueChange={(value) => setNewMaterial({ ...newMaterial, category_id: Number(value) })}
-              >
-                <SelectTrigger className={`h-8 ${errors.category_id ? "border-red-500" : ""}`}>
-                  <SelectValue placeholder="Танланг" />
-                </SelectTrigger>
-                <SelectContent>
-                  {categoriesAll?.map((cat: any) => (
-                    <SelectItem key={cat.id} value={cat.id.toString()}>
-                      {cat.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <EditableCombobox
+                value={newMaterial.category || ""}
+                options={categoryOptions}
+                onChange={(value) => setNewMaterial({ ...newMaterial, category: value })}
+                placeholder="Танланг"
+                allowCustomValue={true}
+              />
             );
           }
           if (isEditing) {
             return (
-              <Select
-                value={editingData?.category_id.toString() || "0"}
-                onValueChange={(value) => setEditingData({ ...editingData!, category_id: Number(value) })}
-              >
-                <SelectTrigger className={`h-8 ${errors.category_id ? "border-red-500" : ""}`}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {categoriesAll?.map((cat: any) => (
-                    <SelectItem key={cat.id} value={cat.id.toString()}>
-                      {cat.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <EditableCombobox
+                value={editingData?.category || ""}
+                options={categoryOptions}
+                onChange={(value) => setEditingData({ ...editingData!, category: value })}
+                placeholder="Танланг"
+                allowCustomValue={true}
+              />
             );
           }
           return <div className="px-2 py-1">{(row as any).categoryName}</div>;
@@ -241,40 +239,24 @@ const Materials = () => {
           const isEditing = editingId === (row as any).resourceTypeId;
           if (isNew) {
             return (
-              <Select
-                value={newMaterial.unit_id.toString()}
-                onValueChange={(value) => setNewMaterial({ ...newMaterial, unit_id: Number(value) })}
-              >
-                <SelectTrigger className={`h-8 ${errors.unit_id ? "border-red-500" : ""}`}>
-                  <SelectValue placeholder="Танланг" />
-                </SelectTrigger>
-                <SelectContent>
-                  {unit?.map((u: any) => (
-                    <SelectItem key={u.id} value={u.id.toString()}>
-                      {u.code}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <EditableCombobox
+                value={newMaterial.unit || ""}
+                options={unitOptions}
+                onChange={(value) => setNewMaterial({ ...newMaterial, unit: value })}
+                placeholder="Танланг"
+                allowCustomValue={true}
+              />
             );
           }
           if (isEditing) {
             return (
-              <Select
-                value={editingData?.unit_id.toString() || "0"}
-                onValueChange={(value) => setEditingData({ ...editingData!, unit_id: Number(value) })}
-              >
-                <SelectTrigger className={`h-8 ${errors.unit_id ? "border-red-500" : ""}`}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {unit?.map((u: any) => (
-                    <SelectItem key={u.id} value={u.id.toString()}>
-                      {u.code}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <EditableCombobox
+                value={editingData?.unit || ""}
+                options={unitOptions}
+                onChange={(value) => setEditingData({ ...editingData!, unit: value })}
+                placeholder="Танланг"
+                allowCustomValue={true}
+              />
             );
           }
           return <div className="px-2 py-1">{(row as any).unit}</div>;
@@ -363,11 +345,11 @@ const Materials = () => {
     if (!data.code.trim()) {
       newErrors.code = "Код киритилиши шарт";
     }
-    if (!data.category_id || data.category_id === 0) {
-      newErrors.category_id = "Категория танланиши шарт";
+    if (!data.category || !data.category.trim()) {
+      newErrors.category = "Категория танланиши шарт";
     }
-    if (!data.unit_id || data.unit_id === 0) {
-      newErrors.unit_id = "Бирлик танланиши шарт";
+    if (!data.unit || !data.unit.trim()) {
+      newErrors.unit = "Бирлик танланиши шарт";
     }
 
     setErrors(newErrors);
@@ -381,8 +363,9 @@ const Materials = () => {
     setNewMaterial({
       name: "",
       code: "",
-      category_id: 0,
-      unit_id: 0,
+      category: "",
+      unit: "",
+      type: "MATERIAL",
     });
     setErrors({});
   };
@@ -394,7 +377,7 @@ const Materials = () => {
     const result = await createMaterial(newMaterial);
     if (result.success) {
       setIsAddingNew(false);
-      setNewMaterial({ name: "", code: "", category_id: 0, unit_id: 0 });
+      setNewMaterial({ name: "", code: "", category: "", unit: "", type: "MATERIAL" });
       setErrors({});
     } else {
       setErrors({ submit: result.error || "Хатолик юз берди" });
@@ -404,7 +387,7 @@ const Materials = () => {
   // Yangi materialni bekor qilish
   const handleCancelNew = () => {
     setIsAddingNew(false);
-    setNewMaterial({ name: "", code: "", category_id: 0, unit_id: 0 });
+    setNewMaterial({ name: "", code: "", category: "", unit: "", type: "MATERIAL" });
     setErrors({});
   };
 
@@ -414,8 +397,9 @@ const Materials = () => {
     setEditingData({
       name: material.materialType,
       code: material.code,
-      category_id: material.categoryId,
-      unit_id: material.unitId,
+      category: material.categoryName || "",
+      unit: material.unit || "",
+      type: "MATERIAL",
     });
     setIsAddingNew(false);
     setErrors({});

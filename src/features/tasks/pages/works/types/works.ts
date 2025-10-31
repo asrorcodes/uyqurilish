@@ -15,11 +15,13 @@ export interface WorkItem {
   moneyTypeId: number;
   unitPrice: number;
   requisitionStatus: "PENDING" | "APPROVED" | "REJECTED" | "COMPLETED" | "CREATED" | "IN_PROGRESS";
+  status: "CREATED" | "CHECKING" | "COMPLETED" | "REJECTED" | "IN_PROGRESS";
   buildingName: string;
   buildingId: number;
   buildingSectionName: string;
   buildingSectionId: number;
   requisitionId: number;
+  requiredWorkId: number;
   start: string;
   end: string;
   comment: string | null;
@@ -52,7 +54,7 @@ export interface WorkUpdateRequest {
   unitId: number;
   amount: number;
   unitPrice: number;
-  status: "CREATED" | "IN_PROGRESS" | "COMPLETED" | "APPROVED" | "REJECTED";
+  status: string;
   moneyTypeId: number;
   requiredWorkId: number;
   requisitionId: number;
@@ -60,7 +62,6 @@ export interface WorkUpdateRequest {
   end: string;
   comment: string | null;
 }
-
 // ======================================
 // PAGINATION & METADATA
 // ======================================

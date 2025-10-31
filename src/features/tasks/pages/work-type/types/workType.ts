@@ -38,15 +38,17 @@ export interface CategoryItem {
 export interface WorkTypeCreateRequest {
   name: string;
   code: string;
-  category_id: number;
-  unit_id: number;
+  category: string;
+  unit: string;
+  type: "WORK";
 }
 
 export interface WorkTypeUpdateRequest {
   name: string;
   code: string;
-  category_id: number;
-  unit_id: number;
+  category: string;
+  unit: string;
+  type: "WORK";
 }
 
 // ======================================

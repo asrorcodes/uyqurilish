@@ -13,7 +13,7 @@ export interface WorksRequiredParams {
   buildingSectionId?: number | null;
   workCategoryId?: number | null;
   status?: string | null;
-  searchText?: string;
+  search?: string;
 }
 
 export const worksRequiredGet = async (
@@ -30,8 +30,8 @@ export const worksRequiredGet = async (
   if (params.workCategoryId)
     query.append("workCategoryId", String(params.workCategoryId));
   if (params.status) query.append("status", params.status);
-  if (params.searchText && params.searchText.trim() !== "")
-    query.append("searchText", params.searchText);
+  if (params.search && params.search.trim() !== "")
+    query.append("search", params.search);
 
   const res = await api.get<WorkResponse>(
     `/pto/works/required?${query.toString()}`
@@ -46,7 +46,7 @@ export interface WorkCreateRequest {
   workTypeName: string;
   workTypeUnit: string;
   amount: number;
-  unitPrice: number;
+  unitPrice: number | null;
   moneyTypeId?: number | null;
   status: string;
   buildingSectionId: number;
@@ -69,7 +69,7 @@ export interface WorkUpdateRequest {
   workTypeName: string;
   workTypeUnit: string;
   amount: number;
-  unitPrice: number;
+  unitPrice: number | null;
   moneyTypeId?: number | null;
   status: string;
   buildingSectionId: number;
@@ -98,7 +98,7 @@ export interface ResourceCreateRequest {
   resourceName: string;
   unit: string;
   amount: number;
-  unitPrice: number;
+  unitPrice: number | null;
   moneyTypeId: number;
   requiredWorkId: number;
 }
@@ -109,7 +109,7 @@ export interface ResourceUpdateRequest {
   resourceName: string;
   unit: string;
   amount: number;
-  unitPrice: number;
+  unitPrice: number | null;
   moneyTypeId: number;
   requiredWorkId: number;
 }

@@ -35,6 +35,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { createMoneyRequest } from "../api/moneyRequestApi";
 import type { DataTableColumn, DataTableAction } from "@/components/common/DataTable/types";
 import type { WorkItem } from "../types/works";
+import ResourcePooling from "@/components/common/ResourcePooling/components/ResourcePooling";
 
 const WorksPage = () => {
   // ======================================
@@ -53,6 +54,8 @@ const WorksPage = () => {
   const [moneyDialogOpen, setMoneyDialogOpen] = useState(false);
   const [moneyRequestWork, setMoneyRequestWork] = useState<WorkItem | null>(null);
   const [moneyAmount, setMoneyAmount] = useState<string>("");
+  const [openWorkTypeModal, setOpenWorkTypeModal] = useState(false);
+  const [selectedWorkId, setSelectedWorkId] = useState<number | null>(null);
 
   // ======================================
   // HOOKS
@@ -78,20 +81,21 @@ const WorksPage = () => {
     new Map(works.map((work) => [work.boosId, { id: work.boosId, name: work.bossName }])).values()
   );
 
-  // Status tanlovi - filter uchun
+  // Status tanlovi - filter учун
   const statusOptions = [
-    { value: "PENDING", label: "Кутилмоқда" },
-    { value: "APPROVED", label: "Тасдиқланган" },
-    { value: "REJECTED", label: "Рад этилган" },
-    { value: "COMPLETED", label: "Тугалланган" },
-  ];
-
-  // Status tanlovi - edit uchun
-  const editStatusOptions = [
     { value: "CREATED", label: "Яратилди" },
+    { value: "CHECKING", label: "Текширилмоқда" },
     { value: "IN_PROGRESS", label: "Жараёнда" },
     { value: "COMPLETED", label: "Якунланди" },
-    { value: "APPROVED", label: "Тасдиқланди" },
+    { value: "REJECTED", label: "Рад этилди" },
+  ];
+
+  // Status tanlovi - edit учун
+  const editStatusOptions = [
+    { value: "CREATED", label: "Яратилди" },
+    { value: "CHECKING", label: "Текширилмоқда" },
+    { value: "IN_PROGRESS", label: "Жараёнда" },
+    { value: "COMPLETED", label: "Якунланди" },
     { value: "REJECTED", label: "Рад этилди" },
   ];
 
@@ -104,16 +108,50 @@ const WorksPage = () => {
   // Status rangini olish
   const getStatusColor = (status: string) => {
     switch (status) {
-      case "PENDING":
-        return "bg-yellow-100 text-yellow-800";
-      case "APPROVED":
-        return "bg-green-100 text-green-800";
-      case "REJECTED":
-        return "bg-red-100 text-red-800";
+      case "CREATED":
+        return "#FFFFFF"; // --status-created
+      case "CHECKING":
+        return "#4CAF50"; // --status-checking
       case "COMPLETED":
-        return "bg-blue-100 text-blue-800";
+        return "#2196F3"; // --status-completed
+      case "REJECTED":
+        return "#F44336"; // --status-rejected
+      case "IN_PROGRESS":
+        return "#9E9E9E"; // --status-in-progress
       default:
-        return "bg-gray-100 text-gray-800";
+        return "#FFFFFF";
+    }
+  };
+
+  const getStatusTextColor = (status: string) => {
+    switch (status) {
+      case "CREATED":
+        return "#1F2937"; // gray-800 on white
+      case "CHECKING":
+      case "COMPLETED":
+      case "REJECTED":
+      case "IN_PROGRESS":
+        return "#FFFFFF"; // white text on colored bg
+      default:
+        return "#1F2937";
+    }
+  };
+
+  // Qator fon rangi statusga qarab
+  const getRowBgByStatus = (status: string) => {
+    switch (status) {
+      case "CREATED":
+        return "bg-gray-50";
+      case "CHECKING":
+        return "bg-yellow-50";
+      case "IN_PROGRESS":
+        return "bg-blue-50";
+      case "COMPLETED":
+        return "bg-green-50";
+      case "REJECTED":
+        return "bg-red-50";
+      default:
+        return "";
     }
   };
 
@@ -132,14 +170,19 @@ const WorksPage = () => {
     value: any
   ) => {
     const numId = typeof id === "string" ? parseInt(id) : id;
+    console.log("handleCellEdit", id, field, value);
 
-    setEditingData((prev) => ({
-      ...prev,
-      [numId]: {
-        ...(prev[numId] || {}),
-        [field]: value,
-      },
-    }));
+    setEditingData((prev) => {
+      const next = {
+        ...prev,
+        [numId]: {
+          ...(prev[numId] || {}),
+          [field]: value,
+        },
+      } as typeof prev;
+      console.log('next', next);
+      return next;
+    });
 
     if (!modifiedRows.includes(numId)) {
       setModifiedRows((prev) => [...prev, numId]);
@@ -158,15 +201,21 @@ const WorksPage = () => {
   };
 
   const handleSaveRow = async (id: number) => {
-    const editedData = editingData[id];
     const originalWork = works.find((w) => w.id === id);
-
-    if (!editedData || !originalWork) {
-      toast.error("Хатолик", "Ўзгаришлар топилмади");
+    
+    if (!originalWork) {
+      toast.error("Хатолик", "Маълумот топилмади");
       return;
     }
 
-    const mergedData = { ...originalWork, ...editedData };
+    // displayData ni handleSaveRow ichida hisoblaymiz (closure'da editingData va works mavjud)
+    const edited = editingData[id];
+    const mergedData = edited ? { ...originalWork, ...edited } : originalWork;
+    
+    console.log('edited?.status', edited?.status, 'mergedData.status', mergedData.status, 'originalWork.status', originalWork.status);
+
+    // Status uchun edited dan olamiz, yo'q bo'lsa mergedData dan
+    const effectiveStatus = (edited?.status ?? mergedData.status ?? originalWork.status) as any;
 
     // Validation
     if (!mergedData.bossName?.trim()) {
@@ -197,15 +246,16 @@ const WorksPage = () => {
       unitId: mergedData.unitId,
       amount: mergedData.amount,
       unitPrice: mergedData.unitPrice,
-      status: mergedData.requisitionStatus as any,
+      status: effectiveStatus,
+      requisitionStatus: originalWork.requisitionStatus as any,
       moneyTypeId: mergedData.moneyTypeId,
-      requiredWorkId: 0,
-      requisitionId: 0,
+      requiredWorkId: originalWork.requiredWorkId,
+      requisitionId: originalWork.requisitionId,
       start: mergedData.start,
       end: mergedData.end,
       comment: mergedData.comment,
     };
-
+    console.log('updateData', updateData);
     const result = await updateWorkItem(id, updateData);
     if (result.success) {
       toast.success("Муффақиятли", "Иш янгиланди");
@@ -265,8 +315,8 @@ const WorksPage = () => {
   };
 
   const handleAttachResource = (work: WorkItem) => {
-    console.log("Resurs biriktirish:", work.id);
-    // TODO: Resurs biriktirish funksiyasini qo'shish kerak
+    setSelectedWorkId(work.id);
+    setOpenWorkTypeModal(true);
   };
 
   const handleViewReport = (work: WorkItem) => {
@@ -414,7 +464,9 @@ const WorksPage = () => {
         width: 10,
         // Read-only
         render: (_, row) => (
-          <div className="px-2 py-1 text-right" title="0" >0 {row.moneyType}</div>
+          <div className="px-2 py-1 text-right" title={(row.finance?.made || 0).toLocaleString()}>
+            {(row.finance?.made || 0).toLocaleString()} {row.moneyType}
+          </div>
         ),
       },
       {
@@ -433,7 +485,7 @@ const WorksPage = () => {
       {
         id: "status",
         label: "Ҳолати",
-        accessor: "requisitionStatus",
+        accessor: "status",
         width: 10,
         editable: true,
         render: (value, row) => {
@@ -442,10 +494,10 @@ const WorksPage = () => {
           if (isEditing) {
             return (
               <EditableCombobox
-                value={String(editingData[row.id]?.requisitionStatus || row.requisitionStatus || "")}
+                value={String(editingData[row.id]?.status || row.status || "")}
                 options={statusOptionsForEdit}
                 onChange={(newValue) => {
-                  handleCellEdit(row.id, "requisitionStatus", newValue);
+                  handleCellEdit(row.id, "status", newValue);
                 }}
                 placeholder="Ҳолат танланг"
                 searchPlaceholder="Қидириш..."
@@ -456,9 +508,12 @@ const WorksPage = () => {
           return (
             <div className="px-2 py-1">
               <span
-                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(
-                  value as string
-                )}`}
+                className={"inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"}
+                style={{
+                  backgroundColor: getStatusColor(value as string),
+                  color: getStatusTextColor(value as string),
+                  border: "1px solid rgba(0,0,0,0.06)",
+                }}
               >
                 {getStatusLabel(value as string)}
               </span>
@@ -722,6 +777,10 @@ const WorksPage = () => {
                   enablePagination: false,
                   emptyMessage: "Маълумот топилмади",
                   onRowClick: handleRowClick,
+                  rowClassName: (row) =>
+                    modifiedRows.includes(row.id)
+                      ? ""
+                      : getRowBgByStatus(row.status as string),
                 }}
                 onCellEdit={handleCellEdit}
                 modifiedRows={modifiedRows}
@@ -773,6 +832,20 @@ const WorksPage = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <ResourcePooling
+        open={openWorkTypeModal}
+        onOpenChange={(open) => {
+          setOpenWorkTypeModal(open);
+          if (!open) {
+            setSelectedWorkId(null);
+          }
+        }}
+        requiredWorkId={selectedWorkId || undefined}
+        onSave={() => {
+          // Hozircha faqat yopib qo'yamiz; kerak bo'lsa shu yerda refresh qilish mumkin
+          setOpenWorkTypeModal(false);
+        }}
+      />
     </div>
   );
 };

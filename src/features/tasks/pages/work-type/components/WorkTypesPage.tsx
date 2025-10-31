@@ -140,12 +140,12 @@ const WorkTypesPage = () => {
       return;
     }
 
-    if (!mergedData.category_id || mergedData.category_id === 0) {
+    if (!mergedData.category || !String(mergedData.category).trim()) {
       toast.error("Xatolik", "Kategoriya tanlang");
       return;
     }
 
-    if (!mergedData.unit_id || mergedData.unit_id === 0) {
+    if (!mergedData.unitCode || !String(mergedData.unitCode).trim()) {
       toast.error("Xatolik", "O'lchov birligi tanlang");
       return;
     }
@@ -156,11 +156,12 @@ const WorkTypesPage = () => {
       const createData = {
         name: mergedData.name,
         code: mergedData.code,
-        category_id: mergedData.category_id,
-        unit_id: mergedData.unit_id,
+        category: mergedData.category as string,
+        unit: (mergedData.unitCode as string) || "",
+        type: "WORK" as const,
       };
 
-      const result = await createWorkType(createData);
+      const result = await createWorkType(createData as any);
       if (result.success) {
         toast.success("Muvaffaqiyatli", "Ish turi qo'shildi");
         setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
@@ -177,11 +178,12 @@ const WorkTypesPage = () => {
       const updateData = {
         name: mergedData.name,
         code: mergedData.code,
-        category_id: mergedData.category_id,
-        unit_id: mergedData.unit_id,
+        category: mergedData.category as string,
+        unit: (mergedData.unitCode as string) || "",
+        type: "WORK" as const,
       };
 
-      const result = await updateWorkType(id, updateData);
+      const result = await updateWorkType(id, updateData as any);
       if (result.success) {
         toast.success("Muvaffaqiyatli", "Ish turi yangilandi");
         setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));

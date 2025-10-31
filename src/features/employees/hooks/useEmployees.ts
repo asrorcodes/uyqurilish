@@ -46,7 +46,7 @@ export const useEmployees = (params: EmployeesParams) => {
   }, [
     params.page,
     params.size,
-    params.searchText,
+    params.search,
     params.status,
     params.buildingId,
     params.roleId,

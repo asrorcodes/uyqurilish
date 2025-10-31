@@ -75,6 +75,7 @@ export function DataTable<
     itemsPerPage = 10,
     emptyMessage = "Маълумот топилмади",
     onRowClick,
+    rowClassName,
   } = config;
 
   // Initialize column widths
@@ -311,7 +312,9 @@ export function DataTable<
                     modifiedRows.includes(row.id) ? "bg-yellow-50" : ""
                   } ${selectedRows.includes(row.id) ? "bg-blue-50" : ""} ${
                     row.isFavorite ? "bg-amber-50" : ""
-                  } ${onRowClick ? "cursor-pointer" : ""}`}
+                  } ${onRowClick ? "cursor-pointer" : ""} ${
+                    rowClassName ? rowClassName(row) : ""
+                  }`}
                 >
                   <TableCell className="border border-gray-200 text-center font-medium">
                     {(currentPage - 1) * itemsPerPage + index + 1}
@@ -403,7 +406,10 @@ export function DataTable<
                               key={idx}
                               size="sm"
                               variant="ghost"
-                              onClick={() => action.onClick(row)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                action.onClick(row);
+                              }}
                               title={action.label}
                               className="bg-transparent hover:bg-transparent text-black hover:text-red-600 p-0"
                             >

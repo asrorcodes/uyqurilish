@@ -14,9 +14,11 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DataTable } from "@/components/common/DataTable";
+import FormattedNumberInput from "@/components/common/inputs/FormattedNumberInput";
 import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 import { useAppToast } from "@/components/common/Toast";
 import { EditableCombobox } from "@/components/common/EditableCombobox";
+import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
 import { useEmployees, useMoneyTypes } from "../hooks/useEmployees";
 import { useBuildings } from "@/hooks/common/useBuildings";
 import { useRoles } from "@/hooks/common/useRoles";
@@ -89,7 +91,7 @@ const EmployeesPage = () => {
   } = useEmployees({
     page,
     size,
-    searchText: searchText.trim() || undefined,
+    search: searchText.trim() || undefined,
     status: filterStatus as "ACTIVE" | "INACTIVE" | null,
     buildingId: filterBuildingId,
     roleId: filterRoleId,
@@ -160,18 +162,7 @@ const EmployeesPage = () => {
     }
   };
 
-  // Special handler for buildingIds (multi-select)
-  const handleBuildingToggle = (id: number, buildingId: number) => {
-    const currentData =
-      editingData[id] || employees.find((e) => e.id === id) || {};
-    const currentBuildingIds = currentData.buildingIds || [];
-
-    const newBuildingIds = currentBuildingIds.includes(buildingId)
-      ? currentBuildingIds.filter((bid: number) => bid !== buildingId)
-      : [...currentBuildingIds, buildingId];
-
-    handleCellEdit(id, "buildingIds", newBuildingIds);
-  };
+  // buildingIds multi-select handled via MultiSelectEditableCombobox onChange
 
   // Special handler for roles using EditableCombobox
   const handleRoleChange = (id: number, roleId: string | number) => {
@@ -287,10 +278,10 @@ const EmployeesPage = () => {
       return;
     }
 
-    if (!mergedData.buildingIds || mergedData.buildingIds.length === 0) {
-      toast.error("Xatolik", "Kamida bitta bino tanlang");
-      return;
-    }
+    // if (!mergedData.buildingIds || mergedData.buildingIds.length === 0) {
+    //   toast.error("Xatolik", "Kamida bitta bino tanlang");
+    //   return;
+    // }
 
     if (!mergedData.roles || mergedData.roles.length === 0) {
       toast.error("Xatolik", "Kamida bitta rol tanlang");
@@ -309,7 +300,7 @@ const EmployeesPage = () => {
         fullName: mergedData.fullName,
         phoneNumber: mergedData.phoneNumber,
         password: mergedData.password,
-        buildingIds: mergedData.buildingIds,
+        buildingIds: mergedData.buildingIds || [],
         salary: mergedData.salary,
         moneyTypeId: mergedData.moneyTypeId!,
         jobTitle: mergedData.jobTitle,
@@ -334,7 +325,7 @@ const EmployeesPage = () => {
       const updateData: EmployeeUpdateRequest = {
         fullName: mergedData.fullName,
         phoneNumber: mergedData.phoneNumber,
-        buildingIds: mergedData.buildingIds,
+        buildingIds: mergedData.buildingIds || [],
         salary: mergedData.salary,
         moneyTypeId: mergedData.moneyTypeId!,
         jobTitle: mergedData.jobTitle,
@@ -381,13 +372,7 @@ const EmployeesPage = () => {
     setDeleteDialog({ open: true, type: "single", id });
   };
 
-  const handleDeleteSelectedClick = () => {
-    if (selectedRows.length === 0) {
-      toast.error("Xatolik", "Hech narsa tanlanmagan");
-      return;
-    }
-    setDeleteDialog({ open: true, type: "multiple" });
-  };
+  // Bulk delete handler removed (not used)
 
   const confirmDelete = async () => {
     if (deleteDialog.type === "single" && deleteDialog.id) {
@@ -646,15 +631,12 @@ const EmployeesPage = () => {
 
           if (isEditing) {
             return (
-              <Input
-                type="number"
+              <FormattedNumberInput
                 value={editingData[row.id]?.salary ?? value ?? 0}
-                onChange={(e) =>
-                  handleCellEdit(row.id, "salary", Number(e.target.value))
-                }
-                placeholder="Maosh"
-                className="w-full h-8 text-xs"
-                onClick={(e) => e.stopPropagation()}
+                onChange={(num) => handleCellEdit(row.id, "salary", num)}
+                placeholder="Маош"
+                className="w-[150px] h-8 text-xs"
+                inputProps={{ onClick: (e: any) => e.stopPropagation() }}
               />
             );
           }
@@ -700,7 +682,7 @@ const EmployeesPage = () => {
       },
       {
         id: "buildingIds",
-        label: "Бинолар",
+        label: "Объектлар",
         accessor: "buildingIds",
         width: 12,
         editable: true,
@@ -709,28 +691,20 @@ const EmployeesPage = () => {
           const currentBuildingIds = value || [];
 
           if (isEditing) {
+            const options = buildings.map((b) => ({ label: b.name, value: String(b.id) }));
+            const values = currentBuildingIds.map((id) => String(id));
             return (
-              <div className="flex flex-col gap-1 max-h-40 overflow-y-auto">
-                {buildings.map((building) => {
-                  const isSelected = currentBuildingIds.includes(building.id);
-                  return (
-                    <label
-                      key={building.id}
-                      className="flex items-center gap-2 cursor-pointer hover:bg-gray-50 p-1 rounded text-xs"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={isSelected}
-                        onChange={() =>
-                          handleBuildingToggle(row.id, building.id)
-                        }
-                        className="rounded"
-                      />
-                      <span>{building.name}</span>
-                    </label>
-                  );
-                })}
+              <div onClick={(e) => e.stopPropagation()}>
+                <MultiSelectEditableCombobox
+                  values={values}
+                  options={options}
+                  onChange={(vals) =>
+                    handleCellEdit(row.id, "buildingIds", vals.map((v) => Number(v)))
+                  }
+                  placeholder="Объектларни танланг"
+                  searchPlaceholder="Қидириш..."
+                  allowCustomValue={false}
+                />
               </div>
             );
           }
@@ -949,21 +923,21 @@ const EmployeesPage = () => {
     actions: [
       {
         label: "Сақлаш",
-        icon: <Save size={16} />,
+        icon: <Save size={16} className="text-green-600" />,
         variant: "default",
         onClick: (row) => handleSaveRow(row.id),
         show: (row) => modifiedRows.includes(row.id),
       },
       {
         label: "Бекор қилиш",
-        icon: <X size={16} />,
+        icon: <X size={16} className="text-red-600" />,
         variant: "outline",
         onClick: (row) => handleCancelEdit(row.id),
         show: (row) => modifiedRows.includes(row.id),
       },
       {
         label: "Ўчириш",
-        icon: <Trash2 size={16} />,
+        icon: <Trash2 size={16} className="text-red-600" />,
         variant: "destructive",
         onClick: (row) => handleDeleteClick(row.id),
         show: (row) => !modifiedRows.includes(row.id),
@@ -1144,40 +1118,6 @@ const EmployeesPage = () => {
           </div>
         </div>
       </div>
-
-      {/* Stats and Actions Bar */}
-      {(selectedRows.length > 0 || modifiedRows.length > 0) && (
-        <div className="bg-white border-b shadow-sm py-3 px-4">
-          <div className="flex justify-between items-center gap-4">
-            <div className="flex gap-3">
-              {selectedRows.length > 0 && (
-                <Button
-                  variant="destructive"
-                  onClick={handleDeleteSelectedClick}
-                  className="flex items-center gap-2"
-                >
-                  <Trash2 size={16} />
-                  Ўчириш ({selectedRows.length})
-                </Button>
-              )}
-            </div>
-
-            {modifiedRows.length > 0 && (
-              <div className="flex items-center gap-2 px-3 py-2 bg-yellow-100 text-yellow-800 rounded text-sm font-medium">
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                >
-                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" />
-                </svg>
-                {modifiedRows.length} ta o'zgartirilgan
-              </div>
-            )}
-          </div>
-        </div>
-      )}
 
       {/* Table */}
       <DataTable

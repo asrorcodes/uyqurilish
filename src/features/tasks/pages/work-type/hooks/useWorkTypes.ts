@@ -7,8 +7,6 @@ import {
   getUnits,
   getCategories,
   type WorkTypesParams,
-  type WorkTypeCreateRequest,
-  type WorkTypeUpdateRequest,
 } from "../api/workTypeApi";
 import type { WorkTypeItem, UnitItem, CategoryItem } from "../types/workType";
 
@@ -50,7 +48,7 @@ export const useWorkTypes = (params: WorkTypesParams) => {
   // CRUD OPERATIONS
   // ======================================
 
-  const createWorkType = async (data: WorkTypeCreateRequest) => {
+  const createWorkType = async (data: any) => {
     try {
       await workTypeCreate(data);
       await fetchWorkTypes();
@@ -61,7 +59,7 @@ export const useWorkTypes = (params: WorkTypesParams) => {
     }
   };
 
-  const updateWorkType = async (id: number, data: WorkTypeUpdateRequest) => {
+  const updateWorkType = async (id: number, data: any) => {
     try {
       await workTypeUpdate(id, data);
       await fetchWorkTypes();

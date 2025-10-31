@@ -26,4 +26,5 @@ export type DataTableConfig<T> = {
   itemsPerPage?: number;
   emptyMessage?: string;
   onRowClick?: (row: T) => void; // Qatorni bosish
+  rowClassName?: (row: T) => string; // Qator uchun class
 };

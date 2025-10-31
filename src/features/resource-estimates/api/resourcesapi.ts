@@ -77,7 +77,7 @@ export const resourceEstimateUpdate = async (
   data: RequiredResourceUpdateRequest
 ): Promise<ResourceEstimateItem> => {
   const res = await api.put<ResourceEstimateItem>(
-    `/api/v1/pto/works/required/resources/${id}`,
+    `/pto/works/required/resources/${id}`,
     data
   );
   return res.data;

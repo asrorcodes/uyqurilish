@@ -94,7 +94,7 @@ const WorkPlan = () => {
   const [selectedSection, setSelectedSection] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [selectedStatus, setSelectedStatus] = useState<string | null>(null);
-const [searchText, setSearchText] = useState<string>("");
+const [search, setsearch] = useState<string>("");
   const handleContinueStep1 = () => {
     setOpenImportStep1(false);
     setOpenImportStep2(true);
@@ -150,7 +150,7 @@ const [searchText, setSearchText] = useState<string>("");
     buildingSectionId: selectedSection ? Number(selectedSection) : null,
     workCategoryId: selectedCategory ? Number(selectedCategory) : null,
     status: selectedStatus || null,
-    searchText: searchText,
+    search: search,
   });
 
 
@@ -243,7 +243,7 @@ const [searchText, setSearchText] = useState<string>("");
           resourceName: row.workTypeName,
           unit: row.workTypeUnit || "",
           amount: row.amount,
-          unitPrice: row.unitPrice || 0,
+          unitPrice: row.unitPrice === 0 ? null : row.unitPrice,
           moneyTypeId: row.moneyTypeId || 0,
           requiredWorkId: row.requiredWorkId || 0,
         };
@@ -281,7 +281,7 @@ const [searchText, setSearchText] = useState<string>("");
           resourceName: row.workTypeName,
           unit: row.workTypeUnit || "",
           amount: row.amount,
-          unitPrice: row.unitPrice || 0,
+          unitPrice: row.unitPrice === 0 ? null : row.unitPrice,
           moneyTypeId: row.moneyTypeId || 0,
           requiredWorkId: row.requiredWorkId || 0,
         };
@@ -304,7 +304,7 @@ const [searchText, setSearchText] = useState<string>("");
           workTypeName: row.workTypeName,
           workTypeUnit: row.workTypeUnit,
           amount: row.amount,
-          unitPrice: row.unitPrice || 0,
+          unitPrice: row.unitPrice === 0 ? null : row.unitPrice,
           moneyTypeId: row.moneyTypeId || null,
           status: row.status,
           buildingSectionId: row.buildingSectionId,
@@ -331,7 +331,7 @@ const [searchText, setSearchText] = useState<string>("");
           workTypeName: row.workTypeName,
           workTypeUnit: row.workTypeUnit,
           amount: row.amount,
-          unitPrice: row.unitPrice || 0,
+          unitPrice: row.unitPrice === 0 ? null : row.unitPrice,
           moneyTypeId: row.moneyTypeId || null,
           status: row.status,
           buildingSectionId: row.buildingSectionId,
@@ -745,8 +745,8 @@ const [searchText, setSearchText] = useState<string>("");
         <div className="flex items-center w-full px-4 gap-2">
           <Input
             placeholder="Қидириш..."
-            value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
+            value={search}
+            onChange={(e) => setsearch(e.target.value)}
             className="w-[250px]"
           />
 
@@ -760,7 +760,7 @@ const [searchText, setSearchText] = useState<string>("");
               <SelectValue placeholder="Bino" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Барчаси</SelectItem>
+              <SelectItem value="all">Объектлар</SelectItem>
               {buildings.map((building: any) => (
                 <SelectItem key={building.id} value={String(building.id)}>
                   {building.name}
@@ -779,7 +779,7 @@ const [searchText, setSearchText] = useState<string>("");
               <SelectValue placeholder="Бўлим" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Барчаси</SelectItem>
+              <SelectItem value="all">Бўлимлар</SelectItem>
               {buildingSection.map((section: any) => (
                 <SelectItem key={section.id} value={String(section.id)}>
                   {section.name}
@@ -798,7 +798,7 @@ const [searchText, setSearchText] = useState<string>("");
               <SelectValue placeholder="Категория" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Барчаси</SelectItem>
+              <SelectItem value="all">Категориялар</SelectItem>
               {categoriesAll.map((category: any) => (
                 <SelectItem key={category.id} value={String(category.id)}>
                   {category.name}
@@ -817,7 +817,7 @@ const [searchText, setSearchText] = useState<string>("");
               <SelectValue placeholder="Ҳолат" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Barchasi</SelectItem>
+              <SelectItem value="all">Ҳолатлар</SelectItem>
               {STATUS_OPTIONS.map((status) => (
                 <SelectItem key={status.value} value={status.value}>
                   {status.label}
@@ -924,10 +924,6 @@ const [searchText, setSearchText] = useState<string>("");
         loading={excelReadLoading}
         error={excelReadError}
         onUpload={handleConfirmExcel}
-        selectedBuildingId={selectedBuilding}
-        selectedBuildingName={
-          selectedBuilding ? buildings.find((b:any)=> String(b.id)===String(selectedBuilding))?.name : ""
-        }
       />
 
       <ExportDialog

@@ -18,7 +18,7 @@ export const useWorkCategories = (params: WorkCategoriesParams) => {
   const [error, setError] = useState<string | null>(null);
   const [metadata, setMetadata] = useState({
     page: 0,
-    size: 10,
+    size: 1000,
     total: 0,
   });
 

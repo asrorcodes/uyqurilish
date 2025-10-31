@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DataTree } from "@/components/common/TreeTable";
+import FormattedNumberInput from "@/components/common/inputs/FormattedNumberInput";
 import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 import { useAppToast } from "@/components/common/Toast";
 import { EditableCombobox } from "@/components/common/EditableCombobox";
@@ -270,13 +271,7 @@ const ObjectsPage = () => {
     setDeleteDialog({ open: true, type: "single", id });
   };
 
-  const handleDeleteSelectedClick = () => {
-    if (selectedRows.length === 0) {
-      toast.error("Xatolik", "Hech narsa tanlanmagan");
-      return;
-    }
-    setDeleteDialog({ open: true, type: "multiple" });
-  };
+  // Bulk delete handler removed (unused)
 
   const confirmDelete = async () => {
     if (deleteDialog.type === "single" && deleteDialog.id) {
@@ -876,15 +871,14 @@ const ObjectsPage = () => {
 
             return (
               <div className="flex gap-1">
-                <Input
-                  type="number"
+                <FormattedNumberInput
                   value={editValue}
-                  onChange={(e) =>
-                    handleUniversalCellEdit(row.id, "totalAmount", Number(e.target.value))
+                  onChange={(num) =>
+                    handleUniversalCellEdit(row.id, "totalAmount", num)
                   }
                   placeholder="Сумма"
-                  className="w-20 h-8 text-xs"
-                  onClick={(e) => e.stopPropagation()}
+                  className="w-[150px] h-8 text-xs flex-1"
+                  inputProps={{ onClick: (e: any) => e.stopPropagation() }}
                 />
                 <EditableCombobox
                   value={
@@ -1093,7 +1087,7 @@ const ObjectsPage = () => {
       },
       {
         label: "Saqlash",
-        icon: <Save size={16} />,
+        icon: <Save size={16} className="text-green-600" />,
         variant: "default",
         onClick: (row) => {
           // @ts-ignore - isResource section uchun
@@ -1113,7 +1107,7 @@ const ObjectsPage = () => {
       },
       {
         label: "Bekor qilish",
-        icon: <X size={16} />,
+        icon: <X size={16} className="text-red-600" />,
         variant: "outline",
         onClick: (row) => {
           // @ts-ignore
@@ -1133,7 +1127,7 @@ const ObjectsPage = () => {
       },
       {
         label: "O'chirish",
-        icon: <Trash2 size={16} />,
+        icon: <Trash2 size={16} className="text-red-600" />,
         variant: "destructive",
         onClick: (row) => {
           // @ts-ignore
@@ -1218,35 +1212,6 @@ const ObjectsPage = () => {
           </div>
         </div>
       </div>
-
-      {/* Stats and Actions Bar */}
-      {(selectedRows.length > 0 || modifiedRows.length > 0) && (
-        <div className="bg-white border-b shadow-sm py-3 px-4">
-          <div className="flex justify-between items-center gap-4">
-            <div className="flex gap-3">
-              {selectedRows.length > 0 && (
-                <Button
-                  variant="destructive"
-                  onClick={handleDeleteSelectedClick}
-                  className="flex items-center gap-2"
-                >
-                  <Trash2 size={16} />
-                  O'chirish ({selectedRows.length})
-                </Button>
-              )}
-            </div>
-
-            {modifiedRows.length > 0 && (
-              <div className="flex items-center gap-2 px-3 py-2 bg-yellow-100 text-yellow-800 rounded text-sm font-medium">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" />
-                </svg>
-                {modifiedRows.length} ta o'zgartirilgan
-              </div>
-            )}
-          </div>
-        </div>
-      )}
 
       {/* Table */}
       <DataTree
