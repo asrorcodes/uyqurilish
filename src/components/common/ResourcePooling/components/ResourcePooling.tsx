@@ -107,7 +107,7 @@ const ResourcePooling = ({
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-     <AlertDialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+      <AlertDialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <AlertDialogHeader>
           <AlertDialogTitle className="text-xl">
             Ресурсларни бириктириш
@@ -184,23 +184,38 @@ const ResourcePooling = ({
                 Маълумот топилмади
               </div>
             )}
+
             {!loading &&
               !error &&
               items.map((item) => {
                 const checked = selectedIds.includes(item.resourceTypeId);
                 const qty = quantities[item.resourceTypeId] ?? 0;
+                const isDisabled = item.amount === 0; // 🚫 0 bo‘lsa tanlanmaydi
+
                 return (
                   <div
                     key={`${item.resourceTypeId}-${item.code}`}
-                    className={`px-4 py-3 ${checked ? "bg-blue-50/40" : ""}`}
+                    className={`px-4 py-3 rounded-md transition ${
+                      checked
+                        ? "bg-blue-50/40"
+                        : isDisabled
+                        ? "bg-gray-100 cursor-not-allowed opacity-60"
+                        : "hover:bg-gray-50"
+                    }`}
                   >
                     <div className="flex items-center gap-3">
+                      {/* ✅ Checkbox disable bo‘ladi */}
                       <input
                         className="mt-1"
                         type="checkbox"
                         checked={checked}
-                        onChange={() => toggleSelect(item.resourceTypeId, item)}
+                        disabled={isDisabled}
+                        onChange={() =>
+                          !isDisabled && toggleSelect(item.resourceTypeId, item)
+                        }
                       />
+
+                      {/* Image yoki fallback */}
                       {item.url ? (
                         <img
                           src={item.url}
@@ -212,17 +227,18 @@ const ResourcePooling = ({
                           }}
                         />
                       ) : (
-                        <div className="w-12 h-12 rounded-md bg-gray-100 border overflow-hidden flex items-center justify-center text-xs text-gray-400">
+                        <div className="w-12 h-12 rounded-md bg-gray-100 border flex items-center justify-center text-xs text-gray-400">
                           {item.materialType?.[0] || "—"}
                         </div>
                       )}
+
                       <div className="flex-1">
                         <div className="flex items-center gap-2">
                           <div
                             className="font-semibold truncate"
                             title={item.materialType}
                           >
-                            {getDisplayName(item.materialType)}{" "}
+                            {getDisplayName(item.materialType)}
                           </div>
                           <span className="text-xs bg-gray-100 border rounded px-2 py-0.5">
                             {item.unit || "-"}
@@ -231,6 +247,7 @@ const ResourcePooling = ({
                             {item.code}
                           </span>
                         </div>
+
                         <div className="flex flex-wrap items-center gap-3 text-sm mt-1">
                           <span className="text-blue-600 font-medium">
                             Омборда: {item?.amount || 0}
@@ -243,16 +260,20 @@ const ResourcePooling = ({
                           </span>
                         </div>
                       </div>
+
+                      {/* ✅ Input ham disable bo‘ladi */}
                       <div className="w-[160px]">
                         <div className="text-xs text-gray-500 mb-1">Миқдор</div>
                         <Input
                           type="text"
                           inputMode="decimal"
+                          disabled={isDisabled}
                           value={
                             displayQuantities[item.resourceTypeId] ??
                             (qty ? fmtDisplay(qty) : "")
                           }
                           onChange={(e) => {
+                            if (isDisabled) return; // agar 0 bo‘lsa input ishlamasin
                             const display = fmtDisplay(e.target.value);
                             setDisplayQuantities((prev) => ({
                               ...prev,
