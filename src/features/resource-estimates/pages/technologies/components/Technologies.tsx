@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Trash2, X, Check, Search, Star } from "lucide-react";
+import { Trash2, X, Check, Search, Star, Eye } from "lucide-react";
 import { useUnits } from "@/hooks/common/useUnits";
 import { useBuildings } from "@/hooks/common/useBuildings";
 import { getBuildingSectionsByBuildingId } from "@/shared/common/buildingSectionApi";
@@ -17,6 +17,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+} from "@/components/ui/dialog";
 
 const Technologies = () => {
   const page = 0;
@@ -37,6 +41,10 @@ const Technologies = () => {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [selectAll, setSelectAll] = useState<boolean>(false);
+
+  // Image modal states
+  const [imageModalOpen, setImageModalOpen] = useState(false);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState<string>("");
 
   // Hooks
   const { unit } = useUnits();
@@ -88,6 +96,44 @@ const Technologies = () => {
       ),
     },
     {
+      id: "image",
+      label: "Расм",
+      accessor: "url" as keyof ResourceEstimateItem,
+      width: 6,
+      render: (url: string) => {
+        const hasImage = url && url.trim() !== "";
+        
+        return (
+          <div className="flex items-center justify-center py-1">
+            <div
+              className="w-[60px] h-[60px] border border-gray-300 rounded-md overflow-hidden relative bg-gray-50 flex items-center justify-center"
+            >
+              {hasImage ? (
+                <>
+                  <img
+                    src={url}
+                    alt="Rasm"
+                    className="w-full h-full object-cover cursor-pointer"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleImageClick(url);
+                    }}
+                  />
+                  <div className="absolute inset-0 bg-black bg-opacity-0 hover:bg-opacity-50 flex items-center justify-center transition-all opacity-0 hover:opacity-100 cursor-pointer">
+                    <Eye className="text-white" size={24} />
+                  </div>
+                </>
+              ) : (
+                <div className="w-full h-full bg-gray-200 flex items-center justify-center">
+                  <span className="text-2xl text-gray-400">📄</span>
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      },
+    },
+    {
       id: "code",
       label: "Код",
       accessor: "code",
@@ -131,7 +177,7 @@ const Technologies = () => {
             onClick={(e) => e.stopPropagation()}
           />
         ) : (
-          <div className="px-2 py-1" title={value}>{value.slice(0, 30)}{value.length > 30 ? "..." : ""}</div>
+          <div className="px-2 py-1" title={value}>{value.slice(0, 50)}{value.length > 50 ? "..." : ""}</div>
         );
       },
     },
@@ -231,6 +277,15 @@ const Technologies = () => {
     } catch (error) {
       console.error("Error toggling favorite:", error);
     }
+  };
+
+  // Image click handler
+  const handleImageClick = (url: string) => {
+    if (!url || url.trim() === "") {
+      return;
+    }
+    setImagePreviewUrl(url);
+    setImageModalOpen(true);
   };
 
   // Validatsiya
@@ -411,6 +466,19 @@ const Technologies = () => {
         resource={selectedResource}
         title="Технология"
       />
+
+      {/* Image Preview Modal */}
+      <Dialog open={imageModalOpen} onOpenChange={setImageModalOpen}>
+        <DialogContent className="max-w-4xl">
+          <div className="flex justify-center">
+            <img
+              src={imagePreviewUrl}
+              alt="Technique"
+              className="max-h-[80vh] rounded-lg"
+            />
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

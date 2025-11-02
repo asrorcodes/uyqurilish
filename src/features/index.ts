@@ -9,6 +9,7 @@ export { default as ReportsPage } from "@/features/reports/components/ReportsPag
 export { default as ContractorsPage } from "@/features/contractors/components/ContractorsPage";
 export { default as SettingsPage } from "@/features/settings/components/SettingsPage";
 export { default as EmployeesPage } from "@/features/employees/components/EmployeesPage";
+export { default as ChiefsPage } from "@/features/chiefs/components/ChiefsPage";
 export { default as LoginPage } from "@/features/auth/components/LoginPage";
 export { default as ProtectedRoute } from "@/components/common/ProtectedRoute";
 export { default as WorkPlan } from "@/features/tasks/pages/work-plan/components/WorkPlan";

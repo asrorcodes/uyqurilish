@@ -3,6 +3,7 @@ import MainLayout from "../layouts/MainLayout";
 import AuthLayout from "../layouts/AuthLayout";
 
 import {
+  ChiefsPage,
   ContractorsPage,
   EmployeesPage,
   FinancePage,
@@ -41,6 +42,7 @@ export const router = createBrowserRouter([
           },
           { path: "objects", element: <ObjectsPage /> },
           { path: "employees", element: <EmployeesPage /> },
+          { path: "chiefs", element: <ChiefsPage /> },
           { path: "tasks/works", element: <WorksPage /> },
           { path: "tasks/work-plan", element: <WorkPlan /> },
           { path: "tasks/work-types", element: <WorkTypesPage /> },

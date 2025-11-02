@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DataTable } from "@/components/common/DataTable";
 import FormattedNumberInput from "@/components/common/inputs/FormattedNumberInput";
+import { PhoneNumberInput } from "@/components/common/inputs/PhoneNumberInput";
 import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 import { useAppToast } from "@/components/common/Toast";
 import { EditableCombobox } from "@/components/common/EditableCombobox";
@@ -45,6 +46,46 @@ import {
 
 const EmployeesPage = () => {
   const toast = useAppToast();
+
+  // Format phone number for display: +998XXXXXXXXX -> +998 (XX) XXX-XX-XX
+  const formatPhoneDisplay = (phone: string): string => {
+    if (!phone) return "";
+    const digits = phone.replace(/\D/g, "");
+    if (digits.length < 4) return phone;
+    
+    let digitsAfter998 = digits;
+    if (digits.startsWith("998")) {
+      digitsAfter998 = digits.slice(3);
+    }
+    
+    if (digitsAfter998.length === 0) return "+998 ";
+    
+    let formatted = "+998 ";
+    
+    if (digitsAfter998.length > 0) {
+      formatted += "(" + digitsAfter998.slice(0, 2);
+    }
+    if (digitsAfter998.length >= 2) {
+      formatted += ") ";
+    }
+    if (digitsAfter998.length > 2) {
+      formatted += digitsAfter998.slice(2, 5);
+    }
+    if (digitsAfter998.length >= 5) {
+      formatted += "-";
+    }
+    if (digitsAfter998.length > 5) {
+      formatted += digitsAfter998.slice(5, 7);
+    }
+    if (digitsAfter998.length >= 7) {
+      formatted += "-";
+    }
+    if (digitsAfter998.length > 7) {
+      formatted += digitsAfter998.slice(7, 9);
+    }
+    
+    return formatted;
+  };
 
   // States
   const [page, setPage] = useState(0);
@@ -501,21 +542,21 @@ const EmployeesPage = () => {
 
           if (isEditing) {
             return (
-              <Input
+              <PhoneNumberInput
                 value={editingData[row.id]?.phoneNumber ?? value ?? ""}
-                onChange={(e) =>
-                  handleCellEdit(row.id, "phoneNumber", e.target.value)
+                onChange={(val) =>
+                  handleCellEdit(row.id, "phoneNumber", val)
                 }
-                placeholder="Telefon"
+                placeholder="+998 (XX) XXX-XX-XX"
                 className="w-full h-8 text-xs"
-                onClick={(e) => e.stopPropagation()}
+                inputProps={{ onClick: (e: any) => e.stopPropagation() }}
               />
             );
           }
 
           return (
-            <div className="flex items-center justify-between gap-2 group">
-              <span className="text-sm">{value}</span>
+            <div className="w-[180px] flex items-center justify-between gap-2 group">
+              <span className="text-sm">{formatPhoneDisplay(value)}</span>
               <button
                 onClick={(e) => {
                   e.stopPropagation();

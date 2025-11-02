@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Plus, Search, Trash2, X, Check, Star } from "lucide-react";
+import { Plus, Search, Trash2, X, Check, Star, Eye, Upload } from "lucide-react";
 import { updateFavorite } from "@/features/resource-estimates/api/resourcesapi";
 import { useCategories } from "@/hooks/common/useCategories";
 import { useBuildings } from "@/hooks/common/useBuildings";
@@ -12,6 +12,12 @@ import type { DataTableConfig } from "@/components/common/DataTable/types";
 import type { TechniqueCreateRequest, TechniqueItem } from "../types/techniqueTypes";
 import { useTechniques } from "../hooks/useTechnique";
 import { DataTable } from "@/components/common/DataTable";
+import {
+  Dialog,
+  DialogContent,
+} from "@/components/ui/dialog";
+import { useAppToast } from "@/components/common/Toast";
+import { api } from "@/shared/lib/axios";
 
 const Technologies = () => {
   const [searchQuery, setSearchQuery] = useState("");
@@ -29,6 +35,14 @@ const Technologies = () => {
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [selectAll, setSelectAll] = useState<boolean>(false);
 
+  // Image states
+  const [imageModalOpen, setImageModalOpen] = useState(false);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState<string>("");
+  const [imageUploadDialogOpen, setImageUploadDialogOpen] = useState(false);
+  const [selectedImageRow, setSelectedImageRow] = useState<TechniqueItem | null>(null);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+
+  const toast = useAppToast();
   const { categoriesAll } = useCategories();
   const { buildings } = useBuildings();
   const { unit } = useUnits();
@@ -58,6 +72,16 @@ const Technologies = () => {
           )}
         </div>
       )},
+      { id: "image", label: "", accessor: "url" as any, width: 6, render: (url: string, row: TechniqueItem) => {
+        const hasImage = url && url.trim() !== "";
+        return (
+          <div className="flex items-center justify-center py-1">
+            <div className="w-[60px] h-[60px] border border-gray-300 rounded-md overflow-hidden cursor-pointer group relative bg-gray-50 flex items-center justify-center" onClick={(e) => { e.stopPropagation(); if (hasImage) { handleImageClick(url); } else { handleImageUploadClick(row); } }}>
+              {hasImage ? (<> <img src={url} alt="Rasm" className="w-full h-full object-cover" /> <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100"> <Eye className="text-white" size={24} /> </div> </>) : (<> <Upload className="text-gray-400" size={24} /> <div className="absolute inset-0 bg-gray-200 bg-opacity-0 group-hover:bg-opacity-30 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100"> <Upload className="text-gray-600" size={24} /> </div> </>)}
+            </div>
+          </div>
+        );
+      }},
       { id: "code", label: "Код", accessor: "code", width: 10, render: (v, row) => {
         const isNew = (row as any).id === ("new" as any);
         const isEditing = editingId === (row as any).resourceTypeId;
@@ -144,6 +168,66 @@ const Technologies = () => {
     try { await updateFavorite("ResourceTypeEntity", item.resourceTypeId, !Boolean(item.favorite)); await refetch(); } catch {}
   };
 
+  // ======================================
+  // IMAGE HANDLERS
+  // ======================================
+  const handleImageClick = (url: string) => {
+    if (!url || url.trim() === "") {
+      return;
+    }
+    setImagePreviewUrl(url);
+    setImageModalOpen(true);
+  };
+
+  const handleImageUploadClick = (row: TechniqueItem) => {
+    setSelectedImageRow(row);
+    setImageUploadDialogOpen(true);
+  };
+
+  const handleImageFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      // Max size 1MB validation
+      if (file.size > 1024 * 1024) {
+        toast.error("Xatolik", "Rasm hajmi 1MB dan katta bo'lmasligi kerak");
+        return;
+      }
+      setImageFile(file);
+    }
+  };
+
+  const handleUploadImage = async () => {
+    if (!selectedImageRow || !imageFile) {
+      toast.error("Xatolik", "Rasm tanlang");
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("image", imageFile);
+    
+    try {
+      await api.put(
+        `/images?type=ResourceTypeEntity&id=${selectedImageRow.resourceTypeId}`,
+        formData,
+        {
+          headers: {
+            "Content-Type": "multipart/form-data",
+          },
+        }
+      );
+      toast.success("Muvaffaqiyatli", "Rasm yuklandi");
+      setImageUploadDialogOpen(false);
+      setImageFile(null);
+      setSelectedImageRow(null);
+      refetch();
+    } catch (error: any) {
+      console.error("Upload error:", error);
+      const errorMessage =
+        error?.response?.data?.message || "Rasm yuklashda xatolik";
+      toast.error("Xatolik", errorMessage);
+    }
+  };
+
   const validate = (data: TechniqueCreateRequest): boolean => {
     const newErrors: Record<string, string> = {};
     if (!data.name.trim()) newErrors.name = "Техника номи киритилиши шарт";
@@ -205,6 +289,75 @@ const Technologies = () => {
         if (id === ("new" as any)) return;
         setSelectedIds((prev) => { const exists = prev.includes(Number(id)); const next = exists ? prev.filter((x) => x !== Number(id)) : [...prev, Number(id)]; setSelectAll(next.length > 0 && next.length === techniques.length); return next; });
       }} onSelectAll={(checked) => { if (checked) { const allIds = techniques.map((m) => Number(m.id)); setSelectedIds(allIds); setSelectAll(true); } else { setSelectedIds([]); setSelectAll(false); } }} selectAll={selectAll} modifiedRows={editingId !== null ? [editingId] : []} />
+      
+      {/* Image Preview Modal */}
+      <Dialog open={imageModalOpen} onOpenChange={setImageModalOpen}>
+        <DialogContent className="max-w-4xl">
+          <div className="flex justify-center">
+            <img
+              src={imagePreviewUrl}
+              alt="Technique"
+              className="max-h-[80vh] rounded-lg"
+            />
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Image Upload Dialog */}
+      <Dialog open={imageUploadDialogOpen} onOpenChange={setImageUploadDialogOpen}>
+        <DialogContent className="max-w-md">
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold">Rasm yuklash</h3>
+            
+            {imageFile && (
+              <div className="flex justify-center">
+                <img
+                  src={URL.createObjectURL(imageFile)}
+                  alt="Preview"
+                  className="max-h-64 rounded-lg"
+                />
+              </div>
+            )}
+
+            <div className="flex justify-center">
+              <label htmlFor="image-upload-tech" className="cursor-pointer">
+                <input
+                  id="image-upload-tech"
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageFileSelect}
+                  className="hidden"
+                />
+                <div className="inline-flex items-center gap-2 rounded-md border border-input bg-background px-4 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground">
+                  <Upload size={16} />
+                  Rasm tanlang
+                </div>
+              </label>
+            </div>
+            <p className="text-xs text-gray-500 text-center">Макс: 1МБ</p>
+
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setImageUploadDialogOpen(false);
+                  setImageFile(null);
+                  setSelectedImageRow(null);
+                }}
+              >
+                Бекор қилиш
+              </Button>
+              <Button
+                onClick={handleUploadImage}
+                disabled={!imageFile}
+                className="bg-[#635bff] hover:bg-[#7200e0]"
+              >
+                Юклаш
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

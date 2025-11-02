@@ -546,33 +546,6 @@ const [search, setsearch] = useState<string>("");
         ),
       },
       {
-        id: "moneyTypeId",
-        label: "Пул бирлиги",
-        accessor: "moneyTypeId" as keyof TableWorkItem,
-        width: 120,
-        editable: true,
-        maxLength: 20,
-        render: (_value: number | null, row: TableWorkItem) => {
-          return (
-            <EditableCombobox
-              value={String(row.moneyTypeId || "")}
-              options={moneyTypeOptions}
-              onChange={(newValue) => {
-                handleCellEdit(row.id, "moneyTypeId", Number(newValue));
-                const selectedMoney = moneyTypes.find(
-                  (m: MoneyTypeItem) => m.id === Number(newValue)
-                );
-                if (selectedMoney) {
-                  handleCellEdit(row.id, "moneyType", selectedMoney.name);
-                }
-              }}
-              placeholder="Танланг"
-              allowCustomValue={false}
-            />
-          );
-        },
-      },
-      {
         id: "amount",
         label: "Миқдори",
         accessor: "amount" as keyof TableWorkItem,

@@ -65,22 +65,15 @@ interface UIPermissionItem {
   materialReturnTo: RoleType | null;
 }
 
-// Available roles
+// Available roles (filtered for permissions)
 const roles: RoleType[] = [
   "ADMIN",
-  "EMPLOYEE",
   "PTO",
-  "HR",
-  "DRIVER",
-  "ACCOUNTANT",
-  "STAFF",
-  "MECHANIC",
-  "SUPPLIER",
-  "FOREMAN",
-  "DIRECTOR",
-  "SUPER_ADMIN",
-  "CHIEF",
   "WAREHOUSEMAN",
+  "ACCOUNTANT",
+  "FOREMAN",
+  "CHIEF",
+  "SUPPLIER",
 ];
 
 // Role labels for display
@@ -90,14 +83,14 @@ const roleLabels: Record<RoleType, string> = {
   PTO: "PTO",
   HR: "HR",
   DRIVER: "Haydovchi",
-  ACCOUNTANT: "Buxgalter",
+  ACCOUNTANT: "Bugalter",
   STAFF: "Xodimlar",
   MECHANIC: "Mexanik",
-  SUPPLIER: "Yetkazib beruvchi",
-  FOREMAN: "Ustoz",
+  SUPPLIER: "Taminotchi",
+  FOREMAN: "Prorab",
   DIRECTOR: "Direktor",
   SUPER_ADMIN: "Super Administrator",
-  CHIEF: "Boshliq",
+  CHIEF: "Birgadir",
   WAREHOUSEMAN: "Omborchi",
 };
 
