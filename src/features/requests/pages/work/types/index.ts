@@ -91,3 +91,72 @@ export interface WorkResourceUpdateRequest {
   workOrderId: number;
 }
 
+// ======================================
+// SHARED REQUISITION TYPES (for Material requests)
+// ======================================
+
+export interface Counterparty {
+  id: number;
+  name: string;
+  phone: string;
+  debit: number;
+  moneyTypeId: number;
+  moneyType: string;
+  credit: number;
+  responsiblePerson: string;
+}
+
+export interface TotalItem {
+  moneyType: string;
+  moneyTypeId: number;
+  amount: number;
+}
+
+export interface MoneyRequest {
+  id: number;
+  amount: number;
+  date: string;
+  moneyType: string;
+  moneyTypeId: number;
+  status: string | null;
+}
+
+export interface RequisitionItem {
+  id: number;
+  name: string;
+  resourceTypeId: number;
+  unit: string;
+  unitId: number;
+  madeAmount: number;
+  unitPrice: number;
+  moneyType: string | null;
+  requestAmount: number;
+  sourceFromName: string | null;
+  sourceFromId: number;
+  sourceToName: string | null;
+  sourceToId: number;
+  url?: string;
+}
+
+export interface RequisitionGroup {
+  name: string;
+  id: number;
+  total: TotalItem[];
+  rest: TotalItem[];
+  request: MoneyRequest | null;
+  items: RequisitionItem[];
+}
+
+export interface RequisitionResponse {
+  total: TotalItem[];
+  counterparties?: Counterparty[];
+  sourceToName: string;
+  sourceToId: number;
+  requisitionId: number;
+  comment: string | null;
+  deliveryDate: string | null;
+  deliveredDate: string | null;
+  createdDate: string | null;
+  requisitionStatus: string;
+}
+
