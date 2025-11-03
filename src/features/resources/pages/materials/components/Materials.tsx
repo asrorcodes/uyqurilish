@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -8,7 +8,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Plus, Upload, Download, Search, Trash2, X, Check, Star } from "lucide-react";
+import { Plus, Upload, Download, Search, Trash2, X, Check, Star, Package } from "lucide-react";
 // import { Checkbox } from "@/components/ui/checkbox";
 import { updateFavorite } from "@/features/resource-estimates/api/resourcesapi";
 import { useCategories } from "@/hooks/common/useCategories";
@@ -22,6 +22,16 @@ import type {
 import { useMaterials } from "../hooks/useMaterial";
 import { MaterialDeleteDialog } from "./MaterialDeleteDialog";
 import { DataTable } from "@/components/common/DataTable";
+import { api } from "@/shared/lib/axios";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 const Materials = () => {
   // ======================================
@@ -48,13 +58,42 @@ const Materials = () => {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [selectAll, setSelectAll] = useState<boolean>(false);
+  const [requestOpen, setRequestOpen] = useState(false);
+  const [requestSource, setRequestSource] = useState<string>("");
+  const [requestNote, setRequestNote] = useState<string>("");
+  const [requestDate, setRequestDate] = useState<string>("");
+  const [requestQty, setRequestQty] = useState<Record<number, number>>({});
+  const [requestLoading, setRequestLoading] = useState(false);
+  const [requestError, setRequestError] = useState<string | null>(null);
+  const [requestItems, setRequestItems] = useState<any[]>([]);
+  const [submitLoading, setSubmitLoading] = useState(false);
 
+  // Fast, user-friendly numeric input helpers (same approach as WorkTypeModal)
+  const groupInteger = (intPart: string) => intPart.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  const formatDisplayFromString = (input: string) => {
+    if (!input) return "";
+    const cleaned = input.replace(/[^0-9.,\s]/g, "").replace(/\s+/g, "");
+    const normalized = cleaned.replace(/,/g, ".");
+    const [intPartRaw, decPartRaw = ""] = normalized.split(".");
+    const intPart = intPartRaw.replace(/[^0-9]/g, "");
+    const groupedInt = groupInteger(intPart);
+    return decPartRaw.length > 0 ? `${groupedInt}.${decPartRaw}` : groupedInt;
+  };
+  const parseNumber = (value: string) => {
+    if (!value) return 0;
+    const normalized = value.toString().replace(/\s+/g, "").replace(/,/g, ".").replace(/[^0-9.]/g, "");
+    const num = Number(normalized);
+    return isNaN(num) ? 0 : num;
+  };
+  const [requestQtyDisplay, setRequestQtyDisplay] = useState<Record<number, string>>({});
+  
   // ======================================
   // HOOKS
   // ======================================
   const { categoriesAll } = useCategories();
   const { buildings } = useBuildings();
   const { unit } = useUnits();
+  
 
   // Materials hook with filters
   const {
@@ -75,25 +114,27 @@ const Materials = () => {
   });
 
   // DataTable uchun ko'rsatish ma'lumotlari (yangi qatorni ham ichiga qo'shamiz)
-  const tableData = isAddingNew
-    ? ([
-        {
-          id: "new" as any,
-          favorite: false,
-          code: newMaterial.code,
-          materialType: newMaterial.name,
-          categoryName: "",
-          unit: "",
-          amount: 0,
-          price: 0,
-          moneyType: "",
-          sourceName: "",
-          createdAt: "",
-          resourceTypeId: 0,
-        } as unknown as MaterialItem,
-        ...materials,
-      ] as MaterialItem[])
-    : materials;
+  const tableData = useMemo<MaterialItem[]>(() => {
+    return isAddingNew
+      ? ([
+          {
+            id: "new" as any,
+            favorite: false,
+            code: newMaterial.code,
+            materialType: newMaterial.name,
+            categoryName: "",
+            unit: "",
+            amount: 0,
+            price: 0,
+            moneyType: "",
+            sourceName: "",
+            createdAt: "",
+            resourceTypeId: 0,
+          } as unknown as MaterialItem,
+          ...materials,
+        ] as MaterialItem[])
+      : materials;
+  }, [isAddingNew, newMaterial.code, newMaterial.name, materials]);
 
   const config: DataTableConfig<MaterialItem> = {
     columns: [
@@ -485,7 +526,7 @@ const Materials = () => {
   return (
     <div className="p-5">
       {/* Filters */}
-      <div className="grid grid-cols-7 gap-3 bg-gray-50 p-4 rounded-lg border mb-5">
+      <div className="grid grid-cols-8 gap-3 bg-gray-50 p-4 rounded-lg border mb-5">
         {/* Search */}
         <div className="col-span-2 flex items-center gap-2">
           <Search className="w-4 h-4 text-gray-500" />
@@ -549,6 +590,43 @@ const Materials = () => {
         >
           <Download className="w-4 h-4" /> Экспорт
         </Button>
+
+        {/* Selected counter action */}
+        <Button
+          className={`flex items-center gap-2 justify-center ${selectedIds.length > 0 ? "bg-orange-500 hover:bg-orange-600 text-white" : "bg-gray-200 text-gray-600"}`}
+          disabled={selectedIds.length === 0}
+          onClick={() => {
+            (document.activeElement as HTMLElement | null)?.blur();
+            // Build resourceTypeIds from selected rows
+            const ids = materials
+              .filter((m: any) => selectedIds.includes(Number(m.id)))
+              .map((m: any) => Number(m.resourceTypeId))
+              .filter((v: any) => !!v);
+            if (!ids.length) {
+              setRequestOpen(true);
+              return;
+            }
+            // Fetch selection details
+            (async () => {
+              try {
+                setRequestLoading(true);
+                setRequestError(null);
+                setRequestItems([]);
+                const qs = ids.map((id: number) => `resourceTypeIds=${id}`).join("&");
+                const res = await api.get(`/resources/all/selections?${qs}`);
+                const list = res?.data?.data ?? res?.data ?? [];
+                setRequestItems(Array.isArray(list) ? list : []);
+              } catch (e: any) {
+                setRequestError(e?.response?.data?.message || e.message || "Юклашда хатолик");
+              } finally {
+                setRequestLoading(false);
+                setRequestOpen(true);
+              }
+            })();
+          }}
+        >
+          <Package className="w-4 h-4" /> Resurs so'rash ({selectedIds.length})
+        </Button>
       </div>
 
       {/* Error message */}
@@ -585,6 +663,172 @@ const Materials = () => {
         selectAll={selectAll}
         modifiedRows={editingId !== null ? [editingId] : []}
       />
+
+      {/* Request Modal */}
+      <AlertDialog open={requestOpen} onOpenChange={setRequestOpen}>
+        <AlertDialogContent className="max-w-3xl overflow-y-auto max-h-[80vh]">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Material so'rash</AlertDialogTitle>
+            <AlertDialogDescription>
+              Ҳар бир материал учун сўралган миқдорни киритинг.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          {/* Source */}
+          <div className="space-y-2">
+            <label className="text-sm font-medium">Манба</label>
+            <Select value={requestSource} onValueChange={setRequestSource}>
+              <SelectTrigger className="w-60">
+                <SelectValue placeholder="Манба танланг" />
+              </SelectTrigger>
+              <SelectContent>
+              {buildings?.map((item: any) => (
+              <SelectItem key={item.id} value={item.id.toString()}>
+                {item.name}
+              </SelectItem>
+            ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Table of selected materials */}
+          <div className="mt-4 rounded-lg border overflow-hidden">
+            <table className="min-w-full table-auto text-sm">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-4 py-2 text-left">Material</th>
+                  <th className="px-4 py-2 text-center">Мавжуд миқдор</th>
+                  <th className="px-4 py-2 text-center">Сўралаётган миқдор</th>
+                </tr>
+              </thead>
+              <tbody>
+                {requestLoading && (
+                  <tr><td className="px-4 py-6 text-center text-gray-500" colSpan={3}>Юкланмоқда...</td></tr>
+                )}
+                {requestError && !requestLoading && (
+                  <tr><td className="px-4 py-6 text-center text-red-600" colSpan={3}>{requestError}</td></tr>
+                )}
+                {!requestLoading && !requestError && (requestItems.length > 0
+                  ? requestItems.map((m:any) => {
+                      const key = Number(m.id ?? m.resourceTypeId ?? m.resourceId ?? 0);
+                      const name = m.materialType || m.name || m.resourceTypeName || "—";
+                      const unit = m.unit || m.unitCode || "";
+                      const code = m.code || m.resourceCode || "";
+                      const available = m.available ?? m.amount ?? 0;
+                      return (
+                        <tr key={`${key}-${code}`} className="border-t">
+                          <td className="px-4 py-3">
+                            <div className="font-medium">{name}</div>
+                            <div className="text-xs text-gray-500">{unit} • {code}</div>
+                          </td>
+                          <td className="px-4 py-3 text-center tabular-nums">{available}</td>
+                          <td className="px-4 py-3 text-center">
+                            <Input
+                              type="text"
+                              inputMode="decimal"
+                              className="h-9 w-32 mx-auto text-right"
+                              placeholder="Миқдор"
+                              value={requestQtyDisplay[key] ?? ""}
+                              onChange={(e) => {
+                                const display = formatDisplayFromString(e.target.value);
+                                setRequestQtyDisplay((prev) => ({ ...prev, [key]: display }));
+                                setRequestQty((prev) => ({ ...prev, [key]: parseNumber(display) }));
+                              }}
+                              onBlur={() => {
+                                const num = requestQty[key] || 0;
+                                if (!num) {
+                                  setRequestQtyDisplay((prev) => ({ ...prev, [key]: "" }));
+                                } else {
+                                  const normalized = formatDisplayFromString(String(num));
+                                  setRequestQtyDisplay((prev) => ({ ...prev, [key]: normalized }));
+                                }
+                              }}
+                            />
+                          </td>
+                        </tr>
+                      );
+                    })
+                  : (
+                    <tr><td className="px-4 py-6 text-center text-gray-500" colSpan={3}>Модда танланмаган</td></tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Note */}
+          <div className="mt-4">
+            <label className="text-sm font-medium">Qo'shimcha изоҳ</label>
+            <textarea
+              value={requestNote}
+              onChange={(e) => setRequestNote(e.target.value)}
+              placeholder="Сўров учун қўшимча маълумот киритинг..."
+              className="mt-2 w-full h-20 border rounded-md px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-gray-300"
+            />
+          </div>
+
+          {/* Expected date */}
+          <div className="mt-2">
+            <label className="text-sm font-medium">Кутилаётган етказиб бериш санаси</label>
+            <Input
+              type="date"
+              value={requestDate}
+              onChange={(e) => setRequestDate(e.target.value)}
+              className="mt-2 w-60"
+            />
+          </div>
+
+          <AlertDialogFooter className="mt-4">
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <Button
+              onClick={async () => {
+                try {
+                  setSubmitLoading(true);
+                  const items = (requestItems.length ? requestItems : materials.filter((m:any) => selectedIds.includes(Number(m.id))))
+                    .map((m:any) => {
+                      const key = Number(m.id ?? m.resourceTypeId ?? m.resourceId ?? 0);
+                      const amount = Number(requestQty[key] ?? 0);
+                      const resourceTypeId = Number(m.resourceTypeId ?? m.id ?? 0);
+                      return amount > 0 && resourceTypeId
+                        ? { resourceTypeId, amount }
+                        : null;
+                    })
+                    .filter(Boolean) as Array<{ resourceTypeId: number; amount: number }>;
+
+                  const payload = {
+                    type: "REQUEST_MATERIAL" as const,
+                    sub: {
+                      sourceId: Number(requestSource) || 0,
+                      date: requestDate || undefined,
+                      comment: requestNote ?? "",
+                      items,
+                    },
+                  };
+
+                  await api.post("/requisitions", payload);
+                  console.log("✅ Submitted requisition", payload);
+                  setRequestOpen(false);
+                  setRequestItems([]);
+                  setRequestQty({});
+                  setRequestQtyDisplay({});
+                  setRequestNote("");
+                  setRequestDate("");
+                  // Clear selection after successful submit
+                  setSelectedIds([]);
+                  setSelectAll(false);
+                } catch (e:any) {
+                  console.error("❌ Submit requisition error", e);
+                  setRequestError(e?.response?.data?.message || e.message || "Юборишда хатолик");
+                } finally {
+                  setSubmitLoading(false);
+                }
+              }}
+              disabled={selectedIds.length === 0 || submitLoading || !requestSource}
+            >
+              {submitLoading ? "Юкланмоқда..." : "Submit Request"}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Delete Confirmation Dialog */}
       <MaterialDeleteDialog

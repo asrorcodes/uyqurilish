@@ -1,0 +1,49 @@
+// ======================================
+// REQUEST MONEY TYPES
+// ======================================
+
+export interface MoneyRequestItem {
+  id: number;
+  requisitionId: number;
+  date: string;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  userName: string;
+  type: string;
+  sourceId: number;
+  userId: number;
+  finance: {
+    moneyType: string;
+    moneyTypeId: number;
+    total: number;
+    made: number;
+    rest: number;
+  };
+  comment?: string | null;
+}
+
+export interface MoneyRequestCreateRequest {
+  type: "REQUEST_MONEY";
+  sub: {
+    moneyTypeId: number;
+    amount: number;
+    comment: string;
+  };
+}
+
+export interface MoneyRequestUpdateRequest {
+  amount: number;
+  moneyTypeId: number;
+  comment?: string | null;
+}
+
+export interface MoneyRequestResponse {
+  data: MoneyRequestItem[];
+  message: string | null;
+  statusCode: number;
+  metadata: {
+    page: number;
+    size: number;
+    total: number;
+  };
+}
+

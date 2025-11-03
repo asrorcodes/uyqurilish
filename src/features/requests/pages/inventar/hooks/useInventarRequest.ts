@@ -1,0 +1,226 @@
+import { useEffect, useState } from "react";
+import { useToast } from "@/hooks/use-toast";
+import {
+  getRequisitions,
+  getRequisitionDetails,
+  updateRequisitionStatus,
+  updateResource,
+} from "../api/inventarRequestApi";
+import type {
+  Group,
+  Item,
+  Counterparty,
+  RequisitionItem,
+} from "../types";
+
+const mapApiStatusToComponentStatus = (apiStatus: string): Group["status"] => {
+  const upper = apiStatus.toUpperCase();
+  if (upper === "APPROVED" || upper === "TASDIQLANDI" || upper === "COMPLETED") {
+    return "Tasdiqlandi";
+  }
+  if (upper === "REJECTED" || upper === "RAD ETILDI" || upper === "CANCELLED") {
+    return "Rad etildi";
+  }
+  return "Kutilmoqda";
+};
+
+export const useInventarRequest = () => {
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<Record<number, boolean>>({});
+  const [counterparties, setCounterparties] = useState<Record<number, Counterparty[]>>({});
+  const [savingItems, setSavingItems] = useState<Record<number, boolean>>({});
+  const [savingStatus, setSavingStatus] = useState<Record<number, boolean>>({});
+  const { toast } = useToast();
+
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const requisitionsRes = await getRequisitions({ page: 0, size: 100, type: "REQUEST_MATERIAL" });
+      const requisitions = requisitionsRes.data || [];
+
+      const counterpartiesMap: Record<number, Counterparty[]> = {};
+      requisitions.forEach((req) => {
+        if (req.counterparties && req.counterparties.length > 0) {
+          counterpartiesMap[req.requisitionId] = req.counterparties;
+        }
+      });
+      setCounterparties(counterpartiesMap);
+
+      const groupsWithItems = await Promise.all(
+        requisitions.map(async (req) => {
+          try {
+            const detailsRes = await getRequisitionDetails(req.requisitionId);
+            const flatItems: RequisitionItem[] = (detailsRes.data || [])
+              .flatMap((group) => group.items || []);
+
+            const items = flatItems.map((item): Item => ({
+              id: item.id,
+              imageUrl: null,
+              code: `RES-${item.resourceTypeId}`,
+              name: item.name,
+              unit: item.unit || "-",
+              requestedQty: item.requestAmount || 0,
+              givenQty: item.madeAmount || 0,
+              price: item.unitPrice || 0,
+              contractor: item.sourceFromName || undefined,
+              note: undefined,
+            }));
+
+            return {
+              id: req.requisitionId,
+              sourceName: req.sourceToName || "-",
+              requestedDate: req.createdDate || new Date().toISOString().split("T")[0],
+              deliveryDate: req.deliveryDate,
+              givenDate: req.deliveredDate,
+              status: mapApiStatusToComponentStatus(req.requisitionStatus || "PENDING"),
+              note: req.comment || undefined,
+              items,
+              total: req.total || [],
+            } as Group;
+          } catch (e) {
+            console.error(`Failed to load details for requisition ${req.requisitionId}`, e);
+            return {
+              id: req.requisitionId,
+              sourceName: req.sourceToName || "-",
+              requestedDate: req.createdDate || new Date().toISOString().split("T")[0],
+              deliveryDate: req.deliveryDate,
+              givenDate: req.deliveredDate,
+              status: mapApiStatusToComponentStatus(req.requisitionStatus || "PENDING"),
+              note: req.comment || undefined,
+              items: [],
+              total: req.total || [],
+            } as Group;
+          }
+        })
+      );
+
+      setGroups(groupsWithItems);
+      if (groupsWithItems.length > 0) {
+        setExpanded({ [groupsWithItems[0].id]: true });
+      }
+    } catch (e: any) {
+      console.error("Failed to load requisitions", e);
+      setError(e?.response?.data?.message || e.message || "Маълумотларни юклашда хатолик");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSaveItem = async (groupId: number, item: Item) => {
+    try {
+      setSavingItems((prev) => ({ ...prev, [item.id]: true }));
+
+      await updateResource({
+        id: item.id,
+        amount: item.givenQty || 0,
+        moneyTypeId: "1",
+        price: item.price || 0,
+        sourceId: String(item.contractorId || 0),
+        requisitionId: String(groupId),
+      });
+
+      toast({
+        title: "Муваффақиятли",
+        description: "Маълумотлар сақланди",
+      });
+    } catch (e: any) {
+      console.error("Failed to save item", e);
+      toast({
+        title: "Хатолик",
+        description: e?.response?.data?.message || e.message || "Маълумотларни сақлашда хатолик",
+        variant: "destructive",
+      });
+    } finally {
+      setSavingItems((prev) => ({ ...prev, [item.id]: false }));
+    }
+  };
+
+  const handleStatusUpdate = async (groupId: number, newStatus: Group["status"]) => {
+    try {
+      setSavingStatus((prev) => ({ ...prev, [groupId]: true }));
+
+      const apiStatusMap: Record<Group["status"], string> = {
+        "Tasdiqlandi": "APPROVED",
+        "Rad etildi": "REJECTED",
+        "Kutilmoqda": "PENDING",
+      };
+
+      await updateRequisitionStatus(groupId, apiStatusMap[newStatus]);
+
+      setGroups((prev) =>
+        prev.map((group) =>
+          group.id === groupId ? { ...group, status: newStatus } : group
+        )
+      );
+
+      toast({
+        title: "Муваффақиятли",
+        description: "Статус янгиланди",
+      });
+    } catch (e: any) {
+      console.error("Failed to update status", e);
+      toast({
+        title: "Хатолик",
+        description: e?.response?.data?.message || e.message || "Статусни янгилашда хатолик",
+        variant: "destructive",
+      });
+    } finally {
+      setSavingStatus((prev) => ({ ...prev, [groupId]: false }));
+    }
+  };
+
+  const updateItemField = (
+    groupId: number,
+    itemId: number,
+    field: "givenQty" | "price" | "contractor" | "contractorId",
+    value: number | string | null
+  ) => {
+    setGroups((prev) =>
+      prev.map((group) => {
+        if (group.id !== groupId) return group;
+        return {
+          ...group,
+          items: group.items.map((item) => {
+            if (item.id !== itemId) return item;
+            if (field === "contractor") {
+              return {
+                ...item,
+                contractor: typeof value === "string" ? value : item.contractor,
+              };
+            }
+            if (field === "contractorId") {
+              return {
+                ...item,
+                contractorId: typeof value === "number" ? value : (value === null ? null : item.contractorId),
+              };
+            }
+            return { ...item, [field]: value };
+          }),
+        };
+      })
+    );
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  return {
+    groups,
+    loading,
+    error,
+    expanded,
+    setExpanded,
+    counterparties,
+    savingItems,
+    savingStatus,
+    handleSaveItem,
+    handleStatusUpdate,
+    updateItemField,
+    refetch: loadData,
+  };
+};
+

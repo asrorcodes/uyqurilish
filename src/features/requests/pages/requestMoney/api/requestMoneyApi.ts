@@ -1,0 +1,67 @@
+import { api } from "@/shared/lib/axios";
+import type {
+  MoneyRequestItem,
+  MoneyRequestCreateRequest,
+  MoneyRequestUpdateRequest,
+  MoneyRequestResponse,
+} from "../types";
+
+// ======================================
+// REQUEST MONEY API
+// ======================================
+
+export interface MoneyRequestsParams {
+  page?: number;
+  size?: number;
+  type?: string;
+  search?: string;
+}
+
+// GET - Barcha money requestlarni olish
+export const getMoneyRequests = async (params: MoneyRequestsParams): Promise<MoneyRequestResponse> => {
+  const query = new URLSearchParams();
+  
+  query.append("page", String(params.page || 0));
+  query.append("size", String(params.size || 20));
+  if (params.type) {
+    query.append("type", params.type);
+  }
+  if (params.search) {
+    query.append("search", params.search);
+  }
+  
+  const res = await api.get<MoneyRequestResponse>(`/requisitions?${query.toString()}`);
+  return res.data;
+};
+
+// POST - Yangi money request yaratish
+export const createMoneyRequest = async (data: MoneyRequestCreateRequest) => {
+  const res = await api.post("/requisitions", data);
+  return res.data;
+};
+
+// PUT - Money request yangilash
+export const updateMoneyRequest = async (
+  id: number,
+  requisitionId: number,
+  data: MoneyRequestUpdateRequest
+) => {
+  const params = new URLSearchParams({
+    id: String(id),
+    amount: String(data.amount),
+    moneyTypeId: String(data.moneyTypeId),
+    price: "0",
+    sourceId: "0",
+    requisitionId: String(requisitionId),
+  });
+
+  const res = await api.put(`/requisitions/resources?${params.toString()}`);
+  return res.data;
+};
+
+// DELETE - Money request o'chirish
+export const deleteMoneyRequest = async (id: number) => {
+  const res = await api.delete(`/requisitions/${id}`);
+  return res.data;
+};
+

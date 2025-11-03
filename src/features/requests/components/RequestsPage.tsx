@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   ClipboardList,
-  Wrench,
   Package,
   DollarSign,
   Layers,
@@ -10,38 +9,27 @@ import {
 
 import {
   InventarRequest,
-  ResourcesName,
   RequestMoney,
   WorkRequest,
+  CounterpartiesRequest,
+  CounterpartiesPay,
 } from "../pages";
 
 const tabs = [
-  { id: "work", label: "Work Requests", icon: ClipboardList },
-  { id: "inventar", label: "Inventory Requests", icon: Package },
-  { id: "money", label: "Money Requests", icon: DollarSign },
-  { id: "resources", label: "Resources", icon: Layers },
+  { id: "workrequest", label: "Ish so'rovlari", icon: ClipboardList },
+  { id: "resourcerequest", label: "Resurslar so'rovi", icon: Package },
+  { id: "moneyrequest", label: "Pul so'rovlari", icon: DollarSign },
+  { id: "requestmoneyfromcounterparties", label: "Kontragentlarga pul so'rash", icon: Layers },
+  { id: "paymoneytocounterparties", label: "Kontragentlarga pul berish", icon: Layers },
 ] as const;
 
 type TabId = (typeof tabs)[number]["id"];
 
 const RequestsPage = () => {
-  const [activeTab, setActiveTab] = useState<TabId>("work");
+  const [activeTab, setActiveTab] = useState<TabId>("workrequest");
 
   return (
     <div className="p-6 space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <div className="p-2 rounded-lg bg-blue-100 text-blue-700">
-          <Wrench className="w-6 h-6" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Requests</h1>
-          <p className="text-sm text-gray-500">
-            Manage work, money, and inventory requests
-          </p>
-        </div>
-      </div>
-
       {/* Tabs */}
       <div className="flex flex-wrap gap-2 bg-gray-50 p-2 rounded-lg border">
         {tabs.map(({ id, label, icon: Icon }) => (
@@ -64,10 +52,11 @@ const RequestsPage = () => {
 
       {/* Dynamic Content */}
       <div className="border rounded-lg bg-white p-6 shadow-sm">
-        {activeTab === "work" && <WorkRequest />}
-        {activeTab === "inventar" && <InventarRequest />}
-        {activeTab === "money" && <RequestMoney />}
-        {activeTab === "resources" && <ResourcesName />}
+        {activeTab === "workrequest" && <WorkRequest />}
+        {activeTab === "resourcerequest" && <InventarRequest />}
+        {activeTab === "moneyrequest" && <RequestMoney />}
+        {activeTab === "requestmoneyfromcounterparties" && <CounterpartiesRequest />}
+        {activeTab === "paymoneytocounterparties" && <CounterpartiesPay />}
       </div>
     </div>
   );
