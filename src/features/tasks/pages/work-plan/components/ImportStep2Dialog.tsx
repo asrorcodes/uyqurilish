@@ -19,6 +19,8 @@ interface ImportStep2DialogProps {
   cells?: any[][];
   loading?: boolean;
   error?: string | null;
+  selectedBuildingId?: string | null;
+  selectedBuildingName?: string;
 }
 
 export const ImportStep2Dialog = ({
@@ -31,6 +33,8 @@ export const ImportStep2Dialog = ({
   cells = [],
   loading = false,
   error = null,
+  selectedBuildingId: _selectedBuildingId,
+  selectedBuildingName: _selectedBuildingName,
 }: ImportStep2DialogProps) => {
   return (
     <AlertDialog
@@ -41,9 +45,8 @@ export const ImportStep2Dialog = ({
         }
         onOpenChange(o);
       }}
-      className="w-full overscroll-x-auto"
     >
-      <AlertDialogContent className="max-w-7xl overflow-x-auto">
+      <AlertDialogContent className="max-w-7xl overflow-x-auto w-full overscroll-x-auto">
         <AlertDialogHeader>
           <AlertDialogTitle>Маълумотларни импорт қилиш</AlertDialogTitle>
           <AlertDialogDescription>Excel файлни юкланг</AlertDialogDescription>
