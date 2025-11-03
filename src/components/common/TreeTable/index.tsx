@@ -515,8 +515,10 @@ export function DataTree<
                           <TableCell className="border border-gray-200">
                             <div className="flex gap-1 justify-center">
                               {actions.map((action, idx) => {
+                                const isExpandedAction = expandedRows.includes(row.id);
+                                const rowForShow: any = { ...(row as any), isExpandedAction };
                                 const shouldShow = action.show
-                                  ? action.show(row)
+                                  ? (action.show as any)(rowForShow)
                                   : true;
                                 if (!shouldShow) return null;
                                 return (

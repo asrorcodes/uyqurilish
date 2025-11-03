@@ -49,3 +49,26 @@ export const deleteWork = async (id: number): Promise<void> => {
   await api.delete(`/foreman/works/orders/${id}`);
 };
 
+// ======================================
+// FILE UPLOAD API
+// ======================================
+
+// POST - Rasm yuklash
+export const uploadWorkImage = async (
+  id: number,
+  file: File
+): Promise<void> => {
+  const formData = new FormData();
+  formData.append("image", file);
+  
+  await api.post(
+    `/files/${id}/images?type=WORK_ORDER`,
+    formData,
+    {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    }
+  );
+};
+

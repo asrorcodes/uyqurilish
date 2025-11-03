@@ -88,3 +88,26 @@ export const tagsGet = async (): Promise<TagsResponse> => {
   return res.data;
 };
 
+// ======================================
+// FILE UPLOAD API
+// ======================================
+
+// POST - Fayl yuklash
+export const uploadDocument = async (
+  id: number,
+  file: File
+): Promise<void> => {
+  const formData = new FormData();
+  formData.append("documents", file);
+  
+  await api.post(
+    `/files/${id}/documents?type=TRANSACTION`,
+    formData,
+    {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    }
+  );
+};
+

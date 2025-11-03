@@ -31,9 +31,8 @@ import { useCategories } from "@/hooks/common/useCategories";
 import {
   useWorksRequired,
   useWorkTypeUnits,
-  useMoneyTypes,
 } from "../hooks/useWorkPlan";
-import type { WorkItem, MoneyTypeItem } from "../types/workPlan";
+import type { WorkItem } from "../types/workPlan";
 import type {
   WorkCreateRequest,
   ResourceCreateRequest,
@@ -74,11 +73,14 @@ const WorkPlan = () => {
   const [openWorkTypeModal, setOpenWorkTypeModal] = useState(false);
   const [selectedWorkId, setSelectedWorkId] = useState<number | null>(null); // Tanlangan ish ID (requiredWorkId uchun)
   const [selectedWorkTypeId, setSelectedWorkTypeId] = useState<number | null>(null); // Tanlangan ish turi ID (workTypeId uchun)
+  const [selectedWorkTypeName, setSelectedWorkTypeName] = useState<string | null>(null); // Tanlangan ish turi nomi (additionalTitle uchun)
+  const [selectedSalaryAmount, setSelectedSalaryAmount] = useState<number>(0); // SALARY tipidagi itemning amount qiymati
+  const [selectedSalaryUnitPrice, setSelectedSalaryUnitPrice] = useState<number>(0); // SALARY tipidagi itemning unitPrice qiymati
   const [file, setFile] = useState<File | null>(null);
   const [tempIdCounter, setTempIdCounter] = useState<number>(-1); // Yangi qatorlar uchun temporary ID
   // Excel import state
   const toast = useAppToast();
-  const { loading: excelReadLoading, error: excelReadError, token: excelToken, cells: excelCells, read: readExcel, confirm: confirmExcel, reset: resetExcel } = useExcelImport();
+  const { loading: excelReadLoading, error: excelReadError, cells: excelCells, read: readExcel, confirm: confirmExcel, reset: resetExcel } = useExcelImport();
 
 
   // Data
@@ -87,7 +89,7 @@ const WorkPlan = () => {
 
   // Pagination
   const [page, setPage] = useState(0);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(20);
 
   // Filters
   const [selectedBuilding, setSelectedBuilding] = useState<string | null>(null);
@@ -131,7 +133,6 @@ const [search, setsearch] = useState<string>("");
   const { buildingSection } = useBuildingSection();
   const { categoriesAll } = useCategories();
   const { units } = useWorkTypeUnits();
-  const { moneyTypes } = useMoneyTypes();
   const {
     works,
     loading,
@@ -167,17 +168,37 @@ const [search, setsearch] = useState<string>("");
   }, [works]);
 
   // Children yuklash funksiyasi
-  const loadChildren = async (parentId: number | string) => {
+  const loadChildren = async (parentId: number | string, shouldOpenModal: boolean = false) => {
     const numId = typeof parentId === 'string' ? parseInt(parentId) : parentId;
-    const children = await getResources(numId);
-    setData((prev) =>
-      prev.map((item) => {
-        if (item.id === parentId) {
-          return { ...item, children: children || [] };
-        }
-        return item;
-      })
-    );
+    try {
+      const children = await getResources(numId);
+      
+      // SALARY tipidagi itemni topish va uning amount va unitPrice ni saqlash
+      const salaryItem = children?.find((child: any) => child.categoryName === "SALARY");
+      if (salaryItem) {
+        setSelectedSalaryAmount(salaryItem.amount || 0);
+        setSelectedSalaryUnitPrice(salaryItem.unitPrice || 0);
+      } else {
+        setSelectedSalaryAmount(0);
+        setSelectedSalaryUnitPrice(0);
+      }
+      
+      setData((prev) =>
+        prev.map((item) => {
+          if (item.id === parentId) {
+            return { ...item, children: children || [] };
+          }
+          return item;
+        })
+      );
+      
+      // Faqat "Иш тури қўшиш" tugmasi bosilganda modal ochish
+      if (shouldOpenModal) {
+        setOpenWorkTypeModal(true);
+      }
+    } catch (error) {
+      console.error("loadChildren error:", error);
+    }
   };
 
   // Pagination
@@ -463,10 +484,10 @@ const [search, setsearch] = useState<string>("");
     value: unit.code,
   }));
 
-  const moneyTypeOptions = moneyTypes.map((money: MoneyTypeItem) => ({
-    label: `${money.name} (${money.code})`,
-    value: String(money.id),
-  }));
+  // const moneyTypeOptions = moneyTypes.map((money: MoneyTypeItem) => ({
+  //   label: `${money.name} (${money.code})`,
+  //   value: String(money.id),
+  // }));
 
   // Config
   const config = {
@@ -671,7 +692,9 @@ const [search, setsearch] = useState<string>("");
         onClick: (row: TableWorkItem) => {
           setSelectedWorkId(row.id); // requiredWorkId uchun
           setSelectedWorkTypeId(row.workTypeId || null); // workTypeId uchun
-          setOpenWorkTypeModal(true);
+          setSelectedWorkTypeName(row.workTypeName || null); // workTypeName uchun
+          // Modal ochilishi kerak - true parametr bilan yuborish
+          loadChildren(row.id, true);
         },
         show: (row: TableWorkItem) => !row.isResource,
         variant: "ghost" as const,
@@ -913,12 +936,16 @@ const [search, setsearch] = useState<string>("");
           if (!open) {
             setSelectedWorkId(null); // Modal yopilganda state'ni tozalash
             setSelectedWorkTypeId(null); // Modal yopilganda state'ni tozalash
+            setSelectedWorkTypeName(null); // Modal yopilganda state'ni tozalash
           }
         }}
         categoriesAll={categoriesAll}
         unitOptions={unitOptions}
         requiredWorkId={selectedWorkId || undefined}
         workTypeId={selectedWorkTypeId || undefined}
+        additionalTitle={selectedWorkTypeName || undefined}
+        initialAmount={selectedSalaryAmount}
+        initialUnitPrice={selectedSalaryUnitPrice}
       />
 
       </div>

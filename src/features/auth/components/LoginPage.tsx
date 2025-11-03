@@ -66,8 +66,8 @@ export default function LoginPage() {
 
           {error && <p className="text-red-500 text-sm">{error}</p>}
 
-          <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? "Loading..." : "Login"}
+          <Button type="submit" className="w-full bg-[#635bff] hover:bg-[#7200e0] text-white" disabled={loading}>
+            {loading ? "Юкланмоqда..." : "Тизимга кириш"}
           </Button>
         </form>
       </div>

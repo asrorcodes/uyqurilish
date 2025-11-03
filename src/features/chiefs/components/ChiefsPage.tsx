@@ -407,7 +407,7 @@ const ChiefsPage = () => {
               className="flex flex-wrap gap-1 w-[150px] truncate"
               title={buildingNames.join(", ")}
             >
-              {buildingNames.slice(0, 2).map((name, idx) => (
+              {buildingNames.slice(0, 1).map((name, idx) => (
                 <span
                   key={idx}
                   className="px-2 py-0.5 bg-blue-100 text-blue-700 rounded text-xs"
@@ -415,9 +415,9 @@ const ChiefsPage = () => {
                   {name}
                 </span>
               ))}
-              {buildingNames.length > 2 && (
+              {buildingNames.length > 1 && (
                 <span className="px-2 py-0.5 bg-gray-100 text-gray-600 rounded text-xs">
-                  +{buildingNames.length - 2}
+                  +{buildingNames.length - 1}
                 </span>
               )}
             </div>

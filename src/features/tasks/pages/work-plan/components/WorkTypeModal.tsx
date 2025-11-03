@@ -25,6 +25,9 @@ interface WorkTypeModalProps {
   requiredWorkId?: number; // Asosiy ish ID
   workTypeId?: number; // Ish turi ID
   moneyTypeId?: number; // Default 1 (UZS)
+  additionalTitle?: string; // Qo'shimcha title
+  initialAmount?: number; // Dastlabki ish miqdori (SALARY dan olingan)
+  initialUnitPrice?: number; // Dastlabki birlik narx (SALARY dan olingan)
 }
 
 export const WorkTypeModal = ({
@@ -33,17 +36,24 @@ export const WorkTypeModal = ({
   requiredWorkId,
   workTypeId,
   moneyTypeId = 1,
+  additionalTitle,
+  initialAmount = 0,
+  initialUnitPrice = 0,
 }: WorkTypeModalProps) => {
   const toast = useAppToast();
   const [openResourseModal, setOpenResourseModal] = useState(false);
   const { brigadirs } = useBrigadirs();
 
+  // State: search and pagination
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [showAllBrigadirs, setShowAllBrigadirs] = useState<boolean>(false);
+
   // State: selected brigadir and table inputs
   const [selectedBrigadirId, setSelectedBrigadirId] = useState<number | null>(
     null
   );
-  const [amount, setAmount] = useState<number>(0);
-  const [unitPrice, setUnitPrice] = useState<number>(0);
+  const [amount, setAmount] = useState<number>(initialAmount);
+  const [unitPrice, setUnitPrice] = useState<number>(initialUnitPrice);
   const [startDate, setStartDate] = useState<string>("");
   const [endDate, setEndDate] = useState<string>("");
 
@@ -88,16 +98,47 @@ export const WorkTypeModal = ({
     return decPartRaw.length > 0 ? `${groupedInt}.${decPartRaw}` : groupedInt;
   };
 
+  // Filter brigadirs by search query
+  const filteredBrigadirs = brigadirs.filter((brigadir: any) =>
+    brigadir.fullName?.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  // Display brigadirs based on pagination
+  const displayedBrigadirs = showAllBrigadirs 
+    ? filteredBrigadirs 
+    : filteredBrigadirs.slice(0, 4);
+  
+  const remainingCount = filteredBrigadirs.length - 4;
+
+  // Get today's date in YYYY-MM-DD format
+  const getTodayDate = () => {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const day = String(today.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
   // Keep input displays in sync when modal opens/closes
   useEffect(() => {
     if (open) {
-      setAmountInput(amount > 0 ? formatDisplayFromString(String(amount)) : "");
-      setUnitPriceInput(unitPrice > 0 ? formatDisplayFromString(String(unitPrice)) : "");
+      // Modal ochilganda initial qiymatlardan foydalanish
+      setAmount(initialAmount);
+      setUnitPrice(initialUnitPrice);
+      setAmountInput(initialAmount > 0 ? formatDisplayFromString(String(initialAmount)) : "");
+      setUnitPriceInput(initialUnitPrice > 0 ? formatDisplayFromString(String(initialUnitPrice)) : "");
+      setStartDate(getTodayDate()); // Bugungi sanani o'rnatish
     } else {
       setAmountInput("");
       setUnitPriceInput("");
+      setSearchQuery("");
+      setShowAllBrigadirs(false);
+      setAmount(0);
+      setUnitPrice(0);
+      setStartDate("");
+      setEndDate("");
     }
-  }, [open]);
+  }, [open, initialAmount, initialUnitPrice]);
 
   const handleSubmit = async () => {
     // Validation
@@ -200,40 +241,59 @@ export const WorkTypeModal = ({
           onOpenChange(o);
         }}
       >
-        <AlertDialogContent className="max-w-6xl">
+        <AlertDialogContent className="max-w-6xl max-h-[70vh] flex flex-col">
           <AlertDialogHeader>
-            <AlertDialogTitle>Иш тури қўшиш</AlertDialogTitle>
+            <AlertDialogTitle>
+              Иш тури қўшиш
+              {additionalTitle && <span className="ml-2">- {additionalTitle}</span>}
+            </AlertDialogTitle>
             <AlertDialogDescription>
               Керакли бригадирни танланг ва маълумотларни тўлдиринг.
             </AlertDialogDescription>
           </AlertDialogHeader>
 
-          <div className="space-y-4 py-4">
-            <h1>Бригадирни танланг:</h1>
+          <div className="space-y-4 overflow-y-auto flex-1">
+            <Input 
+              type="search" 
+              placeholder="Бригадирни қидиринг..." 
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setShowAllBrigadirs(false); // Reset pagination when searching
+              }}
+            />
+            <div className="max-h-[130px] overflow-y-auto grid grid-cols-5 gap-4">
+              {displayedBrigadirs.map((brigadir: any) => (
+                <button
+                  key={brigadir.id}
+                  onClick={() => setSelectedBrigadirId(brigadir.id)}
+                  className={`flex flex-col items-center justify-center rounded-md border py-2 px-2 transition-colors ${
+                    selectedBrigadirId === brigadir.id
+                      ? "border-blue-600 bg-blue-50"
+                      : "border-blue-200 hover:bg-gray-50"
+                  }`}
+                  title={brigadir.fullName}
+                >
+                  <span className="font-bold text-sm text-center truncate w-full">
+                    {brigadir.fullName} <span className="text-xs text-gray-500">
+                    ({brigadir.jobTitle})
+                  </span>
+                  </span>
+                </button>
+              ))}
+              {!showAllBrigadirs && remainingCount > 0 && (
+                <button
+                  onClick={() => setShowAllBrigadirs(true)}
+                  className="flex flex-col items-center justify-center rounded-md border border-blue-200 hover:bg-gray-50 py-2 px-2 transition-colors"
+                >
+                  <span className="font-bold text-sm text-blue-600">
+                    Яна +{remainingCount}
+                  </span>
+                </button>
+              )}
+            </div>
           </div>
-          <Input type="search" placeholder="Бригадирни қидиринг..." />
-          <div className="grid grid-cols-4 gap-4 overflow-x-scroll max-h-[300px]">
-            {brigadirs.map((brigadir: any) => (
-              <button
-                key={brigadir.id}
-                onClick={() => setSelectedBrigadirId(brigadir.id)}
-                className={`flex flex-col items-center justify-center rounded-md border py-2 px-2 transition-colors ${
-                  selectedBrigadirId === brigadir.id
-                    ? "border-blue-600 bg-blue-50"
-                    : "border-blue-200 hover:bg-gray-50"
-                }`}
-                title={brigadir.fullName}
-              >
-                <span className="font-bold text-sm text-center truncate w-full">
-                  {brigadir.fullName}
-                </span>
-                <span className="text-xs text-gray-500">
-                  ({brigadir.jobTitle})
-                </span>
-              </button>
-            ))}
-          </div>
-          <div className="rounded-lg border bg-white">
+          <div className="rounded-lg border bg-white flex-shrink-0">
             <table className="min-w-full table-auto">
               <thead className="bg-gray-50">
                 <tr>
@@ -295,7 +355,7 @@ export const WorkTypeModal = ({
                         placeholder="Бирлик нарх"
                         className="h-9"
                       />
-                      <p className="text-[11px] text-gray-400">Ихтиёрий</p>
+                      <p className="text-[11px] text-gray-400">Мажбурий майдон</p>
                     </div>
                   </td>
                   <td className="px-4 py-3 align-top">
@@ -352,7 +412,7 @@ export const WorkTypeModal = ({
           </h1>
           <AlertDialogFooter>
             <AlertDialogCancel onClick={handleCancel}>Бекор қилиш</AlertDialogCancel>
-            <Button onClick={handleSubmit}>Сақлаш</Button>
+            <Button onClick={handleSubmit} className="bg-[#635bff] text-white">Сақлаш</Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

@@ -142,6 +142,16 @@ const EmployeesPage = () => {
   const { moneyTypes } = useMoneyTypes();
   const { roles } = useRoles();
 
+  // Chief rolini topish
+  const chiefRole = roles.find((r) => r.name?.toLowerCase() === "chief" || r.name?.toLowerCase() === "chiefs");
+  
+  // Chief rolli hodimlarni filtrlash
+  const filteredEmployees = employees.filter((employee) => {
+    if (!chiefRole) return true; // Agar chief roli topilmasa, barchasini ko'rsatish
+    // Employee roles ichida chief roli bo'lmasa, uni ko'rsatish
+    return !employee.roles?.some((role) => String(role.id) === String(chiefRole.id));
+  });
+
   // ======================================
   // OPTIONS for EditableCombobox
   // ======================================
@@ -241,30 +251,75 @@ const EmployeesPage = () => {
     }
   };
 
-  // Copy phone number and password to clipboard
+  // Copy phone number and password to clipboard with fallback
   const handleCopyPhone = async (
     phoneNumber: string,
     employeeId: number,
     password?: string
   ) => {
     try {
-      // Telefon va parolni birga copy qilish
-      const textToCopy = password ? `${phoneNumber} ${password}` : phoneNumber;
+      // Telefon va parolni alohida qatorlarda copy qilish
+      const textToCopy = password 
+        ? `Телефон: ${phoneNumber}\nПарол: ${password}`
+        : `Телефон: ${phoneNumber}`;
 
-      await navigator.clipboard.writeText(textToCopy);
-      setCopiedPhone(employeeId);
-
-      if (password) {
-        toast.success("Nusxalandi", `${phoneNumber} ${password}`);
-      } else {
-        toast.success("Nusxalandi", phoneNumber);
+      // Modern clipboard API (HTTPS va secure context kerak)
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(textToCopy);
+          setCopiedPhone(employeeId);
+          
+          if (password) {
+            toast.success("Nusxalandi", `Телефон: ${phoneNumber}\nПарол: ${password}`);
+          } else {
+            toast.success("Nusxalandi", `Телефон: ${phoneNumber}`);
+          }
+          
+          setTimeout(() => {
+            setCopiedPhone(null);
+          }, 2000);
+          return;
+        } catch (clipboardErr) {
+          console.warn("Clipboard API failed, trying fallback:", clipboardErr);
+          // Fall through to fallback method
+        }
       }
 
-      // Reset copied state after 2 seconds
-      setTimeout(() => {
-        setCopiedPhone(null);
-      }, 2000);
+      // Fallback method: Create temporary textarea
+      const textarea = document.createElement("textarea");
+      textarea.value = textToCopy;
+      textarea.style.position = "fixed";
+      textarea.style.left = "-999999px";
+      textarea.style.top = "-999999px";
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      
+      try {
+        const successful = document.execCommand("copy");
+        document.body.removeChild(textarea);
+        
+        if (successful) {
+          setCopiedPhone(employeeId);
+          
+          if (password) {
+            toast.success("Nusxalandi", `Телефон: ${phoneNumber}\nПарол: ${password}`);
+          } else {
+            toast.success("Nusxalandi", `Телефон: ${phoneNumber}`);
+          }
+          
+          setTimeout(() => {
+            setCopiedPhone(null);
+          }, 2000);
+        } else {
+          throw new Error("execCommand failed");
+        }
+      } catch (fallbackErr) {
+        document.body.removeChild(textarea);
+        throw fallbackErr;
+      }
     } catch (err) {
+      console.error("Copy failed:", err);
       toast.error("Xatolik", "Nusxalashda xatolik yuz berdi");
     }
   };
@@ -309,15 +364,7 @@ const EmployeesPage = () => {
       return;
     }
 
-    if (!mergedData.jobTitle?.trim()) {
-      toast.error("Xatolik", "Lavozim majburiy");
-      return;
-    }
-
-    if (!mergedData.salary || mergedData.salary <= 0) {
-      toast.error("Xatolik", "Maosh musbat son bo'lishi kerak");
-      return;
-    }
+    // Salary va moneyType optional - validation olib tashlandi
 
     // if (!mergedData.buildingIds || mergedData.buildingIds.length === 0) {
     //   toast.error("Xatolik", "Kamida bitta bino tanlang");
@@ -342,9 +389,9 @@ const EmployeesPage = () => {
         phoneNumber: mergedData.phoneNumber,
         password: mergedData.password,
         buildingIds: mergedData.buildingIds || [],
-        salary: mergedData.salary,
-        moneyTypeId: mergedData.moneyTypeId!,
-        jobTitle: mergedData.jobTitle,
+        salary: mergedData.salary || 0,
+        moneyTypeId: mergedData.moneyTypeId || 1,
+        jobTitle: mergedData.jobTitle || "",
         roles: mergedData.roles,
         comment: mergedData.comment || null,
       };
@@ -367,9 +414,9 @@ const EmployeesPage = () => {
         fullName: mergedData.fullName,
         phoneNumber: mergedData.phoneNumber,
         buildingIds: mergedData.buildingIds || [],
-        salary: mergedData.salary,
-        moneyTypeId: mergedData.moneyTypeId!,
-        jobTitle: mergedData.jobTitle,
+        salary: mergedData.salary || 0,
+        moneyTypeId: mergedData.moneyTypeId || 1,
+        jobTitle: mergedData.jobTitle || "",
         roles: mergedData.roles,
         comment: mergedData.comment || null,
         ...(editedData.password &&
@@ -478,8 +525,8 @@ const EmployeesPage = () => {
     }));
   };
 
-  // Get display data
-  const displayData = employees.map((emp) => {
+  // Get display data from filtered employees
+  const displayData = filteredEmployees.map((emp) => {
     const edited = editingData[emp.id];
     return edited ? { ...emp, ...edited } : emp;
   });
@@ -487,7 +534,6 @@ const EmployeesPage = () => {
   const newRows = Object.entries(editingData)
     .filter(([id]) => Number(id) < 0)
     .map(([id, data]) => ({ id: Number(id), ...data } as EmployeeItem));
-
   const allDisplayData = [...newRows, ...displayData];
 
   // ======================================
@@ -624,40 +670,6 @@ const EmployeesPage = () => {
                 )}
               </button>
             </div>
-          );
-        },
-      },
-      {
-        id: "jobTitle",
-        label: "Лавозим",
-        accessor: "jobTitle",
-        width: 10,
-        editable: true,
-        maxLength: 50,
-        render: (value, row) => {
-          const isEditing = modifiedRows.includes(row.id);
-
-          if (isEditing) {
-            return (
-              <Input
-                value={editingData[row.id]?.jobTitle ?? value ?? ""}
-                onChange={(e) =>
-                  handleCellEdit(row.id, "jobTitle", e.target.value)
-                }
-                placeholder="Lavozim"
-                className="w-full h-8 text-xs"
-                onClick={(e) => e.stopPropagation()}
-              />
-            );
-          }
-
-          return (
-            <span
-              className="max-w-[25ch] block truncate text-sm"
-              title={value || ""}
-            >
-              {value || <span className="text-gray-400 italic">Bo'sh</span>}
-            </span>
           );
         },
       },

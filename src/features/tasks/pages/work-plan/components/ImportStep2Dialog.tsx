@@ -41,7 +41,6 @@ export const ImportStep2Dialog = ({
         }
         onOpenChange(o);
       }}
-      className="w-full overscroll-x-auto"
     >
       <AlertDialogContent className="max-w-7xl overflow-x-auto">
         <AlertDialogHeader>

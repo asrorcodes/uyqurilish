@@ -203,6 +203,6 @@ export const getMoneyTypes = async (): Promise<MoneyTypesResponse> => {
 // Brigadirlar API 
 
 export const getBrigadirs = async ()=> {
-  const res = await api.get("/me/staffs?role=CHIEF");
+  const res = await api.get("/me/staffs?page=0&size=1000&role=CHIEF");
   return res.data;
 }

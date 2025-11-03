@@ -40,8 +40,9 @@ export const MaterialDialog = ({
   const [formData, setFormData] = useState<MaterialCreateRequest>({
     name: "",
     code: "",
-    category_id: 0,
-    unit_id: 0,
+    category: "",
+    unit: "",
+    type: "MATERIAL",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -51,15 +52,17 @@ export const MaterialDialog = ({
       setFormData({
         name: material.materialType,
         code: material.code,
-        category_id: material.categoryId,
-        unit_id: material.unitId,
+        category: material.categoryName,
+        unit: material.unit,
+        type: "MATERIAL",
       });
     } else {
       setFormData({
         name: "",
         code: "",
-        category_id: 0,
-        unit_id: 0,
+        category: "",
+        unit: "",
+        type: "MATERIAL",
       });
     }
     setErrors({});
@@ -75,11 +78,11 @@ export const MaterialDialog = ({
     if (!formData.code.trim()) {
       newErrors.code = "Kod kiritilishi shart";
     }
-    if (!formData.category_id || formData.category_id === 0) {
-      newErrors.category_id = "Kategoriya tanlanishi shart";
+    if (!formData.category || formData.category.trim() === "") {
+      newErrors.category = "Kategoriya tanlanishi shart";
     }
-    if (!formData.unit_id || formData.unit_id === 0) {
-      newErrors.unit_id = "Birlik tanlanishi shart";
+    if (!formData.unit || formData.unit.trim() === "") {
+      newErrors.unit = "Birlik tanlanishi shart";
     }
 
     setErrors(newErrors);
@@ -111,10 +114,10 @@ export const MaterialDialog = ({
   const handleChange = (field: keyof MaterialCreateRequest, value: any) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
     // Clear error for this field
-    if (errors[field]) {
+    if (errors[field as string]) {
       setErrors((prev) => {
         const newErrors = { ...prev };
-        delete newErrors[field];
+        delete newErrors[field as string];
         return newErrors;
       });
     }
@@ -170,22 +173,22 @@ export const MaterialDialog = ({
               Kategoriya <span className="text-red-500">*</span>
             </Label>
             <Select
-              value={formData.category_id.toString()}
-              onValueChange={(value) => handleChange("category_id", Number(value))}
+              value={formData.category}
+              onValueChange={(value) => handleChange("category", value)}
             >
-              <SelectTrigger className={errors.category_id ? "border-red-500" : ""}>
+              <SelectTrigger className={errors.category ? "border-red-500" : ""}>
                 <SelectValue placeholder="Kategoriya tanlang" />
               </SelectTrigger>
               <SelectContent>
                 {categories?.map((cat) => (
-                  <SelectItem key={cat.id} value={cat.id.toString()}>
+                  <SelectItem key={cat.id} value={cat.name}>
                     {cat.name}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            {errors.category_id && (
-              <p className="text-sm text-red-500">{errors.category_id}</p>
+            {errors.category && (
+              <p className="text-sm text-red-500">{errors.category}</p>
             )}
           </div>
 
@@ -195,22 +198,22 @@ export const MaterialDialog = ({
               O'lchov birligi <span className="text-red-500">*</span>
             </Label>
             <Select
-              value={formData.unit_id.toString()}
-              onValueChange={(value) => handleChange("unit_id", Number(value))}
+              value={formData.unit}
+              onValueChange={(value) => handleChange("unit", value)}
             >
-              <SelectTrigger className={errors.unit_id ? "border-red-500" : ""}>
+              <SelectTrigger className={errors.unit ? "border-red-500" : ""}>
                 <SelectValue placeholder="Birlik tanlang" />
               </SelectTrigger>
               <SelectContent>
-                {units?.map((unit) => (
-                  <SelectItem key={unit.id} value={unit.id.toString()}>
-                    {unit.code} - {unit.name || "Nomi yo'q"}
+                {units?.map((u) => (
+                  <SelectItem key={u.id} value={u.code}>
+                    {u.code} - {u.name || "Nomi yo'q"}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            {errors.unit_id && (
-              <p className="text-sm text-red-500">{errors.unit_id}</p>
+            {errors.unit && (
+              <p className="text-sm text-red-500">{errors.unit}</p>
             )}
           </div>
 

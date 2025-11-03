@@ -1,5 +1,5 @@
 import { Plus, Search, ChevronDown, ChevronRight } from "lucide-react";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -17,153 +17,25 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-
-interface ContractorItem {
-  id: number;
-  companyName: string;
-  contactPerson: string;
-  phone: string;
-  address: string;
-  debit: {
-    amount: number;
-    currency: string;
-  };
-  credit: {
-    amount: number;
-    currency: string;
-  };
-  transactions?: Transaction[];
-}
-
-interface Transaction {
-  id: number;
-  date: string;
-  warehouse: string;
-  receiver: string;
-  supplier: string;
-  totalAmount: {
-    amount: number;
-    currency: string;
-  };
-  paid: {
-    amount: number;
-    currency: string;
-  };
-  remaining: {
-    amount: number;
-    currency: string;
-  };
-}
-
-// Mock data
-const mockContractors: ContractorItem[] = [
-  {
-    id: 1,
-    companyName: "XYZ Texnika",
-    contactPerson: "Aziz R.",
-    phone: "+998 90 123 45 67",
-    address: "Toshkent, Sergeli Industrial...",
-    debit: { amount: 50000000, currency: "UZS" },
-    credit: { amount: 30000000, currency: "UZS" },
-    transactions: [
-      {
-        id: 1,
-        date: "9/18/2024",
-        warehouse: "Ombor A",
-        receiver: "Shavkat T.",
-        supplier: "Bahodir O.",
-        totalAmount: { amount: 25000000, currency: "UZS" },
-        paid: { amount: 20000000, currency: "UZS" },
-        remaining: { amount: 5000000, currency: "UZS" },
-      },
-      {
-        id: 2,
-        date: "9/20/2024",
-        warehouse: "Ombor B",
-        receiver: "Sardor A.",
-        supplier: "Kamol M.",
-        totalAmount: { amount: 15000000, currency: "UZS" },
-        paid: { amount: 10000000, currency: "UZS" },
-        remaining: { amount: 5000000, currency: "UZS" },
-      },
-    ],
-  },
-  {
-    id: 2,
-    companyName: "ABC Qurilish",
-    contactPerson: "Murod K.",
-    phone: "+998 91 234 56 78",
-    address: "Samarqand, Siob tumani",
-    debit: { amount: 75000000, currency: "UZS" },
-    credit: { amount: 45000000, currency: "UZS" },
-    transactions: [
-      {
-        id: 3,
-        date: "9/15/2024",
-        warehouse: "Ombor Markaziy",
-        receiver: "Jahongir S.",
-        supplier: "Dilshod K.",
-        totalAmount: { amount: 45000000, currency: "UZS" },
-        paid: { amount: 30000000, currency: "UZS" },
-        remaining: { amount: 15000000, currency: "UZS" },
-      },
-      {
-        id: 4,
-        date: "9/22/2024",
-        warehouse: "Ombor 3",
-        receiver: "Otabek R.",
-        supplier: "Javohir N.",
-        totalAmount: { amount: 30000000, currency: "UZS" },
-        paid: { amount: 15000000, currency: "UZS" },
-        remaining: { amount: 15000000, currency: "UZS" },
-      },
-    ],
-  },
-  {
-    id: 3,
-    companyName: "Steel Company",
-    contactPerson: "Bobur S.",
-    phone: "+998 93 345 67 89",
-    address: "Andijon, Marhamat tumani",
-    debit: { amount: 120000000, currency: "UZS" },
-    credit: { amount: 80000000, currency: "UZS" },
-    transactions: [
-      {
-        id: 5,
-        date: "9/10/2024",
-        warehouse: "Ombor Andijon",
-        receiver: "Aziz U.",
-        supplier: "Rustam P.",
-        totalAmount: { amount: 80000000, currency: "UZS" },
-        paid: { amount: 50000000, currency: "UZS" },
-        remaining: { amount: 30000000, currency: "UZS" },
-      },
-      {
-        id: 6,
-        date: "9/25/2024",
-        warehouse: "Ombor D",
-        receiver: "Sanjar T.",
-        supplier: "Bekzod H.",
-        totalAmount: { amount: 40000000, currency: "UZS" },
-        paid: { amount: 30000000, currency: "UZS" },
-        remaining: { amount: 10000000, currency: "UZS" },
-      },
-      {
-        id: 7,
-        date: "9/28/2024",
-        warehouse: "Ombor Asosiy",
-        receiver: "Nodir F.",
-        supplier: "Anvar Q.",
-        totalAmount: { amount: 35000000, currency: "UZS" },
-        paid: { amount: 20000000, currency: "UZS" },
-        remaining: { amount: 15000000, currency: "UZS" },
-      },
-    ],
-  },
-];
+import { useContractors } from "../hooks/useContractors";
+import { useMoneyTypes } from "@/features/employees/hooks/useEmployees";
+import { useAppToast } from "@/components/common/Toast";
+import { PhoneNumberInput } from "@/components/common/inputs/PhoneNumberInput";
+import FormattedNumberInput from "@/components/common/inputs/FormattedNumberInput";
+// import type { CounterPartyItem } from "../api/contractorsApi";
 
 const ContractorsPage = () => {
-  const [contractors] = useState<ContractorItem[]>(mockContractors);
+  const toast = useAppToast();
+  const [page] = useState(0);
+  const [size] = useState(20);
+  
+  const { contractors, loading, error, createContractor } = useContractors({
+    page,
+    size,
+  });
+  
+  const { moneyTypes } = useMoneyTypes();
+  
   const [expandedRows, setExpandedRows] = useState<number[]>([]);
   const [searchText, setSearchText] = useState("");
   const [filterOpen, setFilterOpen] = useState(false);
@@ -171,14 +43,18 @@ const ContractorsPage = () => {
 
   // Form states
   const [formData, setFormData] = useState({
-    companyName: "",
-    contactPerson: "",
+    name: "",
+    responsiblePerson: "",
     phone: "",
     address: "",
-    debitAmount: "",
-    debitCurrency: "UZS",
+    email: "",
+    debitAmount: 0, // FormattedNumberInput uchun number
+    moneyTypeId: "",
     creditAmount: "",
-    creditCurrency: "UZS",
+    tin: "",
+    oked: "",
+    mfi: "",
+    accountNumber: "",
   });
 
   const toggleRow = (id: number) => {
@@ -191,27 +67,108 @@ const ContractorsPage = () => {
     setCreateModalOpen(true);
   };
 
-  const handleSaveContractor = () => {
-    console.log("Save Contractor:", formData);
-    setCreateModalOpen(false);
-    // Reset form
-    setFormData({
-      companyName: "",
-      contactPerson: "",
-      phone: "",
-      address: "",
-      debitAmount: "",
-      debitCurrency: "UZS",
-      creditAmount: "",
-      creditCurrency: "UZS",
+  const handleSaveContractor = async () => {
+    // Validation - Barcha maydonlar majburiy
+    if (!formData.name.trim()) {
+      toast.error("Хатолик", "Компания номи киритилиши керак");
+      return;
+    }
+    if (!formData.responsiblePerson.trim()) {
+      toast.error("Хатолик", "Жавобгар шахс киритилиши керак");
+      return;
+    }
+    if (!formData.phone.trim()) {
+      toast.error("Хатолик", "Телефон рақами киритилиши керак");
+      return;
+    }
+    if (!formData.address.trim()) {
+      toast.error("Хатолик", "Манзил киритилиши керак");
+      return;
+    }
+    if (!formData.email.trim()) {
+      toast.error("Хатолик", "Email киритилиши керак");
+      return;
+    }
+    if (!formData.debitAmount || formData.debitAmount === 0) {
+      toast.error("Хатолик", "Debit киритилиши керак");
+      return;
+    }
+    if (!formData.moneyTypeId) {
+      toast.error("Хатолик", "Валюта танланиши керак");
+      return;
+    }
+    if (!formData.creditAmount.trim()) {
+      toast.error("Хатолик", "Kredit киритилиши керак");
+      return;
+    }
+    if (!formData.tin.trim()) {
+      toast.error("Хатолик", "ИНН (TIN) киритилиши керак");
+      return;
+    }
+    if (!formData.oked.trim()) {
+      toast.error("Хатолик", "ОКЭД киритилиши керак");
+      return;
+    }
+    if (!formData.mfi.trim()) {
+      toast.error("Хатолик", "МФИ киритилиши керак");
+      return;
+    }
+    if (!formData.accountNumber.trim()) {
+      toast.error("Хатолик", "Ҳисоб рақами киритилиши керак");
+      return;
+    }
+
+    const result = await createContractor({
+      name: formData.name.trim(),
+      responsiblePerson: formData.responsiblePerson.trim(),
+      phone: formData.phone.trim(),
+      address: formData.address.trim(),
+      email: formData.email.trim(),
+      debit: formData.debitAmount,
+      moneyTypeId: parseInt(formData.moneyTypeId),
+      credit: parseFloat(formData.creditAmount),
+      tin: formData.tin.trim(),
+      oked: formData.oked.trim(),
+      mfi: formData.mfi.trim(),
+      accountNumber: formData.accountNumber.trim(),
     });
+
+    if (result.success) {
+      toast.success("Муваффақиятли", "Контрагент қўшилди");
+      setCreateModalOpen(false);
+      // Reset form
+      setFormData({
+        name: "",
+        responsiblePerson: "",
+        phone: "",
+        address: "",
+        email: "",
+        debitAmount: 0,
+        moneyTypeId: "",
+        creditAmount: "",
+        tin: "",
+        oked: "",
+        mfi: "",
+        accountNumber: "",
+      });
+    } else {
+      toast.error("Хатолик", result.error || "Контрагент қўшишда хатолик");
+    }
   };
 
-  const filteredContractors = contractors.filter((contractor) =>
-    contractor.companyName.toLowerCase().includes(searchText.toLowerCase()) ||
-    contractor.contactPerson.toLowerCase().includes(searchText.toLowerCase()) ||
-    contractor.phone.includes(searchText)
-  );
+  const filteredContractors = useMemo(() => {
+    if (!searchText.trim()) return contractors;
+    return contractors.filter((contractor) =>
+      contractor.name?.toLowerCase().includes(searchText.toLowerCase()) ||
+      contractor.responsiblePerson?.toLowerCase().includes(searchText.toLowerCase()) ||
+      contractor.phone?.includes(searchText)
+    );
+  }, [contractors, searchText]);
+
+  const moneyTypeOptions = moneyTypes.map((mt) => ({
+    label: `${mt.code}${mt.name ? ` - ${mt.name}` : ""}`,
+    value: String(mt.id),
+  }));
 
   return (
     <div className="w-full h-full flex flex-col">
@@ -221,7 +178,7 @@ const ContractorsPage = () => {
           <h1 className="text-2xl font-bold">Kontragentlar</h1>
           <Button
             onClick={handleCreateContractor}
-            className="flex items-center gap-2 bg-black hover:bg-gray-800 text-white h-10 px-4"
+            className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-10 px-4"
           >
             <Plus size={18} />
             Kontragent yaratish
@@ -292,9 +249,26 @@ const ContractorsPage = () => {
               </tr>
             </thead>
             <tbody>
-              {filteredContractors.map((contractor) => (
-                <>
-                  {/* Main Row */}
+              {loading ? (
+                <tr>
+                  <td colSpan={7} className="py-8 text-center text-gray-500">
+                    Юкланмоқда...
+                  </td>
+                </tr>
+              ) : error ? (
+                <tr>
+                  <td colSpan={7} className="py-8 text-center text-red-500">
+                    {error}
+                  </td>
+                </tr>
+              ) : filteredContractors.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-8 text-center text-gray-500">
+                    Контрагентлар топилмади
+                  </td>
+                </tr>
+              ) : (
+                filteredContractors.map((contractor) => (
                   <tr
                     key={contractor.id}
                     className="border-b hover:bg-gray-50 cursor-pointer"
@@ -307,111 +281,32 @@ const ContractorsPage = () => {
                         <ChevronRight size={18} className="text-gray-600" />
                       )}
                     </td>
-                    <td className="py-4 px-4 font-medium">{contractor.companyName}</td>
-                    <td className="py-4 px-4 text-gray-600">{contractor.contactPerson}</td>
+                    <td className="py-4 px-4 font-medium">{contractor.name}</td>
+                    <td className="py-4 px-4 text-gray-600">{contractor.responsiblePerson}</td>
                     <td className="py-4 px-4 text-gray-600">{contractor.phone}</td>
-                    <td className="py-4 px-4 text-gray-600">{contractor.address}</td>
+                    <td className="py-4 px-4 text-gray-600">{contractor.address || "-"}</td>
                     <td className="py-4 px-4">
                       <div className="font-medium">
-                        {contractor.debit.currency}
+                        {contractor.moneyType || "-"}
                       </div>
                       <div className="text-sm">
-                        {contractor.debit.amount.toLocaleString()}
+                        {contractor.debit?.toLocaleString() || "0"}
                       </div>
                     </td>
                     <td className="py-4 px-4">
                       <div className="font-medium">
-                        {contractor.credit.currency}
+                        {contractor.moneyType || "-"}
                       </div>
                       <div className="text-sm">
-                        {contractor.credit.amount.toLocaleString()}
+                        {contractor.credit?.toLocaleString() || "0"}
                       </div>
                     </td>
                   </tr>
-
-                  {/* Expanded Row */}
-                  {expandedRows.includes(contractor.id) &&
-                    contractor.transactions &&
-                    contractor.transactions.length > 0 && (
-                      <tr key={`expanded-${contractor.id}`}>
-                        <td colSpan={7} className="p-0">
-                          <div className="bg-gray-900 text-white">
-                            {contractor.transactions.map((transaction) => (
-                              <div
-                                key={transaction.id}
-                                className="grid grid-cols-7 gap-4 py-4 px-4"
-                              >
-                                <div>
-                                  <div className="text-xs text-gray-400 mb-1">SANA</div>
-                                  <div className="text-sm font-medium">
-                                    {transaction.date}
-                                  </div>
-                                </div>
-                                <div>
-                                  <div className="text-xs text-gray-400 mb-1">OMBOR</div>
-                                  <div className="text-sm font-medium">
-                                    {transaction.warehouse}
-                                  </div>
-                                </div>
-                                <div>
-                                  <div className="text-xs text-gray-400 mb-1">
-                                    QABUL QILUVCHI
-                                  </div>
-                                  <div className="text-sm font-medium">
-                                    {transaction.receiver}
-                                  </div>
-                                </div>
-                                <div>
-                                  <div className="text-xs text-gray-400 mb-1">
-                                    TA'MINOTCHI
-                                  </div>
-                                  <div className="text-sm font-medium">
-                                    {transaction.supplier}
-                                  </div>
-                                </div>
-                                <div>
-                                  <div className="text-xs text-gray-400 mb-1">
-                                    UMUMIY SUMMA
-                                  </div>
-                                  <div className="text-sm font-medium">
-                                    {transaction.totalAmount.currency}{" "}
-                                    {transaction.totalAmount.amount.toLocaleString()}
-                                  </div>
-                                </div>
-                                <div>
-                                  <div className="text-xs text-gray-400 mb-1">
-                                    TO'LANGAN
-                                  </div>
-                                  <div className="text-sm font-medium">
-                                    {transaction.paid.currency}{" "}
-                                    {transaction.paid.amount.toLocaleString()}
-                                  </div>
-                                </div>
-                                <div>
-                                  <div className="text-xs text-gray-400 mb-1">QOLGAN</div>
-                                  <div className="text-sm font-medium">
-                                    {transaction.remaining.currency}{" "}
-                                    {transaction.remaining.amount.toLocaleString()}
-                                  </div>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </td>
-                      </tr>
-                    )}
-                </>
-              ))}
+                ))
+              )}
             </tbody>
           </table>
 
-          {/* Empty State */}
-          {filteredContractors.length === 0 && (
-            <div className="text-center py-12 text-gray-500">
-              <p className="text-lg">Kontragentlar topilmadi</p>
-              <p className="text-sm mt-2">Qidiruv so'zini o'zgartiring yoki filterni o'chiring</p>
-            </div>
-          )}
         </div>
       </div>
 
@@ -427,12 +322,12 @@ const ContractorsPage = () => {
             {/* Company Info */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="md:col-span-2">
-                <Label htmlFor="companyName">Kompaniya nomi *</Label>
+                <Label htmlFor="name">Компания номи *</Label>
                 <Input
-                  id="companyName"
-                  value={formData.companyName}
+                  id="name"
+                  value={formData.name}
                   onChange={(e) =>
-                    setFormData({ ...formData, companyName: e.target.value })
+                    setFormData({ ...formData, name: e.target.value })
                   }
                   placeholder="Masalan: XYZ Texnika"
                   className="mt-1"
@@ -440,12 +335,12 @@ const ContractorsPage = () => {
               </div>
 
               <div>
-                <Label htmlFor="contactPerson">Aloqa shaxsi *</Label>
+                <Label htmlFor="responsiblePerson">Жавобгар шахс *</Label>
                 <Input
-                  id="contactPerson"
-                  value={formData.contactPerson}
+                  id="responsiblePerson"
+                  value={formData.responsiblePerson}
                   onChange={(e) =>
-                    setFormData({ ...formData, contactPerson: e.target.value })
+                    setFormData({ ...formData, responsiblePerson: e.target.value })
                   }
                   placeholder="Masalan: Aziz R."
                   className="mt-1"
@@ -453,20 +348,19 @@ const ContractorsPage = () => {
               </div>
 
               <div>
-                <Label htmlFor="phone">Telefon *</Label>
-                <Input
-                  id="phone"
+                <Label htmlFor="phone">Телефон *</Label>
+                <PhoneNumberInput
                   value={formData.phone}
-                  onChange={(e) =>
-                    setFormData({ ...formData, phone: e.target.value })
+                  onChange={(value) =>
+                    setFormData({ ...formData, phone: value })
                   }
-                  placeholder="+998 XX XXX XX XX"
                   className="mt-1"
+                  inputProps={{ required: true }}
                 />
               </div>
 
               <div className="md:col-span-2">
-                <Label htmlFor="address">Manzil *</Label>
+                <Label htmlFor="address">Манзил *</Label>
                 <Input
                   id="address"
                   value={formData.address}
@@ -475,41 +369,61 @@ const ContractorsPage = () => {
                   }
                   placeholder="Masalan: Toshkent, Sergeli tumani"
                   className="mt-1"
+                  required
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <Label htmlFor="email">Email *</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  value={formData.email}
+                  onChange={(e) =>
+                    setFormData({ ...formData, email: e.target.value })
+                  }
+                  placeholder="example@email.com"
+                  className="mt-1"
+                  required
                 />
               </div>
             </div>
 
             {/* Financial Info */}
             <div className="border-t pt-4 mt-4">
-              <h3 className="font-semibold mb-3 text-lg">Moliyaviy ma'lumotlar</h3>
+              <h3 className="font-semibold mb-3 text-lg">Молиявий маълумотлар</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Debit */}
                 <div>
-                  <Label htmlFor="debitAmount">Debit</Label>
+                  <Label htmlFor="debitAmount">Debit *</Label>
                   <div className="flex gap-2 mt-1">
-                    <Input
-                      id="debitAmount"
-                      type="number"
+                    <FormattedNumberInput
                       value={formData.debitAmount}
-                      onChange={(e) =>
-                        setFormData({ ...formData, debitAmount: e.target.value })
+                      onChange={(value) =>
+                        setFormData({ ...formData, debitAmount: value })
                       }
                       placeholder="0"
                       className="flex-1"
+                      allowDecimals={true}
+                      emptyWhenZero={true}
+                      inputProps={{ required: true }}
                     />
                     <Select
-                      value={formData.debitCurrency}
+                      value={formData.moneyTypeId}
                       onValueChange={(value) =>
-                        setFormData({ ...formData, debitCurrency: value })
+                        setFormData({ ...formData, moneyTypeId: value })
                       }
+                      required
                     >
-                      <SelectTrigger className="w-24">
-                        <SelectValue />
+                      <SelectTrigger className="w-40">
+                        <SelectValue placeholder="Валюта *" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="UZS">UZS</SelectItem>
-                        <SelectItem value="USD">USD</SelectItem>
-                        <SelectItem value="EUR">EUR</SelectItem>
+                        {moneyTypeOptions.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>
@@ -517,34 +431,80 @@ const ContractorsPage = () => {
 
                 {/* Credit */}
                 <div>
-                  <Label htmlFor="creditAmount">Kredit</Label>
-                  <div className="flex gap-2 mt-1">
-                    <Input
-                      id="creditAmount"
-                      type="number"
-                      value={formData.creditAmount}
-                      onChange={(e) =>
-                        setFormData({ ...formData, creditAmount: e.target.value })
-                      }
-                      placeholder="0"
-                      className="flex-1"
-                    />
-                    <Select
-                      value={formData.creditCurrency}
-                      onValueChange={(value) =>
-                        setFormData({ ...formData, creditCurrency: value })
-                      }
-                    >
-                      <SelectTrigger className="w-24">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="UZS">UZS</SelectItem>
-                        <SelectItem value="USD">USD</SelectItem>
-                        <SelectItem value="EUR">EUR</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
+                  <Label htmlFor="creditAmount">Kredit *</Label>
+                  <Input
+                    id="creditAmount"
+                    type="number"
+                    value={formData.creditAmount}
+                    onChange={(e) =>
+                      setFormData({ ...formData, creditAmount: e.target.value })
+                    }
+                    placeholder="0"
+                    className="mt-1"
+                    required
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Additional Info */}
+            <div className="border-t pt-4 mt-4">
+              <h3 className="font-semibold mb-3 text-lg">Қўшимча маълумотлар</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="tin">ИНН (TIN) *</Label>
+                  <Input
+                    id="tin"
+                    value={formData.tin}
+                    onChange={(e) =>
+                      setFormData({ ...formData, tin: e.target.value })
+                    }
+                    placeholder="ИНН"
+                    className="mt-1"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="oked">ОКЭД *</Label>
+                  <Input
+                    id="oked"
+                    value={formData.oked}
+                    onChange={(e) =>
+                      setFormData({ ...formData, oked: e.target.value })
+                    }
+                    placeholder="ОКЭД"
+                    className="mt-1"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="mfi">МФИ *</Label>
+                  <Input
+                    id="mfi"
+                    value={formData.mfi}
+                    onChange={(e) =>
+                      setFormData({ ...formData, mfi: e.target.value })
+                    }
+                    placeholder="МФИ"
+                    className="mt-1"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="accountNumber">Ҳисоб рақами *</Label>
+                  <Input
+                    id="accountNumber"
+                    value={formData.accountNumber}
+                    onChange={(e) =>
+                      setFormData({ ...formData, accountNumber: e.target.value })
+                    }
+                    placeholder="Ҳисоб рақами"
+                    className="mt-1"
+                    required
+                  />
                 </div>
               </div>
             </div>
@@ -555,14 +515,18 @@ const ContractorsPage = () => {
               onClick={() => {
                 setCreateModalOpen(false);
                 setFormData({
-                  companyName: "",
-                  contactPerson: "",
+                  name: "",
+                  responsiblePerson: "",
                   phone: "",
                   address: "",
-                  debitAmount: "",
-                  debitCurrency: "UZS",
+                  email: "",
+                  debitAmount: 0,
+                  moneyTypeId: "",
                   creditAmount: "",
-                  creditCurrency: "UZS",
+                  tin: "",
+                  oked: "",
+                  mfi: "",
+                  accountNumber: "",
                 });
               }}
             >
@@ -570,7 +534,7 @@ const ContractorsPage = () => {
             </Button>
             <Button
               onClick={handleSaveContractor}
-              className="bg-black hover:bg-gray-800"
+              className="bg-[#635bff] hover:bg-[#7200e0] text-white"
             >
               Saqlash
             </Button>

@@ -33,6 +33,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { DataTable } from "@/components/common/DataTable";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { createMoneyRequest } from "../api/moneyRequestApi";
+import { uploadWorkImage } from "../api/worksApi";
 import type { DataTableColumn, DataTableAction } from "@/components/common/DataTable/types";
 import type { WorkItem } from "../types/works";
 import ResourcePooling from "@/components/common/ResourcePooling/components/ResourcePooling";
@@ -325,8 +326,35 @@ const WorksPage = () => {
   };
 
   const handleUploadImage = (work: WorkItem) => {
-    console.log("Rasm yuklash:", work.id);
-    // TODO: Rasm yuklash funksiyasini qo'shish kerak
+    // Yashirin file input yaratish
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/*";
+    input.style.display = "none";
+    
+    input.onchange = async (e: Event) => {
+      const target = e.target as HTMLInputElement;
+      const file = target.files?.[0];
+      
+      if (file) {
+        try {
+          await uploadWorkImage(work.id, file);
+          toast.success("Муваффақиятли", "Расм юкланди!");
+          await refetch(); // Ma'lumotlarni yangilash
+        } catch (error: any) {
+          console.error("Rasm yuklash xatosi:", error);
+          const errorMessage = error?.response?.data?.message || error.message || "Расм юклашда хатолик юз берди";
+          toast.error("Хатолик", errorMessage);
+        }
+      }
+      
+      // Cleanup
+      document.body.removeChild(input);
+    };
+    
+    // Inputni DOM ga qo'shish va click qilish
+    document.body.appendChild(input);
+    input.click();
   };
 
   const handleDelete = async (work: WorkItem) => {

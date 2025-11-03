@@ -1,5 +1,5 @@
 import { Plus, Trash2, Save, X, Search } from "lucide-react";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DataTree } from "@/components/common/TreeTable";
@@ -602,52 +602,54 @@ const ObjectsPage = () => {
     }
   };
 
-  // Get display data with children (building sections)
-  const displayData = buildings.map((building) => {
-    const edited = editingData[building.id];
-    const buildingData = edited ? { ...building, ...edited } : building;
-    
-    // Add children if sections were loaded (even if empty)
-    const sections = buildingSections[building.id];
-    if (sections !== undefined) {
-      return {
-        ...buildingData,
-        children: sections.map(section => {
-          // Apply editing state if exists
-          const sectionEdited = editingSections[section.id];
-          const sectionData = sectionEdited ? { ...section, ...sectionEdited } : section;
-          
-          return {
-            ...sectionData,
-            id: section.id,
-            name: sectionData.name,
-            contractNumber: sectionData.contractNumber,
-            startDate: sectionData.startDate,
-            endDate: sectionData.endDate,
-            totalAmount: sectionData.totalAmount,
-            totalAmountMoney: sectionData.totalAmountMoney,
-            status: sectionData.status as "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED" | "SUSPENDED",
-            usedAmount: sectionData.usedAmount,
-            usedAmountMoney: sectionData.usedAmountMoney,
-            difference: sectionData.difference,
-            completionPercent: sectionData.completionPercent,
-            comment: sectionData.comment,
-            imageUrl: sectionData.imageUrl,
-            buildingId: section.buildingId || building.id, // ⭐ Ensure buildingId is always present
-            isResource: true, // ⭐ Sections uchun strelka ko'rinmasligi uchun
-          };
-        })
-      };
-    }
-    
-    return buildingData;
-  });
+  // Get display data with children (building sections) - useMemo bilan optimallashtirilgan
+  const displayData = useMemo(() => {
+    return buildings.map((building) => {
+      const edited = editingData[building.id];
+      const buildingData = edited ? { ...building, ...edited } : building;
+      
+      // Add children if sections were loaded (even if empty)
+      const sections = buildingSections[building.id];
+      if (sections !== undefined) {
+        return {
+          ...buildingData,
+          children: sections.map(section => {
+            // Apply editing state if exists
+            const sectionEdited = editingSections[section.id];
+            const sectionData = sectionEdited ? { ...section, ...sectionEdited } : section;
+            
+            return {
+              ...sectionData,
+              id: section.id,
+              name: sectionData.name,
+              contractNumber: sectionData.contractNumber,
+              startDate: sectionData.startDate,
+              endDate: sectionData.endDate,
+              totalAmount: sectionData.totalAmount,
+              totalAmountMoney: sectionData.totalAmountMoney,
+              status: sectionData.status as "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED" | "SUSPENDED",
+              usedAmount: sectionData.usedAmount,
+              usedAmountMoney: sectionData.usedAmountMoney,
+              difference: sectionData.difference,
+              completionPercent: sectionData.completionPercent,
+              comment: sectionData.comment,
+              imageUrl: sectionData.imageUrl,
+              buildingId: section.buildingId || building.id, // ⭐ Ensure buildingId is always present
+              isResource: true, // ⭐ Sections uchun strelka ko'rinmasligi uchun
+            };
+          })
+        };
+      }
+      
+      return buildingData;
+    });
+  }, [buildings, buildingSections, editingData, editingSections]);
 
   const newRows = Object.entries(editingData)
     .filter(([id]) => Number(id) < 0)
     .map(([id, data]) => ({ id: Number(id), ...data } as BuildingItem));
 
-  const allDisplayData = [...newRows, ...displayData];
+  const allDisplayData = useMemo(() => [...newRows, ...displayData], [newRows, displayData]);
 
   // ======================================
   // TABLE CONFIG
@@ -1082,7 +1084,14 @@ const ObjectsPage = () => {
         },
         show: (row) => {
           // @ts-ignore - Faqat building uchun (section emas)
-          return !row.isResource && !modifiedRows.includes(row.id) && buildingSections[row.id] !== undefined;
+          // Plus faqat expand qilinganda ko'rinsin: DataTree rowga isExpandedAction qo'shib yuboradi
+          return (
+            !row.isResource &&
+            !modifiedRows.includes(row.id) &&
+            buildingSections[row.id] !== undefined &&
+            // @ts-ignore
+            !!row.isExpandedAction
+          );
         },
       },
       {
