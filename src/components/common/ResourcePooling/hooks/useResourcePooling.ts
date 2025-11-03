@@ -19,6 +19,8 @@ export type ResourceItem = {
   url: string;
   createdAt: string;
   favorite: boolean;
+  planAmount?: number;
+  usedAmount?: number;
 };
 
 type UseResourcePoolingProps = {

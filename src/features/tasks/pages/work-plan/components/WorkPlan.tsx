@@ -78,7 +78,7 @@ const WorkPlan = () => {
   const [tempIdCounter, setTempIdCounter] = useState<number>(-1); // Yangi qatorlar uchun temporary ID
   // Excel import state
   const toast = useAppToast();
-  const { loading: excelReadLoading, error: excelReadError, token: excelToken, cells: excelCells, read: readExcel, confirm: confirmExcel, reset: resetExcel } = useExcelImport();
+  const { loading: excelReadLoading, error: excelReadError, cells: excelCells, read: readExcel, confirm: confirmExcel, reset: resetExcel } = useExcelImport();
 
 
   // Data
