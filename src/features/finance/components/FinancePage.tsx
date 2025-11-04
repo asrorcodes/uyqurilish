@@ -1,4 +1,4 @@
-import { Plus, Trash2, Save, X, Search, ArrowUp, ArrowDown, Paperclip } from "lucide-react";
+import { Plus, Trash2, Save, X, Search, ArrowUp, ArrowDown, Paperclip, Eye } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +12,7 @@ import { useTransactions, useTags } from "../hooks/useFinance";
 import { useBuildings } from "@/hooks/common/useBuildings";
 import { useMoneyTypes } from "@/features/employees/hooks/useEmployees";
 import { useEmployees } from "@/features/employees/hooks/useEmployees";
+import { uploadDocument } from "../api/financeApi";
 import type { 
   TransactionItem, 
   TransactionCreateRequest,
@@ -104,6 +105,52 @@ const FinancePage = () => {
   // ======================================
   // HANDLERS
   // ======================================
+
+  // Handler for file upload
+  const handleFileUpload = async (transactionId: number, file: File) => {
+    try {
+      await uploadDocument(transactionId, file);
+      toast.success("Муваффақиятли", "Файл юклаб олинди");
+      // Ma'lumotlarni yangilash
+      await refetch();
+    } catch (error: any) {
+      console.error("File upload error:", error);
+      const errorMessage = error?.response?.data?.message || error.message || "Файл юклашда хатолик юз берди";
+      toast.error("Хатолик", errorMessage);
+    }
+  };
+
+  // Handler for file input change
+  const handleFileInputChange = (transactionId: number, e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      handleFileUpload(transactionId, file);
+    }
+    // Reset input value to allow selecting the same file again
+    e.target.value = "";
+  };
+
+  // Handler for viewing files
+  const handleViewFiles = (files: any[]) => {
+    if (!files || files.length === 0) return;
+    
+    // Agar fayl URL mavjud bo'lsa, yangi tabda ochish
+    files.forEach((file: any) => {
+      const fileUrl = file.url || file.path || file.documentUrl;
+      if (fileUrl) {
+        // To'liq URL yaratish
+        const fullUrl = fileUrl.startsWith('http') 
+          ? fileUrl 
+          : `http://84.247.139.7:8081/api/v1${fileUrl}`;
+        window.open(fullUrl, '_blank');
+      } else if (file.id) {
+        // Agar faqat ID bo'lsa, GET endpoint dan faylni yuklash
+        const fileUrl = `/files/${file.id}/documents?type=TRANSACTION`;
+        const fullUrl = `http://84.247.139.7:8081/api/v1${fileUrl}`;
+        window.open(fullUrl, '_blank');
+      }
+    });
+  };
 
   // Handler for tags using MultiSelectEditableCombobox
   const handleTagChange = (id: number, tagIds: string[]) => {
@@ -826,14 +873,65 @@ const FinancePage = () => {
         accessor: "files",
         width: 5,
         editable: false,
-        render: (value: any[]) => {
+        render: (value: any[], row: TransactionItem) => {
           const hasFiles = value && value.length > 0;
+          const transactionId = row.id;
           
+          // Faqat saqlangan transactionlar uchun fayl yuklash mumkin
+          if (transactionId < 0) {
+            return (
+              <div className="flex items-center justify-center">
+                <Paperclip className="w-4 h-4 text-gray-300" />
+              </div>
+            );
+          }
+          
+          // Agar fayl mavjud bo'lsa, ko'z iconini ko'rsatish
+          if (hasFiles) {
+            return (
+              <div className="flex items-center justify-center" onClick={(e) => e.stopPropagation()}>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleViewFiles(value);
+                  }}
+                  className="cursor-pointer flex items-center justify-center hover:opacity-70 transition-opacity"
+                  title="Файлни кўриш"
+                >
+                  <Eye className="w-4 h-4 text-gray-600 hover:text-blue-600 transition-colors" />
+                </button>
+              </div>
+            );
+          }
+          
+          // Agar fayl yo'q bo'lsa, fayl yuklash uchun Paperclip
           return (
-            <div className="flex items-center justify-center">
-              <Paperclip 
-                className={`w-4 h-4 ${hasFiles ? 'text-gray-600' : 'text-gray-300'}`}
+            <div 
+              className="flex items-center justify-center relative" 
+              onClick={(e) => e.stopPropagation()}
+            >
+              <input
+                type="file"
+                id={`file-input-${transactionId}`}
+                className="hidden"
+                onChange={(e) => {
+                  e.stopPropagation();
+                  handleFileInputChange(transactionId, e);
+                }}
+                onClick={(e) => e.stopPropagation()}
+                accept="*/pdf*"
               />
+              <label
+                htmlFor={`file-input-${transactionId}`}
+                className="cursor-pointer flex items-center justify-center"
+                title="Файл юклаш"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <Paperclip 
+                  className="w-4 h-4 text-gray-300 hover:text-blue-600 transition-colors"
+                />
+              </label>
             </div>
           );
         },

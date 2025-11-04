@@ -403,7 +403,10 @@ export function DataTable<
                               key={idx}
                               size="sm"
                               variant="ghost"
-                              onClick={() => action.onClick(row)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                action.onClick(row);
+                              }}
                               title={action.label}
                               className="bg-transparent hover:bg-transparent text-black hover:text-red-600 p-0"
                             >

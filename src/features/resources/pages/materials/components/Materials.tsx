@@ -8,7 +8,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Plus, Upload, Download, Search, Trash2, X, Check, Star, Package } from "lucide-react";
+import { Plus, Upload, Download, Search, Trash2, X, Check, Star, Package, Eye } from "lucide-react";
 // import { Checkbox } from "@/components/ui/checkbox";
 import { updateFavorite } from "@/features/resource-estimates/api/resourcesapi";
 import { useCategories } from "@/hooks/common/useCategories";
@@ -23,6 +23,7 @@ import { useMaterials } from "../hooks/useMaterial";
 import { MaterialDeleteDialog } from "./MaterialDeleteDialog";
 import { DataTable } from "@/components/common/DataTable";
 import { api } from "@/shared/lib/axios";
+import { useAppToast } from "@/components/common/Toast";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -32,6 +33,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  Dialog,
+  DialogContent,
+} from "@/components/ui/dialog";
 
 const Materials = () => {
   // ======================================
@@ -68,6 +73,13 @@ const Materials = () => {
   const [requestItems, setRequestItems] = useState<any[]>([]);
   const [submitLoading, setSubmitLoading] = useState(false);
 
+  // Image states
+  const [imageModalOpen, setImageModalOpen] = useState(false);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState<string>("");
+  const [imageUploadDialogOpen, setImageUploadDialogOpen] = useState(false);
+  const [selectedImageRow, setSelectedImageRow] = useState<MaterialItem | null>(null);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+
   // Fast, user-friendly numeric input helpers (same approach as WorkTypeModal)
   const groupInteger = (intPart: string) => intPart.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
   const formatDisplayFromString = (input: string) => {
@@ -93,7 +105,7 @@ const Materials = () => {
   const { categoriesAll } = useCategories();
   const { buildings } = useBuildings();
   const { unit } = useUnits();
-  
+  const toast = useAppToast();
 
   // Materials hook with filters
   const {
@@ -153,6 +165,46 @@ const Materials = () => {
             )}
           </div>
         ),
+      },
+      {
+        id: "image",
+        label: "Расм",
+        accessor: "url" as any,
+        width: 6,
+        render: (url: string, row: MaterialItem) => {
+          const hasImage = url && url.trim() !== "";
+          return (
+            <div className="flex items-center justify-center py-1">
+              <div
+                className="w-[60px] h-[60px] border border-gray-300 rounded-md overflow-hidden cursor-pointer group relative bg-gray-50 flex items-center justify-center"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (hasImage) {
+                    handleImageClick(url);
+                  } else {
+                    handleImageUploadClick(row);
+                  }
+                }}
+              >
+                {hasImage ? (
+                  <>
+                    <img src={url} alt="Rasm" className="w-full h-full object-cover" />
+                    <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100">
+                      <Eye className="text-white" size={24} />
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <Upload className="text-gray-400" size={24} />
+                    <div className="absolute inset-0 bg-gray-200 bg-opacity-0 group-hover:bg-opacity-30 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100">
+                      <Upload className="text-gray-600" size={24} />
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          );
+        },
       },
       {
         id: "code",
@@ -390,6 +442,66 @@ const Materials = () => {
       await refetch();
     } catch (e) {
       // swallow
+    }
+  };
+
+  // ======================================
+  // IMAGE HANDLERS
+  // ======================================
+  const handleImageClick = (url: string) => {
+    if (!url || url.trim() === "") {
+      return;
+    }
+    setImagePreviewUrl(url);
+    setImageModalOpen(true);
+  };
+
+  const handleImageUploadClick = (row: MaterialItem) => {
+    setSelectedImageRow(row);
+    setImageUploadDialogOpen(true);
+  };
+
+  const handleImageFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      // Max size 1MB validation
+      if (file.size > 1024 * 1024) {
+        toast.error("Xatolik", "Rasm hajmi 1MB dan katta bo'lmasligi kerak");
+        return;
+      }
+      setImageFile(file);
+    }
+  };
+
+  const handleUploadImage = async () => {
+    if (!selectedImageRow || !imageFile) {
+      toast.error("Xatolik", "Rasm tanlang");
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("image", imageFile);
+    
+    try {
+      await api.put(
+        `/images?type=ResourceTypeEntity&id=${selectedImageRow.resourceTypeId}`,
+        formData,
+        {
+          headers: {
+            "Content-Type": "multipart/form-data",
+          },
+        }
+      );
+      toast.success("Muvaffaqiyatli", "Rasm yuklandi");
+      setImageUploadDialogOpen(false);
+      setImageFile(null);
+      setSelectedImageRow(null);
+      refetch();
+    } catch (error: any) {
+      console.error("Upload error:", error);
+      const errorMessage =
+        error?.response?.data?.message || "Rasm yuklashda xatolik";
+      toast.error("Xatolik", errorMessage);
     }
   };
 
@@ -837,6 +949,75 @@ const Materials = () => {
         onConfirm={handleDeleteConfirm}
         material={selectedMaterial}
       />
+
+      {/* Image Preview Modal */}
+      <Dialog open={imageModalOpen} onOpenChange={setImageModalOpen}>
+        <DialogContent className="max-w-4xl">
+          <div className="flex justify-center">
+            <img
+              src={imagePreviewUrl}
+              alt="Material"
+              className="max-h-[80vh] rounded-lg"
+            />
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Image Upload Dialog */}
+      <Dialog open={imageUploadDialogOpen} onOpenChange={setImageUploadDialogOpen}>
+        <DialogContent className="max-w-md">
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold">Rasm yuklash</h3>
+            
+            {imageFile && (
+              <div className="flex justify-center">
+                <img
+                  src={URL.createObjectURL(imageFile)}
+                  alt="Preview"
+                  className="max-h-64 rounded-lg"
+                />
+              </div>
+            )}
+
+            <div className="flex justify-center">
+              <label htmlFor="image-upload-material" className="cursor-pointer">
+                <input
+                  id="image-upload-material"
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageFileSelect}
+                  className="hidden"
+                />
+                <div className="inline-flex items-center gap-2 rounded-md border border-input bg-background px-4 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground">
+                  <Upload size={16} />
+                  Rasm tanlang
+                </div>
+              </label>
+            </div>
+            <p className="text-xs text-gray-500 text-center">Макс: 1МБ</p>
+
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setImageUploadDialogOpen(false);
+                  setImageFile(null);
+                  setSelectedImageRow(null);
+                }}
+              >
+                Бекор қилиш
+              </Button>
+              <Button
+                onClick={handleUploadImage}
+                disabled={!imageFile}
+                className="bg-[#635bff] hover:bg-[#7200e0]"
+              >
+                Юклаш
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

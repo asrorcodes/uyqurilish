@@ -71,6 +71,9 @@ const WorkPlan = () => {
   const [openImportStep1, setOpenImportStep1] = useState(false);
   const [openImportStep2, setOpenImportStep2] = useState(false);
   const [openExport, setOpenExport] = useState(false);
+  const [selectedWorkTypeName, setSelectedWorkTypeName] = useState<string | null>(null); // Tanlangan ish turi nomi (additionalTitle uchun)
+  const [selectedSalaryAmount, setSelectedSalaryAmount] = useState<number>(0); // SALARY tipidagi itemning amount qiymati
+  const [selectedSalaryUnitPrice, setSelectedSalaryUnitPrice] = useState<number>(0); // SALARY tipidagi itemning unitPrice qiymati
   const [openWorkTypeModal, setOpenWorkTypeModal] = useState(false);
   const [selectedWorkId, setSelectedWorkId] = useState<number | null>(null); // Tanlangan ish ID (requiredWorkId uchun)
   const [selectedWorkTypeId, setSelectedWorkTypeId] = useState<number | null>(null); // Tanlangan ish turi ID (workTypeId uchun)
@@ -167,17 +170,37 @@ const [searchText, setSearchText] = useState<string>("");
   }, [works]);
 
   // Children yuklash funksiyasi
-  const loadChildren = async (parentId: number | string) => {
+  const loadChildren = async (parentId: number | string, shouldOpenModal: boolean = false) => {
     const numId = typeof parentId === 'string' ? parseInt(parentId) : parentId;
-    const children = await getResources(numId);
-    setData((prev) =>
-      prev.map((item) => {
-        if (item.id === parentId) {
-          return { ...item, children: children || [] };
-        }
-        return item;
-      })
-    );
+    try {
+      const children = await getResources(numId);
+      
+      // SALARY tipidagi itemni topish va uning amount va unitPrice ni saqlash
+      const salaryItem = children?.find((child: any) => child.categoryName === "SALARY");
+      if (salaryItem) {
+        setSelectedSalaryAmount(salaryItem.amount || 0);
+        setSelectedSalaryUnitPrice(salaryItem.unitPrice || 0);
+      } else {
+        setSelectedSalaryAmount(0);
+        setSelectedSalaryUnitPrice(0);
+      }
+      
+      setData((prev) =>
+        prev.map((item) => {
+          if (item.id === parentId) {
+            return { ...item, children: children || [] };
+          }
+          return item;
+        })
+      );
+      
+      // Faqat "Иш тури қўшиш" tugmasi bosilganda modal ochish
+      if (shouldOpenModal) {
+        setOpenWorkTypeModal(true);
+      }
+    } catch (error) {
+      console.error("loadChildren error:", error);
+    }
   };
 
   // Pagination
@@ -546,33 +569,6 @@ const [searchText, setSearchText] = useState<string>("");
         ),
       },
       {
-        id: "moneyTypeId",
-        label: "Пул бирлиги",
-        accessor: "moneyTypeId" as keyof TableWorkItem,
-        width: 120,
-        editable: true,
-        maxLength: 20,
-        render: (_value: number | null, row: TableWorkItem) => {
-          return (
-            <EditableCombobox
-              value={String(row.moneyTypeId || "")}
-              options={moneyTypeOptions}
-              onChange={(newValue) => {
-                handleCellEdit(row.id, "moneyTypeId", Number(newValue));
-                const selectedMoney = moneyTypes.find(
-                  (m: MoneyTypeItem) => m.id === Number(newValue)
-                );
-                if (selectedMoney) {
-                  handleCellEdit(row.id, "moneyType", selectedMoney.name);
-                }
-              }}
-              placeholder="Танланг"
-              allowCustomValue={false}
-            />
-          );
-        },
-      },
-      {
         id: "amount",
         label: "Миқдори",
         accessor: "amount" as keyof TableWorkItem,
@@ -698,6 +694,7 @@ const [searchText, setSearchText] = useState<string>("");
         onClick: (row: TableWorkItem) => {
           setSelectedWorkId(row.id); // requiredWorkId uchun
           setSelectedWorkTypeId(row.workTypeId || null); // workTypeId uchun
+          setSelectedWorkTypeName(row.workTypeName || null); // workTypeName uchun
           setOpenWorkTypeModal(true);
         },
         show: (row: TableWorkItem) => !row.isResource,
@@ -757,10 +754,10 @@ const [searchText, setSearchText] = useState<string>("");
             }
           >
             <SelectTrigger className="w-[100px]">
-              <SelectValue placeholder="Bino" />
+              <SelectValue placeholder="Объект" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Барчаси</SelectItem>
+              <SelectItem value="all">Объект</SelectItem>
               {buildings.map((building: any) => (
                 <SelectItem key={building.id} value={String(building.id)}>
                   {building.name}
@@ -779,7 +776,7 @@ const [searchText, setSearchText] = useState<string>("");
               <SelectValue placeholder="Бўлим" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Барчаси</SelectItem>
+              <SelectItem value="all">Бўлим</SelectItem>
               {buildingSection.map((section: any) => (
                 <SelectItem key={section.id} value={String(section.id)}>
                   {section.name}
@@ -798,7 +795,7 @@ const [searchText, setSearchText] = useState<string>("");
               <SelectValue placeholder="Категория" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Барчаси</SelectItem>
+              <SelectItem value="all">Категория</SelectItem>
               {categoriesAll.map((category: any) => (
                 <SelectItem key={category.id} value={String(category.id)}>
                   {category.name}
@@ -817,7 +814,7 @@ const [searchText, setSearchText] = useState<string>("");
               <SelectValue placeholder="Ҳолат" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Barchasi</SelectItem>
+              <SelectItem value="all">Ҳолат</SelectItem>
               {STATUS_OPTIONS.map((status) => (
                 <SelectItem key={status.value} value={status.value}>
                   {status.label}
@@ -924,10 +921,8 @@ const [searchText, setSearchText] = useState<string>("");
         loading={excelReadLoading}
         error={excelReadError}
         onUpload={handleConfirmExcel}
-        selectedBuildingId={selectedBuilding}
-        selectedBuildingName={
-          selectedBuilding ? buildings.find((b:any)=> String(b.id)===String(selectedBuilding))?.name : ""
-        }
+        buildingSection={buildingSection}
+        buildings={buildings}
       />
 
       <ExportDialog
@@ -944,12 +939,16 @@ const [searchText, setSearchText] = useState<string>("");
           if (!open) {
             setSelectedWorkId(null); // Modal yopilganda state'ni tozalash
             setSelectedWorkTypeId(null); // Modal yopilganda state'ni tozalash
+            setSelectedWorkTypeName(null); // Modal yopilganda state'ni tozalash
           }
         }}
         categoriesAll={categoriesAll}
         unitOptions={unitOptions}
         requiredWorkId={selectedWorkId || undefined}
         workTypeId={selectedWorkTypeId || undefined}
+        additionalTitle={selectedWorkTypeName || undefined}
+        initialAmount={selectedSalaryAmount}
+        initialUnitPrice={selectedSalaryUnitPrice}
       />
 
       </div>

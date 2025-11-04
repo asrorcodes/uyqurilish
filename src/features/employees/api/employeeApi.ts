@@ -14,7 +14,7 @@ import type {
 export interface EmployeesParams {
   page?: number;
   size?: number;
-  searchText?: string;
+  search?: string;
   status?: "ACTIVE" | "INACTIVE" | "SUSPENDED" | null;
   buildingId?: number | null;
   roleId?: string | null;
@@ -29,8 +29,8 @@ export const employeesGet = async (
   query.append("page", String(params.page || 0));
   query.append("size", String(params.size || 10));
 
-  if (params.searchText && params.searchText.trim() !== "")
-    query.append("searchText", params.searchText);
+  if (params.search && params.search.trim() !== "")
+    query.append("search", params.search);
   if (params.status) query.append("status", params.status);
   if (params.buildingId) query.append("buildingId", String(params.buildingId));
   if (params.roleId) query.append("roleId", params.roleId);

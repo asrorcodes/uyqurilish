@@ -19,6 +19,7 @@ import {
   WorkTypesPage,
   WorkCategoriesPage,
   WorksPage,
+  ChiefsPage,
 } from "../../features/index";
 
 export const router = createBrowserRouter([
@@ -41,6 +42,7 @@ export const router = createBrowserRouter([
           },
           { path: "objects", element: <ObjectsPage /> },
           { path: "employees", element: <EmployeesPage /> },
+          { path: "chiefs", element: <ChiefsPage /> },
           { path: "tasks/works", element: <WorksPage /> },
           { path: "tasks/work-plan", element: <WorkPlan /> },
           { path: "tasks/work-types", element: <WorkTypesPage /> },

@@ -76,7 +76,7 @@ export const ImportStep1Dialog = ({
 
         <AlertDialogFooter className="mt-6">
           <AlertDialogCancel>Бекор қилиш</AlertDialogCancel>
-          <Button onClick={onContinue}>Давом этиш</Button>
+          <Button onClick={onContinue} className="bg-[#635bff] text-white">Давом этиш</Button>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

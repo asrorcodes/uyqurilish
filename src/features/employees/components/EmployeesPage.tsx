@@ -14,9 +14,12 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DataTable } from "@/components/common/DataTable";
+import FormattedNumberInput from "@/components/common/inputs/FormattedNumberInput";
+import { PhoneNumberInput } from "@/components/common/inputs/PhoneNumberInput";
 import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 import { useAppToast } from "@/components/common/Toast";
 import { EditableCombobox } from "@/components/common/EditableCombobox";
+import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
 import { useEmployees, useMoneyTypes } from "../hooks/useEmployees";
 import { useBuildings } from "@/hooks/common/useBuildings";
 import { useRoles } from "@/hooks/common/useRoles";
@@ -43,6 +46,46 @@ import {
 
 const EmployeesPage = () => {
   const toast = useAppToast();
+
+  // Format phone number for display: +998XXXXXXXXX -> +998 (XX) XXX-XX-XX
+  const formatPhoneDisplay = (phone: string): string => {
+    if (!phone) return "";
+    const digits = phone.replace(/\D/g, "");
+    if (digits.length < 4) return phone;
+    
+    let digitsAfter998 = digits;
+    if (digits.startsWith("998")) {
+      digitsAfter998 = digits.slice(3);
+    }
+    
+    if (digitsAfter998.length === 0) return "+998 ";
+    
+    let formatted = "+998 ";
+    
+    if (digitsAfter998.length > 0) {
+      formatted += "(" + digitsAfter998.slice(0, 2);
+    }
+    if (digitsAfter998.length >= 2) {
+      formatted += ") ";
+    }
+    if (digitsAfter998.length > 2) {
+      formatted += digitsAfter998.slice(2, 5);
+    }
+    if (digitsAfter998.length >= 5) {
+      formatted += "-";
+    }
+    if (digitsAfter998.length > 5) {
+      formatted += digitsAfter998.slice(5, 7);
+    }
+    if (digitsAfter998.length >= 7) {
+      formatted += "-";
+    }
+    if (digitsAfter998.length > 7) {
+      formatted += digitsAfter998.slice(7, 9);
+    }
+    
+    return formatted;
+  };
 
   // States
   const [page, setPage] = useState(0);
@@ -89,7 +132,7 @@ const EmployeesPage = () => {
   } = useEmployees({
     page,
     size,
-    searchText: searchText.trim() || undefined,
+    search: searchText.trim() || undefined,
     status: filterStatus as "ACTIVE" | "INACTIVE" | null,
     buildingId: filterBuildingId,
     roleId: filterRoleId,
@@ -98,6 +141,16 @@ const EmployeesPage = () => {
   const { buildings } = useBuildings();
   const { moneyTypes } = useMoneyTypes();
   const { roles } = useRoles();
+
+  // Chief rolini topish
+  const chiefRole = roles.find((r) => r.name?.toLowerCase() === "chief" || r.name?.toLowerCase() === "chiefs");
+  
+  // Chief rolli hodimlarni filtrlash
+  const filteredEmployees = employees.filter((employee) => {
+    if (!chiefRole) return true; // Agar chief roli topilmasa, barchasini ko'rsatish
+    // Employee roles ichida chief roli bo'lmasa, uni ko'rsatish
+    return !employee.roles?.some((role) => String(role.id) === String(chiefRole.id));
+  });
 
   // ======================================
   // OPTIONS for EditableCombobox
@@ -160,18 +213,7 @@ const EmployeesPage = () => {
     }
   };
 
-  // Special handler for buildingIds (multi-select)
-  const handleBuildingToggle = (id: number, buildingId: number) => {
-    const currentData =
-      editingData[id] || employees.find((e) => e.id === id) || {};
-    const currentBuildingIds = currentData.buildingIds || [];
-
-    const newBuildingIds = currentBuildingIds.includes(buildingId)
-      ? currentBuildingIds.filter((bid: number) => bid !== buildingId)
-      : [...currentBuildingIds, buildingId];
-
-    handleCellEdit(id, "buildingIds", newBuildingIds);
-  };
+  // buildingIds multi-select handled via MultiSelectEditableCombobox onChange
 
   // Special handler for roles using EditableCombobox
   const handleRoleChange = (id: number, roleId: string | number) => {
@@ -209,30 +251,75 @@ const EmployeesPage = () => {
     }
   };
 
-  // Copy phone number and password to clipboard
+  // Copy phone number and password to clipboard with fallback
   const handleCopyPhone = async (
     phoneNumber: string,
     employeeId: number,
     password?: string
   ) => {
     try {
-      // Telefon va parolni birga copy qilish
-      const textToCopy = password ? `${phoneNumber} ${password}` : phoneNumber;
+      // Telefon va parolni alohida qatorlarda copy qilish
+      const textToCopy = password 
+        ? `Телефон: ${phoneNumber}\nПарол: ${password}`
+        : `Телефон: ${phoneNumber}`;
 
-      await navigator.clipboard.writeText(textToCopy);
-      setCopiedPhone(employeeId);
-
-      if (password) {
-        toast.success("Nusxalandi", `${phoneNumber} ${password}`);
-      } else {
-        toast.success("Nusxalandi", phoneNumber);
+      // Modern clipboard API (HTTPS va secure context kerak)
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(textToCopy);
+          setCopiedPhone(employeeId);
+          
+          if (password) {
+            toast.success("Nusxalandi", `Телефон: ${phoneNumber}\nПарол: ${password}`);
+          } else {
+            toast.success("Nusxalandi", `Телефон: ${phoneNumber}`);
+          }
+          
+          setTimeout(() => {
+            setCopiedPhone(null);
+          }, 2000);
+          return;
+        } catch (clipboardErr) {
+          console.warn("Clipboard API failed, trying fallback:", clipboardErr);
+          // Fall through to fallback method
+        }
       }
 
-      // Reset copied state after 2 seconds
-      setTimeout(() => {
-        setCopiedPhone(null);
-      }, 2000);
+      // Fallback method: Create temporary textarea
+      const textarea = document.createElement("textarea");
+      textarea.value = textToCopy;
+      textarea.style.position = "fixed";
+      textarea.style.left = "-999999px";
+      textarea.style.top = "-999999px";
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      
+      try {
+        const successful = document.execCommand("copy");
+        document.body.removeChild(textarea);
+        
+        if (successful) {
+          setCopiedPhone(employeeId);
+          
+          if (password) {
+            toast.success("Nusxalandi", `Телефон: ${phoneNumber}\nПарол: ${password}`);
+          } else {
+            toast.success("Nusxalandi", `Телефон: ${phoneNumber}`);
+          }
+          
+          setTimeout(() => {
+            setCopiedPhone(null);
+          }, 2000);
+        } else {
+          throw new Error("execCommand failed");
+        }
+      } catch (fallbackErr) {
+        document.body.removeChild(textarea);
+        throw fallbackErr;
+      }
     } catch (err) {
+      console.error("Copy failed:", err);
       toast.error("Xatolik", "Nusxalashda xatolik yuz berdi");
     }
   };
@@ -277,20 +364,12 @@ const EmployeesPage = () => {
       return;
     }
 
-    if (!mergedData.jobTitle?.trim()) {
-      toast.error("Xatolik", "Lavozim majburiy");
-      return;
-    }
+    // Salary va moneyType optional - validation olib tashlandi
 
-    if (!mergedData.salary || mergedData.salary <= 0) {
-      toast.error("Xatolik", "Maosh musbat son bo'lishi kerak");
-      return;
-    }
-
-    if (!mergedData.buildingIds || mergedData.buildingIds.length === 0) {
-      toast.error("Xatolik", "Kamida bitta bino tanlang");
-      return;
-    }
+    // if (!mergedData.buildingIds || mergedData.buildingIds.length === 0) {
+    //   toast.error("Xatolik", "Kamida bitta bino tanlang");
+    //   return;
+    // }
 
     if (!mergedData.roles || mergedData.roles.length === 0) {
       toast.error("Xatolik", "Kamida bitta rol tanlang");
@@ -309,10 +388,10 @@ const EmployeesPage = () => {
         fullName: mergedData.fullName,
         phoneNumber: mergedData.phoneNumber,
         password: mergedData.password,
-        buildingIds: mergedData.buildingIds,
-        salary: mergedData.salary,
-        moneyTypeId: mergedData.moneyTypeId!,
-        jobTitle: mergedData.jobTitle,
+        buildingIds: mergedData.buildingIds || [],
+        salary: mergedData.salary || 0,
+        moneyTypeId: mergedData.moneyTypeId || 1,
+        jobTitle: mergedData.jobTitle || "",
         roles: mergedData.roles,
         comment: mergedData.comment || null,
       };
@@ -334,10 +413,10 @@ const EmployeesPage = () => {
       const updateData: EmployeeUpdateRequest = {
         fullName: mergedData.fullName,
         phoneNumber: mergedData.phoneNumber,
-        buildingIds: mergedData.buildingIds,
-        salary: mergedData.salary,
-        moneyTypeId: mergedData.moneyTypeId!,
-        jobTitle: mergedData.jobTitle,
+        buildingIds: mergedData.buildingIds || [],
+        salary: mergedData.salary || 0,
+        moneyTypeId: mergedData.moneyTypeId || 1,
+        jobTitle: mergedData.jobTitle || "",
         roles: mergedData.roles,
         comment: mergedData.comment || null,
         ...(editedData.password &&
@@ -381,13 +460,7 @@ const EmployeesPage = () => {
     setDeleteDialog({ open: true, type: "single", id });
   };
 
-  const handleDeleteSelectedClick = () => {
-    if (selectedRows.length === 0) {
-      toast.error("Xatolik", "Hech narsa tanlanmagan");
-      return;
-    }
-    setDeleteDialog({ open: true, type: "multiple" });
-  };
+  // Bulk delete handler removed (not used)
 
   const confirmDelete = async () => {
     if (deleteDialog.type === "single" && deleteDialog.id) {
@@ -452,8 +525,8 @@ const EmployeesPage = () => {
     }));
   };
 
-  // Get display data
-  const displayData = employees.map((emp) => {
+  // Get display data from filtered employees
+  const displayData = filteredEmployees.map((emp) => {
     const edited = editingData[emp.id];
     return edited ? { ...emp, ...edited } : emp;
   });
@@ -461,7 +534,6 @@ const EmployeesPage = () => {
   const newRows = Object.entries(editingData)
     .filter(([id]) => Number(id) < 0)
     .map(([id, data]) => ({ id: Number(id), ...data } as EmployeeItem));
-
   const allDisplayData = [...newRows, ...displayData];
 
   // ======================================
@@ -516,21 +588,21 @@ const EmployeesPage = () => {
 
           if (isEditing) {
             return (
-              <Input
+              <PhoneNumberInput
                 value={editingData[row.id]?.phoneNumber ?? value ?? ""}
-                onChange={(e) =>
-                  handleCellEdit(row.id, "phoneNumber", e.target.value)
+                onChange={(val) =>
+                  handleCellEdit(row.id, "phoneNumber", val)
                 }
-                placeholder="Telefon"
+                placeholder="+998 (XX) XXX-XX-XX"
                 className="w-full h-8 text-xs"
-                onClick={(e) => e.stopPropagation()}
+                inputProps={{ onClick: (e: any) => e.stopPropagation() }}
               />
             );
           }
 
           return (
-            <div className="flex items-center justify-between gap-2 group">
-              <span className="text-sm">{value}</span>
+            <div className="w-[180px] flex items-center justify-between gap-2 group">
+              <span className="text-sm">{formatPhoneDisplay(value)}</span>
               <button
                 onClick={(e) => {
                   e.stopPropagation();
@@ -602,40 +674,6 @@ const EmployeesPage = () => {
         },
       },
       {
-        id: "jobTitle",
-        label: "Лавозим",
-        accessor: "jobTitle",
-        width: 10,
-        editable: true,
-        maxLength: 50,
-        render: (value, row) => {
-          const isEditing = modifiedRows.includes(row.id);
-
-          if (isEditing) {
-            return (
-              <Input
-                value={editingData[row.id]?.jobTitle ?? value ?? ""}
-                onChange={(e) =>
-                  handleCellEdit(row.id, "jobTitle", e.target.value)
-                }
-                placeholder="Lavozim"
-                className="w-full h-8 text-xs"
-                onClick={(e) => e.stopPropagation()}
-              />
-            );
-          }
-
-          return (
-            <span
-              className="max-w-[25ch] block truncate text-sm"
-              title={value || ""}
-            >
-              {value || <span className="text-gray-400 italic">Bo'sh</span>}
-            </span>
-          );
-        },
-      },
-      {
         id: "salary",
         label: "Маош",
         accessor: "salary",
@@ -646,15 +684,12 @@ const EmployeesPage = () => {
 
           if (isEditing) {
             return (
-              <Input
-                type="number"
+              <FormattedNumberInput
                 value={editingData[row.id]?.salary ?? value ?? 0}
-                onChange={(e) =>
-                  handleCellEdit(row.id, "salary", Number(e.target.value))
-                }
-                placeholder="Maosh"
-                className="w-full h-8 text-xs"
-                onClick={(e) => e.stopPropagation()}
+                onChange={(num) => handleCellEdit(row.id, "salary", num)}
+                placeholder="Маош"
+                className="w-[150px] h-8 text-xs"
+                inputProps={{ onClick: (e: any) => e.stopPropagation() }}
               />
             );
           }
@@ -700,7 +735,7 @@ const EmployeesPage = () => {
       },
       {
         id: "buildingIds",
-        label: "Бинолар",
+        label: "Объектлар",
         accessor: "buildingIds",
         width: 12,
         editable: true,
@@ -709,28 +744,20 @@ const EmployeesPage = () => {
           const currentBuildingIds = value || [];
 
           if (isEditing) {
+            const options = buildings.map((b) => ({ label: b.name, value: String(b.id) }));
+            const values = currentBuildingIds.map((id) => String(id));
             return (
-              <div className="flex flex-col gap-1 max-h-40 overflow-y-auto">
-                {buildings.map((building) => {
-                  const isSelected = currentBuildingIds.includes(building.id);
-                  return (
-                    <label
-                      key={building.id}
-                      className="flex items-center gap-2 cursor-pointer hover:bg-gray-50 p-1 rounded text-xs"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={isSelected}
-                        onChange={() =>
-                          handleBuildingToggle(row.id, building.id)
-                        }
-                        className="rounded"
-                      />
-                      <span>{building.name}</span>
-                    </label>
-                  );
-                })}
+              <div onClick={(e) => e.stopPropagation()}>
+                <MultiSelectEditableCombobox
+                  values={values}
+                  options={options}
+                  onChange={(vals) =>
+                    handleCellEdit(row.id, "buildingIds", vals.map((v) => Number(v)))
+                  }
+                  placeholder="Объектларни танланг"
+                  searchPlaceholder="Қидириш..."
+                  allowCustomValue={false}
+                />
               </div>
             );
           }
@@ -949,21 +976,21 @@ const EmployeesPage = () => {
     actions: [
       {
         label: "Сақлаш",
-        icon: <Save size={16} />,
+        icon: <Save size={16} className="text-green-600" />,
         variant: "default",
         onClick: (row) => handleSaveRow(row.id),
         show: (row) => modifiedRows.includes(row.id),
       },
       {
         label: "Бекор қилиш",
-        icon: <X size={16} />,
+        icon: <X size={16} className="text-red-600" />,
         variant: "outline",
         onClick: (row) => handleCancelEdit(row.id),
         show: (row) => modifiedRows.includes(row.id),
       },
       {
         label: "Ўчириш",
-        icon: <Trash2 size={16} />,
+        icon: <Trash2 size={16} className="text-red-600" />,
         variant: "destructive",
         onClick: (row) => handleDeleteClick(row.id),
         show: (row) => !modifiedRows.includes(row.id),
@@ -1144,40 +1171,6 @@ const EmployeesPage = () => {
           </div>
         </div>
       </div>
-
-      {/* Stats and Actions Bar */}
-      {(selectedRows.length > 0 || modifiedRows.length > 0) && (
-        <div className="bg-white border-b shadow-sm py-3 px-4">
-          <div className="flex justify-between items-center gap-4">
-            <div className="flex gap-3">
-              {selectedRows.length > 0 && (
-                <Button
-                  variant="destructive"
-                  onClick={handleDeleteSelectedClick}
-                  className="flex items-center gap-2"
-                >
-                  <Trash2 size={16} />
-                  Ўчириш ({selectedRows.length})
-                </Button>
-              )}
-            </div>
-
-            {modifiedRows.length > 0 && (
-              <div className="flex items-center gap-2 px-3 py-2 bg-yellow-100 text-yellow-800 rounded text-sm font-medium">
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                >
-                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" />
-                </svg>
-                {modifiedRows.length} ta o'zgartirilgan
-              </div>
-            )}
-          </div>
-        </div>
-      )}
 
       {/* Table */}
       <DataTable

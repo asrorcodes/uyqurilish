@@ -68,18 +68,11 @@ interface UIPermissionItem {
 // Available roles
 const roles: RoleType[] = [
   "ADMIN",
-  "EMPLOYEE",
   "PTO",
-  "HR",
-  "DRIVER",
   "ACCOUNTANT",
-  "STAFF",
-  "MECHANIC",
-  "SUPPLIER",
   "FOREMAN",
-  "DIRECTOR",
-  "SUPER_ADMIN",
   "CHIEF",
+  "SUPPLIER",
   "WAREHOUSEMAN",
 ];
 

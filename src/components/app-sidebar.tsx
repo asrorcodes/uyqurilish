@@ -33,6 +33,7 @@ import { useAuthStore } from "@/features/auth/store/useAuthStore";
 const data = {
   navMain: [
     { title: "Ходимлар", url: "/employees", icon: Users },
+    { title: "Бригадирлар", url: "/chiefs", icon: Users },
     { title: "Объектлар", url: "/objects", icon: MapPin },
     { title: "Ишлар", url: "/tasks/works", icon: ClipboardList },
     { title: "Ресурслар", url: "/resources", icon: Database },

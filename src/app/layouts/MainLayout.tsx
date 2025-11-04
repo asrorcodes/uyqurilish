@@ -11,6 +11,7 @@ const pageTitles: Record<string, string> = {
   "/dashboard": "Бош саҳифа",
   "/organizations": "Ташкилотлар",
   "/employees": "Ходимлар",
+  "/chiefs": "Бригадирлар",
   "/objects": "Объектлар",
   "/tasks/work-plan": "Ишлар режаси",
   "/tasks/work-type": "Иш турлари рўйхати",
