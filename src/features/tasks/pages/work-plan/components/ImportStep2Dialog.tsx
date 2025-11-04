@@ -19,6 +19,8 @@ interface ImportStep2DialogProps {
   cells?: any[][];
   loading?: boolean;
   error?: string | null;
+  buildingSection?: Array<{ id: number; name: string; buildingId?: number }>;
+  buildings?: Array<{ id: number; name: string }>;
 }
 
 export const ImportStep2Dialog = ({
@@ -31,7 +33,21 @@ export const ImportStep2Dialog = ({
   cells = [],
   loading = false,
   error = null,
+  buildingSection = [],
+  buildings = [],
 }: ImportStep2DialogProps) => {
+  // Find selected section and building names
+  const section = buildingSection.find((s) => s.id.toString() === selectedSection?.toString());
+  const building = section?.buildingId 
+    ? buildings.find((b) => b.id === section.buildingId)
+    : null;
+
+  console.log('section and building',section, building);
+    
+  
+  const titleText = section && building
+    ? `Маълумотлар ${building.name}нинг ${section.name} бўлимига юкланмоқда`
+    : "Маълумотларни импорт қилиш";
   return (
     <AlertDialog
       open={open}
@@ -44,7 +60,7 @@ export const ImportStep2Dialog = ({
     >
       <AlertDialogContent className="max-w-7xl overflow-x-auto">
         <AlertDialogHeader>
-          <AlertDialogTitle>Маълумотларни импорт қилиш</AlertDialogTitle>
+          <AlertDialogTitle>{titleText}</AlertDialogTitle>
           <AlertDialogDescription>Excel файлни юкланг</AlertDialogDescription>
         </AlertDialogHeader>
 
@@ -92,7 +108,7 @@ export const ImportStep2Dialog = ({
                       <th className="px-3 py-2 text-left w-[8%]">Бирлик</th>
                       <th className="px-3 py-2 text-right w-[12%]">Миқдор</th>
                       <th className="px-3 py-2 text-right w-[12%]">Бирлик нарх</th>
-                      <th className="px-3 py-2 text-left w-[8%]">Изоҳ</th>
+                      <th className="px-3 py-2 text-left w-[8%]">Умумий сумма</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -137,7 +153,7 @@ export const ImportStep2Dialog = ({
 
         <AlertDialogFooter className="mt-6">
           <AlertDialogCancel>Бекор қилиш</AlertDialogCancel>
-          <Button onClick={onUpload} disabled={!cells || cells.length === 0 || loading || !selectedSection}>Юклаш</Button>
+          <Button onClick={onUpload} disabled={!cells || cells.length === 0 || loading || !selectedSection} className="bg-[#635bff] text-white">Юклаш</Button>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

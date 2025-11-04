@@ -920,6 +920,8 @@ const [search, setsearch] = useState<string>("");
         loading={excelReadLoading}
         error={excelReadError}
         onUpload={handleConfirmExcel}
+        buildingSection={buildingSection}
+        buildings={buildings}
       />
 
       <ExportDialog
