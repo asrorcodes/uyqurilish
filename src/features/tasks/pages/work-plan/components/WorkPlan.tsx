@@ -31,9 +31,8 @@ import { useCategories } from "@/hooks/common/useCategories";
 import {
   useWorksRequired,
   useWorkTypeUnits,
-  useMoneyTypes,
 } from "../hooks/useWorkPlan";
-import type { WorkItem, MoneyTypeItem } from "../types/workPlan";
+import type { WorkItem } from "../types/workPlan";
 import type {
   WorkCreateRequest,
   ResourceCreateRequest,
@@ -134,7 +133,6 @@ const [searchText, setSearchText] = useState<string>("");
   const { buildingSection } = useBuildingSection();
   const { categoriesAll } = useCategories();
   const { units } = useWorkTypeUnits();
-  const { moneyTypes } = useMoneyTypes();
   const {
     works,
     loading,
@@ -484,11 +482,6 @@ const [searchText, setSearchText] = useState<string>("");
   const unitOptions = units.map((unit) => ({
     label: unit.name ? `${unit.name} (${unit.code})` : unit.code,
     value: unit.code,
-  }));
-
-  const moneyTypeOptions = moneyTypes.map((money: MoneyTypeItem) => ({
-    label: `${money.name} (${money.code})`,
-    value: String(money.id),
   }));
 
   // Config
