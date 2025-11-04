@@ -10,11 +10,33 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus } from "lucide-react";
+import { Plus, Eye, EyeOff, Upload } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useBrigadirs } from "../hooks/useWorkPlan";
 import { api } from "@/shared/lib/axios";
 import { useAppToast } from "@/components/common/Toast";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { PhoneNumberInput } from "@/components/common/inputs/PhoneNumberInput";
+import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useBuildings } from "@/hooks/common/useBuildings";
+import { useRoles } from "@/features/chiefs/hooks/useChiefs";
+import { chiefCreate } from "@/features/chiefs/api/chiefApi";
+import type { ChiefCreateRequest } from "@/features/chiefs/types/index";
 
 interface WorkTypeModalProps {
   open: boolean;
@@ -42,7 +64,26 @@ export const WorkTypeModal = ({
 }: WorkTypeModalProps) => {
   const toast = useAppToast();
   const [openResourseModal, setOpenResourseModal] = useState(false);
-  const { brigadirs } = useBrigadirs();
+  const { brigadirs, refetch: refetchBrigadirs } = useBrigadirs();
+  
+  // Brigadir qo'shish dialog state
+  const [isBrigadirModalOpen, setIsBrigadirModalOpen] = useState(false);
+  const [brigadirModalData, setBrigadirModalData] = useState<ChiefCreateRequest>({
+    fullName: "",
+    phoneNumber: "",
+    password: "",
+    buildingIds: [],
+    salary: null,
+    moneyTypeId: 1,
+    jobTitle: "",
+    roles: [],
+    comment: null,
+  });
+  const [showPassword, setShowPassword] = useState(false);
+  
+  // Hooks for brigadir creation
+  const { buildings } = useBuildings();
+  const { chiefRole } = useRoles();
 
   // State: search and pagination
   const [searchQuery, setSearchQuery] = useState<string>("");
@@ -230,6 +271,86 @@ export const WorkTypeModal = ({
     setUnitPriceInput("");
     onOpenChange(false);
   };
+
+  // Brigadir qo'shish funksiyalari
+  const handleOpenBrigadirModal = () => {
+    setBrigadirModalData({
+      fullName: "",
+      phoneNumber: "",
+      password: "",
+      buildingIds: [],
+      salary: null,
+      moneyTypeId: 1,
+      jobTitle: "",
+      roles: chiefRole ? [chiefRole] : [],
+      comment: null,
+    });
+    setIsBrigadirModalOpen(true);
+  };
+
+  const handleCloseBrigadirModal = () => {
+    setIsBrigadirModalOpen(false);
+    setBrigadirModalData({
+      fullName: "",
+      phoneNumber: "",
+      password: "",
+      buildingIds: [],
+      salary: null,
+      moneyTypeId: 1,
+      jobTitle: "",
+      roles: [],
+      comment: null,
+    });
+  };
+
+  const handleCreateBrigadir = async () => {
+    // Validatsiya
+    if (!brigadirModalData.fullName?.trim()) {
+      toast.error("Хатолик", "Ф.И.Ш мажбурий");
+      return;
+    }
+
+    if (!brigadirModalData.phoneNumber?.trim()) {
+      toast.error("Хатолик", "Телефон рақам мажбурий");
+      return;
+    }
+
+    if (!/^\+998\d{9}$/.test(brigadirModalData.phoneNumber)) {
+      toast.error("Хатолик", "Телефон рақам формати: +998XXXXXXXXX");
+      return;
+    }
+
+    if (!brigadirModalData.jobTitle?.trim()) {
+      toast.error("Хатолик", "Касби мажбурий");
+      return;
+    }
+
+    if (!brigadirModalData.password?.trim()) {
+      toast.error("Хатолик", "Парол мажбурий");
+      return;
+    }
+
+    if (!chiefRole) {
+      toast.error("Хатолик", "Бригадир роли топилмади");
+      return;
+    }
+
+    // Yaratish
+    try {
+      await chiefCreate({
+        ...brigadirModalData,
+        roles: [chiefRole],
+      });
+      toast.success("Муваффақиятли", "Бригадир қўшилди");
+      handleCloseBrigadirModal();
+      // Brigadirlarni yangilash
+      await refetchBrigadirs();
+    } catch (err: any) {
+      const errorMessage =
+        err?.response?.data?.message || err.message || "Қўшишда хатолик";
+      toast.error("Хатолик", errorMessage);
+    }
+  };
   return (
     <>
       <AlertDialog
@@ -253,15 +374,26 @@ export const WorkTypeModal = ({
           </AlertDialogHeader>
 
           <div className="space-y-4 overflow-y-auto flex-1">
-            <Input 
-              type="search" 
-              placeholder="Бригадирни қидиринг..." 
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                setShowAllBrigadirs(false); // Reset pagination when searching
-              }}
-            />
+            <div className="flex gap-2">
+              <Input 
+                type="search" 
+                placeholder="Бригадирни қидиринг..." 
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setShowAllBrigadirs(false); // Reset pagination when searching
+                }}
+                className="flex-1"
+              />
+              <Button
+                type="button"
+                onClick={handleOpenBrigadirModal}
+                className="bg-[#635bff] hover:bg-[#7200e0] text-white"
+              >
+                <Plus size={16} className="mr-2" />
+                Бригадир қўшиш
+              </Button>
+            </div>
             <div className="max-h-[130px] overflow-y-auto grid grid-cols-5 gap-4">
               {displayedBrigadirs.map((brigadir: any) => (
                 <button
@@ -426,6 +558,176 @@ export const WorkTypeModal = ({
           setInstruments(instruments || []);
         }}
       />
+
+      {/* Brigadir qo'shish dialog */}
+      <Dialog open={isBrigadirModalOpen} onOpenChange={setIsBrigadirModalOpen}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Янги биргадир қўшиш</DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4 py-4">
+            {/* Rasm yuklash (Optional) */}
+            <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center opacity-50 pointer-events-none cursor-not-allowed">
+              <div className="flex items-center gap-4">
+                <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center">
+                  <span className="text-3xl">👤</span>
+                </div>
+                <div className="flex-1">
+                  <Button variant="outline" className="w-full">
+                    <Upload className="mr-2" size={16} />
+                    Расм юклаш
+                  </Button>
+                  <p className="text-xs text-gray-500 mt-1">Макс: 5МВ</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Row 1: Ф.И.Ш va Телефон рақами */}
+            <div className="grid grid-cols-2 gap-4">
+              {/* Ф.И.Ш */}
+              <div>
+                <Label htmlFor="fullName">
+                  Ф.И.Ш <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  id="fullName"
+                  value={brigadirModalData.fullName}
+                  onChange={(e) =>
+                    setBrigadirModalData({ ...brigadirModalData, fullName: e.target.value })
+                  }
+                  placeholder="Тўлиқ исм"
+                  className="mt-1"
+                />
+              </div>
+
+              {/* Телефон рақами */}
+              <div>
+                <Label htmlFor="phoneNumber">
+                  Телефон рақами <span className="text-red-500">*</span>
+                </Label>
+                <PhoneNumberInput
+                  value={brigadirModalData.phoneNumber}
+                  onChange={(val) =>
+                    setBrigadirModalData({ ...brigadirModalData, phoneNumber: val })
+                  }
+                  placeholder="+998 (XX) XXX-XX-XX"
+                  className="mt-1"
+                />
+              </div>
+            </div>
+
+            {/* Row 2: Касби va Парол */}
+            <div className="grid grid-cols-2 gap-4">
+              {/* Касби */}
+              <div>
+                <Label htmlFor="jobTitle">
+                  Касби <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  id="jobTitle"
+                  type="text"
+                  value={brigadirModalData.jobTitle}
+                  onChange={(e) =>
+                    setBrigadirModalData({ ...brigadirModalData, jobTitle: e.target.value })
+                  }
+                  placeholder="Касби"
+                  className="mt-1"
+                />
+              </div>
+
+              {/* Парол */}
+              <div>
+                <Label htmlFor="password">
+                  Парол <span className="text-red-500">*</span>
+                </Label>
+                <div className="relative mt-1">
+                  <Input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    value={brigadirModalData.password}
+                    onChange={(e) =>
+                      setBrigadirModalData({ ...brigadirModalData, password: e.target.value })
+                    }
+                    placeholder="Парол"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                  >
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Row 3: Статус va Объектлар */}
+            <div className="grid grid-cols-2 gap-4">
+              {/* Статус */}
+              <div>
+                <Label htmlFor="status">Статус</Label>
+                <Select value="ACTIVE">
+                  <SelectTrigger className="mt-1">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ACTIVE">Фаол</SelectItem>
+                    <SelectItem value="INACTIVE">Фаол эмас</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Объектлар */}
+              <div>
+                <Label htmlFor="buildings">Объектлар</Label>
+                <div className="mt-1">
+                  <MultiSelectEditableCombobox
+                    values={brigadirModalData.buildingIds.map((id) => String(id))}
+                    options={buildings.map((b) => ({
+                      label: b.name,
+                      value: String(b.id),
+                    }))}
+                    onChange={(vals) =>
+                      setBrigadirModalData({
+                        ...brigadirModalData,
+                        buildingIds: vals.map((v) => Number(v)),
+                      })
+                    }
+                    placeholder="Объектлар (вергул билан ажра"
+                    searchPlaceholder="Қидириш..."
+                    allowCustomValue={false}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Изоҳ - full width */}
+            <div>
+              <Label htmlFor="comment">Изоҳ</Label>
+              <Textarea
+                id="comment"
+                value={brigadirModalData.comment || ""}
+                onChange={(e) =>
+                  setBrigadirModalData({ ...brigadirModalData, comment: e.target.value })
+                }
+                placeholder="Қўшимча маълумот"
+                className="mt-1 resize-none"
+                rows={4}
+              />
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={handleCloseBrigadirModal}>
+              Бекор қилиш
+            </Button>
+            <Button onClick={handleCreateBrigadir} className="bg-[#635bff] hover:bg-[#7200e0]">
+              Қўшиш
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 };

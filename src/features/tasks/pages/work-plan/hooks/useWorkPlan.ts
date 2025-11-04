@@ -245,22 +245,24 @@ export const useBrigadirs = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const fetchBrigadirs = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await getBrigadirs(); 
+      setBrigadirs(res.data || []);
+    } catch (err: any) {
+      console.error("Brigadirs API Error:", err);
+      setError(err.message || "Brigadirlar yuklashda xatolik");
+      setBrigadirs([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    const fetchBrigadirs = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const res = await getBrigadirs(); 
-        setBrigadirs(res.data || []);
-      } catch (err: any) {
-        console.error("Brigadirs API Error:", err);
-        setError(err.message || "Brigadirlar yuklashda xatolik");
-        setBrigadirs([]);
-      } finally {
-        setLoading(false);
-      }
-    };
     fetchBrigadirs();
   }, []);
-  return { brigadirs, loading, error };
+
+  return { brigadirs, loading, error, refetch: fetchBrigadirs };
 };

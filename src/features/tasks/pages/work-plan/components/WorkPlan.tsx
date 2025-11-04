@@ -169,6 +169,13 @@ const [searchText, setSearchText] = useState<string>("");
     }
   }, [works]);
 
+  // Watch for Excel read errors and show toast
+  useEffect(() => {
+    if (excelReadError) {
+      toast.error("Хатолик", "Файлни юклашда хатолик. Яна бир бор уриниб кўринг.");
+    }
+  }, [excelReadError, toast]);
+
   // Children yuklash funksiyasi
   const loadChildren = async (parentId: number | string, shouldOpenModal: boolean = false) => {
     const numId = typeof parentId === 'string' ? parseInt(parentId) : parentId;
@@ -669,26 +676,6 @@ const [searchText, setSearchText] = useState<string>("");
     ],
     actions: [
       {
-        label: "Сақлаш",
-        icon: <Save size={16} />,
-        onClick: handleSaveRow,
-        show: (row: TableWorkItem) => modifiedRows.has(row.id),
-        variant: "ghost" as const,
-      },
-      {
-        label: "Ўчириш",
-        icon: <Trash2 size={16} />,
-        onClick: handleDelete,
-        variant: "ghost" as const,
-      },
-      {
-        label: "Ресурс қўшиш",
-        icon: <Plus size={16} />,
-        onClick: (row: TableWorkItem) => handleAddNewResource(row.id),
-        show: (row: TableWorkItem) => !row.isResource, // YANGI: Faqat ota qatorlarda ko'rinadi
-        variant: "ghost" as const,
-      },
-      {
         label: "Иш тури қўшиш",
         icon: <UserPlus size={16} />,
         onClick: (row: TableWorkItem) => {
@@ -700,6 +687,26 @@ const [searchText, setSearchText] = useState<string>("");
         show: (row: TableWorkItem) => !row.isResource,
         variant: "ghost" as const,
       },
+      {
+        label: "Ресурс қўшиш",
+        icon: <Plus size={16} />,
+        onClick: (row: TableWorkItem) => handleAddNewResource(row.id),
+        show: (row: TableWorkItem) => !row.isResource, // YANGI: Faqat ota qatorlarda ko'rinadi
+        variant: "ghost" as const,
+      },
+      {
+        label: "Сақлаш",
+        icon: <Save size={16} />,
+        onClick: handleSaveRow,
+        show: (row: TableWorkItem) => modifiedRows.has(row.id),
+        variant: "ghost" as const,
+      },
+      {
+        label: "Ўчириш",
+        icon: <Trash2 size={16} />,
+        onClick: handleDelete,
+        variant: "ghost" as const,
+      },      
     ],
     enablePagination: false,
     emptyMessage: "Ишлар топилмади",
