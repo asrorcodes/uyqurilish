@@ -2,9 +2,12 @@ import { useEffect, useState } from "react";
 import {
   getCounterParties,
   createCounterParty,
+  updateCounterParty,
+  deleteCounterParty,
   type CounterPartiesParams,
   type CounterPartyItem,
   type CounterPartyCreateRequest,
+  type CounterPartyUpdateRequest,
 } from "../api/contractorsApi";
 
 export const useContractors = (params: CounterPartiesParams = {}) => {
@@ -61,12 +64,44 @@ export const useContractors = (params: CounterPartiesParams = {}) => {
     }
   };
 
+  const updateContractor = async (id: number, data: CounterPartyUpdateRequest) => {
+    try {
+      await updateCounterParty(id, data);
+      await fetchContractors();
+      return { success: true };
+    } catch (err: any) {
+      console.error("Update Error:", err);
+      const errorMessage =
+        err?.response?.data?.message ||
+        err.message ||
+        "Kontragent yangilashda xatolik";
+      return { success: false, error: errorMessage };
+    }
+  };
+
+  const deleteContractor = async (id: number) => {
+    try {
+      await deleteCounterParty(id);
+      await fetchContractors();
+      return { success: true };
+    } catch (err: any) {
+      console.error("Delete Error:", err);
+      const errorMessage =
+        err?.response?.data?.message ||
+        err.message ||
+        "Kontragent o'chirishda xatolik";
+      return { success: false, error: errorMessage };
+    }
+  };
+
   return {
     contractors,
     loading,
     error,
     metadata,
     createContractor,
+    updateContractor,
+    deleteContractor,
     refetch: fetchContractors,
   };
 };
