@@ -36,15 +36,58 @@ export interface CounterPartyCreateRequest {
   name: string;
   phone: string;
   responsiblePerson: string;
-  email?: string;
-  address?: string;
-  debit?: number;
-  moneyTypeId?: number;
-  credit?: number;
-  tin?: string;
-  oked?: string;
-  mfi?: string;
-  accountNumber?: string;
+  email?: string | null;
+  address?: string | null;
+  debit?: number | null;
+  moneyTypeId?: number | null;
+  credit?: number | null;
+  tin?: string | null;
+  oked?: string | null;
+  mfi?: string | null;
+  accountNumber?: string | null;
+}
+
+// CounterParty Items Types
+export interface CounterPartyItemFinance {
+  moneyType: string;
+  moneyTypeId: number;
+  total: number;
+  made: number;
+  rest: number;
+}
+
+export interface CounterPartyItemResource {
+  id: number;
+  name: string;
+  resourceTypeId: number;
+  unit: string;
+  unitId: number;
+  madeAmount: number;
+  unitPrice: number;
+  moneyType: string;
+  requestAmount: number;
+  sourceFromName: string;
+  sourceFromId: number;
+  sourceToName: string;
+  sourceToId: number;
+  url: string;
+  code: string;
+}
+
+export interface CounterPartyItemDetail {
+  date: string;
+  source: string;
+  receiverName: string;
+  supplierName: string;
+  finance: CounterPartyItemFinance[];
+  items: CounterPartyItemResource[];
+}
+
+export interface CounterPartyItemsResponse {
+  data: CounterPartyItemDetail[];
+  message: string | null;
+  statusCode: number;
+  metadata: {};
 }
 
 export interface CounterPartiesParams {
@@ -86,6 +129,16 @@ export const createCounterParty = async (
   data: CounterPartyCreateRequest
 ): Promise<CounterPartyItem> => {
   const res = await api.post<CounterPartyItem>("/supplier/counterparties", data);
+  return res.data;
+};
+
+// GET - CounterParty items by ID
+export const getCounterPartyItems = async (
+  id: number
+): Promise<CounterPartyItemsResponse> => {
+  const res = await api.get<CounterPartyItemsResponse>(
+    `/supplier/counterparties/${id}/items`
+  );
   return res.data;
 };
 

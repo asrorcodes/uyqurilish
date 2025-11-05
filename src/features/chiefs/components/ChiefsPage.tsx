@@ -7,6 +7,8 @@ import {
   EyeOff,
   Copy,
   Check,
+  Save,
+  X,
 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -21,6 +23,7 @@ import { useBuildings } from "@/hooks/common/useBuildings";
 import type {
   ChiefItem,
   ChiefCreateRequest,
+  ChiefUpdateRequest,
 } from "../types/index";
 import type { DataTableConfig } from "@/components/common/DataTable/types";
 import {
@@ -89,6 +92,12 @@ const ChiefsPage = () => {
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
   const [selectAll, setSelectAll] = useState(false);
 
+  // Edit States
+  const [editingRowId, setEditingRowId] = useState<number | null>(null);
+  const [editingData, setEditingData] = useState<Partial<ChiefItem>>({});
+  const [originalData, setOriginalData] = useState<ChiefItem | null>(null);
+  const [showPasswordEdit, setShowPasswordEdit] = useState(false);
+
   // Modal States
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalData, setModalData] = useState<ChiefCreateRequest>({
@@ -130,6 +139,7 @@ const ChiefsPage = () => {
     error,
     metadata,
     createChief,
+    updateChief,
     deleteChief,
     refetch,
   } = useChiefs({
@@ -296,6 +306,60 @@ const ChiefsPage = () => {
     }
   };
 
+  // Row edit handlers
+  const handleRowEdit = (row: ChiefItem) => {
+    if (editingRowId === row.id) return; // Already editing
+    setEditingRowId(row.id);
+    setOriginalData(row);
+    setEditingData({
+      fullName: row.fullName,
+      phoneNumber: row.phoneNumber,
+      password: row.password || "",
+      jobTitle: row.jobTitle,
+      buildingIds: row.buildingIds || [],
+      comment: row.comment || null,
+    });
+    setShowPasswordEdit(false);
+  };
+
+  const handleCellEdit = (field: keyof ChiefItem, value: any) => {
+    if (editingRowId === null) return;
+    setEditingData((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editingRowId || !originalData) return;
+
+    const updateData: ChiefUpdateRequest = {
+      fullName: editingData.fullName || originalData.fullName,
+      phoneNumber: editingData.phoneNumber || originalData.phoneNumber,
+      password: editingData.password || originalData.password || "",
+      buildingIds: editingData.buildingIds || originalData.buildingIds || [],
+      salary: originalData.salary,
+      moneyTypeId: originalData.moneyTypeId,
+      jobTitle: editingData.jobTitle || originalData.jobTitle,
+      roles: originalData.roles || [],
+      comment: editingData.comment !== undefined ? editingData.comment : originalData.comment,
+    };
+
+    const result = await updateChief(editingRowId, updateData);
+    if (result.success) {
+      toast.success("Muvaffaqiyatli", "Birgador yangilandi");
+      setEditingRowId(null);
+      setEditingData({});
+      setOriginalData(null);
+    } else {
+      toast.error("Xatolik", result.error || "Yangilashda xatolik");
+    }
+  };
+
+  const handleCancelEdit = () => {
+    setEditingRowId(null);
+    setEditingData({});
+    setOriginalData(null);
+    setShowPasswordEdit(false);
+  };
+
   // ======================================
   // TABLE CONFIG
   // ======================================
@@ -307,10 +371,23 @@ const ChiefsPage = () => {
         label: "Ф.И.Ш",
         accessor: "fullName",
         width: 20,
-        editable: false,
-        render: (value) => {
+        editable: true,
+        render: (value, row) => {
+          const isEditing = editingRowId === row.id;
+          if (isEditing) {
+            return (
+              <Input
+                type="text"
+                value={editingData.fullName || value || ""}
+                onChange={(e) => handleCellEdit("fullName", e.target.value)}
+                className="w-full h-8 text-xs"
+                placeholder="Ф.И.Ш"
+                onClick={(e) => e.stopPropagation()}
+              />
+            );
+          }
           return (
-            <span className="max-w-[25ch] block truncate text-sm">
+            <span className="max-w-[25ch] block truncate text-sm cursor-pointer hover:bg-gray-100 px-2 py-1 rounded">
               {value || <span className="text-gray-400 italic">Bo'sh</span>}
             </span>
           );
@@ -321,11 +398,23 @@ const ChiefsPage = () => {
         label: "Телефон",
         accessor: "phoneNumber",
         width: 15,
-        editable: false,
+        editable: true,
         render: (value, row) => {
+          const isEditing = editingRowId === row.id;
+          if (isEditing) {
+            return (
+              <PhoneNumberInput
+                value={editingData.phoneNumber || value || ""}
+                onChange={(val) => handleCellEdit("phoneNumber", val)}
+                placeholder="+998 (XX) XXX-XX-XX"
+                className="w-full h-8 text-xs"
+                inputProps={{ onClick: (e: any) => e.stopPropagation() }}
+              />
+            );
+          }
           return (
             <div className="w-[180px] flex items-center justify-between gap-2 group">
-              <span className="text-sm">{formatPhoneDisplay(value)}</span>
+              <span className="text-sm cursor-pointer hover:bg-gray-100 px-2 py-1 rounded">{formatPhoneDisplay(value)}</span>
               <button
                 onClick={(e) => {
                   e.stopPropagation();
@@ -349,12 +438,37 @@ const ChiefsPage = () => {
         label: "Парол",
         accessor: "password",
         width: 15,
-        editable: false,
+        editable: true,
         render: (value, row) => {
+          const isEditing = editingRowId === row.id;
           const isVisible = visiblePasswords.has(row.id);
+          if (isEditing) {
+            return (
+              <div className="relative">
+                <Input
+                  type={showPasswordEdit ? "text" : "password"}
+                  value={editingData.password || value || ""}
+                  onChange={(e) => handleCellEdit("password", e.target.value)}
+                  className="w-full h-8 text-xs pr-8"
+                  placeholder="Парол"
+                  onClick={(e) => e.stopPropagation()}
+                />
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowPasswordEdit(!showPasswordEdit);
+                  }}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                >
+                  {showPasswordEdit ? <EyeOff size={14} /> : <Eye size={14} />}
+                </button>
+              </div>
+            );
+          }
           return (
             <div className="flex items-center justify-between gap-2 group">
-              <span className="text-sm font-mono">
+              <span className="text-sm font-mono cursor-pointer hover:bg-gray-100 px-2 py-1 rounded">
                 {isVisible ? value || "••••••••" : "••••••••"}
               </span>
               <button
@@ -380,10 +494,23 @@ const ChiefsPage = () => {
         label: "Касби",
         accessor: "jobTitle",
         width: 15,
-        editable: false,
-        render: (value) => {
+        editable: true,
+        render: (value, row) => {
+          const isEditing = editingRowId === row.id;
+          if (isEditing) {
+            return (
+              <Input
+                type="text"
+                value={editingData.jobTitle || value || ""}
+                onChange={(e) => handleCellEdit("jobTitle", e.target.value)}
+                className="w-full h-8 text-xs"
+                placeholder="Касби"
+                onClick={(e) => e.stopPropagation()}
+              />
+            );
+          }
           return (
-            <span className="max-w-[25ch] block truncate text-sm">
+            <span className="max-w-[25ch] block truncate text-sm cursor-pointer hover:bg-gray-100 px-2 py-1 rounded">
               {value || <span className="text-gray-400 italic">Bo'sh</span>}
             </span>
           );
@@ -394,17 +521,33 @@ const ChiefsPage = () => {
         label: "Объектлар",
         accessor: "buildings",
         width: 15,
-        editable: false,
-        render: (value: string[]) => {
+        editable: true,
+        render: (value: string[], row) => {
+          const isEditing = editingRowId === row.id;
           const buildingNames = value || [];
+          
+          if (isEditing) {
+            return (
+              <MultiSelectEditableCombobox
+                values={(editingData.buildingIds || row.buildingIds || []).map((id) => String(id))}
+                options={buildingOptions}
+                onChange={(vals) => {
+                  handleCellEdit("buildingIds", vals.map((v) => Number(v)));
+                }}
+                placeholder="Объектлар"
+                searchPlaceholder="Қидириш..."
+                allowCustomValue={false}
+              />
+            );
+          }
 
           if (buildingNames.length === 0) {
-            return <span className="text-gray-400 italic">Bo'sh</span>;
+            return <span className="text-gray-400 italic cursor-pointer hover:bg-gray-100 px-2 py-1 rounded">Bo'sh</span>;
           }
 
           return (
             <div
-              className="flex flex-wrap gap-1 w-[150px] truncate"
+              className="flex flex-wrap gap-1 w-[150px] truncate cursor-pointer hover:bg-gray-100 px-2 py-1 rounded"
               title={buildingNames.join(", ")}
             >
               {buildingNames.slice(0, 1).map((name, idx) => (
@@ -452,10 +595,23 @@ const ChiefsPage = () => {
         label: "Изоҳ",
         accessor: "comment",
         width: 15,
-        editable: false,
-        render: (value) => {
+        editable: true,
+        render: (value, row) => {
+          const isEditing = editingRowId === row.id;
+          if (isEditing) {
+            return (
+              <Input
+                type="text"
+                value={editingData.comment || value || ""}
+                onChange={(e) => handleCellEdit("comment", e.target.value)}
+                className="w-full h-8 text-xs"
+                placeholder="Изоҳ"
+                onClick={(e) => e.stopPropagation()}
+              />
+            );
+          }
           return (
-            <span className="max-w-[25ch] block truncate text-sm">
+            <span className="max-w-[25ch] block truncate text-sm cursor-pointer hover:bg-gray-100 px-2 py-1 rounded">
               {value || <span className="text-gray-400 italic">Bo'sh</span>}
             </span>
           );
@@ -464,13 +620,32 @@ const ChiefsPage = () => {
     ],
     actions: [
       {
+        label: "Сақлаш",
+        icon: <Save size={16} />,
+        variant: "ghost",
+        onClick: handleSaveEdit,
+        show: (row) => editingRowId === row.id,
+      },
+      {
+        label: "Бекор қилиш",
+        icon: <X size={16} />,
+        variant: "ghost",
+        onClick: handleCancelEdit,
+        show: (row) => editingRowId === row.id,
+      },
+      {
         label: "Ўчириш",
         icon: <Trash2 size={16} className="text-red-600" />,
         variant: "destructive",
         onClick: (row) => handleDeleteClick(row.id),
-        show: () => true,
+        show: (row) => editingRowId !== row.id,
       },
     ],
+    onRowClick: (row) => {
+      if (editingRowId !== row.id) {
+        handleRowEdit(row);
+      }
+    },
     enableSelection: true,
     enablePagination: true,
     itemsPerPage: size,
