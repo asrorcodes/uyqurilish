@@ -80,7 +80,6 @@ const ContractorsPage = () => {
   
   const [expandedRows, setExpandedRows] = useState<number[]>([]);
   const [searchText, setSearchText] = useState("");
-  const [filterOpen, setFilterOpen] = useState(false);
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [editingContractor, setEditingContractor] = useState<CounterPartyItem | null>(null);

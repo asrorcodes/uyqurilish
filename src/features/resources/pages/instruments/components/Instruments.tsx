@@ -418,7 +418,7 @@ const Instruments = () => {
         },
       },
       { id: "amount", label: "Миқдор", accessor: "amount", width: 10, render: (v) => <div className="px-2 py-1">{v || 0}</div> },
-      { id: "price", label: "Нарх", accessor: "price", width: 10, render: (v, r) => <div className="px-2 py-1">{v || 0} </div> },
+      { id: "price", label: "Нарх", accessor: "price", width: 10, render: (v) => <div className="px-2 py-1">{v || 0} </div> },
       { id: "totalPrice", label: "Умумий нарх", accessor: "amount", width: 12, render: (_v, r) => (
         <div className="px-2 py-1">{(((r as any).amount || 0) * ((r as any).price || 0)).toLocaleString()} </div>
       ) },
