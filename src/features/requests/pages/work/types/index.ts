@@ -1,8 +1,10 @@
 // Work Order types
 export interface WorkOrder {
   id: number;
+  requisitionId?: number; // API dan kelayotgan requisitionId
   workType: string;
   workTypeId: number;
+  status?: string; // API dan kelayotgan status
   bossName: string;
   boosId: number;
   unit: string;

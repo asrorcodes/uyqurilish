@@ -6,6 +6,7 @@ import type {
   WorkOrderUpdateRequest,
   WorkResourceCreateRequest,
   WorkResourceUpdateRequest,
+  RequisitionGroup,
 } from "../types";
 
 export type {
@@ -197,6 +198,14 @@ export const deleteWorkOrder = async (id: number) => {
 // ==========================================
 // WORK RESOURCES (Children)
 // ==========================================
+
+// GET - Requisition sub details (lazy loading)
+export const getRequisitionSub = async (requisitionId: number) => {
+  const response = await api.get<{ data: RequisitionGroup[] }>(
+    `/requisitions/${requisitionId}/sub`
+  );
+  return response.data;
+};
 
 export const getWorkResources = async (workOrderId: number) => {
   const response = await api.get<{ data: WorkResource[] }>(

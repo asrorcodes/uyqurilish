@@ -9,7 +9,7 @@ import { useAppToast } from "@/components/common/Toast";
 import { EditableCombobox } from "@/components/common/EditableCombobox";
 import { useWorkRequest } from "../hooks/useWorkRequest";
 import {
-  getWorkResources,
+  getRequisitionSub,
   createWorkResource,
   updateWorkResource,
   deleteWorkResource,
@@ -44,6 +44,7 @@ const WorkRequest = () => {
 
   // Expandable Rows States (Resources - children)
   const [workResources, setWorkResources] = useState<Record<number, WorkResource[]>>({});
+  const [loadedDetails, setLoadedDetails] = useState<Record<number, boolean>>({});
 
   // Resource editing states
   const [modifiedResources, setModifiedResources] = useState<number[]>([]);
@@ -434,25 +435,53 @@ const WorkRequest = () => {
     }));
   };
 
-  // Toggle expand/collapse work resources
+  // Toggle expand/collapse work resources (lazy loading - faqat ochilganda yuklash)
   const handleToggleExpand = async (workOrderId: number | string) => {
     const numId = typeof workOrderId === "string" ? parseInt(workOrderId) : workOrderId;
+    
+    // WorkOrder dan requisitionId ni olish
+    const workOrder = workOrders.find((wo) => wo.id === numId);
+    const requisitionId = workOrder?.requisitionId || workOrder?.id || numId;
 
-    if (!workResources[numId]) {
-      try {
-        const response = await getWorkResources(numId);
-        const resourcesWithWorkOrderId = (response.data || []).map((resource: WorkResource) => ({
-          ...resource,
-          workOrderId: numId,
-        }));
-        setWorkResources((prev) => ({
-          ...prev,
-          [numId]: resourcesWithWorkOrderId,
-        }));
-      } catch (error) {
-        console.error("Error loading work resources:", error);
-        toast.error("Хатолик", "Ресурсларни юклашда хатолик");
-      }
+    // Agar allaqachon yuklangan bo'lsa, qayta yuklamaslik
+    // DataTree komponenti dropdown ochilganda onExpand chaqiradi
+    if (loadedDetails[requisitionId]) {
+      return;
+    }
+
+    try {
+      // Faqat dropdown ochilganda GET /requisitions/{requisitionId}/sub endpoint'iga so'rov yuborish
+      const response = await getRequisitionSub(requisitionId);
+      
+      // Response'dan WorkResource[] ga transform qilish
+      const resources: WorkResource[] = [];
+      
+      (response.data || []).forEach((group) => {
+        (group.items || []).forEach((item) => {
+          resources.push({
+            id: item.id,
+            resourceTypeId: item.resourceTypeId,
+            resourceTypeName: item.name,
+            unitPrice: item.unitPrice || 0,
+            amount: item.madeAmount || item.requestAmount || 0,
+            moneyTypeId: item.moneyType ? (item.moneyType === "UZS" ? 1 : 2) : 1,
+            moneyType: item.moneyType || "UZS",
+            workOrderId: numId,
+            isResource: true,
+          });
+        });
+      });
+
+      setWorkResources((prev) => ({
+        ...prev,
+        [numId]: resources,
+      }));
+
+      // Yuklangan ma'lumotlar cache qilindi (requisitionId bo'yicha)
+      setLoadedDetails((prev) => ({ ...prev, [requisitionId]: true }));
+    } catch (error: any) {
+      console.error("Error loading work resources:", error);
+      toast.error("Хатолик", error?.response?.data?.message || error.message || "Ресурсларни юклашда хатолик");
     }
   };
 
@@ -544,15 +573,33 @@ const WorkRequest = () => {
         await createWorkResource(createData);
         toast.success("Муваффақиятли", "Ресурс қўшилди");
 
-        // Reload resources
-        const response = await getWorkResources(mergedData.workOrderId!);
-        const resourcesWithWorkOrderId = (response.data || []).map((r: WorkResource) => ({
-          ...r,
-          workOrderId: mergedData.workOrderId!,
-        }));
+        // WorkOrder dan requisitionId ni olish
+        const workOrder = workOrders.find((wo) => wo.id === mergedData.workOrderId);
+        const requisitionId = workOrder?.requisitionId || workOrder?.id || mergedData.workOrderId!;
+
+        // Reload resources using GET /requisitions/{requisitionId}/sub endpoint
+        const response = await getRequisitionSub(requisitionId);
+        const resources: WorkResource[] = [];
+        
+        (response.data || []).forEach((group) => {
+          (group.items || []).forEach((item) => {
+            resources.push({
+              id: item.id,
+              resourceTypeId: item.resourceTypeId,
+              resourceTypeName: item.name,
+              unitPrice: item.unitPrice || 0,
+              amount: item.madeAmount || item.requestAmount || 0,
+              moneyTypeId: item.moneyType ? (item.moneyType === "UZS" ? 1 : 2) : 1,
+              moneyType: item.moneyType || "UZS",
+              workOrderId: mergedData.workOrderId!,
+              isResource: true,
+            });
+          });
+        });
+
         setWorkResources((prev) => ({
           ...prev,
-          [mergedData.workOrderId!]: resourcesWithWorkOrderId,
+          [mergedData.workOrderId!]: resources,
         }));
       } else {
         // Update existing resource
@@ -567,15 +614,33 @@ const WorkRequest = () => {
         await updateWorkResource(resource.id, updateData);
         toast.success("Муваффақиятли", "Ресурс янгиланди");
 
-        // Reload resources
-        const response = await getWorkResources(mergedData.workOrderId!);
-        const resourcesWithWorkOrderId = (response.data || []).map((r: WorkResource) => ({
-          ...r,
-          workOrderId: mergedData.workOrderId!,
-        }));
+        // WorkOrder dan requisitionId ni olish
+        const workOrder = workOrders.find((wo) => wo.id === mergedData.workOrderId);
+        const requisitionId = workOrder?.requisitionId || workOrder?.id || mergedData.workOrderId!;
+
+        // Reload resources using GET /requisitions/{requisitionId}/sub endpoint
+        const response = await getRequisitionSub(requisitionId);
+        const resources: WorkResource[] = [];
+        
+        (response.data || []).forEach((group) => {
+          (group.items || []).forEach((item) => {
+            resources.push({
+              id: item.id,
+              resourceTypeId: item.resourceTypeId,
+              resourceTypeName: item.name,
+              unitPrice: item.unitPrice || 0,
+              amount: item.madeAmount || item.requestAmount || 0,
+              moneyTypeId: item.moneyType ? (item.moneyType === "UZS" ? 1 : 2) : 1,
+              moneyType: item.moneyType || "UZS",
+              workOrderId: mergedData.workOrderId!,
+              isResource: true,
+            });
+          });
+        });
+
         setWorkResources((prev) => ({
           ...prev,
-          [mergedData.workOrderId!]: resourcesWithWorkOrderId,
+          [mergedData.workOrderId!]: resources,
         }));
       }
 
@@ -622,16 +687,34 @@ const WorkRequest = () => {
       await deleteWorkResource(resource.id);
       toast.success("Муваффақиятли", "Ресурс ўчирилди");
 
-      // Reload resources
+      // Reload resources using GET /requisitions/{requisitionId}/sub endpoint
       if (resource.workOrderId) {
-        const response = await getWorkResources(resource.workOrderId);
-        const resourcesWithWorkOrderId = (response.data || []).map((r: WorkResource) => ({
-          ...r,
-          workOrderId: resource.workOrderId!,
-        }));
+        // WorkOrder dan requisitionId ni olish
+        const workOrder = workOrders.find((wo) => wo.id === resource.workOrderId);
+        const requisitionId = workOrder?.requisitionId || workOrder?.id || resource.workOrderId;
+        
+        const response = await getRequisitionSub(requisitionId);
+        const resources: WorkResource[] = [];
+        
+        (response.data || []).forEach((group) => {
+          (group.items || []).forEach((item) => {
+            resources.push({
+              id: item.id,
+              resourceTypeId: item.resourceTypeId,
+              resourceTypeName: item.name,
+              unitPrice: item.unitPrice || 0,
+              amount: item.madeAmount || item.requestAmount || 0,
+              moneyTypeId: item.moneyType ? (item.moneyType === "UZS" ? 1 : 2) : 1,
+              moneyType: item.moneyType || "UZS",
+              workOrderId: resource.workOrderId!,
+              isResource: true,
+            });
+          });
+        });
+
         setWorkResources((prev) => ({
           ...prev,
-          [resource.workOrderId!]: resourcesWithWorkOrderId,
+          [resource.workOrderId!]: resources,
         }));
       }
     } catch (error: any) {
@@ -776,6 +859,54 @@ const WorkRequest = () => {
               {isResource ? ((row as any).resourceTypeName || "-") : (value || "-")}
             </span>
           );
+        },
+      },
+      {
+        id: "status",
+        label: "Статус",
+        accessor: "status",
+        width: 12,
+        editable: false,
+        render: (value, row) => {
+          // @ts-ignore
+          const isResource = row.isResource;
+          
+          // Faqat work order lar uchun (resource lar uchun emas)
+          if (isResource) {
+            return null;
+          }
+
+          const statusValue = value || row.status || "-";
+          
+          // Status badge uchun ranglar
+          const getStatusColor = (status: string) => {
+            const statusUpper = (status || "").toUpperCase();
+            if (statusUpper.includes("PENDING") || statusUpper.includes("KUTILMOQDA")) {
+              return "bg-amber-50 text-amber-700 border-amber-200";
+            }
+            if (statusUpper.includes("APPROVED") || statusUpper.includes("TASDIQLANDI") || statusUpper.includes("ACCEPTED")) {
+              return "bg-green-50 text-green-700 border-green-200";
+            }
+            if (statusUpper.includes("REJECTED") || statusUpper.includes("RAD ETILDI")) {
+              return "bg-red-50 text-red-700 border-red-200";
+            }
+            if (statusUpper.includes("COMPLETED") || statusUpper.includes("TUGALLANDI")) {
+              return "bg-blue-50 text-blue-700 border-blue-200";
+            }
+            return "bg-gray-50 text-gray-700 border-gray-200";
+          };
+
+          return (
+            <span
+              className={`inline-block px-2.5 py-1 text-xs font-medium rounded border ${getStatusColor(statusValue)}`}
+            >
+              {statusValue}
+            </span>
+          );
+        },
+        show: (row) => {
+          // @ts-ignore
+          return !row.isResource; // Faqat ota qatorlar uchun
         },
       },
       {
