@@ -1,6 +1,8 @@
 import { EditableCombobox } from "@/components/common/EditableCombobox";
 import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
 import { Button } from "@/components/ui/button";
+import { permissions } from "@/shared/common/permissionApi";
+import { useEffect, useState } from "react";
 import {
   Select,
   SelectContent,
@@ -59,6 +61,27 @@ const InventarRequest = () => {
     loadGroupDetails,
   } = useInventarRequest();
 
+  // Permission-based editing (paymoneytocounterparties)
+  const [canConfirmStatus, setCanConfirmStatus] = useState<boolean>(false);
+  const [canUpdateItems, setCanUpdateItems] = useState<boolean>(false);
+  useEffect(() => {
+    const loadPermissions = async () => {
+      try {
+        const res = await permissions();
+        const list = res?.data || [];
+        const item = list.find((p: any) => p?.name === "paymoneytocounterparties");
+        const isConfirm = Boolean(item?.permission?.isConfirm);
+        const isUpdate = Boolean(item?.permission?.isUpdate);
+        setCanConfirmStatus(isConfirm);
+        setCanUpdateItems(isUpdate);
+      } catch (e) {
+        setCanConfirmStatus(false);
+        setCanUpdateItems(false);
+      }
+    };
+    loadPermissions();
+  }, []);
+
   const toggle = (id: number) => {
     const isCurrentlyOpen = !!expanded[id];
     setExpanded((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -74,6 +97,14 @@ const InventarRequest = () => {
       return g.total[0].amount || 0;
     }
     return g.items.reduce((sum, it) => sum + it.price * (it.givenQty || 0), 0);
+  };
+
+  // Validate: givenQty, price va contractor majburiy
+  const isItemValid = (item: typeof groups[0]["items"][0]) => {
+    const hasGivenQty = item.givenQty && item.givenQty > 0;
+    const hasPrice = item.price && item.price > 0;
+    const hasContractor = item.contractor && item.contractor.trim() !== "";
+    return hasGivenQty && hasPrice && hasContractor;
   };
 
   if (loading) {
@@ -129,6 +160,7 @@ const InventarRequest = () => {
           const isOpen = !!expanded[g.id];
           const total = groupTotal(g);
           const statusConfig = STATUS_CONFIG[g.status];
+          
 
           return (
             <div key={g.id} className="bg-white hover:bg-gray-50 transition-colors w-full">
@@ -166,20 +198,35 @@ const InventarRequest = () => {
                 </div>
                 
                 <div className="col-span-1 border-r border-gray-200 px-4 min-w-0" onClick={(e) => e.stopPropagation()}>
-                  <Select
-                    value={g.status}
-                    onValueChange={(val) => handleStatusUpdate(g.id, val as typeof g.status)}
-                    disabled={savingStatus[g.id]}
-                  >
-                    <SelectTrigger className={`h-7 px-2.5 text-xs font-medium ${statusConfig.bg} ${statusConfig.color} ${statusConfig.border} border-0`}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Tasdiqlandi">Tasdiqlandi</SelectItem>
-                      <SelectItem value="Rad etildi">Rad etildi</SelectItem>
-                      <SelectItem value="Kutilmoqda">Kutilmoqda</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  {(() => {
+                    const requisitionStatusUpper = (g.requisitionStatus || "").toUpperCase();
+                    const statusEditable = canConfirmStatus && requisitionStatusUpper !== "ACCEPTED" && requisitionStatusUpper !== "REJECTED";
+                    if (statusEditable) {
+                      return (
+                    <Select
+                      value={g.status}
+                      onValueChange={(val) => handleStatusUpdate(g.id, val as typeof g.status)}
+                      disabled={savingStatus[g.id]}
+                    >
+                      <SelectTrigger className={`h-7 px-2.5 text-xs font-medium ${statusConfig.bg} ${statusConfig.color} ${statusConfig.border} border-0`}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Tasdiqlandi">Tasdiqlandi</SelectItem>
+                        <SelectItem value="Rad etildi">Rad etildi</SelectItem>
+                        <SelectItem value="Kutilmoqda">Kutilmoqda</SelectItem>
+                      </SelectContent>
+                    </Select>
+                      );
+                    }
+                    return (
+                      <span
+                        className={`inline-block px-2.5 py-1 text-xs font-medium rounded ${statusConfig.bg} ${statusConfig.color} ${statusConfig.border}`}
+                      >
+                        {g.status}
+                      </span>
+                    );
+                  })()}
                 </div>
                 
                 <div className="col-span-1 text-xs text-gray-600 border-r border-gray-200 px-4 truncate min-w-0" title={g.note || ""}>
@@ -234,6 +281,13 @@ const InventarRequest = () => {
                         const selectedContractorValue = it.contractorId && it.contractorId > 0
                           ? String(it.contractorId)
                           : (it.contractor || "");
+                        
+                        // Permission + Status: items faqat isUpdate true va status PENDING bo'lsa editable
+                        const requisitionStatusUpper = g.requisitionStatus?.toUpperCase() || "";
+                        const isItemsEditable = canUpdateItems && (
+                          requisitionStatusUpper === "PENDING" ||
+                          (requisitionStatusUpper === "" && g.status === "Kutilmoqda")
+                        );
 
                         return (
                           <div key={it.id} className="flex items-center bg-white border border-gray-200 rounded-lg px-3 py-3 hover:border-orange-300 transition-colors w-full">
@@ -280,6 +334,7 @@ const InventarRequest = () => {
                                 className="h-8 text-sm border-gray-300 focus:border-orange-500 focus:ring-orange-500 w-full"
                                 allowDecimals={false}
                                 emptyWhenZero={true}
+                                disabled={!isItemsEditable}
                               />
                             </div>
                             
@@ -291,6 +346,7 @@ const InventarRequest = () => {
                                 className="h-8 text-sm border-gray-300 focus:border-orange-500 focus:ring-orange-500 w-full"
                                 allowDecimals={true}
                                 emptyWhenZero={true}
+                                disabled={!isItemsEditable}
                               />
                             </div>
                             
@@ -321,6 +377,7 @@ const InventarRequest = () => {
                                 searchPlaceholder="Қидириш..."
                                 emptyMessage="Натижа топилмади"
                                 allowCustomValue={true}
+                                disabled={!isItemsEditable}
                               />
                             </div>
                             
@@ -333,8 +390,8 @@ const InventarRequest = () => {
                             <div className="flex-[0.8] px-2 flex justify-center min-w-0">
                               <Button
                                 onClick={() => handleSaveItem(g.id, it)}
-                                disabled={savingItems[it.id]}
-                                className="h-8 text-xs px-3 bg-orange-500 hover:bg-orange-600 text-white border-0 w-full max-w-[100px]"
+                                disabled={savingItems[it.id] || !isItemValid(it)}
+                                className="h-8 text-xs px-3 bg-orange-500 hover:bg-orange-600 text-white border-0 w-full max-w-[100px] disabled:opacity-50 disabled:cursor-not-allowed"
                                 size="sm"
                               >
                                 {savingItems[it.id] ? (

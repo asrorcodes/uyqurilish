@@ -13,6 +13,7 @@ interface EditableComboboxProps {
   searchPlaceholder?: string;
   emptyMessage?: string;
   allowCustomValue?: boolean;
+  disabled?: boolean;
 }
 
 export function EditableCombobox({
@@ -23,6 +24,7 @@ export function EditableCombobox({
   searchPlaceholder = "Qidirish...",
   emptyMessage = "Natija topilmadi",
   allowCustomValue = true,
+  disabled = false,
 }: EditableComboboxProps) {
   const [open, setOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
@@ -62,13 +64,14 @@ export function EditableCombobox({
   );
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={disabled ? false : open} onOpenChange={disabled ? undefined : setOpen}>
       <PopoverTrigger asChild>
         <Button
           variant="outline"
           role="combobox"
           aria-expanded={open}
           className="w-full justify-between h-9 text-sm"
+          disabled={disabled}
         >
           <span className="truncate">{displayValue}</span>
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />

@@ -50,7 +50,7 @@ export const updateMoneyRequest = async (
     amount: String(data.amount),
     moneyTypeId: String(data.moneyTypeId),
     price: "0",
-    sourceId: "0",
+    sourceId: String(id), // Use id instead of sourceId from API
     requisitionId: String(requisitionId),
   });
 
@@ -61,6 +61,30 @@ export const updateMoneyRequest = async (
 // DELETE - Money request o'chirish
 export const deleteMoneyRequest = async (id: number) => {
   const res = await api.delete(`/requisitions/${id}`);
+  return res.data;
+};
+
+// POST - Accountant pay requisition (Берилди)
+export interface PayRequestPayload {
+  amount: number;
+  sourceId: number;
+  tagsRequest?: { name: string }[];
+}
+
+export const payRequisition = async (
+  requisitionId: number,
+  payload: PayRequestPayload
+) => {
+  const res = await api.post(`/accountant/requisitions/${requisitionId}/pay`, payload);
+  return res.data;
+};
+
+// PATCH - Update requisition status
+export const updateRequisitionStatus = async (
+  requisitionId: number,
+  status: string
+) => {
+  const res = await api.patch(`/requisitions/${requisitionId}/status?status=${status}`);
   return res.data;
 };
 
