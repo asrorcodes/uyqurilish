@@ -2,12 +2,22 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
 
-// https://vite.dev/config/
-export default defineConfig({
-  plugins: [react()],
-  resolve: {
-    alias: {
-      "@": path.resolve(__dirname, "./src"),
+export default ({ mode, command }: { mode: string; command?: string }) => {
+  const isTest = mode === "test";
+  const isBuild = command === "build";
+  
+  return defineConfig({
+    // base faqat build jarayonida ishlatiladi (production)
+    // development server'da base "/" bo'ladi
+    base: isBuild ? (isTest ? "/test/" : "/dev/") : "/",
+    plugins: [react()],
+    resolve: {
+      alias: {
+        "@": path.resolve(__dirname, "./src"),
+      },
     },
-  },
-});
+    build: {
+      outDir: isTest ? "dist-test" : "dist-dev",
+    },
+  });
+};
