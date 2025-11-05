@@ -463,7 +463,7 @@ const WorksPage = () => {
         accessor: "unitPrice",
         width: 10,
         // Read-only
-        render: (value, row) => (
+        render: (value) => (
           <div className="px-2 py-1 text-right" title={value.toLocaleString()}>
             {value.toLocaleString()}
           </div>
@@ -487,7 +487,7 @@ const WorksPage = () => {
         accessor: "amount",
         width: 10,
         // Read-only
-        render: (_, row) => (
+        render: () => (
           <div className="px-2 py-1 text-right" title="0" >0</div>
         ),
       },
