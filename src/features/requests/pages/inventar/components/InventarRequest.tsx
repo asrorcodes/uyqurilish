@@ -52,13 +52,22 @@ const InventarRequest = () => {
     counterparties,
     savingItems,
     savingStatus,
+    loadingDetails,
     handleSaveItem,
     handleStatusUpdate,
     updateItemField,
+    loadGroupDetails,
   } = useInventarRequest();
 
-  const toggle = (id: number) =>
+  const toggle = (id: number) => {
+    const isCurrentlyOpen = !!expanded[id];
     setExpanded((prev) => ({ ...prev, [id]: !prev[id] }));
+    
+    // Agar dropdown ochilayotgan bo'lsa va hali ma'lumotlar yuklanmagan bo'lsa
+    if (!isCurrentlyOpen) {
+      loadGroupDetails(id);
+    }
+  };
 
   const groupTotal = (g: typeof groups[0]) => {
     if (g.total && g.total.length > 0) {
@@ -104,7 +113,8 @@ const InventarRequest = () => {
     <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden w-full">
       {/* Header */}
       <div className="grid grid-cols-12 bg-gradient-to-r from-orange-500 to-orange-600 text-white text-sm font-semibold w-full">
-        <div className="col-span-3 px-4 py-4 border-r border-orange-400 min-w-0">МАНБА</div>
+        <div className="col-span-1 px-4 py-4 border-r border-orange-400 min-w-0">НОМЕР</div>
+        <div className="col-span-2 px-4 py-4 border-r border-orange-400 min-w-0">МАНБА</div>
         <div className="col-span-2 px-4 py-4 border-r border-orange-400 min-w-0">СЎРАЛГАН САНА</div>
         <div className="col-span-2 px-4 py-4 border-r border-orange-400 min-w-0">ЕТКАЗИБ БЕРИШ</div>
         <div className="col-span-2 px-4 py-4 border-r border-orange-400 min-w-0">БЕРИЛГАН САНА</div>
@@ -127,7 +137,11 @@ const InventarRequest = () => {
                 className="grid grid-cols-12 w-full text-left items-center p-4 hover:bg-orange-50/50 transition-colors border-b border-gray-100"
                 onClick={() => toggle(g.id)}
               >
-                <div className="col-span-3 flex items-center gap-3 border-r border-gray-200 pr-4 min-w-0">
+                <div className="col-span-1 text-sm text-gray-700 border-r border-gray-200 px-4 truncate min-w-0 font-medium">
+                  {g.id}
+                </div>
+                
+                <div className="col-span-2 flex items-center gap-3 border-r border-gray-200 pr-4 min-w-0">
                   <div className="text-orange-500 flex items-center flex-shrink-0">
                     {isOpen ? (
                       <ChevronDown className="h-4 w-4" />
@@ -180,8 +194,17 @@ const InventarRequest = () => {
               {/* Expanded Content */}
               {isOpen && (
                 <div className="p-4 bg-gray-50 w-full">
-                  {/* Items Table Header */}
-                  <div className="flex items-center bg-white border border-gray-300 rounded-lg px-3 py-3 mb-2 font-medium text-xs text-gray-500 w-full">
+                  {loadingDetails[g.id] ? (
+                    <div className="flex items-center justify-center py-8">
+                      <div className="text-center">
+                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500 mx-auto mb-2"></div>
+                        <div className="text-gray-600 text-sm">Юкланмоқда...</div>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      {/* Items Table Header */}
+                      <div className="flex items-center bg-white border border-gray-300 rounded-lg px-3 py-3 mb-2 font-medium text-xs text-gray-500 w-full">
                     <div className="flex-[0.5] px-2 border-r border-gray-200 text-center">РАСМ</div>
                     <div className="flex-[1] px-2 border-r border-gray-200">КОДИ</div>
                     <div className="flex-[2] px-2 border-r border-gray-200">НОМИ</div>
@@ -331,6 +354,8 @@ const InventarRequest = () => {
                         );
                       })}
                     </div>
+                  )}
+                    </>
                   )}
                 </div>
               )}

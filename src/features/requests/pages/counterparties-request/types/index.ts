@@ -38,6 +38,7 @@ export interface ContractorRow {
   totalGiven: number;
   materials: Material[];
   moneyTypeId: number;
+  requestAmount?: number;
 }
 
 export interface SourceRow {
@@ -47,6 +48,7 @@ export interface SourceRow {
   deliveryDate: string | null;
   givenDate?: string | null;
   status: "Tasdiqlandi" | "Rad etildi" | "Kutilmoqda";
+  requisitionStatus?: string; // Original API status (PENDING, ACCEPTED, REJECTED)
   note?: string;
   contractors: ContractorRow[];
   total: TotalItem[];

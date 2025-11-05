@@ -1,12 +1,5 @@
 import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { ChevronDown, ChevronRight, Circle, Image } from "lucide-react";
 import { useCounterpartiesRequest } from "../hooks/useCounterpartiesRequest";
 
@@ -53,16 +46,23 @@ const CounterpartiesRequest = () => {
     setExpandedSources,
     expandedContractors,
     setExpandedContractors,
-    savingStatus,
     requestAmounts,
     setRequestAmounts,
     requestingMoney,
-    handleStatusUpdate,
+    loadingDetails,
     handleRequestMoney,
+    loadSourceDetails,
   } = useCounterpartiesRequest();
 
-  const toggleSource = (id: number) =>
+  const toggleSource = (id: number) => {
+    const isCurrentlyOpen = !!expandedSources[id];
     setExpandedSources((prev) => ({ ...prev, [id]: !prev[id] }));
+    
+    // Agar dropdown ochilayotgan bo'lsa va hali ma'lumotlar yuklanmagan bo'lsa
+    if (!isCurrentlyOpen) {
+      loadSourceDetails(id);
+    }
+  };
 
   const toggleContractor = (id: number) =>
     setExpandedContractors((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -111,7 +111,10 @@ const CounterpartiesRequest = () => {
     <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden w-full">
       {/* Header */}
       <div className="grid grid-cols-12 bg-gradient-to-r from-green-500 to-green-600 text-white text-sm font-semibold w-full">
-        <div className="col-span-3 px-4 py-4 border-r border-green-400 min-w-0">
+        <div className="col-span-1 px-4 py-4 border-r border-green-400 min-w-0">
+          НОМЕР
+        </div>
+        <div className="col-span-2 px-4 py-4 border-r border-green-400 min-w-0">
           МАНБА
         </div>
         <div className="col-span-2 px-4 py-4 border-r border-green-400 min-w-0">
@@ -149,7 +152,11 @@ const CounterpartiesRequest = () => {
                 className="grid grid-cols-12 w-full text-left items-center p-4 hover:bg-green-50/50 transition-colors border-b border-gray-100"
                 onClick={() => toggleSource(source.id)}
               >
-                <div className="col-span-3 flex items-center gap-3 border-r border-gray-200 pr-4 min-w-0">
+                <div className="col-span-1 text-sm text-gray-700 border-r border-gray-200 px-4 truncate min-w-0 font-medium">
+                  {source.id}
+                </div>
+
+                <div className="col-span-2 flex items-center gap-3 border-r border-gray-200 pr-4 min-w-0">
                   <div className="text-green-500 flex items-center flex-shrink-0">
                     {isSourceOpen ? (
                       <ChevronDown className="h-4 w-4" />
@@ -176,28 +183,12 @@ const CounterpartiesRequest = () => {
                   {formatDate(source.givenDate || null)}
                 </div>
 
-                <div
-                  className="col-span-1 border-r border-gray-200 px-4 min-w-0"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <Select
-                    value={source.status}
-                    onValueChange={(val) =>
-                      handleStatusUpdate(source.id, val as typeof source.status)
-                    }
-                    disabled={savingStatus[source.id]}
+                <div className="col-span-1 border-r border-gray-200 px-4 min-w-0">
+                  <span
+                    className={`inline-block px-2.5 py-1 text-xs font-medium rounded ${statusConfig.bg} ${statusConfig.color} ${statusConfig.border}`}
                   >
-                    <SelectTrigger
-                      className={`h-7 px-2.5 text-xs font-medium ${statusConfig.bg} ${statusConfig.color} ${statusConfig.border} border-0`}
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Tasdiqlandi">Tasdiqlandi</SelectItem>
-                      <SelectItem value="Rad etildi">Rad etildi</SelectItem>
-                      <SelectItem value="Kutilmoqda">Kutilmoqda</SelectItem>
-                    </SelectContent>
-                  </Select>
+                    {source.status}
+                  </span>
                 </div>
 
                 <div
@@ -215,7 +206,16 @@ const CounterpartiesRequest = () => {
               {/* Contractors (Level 2) */}
               {isSourceOpen && (
                 <div className="bg-gray-50">
-                  {source.contractors.map((contractor) => {
+                  {loadingDetails[source.id] ? (
+                    <div className="flex items-center justify-center py-8">
+                      <div className="text-center">
+                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-500 mx-auto mb-2"></div>
+                        <div className="text-gray-600 text-sm">Юкланмоқда...</div>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      {source.contractors.map((contractor) => {
                     const isContractorOpen = !!expandedContractors[contractor.id];
                     const contractorKey = `${source.id}-${contractor.id}`;
                     const defaultAmount = contractor.totalAmount - contractor.totalGiven;
@@ -257,7 +257,11 @@ const CounterpartiesRequest = () => {
                               {formatCurrency(defaultAmount)}
                             </span>
                           </div>
-                          <div className="col-span-2 border-r border-gray-200 px-4"></div>
+                          <div className="col-span-2 text-xs border-r border-gray-200 px-4 truncate min-w-0">
+                            <span className="bg-blue-50 text-blue-700 px-2 py-0.5 rounded text-xs font-medium">
+                              So'ralgan summa: {formatCurrency(contractor.requestAmount || 0)}
+                            </span>
+                          </div>
                           <div className="col-span-1 border-r border-gray-200 px-4"></div>
                           <div className="col-span-1 border-r border-gray-200 px-4"></div>
                           <div
@@ -280,7 +284,10 @@ const CounterpartiesRequest = () => {
                               <Button
                                 className="h-8 text-xs px-3 bg-green-500 hover:bg-green-600 text-white border-0"
                                 size="sm"
-                                disabled={requestingMoney[contractorKey]}
+                                disabled={
+                                  requestingMoney[contractorKey] ||
+                                  source.requisitionStatus?.toUpperCase() !== "ACCEPTED"
+                                }
                                 onClick={() =>
                                   handleRequestMoney(source.id, contractor.id, contractorKey, contractor, currentAmount)
                                 }
@@ -397,7 +404,9 @@ const CounterpartiesRequest = () => {
                         )}
                       </div>
                     );
-                  })}
+                      })}
+                    </>
+                  )}
                 </div>
               )}
             </div>

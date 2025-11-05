@@ -28,11 +28,20 @@ const CounterpartiesPay = () => {
     requestAmounts,
     setRequestAmounts,
     requestingPay,
+    loadingDetails,
     handlePay,
+    loadSourceDetails,
   } = useCounterpartiesPay();
 
-  const toggleSource = (id: number) =>
+  const toggleSource = (id: number) => {
+    const isCurrentlyOpen = !!expandedSources[id];
     setExpandedSources((prev) => ({ ...prev, [id]: !prev[id] }));
+    
+    // Agar dropdown ochilayotgan bo'lsa va hali ma'lumotlar yuklanmagan bo'lsa
+    if (!isCurrentlyOpen) {
+      loadSourceDetails(id);
+    }
+  };
 
   const toggleContractor = (id: number) =>
     setExpandedContractors((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -80,7 +89,10 @@ const CounterpartiesPay = () => {
   return (
     <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden w-full">
       <div className="grid grid-cols-12 bg-gradient-to-r from-green-500 to-green-600 text-white text-sm font-semibold w-full">
-        <div className="col-span-3 px-4 py-4 border-r border-green-400 min-w-0">
+        <div className="col-span-1 px-4 py-4 border-r border-green-400 min-w-0">
+          НОМЕР
+        </div>
+        <div className="col-span-2 px-4 py-4 border-r border-green-400 min-w-0">
           МАНБА
         </div>
         <div className="col-span-2 px-4 py-4 border-r border-green-400 min-w-0">
@@ -112,7 +124,11 @@ const CounterpartiesPay = () => {
                 className="grid grid-cols-12 w-full text-left items-center p-4 hover:bg-green-50/50 transition-colors border-b border-gray-100"
                 onClick={() => toggleSource(source.id)}
               >
-                <div className="col-span-3 flex items-center gap-3 border-r border-gray-200 pr-4 min-w-0">
+                <div className="col-span-1 text-sm text-gray-700 border-r border-gray-200 px-4 truncate min-w-0 font-medium">
+                  {source.id}
+                </div>
+
+                <div className="col-span-2 flex items-center gap-3 border-r border-gray-200 pr-4 min-w-0">
                   <div className="text-green-500 flex items-center flex-shrink-0">
                     {isSourceOpen ? (
                       <ChevronDown className="h-4 w-4" />
@@ -153,7 +169,16 @@ const CounterpartiesPay = () => {
 
               {isSourceOpen && (
                 <div className="bg-gray-50">
-                  {source.contractors.map((contractor) => {
+                  {loadingDetails[source.id] ? (
+                    <div className="flex items-center justify-center py-8">
+                      <div className="text-center">
+                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-500 mx-auto mb-2"></div>
+                        <div className="text-gray-600 text-sm">Юкланмоқда...</div>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      {source.contractors.map((contractor) => {
                     const isContractorOpen = !!expandedContractors[contractor.id];
                     const contractorKey = `${source.id}-${contractor.id}`;
                     const defaultAmount = contractor.requestAmount || 0;
@@ -310,7 +335,9 @@ const CounterpartiesPay = () => {
                         )}
                       </div>
                     );
-                  })}
+                      })}
+                    </>
+                  )}
                 </div>
               )}
             </div>
