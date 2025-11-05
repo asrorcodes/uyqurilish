@@ -45,6 +45,7 @@ const Materials = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedBuilding, setSelectedBuilding] = useState<string>("all");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const [selectedUnit, setSelectedUnit] = useState<string>("all");
   const [page, setPage] = useState(0);
   const [size] = useState(100);
 
@@ -119,10 +120,12 @@ const Materials = () => {
     size,
     search: searchQuery,
     type: "MATERIAL",
-    buildingId:
+    sourceId:
       selectedBuilding !== "all" ? Number(selectedBuilding) : undefined,
-    categoryId:
+    workCategoryId:
       selectedCategory !== "all" ? Number(selectedCategory) : undefined,
+    unitId:
+      selectedUnit !== "all" ? Number(selectedUnit) : undefined,
   });
 
   // DataTable uchun ko'rsatish ma'lumotlari (yangi qatorni ham ichiga qo'shamiz)
@@ -374,7 +377,10 @@ const Materials = () => {
         },
       },
       { id: "amount", label: "Миқдор", accessor: "amount", width: 10, render: (v) => <div className="px-2 py-1">{v || 0}</div> },
-      { id: "price", label: "Нарх", accessor: "price", width: 10, render: (v, r) => <div className="px-2 py-1">{v || 0} {(r as any).moneyType}</div> },
+      { id: "price", label: "Нарх", accessor: "price", width: 10, render: (v, r) => <div className="px-2 py-1">{v || 0}</div> },
+      { id: "totalPrice", label: "Умумий нарх", accessor: "amount", width: 12, render: (_v, r) => (
+        <div className="px-2 py-1">{(((r as any).amount || 0) * ((r as any).price || 0)).toLocaleString()}</div>
+      ) },
       { id: "sourceName", label: "Манба", accessor: "sourceName", width: 15, render: (v) => <div className="px-2 py-1">{v}</div> },
       { id: "createdAt", label: "Яратилган", accessor: "createdAt", width: 10, render: (v) => <div className="px-2 py-1">{v && v !== "9999-12-31T00:00:00" ? new Date(v).toLocaleDateString("uz-UZ") : "-"}</div> },
     ],
@@ -638,7 +644,7 @@ const Materials = () => {
   return (
     <div className="p-5">
       {/* Filters */}
-      <div className="grid grid-cols-8 gap-3 bg-gray-50 p-4 rounded-lg border mb-5">
+      <div className="grid grid-cols-9 gap-3 bg-gray-50 p-4 rounded-lg border mb-5">
         {/* Search */}
         <div className="col-span-2 flex items-center gap-2">
           <Search className="w-4 h-4 text-gray-500" />
@@ -656,7 +662,7 @@ const Materials = () => {
             <SelectValue placeholder="Объект танланг" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Барча объектлар</SelectItem>
+            <SelectItem value="all">Объектлар</SelectItem>
             {buildings?.map((item: any) => (
               <SelectItem key={item.id} value={item.id.toString()}>
                 {item.name}
@@ -671,7 +677,7 @@ const Materials = () => {
             <SelectValue placeholder="Категория танланг" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Барча категориялар</SelectItem>
+            <SelectItem value="all">Категориялар</SelectItem>
             {categoriesAll?.map((cat: any) => (
               <SelectItem key={cat.id} value={cat.id.toString()}>
                 {cat.name}
@@ -680,9 +686,24 @@ const Materials = () => {
           </SelectContent>
         </Select>
 
+        {/* Unit select */}
+        <Select value={selectedUnit} onValueChange={setSelectedUnit}>
+          <SelectTrigger className="w-full">
+            <SelectValue placeholder="Бирлик танланг" />
+          </SelectTrigger>
+          <SelectContent className="max-h-[300px] overflow-y-auto">
+            <SelectItem value="all">Бирликлар</SelectItem>
+            {unit?.map((u: any) => (
+              <SelectItem key={u.id} value={u.id.toString()}>
+                {u.code}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
         {/* Buttons */}
         <Button 
-          className="flex items-center gap-2" 
+          className="flex items-center gap-2 bg-[#635bff] text-white" 
           onClick={handleStartAddNew}
           disabled={isAddingNew}
         >

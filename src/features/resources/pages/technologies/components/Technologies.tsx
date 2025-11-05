@@ -143,7 +143,10 @@ const Technologies = () => {
         return <div className="px-2 py-1">{(row as any).unit}</div>;
       }},
       { id: "amount", label: "Миқдор", accessor: "amount", width: 10, render: (v) => <div className="px-2 py-1">{v || 0}</div> },
-      { id: "price", label: "Нарх", accessor: "price", width: 10, render: (v, r) => <div className="px-2 py-1">{v || 0} {(r as any).moneyType}</div> },
+      { id: "price", label: "Нарх", accessor: "price", width: 10, render: (v, r) => <div className="px-2 py-1">{v || 0} </div> },
+      { id: "totalPrice", label: "Умумий нарх", accessor: "amount", width: 12, render: (_v, r) => (
+        <div className="px-2 py-1">{(((r as any).amount || 0) * ((r as any).price || 0)).toLocaleString()}</div>
+      ) },
       { id: "sourceName", label: "Манба", accessor: "sourceName", width: 15, render: (v) => <div className="px-2 py-1">{v}</div> },
       { id: "createdAt", label: "Яратилган", accessor: "createdAt", width: 10, render: (v) => <div className="px-2 py-1">{v && v !== "9999-12-31T00:00:00" ? new Date(v).toLocaleDateString("uz-UZ") : "-"}</div> },
     ],
@@ -257,7 +260,7 @@ const Technologies = () => {
         <Select value={selectedBuilding} onValueChange={setSelectedBuilding}>
           <SelectTrigger className="w-full"><SelectValue placeholder="Объект танланг" /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Барча объектлар</SelectItem>
+            <SelectItem value="all">Объектлар</SelectItem>
             {buildings?.map((item: any) => (<SelectItem key={item.id} value={item.id.toString()}>{item.name}</SelectItem>))}
           </SelectContent>
         </Select>
@@ -265,7 +268,7 @@ const Technologies = () => {
         <Select value={selectedCategory} onValueChange={setSelectedCategory}>
           <SelectTrigger className="w-full"><SelectValue placeholder="Категория танланг" /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Барча категориялар</SelectItem>
+            <SelectItem value="all">Категориялар</SelectItem>
             {categoriesAll?.map((cat: any) => (<SelectItem key={cat.id} value={cat.id.toString()}>{cat.name}</SelectItem>))}
           </SelectContent>
         </Select>
@@ -273,12 +276,12 @@ const Technologies = () => {
         <Select value={selectedUnit} onValueChange={setSelectedUnit}>
           <SelectTrigger className="w-full"><SelectValue placeholder="Бирлик танланг" /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Барча бирликлар</SelectItem>
+            <SelectItem value="all">Бирликлар</SelectItem>
             {unit?.map((u: any) => (<SelectItem key={u.id} value={u.id.toString()}>{u.code}</SelectItem>))}
           </SelectContent>
         </Select>
 
-        <Button className="flex items-center gap-2" onClick={handleStartAddNew} disabled={isAddingNew}>
+        <Button className="flex items-center gap-2 bg-[#635bff] text-white" onClick={handleStartAddNew} disabled={isAddingNew}>
           <Plus className="w-4 h-4" /> Техника қўшиш
         </Button>
       </div>

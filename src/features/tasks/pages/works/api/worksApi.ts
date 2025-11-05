@@ -67,3 +67,18 @@ export const uploadWorkImage = async (
     }
   );
 };
+
+// POST - Resurslarni biriktirish
+export interface ResourceAttachmentRequest {
+  resourceTypeId: number;
+  unitPrice: number;
+  amount: number;
+  moneyTypeId: number;
+  workOrderId: number;
+}
+
+export const attachResourcesToWork = async (
+  resources: ResourceAttachmentRequest[]
+): Promise<void> => {
+  await api.post(`/foreman/works/orders/resources/all`, resources);
+};

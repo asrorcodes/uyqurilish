@@ -26,11 +26,11 @@ export type ResourceItem = {
 type UseResourcePoolingProps = {
   open: boolean;
   requiredWorkId?: number; // API ga requiredWorkId kerak
-  initialTab?: "MATERIAL" | "INSTRUMENT";
+  initialTab?: "MATERIAL" | "INSTRUMENT" | "TECHNIQUE";
 };
 
 export const useResourcePooling = ({ open, requiredWorkId, initialTab = "MATERIAL" }: UseResourcePoolingProps) => {
-  const [tab, setTab] = useState<"MATERIAL" | "INSTRUMENT">(initialTab);
+  const [tab, setTab] = useState<"MATERIAL" | "INSTRUMENT" | "TECHNIQUE">(initialTab);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const [size] = useState(10);
@@ -40,8 +40,9 @@ export const useResourcePooling = ({ open, requiredWorkId, initialTab = "MATERIA
   const [total, setTotal] = useState(0);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [quantities, setQuantities] = useState<Record<number, number>>({});
+  const [unitPrices, setUnitPrices] = useState<Record<number, number>>({});
   // Store all selected items across tabs: { resourceTypeId: { item, tab } }
-  const [allSelectedItems, setAllSelectedItems] = useState<Record<number, { item: ResourceItem; tab: "MATERIAL" | "INSTRUMENT" }>>({});
+  const [allSelectedItems, setAllSelectedItems] = useState<Record<number, { item: ResourceItem; tab: "MATERIAL" | "INSTRUMENT" | "TECHNIQUE" }>>({});
 
   // Reset pagination when switching tab (but preserve selections)
   useEffect(() => {
@@ -59,6 +60,7 @@ export const useResourcePooling = ({ open, requiredWorkId, initialTab = "MATERIA
     if (!open) {
       setSelectedIds([]);
       setQuantities({});
+      setUnitPrices({});
       setAllSelectedItems({});
     }
   }, [open]);
@@ -155,11 +157,16 @@ export const useResourcePooling = ({ open, requiredWorkId, initialTab = "MATERIA
     setQuantities((prev) => ({ ...prev, [id]: quantity }));
   };
 
+  const updateUnitPrice = (id: number, price: number) => {
+    setUnitPrices((prev) => ({ ...prev, [id]: price }));
+  };
+
   // Get all selected items across both tabs
   const getAllSelectedItems = () => {
     return Object.values(allSelectedItems).map(({ item, tab }) => ({
       ...item,
       amount: quantities[item.resourceTypeId] ?? 0,
+      price: tab === "TECHNIQUE" ? (unitPrices[item.resourceTypeId] ?? item.price ?? 0) : (item.price ?? 0),
       tab,
     }));
   };
@@ -174,6 +181,7 @@ export const useResourcePooling = ({ open, requiredWorkId, initialTab = "MATERIA
   const reset = () => {
     setSelectedIds([]);
     setQuantities({});
+    setUnitPrices({});
     setPage(0);
     setSearch("");
   };
@@ -190,6 +198,7 @@ export const useResourcePooling = ({ open, requiredWorkId, initialTab = "MATERIA
     total,
     selectedIds,
     quantities,
+    unitPrices,
     allSelected,
     allSelectedItems,
     
@@ -200,6 +209,7 @@ export const useResourcePooling = ({ open, requiredWorkId, initialTab = "MATERIA
     toggleSelect,
     toggleSelectAll,
     updateQuantity,
+    updateUnitPrice,
     getSelectedItems,
     getAllSelectedItems,
     reset,
