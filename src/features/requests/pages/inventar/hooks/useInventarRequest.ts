@@ -15,7 +15,7 @@ import type {
 
 const mapApiStatusToComponentStatus = (apiStatus: string): Group["status"] => {
   const upper = apiStatus.toUpperCase();
-  if (upper === "APPROVED" || upper === "TASDIQLANDI" || upper === "COMPLETED") {
+  if (upper === "ACCEPTED" || upper === "APPROVED" || upper === "TASDIQLANDI" || upper === "COMPLETED") {
     return "Tasdiqlandi";
   }
   if (upper === "REJECTED" || upper === "RAD ETILDI" || upper === "CANCELLED") {
@@ -32,6 +32,8 @@ export const useInventarRequest = () => {
   const [counterparties, setCounterparties] = useState<Record<number, Counterparty[]>>({});
   const [savingItems, setSavingItems] = useState<Record<number, boolean>>({});
   const [savingStatus, setSavingStatus] = useState<Record<number, boolean>>({});
+  const [loadingDetails, setLoadingDetails] = useState<Record<number, boolean>>({});
+  const [loadedDetails, setLoadedDetails] = useState<Record<number, boolean>>({});
   const { toast } = useToast();
 
   const loadData = async () => {
@@ -49,58 +51,20 @@ export const useInventarRequest = () => {
       });
       setCounterparties(counterpartiesMap);
 
-      const groupsWithItems = await Promise.all(
-        requisitions.map(async (req) => {
-          try {
-            const detailsRes = await getRequisitionDetails(req.requisitionId);
-            const flatItems: RequisitionItem[] = (detailsRes.data || [])
-              .flatMap((group) => group.items || []);
+      // Faqat asosiy ma'lumotlarni yuklash, items bo'sh
+      const groupsWithoutItems = requisitions.map((req) => ({
+        id: req.requisitionId,
+        sourceName: req.sourceToName || "-",
+        requestedDate: req.createdDate || new Date().toISOString().split("T")[0],
+        deliveryDate: req.deliveryDate,
+        givenDate: req.deliveredDate,
+        status: mapApiStatusToComponentStatus(req.requisitionStatus || "PENDING"),
+        note: req.comment || undefined,
+        items: [],
+        total: req.total || [],
+      } as Group));
 
-            const items = flatItems.map((item): Item => ({
-              id: item.id,
-              imageUrl: null,
-              code: `RES-${item.resourceTypeId}`,
-              name: item.name,
-              unit: item.unit || "-",
-              requestedQty: item.requestAmount || 0,
-              givenQty: item.madeAmount || 0,
-              price: item.unitPrice || 0,
-              contractor: item.sourceFromName || undefined,
-              note: undefined,
-            }));
-
-            return {
-              id: req.requisitionId,
-              sourceName: req.sourceToName || "-",
-              requestedDate: req.createdDate || new Date().toISOString().split("T")[0],
-              deliveryDate: req.deliveryDate,
-              givenDate: req.deliveredDate,
-              status: mapApiStatusToComponentStatus(req.requisitionStatus || "PENDING"),
-              note: req.comment || undefined,
-              items,
-              total: req.total || [],
-            } as Group;
-          } catch (e) {
-            console.error(`Failed to load details for requisition ${req.requisitionId}`, e);
-            return {
-              id: req.requisitionId,
-              sourceName: req.sourceToName || "-",
-              requestedDate: req.createdDate || new Date().toISOString().split("T")[0],
-              deliveryDate: req.deliveryDate,
-              givenDate: req.deliveredDate,
-              status: mapApiStatusToComponentStatus(req.requisitionStatus || "PENDING"),
-              note: req.comment || undefined,
-              items: [],
-              total: req.total || [],
-            } as Group;
-          }
-        })
-      );
-
-      setGroups(groupsWithItems);
-      if (groupsWithItems.length > 0) {
-        setExpanded({ [groupsWithItems[0].id]: true });
-      }
+      setGroups(groupsWithoutItems);
     } catch (e: any) {
       console.error("Failed to load requisitions", e);
       setError(e?.response?.data?.message || e.message || "Маълумотларни юклашда хатолик");
@@ -143,7 +107,7 @@ export const useInventarRequest = () => {
       setSavingStatus((prev) => ({ ...prev, [groupId]: true }));
 
       const apiStatusMap: Record<Group["status"], string> = {
-        "Tasdiqlandi": "APPROVED",
+        "Tasdiqlandi": "ACCEPTED",
         "Rad etildi": "REJECTED",
         "Kutilmoqda": "PENDING",
       };
@@ -169,6 +133,55 @@ export const useInventarRequest = () => {
       });
     } finally {
       setSavingStatus((prev) => ({ ...prev, [groupId]: false }));
+    }
+  };
+
+  const loadGroupDetails = async (groupId: number) => {
+    // Agar allaqachon yuklangan bo'lsa, qayta yuklamaslik
+    if (loadedDetails[groupId]) {
+      return;
+    }
+
+    try {
+      setLoadingDetails((prev) => ({ ...prev, [groupId]: true }));
+
+      const detailsRes = await getRequisitionDetails(groupId);
+      const flatItems: RequisitionItem[] = (detailsRes.data || [])
+        .flatMap((group) => group.items || []);
+
+      const items = flatItems.map((item): Item => ({
+        id: item.id,
+        imageUrl: null,
+        code: `${item.code}`,
+        name: item.name,
+        unit: item.unit || "-",
+        requestedQty: item.requestAmount || 0,
+        givenQty: item.madeAmount || 0,
+        price: item.unitPrice || 0,
+        contractor: item.sourceFromName || undefined,
+        note: undefined,
+      }));
+
+      setGroups((prev) =>
+        prev.map((group) =>
+          group.id === groupId ? { ...group, items } : group
+        )
+      );
+
+      setLoadedDetails((prev) => ({ ...prev, [groupId]: true }));
+    } catch (e: any) {
+      console.error(`Failed to load details for requisition ${groupId}`, e);
+      toast({
+        title: "Хатолик",
+        description: e?.response?.data?.message || e.message || "Маълумотларни юклашда хатолик",
+        variant: "destructive",
+      });
+    } finally {
+      setLoadingDetails((prev) => {
+        const updated = { ...prev };
+        delete updated[groupId];
+        return updated;
+      });
     }
   };
 
@@ -217,9 +230,11 @@ export const useInventarRequest = () => {
     counterparties,
     savingItems,
     savingStatus,
+    loadingDetails,
     handleSaveItem,
     handleStatusUpdate,
     updateItemField,
+    loadGroupDetails,
     refetch: loadData,
   };
 };

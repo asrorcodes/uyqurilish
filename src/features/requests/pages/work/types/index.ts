@@ -136,6 +136,7 @@ export interface RequisitionItem {
   sourceToName: string | null;
   sourceToId: number;
   url?: string;
+  code?: string;
 }
 
 export interface RequisitionGroup {

@@ -37,6 +37,10 @@ const STATUS_CONFIG: Record<string, { color: string; bg: string }> = {
     color: "text-green-700",
     bg: "bg-green-50",
   },
+  ACCEPTED: {
+    color: "text-green-700",
+    bg: "bg-green-50",
+  },
   REJECTED: {
     color: "text-red-700",
     bg: "bg-red-50",
@@ -153,9 +157,10 @@ const RequestMoney = () => {
             );
           }
 
-          const config = STATUS_CONFIG[value || "PENDING"];
+          const statusKey = (value || "PENDING").toUpperCase();
+          const config = STATUS_CONFIG[statusKey] || STATUS_CONFIG["PENDING"];
           const label =
-            STATUS_OPTIONS.find((opt) => opt.value === value)?.label || value;
+            STATUS_OPTIONS.find((opt) => opt.value === statusKey)?.label || value || "PENDING";
 
           return (
             <span

@@ -38,9 +38,9 @@ export const getRequisitionDetails = async (requisitionId: number) => {
   return res.data;
 };
 
-// PUT - Status o'zgartirish
+// PATCH - Status o'zgartirish
 export const updateRequisitionStatus = async (requisitionId: number, status: string) => {
-  const res = await api.put(`/requisitions/${requisitionId}/status?status=${status}`);
+  const res = await api.patch(`/requisitions/${requisitionId}/status?status=${status}`);
   return res.data;
 };
 
