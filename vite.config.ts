@@ -2,14 +2,12 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
 
-export default ({ mode, command }: { mode: string; command?: string }) => {
+export default ({ mode }: { mode: string; command?: string }) => {
   const isTest = mode === "test";
-  const isBuild = command === "build";
-  
+
   return defineConfig({
-    // base faqat build jarayonida ishlatiladi (production)
-    // development server'da base "/" bo'ladi
-    base: isBuild ? (isTest ? "/test/" : "/dev/") : "/",
+    // Har doim "/" ishlatiladi, shunda PM2 bilan serve qilishda MIME type xatosi bo'lmaydi
+    base: "/",
     plugins: [react()],
     resolve: {
       alias: {
