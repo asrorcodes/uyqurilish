@@ -18,6 +18,7 @@ export interface InstrumentsParams {
   workCategoryId?: number;
   categoryId?: number;
   buildingId?: number;
+  unitId?: number;
 }
 
 // GET - Barcha instrumentlarni olish
@@ -38,6 +39,8 @@ export const instrumentsGet = async (
     query.append("categoryId", String(params.categoryId));
   if (params.buildingId)
     query.append("buildingId", String(params.buildingId));
+  if (params.unitId)
+    query.append("unitId", String(params.unitId));
 
   const res = await api.get<InstrumentResponse>(
     `/resources/all?${query.toString()}`

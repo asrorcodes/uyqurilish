@@ -596,24 +596,11 @@ const [searchText, setSearchText] = useState<string>("");
         label: "Ҳолати",
         accessor: "status" as keyof TableWorkItem,
         width: 120,
-        editable: (row: TableWorkItem) => !row.isResource, // YANGI: Resurslarda status tahrirlanmaydi
+        editable: false,
         maxLength: 20,
-        render: (value: string, row: TableWorkItem) =>
-          !row.isResource ? (
-            <select
-              value={value}
-              onChange={(e) => handleCellEdit(row.id, "status", e.target.value)}
-              className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
-            >
-              {STATUS_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <span className="text-gray-400 italic">N/A</span>
-          ),
+        render: (value: string) => (
+          <span className="text-gray-700">{value}</span>
+        ),
       },
       {
         id: "buildingSectionName",
@@ -676,7 +663,7 @@ const [searchText, setSearchText] = useState<string>("");
     ],
     actions: [
       {
-        label: "Иш тури қўшиш",
+        label: "Ишни бошлаш",
         icon: <UserPlus size={16} />,
         onClick: (row: TableWorkItem) => {
           setSelectedWorkId(row.id); // requiredWorkId uchun

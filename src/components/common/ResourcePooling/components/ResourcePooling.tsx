@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, Package, Wrench, X } from "lucide-react";
+import { Search, Package, Wrench, Truck, X } from "lucide-react";
 import {
   useResourcePooling,
   type ResourceItem,
@@ -22,6 +22,7 @@ type ResourcePoolingProps = {
   onSave?: (payload: {
     materials: ResourceItem[];
     instruments: ResourceItem[];
+    techniques: ResourceItem[];
   }) => void;
   requiredWorkId?: number; // API ga requiredWorkId kerak
 };
@@ -43,6 +44,7 @@ const ResourcePooling = ({
     total,
     selectedIds,
     quantities,
+    unitPrices,
     allSelected,
     setTab,
     setSearch,
@@ -50,6 +52,7 @@ const ResourcePooling = ({
     toggleSelect,
     toggleSelectAll,
     updateQuantity,
+    updateUnitPrice,
     getAllSelectedItems,
   } = useResourcePooling({ open, requiredWorkId });
 
@@ -86,9 +89,12 @@ const ResourcePooling = ({
     const instruments = allSelected
       .filter((item) => item.tab === "INSTRUMENT")
       .map(({ tab, ...item }) => item); // Remove tab from returned items
+    const techniques = allSelected
+      .filter((item) => item.tab === "TECHNIQUE")
+      .map(({ tab, ...item }) => item);
 
     // Return both types in one call
-    onSave?.({ materials, instruments });
+    onSave?.({ materials, instruments, techniques });
     onOpenChange?.(false);
   };
 
@@ -137,6 +143,16 @@ const ResourcePooling = ({
               onClick={() => setTab("INSTRUMENT")}
             >
               <Wrench size={16} /> Инструмент
+            </button>
+            <button
+              className={`flex items-center gap-2 px-4 py-2 rounded-full ${
+                tab === "TECHNIQUE"
+                  ? "bg-white shadow border"
+                  : "text-gray-600"
+              }`}
+              onClick={() => setTab("TECHNIQUE")}
+            >
+              <Truck size={16} /> Техника
             </button>
           </div>
           <div className="relative flex-1">
@@ -190,7 +206,7 @@ const ResourcePooling = ({
               items.map((item) => {
                 const checked = selectedIds.includes(item.resourceTypeId);
                 const qty = quantities[item.resourceTypeId] ?? 0;
-                const isDisabled = item.amount === 0; // 🚫 0 bo‘lsa tanlanmaydi
+                const isDisabled = tab === "TECHNIQUE" ? false : item.amount === 0; // TECHNIQUE doim актив
 
                 return (
                   <div
@@ -249,9 +265,16 @@ const ResourcePooling = ({
                         </div>
 
                         <div className="flex flex-wrap items-center gap-3 text-sm mt-1">
-                          <span className="text-blue-600 font-medium">
-                            Омборда: {item?.amount || 0}
-                          </span>
+                          {tab !== "TECHNIQUE" && (
+                            <span className="text-blue-600 font-medium">
+                              Омборда: {item?.amount || 0}
+                            </span>
+                          )}
+                          {tab === "TECHNIQUE" && (
+                            <span className="text-blue-600 font-medium">
+                              Бирлик нарх: {item?.price?.toLocaleString() || 0}
+                            </span>
+                          )}
                           <span className="text-gray-500">
                             • Режада: {Number(item?.planAmount || 0).toFixed(2)}
                           </span>
@@ -261,40 +284,103 @@ const ResourcePooling = ({
                         </div>
                       </div>
 
-                      {/* ✅ Input ham disable bo‘ladi */}
-                      <div className="w-[160px]">
-                        <div className="text-xs text-gray-500 mb-1">Миқдор</div>
-                        <Input
-                          type="text"
-                          inputMode="decimal"
-                          disabled={isDisabled}
-                          value={
-                            displayQuantities[item.resourceTypeId] ??
-                            (qty ? fmtDisplay(qty) : "")
-                          }
-                          onChange={(e) => {
-                            if (isDisabled) return; // agar 0 bo‘lsa input ishlamasin
-                            const display = fmtDisplay(e.target.value);
-                            setDisplayQuantities((prev) => ({
-                              ...prev,
-                              [item.resourceTypeId]: display,
-                            }));
-                            updateQuantity(
-                              item.resourceTypeId,
-                              parseNum(display)
-                            );
-                          }}
-                          onBlur={() => {
-                            const val = quantities[item.resourceTypeId] ?? 0;
-                            setDisplayQuantities((prev) => ({
-                              ...prev,
-                              [item.resourceTypeId]:
-                                val > 0 ? fmtDisplay(val) : "",
-                            }));
-                          }}
-                          className="h-9 text-right"
-                        />
-                      </div>
+                      {/* ✅ Inputs */}
+                      {tab === "TECHNIQUE" ? (
+                        <div className="flex items-end gap-3">
+                          <div className="w-[120px]">
+                            <div className="text-xs text-gray-500 mb-1">Миқдор</div>
+                            <Input
+                              type="text"
+                              inputMode="decimal"
+                              disabled={isDisabled}
+                              value={
+                                displayQuantities[item.resourceTypeId] ??
+                                (qty ? fmtDisplay(qty) : "")
+                              }
+                              onChange={(e) => {
+                                if (isDisabled) return;
+                                const display = fmtDisplay(e.target.value);
+                                setDisplayQuantities((prev) => ({
+                                  ...prev,
+                                  [item.resourceTypeId]: display,
+                                }));
+                                updateQuantity(
+                                  item.resourceTypeId,
+                                  parseNum(display)
+                                );
+                              }}
+                              onBlur={() => {
+                                const val = quantities[item.resourceTypeId] ?? 0;
+                                setDisplayQuantities((prev) => ({
+                                  ...prev,
+                                  [item.resourceTypeId]:
+                                    val > 0 ? fmtDisplay(val) : "",
+                                }));
+                              }}
+                              className="h-9 text-right"
+                            />
+                          </div>
+                          <div className="w-[160px]">
+                            <div className="text-xs text-gray-500 mb-1">Бирлик нарх</div>
+                            <Input
+                              type="text"
+                              inputMode="decimal"
+                              disabled={isDisabled}
+                              value={
+                                // @ts-ignore unitPrices from hook
+                                (unitPrices?.[item.resourceTypeId] !== undefined
+                                  ? fmtDisplay(unitPrices[item.resourceTypeId])
+                                  : (item.price ? fmtDisplay(item.price) : ""))
+                              }
+                              onChange={(e) => {
+                                if (isDisabled) return;
+                                const display = fmtDisplay(e.target.value);
+                                // @ts-ignore updateUnitPrice from hook
+                                updateUnitPrice(
+                                  item.resourceTypeId,
+                                  parseNum(display)
+                                );
+                              }}
+                              className="h-9 text-right"
+                              placeholder="0"
+                            />
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="w-[160px]">
+                          <div className="text-xs text-gray-500 mb-1">Миқдор</div>
+                          <Input
+                            type="text"
+                            inputMode="decimal"
+                            disabled={isDisabled}
+                            value={
+                              displayQuantities[item.resourceTypeId] ??
+                              (qty ? fmtDisplay(qty) : "")
+                            }
+                            onChange={(e) => {
+                              if (isDisabled) return; // agar 0 bo‘lsa input ishlamasin
+                              const display = fmtDisplay(e.target.value);
+                              setDisplayQuantities((prev) => ({
+                                ...prev,
+                                [item.resourceTypeId]: display,
+                              }));
+                              updateQuantity(
+                                item.resourceTypeId,
+                                parseNum(display)
+                              );
+                            }}
+                            onBlur={() => {
+                              const val = quantities[item.resourceTypeId] ?? 0;
+                              setDisplayQuantities((prev) => ({
+                                ...prev,
+                                [item.resourceTypeId]:
+                                  val > 0 ? fmtDisplay(val) : "",
+                              }));
+                            }}
+                            className="h-9 text-right"
+                          />
+                        </div>
+                      )}
                     </div>
                   </div>
                 );

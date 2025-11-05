@@ -18,8 +18,8 @@ export interface MaterialsParams {
   search?: string;
   type?: "MATERIAL";
   workCategoryId?: number;
-  categoryId?: number;
-  buildingId?: number;
+  sourceId?: number;
+  unitId?: number;
 }
 
 // GET - Barcha materiallarni olish
@@ -36,10 +36,10 @@ export const materialsGet = async (
     query.append("search", params.search);
   if (params.workCategoryId)
     query.append("workCategoryId", String(params.workCategoryId));
-  if (params.categoryId)
-    query.append("categoryId", String(params.categoryId));
-  if (params.buildingId)
-    query.append("buildingId", String(params.buildingId));
+  if (params.sourceId)
+    query.append("sourceId", String(params.sourceId));
+  if (params.unitId)
+    query.append("unitId", String(params.unitId));
 
   const res = await api.get<MaterialResponse>(
     `/resources/all?${query.toString()}`
