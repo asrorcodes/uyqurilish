@@ -39,6 +39,7 @@ export interface Group {
   deliveryDate: string | null;
   givenDate?: string | null;
   status: "Tasdiqlandi" | "Rad etildi" | "Kutilmoqda";
+  requisitionStatus?: string; // Original API status (PENDING, ACCEPTED, REJECTED)
   note?: string;
   items: Item[];
   total: TotalItem[];

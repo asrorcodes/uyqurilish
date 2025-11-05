@@ -35,7 +35,9 @@ import type { WorkItem } from "../types/works";
 import { Dialog, DialogContent, DialogTitle, DialogHeader, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { createMoneyRequest } from "../api/moneyRequestApi";
-import { uploadWorkImage } from "../api/worksApi";
+import { uploadWorkImage, attachResourcesToWork } from "../api/worksApi";
+import WorkOrderResourcePooling from "./WorkOrderResourcePooling";
+import type { WorkOrderResourceItem } from "./hooks/useWorkOrderResourcePooling";
 
 const WorksPage = () => {
   // ======================================
@@ -50,6 +52,9 @@ const WorksPage = () => {
   const [moneyDialogOpen, setMoneyDialogOpen] = useState(false);
   const [moneyRequestWork, setMoneyRequestWork] = useState<WorkItem | null>(null);
   const [moneyAmount, setMoneyAmount] = useState<string>("");
+  const [resourceDialogOpen, setResourceDialogOpen] = useState(false);
+  const [resourceDialogKey, setResourceDialogKey] = useState(0);
+  const [selectedWorkForResource, setSelectedWorkForResource] = useState<WorkItem | null>(null);
 
   
   // Inline editing state
@@ -267,8 +272,49 @@ const WorksPage = () => {
   };
 
   const handleAttachResource = (work: WorkItem) => {
-    console.log("Resurs biriktirish:", work.id);
-    // TODO: Resurs biriktirish funksiyasini qo'shish kerak
+    setSelectedWorkForResource(work);
+    setResourceDialogKey((k) => k + 1); // force remount to reset internal form state
+    setResourceDialogOpen(true);
+  };
+
+  const handleSaveResources = async (payload: {
+    materials: WorkOrderResourceItem[];
+    instruments: WorkOrderResourceItem[];
+    techniques: WorkOrderResourceItem[];
+  }) => {
+    if (!selectedWorkForResource) return;
+
+    try {
+      // Combine materials, instruments, and techniques
+      const allResources = [...payload.materials, ...payload.instruments, ...payload.techniques];
+
+      // Transform to API format and filter out zero quantities
+      // Note: getAllSelectedItems() already sets amount to the selected quantity
+      const resourcesToSend = allResources
+        .filter((item) => (item.amount || 0) > 0) // Only send resources with quantity > 0
+        .map((item) => ({
+          resourceTypeId: item.resourceTypeId,
+          unitPrice: item.price || 0,
+          amount: item.amount || 0, // This is the selected quantity from ResourcePooling
+          moneyTypeId: item.moneyTypeId,
+          workOrderId: selectedWorkForResource.id,
+        }));
+
+      if (resourcesToSend.length === 0) {
+        toast.error("Хатолик", "Камида битта ресурс танлаш ва миқдорни киритиш керак");
+        return;
+      }
+      
+      await attachResourcesToWork(resourcesToSend);
+      toast.success("Муваффақиятли", "Ресурслар бириктирилди");
+      await refetch();
+      setResourceDialogOpen(false);
+      setSelectedWorkForResource(null);
+    } catch (error: any) {
+      console.error("Resurs biriktirish xatosi:", error);
+      const errorMessage = error?.response?.data?.message || error.message || "Ресурсларни бириктиришда хатолик юз берди";
+      toast.error("Хатолик", errorMessage);
+    }
   };
 
   const handleViewReport = (work: WorkItem) => {
@@ -419,7 +465,7 @@ const WorksPage = () => {
         // Read-only
         render: (value, row) => (
           <div className="px-2 py-1 text-right" title={value.toLocaleString()}>
-            {value.toLocaleString()} {row.moneyType}
+            {value.toLocaleString()}
           </div>
         ),
       },
@@ -431,8 +477,7 @@ const WorksPage = () => {
         // Read-only
         render: (_, row) => (
           <div className="px-2 py-1 text-right font-medium" title={calculateTotalPrice(row.amount, row.unitPrice).toLocaleString()}>
-            {calculateTotalPrice(row.amount, row.unitPrice).toLocaleString()}{" "}
-            {row.moneyType}
+            {calculateTotalPrice(row.amount, row.unitPrice).toLocaleString()}
           </div>
         ),
       },
@@ -443,7 +488,7 @@ const WorksPage = () => {
         width: 10,
         // Read-only
         render: (_, row) => (
-          <div className="px-2 py-1 text-right" title="0" >0 {row.moneyType}</div>
+          <div className="px-2 py-1 text-right" title="0" >0</div>
         ),
       },
       {
@@ -454,8 +499,7 @@ const WorksPage = () => {
         // Read-only
         render: (_, row) => (
           <div className="px-2 py-1 text-right" title={calculateTotalPrice(row.amount, row.unitPrice).toLocaleString()}>
-            {calculateTotalPrice(row.amount, row.unitPrice).toLocaleString()}{" "}
-            {row.moneyType}
+            {calculateTotalPrice(row.amount, row.unitPrice).toLocaleString()}
           </div>
         ),
       },
@@ -801,6 +845,13 @@ const WorksPage = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <WorkOrderResourcePooling
+        key={resourceDialogKey}
+        open={resourceDialogOpen}
+        onOpenChange={setResourceDialogOpen}
+        onSave={handleSaveResources}
+        requiredWorkId={selectedWorkForResource?.requiredWorkId}
+      />
     </div>
   );
 };

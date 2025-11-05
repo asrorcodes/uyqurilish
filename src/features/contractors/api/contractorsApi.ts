@@ -47,6 +47,8 @@ export interface CounterPartyCreateRequest {
   accountNumber?: string | null;
 }
 
+export type CounterPartyUpdateRequest = CounterPartyCreateRequest;
+
 // CounterParty Items Types
 export interface CounterPartyItemFinance {
   moneyType: string;
@@ -130,6 +132,20 @@ export const createCounterParty = async (
 ): Promise<CounterPartyItem> => {
   const res = await api.post<CounterPartyItem>("/supplier/counterparties", data);
   return res.data;
+};
+
+// PUT - CounterParty ni tahrirlash
+export const updateCounterParty = async (
+  id: number,
+  data: CounterPartyUpdateRequest
+): Promise<CounterPartyItem> => {
+  const res = await api.put<CounterPartyItem>(`/supplier/counterparties/${id}`, data);
+  return res.data;
+};
+
+// DELETE - CounterParty ni o'chirish
+export const deleteCounterParty = async (id: number): Promise<void> => {
+  await api.delete(`/supplier/counterparties/${id}`);
 };
 
 // GET - CounterParty items by ID

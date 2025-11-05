@@ -1,6 +1,7 @@
 import { Plus, Trash2, Save, X, Search } from "lucide-react";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { permissions } from "@/shared/common/permissionApi";
 import { Input } from "@/components/ui/input";
 import { DataTree } from "@/components/common/TreeTable";
 import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
@@ -39,6 +40,7 @@ const WorkRequest = () => {
 
   // Filter States
   const [searchText, setSearchText] = useState("");
+  const [canCreate, setCanCreate] = useState<boolean>(false);
 
   // Expandable Rows States (Resources - children)
   const [workResources, setWorkResources] = useState<Record<number, WorkResource[]>>({});
@@ -98,6 +100,22 @@ const WorkRequest = () => {
     };
 
     fetchLookupData();
+  }, []);
+
+  // Fetch permissions for workrequest (controls Add button visibility)
+  useEffect(() => {
+    const loadPermissions = async () => {
+      try {
+        const res = await permissions();
+        const list = res?.data || [];
+        const item = list.find((p: any) => p?.name === "workrequest");
+        const isCreate = Boolean(item?.permission?.isCreate);
+        setCanCreate(isCreate);
+      } catch (e) {
+        setCanCreate(false);
+      }
+    };
+    loadPermissions();
   }, []);
 
   // ======================================
@@ -1288,16 +1306,18 @@ const WorkRequest = () => {
             </div>
         </div>
 
-          {/* Right side - Add Button */}
+          {/* Right side - Add Button (permission-based) */}
           <div className="flex items-center gap-3">
-        <Button
-              onClick={handleAddNew}
-              className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-9"
-        >
-          <Plus size={16} />
-          Янги қўшиш
-        </Button>
-      </div>
+            {canCreate && (
+              <Button
+                onClick={handleAddNew}
+                className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-9"
+              >
+                <Plus size={16} />
+                Янги қўшиш
+              </Button>
+            )}
+          </div>
         </div>
       </div>
 

@@ -59,6 +59,7 @@ export const useInventarRequest = () => {
         deliveryDate: req.deliveryDate,
         givenDate: req.deliveredDate,
         status: mapApiStatusToComponentStatus(req.requisitionStatus || "PENDING"),
+        requisitionStatus: req.requisitionStatus || "PENDING",
         note: req.comment || undefined,
         items: [],
         total: req.total || [],
@@ -116,7 +117,9 @@ export const useInventarRequest = () => {
 
       setGroups((prev) =>
         prev.map((group) =>
-          group.id === groupId ? { ...group, status: newStatus } : group
+          group.id === groupId 
+            ? { ...group, status: newStatus, requisitionStatus: apiStatusMap[newStatus] } 
+            : group
         )
       );
 
@@ -163,9 +166,13 @@ export const useInventarRequest = () => {
       }));
 
       setGroups((prev) =>
-        prev.map((group) =>
-          group.id === groupId ? { ...group, items } : group
-        )
+        prev.map((group) => {
+          if (group.id === groupId) {
+            // requisitionStatus ni saqlab qolamiz
+            return { ...group, items };
+          }
+          return group;
+        })
       );
 
       setLoadedDetails((prev) => ({ ...prev, [groupId]: true }));

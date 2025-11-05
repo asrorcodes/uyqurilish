@@ -78,26 +78,26 @@ const roles: RoleType[] = [
 
 // Role labels for display
 const roleLabels: Record<RoleType, string> = {
-  ADMIN: "Administrator",
-  EMPLOYEE: "Xodim",
-  PTO: "PTO",
-  HR: "HR",
-  DRIVER: "Haydovchi",
-  ACCOUNTANT: "Buxgalter",
-  STAFF: "Xodimlar",
-  MECHANIC: "Mexanik",
-  SUPPLIER: "Yetkazib beruvchi",
-  FOREMAN: "Ustoz",
-  DIRECTOR: "Direktor",
-  SUPER_ADMIN: "Super Administrator",
-  CHIEF: "Boshliq",
-  WAREHOUSEMAN: "Omborchi",
+  ADMIN: "Администратор",
+  EMPLOYEE: "Ходим",
+  PTO: "ПТО Инжинер",
+  HR: "ХР",
+  DRIVER: "Ҳайдовчи",
+  ACCOUNTANT: "Бухгалтер",
+  STAFF: "Ходимлар",
+  MECHANIC: "Механик",
+  SUPPLIER: "Таъминотчи",
+  FOREMAN: "Прораб",
+  DIRECTOR: "Директор",
+  SUPER_ADMIN: "Супер Администратор",
+  CHIEF: "Биргадир",
+  WAREHOUSEMAN: "Омборчи",
 };
 
 // Source type labels
 const sourceTypeLabels: Record<"WAREHOUSE" | "BUILDING", string> = {
-  WAREHOUSE: "Ombor",
-  BUILDING: "Bino",
+  WAREHOUSE: "Oмбор",
+  BUILDING: "Обект",
 };
 
 const PermissionsPage = () => {
@@ -320,7 +320,7 @@ const PermissionsPage = () => {
     columns: [
       {
         id: "type",
-        label: "Тури",
+        label: "Заявка тури",
         accessor: "type",
         width: 8,
         render: (value, row) => {
@@ -345,10 +345,9 @@ const PermissionsPage = () => {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ISH">Ish</SelectItem>
-                  <SelectItem value="MATERIAL">Material</SelectItem>
-                  <SelectItem value="MATERIAL_WAREHOUSE">Material (Ombor)</SelectItem>
-                  <SelectItem value="PUL">Pul</SelectItem>
+                  <SelectItem value="ISH">Иш</SelectItem>
+                  <SelectItem value="MATERIAL">Материал</SelectItem>
+                  <SelectItem value="PUL">Пул</SelectItem>
                 </SelectContent>
               </Select>
             );
@@ -754,7 +753,7 @@ const PermissionsPage = () => {
         variant: "destructive",
       },
     ],
-    enableSelection: true,
+    enableSelection: false,
     enablePagination: false,
     emptyMessage: "Ҳеч қандай рухсат топилмади",
     onRowClick: (row) => {

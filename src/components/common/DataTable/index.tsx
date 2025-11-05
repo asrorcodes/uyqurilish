@@ -321,10 +321,15 @@ export function DataTable<
                     <TableCell className="border border-gray-200">
                       <div className="flex items-center justify-center gap-2">
                         {enableSelection && onSelectRow && (
-                          <Checkbox
-                            checked={selectedRows.includes(row.id)}
-                            onCheckedChange={() => onSelectRow(row.id)}
-                          />
+                          <div
+                            onClick={(e) => e.stopPropagation()}
+                            onMouseDown={(e) => e.stopPropagation()}
+                          >
+                            <Checkbox
+                              checked={selectedRows.includes(row.id)}
+                              onCheckedChange={() => onSelectRow(row.id)}
+                            />
+                          </div>
                         )}
                         {enableFavorite && onToggleFavorite && (
                           <button

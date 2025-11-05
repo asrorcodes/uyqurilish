@@ -6,6 +6,8 @@ import {
   createMoneyRequest,
   updateMoneyRequest,
   deleteMoneyRequest,
+  payRequisition,
+  updateRequisitionStatus,
 } from "../api/requestMoneyApi";
 import type {
   MoneyRequestItem,
@@ -154,28 +156,87 @@ export const useRequestMoney = (page: number, size: number, searchText: string) 
       }
     } else {
       // Update existing request
-      const updateData: MoneyRequestUpdateRequest = {
-        amount: mergedData.finance?.total || 0,
-        moneyTypeId: mergedData.finance?.moneyTypeId || 1,
-        comment: mergedData.comment || null,
-      };
+      const prevMade = originalRequest?.finance?.made || 0;
+      const nextMade = mergedData.finance?.made || 0;
+      const deltaToPay = nextMade - prevMade;
+      
+      // Check if only 'made' field changed (not finance.total, comment, etc.)
+      const prevTotal = originalRequest?.finance?.total || 0;
+      const nextTotal = mergedData.finance?.total || 0;
+      const prevComment = originalRequest?.comment || null;
+      const nextComment = mergedData.comment || null;
+      
+      const onlyMadeChanged = 
+        deltaToPay !== 0 && 
+        prevTotal === nextTotal && 
+        prevComment === nextComment;
 
-      const result = await handleUpdate(
-        id,
-        mergedData.requisitionId!,
-        updateData
-      );
-      if (result.success) {
-        toast.success("Muvaffaqiyatli", "Pul sо'rovi yangilandi");
-        setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
-        setEditingData((prev) => {
-          const newData = { ...prev };
-          delete newData[id];
-          return newData;
-        });
-      } else {
-        toast.error("Xatolik", result.error || "Yangilashda xatolik");
+      // If 'made' changed, send pay request
+      if (deltaToPay > 0) {
+        try {
+          await payRequisition(mergedData.requisitionId!, {
+            amount: deltaToPay,
+            sourceId: mergedData.sourceId || 0,
+            tagsRequest: [],
+          });
+          toast.success("Muvaffaqiyatli", "To'lov yuborildi");
+          await fetchData();
+          setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
+          setEditingData((prev) => {
+            const newData = { ...prev };
+            delete newData[id];
+            return newData;
+          });
+          return; // Only 'made' changed, don't call handleUpdate
+        } catch (e: any) {
+          const msg = e?.response?.data?.message || e.message || "To'lovni yuborishda xatolik";
+          toast.error("Xatolik", msg);
+          return;
+        }
       }
+
+      // If other fields changed (total, comment), use handleUpdate
+      if (!onlyMadeChanged) {
+        const updateData: MoneyRequestUpdateRequest = {
+          amount: mergedData.finance?.total || 0,
+          moneyTypeId: mergedData.finance?.moneyTypeId || 1,
+          comment: mergedData.comment || null,
+        };
+
+        const result = await handleUpdate(
+          id,
+          mergedData.requisitionId!,
+          updateData
+        );
+        if (result.success) {
+          toast.success("Muvaffaqiyatli", "Pul sо'rovi yangilandi");
+          setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
+          setEditingData((prev) => {
+            const newData = { ...prev };
+            delete newData[id];
+            return newData;
+          });
+        } else {
+          toast.error("Xatolik", result.error || "Yangilashda xatolik");
+        }
+      }
+    }
+  };
+
+  // Immediate status update on change (PATCH)
+  const handleUpdateStatusImmediate = async (
+    requisitionId: number,
+    nextStatusUi: string
+  ) => {
+    const ui = (nextStatusUi || "PENDING").toUpperCase();
+    const api = ui === "APPROVED" ? "ACCEPTED" : ui;
+    try {
+      await updateRequisitionStatus(requisitionId, api);
+      await fetchData();
+      toast.success("Muvaffaqiyatli", "Status yangilandi");
+    } catch (e: any) {
+      const msg = e?.response?.data?.message || e.message || "Statusni yangilashda xatolik";
+      toast.error("Xatolik", msg);
     }
   };
 
@@ -293,6 +354,7 @@ export const useRequestMoney = (page: number, size: number, searchText: string) 
     handleDeleteClick,
     confirmDelete,
     handleRowEdit,
+    handleUpdateStatusImmediate,
     refetch: fetchData,
   };
 };
