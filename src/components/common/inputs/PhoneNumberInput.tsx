@@ -63,19 +63,32 @@ const formatPhoneNumber = (value: string): string => {
 };
 
 const getRawPhoneNumber = (formatted: string): string => {
+  // Barcha raqam bo'lmagan belgilarni olib tashlash
   const digits = formatted.replace(/\D/g, "");
   
-  if (!digits || digits.length <= 3) {
+  if (!digits || digits.length < 9) {
     return "";
   }
   
-  if (digits.startsWith("998")) {
-    const phoneDigits = digits.slice(3, 12);
-    return phoneDigits ? `+998${phoneDigits}` : "";
+  // Agar 998 bilan boshlansa (12 ta raqam: 998XXXXXXXXX)
+  if (digits.startsWith("998") && digits.length >= 12) {
+    const phoneDigits = digits.slice(3, 12); // 9 ta raqam olish
+    return phoneDigits.length === 9 ? `+998${phoneDigits}` : "";
   }
   
-  const phoneDigits = digits.slice(0, 9);
-  return phoneDigits ? `+998${phoneDigits}` : "";
+  // Agar 998 bilan boshlansa lekin 12 ta raqam bo'lmasa
+  if (digits.startsWith("998")) {
+    const phoneDigits = digits.slice(3);
+    return phoneDigits.length === 9 ? `+998${phoneDigits}` : "";
+  }
+  
+  // Agar faqat 9 ta raqam bo'lsa
+  if (digits.length === 9) {
+    return `+998${digits}`;
+  }
+  
+  // Boshqa holatlar uchun bo'sh qaytarish
+  return "";
 };
 
 export const PhoneNumberInput: React.FC<PhoneNumberInputProps> = ({

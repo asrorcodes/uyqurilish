@@ -22,6 +22,10 @@ import {
   ChiefsPage,
 } from "../../features/index";
 
+// Vite avtomatik BASE_URL o'zgaruvchisini yaratadi (vite.config.ts dagi base dan)
+// Development server'da "/", build jarayonida "/dev/" yoki "/test/" bo'ladi
+const basename = import.meta.env.BASE_URL || "/";
+
 export const router = createBrowserRouter([
   {
     path: "/auth",
@@ -59,4 +63,6 @@ export const router = createBrowserRouter([
       },
     ],
   },
-]);
+], {
+  basename: basename,
+});

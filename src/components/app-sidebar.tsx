@@ -28,31 +28,39 @@ import {
 } from "@/components/ui/sidebar";
 import { NavLink } from "react-router-dom";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
+import { filterMenuItemsByRole } from "@/shared/config/routePermissions";
+import { useMemo } from "react";
 
 // ERP тизими учун меню маълумотлари
-const data = {
-  navMain: [
-    { title: "Ходимлар", url: "/employees", icon: Users },
-    { title: "Бригадирлар", url: "/chiefs", icon: Users },
-    { title: "Объектлар", url: "/objects", icon: MapPin },
-    { title: "Ишлар", url: "/tasks/works", icon: ClipboardList },
-    { title: "Ресурслар", url: "/resources", icon: Database },
-    {
-      title: "Ресурслар сметаси",
-      url: "/resource-estimates",
-      icon: FileSpreadsheet,
-    },
-    { title: "Кирим-чиқим", url: "/finance", icon: ArrowLeftRight },
-    { title: "Рухсатлар", url: "/permissions", icon: Shield },
-    { title: "Заявкалар", url: "/requests", icon: FileText },
-    { title: "Хисоботлар", url: "/reports", icon: BarChart3 },
-    { title: "Контрагентлар", url: "/contractors", icon: Handshake },
-    { title: "Созламалар", url: "/settings", icon: Settings },
-  ],
-};
+const allMenuItems = [
+  { title: "Ходимлар", url: "/employees", icon: Users },
+  { title: "Бригадирлар", url: "/chiefs", icon: Users },
+  { title: "Объектлар", url: "/objects", icon: MapPin },
+  { title: "Ишлар", url: "/tasks/works", icon: ClipboardList },
+  { title: "Ресурслар", url: "/resources", icon: Database },
+  {
+    title: "Ресурслар сметаси",
+    url: "/resource-estimates",
+    icon: FileSpreadsheet,
+  },
+  { title: "Кирим-чиқим", url: "/finance", icon: ArrowLeftRight },
+  { title: "Рухсатлар", url: "/permissions", icon: Shield },
+  { title: "Заявкалар", url: "/requests", icon: FileText },
+  { title: "Хисоботлар", url: "/reports", icon: BarChart3 },
+  { title: "Контрагентлар", url: "/contractors", icon: Handshake },
+  { title: "Созламалар", url: "/settings", icon: Settings },
+];
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-  const { logout } = useAuthStore();
+  const { logout, user } = useAuthStore();
+
+  // Role'ga qarab menu item'larni filtrlash
+  const navMain = useMemo(() => {
+    if (!user || !user.roles || user.roles.length === 0) {
+      return [];
+    }
+    return filterMenuItemsByRole(allMenuItems, user.roles);
+  }, [user]);
 
   return (
     <Sidebar {...props}>
@@ -79,7 +87,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       <SidebarContent>
         <SidebarGroup>
           <SidebarMenu>
-            {data.navMain.map((item) => (
+            {navMain.map((item) => (
               <SidebarMenuItem key={item.title}>
                 <NavLink
                   to={item.url}

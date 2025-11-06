@@ -6,23 +6,63 @@ import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { PhoneNumberInput } from "@/components/common/inputs/PhoneNumberInput";
 import { Eye, EyeOff } from "lucide-react";
+import { getFirstAllowedRoute } from "@/shared/config/routePermissions";
 
 export default function LoginPage() {
-  const { login, loading, error, accessToken } = useAuthStore();
-  const [username, setUsername] = useState("+998905555555");
-  const [password, setPassword] = useState("string");
+  const { login, loading, error, accessToken, user } = useAuthStore();
+  const [username, setUsername] = useState("+998000000000");
+  const [password, setPassword] = useState("admin123");
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (accessToken) {
-      navigate("/employees");
+    if (accessToken && user && user.roles && user.roles.length > 0) {
+      // User'ning birinchi ruxsatli sahifasini topish
+      const firstAllowedRoute = getFirstAllowedRoute(user.roles);
+      if (firstAllowedRoute) {
+        navigate(firstAllowedRoute);
+      } else {
+        // Agar hech qanday ruxsatli sahifa topilmasa, default route'ga yuborish
+        navigate("/employees");
+      }
     }
-  }, [accessToken, navigate]);
+  }, [accessToken, user, navigate]);
+
+  // Telefon raqamni tozalash funksiyasi
+  const cleanPhoneNumber = (phone: string): string => {
+    // Barcha raqam bo'lmagan belgilarni olib tashlash
+    const digits = phone.replace(/\D/g, "");
+    
+    // Agar 998 bilan boshlansa, 998 ni olib tashlash
+    if (digits.startsWith("998")) {
+      const phoneDigits = digits.slice(3);
+      // Agar 9 ta raqam bo'lsa, +998 qo'shish
+      if (phoneDigits.length === 9) {
+        return `+998${phoneDigits}`;
+      }
+      // Agar kam bo'lsa, faqat raqamlarni qaytarish
+      return phoneDigits ? `+998${phoneDigits}` : "";
+    }
+    
+    // Agar +998 bilan boshlansa yoki faqat raqamlar bo'lsa
+    if (digits.length === 9) {
+      return `+998${digits}`;
+    }
+    
+    // Agar 12 ta raqam bo'lsa (998XXXXXXXXX), uni +998XXXXXXXXX ga o'girish
+    if (digits.length === 12 && digits.startsWith("998")) {
+      return `+${digits}`;
+    }
+    
+    // Boshqa holatlar uchun to'g'ridan-to'g'ri qaytarish
+    return phone.trim();
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await login(username, password);
+    // Telefon raqamni tozalash
+    const cleanedUsername = cleanPhoneNumber(username);
+    await login(cleanedUsername, password);
   };
 
   return (

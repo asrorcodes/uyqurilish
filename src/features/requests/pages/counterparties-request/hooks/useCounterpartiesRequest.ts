@@ -3,7 +3,6 @@ import { useToast } from "@/hooks/use-toast";
 import {
   getRequisitions,
   getRequisitionDetails,
-  updateRequisitionStatus,
   requestMoney,
 } from "../api/counterpartiesRequestApi";
 import type {
@@ -17,6 +16,7 @@ const mapApiStatusToComponentStatus = (
 ): SourceRow["status"] => {
   const upper = apiStatus.toUpperCase();
   if (
+    upper === "ACCEPTED" ||
     upper === "APPROVED" ||
     upper === "TASDIQLANDI" ||
     upper === "COMPLETED"
@@ -35,9 +35,10 @@ export const useCounterpartiesRequest = () => {
   const [error, setError] = useState<string | null>(null);
   const [expandedSources, setExpandedSources] = useState<Record<number, boolean>>({});
   const [expandedContractors, setExpandedContractors] = useState<Record<number, boolean>>({});
-  const [savingStatus, setSavingStatus] = useState<Record<number, boolean>>({});
   const [requestAmounts, setRequestAmounts] = useState<Record<string, number>>({});
   const [requestingMoney, setRequestingMoney] = useState<Record<string, boolean>>({});
+  const [loadingDetails, setLoadingDetails] = useState<Record<number, boolean>>({});
+  const [loadedDetails, setLoadedDetails] = useState<Record<number, boolean>>({});
   const { toast } = useToast();
 
   const loadData = async () => {
@@ -47,90 +48,23 @@ export const useCounterpartiesRequest = () => {
       const requisitionsRes = await getRequisitions({ page: 0, size: 100, type: "REQUEST_MATERIAL" });
       const requisitions = requisitionsRes.data || [];
 
-      const sourcesWithData = await Promise.all(
-        requisitions.map(async (req) => {
-          try {
-            const detailsRes = await getRequisitionDetails(req.requisitionId);
-            const contractorGroups = detailsRes.data || [];
+      // Faqat asosiy ma'lumotlarni yuklash, contractors bo'sh
+      const sourcesWithoutDetails = requisitions.map((req) => ({
+        id: req.requisitionId,
+        sourceName: req.sourceToName || "-",
+        requestedDate: req.createdDate || new Date().toISOString().split("T")[0],
+        deliveryDate: req.deliveryDate,
+        givenDate: req.deliveredDate,
+        status: mapApiStatusToComponentStatus(
+          req.requisitionStatus || "PENDING"
+        ),
+        requisitionStatus: req.requisitionStatus || "PENDING",
+        note: req.comment || undefined,
+        contractors: [],
+        total: req.total || [],
+      } as SourceRow));
 
-            // Convert to ContractorRow[]
-            const contractors: ContractorRow[] = contractorGroups.map((group) => {
-              const items = group.items || [];
-              const totalAmount = group.total && group.total.length > 0 
-                ? group.total[0].amount 
-                : items.reduce((sum, it) => sum + it.unitPrice * it.requestAmount, 0);
-              
-              const totalGiven = items.reduce(
-                (sum, it) => sum + it.unitPrice * it.madeAmount,
-                0
-              );
-
-              const moneyTypeId = group.total && group.total.length > 0
-                ? group.total[0].moneyTypeId
-                : (items[0]?.moneyType ? 1 : 1); // Default to 1 if not found
-
-              const materials: Material[] = items.map((item) => ({
-                id: item.id,
-                imageUrl: item.url || null,
-                code: `RES-${item.resourceTypeId}`,
-                name: item.name,
-                unit: item.unit || "-",
-                requestedQty: item.requestAmount || 0,
-                givenQty: item.madeAmount || 0,
-                price: item.unitPrice || 0,
-                note: undefined,
-              }));
-
-              return {
-                id: group.id,
-                contractorId: group.id,
-                contractorName: group.name,
-                totalAmount,
-                totalGiven,
-                materials,
-                moneyTypeId,
-              };
-            });
-
-            return {
-              id: req.requisitionId,
-              sourceName: req.sourceToName || "-",
-              requestedDate: req.createdDate || new Date().toISOString().split("T")[0],
-              deliveryDate: req.deliveryDate,
-              givenDate: req.deliveredDate,
-              status: mapApiStatusToComponentStatus(
-                req.requisitionStatus || "PENDING"
-              ),
-              note: req.comment || undefined,
-              contractors,
-              total: req.total || [],
-            } as SourceRow;
-          } catch (e) {
-            console.error(
-              `Failed to load details for requisition ${req.requisitionId}`,
-              e
-            );
-            return {
-              id: req.requisitionId,
-              sourceName: req.sourceToName || "-",
-              requestedDate: req.createdDate || new Date().toISOString().split("T")[0],
-              deliveryDate: req.deliveryDate,
-              givenDate: req.deliveredDate,
-              status: mapApiStatusToComponentStatus(
-                req.requisitionStatus || "PENDING"
-              ),
-              note: req.comment || undefined,
-              contractors: [],
-              total: req.total || [],
-            } as SourceRow;
-          }
-        })
-      );
-
-      setSources(sourcesWithData);
-      if (sourcesWithData.length > 0) {
-        setExpandedSources({ [sourcesWithData[0].id]: true });
-      }
+      setSources(sourcesWithoutDetails);
     } catch (e: any) {
       console.error("Failed to load requisitions", e);
       setError(
@@ -140,46 +74,6 @@ export const useCounterpartiesRequest = () => {
       );
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleStatusUpdate = async (
-    sourceId: number,
-    newStatus: SourceRow["status"]
-  ) => {
-    try {
-      setSavingStatus((prev) => ({ ...prev, [sourceId]: true }));
-
-      const apiStatusMap: Record<SourceRow["status"], string> = {
-        Tasdiqlandi: "APPROVED",
-        "Rad etildi": "REJECTED",
-        Kutilmoqda: "PENDING",
-      };
-
-      await updateRequisitionStatus(sourceId, apiStatusMap[newStatus]);
-
-      setSources((prev) =>
-        prev.map((source) =>
-          source.id === sourceId ? { ...source, status: newStatus } : source
-        )
-      );
-
-      toast({
-        title: "Муваффақиятли",
-        description: "Статус янгиланди",
-      });
-    } catch (e: any) {
-      console.error("Failed to update status", e);
-      toast({
-        title: "Хатолик",
-        description:
-          e?.response?.data?.message ||
-          e.message ||
-          "Статусни янгилашда хатолик",
-        variant: "destructive",
-      });
-    } finally {
-      setSavingStatus((prev) => ({ ...prev, [sourceId]: false }));
     }
   };
 
@@ -232,6 +126,81 @@ export const useCounterpartiesRequest = () => {
     }
   };
 
+  const loadSourceDetails = async (sourceId: number) => {
+    // Agar allaqachon yuklangan bo'lsa, qayta yuklamaslik
+    if (loadedDetails[sourceId]) {
+      return;
+    }
+
+    try {
+      setLoadingDetails((prev) => ({ ...prev, [sourceId]: true }));
+
+      const detailsRes = await getRequisitionDetails(sourceId);
+      const contractorGroups = detailsRes.data || [];
+
+      // Convert to ContractorRow[]
+      const contractors: ContractorRow[] = contractorGroups.map((group) => {
+        const items = group.items || [];
+        const totalAmount = group.total && group.total.length > 0 
+          ? group.total[0].amount 
+          : items.reduce((sum, it) => sum + it.unitPrice * it.requestAmount, 0);
+        
+        const totalGiven = items.reduce(
+          (sum, it) => sum + it.unitPrice * it.madeAmount,
+          0
+        );
+
+        const moneyTypeId = group.total && group.total.length > 0
+          ? group.total[0].moneyTypeId
+          : (items[0]?.moneyType ? 1 : 1);
+
+        const materials: Material[] = items.map((item) => ({
+          id: item.id,
+          imageUrl: item.url || null,
+          code: `${item.code}`,
+          name: item.name,
+          unit: item.unit || "-",
+          requestedQty: item.requestAmount || 0,
+          givenQty: item.madeAmount || 0,
+          price: item.unitPrice || 0,
+          note: undefined,
+        }));
+
+        return {
+          id: group.id,
+          contractorId: group.id,
+          contractorName: group.name,
+          totalAmount,
+          totalGiven,
+          materials,
+          moneyTypeId,
+          requestAmount: group.request?.amount || 0,
+        };
+      });
+
+      setSources((prev) =>
+        prev.map((source) =>
+          source.id === sourceId ? { ...source, contractors } : source
+        )
+      );
+
+      setLoadedDetails((prev) => ({ ...prev, [sourceId]: true }));
+    } catch (e: any) {
+      console.error(`Failed to load details for requisition ${sourceId}`, e);
+      toast({
+        title: "Хатолик",
+        description: e?.response?.data?.message || e.message || "Маълумотларни юклашда хатолик",
+        variant: "destructive",
+      });
+    } finally {
+      setLoadingDetails((prev) => {
+        const updated = { ...prev };
+        delete updated[sourceId];
+        return updated;
+      });
+    }
+  };
+
   useEffect(() => {
     loadData();
   }, []);
@@ -244,12 +213,12 @@ export const useCounterpartiesRequest = () => {
     setExpandedSources,
     expandedContractors,
     setExpandedContractors,
-    savingStatus,
     requestAmounts,
     setRequestAmounts,
     requestingMoney,
-    handleStatusUpdate,
+    loadingDetails,
     handleRequestMoney,
+    loadSourceDetails,
     refetch: loadData,
   };
 };

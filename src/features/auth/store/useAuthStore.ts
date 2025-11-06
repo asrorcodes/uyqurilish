@@ -14,6 +14,7 @@ interface AuthState {
   error: string | null;
 
   login: (username: string, password: string) => Promise<void>;
+  refresh: () => Promise<boolean>;
   logout: () => void;
 }
 
@@ -49,6 +50,31 @@ export const useAuthStore = create<AuthState>()(
             error: err?.response?.data?.message || "Login failed",
             loading: false,
           });
+        }
+      },
+
+      refresh: async () => {
+        const state = useAuthStore.getState();
+        if (!state.refreshToken) {
+          return false;
+        }
+
+        try {
+          const res = await authApi.refreshToken({ token: state.refreshToken });
+          const data = res.data;
+
+          set({
+            accessToken: data.accessToken,
+            refreshToken: data.refreshToken,
+          });
+
+          localStorage.setItem("token", data.accessToken);
+          return true;
+        } catch (err: any) {
+          console.error("Refresh token error:", err);
+          // Refresh token ham ishlamasa, logout qilish
+          useAuthStore.getState().logout();
+          return false;
         }
       },
 

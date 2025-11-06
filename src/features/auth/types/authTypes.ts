@@ -4,6 +4,10 @@ export interface LoginPayload {
   password: string;
 }
 
+export interface RefreshTokenPayload {
+  token: string;
+}
+
 export interface AuthData {
   accessToken: string;
   refreshToken: string;

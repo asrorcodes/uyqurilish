@@ -7,6 +7,7 @@ type FormattedNumberInputProps = {
   className?: string;
   allowDecimals?: boolean;
   emptyWhenZero?: boolean;
+  disabled?: boolean;
   inputProps?: React.InputHTMLAttributes<HTMLInputElement>;
 };
 
@@ -35,6 +36,7 @@ export const FormattedNumberInput: React.FC<FormattedNumberInputProps> = ({
   className,
   allowDecimals = true,
   emptyWhenZero = true,
+  disabled = false,
   inputProps,
 }) => {
   const [display, setDisplay] = React.useState<string>("");
@@ -54,6 +56,7 @@ export const FormattedNumberInput: React.FC<FormattedNumberInputProps> = ({
       inputMode={allowDecimals ? "decimal" : "numeric"}
       value={display}
       onChange={(e) => {
+        if (disabled) return;
         const nextDisplay = formatDisplay(e.target.value, allowDecimals);
         setDisplay(nextDisplay);
         onChange(parseNumber(nextDisplay));
@@ -68,6 +71,7 @@ export const FormattedNumberInput: React.FC<FormattedNumberInputProps> = ({
       }}
       placeholder={placeholder}
       className={className}
+      disabled={disabled}
       {...inputProps}
     />
   );

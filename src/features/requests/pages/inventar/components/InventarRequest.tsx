@@ -1,6 +1,8 @@
 import { EditableCombobox } from "@/components/common/EditableCombobox";
 import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
 import { Button } from "@/components/ui/button";
+import { permissions } from "@/shared/common/permissionApi";
+import { useEffect, useState } from "react";
 import {
   Select,
   SelectContent,
@@ -52,19 +54,57 @@ const InventarRequest = () => {
     counterparties,
     savingItems,
     savingStatus,
+    loadingDetails,
     handleSaveItem,
     handleStatusUpdate,
     updateItemField,
+    loadGroupDetails,
   } = useInventarRequest();
 
-  const toggle = (id: number) =>
+  // Permission-based editing (paymoneytocounterparties)
+  const [canConfirmStatus, setCanConfirmStatus] = useState<boolean>(false);
+  const [canUpdateItems, setCanUpdateItems] = useState<boolean>(false);
+  useEffect(() => {
+    const loadPermissions = async () => {
+      try {
+        const res = await permissions();
+        const list = res?.data || [];
+        const item = list.find((p: any) => p?.name === "paymoneytocounterparties");
+        const isConfirm = Boolean(item?.permission?.isConfirm);
+        const isUpdate = Boolean(item?.permission?.isUpdate);
+        setCanConfirmStatus(isConfirm);
+        setCanUpdateItems(isUpdate);
+      } catch (e) {
+        setCanConfirmStatus(false);
+        setCanUpdateItems(false);
+      }
+    };
+    loadPermissions();
+  }, []);
+
+  const toggle = (id: number) => {
+    const isCurrentlyOpen = !!expanded[id];
     setExpanded((prev) => ({ ...prev, [id]: !prev[id] }));
+    
+    // Agar dropdown ochilayotgan bo'lsa va hali ma'lumotlar yuklanmagan bo'lsa
+    if (!isCurrentlyOpen) {
+      loadGroupDetails(id);
+    }
+  };
 
   const groupTotal = (g: typeof groups[0]) => {
     if (g.total && g.total.length > 0) {
       return g.total[0].amount || 0;
     }
     return g.items.reduce((sum, it) => sum + it.price * (it.givenQty || 0), 0);
+  };
+
+  // Validate: givenQty, price va contractor majburiy
+  const isItemValid = (item: typeof groups[0]["items"][0]) => {
+    const hasGivenQty = item.givenQty && item.givenQty > 0;
+    const hasPrice = item.price && item.price > 0;
+    const hasContractor = item.contractor && item.contractor.trim() !== "";
+    return hasGivenQty && hasPrice && hasContractor;
   };
 
   if (loading) {
@@ -104,7 +144,8 @@ const InventarRequest = () => {
     <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden w-full">
       {/* Header */}
       <div className="grid grid-cols-12 bg-gradient-to-r from-orange-500 to-orange-600 text-white text-sm font-semibold w-full">
-        <div className="col-span-3 px-4 py-4 border-r border-orange-400 min-w-0">МАНБА</div>
+        <div className="col-span-1 px-4 py-4 border-r border-orange-400 min-w-0">НОМЕР</div>
+        <div className="col-span-2 px-4 py-4 border-r border-orange-400 min-w-0">МАНБА</div>
         <div className="col-span-2 px-4 py-4 border-r border-orange-400 min-w-0">СЎРАЛГАН САНА</div>
         <div className="col-span-2 px-4 py-4 border-r border-orange-400 min-w-0">ЕТКАЗИБ БЕРИШ</div>
         <div className="col-span-2 px-4 py-4 border-r border-orange-400 min-w-0">БЕРИЛГАН САНА</div>
@@ -119,6 +160,7 @@ const InventarRequest = () => {
           const isOpen = !!expanded[g.id];
           const total = groupTotal(g);
           const statusConfig = STATUS_CONFIG[g.status];
+          
 
           return (
             <div key={g.id} className="bg-white hover:bg-gray-50 transition-colors w-full">
@@ -127,7 +169,11 @@ const InventarRequest = () => {
                 className="grid grid-cols-12 w-full text-left items-center p-4 hover:bg-orange-50/50 transition-colors border-b border-gray-100"
                 onClick={() => toggle(g.id)}
               >
-                <div className="col-span-3 flex items-center gap-3 border-r border-gray-200 pr-4 min-w-0">
+                <div className="col-span-1 text-sm text-gray-700 border-r border-gray-200 px-4 truncate min-w-0 font-medium">
+                  {g.id}
+                </div>
+                
+                <div className="col-span-2 flex items-center gap-3 border-r border-gray-200 pr-4 min-w-0">
                   <div className="text-orange-500 flex items-center flex-shrink-0">
                     {isOpen ? (
                       <ChevronDown className="h-4 w-4" />
@@ -152,20 +198,35 @@ const InventarRequest = () => {
                 </div>
                 
                 <div className="col-span-1 border-r border-gray-200 px-4 min-w-0" onClick={(e) => e.stopPropagation()}>
-                  <Select
-                    value={g.status}
-                    onValueChange={(val) => handleStatusUpdate(g.id, val as typeof g.status)}
-                    disabled={savingStatus[g.id]}
-                  >
-                    <SelectTrigger className={`h-7 px-2.5 text-xs font-medium ${statusConfig.bg} ${statusConfig.color} ${statusConfig.border} border-0`}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Tasdiqlandi">Tasdiqlandi</SelectItem>
-                      <SelectItem value="Rad etildi">Rad etildi</SelectItem>
-                      <SelectItem value="Kutilmoqda">Kutilmoqda</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  {(() => {
+                    const requisitionStatusUpper = (g.requisitionStatus || "").toUpperCase();
+                    const statusEditable = canConfirmStatus && requisitionStatusUpper !== "ACCEPTED" && requisitionStatusUpper !== "REJECTED";
+                    if (statusEditable) {
+                      return (
+                    <Select
+                      value={g.status}
+                      onValueChange={(val) => handleStatusUpdate(g.id, val as typeof g.status)}
+                      disabled={savingStatus[g.id]}
+                    >
+                      <SelectTrigger className={`h-7 px-2.5 text-xs font-medium ${statusConfig.bg} ${statusConfig.color} ${statusConfig.border} border-0`}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Tasdiqlandi">Tasdiqlandi</SelectItem>
+                        <SelectItem value="Rad etildi">Rad etildi</SelectItem>
+                        <SelectItem value="Kutilmoqda">Kutilmoqda</SelectItem>
+                      </SelectContent>
+                    </Select>
+                      );
+                    }
+                    return (
+                      <span
+                        className={`inline-block px-2.5 py-1 text-xs font-medium rounded ${statusConfig.bg} ${statusConfig.color} ${statusConfig.border}`}
+                      >
+                        {g.status}
+                      </span>
+                    );
+                  })()}
                 </div>
                 
                 <div className="col-span-1 text-xs text-gray-600 border-r border-gray-200 px-4 truncate min-w-0" title={g.note || ""}>
@@ -180,8 +241,17 @@ const InventarRequest = () => {
               {/* Expanded Content */}
               {isOpen && (
                 <div className="p-4 bg-gray-50 w-full">
-                  {/* Items Table Header */}
-                  <div className="flex items-center bg-white border border-gray-300 rounded-lg px-3 py-3 mb-2 font-medium text-xs text-gray-500 w-full">
+                  {loadingDetails[g.id] ? (
+                    <div className="flex items-center justify-center py-8">
+                      <div className="text-center">
+                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500 mx-auto mb-2"></div>
+                        <div className="text-gray-600 text-sm">Юкланмоқда...</div>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      {/* Items Table Header */}
+                      <div className="flex items-center bg-white border border-gray-300 rounded-lg px-3 py-3 mb-2 font-medium text-xs text-gray-500 w-full">
                     <div className="flex-[0.5] px-2 border-r border-gray-200 text-center">РАСМ</div>
                     <div className="flex-[1] px-2 border-r border-gray-200">КОДИ</div>
                     <div className="flex-[2] px-2 border-r border-gray-200">НОМИ</div>
@@ -211,6 +281,13 @@ const InventarRequest = () => {
                         const selectedContractorValue = it.contractorId && it.contractorId > 0
                           ? String(it.contractorId)
                           : (it.contractor || "");
+                        
+                        // Permission + Status: items faqat isUpdate true va status PENDING bo'lsa editable
+                        const requisitionStatusUpper = g.requisitionStatus?.toUpperCase() || "";
+                        const isItemsEditable = canUpdateItems && (
+                          requisitionStatusUpper === "PENDING" ||
+                          (requisitionStatusUpper === "" && g.status === "Kutilmoqda")
+                        );
 
                         return (
                           <div key={it.id} className="flex items-center bg-white border border-gray-200 rounded-lg px-3 py-3 hover:border-orange-300 transition-colors w-full">
@@ -257,6 +334,7 @@ const InventarRequest = () => {
                                 className="h-8 text-sm border-gray-300 focus:border-orange-500 focus:ring-orange-500 w-full"
                                 allowDecimals={false}
                                 emptyWhenZero={true}
+                                disabled={!isItemsEditable}
                               />
                             </div>
                             
@@ -268,6 +346,7 @@ const InventarRequest = () => {
                                 className="h-8 text-sm border-gray-300 focus:border-orange-500 focus:ring-orange-500 w-full"
                                 allowDecimals={true}
                                 emptyWhenZero={true}
+                                disabled={!isItemsEditable}
                               />
                             </div>
                             
@@ -298,6 +377,7 @@ const InventarRequest = () => {
                                 searchPlaceholder="Қидириш..."
                                 emptyMessage="Натижа топилмади"
                                 allowCustomValue={true}
+                                disabled={!isItemsEditable}
                               />
                             </div>
                             
@@ -310,8 +390,8 @@ const InventarRequest = () => {
                             <div className="flex-[0.8] px-2 flex justify-center min-w-0">
                               <Button
                                 onClick={() => handleSaveItem(g.id, it)}
-                                disabled={savingItems[it.id]}
-                                className="h-8 text-xs px-3 bg-orange-500 hover:bg-orange-600 text-white border-0 w-full max-w-[100px]"
+                                disabled={savingItems[it.id] || !isItemValid(it)}
+                                className="h-8 text-xs px-3 bg-orange-500 hover:bg-orange-600 text-white border-0 w-full max-w-[100px] disabled:opacity-50 disabled:cursor-not-allowed"
                                 size="sm"
                               >
                                 {savingItems[it.id] ? (
@@ -331,6 +411,8 @@ const InventarRequest = () => {
                         );
                       })}
                     </div>
+                  )}
+                    </>
                   )}
                 </div>
               )}

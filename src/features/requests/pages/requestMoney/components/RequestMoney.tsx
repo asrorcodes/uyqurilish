@@ -1,11 +1,11 @@
-import { Plus, Trash2, Save, X, Search } from "lucide-react";
-import { useState } from "react";
+import { Save, X, Search, Plus, Pencil } from "lucide-react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { EditableCombobox } from "@/components/common/EditableCombobox";
 import { Input } from "@/components/ui/input";
 import { DataTable } from "@/components/common/DataTable";
-import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
-import { EditableCombobox } from "@/components/common/EditableCombobox";
 import { useRequestMoney } from "../hooks/useRequestMoney";
+import { permissions } from "@/shared/common/permissionApi";
 import type { DataTableConfig } from "@/components/common/DataTable/types";
 import type { MoneyRequestItem } from "../types";
 
@@ -37,6 +37,10 @@ const STATUS_CONFIG: Record<string, { color: string; bg: string }> = {
     color: "text-green-700",
     bg: "bg-green-50",
   },
+  ACCEPTED: {
+    color: "text-green-700",
+    bg: "bg-green-50",
+  },
   REJECTED: {
     color: "text-red-700",
     bg: "bg-red-50",
@@ -47,6 +51,29 @@ const RequestMoney = () => {
   const [page, setPage] = useState(0);
   const [size] = useState(20);
   const [searchText, setSearchText] = useState("");
+  
+  // Permissions for moneyrequest
+  const [canConfirm, setCanConfirm] = useState<boolean>(false);
+  const [canCreate, setCanCreate] = useState<boolean>(false);
+  const [canUpdate, setCanUpdate] = useState<boolean>(false);
+  
+  useEffect(() => {
+    const loadPermissions = async () => {
+      try {
+        const res = await permissions();
+        const list = res?.data || [];
+        const item = list.find((p: any) => p?.name === "moneyrequest");
+        setCanConfirm(Boolean(item?.permission?.isConfirm));
+        setCanCreate(Boolean(item?.permission?.isCreate));
+        setCanUpdate(Boolean(item?.permission?.isUpdate));
+      } catch (e) {
+        setCanConfirm(false);
+        setCanCreate(false);
+        setCanUpdate(false);
+      }
+    };
+    loadPermissions();
+  }, []);
 
   const {
     moneyRequests,
@@ -56,15 +83,12 @@ const RequestMoney = () => {
     modifiedRows,
     editingData,
     moneyTypes,
-    deleteDialog,
-    setDeleteDialog,
     handleAddNew,
     handleCellEdit,
     handleSaveRow,
     handleCancelEdit,
-    handleDeleteClick,
-    confirmDelete,
     handleRowEdit,
+    handleUpdateStatusImmediate,
     refetch,
   } = useRequestMoney(page, size, searchText);
 
@@ -72,6 +96,8 @@ const RequestMoney = () => {
     label: m.code,
     value: String(m.id),
   }));
+
+ 
 
   // Get display data with edited values
   const displayData = moneyRequests.map((request) => {
@@ -97,7 +123,8 @@ const RequestMoney = () => {
         accessor: "date",
         width: 10,
         render: (value, row) => {
-          const isEditing = modifiedRows.includes(row.id);
+          const isNew = Number(row.id) < 0;
+          const isEditing = isNew && modifiedRows.includes(row.id);
           const editValue = editingData[row.id]?.date || value || "";
 
           if (isEditing) {
@@ -113,15 +140,7 @@ const RequestMoney = () => {
           }
 
           return (
-            <span
-              className="cursor-pointer hover:bg-gray-100 px-2 py-1 rounded block"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleRowEdit(row);
-              }}
-            >
-              {formatDate(value)}
-            </span>
+            <span className="px-2 py-1 rounded block">{formatDate(value)}</span>
           );
         },
       },
@@ -138,9 +157,11 @@ const RequestMoney = () => {
             return (
               <select
                 value={editValue}
-                onChange={(e) =>
-                  handleCellEdit(row.id, "status", e.target.value)
-                }
+                onChange={(e) => {
+                  const next = e.target.value;
+                  handleCellEdit(row.id, "status", next);
+                  handleUpdateStatusImmediate(row.requisitionId, next);
+                }}
                 className="w-full border rounded px-2 py-1 text-xs"
                 onClick={(e) => e.stopPropagation()}
               >
@@ -152,22 +173,31 @@ const RequestMoney = () => {
               </select>
             );
           }
-
           const statusValue = value || "PENDING";
           const config = STATUS_CONFIG[statusValue] || STATUS_CONFIG["PENDING"] || { color: "text-gray-700", bg: "bg-gray-50" };
           const label =
             STATUS_OPTIONS.find((opt) => opt.value === statusValue)?.label || statusValue;
 
           return (
-            <span
-              className={`px-2 py-1 rounded text-xs font-medium cursor-pointer hover:opacity-80 ${config.color} ${config.bg}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                handleRowEdit(row);
-              }}
-            >
-              {label}
-            </span>
+            <div className="flex items-center gap-2">
+              <span
+                className={`px-2 py-1 rounded text-xs font-medium ${config.color} ${config.bg}`}
+              >
+                {label}
+              </span>
+              {canConfirm && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleRowEdit(row);
+                  }}
+                  className="p-1 hover:bg-gray-100 rounded transition-colors"
+                  title="Statusni tahrirlash"
+                >
+                  <Pencil className="h-3.5 w-3.5 text-gray-500" />
+                </button>
+              )}
+            </div>
           );
         },
       },
@@ -186,8 +216,9 @@ const RequestMoney = () => {
         accessor: "finance",
         width: 12,
         render: (value, row) => {
-          const isEditing = modifiedRows.includes(row.id);
-          const finance = editingData[row.id]?.finance || value;
+          const isNew = Number(row.id) < 0;
+          const isEditing = isNew && modifiedRows.includes(row.id);
+          const finance = (isEditing ? editingData[row.id]?.finance : value) || value;
 
           if (isEditing) {
             return (
@@ -212,7 +243,7 @@ const RequestMoney = () => {
                       ?.id.toString() || "1"
                   }
                   options={moneyTypeOptions}
-                  onChange={(newValue) => {
+                  onChange={(newValue: string) => {
                     const money = moneyTypes.find(
                       (m) => m.id === Number(newValue)
                     );
@@ -232,13 +263,7 @@ const RequestMoney = () => {
           }
 
           return (
-            <span
-              className="font-medium cursor-pointer hover:bg-gray-100 px-2 py-1 rounded block"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleRowEdit(row);
-              }}
-            >
+            <span className="font-medium px-2 py-1 rounded block">
               {formatCurrency(finance?.total || 0, finance?.moneyType)}
             </span>
           );
@@ -249,11 +274,51 @@ const RequestMoney = () => {
         label: "Берилди",
         accessor: "finance",
         width: 12,
-        render: (_value, row) => (
-          <span className="text-blue-600 font-medium">
-            {formatCurrency(row.finance?.made || 0, row.finance?.moneyType)}
-          </span>
-        ),
+        render: (value, row) => {
+          const isEditing = modifiedRows.includes(row.id);
+          const finance = (isEditing ? editingData[row.id]?.finance : value) || value;
+          const displayMade = finance?.made || row.finance?.made || 0;
+
+          if (isEditing) {
+            return (
+              <div className="flex items-center gap-2">
+                <Input
+                  type="number"
+                  value={displayMade}
+                  onChange={(e) =>
+                    handleCellEdit(row.id, "finance", {
+                      ...finance,
+                      made: Number(e.target.value),
+                    })
+                  }
+                  className="w-24 h-8 text-xs"
+                  onClick={(e) => e.stopPropagation()}
+                />
+                <span className="text-xs text-gray-500">{finance?.moneyType || row.finance?.moneyType}</span>
+              </div>
+            );
+          }
+
+          return (
+            <div className="flex items-center gap-2">
+              <span className="text-blue-600 font-medium">
+                {formatCurrency(displayMade, finance?.moneyType || row.finance?.moneyType)}
+              </span>
+              {canUpdate && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleRowEdit(row);
+                  }}
+                  className="p-1 hover:bg-gray-100 rounded transition-colors"
+                  title="Tahrirlash"
+                >
+                  <Pencil className="h-3.5 w-3.5 text-gray-500" />
+                </button>
+              )}
+            </div>
+          );
+        },
       },
       {
         id: "rest",
@@ -274,7 +339,8 @@ const RequestMoney = () => {
         editable: true,
         maxLength: 500,
         render: (value, row) => {
-          const isEditing = modifiedRows.includes(row.id);
+          const isNew = Number(row.id) < 0;
+          const isEditing = isNew && modifiedRows.includes(row.id);
           const editValue = editingData[row.id]?.comment || value || "";
 
           if (isEditing) {
@@ -282,9 +348,7 @@ const RequestMoney = () => {
               <Input
                 type="text"
                 value={editValue}
-                onChange={(e) =>
-                  handleCellEdit(row.id, "comment", e.target.value)
-                }
+                onChange={(e) => handleCellEdit(row.id, "comment", e.target.value)}
                 className="w-full h-8 text-xs"
                 placeholder="Изоҳ"
                 maxLength={500}
@@ -294,14 +358,7 @@ const RequestMoney = () => {
           }
 
           return (
-            <span
-              className="cursor-pointer hover:bg-gray-100 px-2 py-1 rounded block truncate"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleRowEdit(row);
-              }}
-              title={value || ""}
-            >
+            <span className="px-2 py-1 rounded block truncate" title={value || ""}>
               {value || "-"}
             </span>
           );
@@ -323,18 +380,12 @@ const RequestMoney = () => {
         onClick: (row) => handleCancelEdit(row.id),
         show: (row) => modifiedRows.includes(row.id),
       },
-      {
-        label: "O'chirish",
-        icon: <Trash2 size={16} className="text-red-600" />,
-        variant: "destructive",
-        onClick: (row) => handleDeleteClick(row),
-        show: (row) => !modifiedRows.includes(row.id),
-      },
     ],
     enableSelection: false,
     enablePagination: true,
     itemsPerPage: size,
-    onRowClick: handleRowEdit,
+    // Row click editing o'chirildi: faqat status maydoni orqali edit
+    onRowClick: undefined,
   };
 
   // ======================================
@@ -387,30 +438,21 @@ const RequestMoney = () => {
             </div>
           </div>
 
-          {/* Right side - Add Button */}
+          {/* Right side - Add Button (permission-based) */}
           <div className="flex items-center gap-3">
-            <Button
-              onClick={handleAddNew}
-              className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-9"
-            >
-              <Plus size={16} />
-              Янги қўшиш
-            </Button>
+            {canCreate && (
+              <Button
+                onClick={handleAddNew}
+                className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-9"
+              >
+                <Plus size={16} />
+                Янги қўшиш
+              </Button>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Stats and Actions Bar */}
-      {modifiedRows.length > 0 && (
-        <div className="bg-white border-b shadow-sm py-3 px-4">
-          <div className="flex items-center gap-2 px-3 py-2 bg-yellow-100 text-yellow-800 rounded text-sm font-medium">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" />
-            </svg>
-            {modifiedRows.length} ta o'zgartirilgan
-          </div>
-        </div>
-      )}
 
       {/* Table */}
       <DataTable
@@ -448,17 +490,7 @@ const RequestMoney = () => {
         </div>
       )}
 
-      {/* Delete Confirmation Dialog */}
-      <ConfirmDialog
-        open={deleteDialog.open}
-        onOpenChange={(open) => setDeleteDialog({ ...deleteDialog, open })}
-        onConfirm={confirmDelete}
-        title="Ishonchingiz komilmi?"
-        description="Pul sо'rovi o'chiriladi. Bu amalni qaytarib bo'lmaydi."
-        confirmText="O'chirish"
-        cancelText="Bekor qilish"
-        variant="destructive"
-      />
+      {/* Delete disabled on this page */}
     </div>
   );
 };
