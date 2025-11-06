@@ -153,9 +153,10 @@ const RequestMoney = () => {
             );
           }
 
-          const config = STATUS_CONFIG[value || "PENDING"];
+          const statusValue = value || "PENDING";
+          const config = STATUS_CONFIG[statusValue] || STATUS_CONFIG["PENDING"] || { color: "text-gray-700", bg: "bg-gray-50" };
           const label =
-            STATUS_OPTIONS.find((opt) => opt.value === value)?.label || value;
+            STATUS_OPTIONS.find((opt) => opt.value === statusValue)?.label || statusValue;
 
           return (
             <span
@@ -310,21 +311,21 @@ const RequestMoney = () => {
     actions: [
       {
         label: "Saqlash",
-        icon: <Save size={16} />,
+        icon: <Save size={16} className="text-green-600" />,
         variant: "default",
         onClick: (row) => handleSaveRow(row.id),
         show: (row) => modifiedRows.includes(row.id),
       },
       {
         label: "Bekor qilish",
-        icon: <X size={16} />,
+        icon: <X size={16} className="text-red-600" />,
         variant: "outline",
         onClick: (row) => handleCancelEdit(row.id),
         show: (row) => modifiedRows.includes(row.id),
       },
       {
         label: "O'chirish",
-        icon: <Trash2 size={16} />,
+        icon: <Trash2 size={16} className="text-red-600" />,
         variant: "destructive",
         onClick: (row) => handleDeleteClick(row),
         show: (row) => !modifiedRows.includes(row.id),
