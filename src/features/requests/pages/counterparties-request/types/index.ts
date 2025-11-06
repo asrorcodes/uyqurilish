@@ -36,9 +36,11 @@ export interface ContractorRow {
   contractorName: string;
   totalAmount: number;
   totalGiven: number;
+  restAmount?: number; // Qoldiq - finance -> rest
   materials: Material[];
   moneyTypeId: number;
   requestAmount?: number;
+  status?: string | null; // Status - status
 }
 
 export interface SourceRow {

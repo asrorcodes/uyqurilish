@@ -190,7 +190,7 @@ const CounterpartiesPay = () => {
                           className="grid grid-cols-12 w-full text-left items-center p-3 hover:bg-green-50/30 transition-colors border-b border-gray-100 bg-white"
                           onClick={() => toggleContractor(contractor.id)}
                         >
-                          <div className="col-span-3 flex items-center gap-3 border-r border-gray-200 pr-4 min-w-0">
+                          <div className="col-span-2 flex items-center gap-3 border-r border-gray-200 pr-4 min-w-0">
                             <div className="text-green-600 flex items-center flex-shrink-0 ml-6">
                               {isContractorOpen ? (
                                 <ChevronDown className="h-4 w-4" />
@@ -219,8 +219,49 @@ const CounterpartiesPay = () => {
                               So'ralgan summa: {formatCurrency(contractor.requestAmount || 0)}
                             </span>
                           </div>
-                          <div className="col-span-1 border-r border-gray-200 px-4"></div>
-                          <div className="col-span-2 text-right font-semibold text-gray-900 px-4 min-w-0" onClick={(e) => e.stopPropagation()}>
+                          <div className="col-span-2 text-xs border-r border-gray-200 px-4 truncate min-w-0">
+                            <span className="bg-green-50 text-green-700 px-2 py-0.5 rounded text-xs font-medium">
+                              Berilgan summa: {formatCurrency(contractor.totalGiven || 0)}
+                            </span>
+                          </div>
+                          <div className="col-span-1 border-r border-gray-200 px-4 min-w-0">
+                            {(() => {
+                              // Debug: statusni console'ga chiqaramiz
+                              console.log("Rendering status for contractor (pay):", contractor.contractorName, "status:", contractor.status);
+                              
+                              // Status mavjud bo'lsa va null/undefined bo'lmasa
+                              if (contractor.status !== null && contractor.status !== undefined && contractor.status !== "") {
+                                const statusUpper = String(contractor.status).toUpperCase();
+                                const isAccepted = statusUpper === "ACCEPTED" || statusUpper === "APPROVED";
+                                const isRejected = statusUpper === "REJECTED";
+                                
+                                return (
+                                  <span
+                                    className={`inline-block px-2 py-1 text-xs font-medium rounded ${
+                                      isAccepted
+                                        ? "bg-green-50 text-green-700 border border-green-200"
+                                        : isRejected
+                                        ? "bg-red-50 text-red-700 border border-red-200"
+                                        : "bg-amber-50 text-amber-700 border border-amber-200"
+                                    }`}
+                                  >
+                                    {isAccepted
+                                      ? "Tasdiqlandi"
+                                      : isRejected
+                                      ? "Rad etildi"
+                                      : "Kutilmoqda"}
+                                  </span>
+                                );
+                              }
+                              // Status null, undefined yoki bo'sh bo'lsa
+                              return (
+                                <span className="inline-block px-2 py-1 text-xs font-medium rounded bg-amber-50 text-amber-700 border border-amber-200">
+                                  Kutilmoqda
+                                </span>
+                              );
+                            })()}
+                          </div>
+                          <div className="col-span-1 text-right font-semibold text-gray-900 px-4 min-w-0" onClick={(e) => e.stopPropagation()}>
                             <div className="flex items-center gap-2 justify-end">
                               <FormattedNumberInput
                                 value={currentAmount}

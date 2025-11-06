@@ -139,25 +139,35 @@ export const useCounterpartiesRequest = () => {
       const contractorGroups = detailsRes.data || [];
 
       // Convert to ContractorRow[]
-      const contractors: ContractorRow[] = contractorGroups.map((group) => {
+      // New API response structure: finance array, lastRequest, status
+      const contractors: ContractorRow[] = contractorGroups.map((group: any) => {
         const items = group.items || [];
-        const totalAmount = group.total && group.total.length > 0 
-          ? group.total[0].amount 
-          : items.reduce((sum, it) => sum + it.unitPrice * it.requestAmount, 0);
+        const finance = group.finance && group.finance.length > 0 ? group.finance[0] : null;
         
-        const totalGiven = items.reduce(
-          (sum, it) => sum + it.unitPrice * it.madeAmount,
-          0
-        );
+        // Umumiy summa - finance -> total
+        const totalAmount = finance?.total || 0;
+        
+        // Berilgan summa - finance -> made
+        const totalGiven = finance?.made || 0;
+        
+        // Qoldiq - finance -> rest
+        const restAmount = finance?.rest || 0;
 
-        const moneyTypeId = group.total && group.total.length > 0
-          ? group.total[0].moneyTypeId
-          : (items[0]?.moneyType ? 1 : 1);
+        const moneyTypeId = finance?.moneyTypeId || 1;
 
-        const materials: Material[] = items.map((item) => ({
+        // So'ralgan summa - lastRequest -> amount
+        const requestAmount = group.lastRequest?.amount || 0;
+
+        // Status - status (null bo'lsa ham saqlaymiz)
+        const status = group.status !== undefined ? group.status : null;
+        
+        // Debug: statusni console'ga chiqaramiz
+        console.log("Contractor status:", group.id, group.name, "status:", status, "group:", group);
+
+        const materials: Material[] = items.map((item: any) => ({
           id: item.id,
           imageUrl: item.url || null,
-          code: `${item.code}`,
+          code: item.code || "",
           name: item.name,
           unit: item.unit || "-",
           requestedQty: item.requestAmount || 0,
@@ -172,9 +182,11 @@ export const useCounterpartiesRequest = () => {
           contractorName: group.name,
           totalAmount,
           totalGiven,
+          restAmount, // Qoldiq - finance -> rest
           materials,
           moneyTypeId,
-          requestAmount: group.request?.amount || 0,
+          requestAmount,
+          status, // Status - status
         };
       });
 
