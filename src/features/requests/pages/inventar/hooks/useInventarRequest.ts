@@ -149,19 +149,20 @@ export const useInventarRequest = () => {
       setLoadingDetails((prev) => ({ ...prev, [groupId]: true }));
 
       const detailsRes = await getRequisitionDetails(groupId);
-      const flatItems: RequisitionItem[] = (detailsRes.data || [])
-        .flatMap((group) => group.items || []);
+      // New API response: flat array of items (not grouped)
+      const itemsData = detailsRes.data || [];
 
-      const items = flatItems.map((item): Item => ({
+      const items = itemsData.map((item: any): Item => ({
         id: item.id,
-        imageUrl: null,
-        code: `${item.code}`,
+        imageUrl: item.url || null,
+        code: item.code || "",
         name: item.name,
         unit: item.unit || "-",
         requestedQty: item.requestAmount || 0,
         givenQty: item.madeAmount || 0,
         price: item.unitPrice || 0,
         contractor: item.sourceFromName || undefined,
+        contractorId: item.sourceFromId > 0 ? item.sourceFromId : null,
         note: undefined,
       }));
 

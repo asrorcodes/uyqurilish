@@ -98,27 +98,35 @@ export const useCounterpartiesPay = () => {
       const detailsRes = await getRequisitionDetails(sourceId);
       const contractorGroups = detailsRes.data || [];
 
-      const contractors: ContractorRow[] = contractorGroups.map((group) => {
+      // New API response structure: finance array, lastRequest, status
+      const contractors: ContractorRow[] = contractorGroups.map((group: any) => {
         const items = group.items || [];
-        const totalAmount =
-          group.total && group.total.length > 0
-            ? group.total[0].amount
-            : items.reduce((sum, it) => sum + it.unitPrice * it.requestAmount, 0);
+        const finance = group.finance && group.finance.length > 0 ? group.finance[0] : null;
+        
+        // Umumiy summa - finance -> total
+        const totalAmount = finance?.total || 0;
+        
+        // Berilgan summa - finance -> made
+        const totalGiven = finance?.made || 0;
+        
+        // Qoldiq - finance -> rest
+        const restAmount = finance?.rest || 0;
 
-        const totalGiven = items.reduce(
-          (sum, it) => sum + it.unitPrice * it.madeAmount,
-          0
-        );
+        const moneyTypeId = finance?.moneyTypeId || 1;
 
-        const moneyTypeId =
-          group.total && group.total.length > 0 ? group.total[0].moneyTypeId : 1;
+        // So'ralgan summa - lastRequest -> amount
+        const requestAmount = group.lastRequest?.amount || 0;
 
-        const restAmount = group.rest && group.rest.length > 0 ? group.rest[0].amount : 0;
+        // Status - status (null bo'lsa ham saqlaymiz)
+        const status = group.status !== undefined ? group.status : null;
+        
+        // Debug: statusni console'ga chiqaramiz
+        console.log("Contractor status (pay):", group.id, group.name, "status:", status, "group:", group);
 
-        const materials: Material[] = items.map((item) => ({
+        const materials: Material[] = items.map((item: any) => ({
           id: item.id,
           imageUrl: item.url || null,
-          code: `RES-${item.resourceTypeId}`,
+          code: item.code || "",
           name: item.name,
           unit: item.unit || "-",
           requestedQty: item.requestAmount || 0,
@@ -136,7 +144,8 @@ export const useCounterpartiesPay = () => {
           restAmount,
           materials,
           moneyTypeId,
-          requestAmount: group.request?.amount || 0,
+          requestAmount,
+          status, // Status - status
         };
       });
 

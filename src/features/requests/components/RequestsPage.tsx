@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState, Suspense, lazy } from "react";
 import { Button } from "@/components/ui/button";
 import {
   ClipboardList,
@@ -7,14 +7,16 @@ import {
   Layers,
 } from "lucide-react";
 
-import {
-  InventarRequest,
-  RequestMoney,
-  WorkRequest,
-  CounterpartiesRequest,
-  CounterpartiesPay,
-} from "../pages";
+import { useSearchParams } from "react-router-dom";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { permissions } from "@/shared/common/permissionApi";
+
+// Lazy-loaded tab pages
+const WorkRequest = lazy(() => import("../pages").then((m) => ({ default: m.WorkRequest })));
+const InventarRequest = lazy(() => import("../pages").then((m) => ({ default: m.InventarRequest })));
+const RequestMoney = lazy(() => import("../pages").then((m) => ({ default: m.RequestMoney })));
+const CounterpartiesRequest = lazy(() => import("../pages").then((m) => ({ default: m.CounterpartiesRequest })));
+const CounterpartiesPay = lazy(() => import("../pages").then((m) => ({ default: m.CounterpartiesPay })));
 
 const tabs = [
   { id: "workrequest", label: "Ish so'rovlari", icon: ClipboardList },
@@ -29,6 +31,13 @@ type TabId = (typeof tabs)[number]["id"];
 const RequestsPage = () => {
   const [activeTab, setActiveTab] = useState<TabId>("workrequest");
   const [permissionsData, setPermissionsData] = useState<any[]>([]);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { user } = useAuthStore();
+
+  const storageKey = useMemo(() => {
+    const suffix = (user && user.username) || "anon";
+    return `requests:lastTab:${suffix}`;
+  }, [user]);
 
   const fetchPermissions = async () => {
     const res = await permissions();
@@ -38,6 +47,18 @@ const RequestsPage = () => {
   useEffect(() => {
     fetchPermissions();
   }, []);
+
+  // Initial tab from URL (?t=tabId) or localStorage
+  useEffect(() => {
+    const tParam = searchParams.get("t") as TabId | null;
+    const saved = (typeof window !== "undefined" && localStorage.getItem(storageKey)) as TabId | null;
+    if (tParam) {
+      setActiveTab(tParam);
+    } else if (saved) {
+      setActiveTab(saved);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storageKey]);
 
   // permissionsData kelgach, faqat name bor bo'limlardan birinchisini tanlash
   useEffect(() => {
@@ -51,7 +72,22 @@ const RequestsPage = () => {
         setActiveTab(allowed[0].id);
       }
     }
-  }, [permissionsData]);
+  }, [permissionsData, activeTab]);
+
+  // Keep URL and localStorage in sync with activeTab
+  useEffect(() => {
+    // URL update
+    const current = searchParams.get("t");
+    if (current !== activeTab) {
+      const next = new URLSearchParams(searchParams);
+      next.set("t", activeTab);
+      setSearchParams(next, { replace: true });
+    }
+    // Persist
+    if (typeof window !== "undefined") {
+      localStorage.setItem(storageKey, activeTab);
+    }
+  }, [activeTab, searchParams, setSearchParams, storageKey]);
 
   // 🔍 API dan kelgan `name` bo‘yicha filtrlash (permission muhim emas)
   const allowedNameSet = new Set(permissionsData.map((p: any) => p.name));
@@ -81,11 +117,13 @@ const RequestsPage = () => {
 
       {/* Dynamic Content */}
       <div className="border rounded-lg bg-white p-6 shadow-sm">
-        {activeTab === "workrequest" && <WorkRequest />}
-        {activeTab === "resourcerequest" && <InventarRequest />}
-        {activeTab === "moneyrequest" && <RequestMoney />}
-        {activeTab === "requestmoneyfromcounterparties" && <CounterpartiesRequest />}
-        {activeTab === "paymoneytocounterparties" && <CounterpartiesPay />}
+        <Suspense fallback={<div className="text-sm text-muted-foreground">Юкланмоқда...</div>}>
+          {activeTab === "workrequest" && <WorkRequest />}
+          {activeTab === "resourcerequest" && <InventarRequest />}
+          {activeTab === "moneyrequest" && <RequestMoney />}
+          {activeTab === "requestmoneyfromcounterparties" && <CounterpartiesRequest />}
+          {activeTab === "paymoneytocounterparties" && <CounterpartiesPay />}
+        </Suspense>
       </div>
     </div>
   );
