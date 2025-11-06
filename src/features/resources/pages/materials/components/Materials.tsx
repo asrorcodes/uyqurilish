@@ -24,6 +24,7 @@ import { MaterialDeleteDialog } from "./MaterialDeleteDialog";
 import { DataTable } from "@/components/common/DataTable";
 import { api } from "@/shared/lib/axios";
 import { useAppToast } from "@/components/common/Toast";
+import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -67,7 +68,14 @@ const Materials = () => {
   const [requestOpen, setRequestOpen] = useState(false);
   const [requestSource, setRequestSource] = useState<string>("");
   const [requestNote, setRequestNote] = useState<string>("");
-  const [requestDate, setRequestDate] = useState<string>("");
+  const getTodayDate = () => {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const day = String(today.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+  const [requestDate, setRequestDate] = useState<string>(getTodayDate());
   const [requestQty, setRequestQty] = useState<Record<number, number>>({});
   const [requestLoading, setRequestLoading] = useState(false);
   const [requestError, setRequestError] = useState<string | null>(null);
@@ -81,24 +89,6 @@ const Materials = () => {
   const [selectedImageRow, setSelectedImageRow] = useState<MaterialItem | null>(null);
   const [imageFile, setImageFile] = useState<File | null>(null);
 
-  // Fast, user-friendly numeric input helpers (same approach as WorkTypeModal)
-  const groupInteger = (intPart: string) => intPart.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-  const formatDisplayFromString = (input: string) => {
-    if (!input) return "";
-    const cleaned = input.replace(/[^0-9.,\s]/g, "").replace(/\s+/g, "");
-    const normalized = cleaned.replace(/,/g, ".");
-    const [intPartRaw, decPartRaw = ""] = normalized.split(".");
-    const intPart = intPartRaw.replace(/[^0-9]/g, "");
-    const groupedInt = groupInteger(intPart);
-    return decPartRaw.length > 0 ? `${groupedInt}.${decPartRaw}` : groupedInt;
-  };
-  const parseNumber = (value: string) => {
-    if (!value) return 0;
-    const normalized = value.toString().replace(/\s+/g, "").replace(/,/g, ".").replace(/[^0-9.]/g, "");
-    const num = Number(normalized);
-    return isNaN(num) ? 0 : num;
-  };
-  const [requestQtyDisplay, setRequestQtyDisplay] = useState<Record<number, string>>({});
   
   // ======================================
   // HOOKS
@@ -736,6 +726,7 @@ const Materials = () => {
               .map((m: any) => Number(m.resourceTypeId))
               .filter((v: any) => !!v);
             if (!ids.length) {
+              setRequestDate(getTodayDate());
               setRequestOpen(true);
               return;
             }
@@ -753,6 +744,7 @@ const Materials = () => {
                 setRequestError(e?.response?.data?.message || e.message || "Юклашда хатолик");
               } finally {
                 setRequestLoading(false);
+                setRequestDate(getTodayDate());
                 setRequestOpen(true);
               }
             })();
@@ -801,7 +793,7 @@ const Materials = () => {
       <AlertDialog open={requestOpen} onOpenChange={setRequestOpen}>
         <AlertDialogContent className="max-w-3xl overflow-y-auto max-h-[80vh]">
           <AlertDialogHeader>
-            <AlertDialogTitle>Material so'rash</AlertDialogTitle>
+            <AlertDialogTitle>Материал сўраш</AlertDialogTitle>
             <AlertDialogDescription>
               Ҳар бир материал учун сўралган миқдорни киритинг.
             </AlertDialogDescription>
@@ -829,7 +821,7 @@ const Materials = () => {
             <table className="min-w-full table-auto text-sm">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-4 py-2 text-left">Material</th>
+                  <th className="px-4 py-2 text-left">Материал</th>
                   <th className="px-4 py-2 text-center">Мавжуд миқдор</th>
                   <th className="px-4 py-2 text-center">Сўралаётган миқдор</th>
                 </tr>
@@ -856,26 +848,15 @@ const Materials = () => {
                           </td>
                           <td className="px-4 py-3 text-center tabular-nums">{available}</td>
                           <td className="px-4 py-3 text-center">
-                            <Input
-                              type="text"
-                              inputMode="decimal"
-                              className="h-9 w-32 mx-auto text-right"
+                            <FormattedNumberInput
+                              value={requestQty[key] || 0}
+                              onChange={(value) => {
+                                setRequestQty((prev) => ({ ...prev, [key]: value }));
+                              }}
                               placeholder="Миқдор"
-                              value={requestQtyDisplay[key] ?? ""}
-                              onChange={(e) => {
-                                const display = formatDisplayFromString(e.target.value);
-                                setRequestQtyDisplay((prev) => ({ ...prev, [key]: display }));
-                                setRequestQty((prev) => ({ ...prev, [key]: parseNumber(display) }));
-                              }}
-                              onBlur={() => {
-                                const num = requestQty[key] || 0;
-                                if (!num) {
-                                  setRequestQtyDisplay((prev) => ({ ...prev, [key]: "" }));
-                                } else {
-                                  const normalized = formatDisplayFromString(String(num));
-                                  setRequestQtyDisplay((prev) => ({ ...prev, [key]: normalized }));
-                                }
-                              }}
+                              className="h-9 w-32 mx-auto text-right"
+                              allowDecimals={true}
+                              emptyWhenZero={true}
                             />
                           </td>
                         </tr>
@@ -890,7 +871,7 @@ const Materials = () => {
 
           {/* Note */}
           <div className="mt-4">
-            <label className="text-sm font-medium">Qo'shimcha изоҳ</label>
+            <label className="text-sm font-medium">Изоҳ</label>
             <textarea
               value={requestNote}
               onChange={(e) => setRequestNote(e.target.value)}
@@ -911,7 +892,7 @@ const Materials = () => {
           </div>
 
           <AlertDialogFooter className="mt-4">
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>Бекор қилиш</AlertDialogCancel>
             <Button
               onClick={async () => {
                 try {
@@ -942,9 +923,8 @@ const Materials = () => {
                   setRequestOpen(false);
                   setRequestItems([]);
                   setRequestQty({});
-                  setRequestQtyDisplay({});
                   setRequestNote("");
-                  setRequestDate("");
+                  setRequestDate(getTodayDate());
                   // Clear selection after successful submit
                   setSelectedIds([]);
                   setSelectAll(false);
@@ -956,8 +936,9 @@ const Materials = () => {
                 }
               }}
               disabled={selectedIds.length === 0 || submitLoading || !requestSource}
+              className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white"
             >
-              {submitLoading ? "Юкланмоқда..." : "Submit Request"}
+              {submitLoading ? "Юкланмоқда..." : "Юбориш"}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

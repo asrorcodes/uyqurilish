@@ -25,6 +25,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { PhoneNumberInput } from "@/components/common/inputs/PhoneNumberInput";
+import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
 import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
 import {
   Select,
@@ -106,38 +107,22 @@ export const WorkTypeModal = ({
   const numberLocale = "uz-UZ";
   const formatNumber = (value: number) => {
     try {
-      return Number(value || 0).toLocaleString(numberLocale);
+      const num = Number(value || 0);
+      // Barcha decimal sonlarni ko'rsatish uchun
+      const parts = num.toString().split('.');
+      const integerPart = parts[0];
+      const decimalPart = parts[1] || '';
+      
+      // Integer qismni formatlash (3 xonali guruhlar)
+      const formattedInteger = parseInt(integerPart, 10).toLocaleString(numberLocale);
+      
+      // Agar decimal qism bo'lsa, uni qo'shish
+      return decimalPart ? `${formattedInteger}.${decimalPart}` : formattedInteger;
     } catch {
       return String(value || 0);
     }
   };
-  const parseNumber = (value: string) => {
-    if (!value) return 0;
-    // Remove spaces and non-numeric except dot/comma, then normalize comma to dot
-    const normalized = value
-      .toString()
-      .replace(/\s+/g, "")
-      .replace(/,/g, ".")
-      .replace(/[^0-9.]/g, "");
-    const num = Number(normalized);
-    return isNaN(num) ? 0 : num;
-  };
 
-  // Display strings for inputs to allow grouping separators during typing
-  const [amountInput, setAmountInput] = useState<string>("");
-  const [unitPriceInput, setUnitPriceInput] = useState<string>("");
-
-  const groupInteger = (intPart: string) => intPart.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-  const formatDisplayFromString = (input: string) => {
-    if (!input) return "";
-    // keep only digits, spaces, comma and dot for user convenience
-    const cleaned = input.replace(/[^0-9.,\s]/g, "").replace(/\s+/g, "");
-    const normalized = cleaned.replace(/,/g, ".");
-    const [intPartRaw, decPartRaw = ""] = normalized.split(".");
-    const intPart = intPartRaw.replace(/[^0-9]/g, "");
-    const groupedInt = groupInteger(intPart);
-    return decPartRaw.length > 0 ? `${groupedInt}.${decPartRaw}` : groupedInt;
-  };
 
   // Filter brigadirs by search query
   const filteredBrigadirs = brigadirs.filter((brigadir: any) =>
@@ -166,12 +151,8 @@ export const WorkTypeModal = ({
       // Modal ochilganda initial qiymatlardan foydalanish
       setAmount(initialAmount);
       setUnitPrice(initialUnitPrice);
-      setAmountInput(initialAmount > 0 ? formatDisplayFromString(String(initialAmount)) : "");
-      setUnitPriceInput(initialUnitPrice > 0 ? formatDisplayFromString(String(initialUnitPrice)) : "");
       setStartDate(getTodayDate()); // Bugungi sanani o'rnatish
     } else {
-      setAmountInput("");
-      setUnitPriceInput("");
       setSearchQuery("");
       setShowAllBrigadirs(false);
       setAmount(0);
@@ -267,8 +248,6 @@ export const WorkTypeModal = ({
     setEndDate("");
     setMaterials([]);
     setInstruments([]);
-    setAmountInput("");
-    setUnitPriceInput("");
     onOpenChange(false);
   };
 
@@ -441,51 +420,26 @@ export const WorkTypeModal = ({
                 <tr>
                   <td className="px-4 py-3 align-top">
                     <div className="space-y-1">
-                      <Input
-                        type="text"
-                        inputMode="decimal"
-                        value={amountInput}
-                        onChange={(e) => {
-                          const display = formatDisplayFromString(e.target.value);
-                          setAmountInput(display);
-                          setAmount(parseNumber(display));
-                        }}
-                        onBlur={() => {
-                          // Normalize display from numeric value; keep empty if zero
-                          if (!amount || amount === 0) {
-                            setAmountInput("");
-                          } else {
-                            const normalized = formatDisplayFromString(String(amount));
-                            setAmountInput(normalized);
-                          }
-                        }}
+                      <FormattedNumberInput
+                        value={amount}
+                        onChange={(value) => setAmount(value)}
                         placeholder="Миқдор"
                         className="h-9"
+                        allowDecimals={true}
+                        emptyWhenZero={true}
                       />
                       <p className="text-[11px] text-gray-400">Мажбурий майдон</p>
                     </div>
                   </td>
                   <td className="px-4 py-3 align-top">
                     <div className="space-y-1">
-                      <Input
-                        type="text"
-                        inputMode="decimal"
-                        value={unitPriceInput}
-                        onChange={(e) => {
-                          const display = formatDisplayFromString(e.target.value);
-                          setUnitPriceInput(display);
-                          setUnitPrice(parseNumber(display));
-                        }}
-                        onBlur={() => {
-                          if (!unitPrice || unitPrice === 0) {
-                            setUnitPriceInput("");
-                          } else {
-                            const normalized = formatDisplayFromString(String(unitPrice));
-                            setUnitPriceInput(normalized);
-                          }
-                        }}
+                      <FormattedNumberInput
+                        value={unitPrice}
+                        onChange={(value) => setUnitPrice(value)}
                         placeholder="Бирлик нарх"
                         className="h-9"
+                        allowDecimals={true}
+                        emptyWhenZero={true}
                       />
                       <p className="text-[11px] text-gray-400">Мажбурий майдон</p>
                     </div>

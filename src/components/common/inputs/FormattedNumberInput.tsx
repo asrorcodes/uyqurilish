@@ -1,5 +1,6 @@
 import React from "react";
 import { Input } from "@/components/ui/input";
+
 type FormattedNumberInputProps = {
   value: number | null | undefined;
   onChange: (value: number) => void;
@@ -14,18 +15,39 @@ type FormattedNumberInputProps = {
 const groupInt = (s: string) => s.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 
 const formatDisplay = (raw: string, allowDecimals: boolean) => {
+  // Faqat raqamlar, nuqta, vergul va bo'shliqlarni qoldirish
   const cleaned = raw.replace(/[^0-9.,\s]/g, "").replace(/\s+/g, "");
   const norm = cleaned.replace(/,/g, ".");
-  if (!allowDecimals) return groupInt(norm.replace(/\D/g, ""));
-  const [i, d = ""] = norm.split(".");
-  const gi = groupInt(i.replace(/\D/g, ""));
-  return d ? `${gi}.${d}` : gi;
+  
+  if (!allowDecimals) {
+    return groupInt(norm.replace(/\D/g, ""));
+  }
+  
+  // Agar nuqta bilan tugasa, uni saqlab qolish
+  const endsWithDot = norm.endsWith(".");
+  
+  // Birinchi nuqtagacha bo'lgan qismni ajratish
+  const parts = norm.split(".");
+  const integerPart = parts[0].replace(/\D/g, "");
+  const decimalPart = parts.slice(1).join("").replace(/\D/g, "");
+  
+  const formattedInt = groupInt(integerPart || "0");
+  
+  if (endsWithDot && !decimalPart) {
+    return `${formattedInt}.`;
+  }
+  
+  if (decimalPart) {
+    return `${formattedInt}.${decimalPart}`;
+  }
+  
+  return formattedInt;
 };
 
 const parseNumber = (raw: string) => {
   if (!raw) return 0;
-  const norm = raw.replace(/\s+/g, "").replace(/,/g, ".").replace(/[^0-9.]/g, "");
-  const n = Number(norm);
+  const norm = raw.replace(/\s+/g, "").replace(/,/g, ".");
+  const n = parseFloat(norm);
   return isNaN(n) ? 0 : n;
 };
 
@@ -78,5 +100,3 @@ export const FormattedNumberInput: React.FC<FormattedNumberInputProps> = ({
 };
 
 export default FormattedNumberInput;
-
-
