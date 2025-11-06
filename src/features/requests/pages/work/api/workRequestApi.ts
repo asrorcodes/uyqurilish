@@ -194,18 +194,64 @@ export const deleteWorkOrder = async (id: number) => {
   return response.data;
 };
 
+// PATCH - Update requisition status
+export const updateRequisitionStatus = async (
+  requisitionId: number,
+  status: string
+) => {
+  const response = await api.patch(
+    `/requisitions/${requisitionId}/status?status=${status}`
+  );
+  return response.data;
+};
+
 // ==========================================
 // WORK RESOURCES (Children)
 // ==========================================
 
-export const getWorkResources = async (workOrderId: number) => {
-  const response = await api.get<{ data: WorkResource[] }>(
-    `/foreman/works/orders/resources`,
-    {
-      params: { workOrderId },
-    }
+export const getWorkResources = async (requisitionId: number) => {
+  // Use /requisitions/{id}/sub endpoint instead of /foreman/works/orders/resources
+  const response = await api.get<{ 
+    data: Array<{
+      id: number;
+      name: string;
+      resourceTypeId: number;
+      unit: string;
+      unitId: number;
+      madeAmount: number;
+      unitPrice: number;
+      moneyType: string;
+      requestAmount: number;
+      sourceFromName: string | null;
+      sourceFromId: number;
+      sourceToName: string | null;
+      sourceToId: number;
+      url?: string;
+      code?: string;
+    }> 
+  }>(
+    `/requisitions/${requisitionId}/sub`
   );
-  return response.data;
+  
+  // Map API response to WorkResource format
+  const resources: WorkResource[] = (response.data.data || []).map((item) => ({
+    id: item.id,
+    resourceTypeId: item.resourceTypeId,
+    resourceTypeName: item.name,
+    unit: item.unit || "", // Иш бирлиги
+    unitId: item.unitId || 0,
+    unitPrice: item.unitPrice || 0,
+    amount: item.madeAmount || item.requestAmount || 0,
+    moneyTypeId: item.moneyType === "UZS" ? 1 : 1, // Default to 1 for UZS
+    moneyType: item.moneyType || "UZS",
+    workOrderId: requisitionId, // Use requisitionId as workOrderId
+    isResource: true,
+    code: item.code || "", // Resource code
+    sourceFromName: item.sourceFromName || null, // Source name
+    sourceFromId: item.sourceFromId || 0, // Source ID
+  }));
+  
+  return { data: resources };
 };
 
 export const createWorkResource = async (data: WorkResourceCreateRequest) => {

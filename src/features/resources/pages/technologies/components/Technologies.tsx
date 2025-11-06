@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
@@ -25,7 +25,17 @@ const Technologies = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [selectedUnit, setSelectedUnit] = useState<string>("all");
   const [page, setPage] = useState(0);
-  const [size] = useState(100);
+  
+  // Load size from localStorage or use default
+  const [size, setSize] = useState(() => {
+    const saved = localStorage.getItem("technologies:pageSize");
+    return saved ? Number(saved) : 100;
+  });
+  
+  // Save size to localStorage when it changes
+  useEffect(() => {
+    localStorage.setItem("technologies:pageSize", size.toString());
+  }, [size]);
 
   const [isAddingNew, setIsAddingNew] = useState(false);
   const [newTechnique, setNewTechnique] = useState<TechniqueCreateRequest>({ name: "", code: "", category: "", unit: "", type: "TECHNIQUE" });
@@ -251,10 +261,31 @@ const Technologies = () => {
 
   return (
     <div className="p-5">
-      <div className="grid grid-cols-6 gap-3 bg-gray-50 p-4 rounded-lg border mb-5">
+      <div className="grid grid-cols-7 gap-3 bg-gray-50 p-4 rounded-lg border mb-5">
         <div className="col-span-2 flex items-center gap-2">
           <Search className="w-4 h-4 text-gray-500" />
           <Input type="search" placeholder="Технологияларни қидириш..." value={searchQuery} onChange={(e) => { setSearchQuery(e.target.value); setPage(0); }} />
+        </div>
+
+        {/* Size Selector */}
+        <div className="flex items-center gap-2">
+          <label className="text-sm text-gray-700 whitespace-nowrap">Саҳифада:</label>
+          <Select
+            value={size.toString()}
+            onValueChange={(val) => setSize(Number(val))}
+          >
+            <SelectTrigger className="w-[100px] h-[42px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="10">10</SelectItem>
+              <SelectItem value="20">20</SelectItem>
+              <SelectItem value="50">50</SelectItem>
+              <SelectItem value="100">100</SelectItem>
+              <SelectItem value="1000">1000</SelectItem>
+              <SelectItem value="5000">5000</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
 
         <Select value={selectedBuilding} onValueChange={setSelectedBuilding}>

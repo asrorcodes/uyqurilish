@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Trash2, X, Check, Search, Star } from "lucide-react";
 import { useUnits } from "@/hooks/common/useUnits";
 import { DataTable } from "@/components/common/DataTable";
@@ -18,7 +18,17 @@ import {
 
 const Technologies = () => {
   const page = 0;
-  const size = 10;
+  
+  // Load size from localStorage or use default
+  const [size, setSize] = useState(() => {
+    const saved = localStorage.getItem("resource-estimates-technologies:pageSize");
+    return saved ? Number(saved) : 10;
+  });
+  
+  // Save size to localStorage when it changes
+  useEffect(() => {
+    localStorage.setItem("resource-estimates-technologies:pageSize", size.toString());
+  }, [size]);
 
   // Search state
   const [searchQuery, setSearchQuery] = useState("");
@@ -302,6 +312,27 @@ const Technologies = () => {
               className="pl-10 h-[42px]"
             />
           </div>
+        </div>
+
+        {/* Size Selector */}
+        <div className="flex items-center gap-2">
+          <label className="text-sm text-gray-700 whitespace-nowrap">Саҳифада:</label>
+          <Select
+            value={size.toString()}
+            onValueChange={(val) => setSize(Number(val))}
+          >
+            <SelectTrigger className="w-[100px] h-[42px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="10">10</SelectItem>
+              <SelectItem value="20">20</SelectItem>
+              <SelectItem value="50">50</SelectItem>
+              <SelectItem value="100">100</SelectItem>
+              <SelectItem value="1000">1000</SelectItem>
+              <SelectItem value="5000">5000</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
 
         {/* Summary */}
