@@ -33,7 +33,7 @@ export const getRequisitions = async (params: RequisitionsParams): Promise<Requi
 // GET - Requisition details olish
 export const getRequisitionDetails = async (requisitionId: number) => {
   const res = await api.get<{ data: RequisitionSubResponse[] }>(
-    `/requisitions/${requisitionId}/sub`
+    `/requisitions/${requisitionId}/sub?status=MADE_MONEY_COUNTERPARTIES`
   );
   return res.data;
 };
