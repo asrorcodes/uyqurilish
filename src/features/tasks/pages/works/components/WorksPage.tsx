@@ -38,6 +38,8 @@ import { createMoneyRequest } from "../api/moneyRequestApi";
 import { uploadWorkImage, attachResourcesToWork } from "../api/worksApi";
 import WorkOrderResourcePooling from "./WorkOrderResourcePooling";
 import type { WorkOrderResourceItem } from "./hooks/useWorkOrderResourcePooling";
+import { Download, Printer } from "lucide-react";
+import { api } from "@/shared/lib/axios";
 
 const WorksPage = () => {
   // ======================================
@@ -317,10 +319,7 @@ const WorksPage = () => {
     }
   };
 
-  const handleViewReport = (work: WorkItem) => {
-    console.log("Hisobotni ko'rish:", work.id);
-    // TODO: Hisobot ko'rish funksiyasini qo'shish kerak
-  };
+  // Replaced below with async implementation
 
   const handleUploadImage = (work: WorkItem) => {
     // Yashirin file input yaratish
@@ -593,13 +592,13 @@ const WorksPage = () => {
     () => [
       {
         label: "Сақлаш",
-        icon: <Save size={18} />,
+        icon: <Save size={18} className="text-green-600" />,
         onClick: (row) => handleSaveRow(row.id),
         show: (row) => modifiedRows.includes(row.id),
       },
       {
         label: "Бекор қилиш",
-        icon: <X size={18} />,
+        icon: <X size={18} className="text-red-600" />,
         onClick: (row) => handleCancelEdit(row.id),
         show: (row) => modifiedRows.includes(row.id),
       },
@@ -618,7 +617,7 @@ const WorksPage = () => {
       {
         label: "Иш ҳисоботини кўриш",
         icon: <Eye size={18} />,
-        onClick: handleViewReport,
+        onClick: (row) => handleViewReport(row),
         show: (row) => !modifiedRows.includes(row.id),
       },
       {
@@ -636,6 +635,172 @@ const WorksPage = () => {
     ],
     [modifiedRows]
   );
+
+  // =============================
+  // Work order report (modal)
+  // =============================
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportLoading, setReportLoading] = useState(false);
+  const [reportData, setReportData] = useState<any | null>(null);
+  const [reportWorkOrderId, setReportWorkOrderId] = useState<number | null>(null);
+
+  const [reportBossInfo, setReportBossInfo] = useState<WorkItem | null>(null);
+
+  const handleViewReport = async (row: WorkItem) => {
+    try {
+      setReportLoading(true);
+      setReportOpen(true);
+      setReportWorkOrderId(row.id);
+      setReportBossInfo(row);
+      // chiefs/{id} -> use boss id from row, and pass workOrderId in query
+      const res = await api.get(`/reports/works/chiefs/${row.boosId}`, {
+        params: { workOrderId: row.id },
+      });
+      setReportData(res.data?.data || null);
+    } catch (e) {
+      setReportData(null);
+      toast.error("Xatolik", "Hisobot yuklashda xatolik");
+    } finally {
+      setReportLoading(false);
+    }
+  };
+
+  // A4 HTML generator (inline, based on API response)
+  const getReportHTML = (data: any, workOrderId: number) => {
+    const formatCurrency = (amount: number, currency: string) =>
+      `${(amount || 0).toLocaleString('uz-UZ')} ${currency || ''}`;
+    const formatDate = (dateString: string) => {
+      if (!dateString) return '';
+      const d = new Date(dateString);
+      if (isNaN(d.getTime())) return dateString;
+      const day = String(d.getDate()).padStart(2, '0');
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const year = d.getFullYear();
+      return `${day}-${month} ${year}`;
+    };
+    const formatDateFull = (dateString: string) => {
+      if (!dateString) return '';
+      const d = new Date(dateString);
+      if (isNaN(d.getTime())) return dateString;
+      return d.toLocaleDateString('uz-UZ', {day: '2-digit', month: '2-digit', year: 'numeric',});
+    };
+    
+    const bossName = reportBossInfo?.bossName || '';
+    const currentDate = new Date();
+    const dateStr = currentDate.toLocaleDateString('uz-UZ', {day: '2-digit', month: '2-digit', year: 'numeric',});
+    const timeStr = currentDate.toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' });
+
+    return `<!DOCTYPE html><html lang="uz"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+      <title>Masul Shaxs Hisoboti - ${bossName}</title>
+      <style>
+        @page { size: A4; margin: 15mm; }
+        body { font-family: 'Times New Roman', Times, serif; font-size: 11pt; line-height: 1.4; color: #000; background: #fff; }
+        .page { width: 210mm; min-height: 297mm; padding: 5mm; margin: 0 auto; background: #fff; }
+        .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; font-size: 9pt; }
+        .header-title { text-align: center; margin-bottom: 15px; }
+        .header-title h1 { font-size: 16pt; font-weight: bold; margin-bottom: 5px; }
+        .header-title .subtitle { font-size: 12pt; font-weight: bold; }
+        .company-name { font-size: 14pt; font-weight: bold; text-align: center; margin-bottom: 10px; }
+        .person-info { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 15px; font-size: 10pt; }
+        .person-info-item { display: flex; gap: 5px; }
+        .person-info-label { font-weight: bold; min-width: 120px; }
+        .naryad-header { font-size: 12pt; font-weight: bold; margin: 15px 0 10px 0; }
+        .section { margin-bottom: 18px; page-break-inside: avoid; }
+        .section-title { font-size: 12pt; font-weight: bold; margin-bottom: 8px; padding: 5px 0; border-bottom: 1px solid #333; }
+        table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 10pt; }
+        table th, table td { border: 1px solid #000; padding: 5px 6px; text-align: left; vertical-align: top; }
+        table th { background: #f0f0f0; text-align: center; font-weight: bold; }
+        td.number { text-align: center; width: 30px; }
+        td.amount, td.price, td.total { text-align: right; white-space: nowrap; }
+        .total-row { background: #f5f5f5; font-weight: bold; }
+        .total-summary { margin-top: 10px; font-size: 11pt; font-weight: bold; }
+        .signatures { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-top: 30px; page-break-inside: avoid; break-inside: avoid-page; }
+        .signature-box { border: 1px solid #000; padding: 10px; min-height: 80px; text-align: center; page-break-inside: avoid; break-inside: avoid-page; }
+        .signature-label { font-size: 9pt; margin-bottom: 5px; font-weight: bold; }
+        .signature-line { border-top: 1px solid #000; margin-top: 40px; padding-top: 5px; font-size: 9pt; }
+        .images-section { margin-top: 20px; }
+        .images-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0; }
+        .image-item { border: 1px solid #ccc; padding: 5px; text-align: center; }
+        .image-item img { max-width: 100%; height: auto; max-height: 250px; object-fit: cover; }
+        .footer { margin-top: 20px; padding-top: 10px; border-top: 1px solid #ccc; font-size: 9pt; text-align: right; }
+        @media print { .no-print { display:none } }
+      </style></head>
+      <body><div class="page">
+        <div class="header-top">
+          <div>${dateStr}, ${timeStr}</div>
+        </div>
+        <div class="company-name">QURILISH INVEST</div>
+        <div class="header-title">
+          <div class="subtitle">Masul Shaxs Hisoboti - ${bossName}</div>
+        </div>
+        <div class="person-info">
+          <div class="person-info-item"><span class="person-info-label">Участка бошлиги:</span><span>__________________________</span></div>
+          <div class="person-info-item"><span class="person-info-label">Прораб:</span><span>__________________________</span></div>
+          <div class="person-info-item"><span class="person-info-label">Склад:</span><span>__________________________</span></div>
+          <div class="person-info-item"><span class="person-info-label">Бригадир: (Ф.И.Ш.)</span><span>${bossName}</span></div>
+          <div class="person-info-item"><span class="person-info-label">Бригадир касби:</span><span>__________________________</span></div>
+          <div class="person-info-item"><span class="person-info-label">Бригадир теле номери:</span><span>__________________________</span></div>
+        </div>
+        <div class="naryad-header">Наряд № ${String(workOrderId).padStart(3, '0')}</div>
+        ${data.works && data.works.length ? `
+          <div class="section">
+            <table><thead><tr><th style="width:30px;">№</th><th>Иш тури</th><th>Бирлиги</th><th>Хажми</th><th>Нархи</th><th>Суммаси</th></tr></thead><tbody>
+              ${data.works.map((w:any, i:number)=>`
+                <tr><td class="number">${i+1}</td><td>${w.name}</td><td style="text-align:center;">${w.unit}</td><td class="amount">${w.amount}</td><td class="price">${formatCurrency(w.price, w.moneyType)}</td><td class="total">${formatCurrency(w.amount*w.price, w.moneyType)}</td></tr>
+              `).join('')}
+            </tbody></table>
+            <div class="total-summary">ЖАМИ бажарган суммаси: ${formatCurrency(data.totalWorks, data.moneyType)}</div>
+          </div>` : ''}
+        ${data.prePayments && data.prePayments.length ? `
+          <div class="section">
+            <div class="section-title">Берилган аванслар</div>
+            <table><thead><tr><th style="width:30px;">№</th><th style="width:100px;">Санаси</th><th>Миқдори</th><th>Изох</th></tr></thead><tbody>
+              ${data.prePayments.map((p:any,i:number)=>`
+                <tr><td class="number">${i+1}</td><td style="text-align:center;">${formatDateFull(p.date)}</td><td class="total">${formatCurrency(p.amount, p.moneyType)}</td><td>${p.comment||'Boshlangich to\'lov'}</td></tr>
+              `).join('')}
+            </tbody></table>
+            <div class="total-summary">ЖАМИ бериладиган сумма: ${formatCurrency(data.totalMadeAmount, data.moneyType)}</div>
+            <div class="total-summary">ЖАМИ берилган сумма: ${formatCurrency(data.totalPrePayment, data.moneyType)}</div>
+          </div>` : ''}
+        ${data.instruments && data.instruments.length ? `
+          <div class="section">
+            <div class="section-title">Берилган инструментлар</div>
+            <table><thead><tr><th style="width:30px;">№</th><th>nomi</th><th>ресурс коди</th><th>миқдор</th><th>нархи</th><th>умумий</th><th>санаси</th></tr></thead><tbody>
+              ${data.instruments.map((it:any,i:number)=>`
+                <tr><td class="number">${i+1}</td><td>${it.resourceTypeName}</td><td style="text-align:center;">${it.code}</td><td class="amount">${it.amount}</td><td class="price">${formatCurrency(it.price, it.moneyTypeName)}</td><td class="total">${formatCurrency(it.amount*it.price, it.moneyTypeName)}</td><td style="text-align:center;">${formatDate(it.date || new Date().toISOString())}</td></tr>
+              `).join('')}
+            </tbody></table>
+            <div class="total-summary">Умумий: ${formatCurrency(data.totalInstrument, data.moneyType)}</div>
+          </div>` : ''}
+          <table><thead><tr><th>ЖАМИ бериладиган сумма:</th><th>${formatCurrency(data.totalWorks -data.totalPrePayment - data.totalInstrument, data.moneyType)}</th></table>
+        <div class="signatures">
+          <div class="signature-box">
+            <div class="signature-label">Учаска бошлиги:</div>
+            <div class="signature-line"></div>
+          </div>
+          <div class="signature-box">
+            <div class="signature-label">Прораб:</div>
+            <div class="signature-line"></div>
+          </div>
+          <div class="signature-box">
+            <div class="signature-label">Склад:</div>
+            <div class="signature-line"></div>
+          </div>
+          <div class="signature-box">
+            <div class="signature-label">Бригадир:</div>
+            <div class="signature-line"></div>
+          </div>
+        </div>
+        <div class="footer">${dateStr}, ${timeStr}</div>
+        ${data.images && data.images.length ? `
+          <div class="images-section">
+            <div class="section-title">Ишдан расмлар</div>
+            <div class="images-grid">
+              ${data.images.map((img:any)=>`<div class="image-item"><img src="${img.url}" alt="${img.name}"/></div>`).join('')}
+            </div>
+          </div>` : ''}
+      </div></body></html>`;
+  };
 
   // ======================================
   // RENDER
@@ -705,11 +870,15 @@ const WorksPage = () => {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Барчаси</SelectItem>
-                  {uniqueBosses.map((boss) => (
-                    <SelectItem key={boss.id} value={String(boss.id)}>
-                      {boss.name}
-                    </SelectItem>
-                  ))}
+                  {uniqueBosses.length > 0 ? (
+                    uniqueBosses.map((boss) => (
+                      <SelectItem key={boss.id} value={String(boss.id)}>
+                        {boss.name}
+                      </SelectItem>
+                    ))
+                  ) : (
+                    <div className="px-2 py-1.5 text-sm text-gray-500">Маълумот йўқ</div>
+                  )}
                 </SelectContent>
               </Select>
 
@@ -723,11 +892,15 @@ const WorksPage = () => {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Барчаси</SelectItem>
-                  {buildings.map((building) => (
-                    <SelectItem key={building.id} value={String(building.id)}>
-                      {building.name}
-                    </SelectItem>
-                  ))}
+                  {buildings.length > 0 ? (
+                    buildings.map((building) => (
+                      <SelectItem key={building.id} value={String(building.id)}>
+                        {building.name}
+                      </SelectItem>
+                    ))
+                  ) : (
+                    <div className="px-2 py-1.5 text-sm text-gray-500">Маълумот йўқ</div>
+                  )}
                 </SelectContent>
               </Select>
 
@@ -741,11 +914,15 @@ const WorksPage = () => {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Барчаси</SelectItem>
-                  {statusOptions.map((status) => (
-                    <SelectItem key={status.value} value={status.value}>
-                      {status.label}
-                    </SelectItem>
-                  ))}
+                  {statusOptions.length > 0 ? (
+                    statusOptions.map((status) => (
+                      <SelectItem key={status.value} value={status.value}>
+                        {status.label}
+                      </SelectItem>
+                    ))
+                  ) : (
+                    <div className="px-2 py-1.5 text-sm text-gray-500">Маълумот йўқ</div>
+                  )}
                 </SelectContent>
               </Select>
             </div>
@@ -811,6 +988,71 @@ const WorksPage = () => {
           )}
         </div>
       </div>
+      {/* Report Modal */}
+      <Dialog open={reportOpen} onOpenChange={setReportOpen}>
+        <DialogContent className="max-w-7xl max-h-[95vh] overflow-y-auto">
+          <DialogHeader>
+            <div className="flex items-center justify-between">
+              <DialogTitle className="text-xl font-bold">
+                Иш ҳисоботи {reportWorkOrderId ? `#${reportWorkOrderId}` : ""}
+              </DialogTitle>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    const w = window.open('', '_blank');
+                    if (!w || !reportData || !reportWorkOrderId) return;
+                    const html = getReportHTML(reportData, reportWorkOrderId);
+                    w.document.write(html);
+                    w.document.close();
+                    w.focus();
+                    setTimeout(() => w.print(), 500);
+                  }}
+                  className="h-9"
+                  disabled={!reportData}
+                >
+                  <Printer className="w-4 h-4 mr-2" />
+                  Чоп этиш
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    const w = window.open('', '_blank');
+                    if (!w || !reportData || !reportWorkOrderId) return;
+                    const html = getReportHTML(reportData, reportWorkOrderId);
+                    w.document.write(html);
+                    w.document.close();
+                    w.focus();
+                    setTimeout(() => w.print(), 500);
+                  }}
+                  className="h-9"
+                  disabled={!reportData}
+                >
+                  <Download className="w-4 h-4 mr-2" />
+                  PDF
+                </Button>
+              </div>
+            </div>
+          </DialogHeader>
+
+          <div className="bg-gray-100 p-4 rounded-lg">
+            {reportLoading ? (
+              <div className="h-40 flex items-center justify-center text-gray-600">Юкланмоқда...</div>
+            ) : reportData ? (
+              <div className="bg-white shadow mx-auto" style={{ maxWidth: '210mm' }}>
+                <iframe
+                  title="report-preview"
+                  style={{ width: '100%', height: '80vh', border: '0' }}
+                  srcDoc={getReportHTML(reportData, reportWorkOrderId || 0)}
+                />
+              </div>
+            ) : (
+              <div className="h-40 flex items-center justify-center text-gray-600">Маълумот йўқ</div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
       <Dialog open={moneyDialogOpen} onOpenChange={setMoneyDialogOpen}>
         <DialogContent>
           <DialogHeader>

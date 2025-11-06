@@ -1,4 +1,3 @@
-import React from "react";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -11,6 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Search, Package, Wrench, Truck, X } from "lucide-react";
+import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
 import {
   useResourcePooling,
   type ResourceItem,
@@ -56,28 +56,19 @@ const ResourcePooling = ({
     getAllSelectedItems,
   } = useResourcePooling({ open, requiredWorkId });
 
-  // Display values for grouped quantity inputs
-  const [displayQuantities, setDisplayQuantities] = React.useState<
-    Record<number, string>
-  >({});
-  const groupInt = (s: string) => s.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-  const fmtDisplay = (raw: string | number) => {
-    const str = String(raw ?? "");
-    if (!str) return "";
-    const cleaned = str.replace(/[^0-9.,\s]/g, "").replace(/\s+/g, "");
-    const norm = cleaned.replace(/,/g, ".");
-    const [i, d = ""] = norm.split(".");
-    const gi = groupInt(i.replace(/[^0-9]/g, ""));
-    return d ? `${gi}.${d}` : gi;
-  };
-  const parseNum = (raw: string) => {
-    if (!raw) return 0;
-    const norm = raw
-      .replace(/\s+/g, "")
-      .replace(/,/g, ".")
-      .replace(/[^0-9.]/g, "");
-    const n = Number(norm);
-    return isNaN(n) ? 0 : n;
+  // Format number with all decimal places
+  const formatNumberWithDecimals = (value: number) => {
+    const num = Number(value || 0);
+    // Barcha decimal sonlarni ko'rsatish uchun
+    const parts = num.toString().split('.');
+    const integerPart = parts[0];
+    const decimalPart = parts[1] || '';
+    
+    // Integer qismni formatlash (3 xonali guruhlar)
+    const formattedInteger = parseInt(integerPart, 10).toLocaleString('uz-UZ');
+    
+    // Agar decimal qism bo'lsa, uni qo'shish
+    return decimalPart ? `${formattedInteger}.${decimalPart}` : formattedInteger;
   };
 
   const handleSave = () => {
@@ -289,59 +280,34 @@ const ResourcePooling = ({
                         <div className="flex items-end gap-3">
                           <div className="w-[120px]">
                             <div className="text-xs text-gray-500 mb-1">Миқдор</div>
-                            <Input
-                              type="text"
-                              inputMode="decimal"
+                            <FormattedNumberInput
+                              value={qty}
+                              onChange={(value) => {
+                                if (!isDisabled) {
+                                  updateQuantity(item.resourceTypeId, value);
+                                }
+                              }}
                               disabled={isDisabled}
-                              value={
-                                displayQuantities[item.resourceTypeId] ??
-                                (qty ? fmtDisplay(qty) : "")
-                              }
-                              onChange={(e) => {
-                                if (isDisabled) return;
-                                const display = fmtDisplay(e.target.value);
-                                setDisplayQuantities((prev) => ({
-                                  ...prev,
-                                  [item.resourceTypeId]: display,
-                                }));
-                                updateQuantity(
-                                  item.resourceTypeId,
-                                  parseNum(display)
-                                );
-                              }}
-                              onBlur={() => {
-                                const val = quantities[item.resourceTypeId] ?? 0;
-                                setDisplayQuantities((prev) => ({
-                                  ...prev,
-                                  [item.resourceTypeId]:
-                                    val > 0 ? fmtDisplay(val) : "",
-                                }));
-                              }}
                               className="h-9 text-right"
+                              allowDecimals={true}
+                              emptyWhenZero={true}
                             />
                           </div>
                           <div className="w-[160px]">
                             <div className="text-xs text-gray-500 mb-1">Бирлик нарх</div>
-                            <Input
-                              type="text"
-                              inputMode="decimal"
-                              disabled={isDisabled}
-                              value={
-                                // @ts-ignore unitPrices from hook
-                                (unitPrices?.[item.resourceTypeId] !== undefined
-                                  ? fmtDisplay(unitPrices[item.resourceTypeId])
-                                  : (item.price ? fmtDisplay(item.price) : ""))
-                              }
-                              onChange={(e) => {
-                                if (isDisabled) return;
-                                const display = fmtDisplay(e.target.value);
-                                // @ts-ignore updateUnitPrice from hook
-                                updateUnitPrice(
-                                  item.resourceTypeId,
-                                  parseNum(display)
-                                );
+                            <FormattedNumberInput
+                              // @ts-ignore unitPrices from hook
+                              value={unitPrices?.[item.resourceTypeId] ?? item.price ?? 0}
+                              onChange={(value) => {
+                                if (!isDisabled) {
+                                  // @ts-ignore updateUnitPrice from hook
+                                  updateUnitPrice(item.resourceTypeId, value);
+                                }
                               }}
+                              disabled={isDisabled}
                               className="h-9 text-right"
+                              allowDecimals={true}
+                              emptyWhenZero={true}
                               placeholder="0"
                             />
                           </div>
@@ -349,35 +315,17 @@ const ResourcePooling = ({
                       ) : (
                         <div className="w-[160px]">
                           <div className="text-xs text-gray-500 mb-1">Миқдор</div>
-                          <Input
-                            type="text"
-                            inputMode="decimal"
+                          <FormattedNumberInput
+                            value={qty}
+                            onChange={(value) => {
+                              if (!isDisabled) {
+                                updateQuantity(item.resourceTypeId, value);
+                              }
+                            }}
                             disabled={isDisabled}
-                            value={
-                              displayQuantities[item.resourceTypeId] ??
-                              (qty ? fmtDisplay(qty) : "")
-                            }
-                            onChange={(e) => {
-                              if (isDisabled) return; // agar 0 bo‘lsa input ishlamasin
-                              const display = fmtDisplay(e.target.value);
-                              setDisplayQuantities((prev) => ({
-                                ...prev,
-                                [item.resourceTypeId]: display,
-                              }));
-                              updateQuantity(
-                                item.resourceTypeId,
-                                parseNum(display)
-                              );
-                            }}
-                            onBlur={() => {
-                              const val = quantities[item.resourceTypeId] ?? 0;
-                              setDisplayQuantities((prev) => ({
-                                ...prev,
-                                [item.resourceTypeId]:
-                                  val > 0 ? fmtDisplay(val) : "",
-                              }));
-                            }}
                             className="h-9 text-right"
+                            allowDecimals={true}
+                            emptyWhenZero={true}
                           />
                         </div>
                       )}
@@ -434,17 +382,17 @@ const ResourcePooling = ({
                         {getDisplayName(item.materialType, 30)}
                       </span>
                       <span className="text-gray-500">
-                        {qty} {item.unit || "дона"}
+                        {formatNumberWithDecimals(qty)} {item.unit || "дона"}
                       </span>
                       <span className="text-gray-400">×</span>
                       <span className="text-gray-500">
-                        {price.toLocaleString()} {item.moneyType || "сўм"}
+                        {formatNumberWithDecimals(price)}
                       </span>
                     </div>
                     <div className="flex items-center gap-3">
                       <span className="font-semibold text-blue-600">
-                        = {totalPrice.toLocaleString()}{" "}
-                        {item.moneyType || "сўм"}
+                        = {formatNumberWithDecimals(totalPrice)}{" "}
+                  
                       </span>
                       <button
                         onClick={() => toggleSelect(item.resourceTypeId, item)}
@@ -461,7 +409,7 @@ const ResourcePooling = ({
             <div className="mt-3 pt-3 border-t flex items-center justify-between">
               <span className="text-sm font-medium text-gray-700">Жами:</span>
               <span className="text-lg font-bold text-blue-600">
-                {totalAmount.toLocaleString()} сўм
+                {formatNumberWithDecimals(totalAmount)} сўм
               </span>
             </div>
           </div>
@@ -469,7 +417,11 @@ const ResourcePooling = ({
 
         <AlertDialogFooter>
           <AlertDialogCancel>Бекор қилиш</AlertDialogCancel>
-          <Button onClick={handleSave} disabled={summaryItems.length === 0}>
+          <Button 
+            onClick={handleSave} 
+            disabled={summaryItems.length === 0}
+            className="bg-[#635bff] hover:bg-[#7200e0] text-white"
+          >
             Сақлаш ({summaryItems.length} та ресурс)
           </Button>
         </AlertDialogFooter>

@@ -19,6 +19,7 @@ import {
 import type { BuildingItem } from "../types/building";
 import type { BuildingSection } from "@/types/buildSection";
 import type { DataTableConfig } from "@/components/common/DataTable/types";
+import FormattedNumberInput from "@/components/common/inputs/FormattedNumberInput";
 
 const ObjectsPage = () => {
   const toast = useAppToast();
@@ -791,7 +792,7 @@ const ObjectsPage = () => {
 
           return (
             <span 
-              className="cursor-pointer hover:bg-gray-100 px-2 py-1 rounded block"
+              className="w-24 cursor-pointer hover:bg-gray-100 px-2 py-1 rounded block"
               onClick={(e) => {
                 e.stopPropagation();
                 if (isSection) {
@@ -837,7 +838,7 @@ const ObjectsPage = () => {
 
           return (
             <span 
-              className="cursor-pointer hover:bg-gray-100 px-2 py-1 rounded block"
+              className="w-24 cursor-pointer hover:bg-gray-100 px-2 py-1 rounded block"
               onClick={(e) => {
                 e.stopPropagation();
                 if (isSection) {
@@ -876,15 +877,14 @@ const ObjectsPage = () => {
 
             return (
               <div className="flex gap-1">
-                <Input
-                  type="number"
+                <FormattedNumberInput
                   value={editValue}
-                  onChange={(e) =>
-                    handleUniversalCellEdit(row.id, "totalAmount", Number(e.target.value))
+                  onChange={(num) =>
+                    handleUniversalCellEdit(row.id, "totalAmount", num)
                   }
                   placeholder="Сумма"
-                  className="w-20 h-8 text-xs"
-                  onClick={(e) => e.stopPropagation()}
+                  className="w-[150px] h-8 text-xs flex-1"
+                  inputProps={{ onClick: (e: any) => e.stopPropagation() }}
                 />
                 <EditableCombobox
                   value={
@@ -1093,7 +1093,7 @@ const ObjectsPage = () => {
       },
       {
         label: "Saqlash",
-        icon: <Save size={16} />,
+        icon: <Save size={16} className="text-green-600" />,
         variant: "default",
         onClick: (row) => {
           // @ts-ignore - isResource section uchun
@@ -1113,7 +1113,7 @@ const ObjectsPage = () => {
       },
       {
         label: "Bekor qilish",
-        icon: <X size={16} />,
+        icon: <X size={16} className="text-red-600" />,
         variant: "outline",
         onClick: (row) => {
           // @ts-ignore
@@ -1133,7 +1133,7 @@ const ObjectsPage = () => {
       },
       {
         label: "O'chirish",
-        icon: <Trash2 size={16} />,
+        icon: <Trash2 size={16} className="text-red-600" />,
         variant: "destructive",
         onClick: (row) => {
           // @ts-ignore
@@ -1220,7 +1220,7 @@ const ObjectsPage = () => {
       </div>
 
       {/* Stats and Actions Bar */}
-      {(selectedRows.length > 0 || modifiedRows.length > 0) && (
+      {/* {(selectedRows.length > 0 || modifiedRows.length > 0) && (
         <div className="bg-white border-b shadow-sm py-3 px-4">
           <div className="flex justify-between items-center gap-4">
             <div className="flex gap-3">
@@ -1246,7 +1246,7 @@ const ObjectsPage = () => {
             )}
           </div>
         </div>
-      )}
+      )} */}
 
       {/* Table */}
       <DataTree

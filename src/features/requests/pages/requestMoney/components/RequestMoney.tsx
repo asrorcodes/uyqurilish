@@ -173,11 +173,10 @@ const RequestMoney = () => {
               </select>
             );
           }
-
-          const statusKey = (value || "PENDING").toUpperCase();
-          const config = STATUS_CONFIG[statusKey] || STATUS_CONFIG["PENDING"];
+          const statusValue = value || "PENDING";
+          const config = STATUS_CONFIG[statusValue] || STATUS_CONFIG["PENDING"] || { color: "text-gray-700", bg: "bg-gray-50" };
           const label =
-            STATUS_OPTIONS.find((opt) => opt.value === statusKey)?.label || value || "PENDING";
+            STATUS_OPTIONS.find((opt) => opt.value === statusValue)?.label || statusValue;
 
           return (
             <div className="flex items-center gap-2">
@@ -369,14 +368,14 @@ const RequestMoney = () => {
     actions: [
       {
         label: "Saqlash",
-        icon: <Save size={16} />,
+        icon: <Save size={16} className="text-green-600" />,
         variant: "default",
         onClick: (row) => handleSaveRow(row.id),
         show: (row) => modifiedRows.includes(row.id),
       },
       {
         label: "Bekor qilish",
-        icon: <X size={16} />,
+        icon: <X size={16} className="text-red-600" />,
         variant: "outline",
         onClick: (row) => handleCancelEdit(row.id),
         show: (row) => modifiedRows.includes(row.id),

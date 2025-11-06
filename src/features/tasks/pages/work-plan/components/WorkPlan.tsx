@@ -89,7 +89,7 @@ const WorkPlan = () => {
 
   // Pagination
   const [page, setPage] = useState(0);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(20);
 
   // Filters
   const [selectedBuilding, setSelectedBuilding] = useState<string | null>(null);
@@ -676,14 +676,14 @@ const [searchText, setSearchText] = useState<string>("");
       },
       {
         label: "Сақлаш",
-        icon: <Save size={16} />,
+        icon: <Save size={16} className="text-green-600" />,
         onClick: handleSaveRow,
         show: (row: TableWorkItem) => modifiedRows.has(row.id),
         variant: "ghost" as const,
       },
       {
         label: "Ўчириш",
-        icon: <Trash2 size={16} />,
+        icon: <Trash2 size={16} className="text-red-600" />,
         onClick: handleDelete,
         variant: "ghost" as const,
       },      

@@ -1,5 +1,5 @@
-import { Plus, Trash2, Save, X, Search } from "lucide-react";
-import { useState } from "react";
+import { Plus, Trash2, Save, X, Search, ChevronLeft, ChevronRight } from "lucide-react";
+import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DataTable } from "@/components/common/DataTable";
@@ -7,7 +7,8 @@ import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 import { useAppToast } from "@/components/common/Toast";
 import type { DataTableConfig } from "@/components/common/DataTable/types";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
+import { useTags } from "../hooks/useTags";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface TagItem {
   id: number;
@@ -19,15 +20,45 @@ interface TagItem {
 
 const Tags = () => {
   const toast = useAppToast();
+  
+  // Pagination states
+  const [page, setPage] = useState(0);
+  const [size, setSize] = useState(10);
+  
+  const { tags: apiTags, loading, error, metadata, createTag, updateTag, deleteTag, refetch } = useTags({
+    page,
+    size,
+  });
 
-  // Mock Data
-  const [tags, setTags] = useState<TagItem[]>([
-    { id: 1, name: "Zarur", type: "TRANSACTION", color: "#EF4444", status: "ACTIVE" },
-    { id: 2, name: "Muhim", type: "WORK", color: "#F59E0B", status: "ACTIVE" },
-    { id: 3, name: "Oddiy", type: "MATERIAL", color: "#10B981", status: "ACTIVE" },
-    { id: 4, name: "Arxiv", type: "GENERAL", color: "#6B7280", status: "INACTIVE" },
-    { id: 5, name: "Tezkor", type: "TRANSACTION", color: "#3B82F6", status: "ACTIVE" },
-  ]);
+  // Map API tags to local format with UI fields
+  const [localTags, setLocalTags] = useState<TagItem[]>([]);
+  
+  useEffect(() => {
+    // Load tags from localStorage for UI fields (type, color, status)
+    const storedTags = localStorage.getItem("tags-ui-data");
+    const uiData = storedTags ? JSON.parse(storedTags) : {};
+    
+    const mappedTags = apiTags.map((tag) => {
+      const uiFields = uiData[tag.id] || {};
+      return {
+        id: tag.id,
+        name: tag.name,
+        type: uiFields.type || "GENERAL",
+        color: uiFields.color || "#3B82F6",
+        status: uiFields.status || "ACTIVE",
+      };
+    });
+    
+    setLocalTags(mappedTags);
+  }, [apiTags]);
+
+  // Save UI fields to localStorage
+  const saveUIToLocalStorage = (id: number, fields: { type?: string; color?: string; status?: string }) => {
+    const stored = localStorage.getItem("tags-ui-data");
+    const uiData = stored ? JSON.parse(stored) : {};
+    uiData[id] = { ...uiData[id], ...fields };
+    localStorage.setItem("tags-ui-data", JSON.stringify(uiData));
+  };
 
   // States
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
@@ -43,7 +74,7 @@ const Tags = () => {
 
   // Handlers
   const handleAddNew = () => {
-    const newId = Math.min(...tags.map((t) => t.id), 0) - 1;
+    const newId = Math.min(...localTags.map((t) => t.id), 0) - 1;
     const newTag: TagItem = {
       id: newId,
       name: "",
@@ -51,7 +82,7 @@ const Tags = () => {
       color: "#3B82F6",
       status: "ACTIVE",
     };
-    setTags([newTag, ...tags]);
+    setLocalTags([newTag, ...localTags]);
     setModifiedRows([newId, ...modifiedRows]);
     setEditingData({ ...editingData, [newId]: newTag });
   };
@@ -70,7 +101,7 @@ const Tags = () => {
     });
   };
 
-  const handleSave = (id: number) => {
+  const handleSave = async (id: number) => {
     const edited = editingData[id];
     if (!edited) return;
 
@@ -79,19 +110,60 @@ const Tags = () => {
       return;
     }
 
-    setTags((prev) => prev.map((item) => (item.id === id ? { ...item, ...edited } : item)));
+    try {
+      if (id < 0) {
+        // Create new tag
+        const result = await createTag({ name: edited.name.trim() });
+        if (result.success && result.data) {
+          // Save UI fields to localStorage using the new tag ID
+          if (edited.type || edited.color || edited.status) {
+            saveUIToLocalStorage(result.data.id, {
+              type: edited.type,
+              color: edited.color,
+              status: edited.status,
+            });
+          }
+          await refetch();
+          toast.success("Tag qo'shildi");
+        } else {
+          toast.error(result.error || "Tag qo'shishda xatolik");
+          return;
+        }
+      } else {
+        // Update existing tag
+        const result = await updateTag(id, { name: edited.name.trim() });
+        if (result.success) {
+          // Save UI fields to localStorage
+          if (edited.type || edited.color || edited.status) {
+            saveUIToLocalStorage(id, {
+              type: edited.type,
+              color: edited.color,
+              status: edited.status,
+            });
+          }
+          // Update local state
+          setLocalTags((prev) => prev.map((item) => (item.id === id ? { ...item, ...edited } : item)));
+          await refetch();
+          toast.success("Tag yangilandi");
+        } else {
+          toast.error(result.error || "Tag yangilashda xatolik");
+          return;
+        }
+      }
 
-    setModifiedRows(modifiedRows.filter((rowId) => rowId !== id));
-    const newEditingData = { ...editingData };
-    delete newEditingData[id];
-    setEditingData(newEditingData);
-
-    toast.success(id < 0 ? "Tag qo'shildi" : "Tag yangilandi");
+      setModifiedRows(modifiedRows.filter((rowId) => rowId !== id));
+      const newEditingData = { ...editingData };
+      delete newEditingData[id];
+      setEditingData(newEditingData);
+    } catch (err) {
+      console.error("Save error:", err);
+      toast.error("Xatolik yuz berdi");
+    }
   };
 
   const handleCancel = (id: number) => {
     if (id < 0) {
-      setTags(tags.filter((t) => t.id !== id));
+      setLocalTags(localTags.filter((t) => t.id !== id));
     }
     setModifiedRows(modifiedRows.filter((rowId) => rowId !== id));
     const newEditingData = { ...editingData };
@@ -99,52 +171,80 @@ const Tags = () => {
     setEditingData(newEditingData);
   };
 
-  const handleDelete = (id: number) => {
-    setTags(tags.filter((t) => t.id !== id));
-    setSelectedRows(selectedRows.filter((rowId) => rowId !== id));
-    setDeleteDialog({ open: false, type: "single" });
-    toast.success("Tag o'chirildi");
+  const handleDelete = async (id: number) => {
+    try {
+      const result = await deleteTag(id);
+      if (result.success) {
+        // Remove UI data from localStorage
+        const stored = localStorage.getItem("tags-ui-data");
+        if (stored) {
+          const uiData = JSON.parse(stored);
+          delete uiData[id];
+          localStorage.setItem("tags-ui-data", JSON.stringify(uiData));
+        }
+        await refetch();
+        setSelectedRows(selectedRows.filter((rowId) => rowId !== id));
+        setDeleteDialog({ open: false, type: "single" });
+        toast.success("Tag o'chirildi");
+      } else {
+        toast.error(result.error || "Tag o'chirishda xatolik");
+      }
+    } catch (err) {
+      console.error("Delete error:", err);
+      toast.error("Xatolik yuz berdi");
+    }
   };
 
-  const handleDeleteMultiple = () => {
-    setTags(tags.filter((t) => !selectedRows.includes(t.id)));
-    setSelectedRows([]);
-    setDeleteDialog({ open: false, type: "multiple" });
-    toast.success(`${selectedRows.length} ta tag o'chirildi`);
+  const handleDeleteMultiple = async () => {
+    try {
+      const deletePromises = selectedRows.map((id) => deleteTag(id));
+      const results = await Promise.all(deletePromises);
+      
+      const failed = results.filter((r) => !r.success);
+      if (failed.length > 0) {
+        toast.error(`${failed.length} ta tag o'chirishda xatolik`);
+      } else {
+        // Remove UI data from localStorage
+        const stored = localStorage.getItem("tags-ui-data");
+        if (stored) {
+          const uiData = JSON.parse(stored);
+          selectedRows.forEach((id) => delete uiData[id]);
+          localStorage.setItem("tags-ui-data", JSON.stringify(uiData));
+        }
+        await refetch();
+        setSelectedRows([]);
+        setDeleteDialog({ open: false, type: "multiple" });
+        toast.success(`${selectedRows.length} ta tag o'chirildi`);
+      }
+    } catch (err) {
+      console.error("Delete multiple error:", err);
+      toast.error("Xatolik yuz berdi");
+    }
   };
 
-  // Filter
-  const filteredTags = tags.filter((tag) => {
-    const searchLower = searchText.toLowerCase();
-    const matchesSearch = tag.name.toLowerCase().includes(searchLower);
-    const matchesType = !filterType || tag.type === filterType;
-    return matchesSearch && matchesType;
-  });
-
-  const displayData = filteredTags.map((tag) => {
-    const edited = editingData[tag.id];
-    return edited ? { ...tag, ...edited } : tag;
-  });
-
-  const getTypeLabel = (type: string) => {
-    const labels: Record<string, string> = {
-      TRANSACTION: "Tranzaksiya",
-      WORK: "Ish",
-      MATERIAL: "Material",
-      GENERAL: "Umumiy",
-    };
-    return labels[type] || type;
-  };
-
-  const colors = [
-    { value: "#EF4444", label: "Qizil" },
-    { value: "#F59E0B", label: "Sariq" },
-    { value: "#10B981", label: "Yashil" },
-    { value: "#3B82F6", label: "Ko'k" },
-    { value: "#8B5CF6", label: "Binafsha" },
-    { value: "#EC4899", label: "Pushti" },
-    { value: "#6B7280", label: "Kulrang" },
-  ];
+  // Filter and display data with editing
+  const displayData = useMemo(() => {
+    let filtered = localTags;
+    
+    // Client-side search filter
+    if (searchText) {
+      const searchLower = searchText.toLowerCase();
+      filtered = filtered.filter((tag) =>
+        tag.name.toLowerCase().includes(searchLower)
+      );
+    }
+    
+    // Client-side type filter
+    if (filterType) {
+      filtered = filtered.filter((tag) => tag.type === filterType);
+    }
+    
+    // Apply editing data
+    return filtered.map((tag) => {
+      const edited = editingData[tag.id];
+      return edited ? { ...tag, ...edited } : tag;
+    });
+  }, [localTags, editingData, searchText, filterType]);
 
   // Table Config
   const tableConfig: DataTableConfig<TagItem> = {
@@ -165,119 +265,11 @@ const Tags = () => {
             />
           ) : (
             <div className="flex items-center gap-2">
-              <div
-                className="w-3 h-3 rounded-full"
-                style={{ backgroundColor: row.color }}
-              />
               <span className="font-medium">{row.name || "-"}</span>
             </div>
           );
         },
-      },
-      {
-        id: "type",
-        label: "Turi",
-        accessor: "type",
-        render: (_value, row) => {
-          const isEditing = modifiedRows.includes(row.id);
-          const editValue = editingData[row.id]?.type ?? row.type;
-          return isEditing ? (
-            <Select
-              value={editValue}
-              onValueChange={(value) => handleCellEdit(row.id, "type", value)}
-            >
-              <SelectTrigger className="w-36">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="TRANSACTION">Tranzaksiya</SelectItem>
-                <SelectItem value="WORK">Ish</SelectItem>
-                <SelectItem value="MATERIAL">Material</SelectItem>
-                <SelectItem value="GENERAL">Umumiy</SelectItem>
-              </SelectContent>
-            </Select>
-          ) : (
-            <Badge variant="outline">{getTypeLabel(row.type)}</Badge>
-          );
-        },
-      },
-      {
-        id: "color",
-        label: "Rang",
-        accessor: "color",
-        render: (_value, row) => {
-          const isEditing = modifiedRows.includes(row.id);
-          const editValue = editingData[row.id]?.color ?? row.color;
-          return isEditing ? (
-            <Select
-              value={editValue}
-              onValueChange={(value) => handleCellEdit(row.id, "color", value)}
-            >
-              <SelectTrigger className="w-32">
-                <SelectValue>
-                  <div className="flex items-center gap-2">
-                    <div
-                      className="w-4 h-4 rounded"
-                      style={{ backgroundColor: editValue }}
-                    />
-                    <span>{colors.find((c) => c.value === editValue)?.label}</span>
-                  </div>
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {colors.map((color) => (
-                  <SelectItem key={color.value} value={color.value}>
-                    <div className="flex items-center gap-2">
-                      <div
-                        className="w-4 h-4 rounded"
-                        style={{ backgroundColor: color.value }}
-                      />
-                      <span>{color.label}</span>
-                    </div>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ) : (
-            <div className="flex items-center gap-2">
-              <div
-                className="w-6 h-6 rounded border"
-                style={{ backgroundColor: row.color }}
-              />
-              <span className="text-sm text-gray-600">
-                {colors.find((c) => c.value === row.color)?.label || "Boshqa"}
-              </span>
-            </div>
-          );
-        },
-      },
-      {
-        id: "status",
-        label: "Holat",
-        accessor: "status",
-        render: (_value, row) => {
-          const isEditing = modifiedRows.includes(row.id);
-          const editValue = editingData[row.id]?.status ?? row.status;
-          return isEditing ? (
-            <Select
-              value={editValue}
-              onValueChange={(value) => handleCellEdit(row.id, "status", value)}
-            >
-              <SelectTrigger className="w-32">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ACTIVE">Faol</SelectItem>
-                <SelectItem value="INACTIVE">Nofaol</SelectItem>
-              </SelectContent>
-            </Select>
-          ) : (
-            <Badge variant={row.status === "ACTIVE" ? "default" : "secondary"}>
-              {row.status === "ACTIVE" ? "Faol" : "Nofaol"}
-            </Badge>
-          );
-        },
-      },
+      }
     ],
     actions: [
       {
@@ -302,50 +294,49 @@ const Tags = () => {
         show: (row) => !modifiedRows.includes(row.id),
       },
     ],
+    enableSelection: false,
+    enablePagination: false, // We use custom pagination
     onRowClick: handleRowEdit,
   };
+
+  if (loading && localTags.length === 0) {
+    return (
+      <div className="w-full h-full flex flex-col bg-white p-4">
+        <div className="space-y-4">
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-64 w-full" />
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="w-full h-full flex items-center justify-center bg-white">
+        <div className="text-center">
+          <p className="text-red-500 mb-4">{error}</p>
+          <Button onClick={() => refetch()}>Qayta urinish</Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full h-full flex flex-col bg-white">
       {/* Toolbar */}
-      <div className="flex items-center justify-between gap-4 p-4 border-b">
+      <div className="flex items-center justify-between gap-4 p-4 border-b flex-shrink-0">
         <div className="flex items-center gap-4 flex-1">
           <div className="relative flex-1 max-w-md">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
             <Input
-              placeholder="Тег қидириш..."
+              placeholder="Tag qidirish..."
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               className="pl-10"
             />
           </div>
-          <Select
-            value={filterType || "ALL"}
-            onValueChange={(v) => setFilterType(v === "ALL" ? null : v)}
-          >
-            <SelectTrigger className="w-40">
-              <SelectValue placeholder="Барча турлар" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">Barcha turlar</SelectItem>
-              <SelectItem value="TRANSACTION">Tranzaksiya</SelectItem>
-              <SelectItem value="WORK">Ish</SelectItem>
-              <SelectItem value="MATERIAL">Material</SelectItem>
-              <SelectItem value="GENERAL">Umumiy</SelectItem>
-            </SelectContent>
-          </Select>
         </div>
         <div className="flex items-center gap-2">
-          {selectedRows.length > 0 && (
-            <Button
-              onClick={() => setDeleteDialog({ open: true, type: "multiple" })}
-              variant="destructive"
-              size="sm"
-            >
-              <Trash2 className="w-4 h-4 mr-2" />
-              O'chirish ({selectedRows.length})
-            </Button>
-          )}
           <Button onClick={handleAddNew} size="sm">
             <Plus className="w-4 h-4 mr-2" />
             Tag qo'shish
@@ -354,23 +345,77 @@ const Tags = () => {
       </div>
 
       {/* Table */}
-      <div className="flex-1 overflow-auto">
-        <DataTable
-          data={displayData}
-          config={tableConfig}
-          selectedRows={selectedRows}
-          onSelectRow={(id) => {
-            const numId = typeof id === "string" ? parseInt(id) : id;
-            setSelectedRows(prev =>
-              prev.includes(numId) ? prev.filter(rowId => rowId !== numId) : [...prev, numId]
-            );
-          }}
-          onSelectAll={(select) => {
-            setSelectedRows(select ? displayData.map(t => t.id) : []);
-          }}
-          selectAll={selectedRows.length === displayData.length && displayData.length > 0}
-          modifiedRows={modifiedRows}
-        />
+      <div className="flex-1 overflow-hidden flex flex-col min-h-0">
+        <div className="flex-1 overflow-auto">
+          <DataTable
+            data={displayData}
+            config={tableConfig}
+            selectedRows={selectedRows}
+            onSelectRow={(id) => {
+              const numId = typeof id === "string" ? parseInt(id) : id;
+              setSelectedRows(prev =>
+                prev.includes(numId) ? prev.filter(rowId => rowId !== numId) : [...prev, numId]
+              );
+            }}
+            onSelectAll={(select) => {
+              setSelectedRows(select ? displayData.map(t => t.id) : []);
+            }}
+            selectAll={selectedRows.length === displayData.length && displayData.length > 0}
+            modifiedRows={modifiedRows}
+          />
+        </div>
+
+        {/* Pagination */}
+        {metadata.total > 0 && (
+          <div className="flex items-center justify-between gap-4 p-4 border-t flex-shrink-0 bg-white">
+            <div className="text-sm text-gray-600">
+              {page * size + 1}-{Math.min((page + 1) * size, metadata.total)} / {metadata.total}
+            </div>
+            
+            <div className="flex items-center gap-3">
+              {/* Page Size Selector */}
+              <Select
+                value={String(size)}
+                onValueChange={(value) => {
+                  setSize(Number(value));
+                  setPage(0);
+                }}
+              >
+                <SelectTrigger className="w-[70px] h-8">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="10">10</SelectItem>
+                  <SelectItem value="20">20</SelectItem>
+                  <SelectItem value="50">50</SelectItem>
+                  <SelectItem value="100">100</SelectItem>
+                </SelectContent>
+              </Select>
+
+              {/* Navigation Buttons */}
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-8 w-8"
+                  onClick={() => setPage((p) => Math.max(0, p - 1))}
+                  disabled={page === 0}
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-8 w-8"
+                  onClick={() => setPage((p) => p + 1)}
+                  disabled={(page + 1) * size >= metadata.total}
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Delete Dialogs */}

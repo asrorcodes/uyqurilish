@@ -63,6 +63,7 @@ export interface EmployeeUpdateRequest {
   jobTitle: string;
   roles: RoleItem[];
   comment?: string | null;
+  status?: "ACTIVE" | "INACTIVE";
 }
 
 // ======================================
