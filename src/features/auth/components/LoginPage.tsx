@@ -6,19 +6,27 @@ import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { PhoneNumberInput } from "@/components/common/inputs/PhoneNumberInput";
 import { Eye, EyeOff } from "lucide-react";
+import { getFirstAllowedRoute } from "@/shared/config/routePermissions";
 
 export default function LoginPage() {
-  const { login, loading, error, accessToken } = useAuthStore();
+  const { login, loading, error, accessToken, user } = useAuthStore();
   const [username, setUsername] = useState("+998000000000");
   const [password, setPassword] = useState("admin123");
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (accessToken) {
-      navigate("/employees");
+    if (accessToken && user && user.roles && user.roles.length > 0) {
+      // User'ning birinchi ruxsatli sahifasini topish
+      const firstAllowedRoute = getFirstAllowedRoute(user.roles);
+      if (firstAllowedRoute) {
+        navigate(firstAllowedRoute);
+      } else {
+        // Agar hech qanday ruxsatli sahifa topilmasa, default route'ga yuborish
+        navigate("/employees");
+      }
     }
-  }, [accessToken, navigate]);
+  }, [accessToken, user, navigate]);
 
   // Telefon raqamni tozalash funksiyasi
   const cleanPhoneNumber = (phone: string): string => {
