@@ -456,7 +456,7 @@ const Instruments = () => {
       },
       {
         label: "Ўчириш",
-        icon: <Trash2 className="w-4 h-4" />,
+        icon: <Trash2 className="w-4 h-4 text-red-600" />,
         onClick: (row) => handleDeleteClick(row as any),
         show: (row) => editingId !== (row as any).resourceTypeId && (row as any).id !== ("new" as any),
         variant: "destructive",

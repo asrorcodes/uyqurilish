@@ -47,6 +47,23 @@ import {
 const EmployeesPage = () => {
   const toast = useAppToast();
 
+  // Get role name in Cyrillic
+  const getRoleNameCyrillic = (role: RoleItem): string => {
+    const roleKey = role.name?.toLowerCase() || String(role.id).toLowerCase();
+    
+    const roleMap: Record<string, string> = {
+      app_admin: "Админ",
+      app_pto: "ПТО инжинер",
+      app_accountant: "Бугалтер",
+      app_foreman: "Прораб",
+      app_chief: "Биргадир",
+      app_supplier: "Таминотчи",
+      app_warehouseman: "Омборчи",
+    };
+
+    return roleMap[roleKey] || role.name || String(role.id);
+  };
+
   // Format phone number for display: +998XXXXXXXXX -> +998 (XX) XXX-XX-XX
   const formatPhoneDisplay = (phone: string): string => {
     if (!phone) return "";
@@ -232,10 +249,10 @@ const EmployeesPage = () => {
         (r: RoleItem) => String(r.id) !== String(roleId)
       );
       handleCellEdit(id, "roles", newRoles);
+      const removedRole = roles.find((r) => String(r.id) === String(roleId));
       toast.info(
         "Rol o'chirildi",
-        roles.find((r) => String(r.id) === String(roleId))?.name ||
-          String(roleId)
+        removedRole ? getRoleNameCyrillic(removedRole) : String(roleId)
       );
     } else {
       // Add role
@@ -246,7 +263,7 @@ const EmployeesPage = () => {
           { id: roleToAdd.id, name: roleToAdd.name },
         ];
         handleCellEdit(id, "roles", newRoles);
-        toast.success("Rol qo'shildi", roleToAdd.name);
+        toast.success("Rol qo'shildi", getRoleNameCyrillic(roleToAdd));
       }
     }
   };
@@ -421,6 +438,9 @@ const EmployeesPage = () => {
         comment: mergedData.comment || null,
         ...(editedData.password &&
           editedData.password.trim() && { password: editedData.password }),
+        ...(editedData.status && 
+          (editedData.status === "ACTIVE" || editedData.status === "INACTIVE") && 
+          { status: editedData.status as "ACTIVE" | "INACTIVE" }),
       };
 
       const result = await updateEmployee(id, updateData);
@@ -844,7 +864,7 @@ const EmployeesPage = () => {
                             }
                             className="rounded"
                           />
-                          <span className="flex-1">{role.name}</span>
+                          <span className="flex-1">{getRoleNameCyrillic(role)}</span>
                         </label>
                       );
                     })}
@@ -857,14 +877,14 @@ const EmployeesPage = () => {
           return (
             <div
               className="flex gap-1 w-[150px] truncate"
-              title={currentRoles.map((r) => r.name).join(", ")}
+              title={currentRoles.map((r) => getRoleNameCyrillic(r)).join(", ")}
             >
               {currentRoles.slice(0, 1).map((role, idx) => (
                 <span
                   key={idx}
                   className="px-2 py-0.5 bg-purple-100 text-purple-700 rounded text-xs"
                 >
-                  {role.name}
+                  {getRoleNameCyrillic(role)}
                 </span>
               ))}
               {currentRoles.length > 2 && (
@@ -1089,7 +1109,7 @@ const EmployeesPage = () => {
                 <SelectItem value="all">Роллар</SelectItem>
                 {roles.map((role) => (
                   <SelectItem key={role.id} value={String(role.id)}>
-                    {role.name}
+                    {getRoleNameCyrillic(role)}
                   </SelectItem>
                 ))}
               </SelectContent>

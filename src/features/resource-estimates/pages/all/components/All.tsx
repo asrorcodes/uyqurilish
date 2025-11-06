@@ -197,7 +197,7 @@ const All = () => {
     },
     {
       label: "Ўчириш",
-      icon: <Trash2 className="w-4 h-4" />,
+      icon: <Trash2 className="w-4 h-4 text-red-600" />,
       onClick: (row) => handleDeleteClick(row),
       variant: "destructive",
       show: (row) => editingId !== row.resourceTypeId,

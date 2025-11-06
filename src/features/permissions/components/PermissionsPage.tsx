@@ -747,7 +747,7 @@ const PermissionsPage = () => {
       },
       {
         label: "O'chirish",
-        icon: <Trash2 className="w-4 h-4" />,
+        icon: <Trash2 className="w-4 h-4 text-red-600" />,
         onClick: (row) => handleDeleteClick(row.id),
         show: (row) => editingId !== row.id && (row as any).id !== ("new" as any),
         variant: "destructive",

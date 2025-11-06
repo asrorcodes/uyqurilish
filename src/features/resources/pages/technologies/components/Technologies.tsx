@@ -155,7 +155,7 @@ const Technologies = () => {
       { label: "Бекор қилиш", icon: <X className="w-4 h-4 text-red-600" />, onClick: () => handleCancelNew(), show: (row) => (row as any).id === ("new" as any), variant: "ghost" },
       { label: "Сақлаш", icon: <Check className="w-4 h-4 text-green-600" />, onClick: (row) => handleSaveEdit((row as any).resourceTypeId), show: (row) => editingId === (row as any).resourceTypeId, variant: "ghost" },
       { label: "Бекор қилиш", icon: <X className="w-4 h-4 text-red-600" />, onClick: () => handleCancelEdit(), show: (row) => editingId === (row as any).resourceTypeId, variant: "ghost" },
-      { label: "Ўчириш", icon: <Trash2 className="w-4 h-4" />, onClick: (row) => handleDeleteClick(row as any), show: (row) => editingId !== (row as any).resourceTypeId && (row as any).id !== ("new" as any), variant: "destructive" },
+      { label: "Ўчириш", icon: <Trash2 className="w-4 h-4 text-red-600" />, onClick: (row) => handleDeleteClick(row as any), show: (row) => editingId !== (row as any).resourceTypeId && (row as any).id !== ("new" as any), variant: "destructive" },
     ],
     enableSelection: true,
     enablePagination: false,

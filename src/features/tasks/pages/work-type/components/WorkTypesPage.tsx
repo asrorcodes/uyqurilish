@@ -432,21 +432,21 @@ const WorkTypesPage = () => {
     actions: [
       {
         label: "Saqlash",
-        icon: <Save size={16} />,
+        icon: <Save size={16} className="text-green-600" />,
         variant: "default",
         onClick: (row) => handleSaveRow(row.id),
         show: (row) => modifiedRows.includes(row.id),
       },
       {
         label: "Bekor qilish",
-        icon: <X size={16} />,
+        icon: <X size={16} className="text-red-600" />,
         variant: "outline",
         onClick: (row) => handleCancelEdit(row.id),
         show: (row) => modifiedRows.includes(row.id),
       },
       {
         label: "O'chirish",
-        icon: <Trash2 size={16} />,
+        icon: <Trash2 size={16} className="text-red-600" />,
         variant: "destructive",
         onClick: (row) => handleDeleteClick(row.id),
         show: (row) => !modifiedRows.includes(row.id),

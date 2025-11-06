@@ -415,7 +415,7 @@ const Materials = () => {
       },
       {
         label: "Ўчириш",
-        icon: <Trash2 className="w-4 h-4" />,
+        icon: <Trash2 className="w-4 h-4 text-red-600" />,
         onClick: (row) => handleDeleteClick(row as any),
         show: (row) => editingId !== (row as any).resourceTypeId && (row as any).id !== ("new" as any),
         variant: "destructive",
@@ -709,7 +709,7 @@ const Materials = () => {
         >
           <Plus className="w-4 h-4" /> Материал қўшиш
         </Button>
-        <Button
+        {/* <Button
           variant="outline"
           className="flex items-center gap-2"
           onClick={handleImport}
@@ -722,7 +722,7 @@ const Materials = () => {
           onClick={handleExport}
         >
           <Download className="w-4 h-4" /> Экспорт
-        </Button>
+        </Button> */}
 
         {/* Selected counter action */}
         <Button

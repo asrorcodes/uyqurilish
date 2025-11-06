@@ -1173,7 +1173,7 @@ const WorkRequest = () => {
       },
       {
         label: "Сақлаш",
-        icon: <Save size={16} />,
+        icon: <Save size={16} className="text-green-600" />,
         variant: "default",
         onClick: (row) => {
           // @ts-ignore
@@ -1193,7 +1193,7 @@ const WorkRequest = () => {
       },
       {
         label: "Бекор қилиш",
-        icon: <X size={16} />,
+        icon: <X size={16} className="text-red-600" />,
         variant: "outline",
         onClick: (row) => {
           // @ts-ignore
@@ -1213,7 +1213,7 @@ const WorkRequest = () => {
       },
       {
         label: "Ўчириш",
-        icon: <Trash2 size={16} />,
+        icon: <Trash2 size={16} className="text-red-600" />,
         variant: "destructive",
         onClick: (row) => {
           // @ts-ignore

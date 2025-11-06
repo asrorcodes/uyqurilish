@@ -413,7 +413,7 @@ const ChiefsPage = () => {
             );
           }
           return (
-            <div className="w-[180px] flex items-center justify-between gap-2 group">
+            <div className="w-[190px] flex items-center justify-between gap-2 group">
               <span className="text-sm cursor-pointer hover:bg-gray-100 px-2 py-1 rounded">{formatPhoneDisplay(value)}</span>
               <button
                 onClick={(e) => {
@@ -621,14 +621,14 @@ const ChiefsPage = () => {
     actions: [
       {
         label: "Сақлаш",
-        icon: <Save size={16} />,
+        icon: <Save size={16} className="text-green-600" />,
         variant: "ghost",
         onClick: handleSaveEdit,
         show: (row) => editingRowId === row.id,
       },
       {
         label: "Бекор қилиш",
-        icon: <X size={16} />,
+        icon: <X size={16} className="text-red-600" />,
         variant: "ghost",
         onClick: handleCancelEdit,
         show: (row) => editingRowId === row.id,

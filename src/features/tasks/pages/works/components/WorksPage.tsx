@@ -593,13 +593,13 @@ const WorksPage = () => {
     () => [
       {
         label: "Сақлаш",
-        icon: <Save size={18} />,
+        icon: <Save size={18} className="text-green-600" />,
         onClick: (row) => handleSaveRow(row.id),
         show: (row) => modifiedRows.includes(row.id),
       },
       {
         label: "Бекор қилиш",
-        icon: <X size={18} />,
+        icon: <X size={18} className="text-red-600" />,
         onClick: (row) => handleCancelEdit(row.id),
         show: (row) => modifiedRows.includes(row.id),
       },
