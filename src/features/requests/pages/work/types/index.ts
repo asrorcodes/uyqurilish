@@ -3,6 +3,7 @@ export interface WorkOrder {
   id: number;
   workType: string;
   workTypeId: number;
+  workCode?: string; // Work code from API
   bossName: string;
   boosId: number;
   unit: string;
@@ -12,6 +13,7 @@ export interface WorkOrder {
   moneyTypeId: number;
   unitPrice: number;
   requisitionStatus: "PENDING" | "APPROVED" | "REJECTED" | "COMPLETED";
+  status?: string; // Status field from API (COMPLETED, etc.)
   buildingName: string;
   buildingId: number;
   buildingSectionName: string | null;
@@ -21,6 +23,7 @@ export interface WorkOrder {
   start: string;
   end: string;
   comment: string | null;
+  requisitionId?: number; // requisitionId from API
 }
 
 // Work Resource (child of Work Order)
@@ -28,12 +31,17 @@ export interface WorkResource {
   id: number;
   resourceTypeId: number;
   resourceTypeName?: string;
+  unit?: string; // Иш бирлиги
+  unitId?: number;
   unitPrice: number;
   amount: number;
   moneyTypeId: number;
   moneyType?: string;
   workOrderId: number;
   isResource?: boolean; // Flag to identify as child
+  code?: string; // Resource code
+  sourceFromName?: string | null; // Source name
+  sourceFromId?: number; // Source ID
 }
 
 // API Request/Response types

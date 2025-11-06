@@ -186,7 +186,7 @@ const CounterpartiesRequest = () => {
                 <div className="col-span-1 border-r border-gray-200 px-4 min-w-0">
                   <span
                     className={`inline-block px-2.5 py-1 text-xs font-medium rounded ${statusConfig.bg} ${statusConfig.color} ${statusConfig.border}`}
-                  >
+                    >
                     {source.status}
                   </span>
                 </div>
@@ -215,7 +215,7 @@ const CounterpartiesRequest = () => {
                     </div>
                   ) : (
                     <>
-                      {source.contractors.map((contractor) => {
+                  {source.contractors.map((contractor) => {
                     const isContractorOpen = !!expandedContractors[contractor.id];
                     const contractorKey = `${source.id}-${contractor.id}`;
                     // Qoldiq - finance -> rest (yoki hisoblab topamiz)
@@ -445,7 +445,7 @@ const CounterpartiesRequest = () => {
                         )}
                       </div>
                     );
-                      })}
+                  })}
                     </>
                   )}
                 </div>
