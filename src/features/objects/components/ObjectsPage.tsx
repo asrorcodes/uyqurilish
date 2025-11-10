@@ -271,13 +271,13 @@ const ObjectsPage = () => {
     setDeleteDialog({ open: true, type: "single", id });
   };
 
-  const handleDeleteSelectedClick = () => {
-    if (selectedRows.length === 0) {
-      toast.error("Xatolik", "Hech narsa tanlanmagan");
-      return;
-    }
-    setDeleteDialog({ open: true, type: "multiple" });
-  };
+  // const handleDeleteSelectedClick = () => {
+  //   if (selectedRows.length === 0) {
+  //     toast.error("Xatolik", "Hech narsa tanlanmagan");
+  //     return;
+  //   }
+  //   setDeleteDialog({ open: true, type: "multiple" });
+  // };
 
   const confirmDelete = async () => {
     if (deleteDialog.type === "single" && deleteDialog.id) {

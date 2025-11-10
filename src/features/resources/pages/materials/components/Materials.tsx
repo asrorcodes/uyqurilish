@@ -8,7 +8,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Plus, Upload, Download, Search, Trash2, X, Check, Star, Package, Eye } from "lucide-react";
+import { Plus, Upload, Search, Trash2, X, Check, Star, Package, Eye } from "lucide-react";
 // import { Checkbox } from "@/components/ui/checkbox";
 import { updateFavorite } from "@/features/resource-estimates/api/resourcesapi";
 import { useCategories } from "@/hooks/common/useCategories";
@@ -628,15 +628,15 @@ const Materials = () => {
   // ======================================
   // IMPORT/EXPORT HANDLERS
   // ======================================
-  const handleImport = () => {
-    // Import logikasi - file upload va API ga yuborish
-    // TODO: Implement import functionality
-  };
+  // const handleImport = () => {
+  //   // Import logikasi - file upload va API ga yuborish
+  //   // TODO: Implement import functionality
+  // };
 
-  const handleExport = () => {
-    // Export logikasi - Excel yoki CSV formatda yuklab olish
-    // TODO: Implement export functionality
-  };
+  // const handleExport = () => {
+  //   // Export logikasi - Excel yoki CSV formatda yuklab olish
+  //   // TODO: Implement export functionality
+  // };
 
   // ======================================
   // RENDER

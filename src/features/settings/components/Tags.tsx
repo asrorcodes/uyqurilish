@@ -65,7 +65,7 @@ const Tags = () => {
   const [modifiedRows, setModifiedRows] = useState<number[]>([]);
   const [editingData, setEditingData] = useState<Record<number, Partial<TagItem>>>({});
   const [searchText, setSearchText] = useState("");
-  const [filterType, setFilterType] = useState<string | null>(null);
+  const [filterType] = useState<string | null>(null);
   const [deleteDialog, setDeleteDialog] = useState<{
     open: boolean;
     type: "single" | "multiple";

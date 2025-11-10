@@ -57,6 +57,68 @@ const STATUS_OPTIONS = [
   { label: "Tugallangan", value: "COMPLETED" },
 ];
 
+type StatusDisplayConfig = {
+  label: string;
+  background: string;
+  color: string;
+  border?: string;
+};
+
+const STATUS_DISPLAY_MAP: Record<string, StatusDisplayConfig> = {
+  CREATED: {
+    label: "Яратилди",
+    background: "#FFFFFF",
+    color: "#1F2937",
+    border: "1px solid #E5E7EB",
+  },
+  CHECKING: {
+    label: "Кутилмоқда",
+    background: "#4CAF50",
+    color: "#FFFFFF",
+  },
+  COMPLETED: {
+    label: "Якунланди",
+    background: "#2196F3",
+    color: "#FFFFFF",
+  },
+  REJECTED: {
+    label: "Рад этилди",
+    background: "#F44336",
+    color: "#FFFFFF",
+  },
+  IN_PROGRESS: {
+    label: "Жараёнда",
+    background: "#9E9E9E",
+    color: "#FFFFFF",
+  },
+};
+
+const getStatusDisplayConfig = (
+  status: string | null | undefined,
+): StatusDisplayConfig => {
+  if (!status) {
+    return {
+      label: "—",
+      background: "#F3F4F6",
+      color: "#374151",
+    };
+  }
+
+  const normalizedStatus = status
+    .toString()
+    .trim()
+    .toUpperCase()
+    .replace(/[-\s]+/g, "_");
+
+  return (
+    STATUS_DISPLAY_MAP[normalizedStatus] || {
+      label: status,
+      background: "#F3F4F6",
+      color: "#374151",
+    }
+  );
+};
+
 const RESOURCE_TYPE_OPTIONS = [
   { label: "Иш", value: "WORK" },
   { label: "Материал", value: "MATERIAL" },
@@ -586,14 +648,26 @@ const [searchText, setSearchText] = useState<string>("");
       },
       {
         id: "status",
-        label: "Ҳолати",
+        label: "Статус",
         accessor: "status" as keyof TableWorkItem,
         width: 120,
         editable: false,
         maxLength: 20,
-        render: (value: string) => (
-          <span className="text-gray-700">{value}</span>
-        ),
+        render: (value: string) => {
+          const config = getStatusDisplayConfig(value);
+          return (
+            <span
+              className="inline-flex items-center justify-center rounded-full px-3 py-1 text-xs font-semibold"
+              style={{
+                backgroundColor: config.background,
+                color: config.color,
+                border: config.border,
+              }}
+            >
+              {config.label}
+            </span>
+          );
+        },
       },
       {
         id: "buildingSectionName",

@@ -14,7 +14,7 @@ import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumber
 import {
   useWorkOrderResourcePooling,
   type WorkOrderResourceItem,
-} from "./hooks/useWorkOrderResourcePooling";
+} from "../hooks/useWorks";
 
 type WorkOrderResourcePoolingProps = {
   open: boolean;

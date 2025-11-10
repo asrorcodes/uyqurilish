@@ -9,8 +9,7 @@ import {
 import type {
   Group,
   Item,
-  Counterparty,
-  RequisitionItem,
+  Counterparty
 } from "../types";
 
 const mapApiStatusToComponentStatus = (apiStatus: string): Group["status"] => {

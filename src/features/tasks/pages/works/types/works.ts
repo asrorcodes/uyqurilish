@@ -64,6 +64,48 @@ export interface WorkUpdateRequest {
 }
 
 // ======================================
+// RESOURCE POOLING TYPES
+// ======================================
+
+export type WorkOrderResourceTab = "MATERIAL" | "INSTRUMENT" | "TECHNIQUE";
+
+export interface WorkOrderResourceItem {
+  materialType: string;
+  code: string;
+  amount: number;
+  price: number;
+  moneyType: string;
+  moneyTypeId: number;
+  resourceTypeId: number;
+  unit: string;
+  unitId: number;
+  sourceName: string;
+  categoryName: string;
+  categoryId: number;
+  sourceId: number;
+  comment: string | null;
+  url: string;
+  createdAt: string;
+  favorite: boolean;
+  planAmount?: number;
+  usedAmount?: number;
+}
+
+export interface WorkOrderResourceParams {
+  type: WorkOrderResourceTab;
+  page?: number;
+  size?: number;
+  search?: string;
+}
+
+export interface WorkOrderResourceResponse {
+  data: WorkOrderResourceItem[];
+  message: string | null;
+  statusCode: number;
+  metadata: Metadata;
+}
+
+// ======================================
 // PAGINATION & METADATA
 // ======================================
 

@@ -37,7 +37,7 @@ import { Button } from "@/components/ui/button";
 import { createMoneyRequest } from "../api/moneyRequestApi";
 import { uploadWorkImage, attachResourcesToWork } from "../api/worksApi";
 import WorkOrderResourcePooling from "./WorkOrderResourcePooling";
-import type { WorkOrderResourceItem } from "./hooks/useWorkOrderResourcePooling";
+import type { WorkOrderResourceItem } from "../types/works";
 import { Download, Printer } from "lucide-react";
 import { api } from "@/shared/lib/axios";
 
