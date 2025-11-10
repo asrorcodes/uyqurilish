@@ -220,11 +220,28 @@ const [searchText, setSearchText] = useState<string>("");
   useEffect(() => {
     if (works) {
       setData(
-        works.map((work) => ({
-          ...work,
-          isFavorite: false,
-          isModified: false,
-        }))
+        works.map((work) => {
+          const normalizedChildren = work.children?.map((child) => ({
+            ...child,
+            total:
+              typeof child.total === "number" && !Number.isNaN(child.total)
+                ? child.total
+                : parseNumericValue(child.amount) * parseNumericValue(child.unitPrice),
+            isFavorite: child.isFavorite ?? false,
+            isModified: child.isModified ?? false,
+          }));
+
+          return {
+            ...work,
+            total:
+              typeof work.total === "number" && !Number.isNaN(work.total)
+                ? work.total
+                : parseNumericValue(work.amount) * parseNumericValue(work.unitPrice),
+            children: normalizedChildren,
+            isFavorite: false,
+            isModified: false,
+          };
+        })
       );
     }
   }, [works]);
@@ -285,6 +302,37 @@ const [searchText, setSearchText] = useState<string>("");
     setPage(0);
   };
 
+  const parseNumericValue = (val: any) => {
+    if (val === "" || val === null || typeof val === "undefined") return 0;
+    const num = Number(val);
+    return Number.isFinite(num) ? num : 0;
+  };
+
+  const applyFieldUpdateWithTotal = (
+    item: TableWorkItem,
+    field: keyof TableWorkItem,
+    value: any
+  ): TableWorkItem => {
+    let updated: TableWorkItem = { ...item, [field]: value, isModified: true };
+
+    if (field === "amount" || field === "unitPrice") {
+      const amount = field === "amount" ? parseNumericValue(value) : parseNumericValue(updated.amount);
+      const unitPrice = field === "unitPrice" ? parseNumericValue(value) : parseNumericValue(updated.unitPrice);
+      updated = {
+        ...updated,
+        amount: field === "amount" ? amount : parseNumericValue(updated.amount),
+        unitPrice: field === "unitPrice" ? unitPrice : parseNumericValue(updated.unitPrice),
+        total: amount * unitPrice,
+      };
+    } else if (typeof updated.total === "undefined") {
+      const amount = parseNumericValue(updated.amount);
+      const unitPrice = parseNumericValue(updated.unitPrice);
+      updated = { ...updated, total: amount * unitPrice };
+    }
+
+    return updated;
+  };
+
   // Handlers
   const handleCellEdit = (
     id: string | number,
@@ -299,7 +347,7 @@ const [searchText, setSearchText] = useState<string>("");
         if (item.id === numericId) {
           setModifiedRows((rows) => new Set(rows).add(numericId));
           console.log(`✅ Updated main item: ${item.workTypeName || 'N/A'}`);
-          return { ...item, [field]: value, isModified: true };
+          return applyFieldUpdateWithTotal(item, field, value);
         }
         // Children ichidagi elementni tekshirish
         if (item.children && item.children.length > 0) {
@@ -309,7 +357,7 @@ const [searchText, setSearchText] = useState<string>("");
               setModifiedRows((rows) => new Set(rows).add(numericId));
               childUpdated = true;
               console.log(`✅ Updated child resource: ${child.workTypeName || 'N/A'}, parent: ${item.workTypeName || 'N/A'}`);
-              return { ...child, [field]: value, isModified: true };
+              return applyFieldUpdateWithTotal(child, field, value);
             }
             return child;
           });
@@ -485,6 +533,7 @@ const [searchText, setSearchText] = useState<string>("");
       workTypeUnit: "",
       amount: 0,
       unitPrice: 0,
+      total: 0,
       moneyTypeId: null,
       moneyType: "",
       status: "NOT_STARTED",
@@ -513,6 +562,7 @@ const [searchText, setSearchText] = useState<string>("");
       workTypeUnit: "",
       amount: 0,
       unitPrice: 0,
+      total: 0,
       moneyTypeId: null,
       moneyType: "",
       status: "",
@@ -645,6 +695,26 @@ const [searchText, setSearchText] = useState<string>("");
         width: 120,
         editable: true,
         maxLength: 15,
+      },
+      {
+        id: "total",
+        label: "Умумий сумма",
+        accessor: "total" as keyof TableWorkItem,
+        width: 140,
+        editable: false,
+        render: (value: number | null, row: TableWorkItem) => {
+          const amount = parseNumericValue(row.amount);
+          const unitPrice = parseNumericValue(row.unitPrice);
+          const totalValue =
+            typeof value === "number" && !Number.isNaN(value)
+              ? value
+              : amount * unitPrice;
+          return (
+            <div className="text-right font-semibold">
+              {parseNumericValue(totalValue).toLocaleString()} {row.moneyType || ""}
+            </div>
+          );
+        },
       },
       {
         id: "status",

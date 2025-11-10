@@ -8,7 +8,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Plus, Search, Trash2, X, Check, Star, Eye, Upload } from "lucide-react";
+import { Plus, Search, Trash2, X, Check, Star, Eye, Upload, Package } from "lucide-react";
 // import { Checkbox } from "@/components/ui/checkbox";
 import { updateFavorite } from "@/features/resource-estimates/api/resourcesapi";
 import { useCategories } from "@/hooks/common/useCategories";
@@ -24,6 +24,16 @@ import { InstrumentDeleteDialog } from "./Instrumentdeletedialog";
 import { DataTable } from "@/components/common/DataTable";
 import { api } from "@/shared/lib/axios";
 import { useAppToast } from "@/components/common/Toast";
+import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   Dialog,
   DialogContent,
@@ -65,6 +75,22 @@ const Instruments = () => {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [selectAll, setSelectAll] = useState<boolean>(false);
+const [requestOpen, setRequestOpen] = useState(false);
+const [requestSource, setRequestSource] = useState<string>("");
+const [requestNote, setRequestNote] = useState<string>("");
+const getTodayDate = () => {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+const [requestDate, setRequestDate] = useState<string>(getTodayDate());
+const [requestQty, setRequestQty] = useState<Record<number, number>>({});
+const [requestLoading, setRequestLoading] = useState(false);
+const [requestError, setRequestError] = useState<string | null>(null);
+const [requestItems, setRequestItems] = useState<any[]>([]);
+const [submitLoading, setSubmitLoading] = useState(false);
 
   // Image states
   const [imageModalOpen, setImageModalOpen] = useState(false);
@@ -604,7 +630,7 @@ const Instruments = () => {
   return (
     <div className="p-5">
       {/* Filters */}
-      <div className="grid grid-cols-7 gap-3 bg-gray-50 p-4 rounded-lg border mb-5">
+      <div className="grid grid-cols-8 gap-3 bg-gray-50 p-4 rounded-lg border mb-5">
         {/* Search */}
         <div className="col-span-2 flex items-center gap-2">
           <Search className="w-4 h-4 text-gray-500" />
@@ -690,6 +716,50 @@ const Instruments = () => {
         >
           <Plus className="w-4 h-4" /> Инструмент қўшиш
         </Button>
+        <Button
+          className={`flex items-center gap-2 justify-center ${selectedIds.length > 0 ? "bg-orange-500 hover:bg-orange-600 text-white" : "bg-gray-200 text-gray-600"}`}
+          disabled={selectedIds.length === 0}
+          onClick={() => {
+            (document.activeElement as HTMLElement | null)?.blur();
+            setRequestSource(selectedBuilding !== "all" ? selectedBuilding : "");
+            // Build resourceTypeIds from selected rows
+            const ids = instruments
+              .filter((item: any) => selectedIds.includes(Number(item.id)))
+              .map((item: any) => Number(item.resourceTypeId))
+              .filter((v: any) => !!v);
+
+            if (!ids.length) {
+              setRequestItems([]);
+              setRequestQty({});
+              setRequestError(null);
+              setRequestLoading(false);
+              setRequestDate(getTodayDate());
+              setRequestOpen(true);
+              return;
+            }
+
+            (async () => {
+              try {
+                setRequestLoading(true);
+                setRequestError(null);
+                setRequestItems([]);
+                setRequestQty({});
+                const qs = ids.map((id: number) => `resourceTypeIds=${id}`).join("&");
+                const res = await api.get(`/resources/all/selections?${qs}`);
+                const list = res?.data?.data ?? res?.data ?? [];
+                setRequestItems(Array.isArray(list) ? list : []);
+              } catch (e: any) {
+                setRequestError(e?.response?.data?.message || e.message || "Юклашда хатолик");
+              } finally {
+                setRequestLoading(false);
+                setRequestDate(getTodayDate());
+                setRequestOpen(true);
+              }
+            })();
+          }}
+        >
+          <Package className="w-4 h-4" /> Resurs so'rash ({selectedIds.length})
+        </Button>
       </div>
 
       {/* Error message */}
@@ -726,6 +796,211 @@ const Instruments = () => {
         selectAll={selectAll}
         modifiedRows={editingId !== null ? [editingId] : []}
       />
+
+      <AlertDialog
+        open={requestOpen}
+        onOpenChange={(open) => {
+          setRequestOpen(open);
+          if (!open) {
+            setRequestItems([]);
+            setRequestQty({});
+            setRequestError(null);
+            setRequestNote("");
+            setRequestLoading(false);
+            setSubmitLoading(false);
+          }
+        }}
+      >
+        <AlertDialogContent className="max-w-3xl overflow-y-auto max-h-[80vh]">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Инструмент сўраш</AlertDialogTitle>
+            <AlertDialogDescription>
+              Танланган инструментлар учун сўралган миқдорларни киритинг.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          <div className="space-y-2">
+            <label className="text-sm font-medium">Манба</label>
+            <Select value={requestSource} onValueChange={setRequestSource}>
+              <SelectTrigger className="w-60">
+                <SelectValue placeholder="Манба танланг" />
+              </SelectTrigger>
+              <SelectContent>
+                {buildings?.map((item: any) => (
+                  <SelectItem key={item.id} value={item.id.toString()}>
+                    {item.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="mt-4 rounded-lg border overflow-hidden">
+            <table className="min-w-full table-auto text-sm">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-4 py-2 text-left">Инструмент</th>
+                  <th className="px-4 py-2 text-center">Мавжуд миқдор</th>
+                  <th className="px-4 py-2 text-center">Сўралаётган миқдор</th>
+                </tr>
+              </thead>
+              <tbody>
+                {requestLoading && (
+                  <tr>
+                    <td className="px-4 py-6 text-center text-gray-500" colSpan={3}>
+                      Юкланмоқда...
+                    </td>
+                  </tr>
+                )}
+                {requestError && !requestLoading && (
+                  <tr>
+                    <td className="px-4 py-6 text-center text-red-600" colSpan={3}>
+                      {requestError}
+                    </td>
+                  </tr>
+                )}
+                {!requestLoading &&
+                  !requestError &&
+                  (requestItems.length > 0
+                    ? requestItems.map((item: any) => {
+                        const key = Number(
+                          item.id ?? item.resourceTypeId ?? item.resourceId ?? 0
+                        );
+                        const name =
+                          item.materialType ||
+                          item.name ||
+                          item.resourceTypeName ||
+                          "—";
+                        const unit = item.unit || item.unitCode || "";
+                        const code = item.code || item.resourceCode || "";
+                        const available = item.available ?? item.amount ?? 0;
+                        return (
+                          <tr key={`${key}-${code}`} className="border-t">
+                            <td className="px-4 py-3">
+                              <div className="font-medium">{name}</div>
+                              <div className="text-xs text-gray-500">
+                                {unit} • {code}
+                              </div>
+                            </td>
+                            <td className="px-4 py-3 text-center tabular-nums">
+                              {available}
+                            </td>
+                            <td className="px-4 py-3 text-center">
+                              <FormattedNumberInput
+                                value={requestQty[key] || 0}
+                                onChange={(value) => {
+                                  setRequestQty((prev) => ({ ...prev, [key]: value }));
+                                }}
+                                placeholder="Миқдор"
+                                className="h-9 w-32 mx-auto text-right"
+                                allowDecimals={true}
+                                emptyWhenZero={true}
+                              />
+                            </td>
+                          </tr>
+                        );
+                      })
+                    : (
+                      <tr>
+                        <td
+                          className="px-4 py-6 text-center text-gray-500"
+                          colSpan={3}
+                        >
+                          Инструмент танланмаган
+                        </td>
+                      </tr>
+                    ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="mt-4">
+            <label className="text-sm font-medium">Изоҳ</label>
+            <textarea
+              value={requestNote}
+              onChange={(e) => setRequestNote(e.target.value)}
+              placeholder="Сўров учун қўшимча маълумот киритинг..."
+              className="mt-2 w-full h-20 border rounded-md px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-gray-300"
+            />
+          </div>
+
+          <div className="mt-2">
+            <label className="text-sm font-medium">
+              Кутилаётган етказиб бериш санаси
+            </label>
+            <Input
+              type="date"
+              value={requestDate}
+              onChange={(e) => setRequestDate(e.target.value)}
+              className="mt-2 w-60"
+            />
+          </div>
+
+          <AlertDialogFooter className="mt-4">
+            <AlertDialogCancel>Бекор қилиш</AlertDialogCancel>
+            <Button
+              onClick={async () => {
+                try {
+                  setSubmitLoading(true);
+                  const sourceItems =
+                    requestItems.length > 0
+                      ? requestItems
+                      : instruments.filter((item: any) =>
+                          selectedIds.includes(Number(item.id))
+                        );
+
+                  const items = sourceItems
+                    .map((item: any) => {
+                      const key = Number(
+                        item.id ?? item.resourceTypeId ?? item.resourceId ?? 0
+                      );
+                      const amount = Number(requestQty[key] ?? 0);
+                      const resourceTypeId = Number(
+                        item.resourceTypeId ?? item.id ?? 0
+                      );
+                      return amount > 0 && resourceTypeId
+                        ? { resourceTypeId, amount }
+                        : null;
+                    })
+                    .filter(Boolean) as Array<{ resourceTypeId: number; amount: number }>;
+
+                  const payload = {
+                    type: "REQUEST_MATERIAL" as const,
+                    sub: {
+                      sourceId: Number(requestSource) || 0,
+                      date: requestDate || undefined,
+                      comment: requestNote ?? "",
+                      items,
+                    },
+                  };
+
+                  await api.post("/requisitions", payload);
+                  setRequestOpen(false);
+                  setRequestItems([]);
+                  setRequestQty({});
+                  setRequestNote("");
+                  setRequestDate(getTodayDate());
+                  setRequestSource("");
+                  setSelectedIds([]);
+                  setSelectAll(false);
+                } catch (e: any) {
+                  setRequestError(
+                    e?.response?.data?.message || e.message || "Юборишда хатолик"
+                  );
+                } finally {
+                  setSubmitLoading(false);
+                }
+              }}
+              disabled={
+                selectedIds.length === 0 || submitLoading || !requestSource
+              }
+              className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white"
+            >
+              {submitLoading ? "Юкланмоқда..." : "Юбориш"}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Delete Confirmation Dialog */}
       <InstrumentDeleteDialog

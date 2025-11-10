@@ -1,6 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Trash2, X, Check, Search, Star } from "lucide-react";
 import { useUnits } from "@/hooks/common/useUnits";
+import { useBuildings } from "@/hooks/common/useBuildings";
+import { useBuildingSection } from "@/hooks/common/useBuildingSection";
 import type { ResourceEstimateCreateRequest, ResourceEstimateItem } from "@/features/resource-estimates/types/resourcestimateTypes";
 import { useResourceEstimates } from "@/features/resource-estimates/hooks/useResourcestimate";
 import { ResourceDeleteDialog } from "@/features/resource-estimates/components/Resourcedeletedialog";
@@ -8,6 +10,7 @@ import { updateFavorite } from "@/features/resource-estimates/api/resourcesapi";
 import { DataTable } from "@/components/common/DataTable";
 import type { DataTableColumn, DataTableAction } from "@/components/common/DataTable/types";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -17,12 +20,12 @@ import {
 } from "@/components/ui/select";
 
 const All = () => {
-  const page = 0;
+  const [page, setPage] = useState(0);
   
   // Load size from localStorage or use default
   const [size, setSize] = useState(() => {
     const saved = localStorage.getItem("resource-estimates:pageSize");
-    return saved ? Number(saved) : 100;
+    return saved ? Number(saved) : 10;
   });
   
   // Save size to localStorage when it changes
@@ -32,6 +35,8 @@ const All = () => {
 
   // Search state
   const [searchQuery, setSearchQuery] = useState("");
+  const [buildingId, setBuildingId] = useState<string | null>(null);
+  const [sectionId, setSectionId] = useState<string | null>(null);
 
   // Inline editing states
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -44,6 +49,8 @@ const All = () => {
 
   // Hooks
   const { unit } = useUnits();
+  const { buildings } = useBuildings();
+  const { buildingSection: buildingSections } = useBuildingSection();
 
   // Resources hook - type berilmaydi, hammasi keladi
   const {
@@ -52,12 +59,30 @@ const All = () => {
     moneyType,
     updateResource,
     deleteResource,
+    metadata,
   } = useResourceEstimates({
     page,
     size,
     search: searchQuery,
+    buildingId: buildingId ? Number(buildingId) : undefined,
+    sectionId: sectionId ? Number(sectionId) : undefined,
     // type yo'q - barcha resurslar
   });
+
+  const totalItems = metadata.total || resources.length;
+  const totalPages = totalItems ? Math.ceil(totalItems / size) : 1;
+  const currentPage = Math.min(page, totalPages - 1);
+
+  const ALL_BUILDINGS_VALUE = "all";
+  const ALL_SECTIONS_VALUE = "all";
+
+  const filteredSections = useMemo(() => {
+    if (!buildingSections) return [];
+    if (!buildingId) return buildingSections;
+    return buildingSections.filter(
+      (section) => section.buildingId === Number(buildingId)
+    );
+  }, [buildingSections, buildingId]);
 
   // ======================================
   // TABLE CONFIGURATION
@@ -325,10 +350,69 @@ const All = () => {
               type="text"
               placeholder="Қидирув..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setPage(0);
+              }}
               className="pl-10 h-[42px]"
             />
           </div>
+        </div>
+
+        {/* Building Filter */}
+        <div className="w-[100px]">
+          <Select
+            value={buildingId ?? ALL_BUILDINGS_VALUE}
+            onValueChange={(val) => {
+              setPage(0);
+              setSectionId(null);
+              if (val === ALL_BUILDINGS_VALUE) {
+                setBuildingId(null);
+                return;
+              }
+              setBuildingId(val);
+            }}
+          >
+            <SelectTrigger className="h-[42px]">
+              <SelectValue placeholder="Бино" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_BUILDINGS_VALUE}>Бино</SelectItem>
+              {buildings?.map((building) => (
+                <SelectItem key={building.id} value={building.id.toString()}>
+                  {building.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Section Filter */}
+        <div className="w-[100px]">
+          <Select
+            value={sectionId ?? ALL_SECTIONS_VALUE}
+            onValueChange={(val) => {
+              setPage(0);
+              if (val === ALL_SECTIONS_VALUE) {
+                setSectionId(null);
+                return;
+              }
+              setSectionId(val);
+            }}
+            disabled={!filteredSections.length}
+          >
+            <SelectTrigger className="h-[42px]">
+              <SelectValue placeholder="Бўлим" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_SECTIONS_VALUE}>Бўлим</SelectItem>
+              {filteredSections.map((section) => (
+                <SelectItem key={section.id} value={section.id.toString()}>
+                  {section.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         {/* Size Selector */}
@@ -336,20 +420,54 @@ const All = () => {
           <label className="text-sm text-gray-700 whitespace-nowrap">Саҳифада:</label>
           <Select
             value={size.toString()}
-            onValueChange={(val) => setSize(Number(val))}
+            onValueChange={(val) => {
+              setSize(Number(val));
+              setPage(0);
+            }}
           >
             <SelectTrigger className="w-[100px] h-[42px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="10">10</SelectItem>
-              <SelectItem value="20">20</SelectItem>
-              <SelectItem value="50">50</SelectItem>
-              <SelectItem value="100">100</SelectItem>
-              <SelectItem value="1000">1000</SelectItem>
-              <SelectItem value="5000">5000</SelectItem>
+              {[10, 20, 50, 100, 200, 300, 400, 500, 1000, 5000].map((option) => (
+                <SelectItem key={option} value={String(option)}>
+                  {option}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => setPage((prev) => Math.max(0, prev - 1))}
+            disabled={currentPage === 0}
+            className="h-9 w-9"
+          >
+            ‹
+          </Button>
+          <span className="text-sm font-medium text-gray-700">
+            {totalPages === 0 ? 0 : currentPage + 1}/{Math.max(totalPages, 1)}
+          </span>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => setPage((prev) => prev + 1)}
+            disabled={totalItems === 0 || currentPage >= totalPages - 1}
+            className="h-9 w-9"
+          >
+            ›
+          </Button>
+          <span className="text-sm text-gray-600">
+            {totalItems === 0
+              ? "0 / 0"
+              : `${currentPage * size + 1}-${Math.min(
+                  (currentPage + 1) * size,
+                  totalItems
+                )} / ${totalItems}`}
+          </span>
         </div>
 
         {/* Summary */}
