@@ -29,6 +29,7 @@ export interface ResourceEstimatesParams {
   workCategoryId?: number;
   categoryId?: number;
   buildingId?: number;
+  sectionId?: number;
 }
 
 // GET - Barcha resurslarni olish (type bo'yicha)
@@ -53,6 +54,8 @@ export const resourceEstimatesGet = async (
     query.append("categoryId", String(params.categoryId));
   if (params.buildingId)
     query.append("buildingId", String(params.buildingId));
+  if (params.sectionId)
+    query.append("sectionId", String(params.sectionId));
 
   const res = await api.get<ResourceEstimateResponse>(
     `/resources/required?${query.toString()}`

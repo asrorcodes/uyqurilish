@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { Trash2, X, Check, Search, Star } from "lucide-react";
+import { useState, useEffect, useMemo } from "react";
+import { Trash2, X, Check, Search, Star, Package } from "lucide-react";
 import { useUnits } from "@/hooks/common/useUnits";
 import { DataTable } from "@/components/common/DataTable";
 import type { ResourceEstimateCreateRequest, ResourceEstimateItem } from "@/features/resource-estimates/types/resourcestimateTypes";
@@ -8,6 +8,7 @@ import type { DataTableAction, DataTableColumn } from "@/components/common/DataT
 import { ResourceDeleteDialog } from "@/features/resource-estimates/components/Resourcedeletedialog";
 import { updateFavorite } from "@/features/resource-estimates/api/resourcesapi";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -15,9 +16,22 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useBuildings } from "@/hooks/common/useBuildings";
+import { useBuildingSection } from "@/hooks/common/useBuildingSection";
+import { api } from "@/shared/lib/axios";
+import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 const Instruments = () => {
-  const page = 0;
+  const [page, setPage] = useState(0);
   
   // Load size from localStorage or use default
   const [size, setSize] = useState(() => {
@@ -32,6 +46,8 @@ const Instruments = () => {
 
   // Search state
   const [searchQuery, setSearchQuery] = useState("");
+  const [filterBuildingId, setFilterBuildingId] = useState<string | null>(null);
+  const [filterSectionId, setFilterSectionId] = useState<string | null>(null);
 
   // Inline editing states
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -41,9 +57,27 @@ const Instruments = () => {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [selectAll, setSelectAll] = useState<boolean>(false);
+  const [requestOpen, setRequestOpen] = useState(false);
+  const [requestSource, setRequestSource] = useState<string>("");
+  const [requestNote, setRequestNote] = useState<string>("");
+  const getTodayDate = () => {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, "0");
+    const day = String(today.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  };
+  const [requestDate, setRequestDate] = useState<string>(getTodayDate());
+  const [requestQty, setRequestQty] = useState<Record<number, number>>({});
+  const [requestLoading, setRequestLoading] = useState(false);
+  const [requestError, setRequestError] = useState<string | null>(null);
+  const [requestItems, setRequestItems] = useState<any[]>([]);
+  const [submitLoading, setSubmitLoading] = useState(false);
 
   // Hooks
   const { unit } = useUnits();
+  const { buildings } = useBuildings();
+  const { buildingSection: buildingSections } = useBuildingSection();
 
   // Resources hook - type=INSTRUMENT
   const {
@@ -52,7 +86,30 @@ const Instruments = () => {
     moneyType,
     updateResource,
     deleteResource,
-  } = useResourceEstimates({ page, size, type: "INSTRUMENT", search: searchQuery });
+    metadata,
+  } = useResourceEstimates({
+    page,
+    size,
+    type: "INSTRUMENT",
+    search: searchQuery,
+    buildingId: filterBuildingId ? Number(filterBuildingId) : undefined,
+    sectionId: filterSectionId ? Number(filterSectionId) : undefined,
+  });
+
+  const totalItems = metadata.total || resources.length;
+  const totalPages = totalItems ? Math.ceil(totalItems / size) : 1;
+  const currentPage = Math.min(page, totalPages - 1);
+
+  const ALL_BUILDINGS_VALUE = "all";
+  const ALL_SECTIONS_VALUE = "all";
+
+  const filteredSections = useMemo(() => {
+    if (!buildingSections) return [];
+    if (!filterBuildingId) return buildingSections;
+    return buildingSections.filter(
+      (section) => section.buildingId === Number(filterBuildingId)
+    );
+  }, [buildingSections, filterBuildingId]);
 
   // ======================================
   // TABLE CONFIGURATION
@@ -320,10 +377,69 @@ const Instruments = () => {
               type="text"
               placeholder="Қидирув..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setPage(0);
+              }}
               className="pl-10 h-[42px]"
             />
           </div>
+        </div>
+
+        {/* Building Filter */}
+        <div className="w-[100px]">
+          <Select
+            value={filterBuildingId ?? ALL_BUILDINGS_VALUE}
+            onValueChange={(val) => {
+              setPage(0);
+              setFilterSectionId(null);
+              if (val === ALL_BUILDINGS_VALUE) {
+                setFilterBuildingId(null);
+                return;
+              }
+              setFilterBuildingId(val);
+            }}
+          >
+            <SelectTrigger className="h-[42px]">
+              <SelectValue placeholder="Бино" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_BUILDINGS_VALUE}>Бино</SelectItem>
+              {buildings?.map((building: any) => (
+                <SelectItem key={building.id} value={building.id.toString()}>
+                  {building.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Section Filter */}
+        <div className="w-[100px]">
+          <Select
+            value={filterSectionId ?? ALL_SECTIONS_VALUE}
+            onValueChange={(val) => {
+              setPage(0);
+              if (val === ALL_SECTIONS_VALUE) {
+                setFilterSectionId(null);
+                return;
+              }
+              setFilterSectionId(val);
+            }}
+            disabled={!filteredSections.length}
+          >
+            <SelectTrigger className="h-[42px]">
+              <SelectValue placeholder="Бўлим" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_SECTIONS_VALUE}>Бўлим</SelectItem>
+              {filteredSections.map((section) => (
+                <SelectItem key={section.id} value={section.id.toString()}>
+                  {section.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         {/* Size Selector */}
@@ -331,20 +447,54 @@ const Instruments = () => {
           <label className="text-sm text-gray-700 whitespace-nowrap">Саҳифада:</label>
           <Select
             value={size.toString()}
-            onValueChange={(val) => setSize(Number(val))}
+            onValueChange={(val) => {
+              setSize(Number(val));
+              setPage(0);
+            }}
           >
             <SelectTrigger className="w-[100px] h-[42px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="10">10</SelectItem>
-              <SelectItem value="20">20</SelectItem>
-              <SelectItem value="50">50</SelectItem>
-              <SelectItem value="100">100</SelectItem>
-              <SelectItem value="1000">1000</SelectItem>
-              <SelectItem value="5000">5000</SelectItem>
+              {[10, 20, 50, 100, 200, 300, 400, 500, 1000, 5000].map((option) => (
+                <SelectItem key={option} value={String(option)}>
+                  {option}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => setPage((prev) => Math.max(0, prev - 1))}
+            disabled={currentPage === 0}
+            className="h-9 w-9"
+          >
+            ‹
+          </Button>
+          <span className="text-sm font-medium text-gray-700">
+            {totalPages === 0 ? 0 : currentPage + 1}/{Math.max(totalPages, 1)}
+          </span>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => setPage((prev) => prev + 1)}
+            disabled={totalItems === 0 || currentPage >= totalPages - 1}
+            className="h-9 w-9"
+          >
+            ›
+          </Button>
+          <span className="text-sm text-gray-600">
+            {totalItems === 0
+              ? "0 / 0"
+              : `${currentPage * size + 1}-${Math.min(
+                  (currentPage + 1) * size,
+                  totalItems
+                )} / ${totalItems}`}
+          </span>
         </div>
 
         {/* Summary */}
@@ -354,6 +504,54 @@ const Instruments = () => {
             {totalAmount.toLocaleString()} {moneyType}
           </p>
         </div>
+
+        <Button
+          className={`flex items-center gap-2 justify-center ${
+            selectedIds.length > 0
+              ? "bg-orange-500 hover:bg-orange-600 text-white"
+              : "bg-gray-200 text-gray-600"
+          }`}
+          disabled={selectedIds.length === 0}
+          onClick={() => {
+            (document.activeElement as HTMLElement | null)?.blur();
+            setRequestSource(buildings?.[0]?.id ? String(buildings[0].id) : "");
+            const ids = resources
+              .filter((item: any) => selectedIds.includes(Number(item.id)))
+              .map((item: any) => Number(item.resourceTypeId))
+              .filter((id: number) => !!id);
+
+            if (!ids.length) {
+              setRequestItems([]);
+              setRequestQty({});
+              setRequestError(null);
+              setRequestLoading(false);
+              setRequestDate(getTodayDate());
+              setRequestOpen(true);
+              return;
+            }
+
+            (async () => {
+              try {
+                setRequestLoading(true);
+                setRequestError(null);
+                setRequestItems([]);
+                setRequestQty({});
+                const qs = ids.map((id: number) => `resourceTypeIds=${id}`).join("&");
+                const res = await api.get(`/resources/all/selections?${qs}`);
+                const list = res?.data?.data ?? res?.data ?? [];
+                setRequestItems(Array.isArray(list) ? list : []);
+              } catch (e: any) {
+                setRequestError(e?.response?.data?.message || e.message || "Юклашда хатолик");
+              } finally {
+                setRequestLoading(false);
+                setRequestDate(getTodayDate());
+                setRequestOpen(true);
+              }
+            })();
+          }}
+        >
+          <Package className="w-4 h-4" /> Resurs so'rash ({selectedIds.length})
+        </Button>
       </div>
 
       {/* Tanlanganlar hisoblagichi */}
@@ -410,6 +608,211 @@ const Instruments = () => {
         selectAll={selectAll}
         modifiedRows={editingId !== null ? [editingId] : []}
       />
+
+      <AlertDialog
+        open={requestOpen}
+        onOpenChange={(open) => {
+          setRequestOpen(open);
+          if (!open) {
+            setRequestItems([]);
+            setRequestQty({});
+            setRequestError(null);
+            setRequestNote("");
+            setRequestLoading(false);
+            setSubmitLoading(false);
+          }
+        }}
+      >
+        <AlertDialogContent className="max-w-3xl overflow-y-auto max-h-[80vh]">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Инструмент сўраш</AlertDialogTitle>
+            <AlertDialogDescription>
+              Танланган инструментлар учун сўралган миқдорларни киритинг.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          <div className="space-y-2">
+            <label className="text-sm font-medium">Манба</label>
+            <Select value={requestSource} onValueChange={setRequestSource}>
+              <SelectTrigger className="w-60">
+                <SelectValue placeholder="Манба танланг" />
+              </SelectTrigger>
+              <SelectContent>
+                {buildings?.map((item: any) => (
+                  <SelectItem key={item.id} value={item.id.toString()}>
+                    {item.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="mt-4 rounded-lg border overflow-hidden">
+            <table className="min-w-full table-auto text-sm">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-4 py-2 text-left">Инструмент</th>
+                  <th className="px-4 py-2 text-center">Мавжуд миқдор</th>
+                  <th className="px-4 py-2 text-center">Сўралаётган миқдор</th>
+                </tr>
+              </thead>
+              <tbody>
+                {requestLoading && (
+                  <tr>
+                    <td className="px-4 py-6 text-center text-gray-500" colSpan={3}>
+                      Юкланмоқда...
+                    </td>
+                  </tr>
+                )}
+                {requestError && !requestLoading && (
+                  <tr>
+                    <td className="px-4 py-6 text-center text-red-600" colSpan={3}>
+                      {requestError}
+                    </td>
+                  </tr>
+                )}
+                {!requestLoading &&
+                  !requestError &&
+                  (requestItems.length > 0
+                    ? requestItems.map((item: any) => {
+                        const key = Number(
+                          item.id ?? item.resourceTypeId ?? item.resourceId ?? 0
+                        );
+                        const name =
+                          item.materialType ||
+                          item.name ||
+                          item.resourceTypeName ||
+                          "—";
+                        const unit = item.unit || item.unitCode || "";
+                        const code = item.code || item.resourceCode || "";
+                        const available = item.available ?? item.amount ?? 0;
+                        return (
+                          <tr key={`${key}-${code}`} className="border-t">
+                            <td className="px-4 py-3">
+                              <div className="font-medium">{name}</div>
+                              <div className="text-xs text-gray-500">
+                                {unit} • {code}
+                              </div>
+                            </td>
+                            <td className="px-4 py-3 text-center tabular-nums">
+                              {available}
+                            </td>
+                            <td className="px-4 py-3 text-center">
+                              <FormattedNumberInput
+                                value={requestQty[key] || 0}
+                                onChange={(value) => {
+                                  setRequestQty((prev) => ({ ...prev, [key]: value }));
+                                }}
+                                placeholder="Миқдор"
+                                className="h-9 w-32 mx-auto text-right"
+                                allowDecimals={true}
+                                emptyWhenZero={true}
+                              />
+                            </td>
+                          </tr>
+                        );
+                      })
+                    : (
+                      <tr>
+                        <td
+                          className="px-4 py-6 text-center text-gray-500"
+                          colSpan={3}
+                        >
+                          Инструмент танланмаган
+                        </td>
+                      </tr>
+                    ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="mt-4">
+            <label className="text-sm font-medium">Изоҳ</label>
+            <textarea
+              value={requestNote}
+              onChange={(e) => setRequestNote(e.target.value)}
+              placeholder="Сўров учун қўшимча маълумот киритинг..."
+              className="mt-2 w-full h-20 border rounded-md px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-gray-300"
+            />
+          </div>
+
+          <div className="mt-2">
+            <label className="text-sm font-medium">
+              Кутилаётган етказиб бериш санаси
+            </label>
+            <Input
+              type="date"
+              value={requestDate}
+              onChange={(e) => setRequestDate(e.target.value)}
+              className="mt-2 w-60"
+            />
+          </div>
+
+          <AlertDialogFooter className="mt-4">
+            <AlertDialogCancel>Бекор қилиш</AlertDialogCancel>
+            <Button
+              onClick={async () => {
+                try {
+                  setSubmitLoading(true);
+                  const sourceItems =
+                    requestItems.length > 0
+                      ? requestItems
+                      : resources.filter((item: any) =>
+                          selectedIds.includes(Number(item.id))
+                        );
+
+                  const items = sourceItems
+                    .map((item: any) => {
+                      const key = Number(
+                        item.id ?? item.resourceTypeId ?? item.resourceId ?? 0
+                      );
+                      const amount = Number(requestQty[key] ?? 0);
+                      const resourceTypeId = Number(
+                        item.resourceTypeId ?? item.id ?? 0
+                      );
+                      return amount > 0 && resourceTypeId
+                        ? { resourceTypeId, amount }
+                        : null;
+                    })
+                    .filter(Boolean) as Array<{ resourceTypeId: number; amount: number }>;
+
+                  const payload = {
+                    type: "REQUEST_MATERIAL" as const,
+                    sub: {
+                      sourceId: Number(requestSource) || 0,
+                      date: requestDate || undefined,
+                      comment: requestNote ?? "",
+                      items,
+                    },
+                  };
+
+                  await api.post("/requisitions", payload);
+                  setRequestOpen(false);
+                  setRequestItems([]);
+                  setRequestQty({});
+                  setRequestNote("");
+                  setRequestDate(getTodayDate());
+                  setRequestSource("");
+                  setSelectedIds([]);
+                  setSelectAll(false);
+                } catch (e: any) {
+                  setRequestError(
+                    e?.response?.data?.message || e.message || "Юборишда хатолик"
+                  );
+                } finally {
+                  setSubmitLoading(false);
+                }
+              }}
+              disabled={
+                selectedIds.length === 0 || submitLoading || !requestSource
+              }
+              className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white"
+            >
+              {submitLoading ? "Юкланмоқда..." : "Юбориш"}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Delete Confirmation Dialog */}
       <ResourceDeleteDialog

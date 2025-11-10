@@ -54,7 +54,7 @@ export interface WorkUpdateRequest {
   unitId: number;
   amount: number;
   unitPrice: number;
-  status: "CREATED" | "IN_PROGRESS" | "COMPLETED" | "APPROVED" | "REJECTED";
+  status: "CREATED" | "IN_PROGRESS" | "CHECKING" | "COMPLETED" | "APPROVED" | "REJECTED";
   moneyTypeId: number;
   requiredWorkId: number;
   requisitionId: number;

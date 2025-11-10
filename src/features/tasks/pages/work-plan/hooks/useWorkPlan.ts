@@ -108,6 +108,7 @@ export const useWorksRequired = (params: WorksRequiredParams) => {
         moneyType: resource.moneyType,
         moneyTypeId: resource.moneyTypeId,
         unitPrice: resource.unitPrice,
+        total: resource.amount * resource.unitPrice,
         status: "",
         buildingSectionName: "",
         buildingSectionId: 0,

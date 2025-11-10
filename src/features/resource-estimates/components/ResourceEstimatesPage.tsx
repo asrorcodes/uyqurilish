@@ -18,12 +18,12 @@ import {
 } from "lucide-react";
 
 const tabs = [
-  { id: "all", label: "All", icon: <PackageSearch className="w-4 h-4" /> },
-  { id: "material", label: "Materials", icon: <Boxes className="w-4 h-4" /> },
-  { id: "instrument", label: "Instruments", icon: <Wrench className="w-4 h-4" /> },
-  { id: "technology", label: "Technologies", icon: <Cpu className="w-4 h-4" /> },
-  { id: "salary", label: "Salaries", icon: <Banknote className="w-4 h-4" /> },
-  { id: "other", label: "Others", icon: <Layers className="w-4 h-4" /> },
+  { id: "all", label: "Барчаси", icon: <PackageSearch className="w-4 h-4" /> },
+  { id: "material", label: "Материаллар", icon: <Boxes className="w-4 h-4" /> },
+  { id: "instrument", label: "Инструментлар", icon: <Wrench className="w-4 h-4" /> },
+  { id: "technology", label: "Техникалар", icon: <Cpu className="w-4 h-4" /> },
+  { id: "salary", label: "Маош", icon: <Banknote className="w-4 h-4" /> },
+  { id: "other", label: "Бошқалар", icon: <Layers className="w-4 h-4" /> },
 ];
 
 const ResourceEstimatesPage = () => {

@@ -10,6 +10,7 @@ export interface WorkItem {
   moneyType: string | null;
   moneyTypeId: number | null;
   unitPrice: number | null;
+  total?: number | null;
   status: "NOT_STARTED" | "PROGRESS" | "COMPLETED" | string;
   buildingSectionName: string;
   buildingSectionId: number;
@@ -19,6 +20,8 @@ export interface WorkItem {
   children?: WorkItem[];
   isResource?: boolean;
   requiredWorkId?: number; // FIXED: Added for resources
+  isFavorite?: boolean;
+  isModified?: boolean;
 }
 
 // Resource Item (API'dan keladigan)
