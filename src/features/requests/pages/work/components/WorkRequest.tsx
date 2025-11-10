@@ -17,13 +17,12 @@ import {
   getResourceTypes,
   getChiefStaffs,
   getBuildingSections,
-  getRequiredWorks,
+  updateRequisitionStatus,
   type WorkResourceCreateRequest,
   type WorkResourceUpdateRequest,
   type WorkType,
   type Staff,
   type BuildingSection,
-  type RequiredWork,
 } from "../api/workRequestApi";
 import type { WorkOrder, WorkResource, WorkOrderCreateRequest, WorkOrderUpdateRequest } from "../types";
 import type { DataTableConfig } from "@/components/common/DataTable/types";
@@ -60,7 +59,6 @@ const WorkRequest = () => {
   const [resourceTypes, setResourceTypes] = useState<WorkType[]>([]);
   const [chiefStaffs, setChiefStaffs] = useState<Staff[]>([]);
   const [buildingSections, setBuildingSections] = useState<BuildingSection[]>([]);
-  const [requiredWorks, setRequiredWorks] = useState<RequiredWork[]>([]);
 
   // Hooks
   const {
@@ -82,18 +80,16 @@ const WorkRequest = () => {
   useEffect(() => {
     const fetchLookupData = async () => {
       try {
-        const [workTypesRes, resourceTypesRes, staffsRes, sectionsRes, requiredWorksRes] = await Promise.all([
+        const [workTypesRes, resourceTypesRes, staffsRes, sectionsRes] = await Promise.all([
           getWorkTypes({ size: 1000 }),
           getResourceTypes({ size: 1000 }),
           getChiefStaffs(),
           getBuildingSections({ size: 1000 }),
-          getRequiredWorks({ size: 1000 }),
         ]);
         setWorkTypes(workTypesRes.data || []);
         setResourceTypes(resourceTypesRes.data || []);
         setChiefStaffs(staffsRes.data || []);
         setBuildingSections(sectionsRes.data || []);
-        setRequiredWorks(requiredWorksRes.data || []);
       } catch (err) {
         console.error("Error fetching lookup data:", err);
       }
@@ -142,10 +138,6 @@ const WorkRequest = () => {
     value: String(section.id),
   }));
 
-  const requiredWorkOptions = requiredWorks.map((work) => ({
-    label: work.workTypeName,
-    value: String(work.id),
-  }));
 
   // ======================================
   // WORK ORDER HANDLERS
@@ -368,6 +360,21 @@ const WorkRequest = () => {
     setDeleteDialog({ open: true, type: "single", id });
   };
 
+  // Handle status update
+  const handleStatusUpdate = async (requisitionId: number, newStatus: string) => {
+    try {
+      await updateRequisitionStatus(requisitionId, newStatus);
+      toast.success("Муваффақиятли", "Статус янгиланди");
+      // Refetch data to get updated status
+      refetch();
+    } catch (error: any) {
+      console.error("Status update error:", error);
+      const errorMessage =
+        error?.response?.data?.message || error.message || "Статусни янгилашда хатолик";
+      toast.error("Хатолик", errorMessage);
+    }
+  };
+
 
 
   const confirmDelete = async () => {
@@ -437,10 +444,14 @@ const WorkRequest = () => {
   // Toggle expand/collapse work resources
   const handleToggleExpand = async (workOrderId: number | string) => {
     const numId = typeof workOrderId === "string" ? parseInt(workOrderId) : workOrderId;
+    
+    // Find the work order to get requisitionId
+    const workOrder = workOrders.find((wo) => wo.id === numId);
+    const requisitionId = workOrder?.requisitionId || workOrder?.id || numId;
 
     if (!workResources[numId]) {
       try {
-        const response = await getWorkResources(numId);
+        const response = await getWorkResources(requisitionId);
         const resourcesWithWorkOrderId = (response.data || []).map((resource: WorkResource) => ({
           ...resource,
           workOrderId: numId,
@@ -544,8 +555,10 @@ const WorkRequest = () => {
         await createWorkResource(createData);
         toast.success("Муваффақиятли", "Ресурс қўшилди");
 
-        // Reload resources
-        const response = await getWorkResources(mergedData.workOrderId!);
+        // Reload resources - use requisitionId if available
+        const workOrder = workOrders.find((wo) => wo.id === mergedData.workOrderId);
+        const requisitionId = workOrder?.requisitionId || mergedData.workOrderId!;
+        const response = await getWorkResources(requisitionId);
         const resourcesWithWorkOrderId = (response.data || []).map((r: WorkResource) => ({
           ...r,
           workOrderId: mergedData.workOrderId!,
@@ -567,8 +580,10 @@ const WorkRequest = () => {
         await updateWorkResource(resource.id, updateData);
         toast.success("Муваффақиятли", "Ресурс янгиланди");
 
-        // Reload resources
-        const response = await getWorkResources(mergedData.workOrderId!);
+        // Reload resources - use requisitionId if available
+        const workOrder = workOrders.find((wo) => wo.id === mergedData.workOrderId);
+        const requisitionId = workOrder?.requisitionId || mergedData.workOrderId!;
+        const response = await getWorkResources(requisitionId);
         const resourcesWithWorkOrderId = (response.data || []).map((r: WorkResource) => ({
           ...r,
           workOrderId: mergedData.workOrderId!,
@@ -622,9 +637,11 @@ const WorkRequest = () => {
       await deleteWorkResource(resource.id);
       toast.success("Муваффақиятли", "Ресурс ўчирилди");
 
-      // Reload resources
+      // Reload resources - use requisitionId if available
       if (resource.workOrderId) {
-        const response = await getWorkResources(resource.workOrderId);
+        const workOrder = workOrders.find((wo) => wo.id === resource.workOrderId);
+        const requisitionId = workOrder?.requisitionId || resource.workOrderId;
+        const response = await getWorkResources(requisitionId);
         const resourcesWithWorkOrderId = (response.data || []).map((r: WorkResource) => ({
           ...r,
           workOrderId: resource.workOrderId!,
@@ -666,12 +683,17 @@ const WorkRequest = () => {
             id: resource.id,
             resourceTypeId: resourceData.resourceTypeId,
             resourceTypeName: resourceData.resourceTypeName || resourceType?.name,
+            unit: resourceData.unit || "", // Иш бирлиги
+            unitId: resourceData.unitId || 0,
             unitPrice: resourceData.unitPrice,
             amount: resourceData.amount,
             moneyTypeId: resourceData.moneyTypeId,
             moneyType: resourceData.moneyType,
             workOrderId: resource.workOrderId || workOrder.id,
             isResource: true,
+            code: resourceData.code || "", // Resource code
+            sourceFromName: resourceData.sourceFromName || null, // Source name
+            sourceFromId: resourceData.sourceFromId || 0, // Source ID
           };
         }),
       };
@@ -758,6 +780,17 @@ const WorkRequest = () => {
             }
           }
 
+          // Get display value
+          const displayValue = isResource 
+            ? ((row as any).resourceTypeName || "-") 
+            : (value || "-");
+          
+          // Slice long text to 50 characters
+          const maxLength = 30;
+          const truncatedValue = typeof displayValue === 'string' && displayValue.length > maxLength
+            ? displayValue.slice(0, maxLength) + "..."
+            : displayValue;
+
           return (
             <span 
               className="cursor-pointer hover:bg-gray-100 px-2 py-1 rounded block truncate"
@@ -770,12 +803,94 @@ const WorkRequest = () => {
                   handleRowEdit(row);
                 }
               }}
-              title={value || ""}
+              title={displayValue || ""}
             >
-              {/* @ts-ignore */}
-              {isResource ? ((row as any).resourceTypeName || "-") : (value || "-")}
+              {truncatedValue}
             </span>
           );
+        },
+      },
+      {
+        id: "status",
+        label: "Статус",
+        accessor: "requisitionStatus",
+        width: 10,
+        editable: true,
+        render: (_value, row) => {
+          // @ts-ignore
+          const isResource = row.isResource;
+          if (isResource) {
+            return null; // Resources don't have status
+          }
+
+          // Use requisitionStatus as primary, fallback to status or PENDING
+          const status = row.requisitionStatus || row.status || "PENDING";
+          const statusUpper = String(status).toUpperCase();
+          
+          const isCompleted = statusUpper === "COMPLETED";
+          const isAccepted = statusUpper === "ACCEPTED" || statusUpper === "APPROVED";
+          const isRejected = statusUpper === "REJECTED";
+          
+          // Status options
+          const statusOptions = [
+            { value: "PENDING", label: "Kutilmoqda" },
+            { value: "ACCEPTED", label: "Tasdiqlandi" },
+            { value: "REJECTED", label: "Rad etildi" },
+          ];
+
+          // Get current status value for dropdown
+          let currentStatusValue = "PENDING";
+          if (isAccepted) {
+            currentStatusValue = "ACCEPTED";
+          } else if (isRejected) {
+            currentStatusValue = "REJECTED";
+          }
+
+          const requisitionId = row.requisitionId || row.id;
+
+          // Determine status class for styling
+          let statusClass = "bg-amber-50 text-amber-700 border border-amber-200";
+          
+          if (isCompleted) {
+            statusClass = "bg-blue-50 text-blue-700 border border-blue-200";
+          } else if (isAccepted) {
+            statusClass = "bg-green-50 text-green-700 border border-green-200";
+          } else if (isRejected) {
+            statusClass = "bg-red-50 text-red-700 border border-red-200";
+          }
+
+          return (
+            <div onClick={(e) => e.stopPropagation()}>
+              <select
+                value={currentStatusValue}
+                onChange={(e) => {
+                  const newStatus = e.target.value;
+                  handleStatusUpdate(requisitionId, newStatus);
+                }}
+                className={`w-full h-8 text-xs border rounded px-2 bg-white ${statusClass.replace('bg-', 'border-').replace('-50', '-200')} cursor-pointer`}
+                style={{
+                  backgroundColor: statusClass.includes('amber') ? '#fef3c7' :
+                                  statusClass.includes('green') ? '#d1fae5' :
+                                  statusClass.includes('red') ? '#fee2e2' :
+                                  statusClass.includes('blue') ? '#dbeafe' : '#fef3c7',
+                  color: statusClass.includes('amber') ? '#92400e' :
+                         statusClass.includes('green') ? '#065f46' :
+                         statusClass.includes('red') ? '#991b1b' :
+                         statusClass.includes('blue') ? '#1e40af' : '#92400e',
+                }}
+              >
+                {statusOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          );
+        },
+        show: (row) => {
+          // @ts-ignore
+          return !row.isResource; // Фақат ота қаторлар учун
         },
       },
       {
@@ -834,72 +949,6 @@ const WorkRequest = () => {
             </span>
           );
         },
-        show: (row) => {
-          // @ts-ignore
-          return !row.isResource; // Фақат ота қаторлар учун
-        },
-      },
-      {
-        id: "requiredWorkName",
-        label: "Асосий иш",
-        accessor: "requiredWorkName",
-        width: 15,
-        editable: true,
-        render: (value, row) => {
-          // @ts-ignore
-          const isResource = row.isResource;
-          const isEditing = isResource 
-            ? modifiedResources.includes(row.id)
-            : modifiedRows.includes(row.id);
-
-          if (isEditing) {
-            const editRequiredWorkId = isResource
-              ? ((editingResources[row.id] as any)?.requiredWorkId ?? row.requiredWorkId)
-              : (editingData[row.id]?.requiredWorkId ?? row.requiredWorkId);
-
-            return (
-              <div onClick={(e) => e.stopPropagation()}>
-                <EditableCombobox
-                  value={String(editRequiredWorkId || "")}
-                  options={requiredWorkOptions}
-                  onChange={(newValue) => {
-                    const work = requiredWorks.find((w) => w.id === Number(newValue));
-                    if (work) {
-                      handleUniversalCellEdit(row.id, "requiredWorkId", work.id);
-                      handleUniversalCellEdit(row.id, "requiredWorkName", work.workTypeName);
-                    }
-                  }}
-                  placeholder="Асосий ишни танланг"
-                  searchPlaceholder="Қидириш..."
-                  emptyMessage="Топилмади"
-                  allowCustomValue={false}
-                />
-              </div>
-            );
-          }
-
-          return (
-            <span 
-              className="cursor-pointer hover:bg-gray-100 px-2 py-1 rounded block truncate"
-              onClick={(e) => {
-                e.stopPropagation();
-                // @ts-ignore
-                if (isResource) {
-                  handleResourceRowEdit(row as unknown as WorkResource);
-                } else {
-                  handleRowEdit(row);
-                }
-              }}
-              title={value || ""}
-            >
-              {value || "-"}
-            </span>
-          );
-        },
-        show: (row) => {
-          // @ts-ignore
-          return !row.isResource; // Фақат ота қаторлар учун
-        },
       },
       {
         id: "buildingName",
@@ -910,15 +959,13 @@ const WorkRequest = () => {
         render: (value, row) => {
           // @ts-ignore
           const isResource = row.isResource;
-          const isEditing = isResource 
-            ? modifiedResources.includes(row.id)
-            : modifiedRows.includes(row.id);
-
+          if (isResource) {
+            return <span className="text-xs text-gray-400">-</span>;
+          }
+          // Work orders uchun
+          const isEditing = modifiedRows.includes(row.id);
           if (isEditing) {
-            const editBuildingSectionId = isResource
-              ? ((editingResources[row.id] as any)?.buildingSectionId ?? row.buildingSectionId)
-              : (editingData[row.id]?.buildingSectionId ?? row.buildingSectionId);
-
+            const editBuildingSectionId = editingData[row.id]?.buildingSectionId ?? row.buildingSectionId;
             return (
               <div onClick={(e) => e.stopPropagation()}>
                 <EditableCombobox
@@ -929,7 +976,6 @@ const WorkRequest = () => {
                     if (section) {
                       handleUniversalCellEdit(row.id, "buildingSectionId", section.id);
                       handleUniversalCellEdit(row.id, "buildingSectionName", section.name);
-                      // Note: buildingName might need to be fetched separately if not in section
                     }
                   }}
                   placeholder="Бўлимни танланг"
@@ -940,19 +986,13 @@ const WorkRequest = () => {
               </div>
             );
           }
-
           const sectionName = row.buildingSectionName;
           return (
             <div 
               className="cursor-pointer hover:bg-gray-100 px-2 py-1 rounded"
               onClick={(e) => {
                 e.stopPropagation();
-                // @ts-ignore
-                if (isResource) {
-                  handleResourceRowEdit(row as unknown as WorkResource);
-                } else {
                   handleRowEdit(row);
-                }
               }}
             >
               <div className="font-medium">{value || "-"}</div>
@@ -961,10 +1001,6 @@ const WorkRequest = () => {
               )}
             </div>
           );
-        },
-        show: (row) => {
-          // @ts-ignore
-          return !row.isResource; // Фақат ота қаторлар учун
         },
       },
       {
@@ -999,6 +1035,7 @@ const WorkRequest = () => {
 
           // @ts-ignore
           if (row.isResource) {
+            const resourceUnit = (row as any).unit || "";
             return (
               <span 
                 className="font-medium cursor-pointer hover:bg-gray-100 px-2 py-1 rounded block"
@@ -1007,7 +1044,7 @@ const WorkRequest = () => {
                   handleResourceRowEdit(row as unknown as WorkResource);
                 }}
               >
-                {value || 0}
+                {value || 0} {resourceUnit ? resourceUnit : ""}
               </span>
             );
           }
@@ -1021,6 +1058,63 @@ const WorkRequest = () => {
               }}
             >
               {value || 0} {row.unit}
+            </span>
+          );
+        },
+      },
+      {
+        id: "unit",
+        label: "Иш бирлиги",
+        accessor: "unit",
+        width: 10,
+        editable: false,
+        render: (value, row) => {
+          // @ts-ignore
+          const isResource = row.isResource;
+          
+          // For resources, show unit
+          if (isResource) {
+            const unit = (row as any).unit || "-";
+            return (
+              <span className="text-gray-700 uppercase text-xs">
+                {unit}
+              </span>
+            );
+          }
+          
+          // For work orders, show unit
+          return (
+            <span className="text-gray-700 uppercase text-xs">
+              {value || row.unit || "-"}
+            </span>
+          );
+        },
+      },
+      {
+        id: "code",
+        label: "Код",
+        accessor: "workCode" as keyof WorkOrder,
+        width: 10,
+        editable: false,
+        render: (_value, row) => {
+          // @ts-ignore
+          const isResource = row.isResource;
+          
+          if (isResource) {
+            // For resources, show code
+            const code = (row as any).code || "-";
+            return (
+              <span className="font-mono text-xs text-gray-600">
+                {code}
+              </span>
+            );
+          }
+          
+          // For work orders, show workCode
+          const workCode = (row as any).workCode || "-";
+          return (
+            <span className="font-mono text-xs text-gray-600">
+              {workCode}
             </span>
           );
         },
@@ -1082,15 +1176,13 @@ const WorkRequest = () => {
         render: (value, row) => {
           // @ts-ignore
           const isResource = row.isResource;
-          const isEditing = isResource 
-            ? modifiedResources.includes(row.id)
-            : modifiedRows.includes(row.id);
-
+          if (isResource) {
+            return <span className="text-xs text-gray-400">-</span>;
+          }
+          // Work orders uchun
+          const isEditing = modifiedRows.includes(row.id);
           if (isEditing) {
-            const editValue = isResource
-              ? ((editingResources[row.id] as any)?.start || value || "")
-              : (editingData[row.id]?.start || value || "");
-
+            const editValue = editingData[row.id]?.start || value || "";
             return (
               <Input
                 type="date"
@@ -1101,27 +1193,17 @@ const WorkRequest = () => {
               />
             );
           }
-
           return (
             <span 
               className="cursor-pointer hover:bg-gray-100 px-2 py-1 rounded block"
               onClick={(e) => {
                 e.stopPropagation();
-                // @ts-ignore
-                if (isResource) {
-                  handleResourceRowEdit(row as unknown as WorkResource);
-                } else {
                   handleRowEdit(row);
-                }
               }}
             >
               {value || "-"}
             </span>
           );
-        },
-        show: (row) => {
-          // @ts-ignore
-          return !row.isResource; // Фақат ота қаторлар учун
         },
       },
       {
@@ -1133,15 +1215,13 @@ const WorkRequest = () => {
         render: (value, row) => {
           // @ts-ignore
           const isResource = row.isResource;
-          const isEditing = isResource 
-            ? modifiedResources.includes(row.id)
-            : modifiedRows.includes(row.id);
-
+          if (isResource) {
+            return <span className="text-xs text-gray-400">-</span>;
+          }
+          // Work orders uchun
+          const isEditing = modifiedRows.includes(row.id);
           if (isEditing) {
-            const editValue = isResource
-              ? ((editingResources[row.id] as any)?.end || value || "")
-              : (editingData[row.id]?.end || value || "");
-
+            const editValue = editingData[row.id]?.end || value || "";
             return (
               <Input
                 type="date"
@@ -1152,27 +1232,17 @@ const WorkRequest = () => {
               />
             );
           }
-
           return (
             <span 
               className="cursor-pointer hover:bg-gray-100 px-2 py-1 rounded block"
               onClick={(e) => {
                 e.stopPropagation();
-                // @ts-ignore
-                if (isResource) {
-                  handleResourceRowEdit(row as unknown as WorkResource);
-                } else {
                   handleRowEdit(row);
-                }
               }}
             >
               {value || "-"}
             </span>
           );
-        },
-        show: (row) => {
-          // @ts-ignore
-          return !row.isResource; // Фақат ота қаторлар учун
         },
       },
     ],
@@ -1309,15 +1379,15 @@ const WorkRequest = () => {
           {/* Right side - Add Button (permission-based) */}
           <div className="flex items-center gap-3">
             {canCreate && (
-              <Button
-                onClick={handleAddNew}
-                className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-9"
-              >
-                <Plus size={16} />
-                Янги қўшиш
-              </Button>
+        <Button
+              onClick={handleAddNew}
+              className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-9"
+        >
+          <Plus size={16} />
+          Янги қўшиш
+        </Button>
             )}
-          </div>
+      </div>
         </div>
       </div>
 

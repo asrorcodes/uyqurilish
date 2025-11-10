@@ -50,18 +50,18 @@ export const useCounterpartiesRequest = () => {
 
       // Faqat asosiy ma'lumotlarni yuklash, contractors bo'sh
       const sourcesWithoutDetails = requisitions.map((req) => ({
-        id: req.requisitionId,
-        sourceName: req.sourceToName || "-",
-        requestedDate: req.createdDate || new Date().toISOString().split("T")[0],
-        deliveryDate: req.deliveryDate,
-        givenDate: req.deliveredDate,
-        status: mapApiStatusToComponentStatus(
-          req.requisitionStatus || "PENDING"
-        ),
+              id: req.requisitionId,
+              sourceName: req.sourceToName || "-",
+              requestedDate: req.createdDate || new Date().toISOString().split("T")[0],
+              deliveryDate: req.deliveryDate,
+              givenDate: req.deliveredDate,
+              status: mapApiStatusToComponentStatus(
+                req.requisitionStatus || "PENDING"
+              ),
         requisitionStatus: req.requisitionStatus || "PENDING",
-        note: req.comment || undefined,
-        contractors: [],
-        total: req.total || [],
+              note: req.comment || undefined,
+              contractors: [],
+              total: req.total || [],
       } as SourceRow));
 
       setSources(sourcesWithoutDetails);
