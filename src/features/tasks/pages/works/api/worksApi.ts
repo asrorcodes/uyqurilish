@@ -1,5 +1,12 @@
 import { api } from "@/shared/lib/axios";
-import type { WorksResponse, WorksParams, WorkUpdateRequest, WorkItem } from "../types/works";
+import type {
+  WorksResponse,
+  WorksParams,
+  WorkUpdateRequest,
+  WorkItem,
+  WorkOrderResourceParams,
+  WorkOrderResourceResponse,
+} from "../types/works";
 export type { WorksParams } from "../types/works";
 
 // ======================================
@@ -81,4 +88,28 @@ export const attachResourcesToWork = async (
   resources: ResourceAttachmentRequest[]
 ): Promise<void> => {
   await api.post(`/foreman/works/orders/resources/all`, resources);
+};
+
+// ======================================
+// WORK ORDER RESOURCE POOLING
+// ======================================
+
+export const getWorkOrderResources = async (
+  requiredWorkId: number,
+  params: WorkOrderResourceParams
+): Promise<WorkOrderResourceResponse> => {
+  const query = new URLSearchParams();
+
+  query.append("type", params.type);
+  query.append("page", String(params.page ?? 0));
+  query.append("size", String(params.size ?? 10));
+
+  if (params.search) {
+    query.append("search", params.search);
+  }
+
+  const res = await api.get<WorkOrderResourceResponse>(
+    `/pto/works/required/${requiredWorkId}/resources/all?${query.toString()}`
+  );
+  return res.data;
 };

@@ -424,7 +424,7 @@ export function DataTree<
                   return (
                     <React.Fragment key={row.id}>
                       <TableRow
-                        className={`hover:bg-gray-50 border-b border-gray-200 ${
+                        className={`hover:bg-gray-50 border-b border-gray-200 font-semibold text-gray-900 ${
                           isModified ? "bg-yellow-50" : ""
                         } ${
                           selectedRows.includes(row.id) ? "bg-blue-50" : ""
