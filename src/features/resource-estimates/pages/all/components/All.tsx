@@ -7,6 +7,7 @@ import type { ResourceEstimateCreateRequest, ResourceEstimateItem } from "@/feat
 import { useResourceEstimates } from "@/features/resource-estimates/hooks/useResourcestimate";
 import { ResourceDeleteDialog } from "@/features/resource-estimates/components/Resourcedeletedialog";
 import { updateFavorite } from "@/features/resource-estimates/api/resourcesapi";
+import useResourceImageColumn from "@/features/resource-estimates/hooks/useResourceImageColumn";
 import { DataTable } from "@/components/common/DataTable";
 import type { DataTableColumn, DataTableAction } from "@/components/common/DataTable/types";
 import { Input } from "@/components/ui/input";
@@ -60,6 +61,7 @@ const All = () => {
     updateResource,
     deleteResource,
     metadata,
+    refetch,
   } = useResourceEstimates({
     page,
     size,
@@ -84,6 +86,10 @@ const All = () => {
     );
   }, [buildingSections, buildingId]);
 
+  const { renderCell: renderImageCell, ImageModals } = useResourceImageColumn<ResourceEstimateItem>({
+    onUploaded: refetch,
+  });
+
   // ======================================
   // TABLE CONFIGURATION
   // ======================================
@@ -107,6 +113,13 @@ const All = () => {
         />
         </div>
       ),
+    },
+    {
+      id: "image",
+      label: "Расм",
+      accessor: "url",
+      width: 6,
+      render: (value, row) => renderImageCell(value, row),
     },
     {
       id: "code",
@@ -201,7 +214,7 @@ const All = () => {
       label: "Нарх",
       accessor: "price",
       width: 15,
-      render: (value) => <div className="px-2 py-1">{value?.toLocaleString() || 0} {moneyType}</div>,
+      render: (value) => <div className="px-2 py-1">{value?.toLocaleString() || 0}</div>,
     },
     {
       id: "total",
@@ -210,7 +223,7 @@ const All = () => {
       width: 15,
       render: (_, row) => {
         const total = (row.amount || 0) * (row.price || 0);
-        return <div className="px-2 py-1 font-semibold">{total.toLocaleString()} {moneyType}</div>;
+        return <div className="px-2 py-1 font-semibold">{total.toLocaleString()}</div>;
       },
     },
   ];
@@ -542,6 +555,7 @@ const All = () => {
         resource={selectedResource}
         title="Ресурс"
       />
+      <ImageModals />
     </div>
   );
 };

@@ -15,33 +15,46 @@ type FormattedNumberInputProps = {
 const groupInt = (s: string) => s.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 
 const formatDisplay = (raw: string, allowDecimals: boolean) => {
-  // Faqat raqamlar, nuqta, vergul va bo'shliqlarni qoldirish
-  const cleaned = raw.replace(/[^0-9.,\s]/g, "").replace(/\s+/g, "");
+  // Faqat raqamlar, minus, nuqta, vergul va bo'shliqlarni qoldirish
+  const cleaned = raw.replace(/[^0-9.,\s-]/g, "").replace(/\s+/g, "");
   const norm = cleaned.replace(/,/g, ".");
+  const isNegative = norm.trim().startsWith("-");
+  const unsigned = norm.replace(/-/g, "");
   
   if (!allowDecimals) {
-    return groupInt(norm.replace(/\D/g, ""));
+    const digitsOnly = unsigned.replace(/\D/g, "");
+    const formatted = groupInt(digitsOnly);
+    if (!formatted) {
+      return isNegative ? "-" : "";
+    }
+    return isNegative ? `-${formatted}` : formatted;
   }
   
   // Agar nuqta bilan tugasa, uni saqlab qolish
-  const endsWithDot = norm.endsWith(".");
+  const endsWithDot = unsigned.endsWith(".");
   
   // Birinchi nuqtagacha bo'lgan qismni ajratish
-  const parts = norm.split(".");
+  const parts = unsigned.split(".");
   const integerPart = parts[0].replace(/\D/g, "");
   const decimalPart = parts.slice(1).join("").replace(/\D/g, "");
   
-  const formattedInt = groupInt(integerPart || "0");
+  const formattedInt = integerPart ? groupInt(integerPart) : "";
   
   if (endsWithDot && !decimalPart) {
-    return `${formattedInt}.`;
+    const base = formattedInt || "0";
+    return isNegative ? `-${base}.` : `${base}.`;
   }
   
   if (decimalPart) {
-    return `${formattedInt}.${decimalPart}`;
+    const base = formattedInt || "0";
+    return isNegative ? `-${base}.${decimalPart}` : `${base}.${decimalPart}`;
   }
   
-  return formattedInt;
+  if (!formattedInt) {
+    return isNegative ? "-" : "";
+  }
+
+  return isNegative ? `-${formattedInt}` : formattedInt;
 };
 
 const parseNumber = (raw: string) => {
@@ -84,6 +97,10 @@ export const FormattedNumberInput: React.FC<FormattedNumberInputProps> = ({
         onChange(parseNumber(nextDisplay));
       }}
       onBlur={() => {
+        // Agar nuqta bilan tugasa, uni saqlab qolish
+        if (allowDecimals && display.endsWith(".")) {
+          return;
+        }
         const num = Number(value || 0);
         if (emptyWhenZero && (!num || num === 0)) {
           setDisplay("");

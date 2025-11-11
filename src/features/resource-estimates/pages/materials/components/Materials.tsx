@@ -29,6 +29,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import useResourceImageColumn from "@/features/resource-estimates/hooks/useResourceImageColumn";
 const Materials = () => {
   const [page, setPage] = useState(0);
   
@@ -86,6 +87,7 @@ const Materials = () => {
     updateResource,
     deleteResource,
     metadata,
+    refetch,
   } = useResourceEstimates({
     page,
     size,
@@ -110,6 +112,10 @@ const Materials = () => {
     );
   }, [buildingSections, filterBuildingId]);
 
+  const { renderCell: renderImageCell, ImageModals } = useResourceImageColumn<ResourceEstimateItem>({
+    onUploaded: refetch,
+  });
+
   // ======================================
   // TABLE CONFIGURATION
   // ======================================
@@ -133,6 +139,13 @@ const Materials = () => {
         />
         </div>
       ),
+    },
+    {
+      id: "image",
+      label: "Расм",
+      accessor: "url",
+      width: 6,
+      render: (value, row) => renderImageCell(value, row),
     },
     {
       id: "code",
@@ -227,7 +240,7 @@ const Materials = () => {
       label: "Нарх",
       accessor: "price",
       width: 15,
-      render: (value) => <div className="px-2 py-1">{value?.toLocaleString() || 0} {moneyType}</div>,
+      render: (value) => <div className="px-2 py-1">{value?.toLocaleString() || 0}</div>,
     },
     {
       id: "total",
@@ -236,7 +249,7 @@ const Materials = () => {
       width: 15,
       render: (_, row) => {
         const total = (row.amount || 0) * (row.price || 0);
-        return <div className="px-2 py-1 font-semibold">{total.toLocaleString()} {moneyType}</div>;
+        return <div className="px-2 py-1 font-semibold">{total.toLocaleString()}</div>;
       },
     },
   ];
@@ -607,6 +620,8 @@ const Materials = () => {
         selectAll={selectAll}
         modifiedRows={editingId !== null ? [editingId] : []}
       />
+
+      <ImageModals />
 
       <AlertDialog
         open={requestOpen}
