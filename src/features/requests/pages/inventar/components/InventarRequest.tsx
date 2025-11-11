@@ -64,6 +64,10 @@ const InventarRequest = () => {
   // Permission-based editing (paymoneytocounterparties)
   const [canConfirmStatus, setCanConfirmStatus] = useState<boolean>(false);
   const [canUpdateItems, setCanUpdateItems] = useState<boolean>(false);
+  
+  // Track which items have been touched/edited
+  const [touchedItems, setTouchedItems] = useState<Record<number, boolean>>({});
+  
   useEffect(() => {
     const loadPermissions = async () => {
       try {
@@ -99,12 +103,22 @@ const InventarRequest = () => {
     return g.items.reduce((sum, it) => sum + it.price * (it.givenQty || 0), 0);
   };
 
+  // Mark item as touched when any field is edited
+  const markItemTouched = (itemId: number) => {
+    setTouchedItems((prev) => ({ ...prev, [itemId]: true }));
+  };
+  
   // Validate: givenQty, price va contractor majburiy
   const isItemValid = (item: typeof groups[0]["items"][0]) => {
     const hasGivenQty = item.givenQty && item.givenQty > 0;
     const hasPrice = item.price && item.price > 0;
     const hasContractor = item.contractor && item.contractor.trim() !== "";
     return hasGivenQty && hasPrice && hasContractor;
+  };
+  
+  // Check if item can be saved (touched AND valid)
+  const canSaveItem = (item: typeof groups[0]["items"][0]) => {
+    return touchedItems[item.id] && isItemValid(item);
   };
 
   if (loading) {
@@ -329,10 +343,13 @@ const InventarRequest = () => {
                             {/* Given Quantity */}
                             <div className="flex-[0.8] px-2 border-r border-gray-200 min-w-0">
                               <FormattedNumberInput
-                                value={it.givenQty}
-                                onChange={(val) => updateItemField(g.id, it.id, "givenQty", val)}
+                                value={it.givenQty || it.requestedQty}
+                                onChange={(val) => {
+                                  markItemTouched(it.id);
+                                  updateItemField(g.id, it.id, "givenQty", val);
+                                }}
                                 className="h-8 text-sm border-gray-300 focus:border-orange-500 focus:ring-orange-500 w-full"
-                                allowDecimals={false}
+                                allowDecimals={true}
                                 emptyWhenZero={true}
                                 disabled={!isItemsEditable}
                               />
@@ -342,7 +359,10 @@ const InventarRequest = () => {
                             <div className="flex-[1] px-2 border-r border-gray-200 min-w-0">
                               <FormattedNumberInput
                                 value={it.price}
-                                onChange={(val) => updateItemField(g.id, it.id, "price", val)}
+                                onChange={(val) => {
+                                  markItemTouched(it.id);
+                                  updateItemField(g.id, it.id, "price", val);
+                                }}
                                 className="h-8 text-sm border-gray-300 focus:border-orange-500 focus:ring-orange-500 w-full"
                                 allowDecimals={true}
                                 emptyWhenZero={true}
@@ -361,6 +381,7 @@ const InventarRequest = () => {
                                 value={selectedContractorValue}
                                 options={contractorOptions}
                                 onChange={(val) => {
+                                  markItemTouched(it.id);
                                   const selectedCpById = groupCounterparties.find((cp) => String(cp.id) === val);
                                   const selectedCpByName = groupCounterparties.find((cp) => cp.name === val);
                                   const selectedCp = selectedCpById || selectedCpByName;
@@ -390,7 +411,7 @@ const InventarRequest = () => {
                             <div className="flex-[0.8] px-2 flex justify-center min-w-0">
                               <Button
                                 onClick={() => handleSaveItem(g.id, it)}
-                                disabled={savingItems[it.id] || !isItemValid(it)}
+                                disabled={savingItems[it.id] || !canSaveItem(it)}
                                 className="h-8 text-xs px-3 bg-orange-500 hover:bg-orange-600 text-white border-0 w-full max-w-[100px] disabled:opacity-50 disabled:cursor-not-allowed"
                                 size="sm"
                               >

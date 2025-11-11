@@ -9,6 +9,7 @@ import { useResourceEstimates } from "@/features/resource-estimates/hooks/useRes
 import type { DataTableAction, DataTableColumn } from "@/components/common/DataTable/types";
 import { ResourceDeleteDialog } from "@/features/resource-estimates/components/Resourcedeletedialog";
 import { updateFavorite } from "@/features/resource-estimates/api/resourcesapi";
+import useResourceImageColumn from "@/features/resource-estimates/hooks/useResourceImageColumn";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -60,6 +61,7 @@ const Salaries = () => {
     updateResource,
     deleteResource,
     metadata,
+    refetch,
   } = useResourceEstimates({
     page,
     size,
@@ -84,6 +86,10 @@ const Salaries = () => {
     );
   }, [buildingSections, filterBuildingId]);
 
+  const { renderCell: renderImageCell, ImageModals } = useResourceImageColumn<ResourceEstimateItem>({
+    onUploaded: refetch,
+  });
+
   // ======================================
   // TABLE CONFIGURATION
   // ======================================
@@ -107,6 +113,13 @@ const Salaries = () => {
         />
         </div>
       ),
+    },
+    {
+      id: "image",
+      label: "Расм",
+      accessor: "url",
+      width: 6,
+      render: (value, row) => renderImageCell(value, row),
     },
     {
       id: "code",
@@ -201,7 +214,7 @@ const Salaries = () => {
       label: "Нарх",
       accessor: "price",
       width: 15,
-      render: (value) => <div className="px-2 py-1">{value?.toLocaleString() || 0} {moneyType}</div>,
+      render: (value) => <div className="px-2 py-1">{value?.toLocaleString() || 0}</div>,
     },
     {
       id: "total",
@@ -210,7 +223,7 @@ const Salaries = () => {
       width: 15,
       render: (_, row) => {
         const total = (row.amount || 0) * (row.price || 0);
-        return <div className="px-2 py-1 font-semibold">{total.toLocaleString()} {moneyType}</div>;
+        return <div className="px-2 py-1 font-semibold">{total.toLocaleString()}</div>;
       },
     },
   ];
@@ -530,6 +543,7 @@ const Salaries = () => {
         resource={selectedResource}
         title="Иш ҳақи"
       />
+      <ImageModals />
     </div>
   );
 };
