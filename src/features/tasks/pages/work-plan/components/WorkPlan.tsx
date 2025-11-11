@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -45,6 +45,7 @@ import { useAppToast } from "@/components/common/Toast";
 import { useExcelImport } from "../hooks/useExcel";
 import { ExportDialog } from "./ExportDialog";
 import { WorkTypeModal } from "./WorkTypeModal";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
 
 interface TableWorkItem extends WorkItem {
   isFavorite?: boolean;
@@ -158,13 +159,42 @@ const WorkPlan = () => {
   const [selectedSection, setSelectedSection] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [selectedStatus, setSelectedStatus] = useState<string | null>(null);
-const [searchText, setSearchText] = useState<string>("");
+  const [searchText, setSearchText] = useState<string>("");
+
+  const { user } = useAuthStore();
+  const normalizedRoles = useMemo(
+    () =>
+      (user?.roles ?? []).map((role) =>
+        typeof role === "string" ? role.toUpperCase() : String(role ?? "")
+      ),
+    [user?.roles]
+  );
+  const isPtoUser = useMemo(
+    () => normalizedRoles.includes("PTO"),
+    [normalizedRoles]
+  );
+  const isForemanUser = useMemo(
+    () => normalizedRoles.includes("FOREMAN"),
+    [normalizedRoles]
+  );
+  const isReadOnly = isForemanUser;
+
+  const ensureCanModify = useCallback(() => {
+    if (isReadOnly) {
+      toast.warning("Рухсат берилмаган", "Сизга бу амални бажаришга рухсат йўқ");
+      return false;
+    }
+    return true;
+  }, [isReadOnly, toast]);
+
   const handleContinueStep1 = () => {
+    if (!ensureCanModify()) return;
     setOpenImportStep1(false);
     setOpenImportStep2(true);
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!ensureCanModify()) return;
     const uploaded = e.target.files?.[0];
     if (uploaded) {
       setFile(uploaded);
@@ -172,6 +202,7 @@ const [searchText, setSearchText] = useState<string>("");
     }
   };
   const handleConfirmExcel = async () => {
+    if (!ensureCanModify()) return;
     if (!selectedSection) {
       toast.error("Хатолик", "Объект бўлими танланмаган");
       return;
@@ -215,7 +246,6 @@ const [searchText, setSearchText] = useState<string>("");
     status: selectedStatus || null,
     searchText: searchText,
   });
-
 
   useEffect(() => {
     if (works) {
@@ -339,6 +369,9 @@ const [searchText, setSearchText] = useState<string>("");
     field: keyof TableWorkItem,
     value: any
   ) => {
+    if (isReadOnly) {
+      return;
+    }
     const numericId = typeof id === "string" ? parseInt(id) : id;
     console.log(`🔧 handleCellEdit: id=${numericId}, field=${field}, value=`, value);
     setData((prev) =>
@@ -372,6 +405,7 @@ const [searchText, setSearchText] = useState<string>("");
   };
 
   const handleSaveRow = async (row: TableWorkItem) => {
+    if (!ensureCanModify()) return;
     if (row.isResource) {
       // Yangi resurs (ID < 0)
       if (row.id < 0) {
@@ -491,6 +525,7 @@ const [searchText, setSearchText] = useState<string>("");
   };
 
   const handleDelete = async (row: TableWorkItem) => {
+    if (!ensureCanModify()) return;
     const itemName = row.workTypeName || "Bu element";
     if (confirm(`"${itemName}" ni o'chirmoqchimisiz?`)) {
       // Agar yangi qator bo'lsa (ID < 0), API ga so'rov yubormasdan o'chirish
@@ -525,6 +560,7 @@ const [searchText, setSearchText] = useState<string>("");
   };
 
   const handleAddNew = () => {
+    if (!ensureCanModify()) return;
     const newRow: TableWorkItem = {
       id: tempIdCounter,
       categoryName: "",
@@ -554,6 +590,7 @@ const [searchText, setSearchText] = useState<string>("");
   };
 
   const handleAddNewResource = (workId: number) => {
+    if (!ensureCanModify()) return;
     const newResource: TableWorkItem = {
       id: tempIdCounter,
       categoryName: "WORK", // Type - default value
@@ -611,7 +648,7 @@ const [searchText, setSearchText] = useState<string>("");
         label: "Категория номи",
         accessor: "categoryName" as keyof TableWorkItem,
         width: 150,
-        editable: true,
+        editable: !isReadOnly,
         maxLength: 50,
         render: (value: string, row: TableWorkItem) => {
           if (row.isResource) {
@@ -625,6 +662,7 @@ const [searchText, setSearchText] = useState<string>("");
                 }
                 placeholder="Тур"
                 allowCustomValue={false}
+                disabled={isReadOnly}
               />
             );
           } else {
@@ -638,6 +676,7 @@ const [searchText, setSearchText] = useState<string>("");
                 }
                 placeholder="Категория"
                 allowCustomValue={true}
+                disabled={isReadOnly}
               />
             );
           }
@@ -648,7 +687,7 @@ const [searchText, setSearchText] = useState<string>("");
         label: "Ресурс коди",
         accessor: "workCode" as keyof TableWorkItem,
         width: 120,
-        editable: true,
+        editable: !isReadOnly,
         maxLength: 20,
       },
       {
@@ -656,7 +695,7 @@ const [searchText, setSearchText] = useState<string>("");
         label: "Иш тури номи",
         accessor: "workTypeName" as keyof TableWorkItem,
         width: 180,
-        editable: true,
+        editable: !isReadOnly,
         maxLength: 20,
       },
       {
@@ -664,7 +703,7 @@ const [searchText, setSearchText] = useState<string>("");
         label: "Иш бирлиги",
         accessor: "workTypeUnit" as keyof TableWorkItem,
         width: 120,
-        editable: true,
+        editable: !isReadOnly,
         maxLength: 15,
         render: (value: string, row: TableWorkItem) => (
           <div className="w-[120px]">
@@ -676,6 +715,7 @@ const [searchText, setSearchText] = useState<string>("");
             }
             placeholder="Танланг"
             allowCustomValue={true}
+            disabled={isReadOnly}
           />
           </div>
         ),
@@ -685,7 +725,7 @@ const [searchText, setSearchText] = useState<string>("");
         label: "Миқдори",
         accessor: "amount" as keyof TableWorkItem,
         width: 100,
-        editable: true,
+        editable: !isReadOnly,
         maxLength: 10,
       },
       {
@@ -693,7 +733,7 @@ const [searchText, setSearchText] = useState<string>("");
         label: "Бирлик нарх",
         accessor: "unitPrice" as keyof TableWorkItem,
         width: 120,
-        editable: true,
+        editable: !isReadOnly,
         maxLength: 15,
       },
       {
@@ -744,7 +784,7 @@ const [searchText, setSearchText] = useState<string>("");
         label: "Объект бўлими",
         accessor: "buildingSectionName" as keyof TableWorkItem,
         width: 150,
-        editable: (row: TableWorkItem) => !row.isResource,
+        editable: (row: TableWorkItem) => !isReadOnly && !row.isResource,
         maxLength: 50,
         render: (value: string, row: TableWorkItem) => {
           if (row.isResource) {
@@ -769,6 +809,7 @@ const [searchText, setSearchText] = useState<string>("");
               }}
               placeholder="Бўлим танланг"
               allowCustomValue={false}
+              disabled={isReadOnly}
             />
           );
         },
@@ -778,7 +819,7 @@ const [searchText, setSearchText] = useState<string>("");
         label: "Бошланиш",
         accessor: "start" as keyof TableWorkItem,
         width: 120,
-        editable: (row: TableWorkItem) => !row.isResource, // YANGI: Resurslarda tahrirlanmaydi
+        editable: (row: TableWorkItem) => !isReadOnly && !row.isResource, // YANGI: Resurslarda tahrirlanmaydi
         maxLength: 10,
       },
       {
@@ -786,7 +827,7 @@ const [searchText, setSearchText] = useState<string>("");
         label: "Тугаш",
         accessor: "end" as keyof TableWorkItem,
         width: 120,
-        editable: (row: TableWorkItem) => !row.isResource, // YANGI: Resurslarda tahrirlanmaydi
+        editable: (row: TableWorkItem) => !isReadOnly && !row.isResource, // YANGI: Resurslarda tahrirlanmaydi
         maxLength: 10,
       },
       {
@@ -794,7 +835,7 @@ const [searchText, setSearchText] = useState<string>("");
         label: "Изоҳ",
         accessor: "comment" as keyof TableWorkItem,
         width: 150,
-        editable: true,
+        editable: !isReadOnly,
         maxLength: 100,
       },
     ],
@@ -803,32 +844,38 @@ const [searchText, setSearchText] = useState<string>("");
         label: "Ишни бошлаш",
         icon: <UserPlus size={16} />,
         onClick: (row: TableWorkItem) => {
+          if (!ensureCanModify()) return;
+          if (isPtoUser) {
+            toast.warning("Рухсат берилмаган", "Сизга бу амални бажаришга рухсат йўқ");
+            return;
+          }
           setSelectedWorkId(row.id); // requiredWorkId uchun
           setSelectedWorkTypeId(row.workTypeId || null); // workTypeId uchun
           setSelectedWorkTypeName(row.workTypeName || null); // workTypeName uchun
           setOpenWorkTypeModal(true);
         },
-        show: (row: TableWorkItem) => !row.isResource,
+        show: (row: TableWorkItem) => !row.isResource && !isReadOnly,
         variant: "ghost" as const,
       },
       {
         label: "Ресурс қўшиш",
         icon: <Plus size={16} />,
         onClick: (row: TableWorkItem) => handleAddNewResource(row.id),
-        show: (row: TableWorkItem) => !row.isResource, // YANGI: Faqat ota qatorlarda ko'rinadi
+        show: (row: TableWorkItem) => !row.isResource && !isReadOnly, // YANGI: Faqat ota qatorlarda ko'rinadi
         variant: "ghost" as const,
       },
       {
         label: "Сақлаш",
         icon: <Save size={16} className="text-green-600" />,
         onClick: handleSaveRow,
-        show: (row: TableWorkItem) => modifiedRows.has(row.id),
+        show: (row: TableWorkItem) => !isReadOnly && modifiedRows.has(row.id),
         variant: "ghost" as const,
       },
       {
         label: "Ўчириш",
         icon: <Trash2 size={16} className="text-red-600" />,
         onClick: handleDelete,
+        show: () => !isReadOnly,
         variant: "ghost" as const,
       },      
     ],
@@ -957,7 +1004,10 @@ const [searchText, setSearchText] = useState<string>("");
           <Button
             variant="outline"
             size="sm"
-            onClick={() => setOpenImportStep1(true)}
+            onClick={() => {
+              if (!ensureCanModify()) return;
+              setOpenImportStep1(true);
+            }}
           >
             <Upload className="mr-2 h-4 w-4" />
           </Button>
@@ -1035,7 +1085,10 @@ const [searchText, setSearchText] = useState<string>("");
       {/* Modals */}
       <ImportStep1Dialog
         open={openImportStep1}
-        onOpenChange={setOpenImportStep1}
+        onOpenChange={(open) => {
+          if (open && !ensureCanModify()) return;
+          setOpenImportStep1(open);
+        }}
         selectedSection={selectedSection}
         onSectionChange={setSelectedSection}
         onContinue={handleContinueStep1}
@@ -1044,7 +1097,10 @@ const [searchText, setSearchText] = useState<string>("");
 
       <ImportStep2Dialog
         open={openImportStep2}
-        onOpenChange={setOpenImportStep2}
+        onOpenChange={(open) => {
+          if (open && !ensureCanModify()) return;
+          setOpenImportStep2(open);
+        }}
         selectedSection={selectedSection}
         file={file}
         onFileChange={handleFileChange}
@@ -1066,6 +1122,7 @@ const [searchText, setSearchText] = useState<string>("");
       <WorkTypeModal
         open={openWorkTypeModal}
         onOpenChange={(open) => {
+          if (open && !ensureCanModify()) return;
           setOpenWorkTypeModal(open);
           if (!open) {
             setSelectedWorkId(null); // Modal yopilganda state'ni tozalash
