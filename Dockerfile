@@ -1,26 +1,31 @@
-# 1. Build bosqichi
+# 1. Build stage
 FROM node:20-alpine AS build
 
 WORKDIR /app
 
-# dependencieslarni o‘rnatish
+# Dependencies o'rnatish
 COPY package*.json ./
 RUN npm install
 
-# qolgan fayllarni konteynerga nusxalash
+# Qolgan fayllarni nusxalash
 COPY . .
 
 # React build
 RUN npm run build
 
-# 2. Nginx orqali serve bosqichi
-FROM nginx:stable-alpine
+# 2. Run stage (nginx o‘rniga Node + vite preview)
+FROM node:20-alpine
 
-# Nginx konfiguratsiyasini konteyner ichiga nusxalash
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+WORKDIR /app
 
-# Build qilingan fayllarni nginx static papkasiga nusxalash
-COPY --from=build /app/dist-dev /usr/share/nginx/html
+# build fayllar va package.json ni nusxalash
+COPY package*.json ./
+RUN npm install --global serve vite
+COPY --from=build /app/dist-dev ./dist
 
-EXPOSE 80
-CMD ["nginx", "-g", "daemon off;"]
+# PORT environment
+ENV PORT=3000
+EXPOSE 3000
+
+# Run vite preview
+CMD ["vite", "preview", "--port", "3000", "--host"]
