@@ -1,17 +1,22 @@
-# Dockerfile
 # 1. Build bosqichi
 FROM node:20-alpine AS build
 
 WORKDIR /app
+
+# dependencieslarni o‘rnatish
 COPY package*.json ./
 RUN npm install
+
+# qolgan fayllarni konteynerga nusxalash
 COPY . .
+
+# React build
 RUN npm run build
 
 # 2. Nginx orqali serve bosqichi
 FROM nginx:stable-alpine
 
-# React (SPA) routing uchun nginx konfiguratsiyasi
+# Nginx konfiguratsiyasini konteyner ichiga nusxalash
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 # Build qilingan fayllarni nginx static papkasiga nusxalash
