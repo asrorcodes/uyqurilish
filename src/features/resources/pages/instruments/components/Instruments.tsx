@@ -43,22 +43,71 @@ const Instruments = () => {
   // ======================================
   // STATE MANAGEMENT
   // ======================================
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedBuilding, setSelectedBuilding] = useState<string>("all");
-  const [selectedCategory, setSelectedCategory] = useState<string>("all");
-  const [selectedUnit, setSelectedUnit] = useState<string>("all");
-  const [page, setPage] = useState(0);
-  
-  // Load size from localStorage or use default
-  const [size, setSize] = useState(() => {
-    const saved = localStorage.getItem("instruments:pageSize");
-    return saved ? Number(saved) : 10;
-  });
-  
-  // Save size to localStorage when it changes
+  // Filter States
+  // localStorage dan filterlarni yuklash (faqat bir marta component mount bo'lganda)
+  const getInitialFilters = (): {
+    searchQuery: string;
+    selectedBuilding: string;
+    selectedCategory: string;
+    selectedUnit: string;
+    page: number;
+    size: number;
+  } => {
+    try {
+      const saved = localStorage.getItem("instruments-page-filters");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return {
+          searchQuery: parsed.searchQuery || "",
+          selectedBuilding: parsed.selectedBuilding || "all",
+          selectedCategory: parsed.selectedCategory || "all",
+          selectedUnit: parsed.selectedUnit || "all",
+          page: parsed.page ? Number(parsed.page) : 0,
+          size: parsed.size ? Number(parsed.size) : 10,
+        };
+      }
+    } catch (error) {
+      console.error("Filterlarni yuklashda xatolik:", error);
+    }
+    // Fallback to old localStorage for size if exists
+    const oldSize = localStorage.getItem("instruments:pageSize");
+    return {
+      searchQuery: "",
+      selectedBuilding: "all",
+      selectedCategory: "all",
+      selectedUnit: "all",
+      page: 0,
+      size: oldSize ? Number(oldSize) : 10,
+    };
+  };
+
+  // Bir marta localStorage dan yuklash
+  const initialFilters = getInitialFilters();
+  const [searchQuery, setSearchQuery] = useState(initialFilters.searchQuery);
+  const [selectedBuilding, setSelectedBuilding] = useState<string>(initialFilters.selectedBuilding);
+  const [selectedCategory, setSelectedCategory] = useState<string>(initialFilters.selectedCategory);
+  const [selectedUnit, setSelectedUnit] = useState<string>(initialFilters.selectedUnit);
+  const [page, setPage] = useState(initialFilters.page);
+  const [size, setSize] = useState(initialFilters.size);
+
+  // Filterlarni localStorage ga saqlash
   useEffect(() => {
-    localStorage.setItem("instruments:pageSize", size.toString());
-  }, [size]);
+    try {
+      const filtersToSave = {
+        searchQuery,
+        selectedBuilding,
+        selectedCategory,
+        selectedUnit,
+        page,
+        size,
+      };
+      localStorage.setItem("instruments-page-filters", JSON.stringify(filtersToSave));
+      // Eski localStorage key ni ham saqlash (backward compatibility)
+      localStorage.setItem("instruments:pageSize", size.toString());
+    } catch (error) {
+      console.error("Filterlarni saqlashda xatolik:", error);
+    }
+  }, [searchQuery, selectedBuilding, selectedCategory, selectedUnit, page, size]);
 
   // Inline editing states
   const [isAddingNew, setIsAddingNew] = useState(false);

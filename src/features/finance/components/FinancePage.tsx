@@ -1,5 +1,5 @@
 import { Plus, Trash2, Save, X, Search, ArrowUp, ArrowDown, Paperclip, Eye } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import FormattedNumberInput from "@/components/common/inputs/FormattedNumberInput";
@@ -48,15 +48,81 @@ const FinancePage = () => {
   }>({ open: false, type: "single" });
 
   // Filter States
-  const [search, setSearch] = useState("");
-  const [filterType, setFilterType] = useState<string | null>(null);
-  const [filterMoneyTypeId, setFilterMoneyTypeId] = useState<number | null>(null);
-  const [filterBuildingId, setFilterBuildingId] = useState<number | null>(null);
-  const [filterUserId, setFilterUserId] = useState<number | null>(null);
-  const [filterStatus, setFilterStatus] = useState<string | null>(null);
-  const [filterFrom, setFilterFrom] = useState<string>("");
-  const [filterTo, setFilterTo] = useState<string>("");
-  const [filterTagId, setFilterTagId] = useState<number | null>(null);
+  // localStorage dan filterlarni yuklash (faqat bir marta component mount bo'lganda)
+  const getInitialFilters = (): {
+    search: string;
+    filterType: string | null;
+    filterMoneyTypeId: number | null;
+    filterBuildingId: number | null;
+    filterUserId: number | null;
+    filterStatus: string | null;
+    filterFrom: string;
+    filterTo: string;
+    filterTagId: number | null;
+  } => {
+    try {
+      const saved = localStorage.getItem("finance-page-filters");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return {
+          search: parsed.search || "",
+          filterType: parsed.filterType || null,
+          filterMoneyTypeId: parsed.filterMoneyTypeId ? Number(parsed.filterMoneyTypeId) : null,
+          filterBuildingId: parsed.filterBuildingId ? Number(parsed.filterBuildingId) : null,
+          filterUserId: parsed.filterUserId ? Number(parsed.filterUserId) : null,
+          filterStatus: parsed.filterStatus || null,
+          filterFrom: parsed.filterFrom || "",
+          filterTo: parsed.filterTo || "",
+          filterTagId: parsed.filterTagId ? Number(parsed.filterTagId) : null,
+        };
+      }
+    } catch (error) {
+      console.error("Filterlarni yuklashda xatolik:", error);
+    }
+    return {
+      search: "",
+      filterType: null,
+      filterMoneyTypeId: null,
+      filterBuildingId: null,
+      filterUserId: null,
+      filterStatus: null,
+      filterFrom: "",
+      filterTo: "",
+      filterTagId: null,
+    };
+  };
+
+  // Bir marta localStorage dan yuklash
+  const initialFilters = getInitialFilters();
+  const [search, setSearch] = useState(initialFilters.search);
+  const [filterType, setFilterType] = useState<string | null>(initialFilters.filterType);
+  const [filterMoneyTypeId, setFilterMoneyTypeId] = useState<number | null>(initialFilters.filterMoneyTypeId);
+  const [filterBuildingId, setFilterBuildingId] = useState<number | null>(initialFilters.filterBuildingId);
+  const [filterUserId, setFilterUserId] = useState<number | null>(initialFilters.filterUserId);
+  const [filterStatus, setFilterStatus] = useState<string | null>(initialFilters.filterStatus);
+  const [filterFrom, setFilterFrom] = useState<string>(initialFilters.filterFrom);
+  const [filterTo, setFilterTo] = useState<string>(initialFilters.filterTo);
+  const [filterTagId, setFilterTagId] = useState<number | null>(initialFilters.filterTagId);
+
+  // Filterlarni localStorage ga saqlash
+  useEffect(() => {
+    try {
+      const filtersToSave = {
+        search,
+        filterType,
+        filterMoneyTypeId,
+        filterBuildingId,
+        filterUserId,
+        filterStatus,
+        filterFrom,
+        filterTo,
+        filterTagId,
+      };
+      localStorage.setItem("finance-page-filters", JSON.stringify(filtersToSave));
+    } catch (error) {
+      console.error("Filterlarni saqlashda xatolik:", error);
+    }
+  }, [search, filterType, filterMoneyTypeId, filterBuildingId, filterUserId, filterStatus, filterFrom, filterTo, filterTagId]);
 
   // Hooks
   const {

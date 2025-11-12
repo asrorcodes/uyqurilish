@@ -21,23 +21,66 @@ import {
 } from "@/components/ui/select";
 
 const All = () => {
-  const [page, setPage] = useState(0);
-  
-  // Load size from localStorage or use default
-  const [size, setSize] = useState(() => {
-    const saved = localStorage.getItem("resource-estimates:pageSize");
-    return saved ? Number(saved) : 10;
-  });
-  
-  // Save size to localStorage when it changes
-  useEffect(() => {
-    localStorage.setItem("resource-estimates:pageSize", size.toString());
-  }, [size]);
+  // Filter States
+  // localStorage dan filterlarni yuklash (faqat bir marta component mount bo'lganda)
+  const getInitialFilters = (): {
+    searchQuery: string;
+    buildingId: string | null;
+    sectionId: string | null;
+    page: number;
+    size: number;
+  } => {
+    try {
+      const saved = localStorage.getItem("resource-estimates-all-page-filters");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return {
+          searchQuery: parsed.searchQuery || "",
+          buildingId: parsed.buildingId || null,
+          sectionId: parsed.sectionId || null,
+          page: parsed.page ? Number(parsed.page) : 0,
+          size: parsed.size ? Number(parsed.size) : 10,
+        };
+      }
+    } catch (error) {
+      console.error("Filterlarni yuklashda xatolik:", error);
+    }
+    // Fallback to old localStorage for size if exists
+    const oldSize = localStorage.getItem("resource-estimates:pageSize");
+    return {
+      searchQuery: "",
+      buildingId: null,
+      sectionId: null,
+      page: 0,
+      size: oldSize ? Number(oldSize) : 10,
+    };
+  };
 
-  // Search state
-  const [searchQuery, setSearchQuery] = useState("");
-  const [buildingId, setBuildingId] = useState<string | null>(null);
-  const [sectionId, setSectionId] = useState<string | null>(null);
+  // Bir marta localStorage dan yuklash
+  const initialFilters = getInitialFilters();
+  const [page, setPage] = useState(initialFilters.page);
+  const [size, setSize] = useState(initialFilters.size);
+  const [searchQuery, setSearchQuery] = useState(initialFilters.searchQuery);
+  const [buildingId, setBuildingId] = useState<string | null>(initialFilters.buildingId);
+  const [sectionId, setSectionId] = useState<string | null>(initialFilters.sectionId);
+
+  // Filterlarni localStorage ga saqlash
+  useEffect(() => {
+    try {
+      const filtersToSave = {
+        searchQuery,
+        buildingId,
+        sectionId,
+        page,
+        size,
+      };
+      localStorage.setItem("resource-estimates-all-page-filters", JSON.stringify(filtersToSave));
+      // Eski localStorage key ni ham saqlash (backward compatibility)
+      localStorage.setItem("resource-estimates:pageSize", size.toString());
+    } catch (error) {
+      console.error("Filterlarni saqlashda xatolik:", error);
+    }
+  }, [searchQuery, buildingId, sectionId, page, size]);
 
   // Inline editing states
   const [editingId, setEditingId] = useState<number | null>(null);
