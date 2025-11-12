@@ -124,7 +124,7 @@ const RESOURCE_TYPE_OPTIONS = [
   { label: "Иш", value: "WORK" },
   { label: "Материал", value: "MATERIAL" },
   { label: "Асбоб", value: "INSTRUMENT" },
-  { label: "Иш ҳақи", value: "SALARY" },
+  { label: "Техника", value: "TECHNIQUE" },
   { label: "Бошқа", value: "OTHER" },
 ];
 
@@ -134,8 +134,8 @@ const WorkPlan = () => {
   const [openImportStep2, setOpenImportStep2] = useState(false);
   const [openExport, setOpenExport] = useState(false);
   const [selectedWorkTypeName, setSelectedWorkTypeName] = useState<string | null>(null); // Tanlangan ish turi nomi (additionalTitle uchun)
-  const [selectedSalaryAmount, setSelectedSalaryAmount] = useState<number>(0); // SALARY tipidagi itemning amount qiymati
-  const [selectedSalaryUnitPrice, setSelectedSalaryUnitPrice] = useState<number>(0); // SALARY tipidagi itemning unitPrice qiymati
+  const [selectedWorkAmount, setSelectedWorkAmount] = useState<number>(0); // TableWorkItem dan olingan amount qiymati
+  const [selectedWorkUnitPrice, setSelectedWorkUnitPrice] = useState<number>(0); // TableWorkItem dan olingan unitPrice qiymati
   const [openWorkTypeModal, setOpenWorkTypeModal] = useState(false);
   const [selectedWorkId, setSelectedWorkId] = useState<number | null>(null); // Tanlangan ish ID (requiredWorkId uchun)
   const [selectedWorkTypeId, setSelectedWorkTypeId] = useState<number | null>(null); // Tanlangan ish turi ID (workTypeId uchun)
@@ -288,16 +288,6 @@ const WorkPlan = () => {
     const numId = typeof parentId === 'string' ? parseInt(parentId) : parentId;
     try {
       const children = await getResources(numId);
-      
-      // SALARY tipidagi itemni topish va uning amount va unitPrice ni saqlash
-      const salaryItem = children?.find((child: any) => child.categoryName === "SALARY");
-      if (salaryItem) {
-        setSelectedSalaryAmount(salaryItem.amount || 0);
-        setSelectedSalaryUnitPrice(salaryItem.unitPrice || 0);
-      } else {
-        setSelectedSalaryAmount(0);
-        setSelectedSalaryUnitPrice(0);
-      }
       
       setData((prev) =>
         prev.map((item) => {
@@ -570,8 +560,8 @@ const WorkPlan = () => {
       amount: 0,
       unitPrice: 0,
       total: 0,
-      moneyTypeId: null,
-      moneyType: "",
+      moneyTypeId: 1,
+      moneyType: "UZS",
       status: "NOT_STARTED",
       buildingSectionId: 0,
       buildingSectionName: "",
@@ -600,8 +590,8 @@ const WorkPlan = () => {
       amount: 0,
       unitPrice: 0,
       total: 0,
-      moneyTypeId: null,
-      moneyType: "",
+      moneyTypeId: 1,
+      moneyType: "UZS",
       status: "",
       buildingSectionId: 0,
       buildingSectionName: "",
@@ -751,7 +741,7 @@ const WorkPlan = () => {
               : amount * unitPrice;
           return (
             <div className="text-right font-semibold">
-              {parseNumericValue(totalValue).toLocaleString()} {row.moneyType || ""}
+              {parseNumericValue(totalValue).toLocaleString()}
             </div>
           );
         },
@@ -852,6 +842,9 @@ const WorkPlan = () => {
           setSelectedWorkId(row.id); // requiredWorkId uchun
           setSelectedWorkTypeId(row.workTypeId || null); // workTypeId uchun
           setSelectedWorkTypeName(row.workTypeName || null); // workTypeName uchun
+          // TableWorkItem dan amount va unitPrice ni olish
+          setSelectedWorkAmount(row.amount || 0);
+          setSelectedWorkUnitPrice(row.unitPrice || 0);
           setOpenWorkTypeModal(true);
         },
         show: (row: TableWorkItem) => !row.isResource && !isReadOnly,
@@ -1135,8 +1128,8 @@ const WorkPlan = () => {
         requiredWorkId={selectedWorkId || undefined}
         workTypeId={selectedWorkTypeId || undefined}
         additionalTitle={selectedWorkTypeName || undefined}
-        initialAmount={selectedSalaryAmount}
-        initialUnitPrice={selectedSalaryUnitPrice}
+        initialAmount={selectedWorkAmount}
+        initialUnitPrice={selectedWorkUnitPrice}
       />
 
       </div>
