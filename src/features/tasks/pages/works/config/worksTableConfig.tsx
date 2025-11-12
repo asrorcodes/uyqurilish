@@ -1,0 +1,315 @@
+import { useMemo } from "react";
+import {
+  DollarSign,
+  Plus,
+  Eye,
+  ImageIcon,
+  Trash2,
+  Save,
+  X,
+} from "lucide-react";
+import { EditableCombobox } from "@/components/common/EditableCombobox";
+import type {
+  DataTableColumn,
+  DataTableAction,
+} from "@/components/common/DataTable/types";
+import type { WorkItem } from "../types/works";
+import { WorkStatusBadge, STATUS_OPTIONS_LIST } from "../components/WorkStatusBadge";
+
+const calculateTotalPrice = (amount: number, unitPrice: number) => {
+  return amount * unitPrice;
+};
+
+export const useWorkColumns = (
+  modifiedRows: number[],
+  editingData: Record<number, Partial<WorkItem>>,
+  units: any[],
+  onCellEdit: (id: number | string, field: keyof WorkItem, value: any) => void
+): DataTableColumn<WorkItem>[] => {
+  const unitOptions = useMemo(
+    () =>
+      units.map((u: any) => ({
+        label: `${u.code}${u.name ? ` - ${u.name}` : ""}`,
+        value: String(u.id),
+      })),
+    [units]
+  );
+
+  const statusOptionsForEdit = useMemo(
+    () =>
+      STATUS_OPTIONS_LIST.map((s) => ({
+        label: s.label,
+        value: s.value,
+      })),
+    []
+  );
+
+  return useMemo(
+    () => [
+      {
+        id: "workType",
+        label: "Иш тури",
+        accessor: "workType",
+        width: 25,
+      },
+      {
+        id: "bossName",
+        label: "Масъул шахс",
+        accessor: "bossName",
+        width: 10,
+      },
+      {
+        id: "building",
+        label: "Объект",
+        accessor: "buildingName",
+        width: 10,
+        render: (_, row) => (
+          <div className="px-2 py-1">
+            <div className="font-medium">{row.buildingName}</div>
+          </div>
+        ),
+      },
+      {
+        id: "unit",
+        label: "Иш бирлиги",
+        accessor: "unit",
+        width: 10,
+        editable: true,
+        render: (_, row) => {
+          const isEditing = modifiedRows.includes(row.id);
+
+          if (isEditing) {
+            return (
+              <EditableCombobox
+                value={String(editingData[row.id]?.unitId || row.unitId || "")}
+                options={unitOptions}
+                onChange={(newValue) => {
+                  const unit: any = units.find(
+                    (u: any) => String(u.id) === newValue
+                  );
+                  if (unit) {
+                    onCellEdit(row.id, "unitId", unit.id);
+                    onCellEdit(row.id, "unit", unit.name);
+                  }
+                }}
+                placeholder="Иш бирлигини танланг"
+                searchPlaceholder="Қидириш..."
+              />
+            );
+          }
+
+          return <span className="px-2 py-1">{row.unit || "-"}</span>;
+        },
+      },
+      {
+        id: "amount",
+        label: "Иш миқдори",
+        accessor: "amount",
+        width: 10,
+        render: (value) => (
+          <div className="px-2 py-1 text-right" title={value.toLocaleString()}>
+            {value}
+          </div>
+        ),
+      },
+      {
+        id: "unitPrice",
+        label: "Бирлик нарх",
+        accessor: "unitPrice",
+        width: 10,
+        render: (value) => (
+          <div className="px-2 py-1 text-right" title={value.toLocaleString()}>
+            {value.toLocaleString()}
+          </div>
+        ),
+      },
+      {
+        id: "totalPrice",
+        label: "Умумий нарх",
+        accessor: "amount",
+        width: 10,
+        render: (_, row) => (
+          <div
+            className="px-2 py-1 text-right font-medium"
+            title={calculateTotalPrice(
+              row.amount,
+              row.unitPrice
+            ).toLocaleString()}
+          >
+            {calculateTotalPrice(row.amount, row.unitPrice).toLocaleString()}
+          </div>
+        ),
+      },
+      {
+        id: "givenAmount",
+        label: "Берилган сумма",
+        accessor: "amount",
+        width: 10,
+        render: (_, row) => (
+          <div className="px-2 py-1 text-right" title="0">
+            {row.finance?.made?.toLocaleString() || 0}
+          </div>
+        ),
+      },
+      {
+        id: "toGiveAmount",
+        label: "Bериладиган сумма",
+        accessor: "amount",
+        width: 10,
+        render: (_, row) => (
+          <div
+            className="px-2 py-1 text-right"
+            title={calculateTotalPrice(
+              row.amount,
+              row.unitPrice
+            ).toLocaleString()}
+          >
+            {calculateTotalPrice(row.amount, row.unitPrice).toLocaleString()}
+          </div>
+        ),
+      },
+      {
+        id: "status",
+        label: "Ҳолати",
+        accessor: "status",
+        width: 10,
+        editable: true,
+        render: (value, row) => {
+          const isEditing = modifiedRows.includes(row.id);
+
+          if (isEditing) {
+            return (
+              <EditableCombobox
+                value={String(editingData[row.id]?.status || row.status || "")}
+                options={statusOptionsForEdit}
+                onChange={(newValue) => {
+                  onCellEdit(row.id, "status", newValue);
+                }}
+                placeholder="Ҳолат танланг"
+                searchPlaceholder="Қидириш..."
+              />
+            );
+          }
+
+          return <WorkStatusBadge status={value as string} />;
+        },
+      },
+      {
+        id: "start",
+        label: "Бошланиш санаси",
+        accessor: "start",
+        width: 8,
+        editable: true,
+        render: (value, row) => {
+          const isEditing = modifiedRows.includes(row.id);
+
+          if (isEditing) {
+            return (
+              <input
+                type="date"
+                value={editingData[row.id]?.start || row.start || ""}
+                onChange={(e) => onCellEdit(row.id, "start", e.target.value)}
+                className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+              />
+            );
+          }
+
+          return <span className="px-2 py-1">{value}</span>;
+        },
+      },
+      {
+        id: "end",
+        label: "Тугаш санаси",
+        accessor: "end",
+        width: 8,
+        editable: true,
+        render: (value, row) => {
+          const isEditing = modifiedRows.includes(row.id);
+
+          if (isEditing) {
+            return (
+              <input
+                type="date"
+                value={editingData[row.id]?.end || row.end || ""}
+                onChange={(e) => onCellEdit(row.id, "end", e.target.value)}
+                className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+              />
+            );
+          }
+
+          return <span className="px-2 py-1">{value}</span>;
+        },
+      },
+    ],
+    [modifiedRows, editingData, units, unitOptions, statusOptionsForEdit, onCellEdit]
+  );
+};
+
+export const useWorkActions = (
+  modifiedRows: number[],
+  onSave: (id: number) => void,
+  onCancel: (id: number) => void,
+  onRequestMoney: (work: WorkItem) => void,
+  onAttachResource: (work: WorkItem) => void,
+  onViewReport: (work: WorkItem) => void,
+  onUploadImage: (work: WorkItem) => void,
+  onDelete: (work: WorkItem) => void
+): DataTableAction<WorkItem>[] => {
+  return useMemo(
+    () => [
+      {
+        label: "Сақлаш",
+        icon: <Save size={18} className="text-green-600" />,
+        onClick: (row) => onSave(row.id),
+        show: (row) => modifiedRows.includes(row.id),
+      },
+      {
+        label: "Бекор қилиш",
+        icon: <X size={18} className="text-red-600" />,
+        onClick: (row) => onCancel(row.id),
+        show: (row) => modifiedRows.includes(row.id),
+      },
+      {
+        label: "Пул сўраш",
+        icon: <DollarSign size={18} />,
+        onClick: onRequestMoney,
+        show: (row) => !modifiedRows.includes(row.id),
+      },
+      {
+        label: "Ресурс бириктириш",
+        icon: <Plus size={18} />,
+        onClick: onAttachResource,
+        show: (row) => !modifiedRows.includes(row.id),
+      },
+      {
+        label: "Иш ҳисоботини кўриш",
+        icon: <Eye size={18} />,
+        onClick: onViewReport,
+        show: (row) => !modifiedRows.includes(row.id),
+      },
+      {
+        label: "Расм юклаш",
+        icon: <ImageIcon size={18} />,
+        onClick: onUploadImage,
+        show: (row) => !modifiedRows.includes(row.id),
+      },
+      {
+        label: "Ўчириш",
+        icon: <Trash2 size={18} className="text-red-500" />,
+        onClick: onDelete,
+        show: (row) => !modifiedRows.includes(row.id),
+      },
+    ],
+    [
+      modifiedRows,
+      onSave,
+      onCancel,
+      onRequestMoney,
+      onAttachResource,
+      onViewReport,
+      onUploadImage,
+      onDelete,
+    ]
+  );
+};
+
