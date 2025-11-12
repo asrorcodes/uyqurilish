@@ -241,7 +241,7 @@ export const useMoneyTypes = () => {
 };
 
 
-export const useBrigadirs = () => {
+export const useBrigadirs = (requiredWorkId?: number) => {
   const [brigadirs, setBrigadirs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -250,7 +250,7 @@ export const useBrigadirs = () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await getBrigadirs(); 
+      const res = await getBrigadirs(requiredWorkId); 
       setBrigadirs(res.data || []);
     } catch (err: any) {
       console.error("Brigadirs API Error:", err);
@@ -263,7 +263,7 @@ export const useBrigadirs = () => {
 
   useEffect(() => {
     fetchBrigadirs();
-  }, []);
+  }, [requiredWorkId]);
 
   return { brigadirs, loading, error, refetch: fetchBrigadirs };
 };

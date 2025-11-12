@@ -49,8 +49,8 @@ interface WorkTypeModalProps {
   workTypeId?: number; // Ish turi ID
   moneyTypeId?: number; // Default 1 (UZS)
   additionalTitle?: string; // Qo'shimcha title
-  initialAmount?: number; // Dastlabki ish miqdori (SALARY dan olingan)
-  initialUnitPrice?: number; // Dastlabki birlik narx (SALARY dan olingan)
+  initialAmount?: number; // Dastlabki ish miqdori (TableWorkItem dan olingan)
+  initialUnitPrice?: number; // Dastlabki birlik narx (TableWorkItem dan olingan)
 }
 
 export const WorkTypeModal = ({
@@ -65,7 +65,7 @@ export const WorkTypeModal = ({
 }: WorkTypeModalProps) => {
   const toast = useAppToast();
   const [openResourseModal, setOpenResourseModal] = useState(false);
-  const { brigadirs, refetch: refetchBrigadirs } = useBrigadirs();
+  const { brigadirs, refetch: refetchBrigadirs } = useBrigadirs(requiredWorkId);
   
   // Brigadir qo'shish dialog state
   const [isBrigadirModalOpen, setIsBrigadirModalOpen] = useState(false);
