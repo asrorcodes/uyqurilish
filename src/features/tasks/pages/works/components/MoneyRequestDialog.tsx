@@ -1,0 +1,125 @@
+import { useState, useMemo } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogHeader,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { useAppToast } from "@/components/common/Toast";
+import type { WorkItem } from "../types/works";
+import { validateMoneyAmount } from "../utils/workValidation";
+
+interface MoneyRequestDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  work: WorkItem | null;
+  onSubmit: (amount: number) => Promise<void>;
+}
+
+export const MoneyRequestDialog = ({
+  open,
+  onOpenChange,
+  work,
+  onSubmit,
+}: MoneyRequestDialogProps) => {
+  const toast = useAppToast();
+  const [moneyAmount, setMoneyAmount] = useState<string>("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const remainingAmount = useMemo(() => {
+    if (!work) return 0;
+    if (work.finance) return work.finance.rest || 0;
+    const total = work.amount * work.unitPrice;
+    return Math.max(total, 0);
+  }, [work]);
+
+  const handleSubmit = async () => {
+    if (!work) return;
+
+    const validation = validateMoneyAmount(moneyAmount);
+    if (!validation.isValid) {
+      toast.error("Хатолик", validation.error || "Сумма киритинг");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await onSubmit(Number(moneyAmount));
+      setMoneyAmount("");
+      onOpenChange(false);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  if (!work) return null;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Пул сўраш</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-2 text-sm">
+            <div className="text-gray-600">Объект:</div>
+            <div className="text-right font-medium">{work.buildingName}</div>
+            <div className="text-gray-600">Умумий нарх:</div>
+            <div className="text-right">
+              {(work.amount * work.unitPrice).toLocaleString()}{" "}
+              {work.moneyType}
+            </div>
+            <div className="text-gray-600">Берилган сумма:</div>
+            <div className="text-right text-green-600">
+              {(work.finance?.made || 0).toLocaleString()} {work.moneyType}
+            </div>
+            <div className="text-gray-600">Бериладиган сумма:</div>
+            <div className="text-right text-blue-600 font-semibold">
+              {remainingAmount.toLocaleString()} {work.moneyType}
+            </div>
+          </div>
+          <div className="space-y-1">
+            <label className="text-sm text-gray-700">
+              Пул миқдори ({work.moneyType})
+            </label>
+            <input
+              value={moneyAmount}
+              onChange={(e) => setMoneyAmount(e.target.value)}
+              placeholder="Сумма киритинг"
+              className="w-full h-10 border rounded px-3"
+              type="number"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            {[25, 50, 100].map((p) => (
+              <button
+                key={p}
+                onClick={() =>
+                  setMoneyAmount(String(Math.floor((remainingAmount * p) / 100)))
+                }
+                className="flex-1 h-9 border rounded text-sm hover:bg-gray-50"
+              >
+                {p}%
+              </button>
+            ))}
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Бекор қилиш
+          </Button>
+          <Button
+            onClick={handleSubmit}
+            className="bg-[#635bff] text-white"
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? "Юкланмоқда..." : "Сақлаш"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
