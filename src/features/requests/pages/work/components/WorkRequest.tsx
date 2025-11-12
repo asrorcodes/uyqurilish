@@ -715,6 +715,35 @@ const WorkRequest = () => {
   const tableConfig: DataTableConfig<WorkOrder> = {
     columns: [
       {
+        id: "code",
+        label: "Код",
+        accessor: "workCode" as keyof WorkOrder,
+        width: 10,
+        editable: false,
+        render: (_value, row) => {
+          // @ts-ignore
+          const isResource = row.isResource;
+          
+          if (isResource) {
+            // For resources, show code
+            const code = (row as any).code || "-";
+            return (
+              <span className="font-mono text-xs text-gray-600">
+                {code}
+              </span>
+            );
+          }
+          
+          // For work orders, show workCode
+          const workCode = (row as any).workCode || "-";
+          return (
+            <span className="font-mono text-xs text-gray-600">
+              {workCode}
+            </span>
+          );
+        },
+      },
+      {
         id: "workType",
         label: "Иш тури",
         accessor: "workType",
@@ -1035,7 +1064,6 @@ const WorkRequest = () => {
 
           // @ts-ignore
           if (row.isResource) {
-            const resourceUnit = (row as any).unit || "";
             return (
               <span 
                 className="font-medium cursor-pointer hover:bg-gray-100 px-2 py-1 rounded block"
@@ -1044,7 +1072,7 @@ const WorkRequest = () => {
                   handleResourceRowEdit(row as unknown as WorkResource);
                 }}
               >
-                {value || 0} {resourceUnit ? resourceUnit : ""}
+                {value || 0}
               </span>
             );
           }
@@ -1057,64 +1085,7 @@ const WorkRequest = () => {
                 handleRowEdit(row);
               }}
             >
-              {value || 0} {row.unit}
-            </span>
-          );
-        },
-      },
-      {
-        id: "unit",
-        label: "Иш бирлиги",
-        accessor: "unit",
-        width: 10,
-        editable: false,
-        render: (value, row) => {
-          // @ts-ignore
-          const isResource = row.isResource;
-          
-          // For resources, show unit
-          if (isResource) {
-            const unit = (row as any).unit || "-";
-            return (
-              <span className="text-gray-700 uppercase text-xs">
-                {unit}
-              </span>
-            );
-          }
-          
-          // For work orders, show unit
-          return (
-            <span className="text-gray-700 uppercase text-xs">
-              {value || row.unit || "-"}
-            </span>
-          );
-        },
-      },
-      {
-        id: "code",
-        label: "Код",
-        accessor: "workCode" as keyof WorkOrder,
-        width: 10,
-        editable: false,
-        render: (_value, row) => {
-          // @ts-ignore
-          const isResource = row.isResource;
-          
-          if (isResource) {
-            // For resources, show code
-            const code = (row as any).code || "-";
-            return (
-              <span className="font-mono text-xs text-gray-600">
-                {code}
-              </span>
-            );
-          }
-          
-          // For work orders, show workCode
-          const workCode = (row as any).workCode || "-";
-          return (
-            <span className="font-mono text-xs text-gray-600">
-              {workCode}
+              {value || 0}
             </span>
           );
         },
@@ -1163,6 +1134,59 @@ const WorkRequest = () => {
               }}
             >
               {value ? value.toLocaleString() : "0"} {row.moneyType}
+            </span>
+          );
+        },
+      },
+      {
+        id: "total",
+        label: "Умумий сумма",
+        accessor: "amount",
+        width: 12,
+        editable: false,
+        render: (_value, row) => {
+          // @ts-ignore
+          const isResource = row.isResource;
+          const amount = isResource
+            ? (editingResources[row.id]?.amount ?? row.amount ?? 0)
+            : (editingData[row.id]?.amount ?? row.amount ?? 0);
+          const unitPrice = isResource
+            ? (editingResources[row.id]?.unitPrice ?? row.unitPrice ?? 0)
+            : (editingData[row.id]?.unitPrice ?? row.unitPrice ?? 0);
+          const total = (amount || 0) * (unitPrice || 0);
+          const moneyType = row.moneyType || "";
+          
+          return (
+            <span className="font-semibold text-gray-900">
+              {total.toLocaleString()} {moneyType}
+            </span>
+          );
+        },
+      },
+      {
+        id: "unit",
+        label: "Иш бирлиги",
+        accessor: "unit",
+        width: 10,
+        editable: false,
+        render: (value, row) => {
+          // @ts-ignore
+          const isResource = row.isResource;
+          
+          // For resources, show unit
+          if (isResource) {
+            const unit = (row as any).unit || "-";
+            return (
+              <span className="text-gray-700 uppercase text-xs">
+                {unit}
+              </span>
+            );
+          }
+          
+          // For work orders, show unit
+          return (
+            <span className="text-gray-700 uppercase text-xs">
+              {value || row.unit || "-"}
             </span>
           );
         },
