@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 import { useWorks } from "../hooks/useWorks";
 import { useBuildings } from "@/hooks/common/useBuildings";
 import { useUnits } from "@/hooks/common/useUnits";
@@ -22,10 +22,58 @@ import { useWorkActions } from "../config/worksTableConfig";
 
 const WorksPage = () => {
   const toast = useAppToast();
-  const [search, setSearch] = useState("");
-  const [selectedBoss, setSelectedBoss] = useState<string>("");
-  const [selectedBuilding, setSelectedBuilding] = useState<string>("");
-  const [selectedStatus, setSelectedStatus] = useState<string>("");
+  
+  // Filter States
+  // localStorage dan filterlarni yuklash (faqat bir marta component mount bo'lganda)
+  const getInitialFilters = (): {
+    search: string;
+    selectedBoss: string;
+    selectedBuilding: string;
+    selectedStatus: string;
+  } => {
+    try {
+      const saved = localStorage.getItem("works-page-filters");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return {
+          search: parsed.search || "",
+          selectedBoss: parsed.selectedBoss || "",
+          selectedBuilding: parsed.selectedBuilding || "",
+          selectedStatus: parsed.selectedStatus || "",
+        };
+      }
+    } catch (error) {
+      console.error("Filterlarni yuklashda xatolik:", error);
+    }
+    return {
+      search: "",
+      selectedBoss: "",
+      selectedBuilding: "",
+      selectedStatus: "",
+    };
+  };
+
+  // Bir marta localStorage dan yuklash
+  const initialFilters = getInitialFilters();
+  const [search, setSearch] = useState(initialFilters.search);
+  const [selectedBoss, setSelectedBoss] = useState<string>(initialFilters.selectedBoss);
+  const [selectedBuilding, setSelectedBuilding] = useState<string>(initialFilters.selectedBuilding);
+  const [selectedStatus, setSelectedStatus] = useState<string>(initialFilters.selectedStatus);
+
+  // Filterlarni localStorage ga saqlash
+  useEffect(() => {
+    try {
+      const filtersToSave = {
+        search,
+        selectedBoss,
+        selectedBuilding,
+        selectedStatus,
+      };
+      localStorage.setItem("works-page-filters", JSON.stringify(filtersToSave));
+    } catch (error) {
+      console.error("Filterlarni saqlashda xatolik:", error);
+    }
+  }, [search, selectedBoss, selectedBuilding, selectedStatus]);
   
   const [moneyDialogOpen, setMoneyDialogOpen] = useState(false);
   const [moneyRequestWork, setMoneyRequestWork] = useState<WorkItem | null>(null);
