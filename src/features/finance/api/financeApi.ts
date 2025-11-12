@@ -24,6 +24,22 @@ export interface TransactionsParams {
   to?: string | null;
 }
 
+/**
+ * User role'ga qarab endpoint'ni aniqlaydi
+ * ADMIN va ACCOUNTANT bo'lsa: /accountant/transactions
+ * Boshqa role'lar bo'lsa: /transactions
+ */
+const getTransactionsEndpoint = (): string => {
+  const role = localStorage.getItem("role");
+  const normalizedRole = role?.toUpperCase();
+  
+  if (normalizedRole === "ADMIN" || normalizedRole === "ACCOUNTANT") {
+    return "/accountant/transactions";
+  }
+  
+  return "/transactions";
+};
+
 // GET - Barcha transactionlarni olish (filterlash bilan)
 export const transactionsGet = async (
   params: TransactionsParams
@@ -43,18 +59,28 @@ export const transactionsGet = async (
   if (params.from) query.append("from", params.from);
   if (params.to) query.append("to", params.to);
 
+  const endpoint = getTransactionsEndpoint();
   const res = await api.get<TransactionResponse>(
-    `/accountant/transactions?${query.toString()}`
+    `${endpoint}?${query.toString()}`
   );
   return res.data;
 };
+
+// POST response type
+interface TransactionSingleResponse {
+  data: TransactionItem;
+  message: string | null;
+  statusCode: number;
+  metadata: null;
+}
 
 // POST - Yangi transaction qo'shish
 export const transactionCreate = async (
   data: TransactionCreateRequest
 ): Promise<TransactionItem> => {
-  const res = await api.post<TransactionItem>("/accountant/transactions", data);
-  return res.data;
+  const endpoint = getTransactionsEndpoint();
+  const res = await api.post<TransactionSingleResponse>(endpoint, data);
+  return res.data.data;
 };
 
 // PUT - Transaction ni tahrirlash
@@ -62,13 +88,15 @@ export const transactionUpdate = async (
   id: number,
   data: TransactionUpdateRequest
 ): Promise<TransactionItem> => {
-  const res = await api.put<TransactionItem>(`/accountant/transactions/${id}`, data);
-  return res.data;
+  const endpoint = getTransactionsEndpoint();
+  const res = await api.put<TransactionSingleResponse>(`${endpoint}/${id}`, data);
+  return res.data.data;
 };
 
 // DELETE - Transaction ni o'chirish
 export const transactionDelete = async (id: number): Promise<void> => {
-  await api.delete(`/accountant/transactions/${id}`);
+  const endpoint = getTransactionsEndpoint();
+  await api.delete(`${endpoint}/${id}`);
 };
 
 // ======================================
