@@ -110,15 +110,34 @@ const InventarRequest = () => {
   
   // Validate: givenQty, price va contractor majburiy
   const isItemValid = (item: typeof groups[0]["items"][0]) => {
-    const hasGivenQty = item.givenQty && item.givenQty > 0;
+    // givenQty avtomatik ravishda requestedQty dan olinishi mumkin
+    const effectiveGivenQty = item.givenQty || item.requestedQty;
+    const hasGivenQty = effectiveGivenQty && effectiveGivenQty > 0;
     const hasPrice = item.price && item.price > 0;
     const hasContractor = item.contractor && item.contractor.trim() !== "";
     return hasGivenQty && hasPrice && hasContractor;
   };
   
   // Check if item can be saved (touched AND valid)
+  // Agar item valid bo'lsa va hech bo'lmaganda bitta maydon (price yoki contractor) o'zgartirilgan bo'lsa, button aktiv bo'ladi
+  // givenQty avtomatik ravishda requestedQty dan olingan bo'lsa ham, bu valid deb hisoblanadi
   const canSaveItem = (item: typeof groups[0]["items"][0]) => {
     return touchedItems[item.id] && isItemValid(item);
+  };
+
+  // Wrapper function to handle save and clear touched state on success
+  const handleSaveItemWrapper = async (groupId: number, item: typeof groups[0]["items"][0]) => {
+    const success = await handleSaveItem(groupId, item);
+    if (success) {
+      // Saqlash muvaffaqiyatli bo'lgandan keyin touchedItems dan olib tashlash
+      setTouchedItems((prev) => {
+        const newState = { ...prev };
+        delete newState[item.id];
+        return newState;
+      });
+      // Ma'lumotlarni yangilash - faqat o'sha group uchun (force reload)
+      await loadGroupDetails(groupId, true);
+    }
   };
 
   if (loading) {
@@ -410,7 +429,7 @@ const InventarRequest = () => {
                             {/* Action */}
                             <div className="flex-[0.8] px-2 flex justify-center min-w-0">
                               <Button
-                                onClick={() => handleSaveItem(g.id, it)}
+                                onClick={() => handleSaveItemWrapper(g.id, it)}
                                 disabled={savingItems[it.id] || !canSaveItem(it)}
                                 className="h-8 text-xs px-3 bg-orange-500 hover:bg-orange-600 text-white border-0 w-full max-w-[100px] disabled:opacity-50 disabled:cursor-not-allowed"
                                 size="sm"

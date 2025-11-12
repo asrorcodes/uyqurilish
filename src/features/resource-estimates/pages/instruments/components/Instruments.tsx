@@ -576,9 +576,20 @@ const Instruments = () => {
               .map((item: any) => Number(item.resourceTypeId))
               .filter((id: number) => !!id);
 
+            // Tanlangan resurslarning amount qiymatlarini olish
+            const selectedResources = resources.filter((item: any) => selectedIds.includes(Number(item.id)));
+            const initialQty: Record<number, number> = {};
+            selectedResources.forEach((item: any) => {
+              const resourceTypeId = Number(item.resourceTypeId);
+              if (resourceTypeId) {
+                const amount = Number(item.amount) || 0;
+                initialQty[resourceTypeId] = amount;
+              }
+            });
+
             if (!ids.length) {
               setRequestItems([]);
-              setRequestQty({});
+              setRequestQty(initialQty);
               setRequestError(null);
               setRequestLoading(false);
               setRequestDate(getTodayDate());
@@ -591,13 +602,25 @@ const Instruments = () => {
                 setRequestLoading(true);
                 setRequestError(null);
                 setRequestItems([]);
-                setRequestQty({});
                 const qs = ids.map((id: number) => `resourceTypeIds=${id}`).join("&");
                 const res = await api.get(`/resources/all/selections?${qs}`);
                 const list = res?.data?.data ?? res?.data ?? [];
-                setRequestItems(Array.isArray(list) ? list : []);
+                const items = Array.isArray(list) ? list : [];
+                setRequestItems(items);
+                
+                // API dan kelgan ma'lumotlar bilan amount qiymatlarini birlashtirish
+                const mergedQty: Record<number, number> = { ...initialQty };
+                items.forEach((item: any) => {
+                  const key = Number(item.id ?? item.resourceTypeId ?? item.resourceId ?? 0);
+                  // Agar initialQty da mavjud bo'lsa, uni saqlash, aks holda 0
+                  if (!(key in mergedQty)) {
+                    mergedQty[key] = 0;
+                  }
+                });
+                setRequestQty(mergedQty);
               } catch (e: any) {
                 setRequestError(e?.response?.data?.message || e.message || "Юклашда хатолик");
+                setRequestQty(initialQty);
               } finally {
                 setRequestLoading(false);
                 setRequestDate(getTodayDate());

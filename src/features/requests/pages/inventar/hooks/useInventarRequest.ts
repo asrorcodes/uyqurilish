@@ -73,7 +73,7 @@ export const useInventarRequest = () => {
     }
   };
 
-  const handleSaveItem = async (groupId: number, item: Item) => {
+  const handleSaveItem = async (groupId: number, item: Item): Promise<boolean> => {
     try {
       setSavingItems((prev) => ({ ...prev, [item.id]: true }));
 
@@ -90,6 +90,7 @@ export const useInventarRequest = () => {
         title: "Муваффақиятли",
         description: "Маълумотлар сақланди",
       });
+      return true;
     } catch (e: any) {
       console.error("Failed to save item", e);
       toast({
@@ -97,6 +98,7 @@ export const useInventarRequest = () => {
         description: e?.response?.data?.message || e.message || "Маълумотларни сақлашда хатолик",
         variant: "destructive",
       });
+      return false;
     } finally {
       setSavingItems((prev) => ({ ...prev, [item.id]: false }));
     }
@@ -138,9 +140,9 @@ export const useInventarRequest = () => {
     }
   };
 
-  const loadGroupDetails = async (groupId: number) => {
-    // Agar allaqachon yuklangan bo'lsa, qayta yuklamaslik
-    if (loadedDetails[groupId]) {
+  const loadGroupDetails = async (groupId: number, forceReload: boolean = false) => {
+    // Agar allaqachon yuklangan bo'lsa va force reload bo'lmasa, qayta yuklamaslik
+    if (loadedDetails[groupId] && !forceReload) {
       return;
     }
 
