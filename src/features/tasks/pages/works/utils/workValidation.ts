@@ -7,7 +7,7 @@ export interface ValidationResult {
 
 export const validateWorkItem = (
   work: Partial<WorkItem>,
-  originalWork: WorkItem
+  _originalWork: WorkItem
 ): ValidationResult => {
   if (!work.bossName?.trim()) {
     return {
