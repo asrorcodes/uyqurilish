@@ -1,5 +1,5 @@
 import { Plus, Trash2, Save, X, Search, ChevronLeft, ChevronRight, ClipboardList, CalendarCheck, ListChecks, Building2 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,10 +20,54 @@ import type { DataTableConfig } from "@/components/common/DataTable/types";
 const WorkCategoriesPage = () => {
   const toast = useAppToast();
 
+  // Filter States
+  // localStorage dan filterlarni yuklash (faqat bir marta component mount bo'lganda)
+  const getInitialFilters = (): {
+    searchQuery: string;
+    page: number;
+    size: number;
+  } => {
+    try {
+      const saved = localStorage.getItem("work-categories-page-filters");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return {
+          searchQuery: parsed.searchQuery || "",
+          page: parsed.page ? Number(parsed.page) : 0,
+          size: parsed.size ? Number(parsed.size) : 10,
+        };
+      }
+    } catch (error) {
+      console.error("Filterlarni yuklashda xatolik:", error);
+    }
+    return {
+      searchQuery: "",
+      page: 0,
+      size: 10,
+    };
+  };
+
+  // Bir marta localStorage dan yuklash
+  const initialFilters = getInitialFilters();
+
   // States
-  const [page, setPage] = useState(0);
-  const [size, setSize] = useState(10);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [page, setPage] = useState(initialFilters.page);
+  const [size, setSize] = useState(initialFilters.size);
+  const [searchQuery, setSearchQuery] = useState(initialFilters.searchQuery);
+
+  // Filterlarni localStorage ga saqlash
+  useEffect(() => {
+    try {
+      const filtersToSave = {
+        searchQuery,
+        page,
+        size,
+      };
+      localStorage.setItem("work-categories-page-filters", JSON.stringify(filtersToSave));
+    } catch (error) {
+      console.error("Filterlarni saqlashda xatolik:", error);
+    }
+  }, [searchQuery, page, size]);
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
   const [selectAll, setSelectAll] = useState(false);
   const [modifiedRows, setModifiedRows] = useState<number[]>([]);

@@ -15,7 +15,7 @@ export interface EmployeesParams {
   page?: number;
   size?: number;
   search?: string;
-  status?: "ACTIVE" | "INACTIVE" | "SUSPENDED" | null;
+  status?: "ACTIVE" | "DISABLED" | null;
   buildingId?: number | null;
   roleId?: string | null;
 }

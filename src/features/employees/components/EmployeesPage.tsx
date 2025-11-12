@@ -10,7 +10,7 @@ import {
   EyeOff,
   ChevronDown,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DataTable } from "@/components/common/DataTable";
@@ -121,12 +121,56 @@ const EmployeesPage = () => {
   }>({ open: false, type: "single" });
 
   // Filter States
-  const [searchText, setSearchText] = useState("");
-  // ResourcePooling modal state (must be top-level to avoid hook order issues)
+  // localStorage dan filterlarni yuklash (faqat bir marta component mount bo'lganda)
+  const getInitialFilters = (): {
+    searchText: string;
+    filterStatus: string | null;
+    filterBuildingId: number | null;
+    filterRoleId: string | null;
+  } => {
+    try {
+      const saved = localStorage.getItem("employees-page-filters");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return {
+          searchText: parsed.searchText || "",
+          filterStatus: parsed.filterStatus || null,
+          filterBuildingId: parsed.filterBuildingId ? Number(parsed.filterBuildingId) : null,
+          filterRoleId: parsed.filterRoleId || null,
+        };
+      }
+    } catch (error) {
+      console.error("Filterlarni yuklashda xatolik:", error);
+    }
+    return {
+      searchText: "",
+      filterStatus: null,
+      filterBuildingId: null,
+      filterRoleId: null,
+    };
+  };
 
-  const [filterStatus, setFilterStatus] = useState<string | null>(null);
-  const [filterBuildingId, setFilterBuildingId] = useState<number | null>(null);
-  const [filterRoleId, setFilterRoleId] = useState<string | null>(null);
+  // Bir marta localStorage dan yuklash
+  const initialFilters = getInitialFilters();
+  const [searchText, setSearchText] = useState(initialFilters.searchText);
+  const [filterStatus, setFilterStatus] = useState<string | null>(initialFilters.filterStatus);
+  const [filterBuildingId, setFilterBuildingId] = useState<number | null>(initialFilters.filterBuildingId);
+  const [filterRoleId, setFilterRoleId] = useState<string | null>(initialFilters.filterRoleId);
+
+  // Filterlarni localStorage ga saqlash
+  useEffect(() => {
+    try {
+      const filtersToSave = {
+        searchText,
+        filterStatus,
+        filterBuildingId,
+        filterRoleId,
+      };
+      localStorage.setItem("employees-page-filters", JSON.stringify(filtersToSave));
+    } catch (error) {
+      console.error("Filterlarni saqlashda xatolik:", error);
+    }
+  }, [searchText, filterStatus, filterBuildingId, filterRoleId]);
 
   // Copy States
   const [copiedPhone, setCopiedPhone] = useState<number | null>(null);
@@ -150,7 +194,7 @@ const EmployeesPage = () => {
     page,
     size,
     search: searchText.trim() || undefined,
-    status: filterStatus as "ACTIVE" | "INACTIVE" | null,
+    status: filterStatus as "ACTIVE" | "DISABLED" | null,
     buildingId: filterBuildingId,
     roleId: filterRoleId,
   });
@@ -439,8 +483,8 @@ const EmployeesPage = () => {
         ...(editedData.password &&
           editedData.password.trim() && { password: editedData.password }),
         ...(editedData.status && 
-          (editedData.status === "ACTIVE" || editedData.status === "INACTIVE") && 
-          { status: editedData.status as "ACTIVE" | "INACTIVE" }),
+          (editedData.status === "ACTIVE" || editedData.status === "DISABLED") && 
+          { status: editedData.status as "ACTIVE" | "DISABLED" }),
       };
 
       const result = await updateEmployee(id, updateData);
@@ -916,14 +960,14 @@ const EmployeesPage = () => {
                 onClick={(e) => e.stopPropagation()}
               >
                 <option value="ACTIVE">ACTIVE</option>
-                <option value="INACTIVE">INACTIVE</option>
+                <option value="DISABLED">DISABLED</option>
               </select>
             );
           }
 
           const statusColors = {
             ACTIVE: "bg-green-100 text-green-700",
-            INACTIVE: "bg-gray-100 text-gray-700",
+            DISABLED: "bg-gray-100 text-gray-700",
           };
           return (
             <span
@@ -963,7 +1007,7 @@ const EmployeesPage = () => {
           return (
             <span
               className="max-w-[25ch] block truncate text-sm"
-              title={value || ""}
+              title={value || "Изоҳ йўқ"}
             >
               {value || <span className="text-gray-400 italic">Изоҳ йўқ</span>}
             </span>

@@ -10,7 +10,7 @@ import {
   Save,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DataTable } from "@/components/common/DataTable";
@@ -128,9 +128,51 @@ const ChiefsPage = () => {
   }>({ open: false, type: "single" });
 
   // Filter States
-  const [searchText, setSearchText] = useState("");
-  const [filterStatus, setFilterStatus] = useState<string | null>(null);
-  const [filterBuildingId, setFilterBuildingId] = useState<number | null>(null);
+  // localStorage dan filterlarni yuklash (faqat bir marta component mount bo'lganda)
+  const getInitialFilters = (): {
+    searchText: string;
+    filterStatus: string | null;
+    filterBuildingId: number | null;
+  } => {
+    try {
+      const saved = localStorage.getItem("chiefs-page-filters");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return {
+          searchText: parsed.searchText || "",
+          filterStatus: parsed.filterStatus || null,
+          filterBuildingId: parsed.filterBuildingId ? Number(parsed.filterBuildingId) : null,
+        };
+      }
+    } catch (error) {
+      console.error("Filterlarni yuklashda xatolik:", error);
+    }
+    return {
+      searchText: "",
+      filterStatus: null,
+      filterBuildingId: null,
+    };
+  };
+
+  // Bir marta localStorage dan yuklash
+  const initialFilters = getInitialFilters();
+  const [searchText, setSearchText] = useState(initialFilters.searchText);
+  const [filterStatus, setFilterStatus] = useState<string | null>(initialFilters.filterStatus);
+  const [filterBuildingId, setFilterBuildingId] = useState<number | null>(initialFilters.filterBuildingId);
+
+  // Filterlarni localStorage ga saqlash
+  useEffect(() => {
+    try {
+      const filtersToSave = {
+        searchText,
+        filterStatus,
+        filterBuildingId,
+      };
+      localStorage.setItem("chiefs-page-filters", JSON.stringify(filtersToSave));
+    } catch (error) {
+      console.error("Filterlarni saqlashda xatolik:", error);
+    }
+  }, [searchText, filterStatus, filterBuildingId]);
 
   // Hooks
   const {

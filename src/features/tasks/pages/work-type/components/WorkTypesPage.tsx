@@ -1,5 +1,5 @@
 import { Plus, Trash2, Save, X, Search, ChevronLeft, ChevronRight, ClipboardList, CalendarCheck, ListChecks, Building2 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,12 +21,64 @@ import type { DataTableConfig } from "@/components/common/DataTable/types";
 const WorkTypesPage = () => {
   const toast = useAppToast();
 
+  // Filter States
+  // localStorage dan filterlarni yuklash (faqat bir marta component mount bo'lganda)
+  const getInitialFilters = (): {
+    searchQuery: string;
+    filterCategoryId: number | undefined;
+    filterUnitId: number | undefined;
+    page: number;
+    size: number;
+  } => {
+    try {
+      const saved = localStorage.getItem("work-types-page-filters");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return {
+          searchQuery: parsed.searchQuery || "",
+          filterCategoryId: parsed.filterCategoryId ? Number(parsed.filterCategoryId) : undefined,
+          filterUnitId: parsed.filterUnitId ? Number(parsed.filterUnitId) : undefined,
+          page: parsed.page ? Number(parsed.page) : 0,
+          size: parsed.size ? Number(parsed.size) : 10,
+        };
+      }
+    } catch (error) {
+      console.error("Filterlarni yuklashda xatolik:", error);
+    }
+    return {
+      searchQuery: "",
+      filterCategoryId: undefined,
+      filterUnitId: undefined,
+      page: 0,
+      size: 10,
+    };
+  };
+
+  // Bir marta localStorage dan yuklash
+  const initialFilters = getInitialFilters();
+
   // States
-  const [page, setPage] = useState(0);
-  const [size, setSize] = useState(10);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [filterCategoryId, setFilterCategoryId] = useState<number | undefined>();
-  const [filterUnitId, setFilterUnitId] = useState<number | undefined>();
+  const [page, setPage] = useState(initialFilters.page);
+  const [size, setSize] = useState(initialFilters.size);
+  const [searchQuery, setSearchQuery] = useState(initialFilters.searchQuery);
+  const [filterCategoryId, setFilterCategoryId] = useState<number | undefined>(initialFilters.filterCategoryId);
+  const [filterUnitId, setFilterUnitId] = useState<number | undefined>(initialFilters.filterUnitId);
+
+  // Filterlarni localStorage ga saqlash
+  useEffect(() => {
+    try {
+      const filtersToSave = {
+        searchQuery,
+        filterCategoryId,
+        filterUnitId,
+        page,
+        size,
+      };
+      localStorage.setItem("work-types-page-filters", JSON.stringify(filtersToSave));
+    } catch (error) {
+      console.error("Filterlarni saqlashda xatolik:", error);
+    }
+  }, [searchQuery, filterCategoryId, filterUnitId, page, size]);
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
   const [selectAll, setSelectAll] = useState(false);
   const [modifiedRows, setModifiedRows] = useState<number[]>([]);

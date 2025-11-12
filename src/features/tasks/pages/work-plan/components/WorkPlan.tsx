@@ -150,16 +150,76 @@ const WorkPlan = () => {
   const [data, setData] = useState<TableWorkItem[]>([]);
   const [modifiedRows, setModifiedRows] = useState<Set<number>>(new Set());
 
+  // Filter States
+  // localStorage dan filterlarni yuklash (faqat bir marta component mount bo'lganda)
+  const getInitialFilters = (): {
+    searchText: string;
+    selectedBuilding: string | null;
+    selectedSection: string | null;
+    selectedCategory: string | null;
+    selectedStatus: string | null;
+    page: number;
+    pageSize: number;
+  } => {
+    try {
+      const saved = localStorage.getItem("work-plan-page-filters");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return {
+          searchText: parsed.searchText || "",
+          selectedBuilding: parsed.selectedBuilding || null,
+          selectedSection: parsed.selectedSection || null,
+          selectedCategory: parsed.selectedCategory || null,
+          selectedStatus: parsed.selectedStatus || null,
+          page: parsed.page ? Number(parsed.page) : 0,
+          pageSize: parsed.pageSize ? Number(parsed.pageSize) : 20,
+        };
+      }
+    } catch (error) {
+      console.error("Filterlarni yuklashda xatolik:", error);
+    }
+    return {
+      searchText: "",
+      selectedBuilding: null,
+      selectedSection: null,
+      selectedCategory: null,
+      selectedStatus: null,
+      page: 0,
+      pageSize: 20,
+    };
+  };
+
+  // Bir marta localStorage dan yuklash
+  const initialFilters = getInitialFilters();
+  
   // Pagination
-  const [page, setPage] = useState(0);
-  const [pageSize, setPageSize] = useState(20);
+  const [page, setPage] = useState(initialFilters.page);
+  const [pageSize, setPageSize] = useState(initialFilters.pageSize);
 
   // Filters
-  const [selectedBuilding, setSelectedBuilding] = useState<string | null>(null);
-  const [selectedSection, setSelectedSection] = useState<string | null>(null);
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [selectedStatus, setSelectedStatus] = useState<string | null>(null);
-  const [searchText, setSearchText] = useState<string>("");
+  const [selectedBuilding, setSelectedBuilding] = useState<string | null>(initialFilters.selectedBuilding);
+  const [selectedSection, setSelectedSection] = useState<string | null>(initialFilters.selectedSection);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(initialFilters.selectedCategory);
+  const [selectedStatus, setSelectedStatus] = useState<string | null>(initialFilters.selectedStatus);
+  const [searchText, setSearchText] = useState<string>(initialFilters.searchText);
+
+  // Filterlarni localStorage ga saqlash
+  useEffect(() => {
+    try {
+      const filtersToSave = {
+        searchText,
+        selectedBuilding,
+        selectedSection,
+        selectedCategory,
+        selectedStatus,
+        page,
+        pageSize,
+      };
+      localStorage.setItem("work-plan-page-filters", JSON.stringify(filtersToSave));
+    } catch (error) {
+      console.error("Filterlarni saqlashda xatolik:", error);
+    }
+  }, [searchText, selectedBuilding, selectedSection, selectedCategory, selectedStatus, page, pageSize]);
 
   const { user } = useAuthStore();
   const normalizedRoles = useMemo(
