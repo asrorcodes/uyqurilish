@@ -1133,7 +1133,7 @@ const WorkRequest = () => {
                 }
               }}
             >
-              {value ? value.toLocaleString() : "0"} {row.moneyType}
+              {value ? value.toLocaleString() : "0"}
             </span>
           );
         },
@@ -1154,11 +1154,10 @@ const WorkRequest = () => {
             ? (editingResources[row.id]?.unitPrice ?? row.unitPrice ?? 0)
             : (editingData[row.id]?.unitPrice ?? row.unitPrice ?? 0);
           const total = (amount || 0) * (unitPrice || 0);
-          const moneyType = row.moneyType || "";
           
           return (
             <span className="font-semibold text-gray-900">
-              {total.toLocaleString()} {moneyType}
+              {total.toLocaleString()}
             </span>
           );
         },

@@ -4,7 +4,7 @@ import { ChevronDown, ChevronRight, Circle, Image } from "lucide-react";
 import { useCounterpartiesPay } from "../hooks/useCounterpartiesPay";
 
 const formatCurrency = (value: number) =>
-  new Intl.NumberFormat("uz-UZ").format(value) + " UZS";
+  new Intl.NumberFormat("uz-UZ").format(value);
 
 const formatDate = (iso: string | null | undefined) => {
   if (!iso) return "-";
@@ -187,11 +187,11 @@ const CounterpartiesPay = () => {
                     return (
                       <div key={contractor.id} className="border-t border-gray-200">
                         <button
-                          className="grid grid-cols-12 w-full text-left items-center p-3 hover:bg-green-50/30 transition-colors border-b border-gray-100 bg-white"
+                          className="grid grid-cols-7 w-full text-left items-center p-3 hover:bg-green-50/30 transition-colors border-b border-gray-100 bg-white"
                           onClick={() => toggleContractor(contractor.id)}
                         >
-                          <div className="col-span-2 flex items-center gap-3 border-r border-gray-200 pr-4 min-w-0">
-                            <div className="text-green-600 flex items-center flex-shrink-0 ml-6">
+                          <div className="flex items-center gap-3 border-r border-gray-200 pr-4 min-w-0" title={contractor.contractorName}>
+                            <div className="text-green-600 flex items-center flex-shrink-0">
                               {isContractorOpen ? (
                                 <ChevronDown className="h-4 w-4" />
                               ) : (
@@ -200,31 +200,29 @@ const CounterpartiesPay = () => {
                             </div>
                             <span
                               className="font-medium text-gray-800 truncate min-w-0 text-sm"
-                              title={contractor.contractorName}
                             >
                               {contractor.contractorName}
                             </span>
                           </div>
-
-                          <div className="col-span-2 text-xs text-gray-600 border-r border-gray-200 px-4 truncate min-w-0">
+                          <div className="text-xs text-gray-600 border-r border-gray-200 px-4 truncate min-w-0" title={`Umumiy summa: ${formatCurrency(contractor.totalAmount)}`}>
                             Umumiy summa: {formatCurrency(contractor.totalAmount)}
                           </div>
-                          <div className="col-span-2 text-xs border-r border-gray-200 px-4 truncate min-w-0">
+                          <div className="text-xs border-r border-gray-200 px-4 truncate min-w-0" title={`Qoldiq: ${formatCurrency(contractor.restAmount)}`}>
                             <span className="bg-red-50 text-red-700 px-2 py-0.5 rounded text-xs font-medium">
                               Qoldiq: {formatCurrency(contractor.restAmount)}
                             </span>
                           </div>
-                          <div className="col-span-2 text-xs border-r border-gray-200 px-4 truncate min-w-0">
+                          <div className="text-xs border-r border-gray-200 px-4 truncate min-w-0" title={`So'ralgan summa: ${formatCurrency(contractor.requestAmount || 0)}`}>
                             <span className="bg-blue-50 text-blue-700 px-2 py-0.5 rounded text-xs font-medium">
                               So'ralgan summa: {formatCurrency(contractor.requestAmount || 0)}
                             </span>
                           </div>
-                          <div className="col-span-2 text-xs border-r border-gray-200 px-4 truncate min-w-0">
+                          <div className="text-xs border-r border-gray-200 px-4 truncate min-w-0" title={`Berilgan summa: ${formatCurrency(contractor.totalGiven || 0)}`}>
                             <span className="bg-green-50 text-green-700 px-2 py-0.5 rounded text-xs font-medium">
                               Berilgan summa: {formatCurrency(contractor.totalGiven || 0)}
                             </span>
                           </div>
-                          <div className="col-span-1 border-r border-gray-200 px-4 min-w-0">
+                          <div className="px-4 min-w-0" title={`Status: ${contractor.status ?? "Kutilmoqda"}`}>
                             {(() => {
                               // Debug: statusni console'ga chiqaramiz
                               console.log("Rendering status for contractor (pay):", contractor.contractorName, "status:", contractor.status);
@@ -261,7 +259,7 @@ const CounterpartiesPay = () => {
                               );
                             })()}
                           </div>
-                          <div className="col-span-1 text-right font-semibold text-gray-900 px-4 min-w-0" onClick={(e) => e.stopPropagation()}>
+                          <div className="text-right font-semibold text-gray-900 px-4 min-w-0" onClick={(e) => e.stopPropagation()}>
                             <div className="flex items-center gap-2 justify-end">
                               <FormattedNumberInput
                                 value={currentAmount}
@@ -271,7 +269,7 @@ const CounterpartiesPay = () => {
                                     [contractorKey]: value,
                                   }));
                                 }}
-                                className="h-8 text-xs border-gray-300 focus:border-green-500 focus:ring-green-500 w-24"
+                                className="h-8 text-xs border-gray-300 focus:border-green-500 focus:ring-green-500 w-[130px]"
                                 allowDecimals={true}
                                 emptyWhenZero={false}
                               />

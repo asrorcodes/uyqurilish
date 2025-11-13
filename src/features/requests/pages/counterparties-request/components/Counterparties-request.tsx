@@ -4,7 +4,7 @@ import { ChevronDown, ChevronRight, Circle, Image } from "lucide-react";
 import { useCounterpartiesRequest } from "../hooks/useCounterpartiesRequest";
 
 const formatCurrency = (value: number) =>
-  new Intl.NumberFormat("uz-UZ").format(value) + " UZS";
+  new Intl.NumberFormat("uz-UZ").format(value);
 
 const formatDate = (iso: string | null | undefined) => {
   if (!iso) return "-";
@@ -172,7 +172,6 @@ const CounterpartiesRequest = () => {
                     {source.sourceName}
                   </span>
                 </div>
-
                 <div className="col-span-2 text-sm text-gray-700 border-r border-gray-200 px-4 truncate min-w-0">
                   {formatDate(source.requestedDate)}
                 </div>
@@ -182,7 +181,6 @@ const CounterpartiesRequest = () => {
                 <div className="col-span-2 text-sm text-gray-700 border-r border-gray-200 px-4 truncate min-w-0">
                   {formatDate(source.givenDate || null)}
                 </div>
-
                 <div className="col-span-1 border-r border-gray-200 px-4 min-w-0">
                   <span
                     className={`inline-block px-2.5 py-1 text-xs font-medium rounded ${statusConfig.bg} ${statusConfig.color} ${statusConfig.border}`}
@@ -190,14 +188,12 @@ const CounterpartiesRequest = () => {
                     {source.status}
                   </span>
                 </div>
-
                 <div
                   className="col-span-1 text-xs text-gray-600 border-r border-gray-200 px-4 truncate min-w-0"
                   title={source.note || ""}
                 >
                   {source.note || "-"}
                 </div>
-
                 <div className="col-span-1 text-right font-semibold text-gray-900 px-4 truncate min-w-0">
                   {formatCurrency(total)}
                 </div>
@@ -229,10 +225,10 @@ const CounterpartiesRequest = () => {
                       >
                         {/* Contractor Header (Level 2) */}
                         <button
-                          className="grid grid-cols-12 w-full text-left items-center p-3 hover:bg-green-50/30 transition-colors border-b border-gray-100 bg-white"
+                          className="grid grid-cols-7 w-full text-left items-center p-3 hover:bg-green-50/30 transition-colors border-b border-gray-100 bg-white"
                           onClick={() => toggleContractor(contractor.id)}
                         >
-                          <div className="col-span-2 flex items-center gap-3 border-r border-gray-200 pr-4 min-w-0">
+                          <div className="flex items-center gap-3 border-r border-gray-200 pr-4 min-w-0">
                             <div className="text-green-600 flex items-center flex-shrink-0 ml-6">
                               {isContractorOpen ? (
                                 <ChevronDown className="h-4 w-4" />
@@ -247,28 +243,27 @@ const CounterpartiesRequest = () => {
                               {contractor.contractorName}
                             </span>
                           </div>
-
-                          <div className="col-span-2 text-xs text-gray-600 border-r border-gray-200 px-4 truncate min-w-0">
+                          <div className="text-xs text-gray-600 border-r border-gray-200 px-4 truncate min-w-0">
                             Umumiy summa:{" "}
                             {formatCurrency(contractor.totalAmount)}
                           </div>
-                          <div className="col-span-2 text-xs border-r border-gray-200 px-4 truncate min-w-0">
+                          <div className="text-xs border-r border-gray-200 px-4 truncate min-w-0">
                             <span className="bg-red-50 text-red-700 px-2 py-0.5 rounded text-xs font-medium">
                               Qoldiq:{" "}
                               {formatCurrency(defaultAmount)}
                             </span>
                           </div>
-                          <div className="col-span-2 text-xs border-r border-gray-200 px-4 truncate min-w-0">
+                          <div className="text-xs border-r border-gray-200 px-4 truncate min-w-0">
                             <span className="bg-blue-50 text-blue-700 px-2 py-0.5 rounded text-xs font-medium">
                               So'ralgan summa: {formatCurrency(contractor.requestAmount || 0)}
                             </span>
                           </div>
-                          <div className="col-span-2 text-xs border-r border-gray-200 px-4 truncate min-w-0">
+                          <div className="text-xs border-r border-gray-200 px-4 truncate min-w-0">
                             <span className="bg-green-50 text-green-700 px-2 py-0.5 rounded text-xs font-medium">
                               Berilgan summa: {formatCurrency(contractor.totalGiven || 0)}
                             </span>
                           </div>
-                          <div className="col-span-1 border-r border-gray-200 px-4 min-w-0">
+                          <div className="px-4 min-w-0">
                             {(() => {
                               // Debug: statusni console'ga chiqaramiz
                               console.log("Rendering status for contractor:", contractor.contractorName, "status:", contractor.status);
@@ -305,8 +300,7 @@ const CounterpartiesRequest = () => {
                               );
                             })()}
                           </div>
-                          <div
-                            className="col-span-1 text-right font-semibold text-gray-900 px-4 min-w-0"
+                          <div className="col-span-1 text-right font-semibold text-gray-900 px-4 min-w-0"
                             onClick={(e) => e.stopPropagation()}
                           >
                             <div className="flex items-center gap-2 justify-end">
@@ -318,7 +312,7 @@ const CounterpartiesRequest = () => {
                                     [contractorKey]: value,
                                   }));
                                 }}
-                                className="h-8 text-xs border-gray-300 focus:border-green-500 focus:ring-green-500 w-24"
+                                className="h-8 w-[130px] text-xs border-gray-300 focus:border-green-500 focus:ring-green-500"
                                 allowDecimals={true}
                                 emptyWhenZero={false}
                               />

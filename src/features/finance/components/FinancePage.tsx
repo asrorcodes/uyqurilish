@@ -428,22 +428,6 @@ const FinancePage = () => {
 
   return (
     <div className="w-full h-full flex flex-col bg-gray-50">
-      {/* Header Section */}
-      <div className="bg-white border-b shadow-sm">
-        <div className="px-4 sm:px-6 lg:px-8 py-4">
-          <div className="flex items-center justify-end">
-            <Button
-              onClick={handleAddNew}
-              className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-9 px-4 shadow-sm"
-            >
-              <Plus size={18} />
-              <span className="hidden sm:inline">Янги қўшиш</span>
-              <span className="sm:hidden">Қўшиш</span>
-            </Button>
-          </div>
-        </div>
-      </div>
-
       <FinanceFilters
         search={filters.search}
         onSearchChange={filters.setSearch}
@@ -469,6 +453,7 @@ const FinancePage = () => {
         buildings={buildings}
         employees={employees}
         tags={tags}
+        onAddNew={handleAddNew}
       />
 
       {/* Table Container */}

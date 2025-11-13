@@ -1,4 +1,4 @@
-import { Search, X } from "lucide-react";
+import { Search, X, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -35,6 +35,7 @@ interface FinanceFiltersProps {
   buildings: Array<{ id: number; name: string }>;
   employees: Array<{ id: number; fullName: string }>;
   tags: TagItem[];
+  onAddNew?: () => void;
 }
 
 export const FinanceFilters = ({
@@ -62,11 +63,12 @@ export const FinanceFilters = ({
   buildings,
   employees,
   tags,
+  onAddNew,
 }: FinanceFiltersProps) => {
   return (
     <div className="bg-white border-b shadow-sm">
       <div className="px-4 sm:px-6 lg:px-8 py-4">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 justify-between">
           {/* Search */}
           <div className="relative flex-1 min-w-[100px]">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
@@ -220,6 +222,18 @@ export const FinanceFilters = ({
             >
               <X size={16} className="mr-1" />
               Тозалаш
+            </Button>
+          )}
+
+          {/* Add New Button */}
+          {onAddNew && (
+            <Button
+              onClick={onAddNew}
+              className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-9 px-4 shadow-sm"
+            >
+              <Plus size={18} />
+              <span className="hidden sm:inline">Янги қўшиш</span>
+              <span className="sm:hidden">Қўшиш</span>
             </Button>
           )}
         </div>
