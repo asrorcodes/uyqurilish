@@ -1,5 +1,5 @@
-import { GripVertical, Star } from "lucide-react";
-import { useState, useRef, useEffect } from "react";
+import { Star, ArrowUpDown, ArrowUp, ArrowDown, GripVertical } from "lucide-react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import {
   Table,
   TableBody,
@@ -33,6 +33,11 @@ type DataTableProps<T extends { id: number | string; isFavorite?: boolean }> = {
   modifiedRows?: (number | string)[];
   className?: string;
   storageKey?: string;
+  visibleColumns?: string[];
+  columnOrder?: string[];
+  onVisibleColumnsChange?: (visible: string[]) => void;
+  onColumnOrderChange?: (order: string[]) => void;
+  currentSorts?: Array<{ field: string; direction: 'asc' | 'desc' }>; // Current sort state
 };
 
 export function DataTable<
@@ -48,6 +53,11 @@ export function DataTable<
   onCellEdit,
   modifiedRows = [],
   storageKey = "datatable-widths",
+  visibleColumns: externalVisibleColumns,
+  columnOrder: externalColumnOrder,
+  onVisibleColumnsChange: _onVisibleColumnsChange,
+  onColumnOrderChange: _onColumnOrderChange,
+  currentSorts = [],
 }: DataTableProps<T>) {
   const [currentPage, setCurrentPage] = useState(1);
   const [editingCell, setEditingCell] = useState<{
@@ -75,16 +85,123 @@ export function DataTable<
     itemsPerPage = 10,
     emptyMessage = "Маълумот топилмади",
     onRowClick,
+    onSortChange,
   } = config;
 
-  // Initialize column widths
+  // Column visibility and order state
+  const [internalVisibleColumns, setInternalVisibleColumns] = useState<string[]>([]);
+  const [internalColumnOrder, setInternalColumnOrder] = useState<string[]>([]);
+
+  // Use external state if provided, otherwise use internal state
+  const visibleColumns = externalVisibleColumns ?? internalVisibleColumns;
+  const columnOrder = externalColumnOrder ?? internalColumnOrder;
+
+  // Initialize column visibility and order from localStorage or defaults
+  useEffect(() => {
+    const allColumnIds = columns.map((col) => col.id);
+
+    // Load from localStorage if available
+    if (!externalVisibleColumns && !externalColumnOrder) {
+      try {
+        const savedVisibility = localStorage.getItem(`${storageKey}-visibility`);
+        const savedOrder = localStorage.getItem(`${storageKey}-order`);
+
+        if (savedVisibility) {
+          const parsed = JSON.parse(savedVisibility);
+          // Filter to only include existing columns
+          const validVisible = parsed.filter((id: string) => allColumnIds.includes(id));
+          // Add any missing columns
+          const missingVisible = allColumnIds.filter((id) => !validVisible.includes(id));
+          setInternalVisibleColumns([...validVisible, ...missingVisible]);
+        } else {
+          setInternalVisibleColumns(allColumnIds);
+        }
+
+        if (savedOrder) {
+          const parsed = JSON.parse(savedOrder);
+          // Filter to only include existing columns
+          const validOrder = parsed.filter((id: string) => allColumnIds.includes(id));
+          // Add any missing columns at the end
+          const missingOrder = allColumnIds.filter((id) => !validOrder.includes(id));
+          setInternalColumnOrder([...validOrder, ...missingOrder]);
+        } else {
+          setInternalColumnOrder(allColumnIds);
+        }
+      } catch (error) {
+        console.error("Failed to load column settings:", error);
+        setInternalVisibleColumns(allColumnIds);
+        setInternalColumnOrder(allColumnIds);
+      }
+    } else {
+      // If external state is provided, initialize internal state with defaults
+      if (!externalVisibleColumns) {
+        setInternalVisibleColumns(allColumnIds);
+      }
+      if (!externalColumnOrder) {
+        setInternalColumnOrder(allColumnIds);
+      }
+    }
+  }, [columns, storageKey, externalVisibleColumns, externalColumnOrder]);
+
+  // Get visible and ordered columns
+  // Faqat visibleColumns da bor column'larni ko'rsatamiz
+  const displayColumns = useMemo(() => {
+    // Agar external visibleColumns berilgan bo'lsa, faqat ularni ko'rsatamiz
+    if (externalVisibleColumns && externalVisibleColumns.length > 0) {
+      // Agar columnOrder ham berilgan bo'lsa, order bo'yicha ko'rsatamiz
+      if (externalColumnOrder && externalColumnOrder.length > 0) {
+        return externalColumnOrder
+          .filter((id) => externalVisibleColumns.includes(id))
+          .map((id) => columns.find((col) => col.id === id))
+          .filter((col): col is typeof columns[0] => col !== undefined);
+      }
+      // Agar faqat visibleColumns berilgan bo'lsa, ularni ko'rsatamiz
+      return columns.filter((col) => externalVisibleColumns.includes(col.id));
+    }
+    
+    // Agar external state berilmagan bo'lsa, internal state'dan foydalanamiz
+    if (!visibleColumns || visibleColumns.length === 0) {
+      // Agar visibleColumns bo'sh bo'lsa, barcha column'larni ko'rsatamiz
+      return columns;
+    }
+    
+    if (!columnOrder || columnOrder.length === 0) {
+      // Agar columnOrder bo'sh bo'lsa, faqat visible column'larni ko'rsatamiz
+      return columns.filter((col) => visibleColumns.includes(col.id));
+    }
+    
+    // Faqat visible column'larni order bo'yicha ko'rsatamiz
+    return columnOrder
+      .filter((id) => visibleColumns.includes(id))
+      .map((id) => columns.find((col) => col.id === id))
+      .filter((col): col is typeof columns[0] => col !== undefined);
+  }, [columns, visibleColumns, columnOrder, externalVisibleColumns, externalColumnOrder]);
+
+  // Initialize column widths - barcha column'lar uchun (yashirilganlar ham)
   useEffect(() => {
     const saved = localStorage.getItem(storageKey);
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        setColumnWidths(parsed);
-        return; // Agar localStorage'da bor bo'lsa, uni ishlatamiz
+        // Saqlangan width'larni yuklaymiz, lekin yangi column'lar uchun default qo'shamiz
+        const initialWidths: Record<string, number> = {};
+        columns.forEach((col) => {
+          if (parsed[col.id]) {
+            // Agar localStorage'da bor bo'lsa, uni ishlatamiz
+            initialWidths[col.id] = parsed[col.id];
+          } else {
+            // Agar localStorage'da yo'q bo'lsa, column'ning default width'ini ishlatamiz
+            // Agar column'da width berilgan bo'lsa, uni px ga convert qilamiz
+            // Agar width berilmagan bo'lsa, 150px default
+            if (col.width) {
+              initialWidths[col.id] = (col.width / 100) * 1000; // Convert % to px
+            } else {
+              initialWidths[col.id] = 150; // Default 150px
+            }
+          }
+        });
+        setColumnWidths(initialWidths);
+        return;
       } catch (e) {
         // Failed to parse saved widths, use defaults
       }
@@ -102,9 +219,13 @@ export function DataTable<
     setColumnWidths(initialWidths);
   }, [storageKey, columns]);
 
-  // Save widths
-  const saveWidths = (widths: Record<string, number>) => {
-    localStorage.setItem(storageKey, JSON.stringify(widths));
+  // Save widths - barcha column'lar uchun (yashirilganlar ham)
+  const saveWidths = (updates: Record<string, number>) => {
+    setColumnWidths((prev) => {
+      const newWidths = { ...prev, ...updates };
+      localStorage.setItem(storageKey, JSON.stringify(newWidths));
+      return newWidths;
+    });
   };
 
   // Start resize
@@ -116,10 +237,17 @@ export function DataTable<
     e.preventDefault();
     e.stopPropagation();
 
-    const currentWidth = columnWidths[columnId] || 150;
+    // Get current width or default from column config
+    const column = columns.find((col) => col.id === columnId);
+    const defaultWidth = column?.width ? (column.width / 100) * 1000 : 150;
+    const currentWidth = columnWidths[columnId] || defaultWidth;
+    // Keyingi column'ni displayColumns dan topamiz (faqat ko'rinadigan column'lar)
     const nextColumnId =
-      columnIndex < columns.length - 1 ? columns[columnIndex + 1].id : null;
-    const nextWidth = nextColumnId ? columnWidths[nextColumnId] || 150 : 0;
+      columnIndex < displayColumns.length - 1 ? displayColumns[columnIndex + 1].id : null;
+    // Get next column width or default
+    const nextColumn = nextColumnId ? columns.find((col) => col.id === nextColumnId) : null;
+    const nextDefaultWidth = nextColumn?.width ? (nextColumn.width / 100) * 1000 : 150;
+    const nextWidth = nextColumnId ? (columnWidths[nextColumnId] || nextDefaultWidth) : 0;
 
     resizingRef.current = {
       columnId,
@@ -153,15 +281,21 @@ export function DataTable<
       updates[nextColumnId] = newNextWidth;
     }
 
-    setColumnWidths((prev) => ({
-      ...prev,
-      ...updates,
-    }));
+    // Update state immediately for smooth resizing
+    setColumnWidths((prev) => {
+      const newWidths = { ...prev, ...updates };
+      return newWidths;
+    });
   };
 
   const handleMouseUp = () => {
     if (resizingRef.current) {
-      saveWidths(columnWidths);
+      // Save all widths to localStorage (including hidden columns)
+      // Use functional update to get the latest state
+      setColumnWidths((currentWidths) => {
+        saveWidths(currentWidths);
+        return currentWidths;
+      });
       resizingRef.current = null;
     }
 
@@ -210,31 +344,81 @@ export function DataTable<
     setEditingCell(null);
   };
 
+  // Handle column sort
+  const handleSort = (columnId: string) => {
+    if (!onSortChange) return;
+    
+    const column = columns.find((col) => col.id === columnId);
+    if (!column || column.sortable === false) return;
+    
+    const accessor = String(column.accessor);
+    const currentSort = currentSorts.find((s) => s.field === accessor);
+    
+    let newSorts: Array<{ field: string; direction: 'asc' | 'desc' }>;
+    
+    if (currentSort) {
+      // Toggle direction
+      if (currentSort.direction === 'asc') {
+        newSorts = currentSorts.map((s) =>
+          s.field === accessor ? { ...s, direction: 'desc' as const } : s
+        );
+      } else {
+        // Remove sort if clicking on desc
+        newSorts = currentSorts.filter((s) => s.field !== accessor);
+      }
+    } else {
+      // Add new sort (asc by default)
+      newSorts = [...currentSorts, { field: accessor, direction: 'asc' }];
+    }
+    
+    onSortChange(newSorts);
+  };
+
+  // Get sort icon for column
+  const getSortIcon = (columnId: string) => {
+    const column = columns.find((col) => col.id === columnId);
+    if (!column || column.sortable === false) return null;
+    
+    const accessor = String(column.accessor);
+    const currentSort = currentSorts.find((s) => s.field === accessor);
+    
+    if (!currentSort) {
+      return <ArrowUpDown size={14} className="text-gray-400" />;
+    }
+    
+    if (currentSort.direction === 'asc') {
+      return <ArrowUp size={14} className="text-blue-500" />;
+    }
+    
+    return <ArrowDown size={14} className="text-blue-500" />;
+  };
+
   return (
    <>
     <div className="space-y-4 w-full ">
-      <div className="border border-gray-200 rounded-md w-full overflow-x-auto px-4 py-3 ">
-        <div className="min-w-full inline-block align-middle overflow-x-auto">
+      <div className="border border-gray-200 rounded-md w-full overflow-x-auto px-4 py-3 max-w-full">
+        <div className="inline-block align-middle min-w-full">
         <Table
           ref={tableRef}
-          // className="border-collapse"
-          // style={{ tableLayout: "fixed", width: "max-content" }}
-          className="border-collapse w-full  overflow-x-auto"
-          style={{ tableLayout: "auto", minWidth: "100%" }}
+          className="border-collapse"
+          style={{ tableLayout: "fixed", minWidth: "100%" }}
         >
           <colgroup>
             <col style={{ width: "60px" }} />
             {(enableSelection || enableFavorite) && (
               <col style={{ width: "80px" }} />
             )}
-            {columns.map((col) => (
-              <col
-                key={col.id}
-                style={{
-                  width: `${columnWidths[col.id] || 150}px`,
-                }}
-              />
-            ))}
+            {displayColumns.map((col) => {
+              const defaultWidth = col.width ? (col.width / 100) * 1000 : 150;
+              return (
+                <col
+                  key={col.id}
+                  style={{
+                    width: `${columnWidths[col.id] || defaultWidth}px`,
+                  }}
+                />
+              );
+            })}
             {actions.length > 0 && <col style={{ width: "120px" }} />}
           </colgroup>
           <TableHeader>
@@ -259,26 +443,46 @@ export function DataTable<
                 </TableHead>
               )}
 
-              {columns.map((col, index) => (
+              {displayColumns.map((col, index) => {
+                const defaultWidth = col.width ? (col.width / 100) * 1000 : 150;
+                return (
                 <TableHead
                   key={col.id}
                   className="border border-gray-200 font-bold text-left pl-3 relative select-none"
+                  style={{ width: `${columnWidths[col.id] || defaultWidth}px` }}
                 >
                   <div className="flex items-center justify-between pr-2">
-                    <span className="truncate text-black">{col.label}</span>
+                    <div className="flex items-center gap-2 flex-1 min-w-0">
+                      <span className="truncate text-black">{col.label}</span>
+                      {col.sortable !== false && onSortChange && (
+                        <button
+                          onClick={() => handleSort(col.id)}
+                          className="flex items-center justify-center p-1 hover:bg-gray-100 rounded transition-colors flex-shrink-0"
+                          title="Sort"
+                        >
+                          {getSortIcon(col.id)}
+                        </button>
+                      )}
+                    </div>
                     <div
                       onMouseDown={(e) => handleResizeStart(e, col.id, index)}
-                      className="absolute right-0 top-0 bottom-0 flex items-center justify-center w-3 cursor-col-resize hover:bg-blue-100 transition-colors z-10"
-                      style={{ userSelect: "none" }}
+                      className="absolute right-0 top-0 bottom-0 flex items-center justify-center cursor-col-resize hover:bg-blue-100 transition-colors z-20 group"
+                      style={{ 
+                        userSelect: "none",
+                        width: "12px",
+                        marginRight: "-6px"
+                      }}
+                      title="Resize column"
                     >
                       <GripVertical
                         size={14}
-                        className="text-gray-400 hover:text-blue-500 transition-colors"
+                        className="text-gray-400 group-hover:text-blue-500 transition-colors"
                       />
                     </div>
                   </div>
                 </TableHead>
-              ))}
+                );
+              })}
 
               {actions.length > 0 && (
                 <TableHead className="border border-gray-200 font-bold text-black text-center">
@@ -292,7 +496,7 @@ export function DataTable<
               <TableRow>
                 <TableCell
                   colSpan={
-                    columns.length +
+                    displayColumns.length +
                     (enableSelection || enableFavorite ? 1 : 0) +
                     (actions.length > 0 ? 1 : 0) +
                     1
@@ -350,7 +554,7 @@ export function DataTable<
                     </TableCell>
                   )}
 
-                  {columns.map((col) => {
+                  {displayColumns.map((col) => {
                     const isEditable = typeof col.editable === "function" ? col.editable(row) : col.editable;
                     return (
                       <TableCell

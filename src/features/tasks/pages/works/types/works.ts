@@ -45,6 +45,7 @@ export interface WorksParams {
   bossId?: number;
   buildingId?: number;
   status?: string;
+  sorts?: Array<{ field: string; direction: 'asc' | 'desc' }>; // Sort parameters
 }
 
 export interface WorkUpdateRequest {

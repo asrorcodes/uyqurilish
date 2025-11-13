@@ -45,7 +45,14 @@ export const useBuildings = (params: BuildingsParams) => {
 
   useEffect(() => {
     fetchBuildings();
-  }, [JSON.stringify(params)]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    params.page,
+    params.size,
+    params.search,
+    params.status,
+    params.sorts,
+  ]);
 
   // ======================================
   // CRUD OPERATIONS

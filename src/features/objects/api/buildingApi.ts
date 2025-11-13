@@ -15,6 +15,7 @@ export interface BuildingsParams {
   size?: number;
   search?: string;
   status?: "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED" | "SUSPENDED" | null;
+  sorts?: Array<{ field: string; direction: 'asc' | 'desc' }>; // Sort parameters
 }
 
 // GET - Barcha obyektlarni olish
@@ -29,6 +30,13 @@ export const buildingsGet = async (
   if (params.search && params.search.trim() !== "")
     query.append("search", params.search);
   if (params.status) query.append("status", params.status);
+
+  // Add sort parameters
+  if (params.sorts && params.sorts.length > 0) {
+    params.sorts.forEach((sort) => {
+      query.append("sort", `${sort.field},${sort.direction}`);
+    });
+  }
 
   const res = await api.get<BuildingResponse>(
     `/pto/buildings?${query.toString()}`

@@ -50,6 +50,7 @@ export const useEmployees = (params: EmployeesParams) => {
     params.status,
     params.buildingId,
     params.roleId,
+    params.sorts,
   ]);
 
   // ======================================

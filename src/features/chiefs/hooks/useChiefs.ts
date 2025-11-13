@@ -64,6 +64,7 @@ export const useChiefs = (params: ChiefsParams) => {
     params.status,
     params.buildingId,
     params.roleId,
+    params.sorts,
   ]);
 
   // ======================================

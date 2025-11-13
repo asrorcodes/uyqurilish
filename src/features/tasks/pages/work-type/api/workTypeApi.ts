@@ -21,6 +21,7 @@ export interface WorkTypesParams {
   categoryId?: number;
   unitId?: number;
   search?: string;
+  sorts?: Array<{ field: string; direction: 'asc' | 'desc' }>; // Sort parameters
 }
 
 // GET - Barcha ish turlarini olish
@@ -43,6 +44,13 @@ export const workTypesGet = async (
   
   if (params.search) {
     query.append("search", params.search);
+  }
+
+  // Add sort parameters
+  if (params.sorts && params.sorts.length > 0) {
+    params.sorts.forEach((sort) => {
+      query.append("sort", `${sort.field},${sort.direction}`);
+    });
   }
 
   const res = await api.get<WorkTypeResponse>(

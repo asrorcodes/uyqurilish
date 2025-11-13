@@ -1,10 +1,13 @@
-import { Plus, Trash2, Save, X, Search } from "lucide-react";
-import { useState } from "react";
+import { Plus, Trash2, Save, X, Search, Settings2 } from "lucide-react";
+import { useState, useCallback, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DataTree } from "@/components/common/TreeTable";
 import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 import { useAppToast } from "@/components/common/Toast";
+import { TablePagination } from "@/components/common/TablePagination";
+import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
+import { useBuildingColumns } from "../hooks/useBuildingColumns";
 import { EditableCombobox } from "@/components/common/EditableCombobox";
 import { useBuildings } from "../hooks/useBuildings";
 import { useMoneyTypes } from "@/features/employees/hooks/useEmployees";
@@ -27,13 +30,14 @@ const ObjectsPage = () => {
   // States
   const [page, setPage] = useState(0);
   const [size] = useState(20);
-  const [selectedRows, setSelectedRows] = useState<number[]>([]);
-  // const [selectAll, setSelectAll] = useState(false);
   const [modifiedRows, setModifiedRows] = useState<number[]>([]);
   const [editingData, setEditingData] = useState<Record<number, Partial<BuildingItem>>>({});
   
-  // Filter States
+  // Filter States (localStorage'da saqlanmaydi)
   const [searchText, setSearchText] = useState("");
+
+  // Sort States (for future use)
+  const [sorts] = useState<Array<{ field: string; direction: 'asc' | 'desc' }>>([]);
   
   // Expandable Rows States
   const [buildingSections, setBuildingSections] = useState<Record<number, BuildingSection[]>>({});
@@ -44,9 +48,9 @@ const ObjectsPage = () => {
 
   const [deleteDialog, setDeleteDialog] = useState<{
     open: boolean;
-    type: "single" | "multiple";
     id?: number;
-  }>({ open: false, type: "single" });
+  }>({ open: false });
+  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] = useState(false);
 
   // Hooks
   const {
@@ -62,6 +66,7 @@ const ObjectsPage = () => {
     page,
     size,
     search: searchText.trim() || undefined,
+    sorts: sorts.length > 0 ? sorts : undefined,
   });
 
   const { moneyTypes } = useMoneyTypes();
@@ -86,7 +91,7 @@ const ObjectsPage = () => {
   // HANDLERS
   // ======================================
 
-  const handleAddNew = () => {
+  const handleAddNew = useCallback(() => {
     const newId = Math.min(...buildings.map((b) => b.id), 0) - 1;
     const newBuilding: BuildingItem = {
       id: newId,
@@ -108,13 +113,12 @@ const ObjectsPage = () => {
     setEditingData((prev) => ({ ...prev, [newId]: newBuilding }));
     setModifiedRows((prev) => [...prev, newId]);
     toast.success("Yangi qator qo'shildi", "Ma'lumotlarni to'ldiring va saqlang");
-  };
+  }, [buildings, toast]);
 
-  const handleCellEdit = (
-    id: number | string,
+  const handleCellEdit = useCallback(
+    (id: number | string,
     field: keyof BuildingItem,
-    value: any
-  ) => {
+    value: any) => {
     const numId = typeof id === "string" ? parseInt(id) : id;
 
     setEditingData((prev) => ({
@@ -128,7 +132,7 @@ const ObjectsPage = () => {
     if (!modifiedRows.includes(numId)) {
       setModifiedRows((prev) => [...prev, numId]);
     }
-  };
+  }, [modifiedRows]);
 
   // Universal cell edit handler (building yoki section)
   const handleUniversalCellEdit = (
@@ -262,14 +266,17 @@ const ObjectsPage = () => {
     }
   };
 
-  const handleDeleteClick = (id: number) => {
-    if (id < 0) {
-      handleCancelEdit(id);
-      toast.success("O'chirildi", "Yangi qator bekor qilindi");
-      return;
-    }
-    setDeleteDialog({ open: true, type: "single", id });
-  };
+  const handleDeleteClick = useCallback(
+    (id: number) => {
+      if (id < 0) {
+        handleCancelEdit(id);
+        toast.success("O'chirildi", "Yangi qator bekor qilindi");
+        return;
+      }
+      setDeleteDialog({ open: true, id });
+    },
+    [handleCancelEdit, toast]
+  );
 
   // const handleDeleteSelectedClick = () => {
   //   if (selectedRows.length === 0) {
@@ -279,47 +286,18 @@ const ObjectsPage = () => {
   //   setDeleteDialog({ open: true, type: "multiple" });
   // };
 
-  const confirmDelete = async () => {
-    if (deleteDialog.type === "single" && deleteDialog.id) {
+  const confirmDelete = useCallback(async () => {
+    if (deleteDialog.id) {
       const result = await deleteBuilding(deleteDialog.id);
       if (result.success) {
         toast.success("Muvaffaqiyatli", `Obyekt o'chirildi`);
-        setSelectedRows([]);
       } else {
         toast.error("Xatolik", result.error || "O'chirishda xatolik");
       }
-    } else if (deleteDialog.type === "multiple") {
-      let successCount = 0;
-      for (const id of selectedRows) {
-        if (id > 0) {
-          const result = await deleteBuilding(id);
-          if (result.success) successCount++;
-        }
-      }
-
-      if (successCount > 0) {
-        toast.success("Muvaffaqiyatli", `${successCount} ta obyekt o'chirildi`);
-        setSelectedRows([]);
-        // setSelectAll(false);
-      }
     }
-    setDeleteDialog({ open: false, type: "single" });
-  };
+    setDeleteDialog({ open: false });
+  }, [deleteDialog.id, deleteBuilding, toast]);
 
-  // const handleSelectRow = (id: number | string) => {
-  //   const numId = typeof id === "string" ? parseInt(id) : id;
-
-  //   setSelectedRows((prev) =>
-  //     prev.includes(numId)
-  //       ? prev.filter((rowId) => rowId !== numId)
-  //       : [...prev, numId]
-  //   );
-  // };
-
-  // const handleSelectAll = (select: boolean) => {
-  //   setSelectAll(select);
-  //   setSelectedRows(select ? buildings.map((b) => b.id) : []);
-  // };
 
   const handleRowEdit = (row: BuildingItem) => {
     // @ts-ignore - Check if section
@@ -659,7 +637,7 @@ const ObjectsPage = () => {
   // TABLE CONFIG
   // ======================================
 
-  const tableConfig: DataTableConfig<BuildingItem> = {
+  const tableConfig: DataTableConfig<BuildingItem> = useMemo(() => ({
     columns: [
       {
         id: "name",
@@ -1152,11 +1130,39 @@ const ObjectsPage = () => {
         },
       },
     ],
-    enableSelection: true,
+    enableSelection: false,
     enablePagination: true,
     itemsPerPage: size,
     onRowClick: handleRowEdit,
-  };
+  }), [
+    modifiedRows,
+    modifiedSections,
+    editingData,
+    editingSections,
+    moneyTypeOptions,
+    moneyTypes,
+    statusOptions,
+    handleUniversalCellEdit,
+    handleSectionRowEdit,
+    handleRowEdit,
+    handleAddSectionToBuilding,
+    handleSaveSection,
+    handleCancelSectionEdit,
+    handleDeleteSection,
+    handleSaveRow,
+    handleCancelEdit,
+    handleDeleteClick,
+    buildingSections,
+    size,
+  ]);
+
+  // Column visibility and order
+  const {
+    visibleColumns,
+    columnOrder,
+    onVisibleColumnsChange,
+    onColumnOrderChange,
+  } = useBuildingColumns(tableConfig.columns);
 
   // ======================================
   // RENDER
@@ -1192,8 +1198,8 @@ const ObjectsPage = () => {
       {/* Navbar */}
       <div className="bg-white border-b shadow-sm py-3 px-4">
         <div className="flex justify-between items-center gap-3">
-          {/* Left side - Search */}
-          <div className="flex gap-2 items-center">
+          {/* Left side - Search + Pagination */}
+          <div className="flex gap-3 items-center flex-1">
             {/* Search */}
             <div className="relative w-[400px]">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
@@ -1204,10 +1210,34 @@ const ObjectsPage = () => {
                 className="pl-9 h-9"
               />
             </div>
+
+            {/* Pagination */}
+            <div className="flex-1">
+              <TablePagination
+                page={page}
+                size={size}
+                total={metadata.total}
+                onPageChange={setPage}
+                onSizeChange={(_newSize: number) => {
+                  // size is constant, so we don't change it
+                  setPage(0);
+                }}
+              />
+            </div>
           </div>
 
-          {/* Right side - Add Button */}
+          {/* Right side - Settings + Add Button */}
           <div className="flex items-center gap-3">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setColumnVisibilityDialogOpen(true)}
+              className="h-9 flex items-center gap-2"
+            >
+              <Settings2 size={16} />
+              Устунлар
+            </Button>
+
             <Button 
               onClick={handleAddNew} 
               className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-9"
@@ -1252,38 +1282,28 @@ const ObjectsPage = () => {
       <DataTree
         data={allDisplayData}
         config={tableConfig}
-        selectedRows={selectedRows}
         onCellEdit={handleUniversalCellEdit}
         onExpand={handleToggleExpand}
         modifiedRows={[...modifiedRows, ...modifiedSections]}
+        storageKey="objects-table-widths"
+        visibleColumns={visibleColumns.length > 0 ? visibleColumns : undefined}
+        columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
+        onVisibleColumnsChange={onVisibleColumnsChange}
+        onColumnOrderChange={onColumnOrderChange}
       />
 
-      {/* Pagination */}
-      {metadata.total > size && (
-        <div className="bg-white border-t px-4 py-3 flex items-center justify-between">
-          <div className="text-sm text-gray-600">
-            {page * size + 1}-{Math.min((page + 1) * size, metadata.total)} /{" "}
-            {metadata.total}
-          </div>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage((p) => Math.max(0, p - 1))}
-              disabled={page === 0}
-            >
-              Oldingi
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage((p) => p + 1)}
-              disabled={(page + 1) * size >= metadata.total}
-            >
-              Keyingi
-            </Button>
-          </div>
-        </div>
+
+      {visibleColumns.length > 0 && columnOrder.length > 0 && (
+        <ColumnVisibilityDialog
+          open={columnVisibilityDialogOpen}
+          onOpenChange={setColumnVisibilityDialogOpen}
+          columns={tableConfig.columns}
+          visibleColumns={visibleColumns}
+          columnOrder={columnOrder}
+          onVisibleColumnsChange={onVisibleColumnsChange}
+          onColumnOrderChange={onColumnOrderChange}
+          storageKey="objects-table-columns"
+        />
       )}
 
       {/* Delete Confirmation Dialog */}
@@ -1292,11 +1312,7 @@ const ObjectsPage = () => {
         onOpenChange={(open) => setDeleteDialog({ ...deleteDialog, open })}
         onConfirm={confirmDelete}
         title="Ishonchingiz komilmi?"
-        description={
-          deleteDialog.type === "single"
-            ? `Obyekt o'chiriladi. Bu amalni qaytarib bo'lmaydi.`
-            : `${selectedRows.length} ta obyekt o'chiriladi. Bu amalni qaytarib bo'lmaydi.`
-        }
+        description="Obyekt o'chiriladi. Bu amalni qaytarib bo'lmaydi."
         confirmText="O'chirish"
         cancelText="Bekor qilish"
         variant="destructive"

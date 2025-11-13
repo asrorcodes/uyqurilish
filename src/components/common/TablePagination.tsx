@@ -1,0 +1,83 @@
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+interface TablePaginationProps {
+  page: number;
+  size: number;
+  total: number;
+  onPageChange: (page: number) => void;
+  onSizeChange: (size: number) => void;
+  sizeOptions?: number[];
+  showSizeSelector?: boolean;
+  className?: string;
+}
+
+export const TablePagination = ({
+  page,
+  size,
+  total,
+  onPageChange,
+  onSizeChange,
+  sizeOptions = [10, 20, 50, 100],
+  showSizeSelector = true,
+  className = "",
+}: TablePaginationProps) => {
+  const totalPages = Math.max(1, Math.ceil(total / size));
+  const currentPage = page + 1;
+
+  return (
+    <div className={`flex items-center gap-3 ${className}`}>
+      {showSizeSelector && (
+        <Select
+          value={String(size)}
+          onValueChange={(value) => {
+            onSizeChange(Number(value));
+            onPageChange(0); // Reset to first page when size changes
+          }}
+        >
+          <SelectTrigger className="w-[70px] h-9">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {sizeOptions.map((option) => (
+              <SelectItem key={option} value={String(option)}>
+                {option}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => onPageChange(Math.max(0, page - 1))}
+        disabled={page === 0}
+        className="h-9 w-9 p-0"
+      >
+        ‹
+      </Button>
+
+      <span className="text-sm text-gray-600 min-w-[50px] text-center">
+        {currentPage}/{totalPages}
+      </span>
+
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => onPageChange(page + 1)}
+        disabled={currentPage >= totalPages}
+        className="h-9 w-9 p-0"
+      >
+        ›
+      </Button>
+    </div>
+  );
+};
+

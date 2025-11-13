@@ -7,6 +7,7 @@ export type DataTableColumn<T> = {
   render?: (value: any, row: T) => React.ReactNode; // Custom render
   maxLength?: number; // Maximum length for text inputs
   show?: (row: T) => boolean; // Qachon ko'rinsin
+  sortable?: boolean; // Sort qilish mumkinmi
 };
 
 export type DataTableAction<T> = {
@@ -26,4 +27,5 @@ export type DataTableConfig<T> = {
   itemsPerPage?: number;
   emptyMessage?: string;
   onRowClick?: (row: T) => void; // Qatorni bosish
+  onSortChange?: (sorts: Array<{ field: string; direction: 'asc' | 'desc' }>) => void; // Sort o'zgarganda
 };

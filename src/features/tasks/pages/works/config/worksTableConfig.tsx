@@ -51,18 +51,21 @@ export const useWorkColumns = (
         label: "Иш тури",
         accessor: "workType",
         width: 25,
+        sortable: true,
       },
       {
         id: "bossName",
         label: "Масъул шахс",
         accessor: "bossName",
         width: 10,
+        sortable: true,
       },
       {
         id: "building",
         label: "Объект",
         accessor: "buildingName",
         width: 10,
+        sortable: false,
         render: (_, row) => (
           <div className="px-2 py-1">
             <div className="font-medium">{row.buildingName}</div>
@@ -75,6 +78,7 @@ export const useWorkColumns = (
         accessor: "unit",
         width: 10,
         editable: true,
+        sortable: false,
         render: (_, row) => {
           const isEditing = modifiedRows.includes(row.id);
 
@@ -106,6 +110,7 @@ export const useWorkColumns = (
         label: "Иш миқдори",
         accessor: "amount",
         width: 10,
+        sortable: true,
         render: (value) => (
           <div className="px-2 py-1 text-right" title={value.toLocaleString()}>
             {value}
@@ -117,6 +122,7 @@ export const useWorkColumns = (
         label: "Бирлик нарх",
         accessor: "unitPrice",
         width: 10,
+        sortable: true,
         render: (value) => (
           <div className="px-2 py-1 text-right" title={value.toLocaleString()}>
             {value.toLocaleString()}
@@ -128,6 +134,7 @@ export const useWorkColumns = (
         label: "Умумий нарх",
         accessor: "amount",
         width: 10,
+        sortable: false,
         render: (_, row) => (
           <div
             className="px-2 py-1 text-right font-medium"
@@ -145,6 +152,7 @@ export const useWorkColumns = (
         label: "Берилган сумма",
         accessor: "amount",
         width: 10,
+        sortable: false,
         render: (_, row) => (
           <div className="px-2 py-1 text-right" title="0">
             {row.finance?.made?.toLocaleString() || 0}
@@ -156,6 +164,7 @@ export const useWorkColumns = (
         label: "Bериладиган сумма",
         accessor: "amount",
         width: 10,
+        sortable: false,
         render: (_, row) => (
           <div
             className="px-2 py-1 text-right"
@@ -174,6 +183,7 @@ export const useWorkColumns = (
         accessor: "status",
         width: 10,
         editable: true,
+        sortable: true,
         render: (value, row) => {
           const isEditing = modifiedRows.includes(row.id);
 
@@ -200,6 +210,7 @@ export const useWorkColumns = (
         accessor: "start",
         width: 8,
         editable: true,
+        sortable: true,
         render: (value, row) => {
           const isEditing = modifiedRows.includes(row.id);
 
@@ -223,6 +234,7 @@ export const useWorkColumns = (
         accessor: "end",
         width: 8,
         editable: true,
+        sortable: true,
         render: (value, row) => {
           const isEditing = modifiedRows.includes(row.id);
 

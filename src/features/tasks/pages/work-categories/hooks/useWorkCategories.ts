@@ -40,7 +40,13 @@ export const useWorkCategories = (params: WorkCategoriesParams) => {
 
   useEffect(() => {
     fetchWorkCategories();
-  }, [JSON.stringify(params)]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    params.page,
+    params.size,
+    params.search,
+    params.sorts,
+  ]);
 
   // ======================================
   // CRUD OPERATIONS

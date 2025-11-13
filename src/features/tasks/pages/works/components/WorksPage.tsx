@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useEffect } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { useWorks } from "../hooks/useWorks";
 import { useBuildings } from "@/hooks/common/useBuildings";
 import { useUnits } from "@/hooks/common/useUnits";
@@ -19,61 +19,20 @@ import { MoneyRequestDialog } from "./MoneyRequestDialog";
 import { WorkReportDialog } from "./WorkReportDialog";
 import { useWorkColumns } from "../config/worksTableConfig";
 import { useWorkActions } from "../config/worksTableConfig";
+import { useWorkColumns as useWorkColumnVisibility } from "../hooks/useWorkColumns";
+import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
 
 const WorksPage = () => {
   const toast = useAppToast();
   
-  // Filter States
-  // localStorage dan filterlarni yuklash (faqat bir marta component mount bo'lganda)
-  const getInitialFilters = (): {
-    search: string;
-    selectedBoss: string;
-    selectedBuilding: string;
-    selectedStatus: string;
-  } => {
-    try {
-      const saved = localStorage.getItem("works-page-filters");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        return {
-          search: parsed.search || "",
-          selectedBoss: parsed.selectedBoss || "",
-          selectedBuilding: parsed.selectedBuilding || "",
-          selectedStatus: parsed.selectedStatus || "",
-        };
-      }
-    } catch (error) {
-      console.error("Filterlarni yuklashda xatolik:", error);
-    }
-    return {
-      search: "",
-      selectedBoss: "",
-      selectedBuilding: "",
-      selectedStatus: "",
-    };
-  };
+  // Filter States (localStorage'da saqlanmaydi)
+  const [search, setSearch] = useState("");
+  const [selectedBoss, setSelectedBoss] = useState<string>("");
+  const [selectedBuilding, setSelectedBuilding] = useState<string>("");
+  const [selectedStatus, setSelectedStatus] = useState<string>("");
 
-  // Bir marta localStorage dan yuklash
-  const initialFilters = getInitialFilters();
-  const [search, setSearch] = useState(initialFilters.search);
-  const [selectedBoss, setSelectedBoss] = useState<string>(initialFilters.selectedBoss);
-  const [selectedBuilding, setSelectedBuilding] = useState<string>(initialFilters.selectedBuilding);
-  const [selectedStatus, setSelectedStatus] = useState<string>(initialFilters.selectedStatus);
-
-  // Filterlarni localStorage ga saqlash
-  useEffect(() => {
-    try {
-      const filtersToSave = {
-        search,
-        selectedBoss,
-        selectedBuilding,
-        selectedStatus,
-      };
-      localStorage.setItem("works-page-filters", JSON.stringify(filtersToSave));
-    } catch (error) {
-      console.error("Filterlarni saqlashda xatolik:", error);
-    }
-  }, [search, selectedBoss, selectedBuilding, selectedStatus]);
+  // Sort States
+  const [sorts, setSorts] = useState<Array<{ field: string; direction: 'asc' | 'desc' }>>([]);
   
   const [moneyDialogOpen, setMoneyDialogOpen] = useState(false);
   const [moneyRequestWork, setMoneyRequestWork] = useState<WorkItem | null>(null);
@@ -91,6 +50,8 @@ const WorksPage = () => {
   const [reportWorkOrderId, setReportWorkOrderId] = useState<number | null>(null);
   const [reportBossInfo, setReportBossInfo] = useState<WorkItem | null>(null);
 
+  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] = useState(false);
+
   const { works, loading, error, updateWorkItem, deleteWorkItem, refetch } = useWorks({
     page: 0,
     size: 1000,
@@ -98,6 +59,7 @@ const WorksPage = () => {
     bossId: selectedBoss && selectedBoss !== "all" ? parseInt(selectedBoss) : undefined,
     buildingId: selectedBuilding && selectedBuilding !== "all" ? parseInt(selectedBuilding) : undefined,
     status: selectedStatus && selectedStatus !== "all" ? selectedStatus : undefined,
+    sorts: sorts.length > 0 ? sorts : undefined,
   });
 
   const { buildings } = useBuildings();
@@ -359,6 +321,13 @@ const WorksPage = () => {
     [toast]
   );
 
+  const handleSortChange = useCallback(
+    (newSorts: Array<{ field: string; direction: 'asc' | 'desc' }>) => {
+      setSorts(newSorts);
+    },
+    []
+  );
+
   const displayData = useMemo(
     () =>
       works.map((work) => {
@@ -380,6 +349,26 @@ const WorksPage = () => {
     handleDelete
   );
 
+  // Column visibility and order
+  const {
+    visibleColumns,
+    columnOrder,
+    onVisibleColumnsChange,
+    onColumnOrderChange,
+  } = useWorkColumnVisibility(columns);
+
+  const tableConfig = useMemo(
+    () => ({
+      columns,
+      actions,
+      enablePagination: false,
+      emptyMessage: "Маълумот топилмади",
+      onRowClick: handleRowClick,
+      onSortChange: handleSortChange,
+    }),
+    [columns, actions, handleRowClick, handleSortChange]
+  );
+
   return (
     <div className="">
       <div className="bg-white rounded-lg shadow-sm">
@@ -395,6 +384,7 @@ const WorksPage = () => {
           onStatusChange={setSelectedStatus}
           bosses={uniqueBosses}
           buildings={buildings}
+          onColumnSettingsClick={() => setColumnVisibilityDialogOpen(true)}
         />
 
         <div className="p-4">
@@ -406,16 +396,15 @@ const WorksPage = () => {
             <>
               <DataTable
                 data={displayData}
-                config={{
-                  columns,
-                  actions,
-                  enablePagination: false,
-                  emptyMessage: "Маълумот топилмади",
-                  onRowClick: handleRowClick,
-                }}
+                config={tableConfig}
                 onCellEdit={handleCellEdit}
                 modifiedRows={modifiedRows}
                 storageKey="works-table-widths"
+                visibleColumns={visibleColumns.length > 0 ? visibleColumns : undefined}
+                columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
+                onVisibleColumnsChange={onVisibleColumnsChange}
+                onColumnOrderChange={onColumnOrderChange}
+                currentSorts={sorts}
               />
               {works.length > 0 && (
                 <div className="mt-4 px-2">
@@ -428,6 +417,19 @@ const WorksPage = () => {
           )}
         </div>
       </div>
+
+      {visibleColumns.length > 0 && columnOrder.length > 0 && (
+        <ColumnVisibilityDialog
+          open={columnVisibilityDialogOpen}
+          onOpenChange={setColumnVisibilityDialogOpen}
+          columns={columns}
+          visibleColumns={visibleColumns}
+          columnOrder={columnOrder}
+          onVisibleColumnsChange={onVisibleColumnsChange}
+          onColumnOrderChange={onColumnOrderChange}
+          storageKey="works-table-columns"
+        />
+      )}
 
       <MoneyRequestDialog
         open={moneyDialogOpen}

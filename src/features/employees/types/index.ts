@@ -17,7 +17,7 @@ export interface EmployeeItem {
   createdAt: string;
   comment: string | null;
   files: any[];
-  status: "ACTIVE" | "DISABLED";
+  status: "ACTIVE" | "DISABLED" | "DELETED";
 }
 
 export interface RoleItem {
@@ -63,7 +63,7 @@ export interface EmployeeUpdateRequest {
   jobTitle: string;
   roles: RoleItem[];
   comment?: string | null;
-  status?: "ACTIVE" | "DISABLED";
+  status?: "ACTIVE" | "DISABLED" | "DELETED";
 }
 
 // ======================================

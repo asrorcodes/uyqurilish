@@ -1,5 +1,6 @@
-import { Search, Filter } from "lucide-react";
+import { Search, Filter, Settings2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -30,6 +31,7 @@ interface WorksFiltersProps {
   onStatusChange: (value: string) => void;
   bosses: BossItem[];
   buildings: BuildingItem[];
+  onColumnSettingsClick?: () => void;
 }
 
 export const WorksFilters = ({
@@ -43,6 +45,7 @@ export const WorksFilters = ({
   onStatusChange,
   bosses,
   buildings,
+  onColumnSettingsClick,
 }: WorksFiltersProps) => {
   return (
     <div className="px-6 py-4 border-b">
@@ -134,6 +137,20 @@ export const WorksFilters = ({
             </SelectContent>
           </Select>
         </div>
+
+        {onColumnSettingsClick && (
+          <div className="ml-auto">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onColumnSettingsClick}
+              className="h-9 flex items-center gap-2"
+            >
+              <Settings2 size={16} />
+              Устунлар
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -1,0 +1,83 @@
+import { useCallback } from "react";
+import { useExcelImport } from "./useExcel";
+import { useAppToast } from "@/components/common/Toast";
+
+interface UseWorkPlanExcelProps {
+  selectedSection: string | null;
+  ensureCanModify: () => boolean;
+  onImportStep1Close: () => void;
+  onImportStep2Close: () => void;
+  onFileSet: (file: File | null) => void;
+}
+
+export function useWorkPlanExcel({
+  selectedSection,
+  ensureCanModify,
+  onImportStep1Close,
+  onImportStep2Close,
+  onFileSet,
+}: UseWorkPlanExcelProps) {
+  const toast = useAppToast();
+  const {
+    loading: excelReadLoading,
+    error: excelReadError,
+    cells: excelCells,
+    read: readExcel,
+    confirm: confirmExcel,
+    reset: resetExcel,
+  } = useExcelImport();
+
+  const handleContinueStep1 = useCallback(() => {
+    if (!ensureCanModify()) return;
+    onImportStep1Close();
+  }, [ensureCanModify, onImportStep1Close]);
+
+  const handleFileChange = useCallback(
+    async (e: React.ChangeEvent<HTMLInputElement>) => {
+      if (!ensureCanModify()) return;
+      const uploaded = e.target.files?.[0];
+      if (uploaded) {
+        onFileSet(uploaded);
+        await readExcel(uploaded);
+      }
+    },
+    [ensureCanModify, readExcel, onFileSet]
+  );
+
+  const handleConfirmExcel = useCallback(async () => {
+    if (!ensureCanModify()) return;
+    if (!selectedSection) {
+      toast.error("Хатолик", "Объект бўлими танланмаган");
+      return;
+    }
+    try {
+      await confirmExcel(Number(selectedSection));
+      toast.success("Муффақиятли", "Импорт тасдиқланди");
+      onImportStep2Close();
+      resetExcel();
+      onFileSet(null);
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.message || err.message || "Тасдиқлашда хатолик";
+      toast.error("Хатолик", msg);
+    }
+  }, [
+    ensureCanModify,
+    selectedSection,
+    confirmExcel,
+    resetExcel,
+    toast,
+    onImportStep2Close,
+    onFileSet,
+  ]);
+
+  return {
+    excelReadLoading,
+    excelReadError,
+    excelCells,
+    handleContinueStep1,
+    handleFileChange,
+    handleConfirmExcel,
+  };
+}
+

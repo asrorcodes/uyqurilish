@@ -284,7 +284,16 @@ export const useWorks = (params: WorksParams) => {
 
   useEffect(() => {
     fetchWorks();
-  }, [JSON.stringify(params)]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    params.page,
+    params.size,
+    params.search,
+    params.bossId,
+    params.buildingId,
+    params.status,
+    params.sorts,
+  ]);
 
   // ======================================
   // UPDATE OPERATION

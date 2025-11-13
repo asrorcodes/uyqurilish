@@ -14,6 +14,7 @@ export interface WorkCategoriesParams {
   page?: number;
   size?: number;
   search?: string;
+  sorts?: Array<{ field: string; direction: 'asc' | 'desc' }>; // Sort parameters
 }
 
 // GET - Barcha ish bo'limlarini olish
@@ -27,6 +28,13 @@ export const workCategoriesGet = async (
   
   if (params.search) {
     query.append("search", params.search);
+  }
+
+  // Add sort parameters
+  if (params.sorts && params.sorts.length > 0) {
+    params.sorts.forEach((sort) => {
+      query.append("sort", `${sort.field},${sort.direction}`);
+    });
   }
 
   const res = await api.get<WorkCategoryResponse>(

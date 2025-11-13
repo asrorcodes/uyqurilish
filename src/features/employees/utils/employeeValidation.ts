@@ -1,0 +1,80 @@
+import type { EmployeeItem, EmployeeCreateRequest, EmployeeUpdateRequest } from "../types/index";
+
+export interface ValidationResult {
+  isValid: boolean;
+  error?: string;
+}
+
+/**
+ * Employee ma'lumotlarini validatsiya qilish
+ */
+export const validateEmployee = (
+  data: Partial<EmployeeItem>,
+  isNew: boolean = false
+): ValidationResult => {
+  if (!data.fullName?.trim()) {
+    return { isValid: false, error: "F.I.O majburiy" };
+  }
+
+  if (!data.phoneNumber?.trim()) {
+    return { isValid: false, error: "Telefon raqam majburiy" };
+  }
+
+  if (!/^\+998\d{9}$/.test(data.phoneNumber)) {
+    return { isValid: false, error: "Telefon raqam formati: +998XXXXXXXXX" };
+  }
+
+  if (!data.roles || data.roles.length === 0) {
+    return { isValid: false, error: "Kamida bitta rol tanlang" };
+  }
+
+  if (isNew && !data.password?.trim()) {
+    return { isValid: false, error: "Yangi xodim uchun parol majburiy" };
+  }
+
+  return { isValid: true };
+};
+
+/**
+ * Create request'ni tayyorlash
+ */
+export const prepareCreateRequest = (
+  data: Partial<EmployeeItem>
+): EmployeeCreateRequest => {
+  return {
+    fullName: data.fullName!,
+    phoneNumber: data.phoneNumber!,
+    password: data.password!,
+    buildingIds: data.buildingIds || [],
+    salary: data.salary || 0,
+    moneyTypeId: data.moneyTypeId || 1,
+    jobTitle: data.jobTitle || "",
+    roles: data.roles!,
+    comment: data.comment || null,
+  };
+};
+
+/**
+ * Update request'ni tayyorlash
+ */
+export const prepareUpdateRequest = (
+  data: Partial<EmployeeItem>,
+  editedData: Partial<EmployeeItem>
+): EmployeeUpdateRequest => {
+  return {
+    fullName: data.fullName!,
+    phoneNumber: data.phoneNumber!,
+    buildingIds: data.buildingIds || [],
+    salary: data.salary || 0,
+    moneyTypeId: data.moneyTypeId || 1,
+    jobTitle: data.jobTitle || "",
+    roles: data.roles!,
+    comment: data.comment || null,
+    ...(editedData.password &&
+      editedData.password.trim() && { password: editedData.password }),
+    ...(editedData.status &&
+      (editedData.status === "ACTIVE" || editedData.status === "DISABLED" || editedData.status === "DELETED") &&
+      { status: editedData.status as "ACTIVE" | "DISABLED" | "DELETED" }),
+  };
+};
+

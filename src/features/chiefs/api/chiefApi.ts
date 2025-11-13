@@ -18,6 +18,7 @@ export interface ChiefsParams {
   status?: "ACTIVE" | "INACTIVE" | "SUSPENDED" | null;
   buildingId?: number | null;
   roleId?: string | null;
+  sorts?: Array<{ field: string; direction: 'asc' | 'desc' }>; // Sort parameters
 }
 
 // GET - Barcha birgadorlarni olish (filterlash bilan, role=CHIEF)
@@ -34,6 +35,13 @@ export const chiefsGet = async (
   if (params.status) query.append("status", params.status);
   if (params.buildingId) query.append("buildingId", String(params.buildingId));
   if (params.roleId) query.append("roleId", params.roleId);
+  
+  // Add sort parameters
+  if (params.sorts && params.sorts.length > 0) {
+    params.sorts.forEach((sort) => {
+      query.append("sort", `${sort.field},${sort.direction}`);
+    });
+  }
   
   // role=CHIEF qo'shamiz
   query.append("role", "CHIEF");

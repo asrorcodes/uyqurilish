@@ -1,16 +1,13 @@
 import {
   Plus,
-  Trash2,
   Search,
   Upload,
   Eye,
   EyeOff,
-  Copy,
-  Check,
-  Save,
+  Settings2,
   X,
 } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DataTable } from "@/components/common/DataTable";
@@ -20,12 +17,14 @@ import { useAppToast } from "@/components/common/Toast";
 import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
 import { useChiefs, useRoles } from "../hooks/useChiefs";
 import { useBuildings } from "@/hooks/common/useBuildings";
+import { useChiefColumns } from "../hooks/useChiefColumns";
 import type {
   ChiefItem,
   ChiefCreateRequest,
   ChiefUpdateRequest,
 } from "../types/index";
-import type { DataTableConfig } from "@/components/common/DataTable/types";
+import { TablePagination } from "@/components/common/TablePagination";
+import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
 import {
   Select,
   SelectContent,
@@ -42,61 +41,36 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { createChiefsTableConfig } from "../config/chiefsTableConfig";
+import { copyToClipboard } from "../utils/clipboardUtils";
 
 const ChiefsPage = () => {
   const toast = useAppToast();
 
-  // Format phone number for display: +998XXXXXXXXX -> +998 (XX) XXX-XX-XX
-  const formatPhoneDisplay = (phone: string): string => {
-    if (!phone) return "";
-    const digits = phone.replace(/\D/g, "");
-    if (digits.length < 4) return phone;
-    
-    let digitsAfter998 = digits;
-    if (digits.startsWith("998")) {
-      digitsAfter998 = digits.slice(3);
-    }
-    
-    if (digitsAfter998.length === 0) return "+998 ";
-    
-    let formatted = "+998 ";
-    
-    if (digitsAfter998.length > 0) {
-      formatted += "(" + digitsAfter998.slice(0, 2);
-    }
-    if (digitsAfter998.length >= 2) {
-      formatted += ") ";
-    }
-    if (digitsAfter998.length > 2) {
-      formatted += digitsAfter998.slice(2, 5);
-    }
-    if (digitsAfter998.length >= 5) {
-      formatted += "-";
-    }
-    if (digitsAfter998.length > 5) {
-      formatted += digitsAfter998.slice(5, 7);
-    }
-    if (digitsAfter998.length >= 7) {
-      formatted += "-";
-    }
-    if (digitsAfter998.length > 7) {
-      formatted += digitsAfter998.slice(7, 9);
-    }
-    
-    return formatted;
-  };
-
   // States
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(20);
-  const [selectedRows, setSelectedRows] = useState<number[]>([]);
-  const [selectAll, setSelectAll] = useState(false);
-
-  // Edit States
   const [editingRowId, setEditingRowId] = useState<number | null>(null);
   const [editingData, setEditingData] = useState<Partial<ChiefItem>>({});
   const [originalData, setOriginalData] = useState<ChiefItem | null>(null);
   const [showPasswordEdit, setShowPasswordEdit] = useState(false);
+  const [deleteDialog, setDeleteDialog] = useState<{
+    open: boolean;
+    id?: number;
+  }>({ open: false });
+  const [copiedPhone, setCopiedPhone] = useState<number | null>(null);
+  const [visiblePasswords, setVisiblePasswords] = useState<Set<number>>(
+    new Set()
+  );
+  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] = useState(false);
+
+  // Filter States (localStorage'da saqlanmaydi)
+  const [searchText, setSearchText] = useState("");
+  const [filterStatus, setFilterStatus] = useState<string | null>(null);
+  const [filterBuildingId, setFilterBuildingId] = useState<number | null>(null);
+
+  // Sort States
+  const [sorts, setSorts] = useState<Array<{ field: string; direction: 'asc' | 'desc' }>>([]);
 
   // Modal States
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -112,67 +86,6 @@ const ChiefsPage = () => {
     comment: null,
   });
   const [showPassword, setShowPassword] = useState(false);
-
-  // Password Visibility States for table
-  const [visiblePasswords, setVisiblePasswords] = useState<Set<number>>(
-    new Set()
-  );
-
-  // Copy States
-  const [copiedPhone, setCopiedPhone] = useState<number | null>(null);
-
-  const [deleteDialog, setDeleteDialog] = useState<{
-    open: boolean;
-    type: "single" | "multiple";
-    id?: number;
-  }>({ open: false, type: "single" });
-
-  // Filter States
-  // localStorage dan filterlarni yuklash (faqat bir marta component mount bo'lganda)
-  const getInitialFilters = (): {
-    searchText: string;
-    filterStatus: string | null;
-    filterBuildingId: number | null;
-  } => {
-    try {
-      const saved = localStorage.getItem("chiefs-page-filters");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        return {
-          searchText: parsed.searchText || "",
-          filterStatus: parsed.filterStatus || null,
-          filterBuildingId: parsed.filterBuildingId ? Number(parsed.filterBuildingId) : null,
-        };
-      }
-    } catch (error) {
-      console.error("Filterlarni yuklashda xatolik:", error);
-    }
-    return {
-      searchText: "",
-      filterStatus: null,
-      filterBuildingId: null,
-    };
-  };
-
-  // Bir marta localStorage dan yuklash
-  const initialFilters = getInitialFilters();
-  const [searchText, setSearchText] = useState(initialFilters.searchText);
-  const [filterStatus, setFilterStatus] = useState<string | null>(initialFilters.filterStatus);
-  const [filterBuildingId, setFilterBuildingId] = useState<number | null>(initialFilters.filterBuildingId);
-
-  // Filterlarni localStorage ga saqlash
-  useEffect(() => {
-    try {
-      const filtersToSave = {
-        searchText,
-        filterStatus,
-        filterBuildingId,
-      };
-      localStorage.setItem("chiefs-page-filters", JSON.stringify(filtersToSave));
-    } catch (error) {
-      console.error("Filterlarni saqlashda xatolik:", error);
-    }
-  }, [searchText, filterStatus, filterBuildingId]);
 
   // Hooks
   const {
@@ -190,16 +103,30 @@ const ChiefsPage = () => {
     search: searchText.trim() || undefined,
     status: filterStatus as "ACTIVE" | "INACTIVE" | null,
     buildingId: filterBuildingId,
+    sorts: sorts.length > 0 ? sorts : undefined,
   });
 
   const { buildings } = useBuildings();
   const { chiefRole } = useRoles();
 
+  // Building options
+  const buildingOptions = useMemo(
+    () => buildings.map((b) => ({ label: b.name, value: String(b.id) })),
+    [buildings]
+  );
+
   // ======================================
   // HANDLERS
   // ======================================
 
-  const handleOpenModal = () => {
+  const handleSortChange = useCallback(
+    (newSorts: Array<{ field: string; direction: 'asc' | 'desc' }>) => {
+      setSorts(newSorts);
+    },
+    []
+  );
+
+  const handleOpenModal = useCallback(() => {
     setModalData({
       fullName: "",
       phoneNumber: "",
@@ -212,9 +139,9 @@ const ChiefsPage = () => {
       comment: null,
     });
     setIsModalOpen(true);
-  };
+  }, [chiefRole]);
 
-  const handleCloseModal = () => {
+  const handleCloseModal = useCallback(() => {
     setIsModalOpen(false);
     setModalData({
       fullName: "",
@@ -227,9 +154,9 @@ const ChiefsPage = () => {
       roles: [],
       comment: null,
     });
-  };
+  }, []);
 
-  const handleCreate = async () => {
+  const handleCreate = useCallback(async () => {
     // Validatsiya
     if (!modalData.fullName?.trim()) {
       toast.error("Xatolik", "F.I.SH majburiy");
@@ -264,7 +191,7 @@ const ChiefsPage = () => {
     // Yaratish
     const result = await createChief({
       ...modalData,
-      roles: [chiefRole], // Chief rolini avtomatik qo'shamiz
+      roles: [chiefRole],
     });
 
     if (result.success) {
@@ -273,42 +200,25 @@ const ChiefsPage = () => {
     } else {
       toast.error("Xatolik", result.error || "Qo'shishda xatolik");
     }
-  };
+  }, [modalData, chiefRole, createChief, toast, handleCloseModal]);
 
-  const handleDeleteClick = (id: number) => {
-    setDeleteDialog({ open: true, type: "single", id });
-  };
+  const handleDeleteClick = useCallback((id: number) => {
+    setDeleteDialog({ open: true, id });
+  }, []);
 
-  const confirmDelete = async () => {
-    if (deleteDialog.type === "single" && deleteDialog.id) {
+  const confirmDelete = useCallback(async () => {
+    if (deleteDialog.id) {
       const result = await deleteChief(deleteDialog.id);
       if (result.success) {
         toast.success("Muvaffaqiyatli", `Birgador o'chirildi`);
-        setSelectedRows([]);
       } else {
         toast.error("Xatolik", result.error || "O'chirishda xatolik");
       }
     }
-    setDeleteDialog({ open: false, type: "single" });
-  };
+    setDeleteDialog({ open: false });
+  }, [deleteDialog.id, deleteChief, toast]);
 
-  const handleSelectRow = (id: number | string) => {
-    const numId = typeof id === "string" ? parseInt(id) : id;
-
-    setSelectedRows((prev) =>
-      prev.includes(numId)
-        ? prev.filter((rowId) => rowId !== numId)
-        : [...prev, numId]
-    );
-  };
-
-  const handleSelectAll = (select: boolean) => {
-    setSelectAll(select);
-    setSelectedRows(select ? chiefs.map((e) => e.id) : []);
-  };
-
-  // Toggle password visibility
-  const togglePasswordVisibility = (chiefId: number) => {
+  const togglePasswordVisibility = useCallback((chiefId: number) => {
     setVisiblePasswords((prev) => {
       const newSet = new Set(prev);
       if (newSet.has(chiefId)) {
@@ -318,58 +228,59 @@ const ChiefsPage = () => {
       }
       return newSet;
     });
-  };
+  }, []);
 
-  // Copy phone number and password to clipboard
-  const handleCopyPhone = async (
-    phoneNumber: string,
-    chiefId: number,
-    password?: string
-  ) => {
-    try {
-      // Telefon va parolni birga copy qilish
-      const textToCopy = password ? `${phoneNumber} ${password}` : phoneNumber;
+  const handleCopyPhone = useCallback(
+    async (phoneNumber: string, chiefId: number, password?: string) => {
+      const textToCopy = password
+        ? `${phoneNumber} ${password}`
+        : phoneNumber;
 
-      await navigator.clipboard.writeText(textToCopy);
-      setCopiedPhone(chiefId);
-
-      if (password) {
-        toast.success("Nusxalandi", `${phoneNumber} ${password}`);
+      const success = await copyToClipboard(textToCopy);
+      if (success) {
+        setCopiedPhone(chiefId);
+        if (password) {
+          toast.success("Nusxalandi", `${phoneNumber} ${password}`);
+        } else {
+          toast.success("Nusxalandi", phoneNumber);
+        }
+        setTimeout(() => {
+          setCopiedPhone(null);
+        }, 2000);
       } else {
-        toast.success("Nusxalandi", phoneNumber);
+        toast.error("Xatolik", "Nusxalashda xatolik yuz berdi");
       }
+    },
+    [toast]
+  );
 
-      // Reset copied state after 2 seconds
-      setTimeout(() => {
-        setCopiedPhone(null);
-      }, 2000);
-    } catch (err) {
-      toast.error("Xatolik", "Nusxalashda xatolik yuz berdi");
-    }
-  };
+  const handleRowEdit = useCallback(
+    (row: ChiefItem) => {
+      if (editingRowId === row.id) return;
+      setEditingRowId(row.id);
+      setOriginalData(row);
+      setEditingData({
+        fullName: row.fullName,
+        phoneNumber: row.phoneNumber,
+        password: row.password || "",
+        jobTitle: row.jobTitle,
+        buildingIds: row.buildingIds || [],
+        comment: row.comment || null,
+      });
+      setShowPasswordEdit(false);
+    },
+    [editingRowId]
+  );
 
-  // Row edit handlers
-  const handleRowEdit = (row: ChiefItem) => {
-    if (editingRowId === row.id) return; // Already editing
-    setEditingRowId(row.id);
-    setOriginalData(row);
-    setEditingData({
-      fullName: row.fullName,
-      phoneNumber: row.phoneNumber,
-      password: row.password || "",
-      jobTitle: row.jobTitle,
-      buildingIds: row.buildingIds || [],
-      comment: row.comment || null,
-    });
-    setShowPasswordEdit(false);
-  };
+  const handleCellEdit = useCallback(
+    (field: keyof ChiefItem, value: any) => {
+      if (editingRowId === null) return;
+      setEditingData((prev) => ({ ...prev, [field]: value }));
+    },
+    [editingRowId]
+  );
 
-  const handleCellEdit = (field: keyof ChiefItem, value: any) => {
-    if (editingRowId === null) return;
-    setEditingData((prev) => ({ ...prev, [field]: value }));
-  };
-
-  const handleSaveEdit = async () => {
+  const handleSaveEdit = useCallback(async () => {
     if (!editingRowId || !originalData) return;
 
     const updateData: ChiefUpdateRequest = {
@@ -381,7 +292,10 @@ const ChiefsPage = () => {
       moneyTypeId: originalData.moneyTypeId,
       jobTitle: editingData.jobTitle || originalData.jobTitle,
       roles: originalData.roles || [],
-      comment: editingData.comment !== undefined ? editingData.comment : originalData.comment,
+      comment:
+        editingData.comment !== undefined
+          ? editingData.comment
+          : originalData.comment,
     };
 
     const result = await updateChief(editingRowId, updateData);
@@ -393,305 +307,78 @@ const ChiefsPage = () => {
     } else {
       toast.error("Xatolik", result.error || "Yangilashda xatolik");
     }
-  };
+  }, [editingRowId, originalData, editingData, updateChief, toast]);
 
-  const handleCancelEdit = () => {
+  const handleCancelEdit = useCallback(() => {
     setEditingRowId(null);
     setEditingData({});
     setOriginalData(null);
     setShowPasswordEdit(false);
-  };
+  }, []);
 
-  // ======================================
-  // TABLE CONFIG
-  // ======================================
+  const hasActiveFilters = useMemo(
+    () => !!searchText || !!filterStatus || !!filterBuildingId,
+    [searchText, filterStatus, filterBuildingId]
+  );
 
-  const tableConfig: DataTableConfig<ChiefItem> = {
-    columns: [
-      {
-        id: "fullName",
-        label: "Ф.И.Ш",
-        accessor: "fullName",
-        width: 20,
-        editable: true,
-        render: (value, row) => {
-          const isEditing = editingRowId === row.id;
-          if (isEditing) {
-            return (
-              <Input
-                type="text"
-                value={editingData.fullName || value || ""}
-                onChange={(e) => handleCellEdit("fullName", e.target.value)}
-                className="w-full h-8 text-xs"
-                placeholder="Ф.И.Ш"
-                onClick={(e) => e.stopPropagation()}
-              />
-            );
-          }
-          return (
-            <span className="max-w-[25ch] block truncate text-sm cursor-pointer hover:bg-gray-100 px-2 py-1 rounded">
-              {value || <span className="text-gray-400 italic">Bo'sh</span>}
-            </span>
-          );
-        },
-      },
-      {
-        id: "phoneNumber",
-        label: "Телефон",
-        accessor: "phoneNumber",
-        width: 15,
-        editable: true,
-        render: (value, row) => {
-          const isEditing = editingRowId === row.id;
-          if (isEditing) {
-            return (
-              <PhoneNumberInput
-                value={editingData.phoneNumber || value || ""}
-                onChange={(val) => handleCellEdit("phoneNumber", val)}
-                placeholder="+998 (XX) XXX-XX-XX"
-                className="w-full h-8 text-xs"
-                inputProps={{ onClick: (e: any) => e.stopPropagation() }}
-              />
-            );
-          }
-          return (
-            <div className="w-[200px] flex items-center justify-between gap-2 group">
-              <span className="text-sm cursor-pointer hover:bg-gray-100 px-2 py-1 rounded">{formatPhoneDisplay(value)}</span>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleCopyPhone(value, row.id, row.password);
-                }}
-                className="transition-opacity p-1 hover:bg-[#8300ff]/20 rounded"
-                title="Telefon va parolni nusxalash"
-              >
-                {copiedPhone === row.id ? (
-                  <Check size={14} className="text-green-600" />
-                ) : (
-                  <Copy size={14} className="text-gray-500" />
-                )}
-              </button>
-            </div>
-          );
-        },
-      },
-      {
-        id: "password",
-        label: "Парол",
-        accessor: "password",
-        width: 15,
-        editable: true,
-        render: (value, row) => {
-          const isEditing = editingRowId === row.id;
-          const isVisible = visiblePasswords.has(row.id);
-          if (isEditing) {
-            return (
-              <div className="relative">
-                <Input
-                  type={showPasswordEdit ? "text" : "password"}
-                  value={editingData.password || value || ""}
-                  onChange={(e) => handleCellEdit("password", e.target.value)}
-                  className="w-full h-8 text-xs pr-8"
-                  placeholder="Парол"
-                  onClick={(e) => e.stopPropagation()}
-                />
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setShowPasswordEdit(!showPasswordEdit);
-                  }}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
-                >
-                  {showPasswordEdit ? <EyeOff size={14} /> : <Eye size={14} />}
-                </button>
-              </div>
-            );
-          }
-          return (
-            <div className="flex items-center justify-between gap-2 group">
-              <span className="text-sm font-mono cursor-pointer hover:bg-gray-100 px-2 py-1 rounded">
-                {isVisible ? value || "••••••••" : "••••••••"}
-              </span>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  togglePasswordVisibility(row.id);
-                }}
-                className="transition-opacity p-1 hover:bg-[#8300ff]/20 rounded"
-                title={isVisible ? "Yashirish" : "Ko'rsatish"}
-              >
-                {isVisible ? (
-                  <EyeOff size={14} className="text-gray-500" />
-                ) : (
-                  <Eye size={14} className="text-gray-500" />
-                )}
-              </button>
-            </div>
-          );
-        },
-      },
-      {
-        id: "jobTitle",
-        label: "Касби",
-        accessor: "jobTitle",
-        width: 15,
-        editable: true,
-        render: (value, row) => {
-          const isEditing = editingRowId === row.id;
-          if (isEditing) {
-            return (
-              <Input
-                type="text"
-                value={editingData.jobTitle || value || ""}
-                onChange={(e) => handleCellEdit("jobTitle", e.target.value)}
-                className="w-full h-8 text-xs"
-                placeholder="Касби"
-                onClick={(e) => e.stopPropagation()}
-              />
-            );
-          }
-          return (
-            <span className="max-w-[25ch] block truncate text-sm cursor-pointer hover:bg-gray-100 px-2 py-1 rounded">
-              {value || <span className="text-gray-400 italic">Bo'sh</span>}
-            </span>
-          );
-        },
-      },
-      {
-        id: "buildings",
-        label: "Объектлар",
-        accessor: "buildings",
-        width: 15,
-        editable: true,
-        render: (value: string[], row) => {
-          const isEditing = editingRowId === row.id;
-          const buildingNames = value || [];
-          
-          if (isEditing) {
-            return (
-              <MultiSelectEditableCombobox
-                values={(editingData.buildingIds || row.buildingIds || []).map((id) => String(id))}
-                options={buildingOptions}
-                onChange={(vals) => {
-                  handleCellEdit("buildingIds", vals.map((v) => Number(v)));
-                }}
-                placeholder="Объектлар"
-                searchPlaceholder="Қидириш..."
-                allowCustomValue={false}
-              />
-            );
-          }
+  const handleClearFilters = useCallback(() => {
+    setSearchText("");
+    setFilterStatus(null);
+    setFilterBuildingId(null);
+  }, []);
 
-          if (buildingNames.length === 0) {
-            return <span className="text-gray-400 italic cursor-pointer hover:bg-gray-100 px-2 py-1 rounded">Bo'sh</span>;
-          }
+  // Column visibility and order
+  const tableConfigBase = useMemo(
+    () =>
+      createChiefsTableConfig({
+        editingRowId,
+        editingData,
+        visiblePasswords,
+        copiedPhone,
+        showPasswordEdit,
+        buildingOptions,
+        onCellEdit: handleCellEdit,
+        onCopyPhone: handleCopyPhone,
+        onTogglePasswordVisibility: togglePasswordVisibility,
+        onTogglePasswordEdit: () => setShowPasswordEdit(!showPasswordEdit),
+        onSaveEdit: handleSaveEdit,
+        onCancelEdit: handleCancelEdit,
+        onDeleteClick: handleDeleteClick,
+        onRowClick: handleRowEdit,
+        onSortChange: handleSortChange,
+      }),
+    [
+      editingRowId,
+      editingData,
+      visiblePasswords,
+      copiedPhone,
+      showPasswordEdit,
+      buildingOptions,
+      handleCellEdit,
+      handleCopyPhone,
+      togglePasswordVisibility,
+      handleSaveEdit,
+      handleCancelEdit,
+      handleDeleteClick,
+      handleRowEdit,
+      handleSortChange,
+    ]
+  );
 
-          return (
-            <div
-              className="flex flex-wrap gap-1 w-[150px] truncate cursor-pointer hover:bg-gray-100 px-2 py-1 rounded"
-              title={buildingNames.join(", ")}
-            >
-              {buildingNames.slice(0, 1).map((name, idx) => (
-                <span
-                  key={idx}
-                  className="px-2 py-0.5 bg-blue-100 text-blue-700 rounded text-xs"
-                >
-                  {name}
-                </span>
-              ))}
-              {buildingNames.length > 1 && (
-                <span className="px-2 py-0.5 bg-gray-100 text-gray-600 rounded text-xs">
-                  +{buildingNames.length - 1}
-                </span>
-              )}
-            </div>
-          );
-        },
-      },
-      {
-        id: "status",
-        label: "Статус",
-        accessor: "status",
-        width: 10,
-        editable: false,
-        render: (value) => {
-          const statusColors = {
-            ACTIVE: "bg-green-100 text-green-700",
-            INACTIVE: "bg-gray-100 text-gray-700",
-            SUSPENDED: "bg-red-100 text-red-700",
-          };
-          return (
-            <span
-              className={`px-2 py-1 rounded text-xs font-medium ${
-                statusColors[value as keyof typeof statusColors] || ""
-              }`}
-            >
-              {value}
-            </span>
-          );
-        },
-      },
-      {
-        id: "comment",
-        label: "Изоҳ",
-        accessor: "comment",
-        width: 15,
-        editable: true,
-        render: (value, row) => {
-          const isEditing = editingRowId === row.id;
-          if (isEditing) {
-            return (
-              <Input
-                type="text"
-                value={editingData.comment || value || ""}
-                onChange={(e) => handleCellEdit("comment", e.target.value)}
-                className="w-full h-8 text-xs"
-                placeholder="Изоҳ"
-                onClick={(e) => e.stopPropagation()}
-              />
-            );
-          }
-          return (
-            <span className="max-w-[25ch] block truncate text-sm cursor-pointer hover:bg-gray-100 px-2 py-1 rounded">
-              {value || <span className="text-gray-400 italic">Bo'sh</span>}
-            </span>
-          );
-        },
-      },
-    ],
-    actions: [
-      {
-        label: "Сақлаш",
-        icon: <Save size={16} className="text-green-600" />,
-        variant: "ghost",
-        onClick: handleSaveEdit,
-        show: (row) => editingRowId === row.id,
-      },
-      {
-        label: "Бекор қилиш",
-        icon: <X size={16} className="text-red-600" />,
-        variant: "ghost",
-        onClick: handleCancelEdit,
-        show: (row) => editingRowId === row.id,
-      },
-      {
-        label: "Ўчириш",
-        icon: <Trash2 size={16} className="text-red-600" />,
-        variant: "destructive",
-        onClick: (row) => handleDeleteClick(row.id),
-        show: (row) => editingRowId !== row.id,
-      },
-    ],
-    onRowClick: (row) => {
-      if (editingRowId !== row.id) {
-        handleRowEdit(row);
-      }
-    },
-    enableSelection: true,
-    enablePagination: true,
-    itemsPerPage: size,
-  };
+  const {
+    visibleColumns,
+    columnOrder,
+    onVisibleColumnsChange,
+    onColumnOrderChange,
+  } = useChiefColumns(tableConfigBase.columns);
+
+  const tableConfig = useMemo(
+    () => ({
+      ...tableConfigBase,
+      columns: tableConfigBase.columns,
+    }),
+    [tableConfigBase]
+  );
 
   // ======================================
   // RENDER
@@ -722,40 +409,31 @@ const ChiefsPage = () => {
     );
   }
 
-  const buildingOptions = buildings.map((b) => ({
-    label: b.name,
-    value: String(b.id),
-  }));
-
   return (
     <div className="w-full">
-      {/* All in One Row: Search + Filters + Add Button + Pagination */}
-      <div className="bg-white border-b shadow-sm py-3 px-4">
-        <div className="flex justify-between items-center gap-3">
-          {/* Left side - Search + Filters */}
-          <div className="flex gap-2 items-center">
+      {/* Filters */}
+      <div className="bg-white border-b shadow-sm">
+        <div className="px-4 py-4">
+          <div className="flex flex-wrap items-center gap-2">
             {/* Search */}
-            <div className="relative w-[400px]">
-              <Search
-                className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
-                size={16}
-              />
+            <div className="relative flex-1 min-w-[100px]">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
               <Input
                 placeholder="Қидириш..."
                 value={searchText}
                 onChange={(e) => setSearchText(e.target.value)}
-                className="pl-9 h-9"
+                className="pl-10 h-9 border-gray-300 focus:border-[#635bff] focus:ring-[#635bff] text-sm"
               />
             </div>
 
-            {/* Obyekt Filter */}
+            {/* Building Filter */}
             <Select
               value={filterBuildingId?.toString() || "all"}
               onValueChange={(value) =>
                 setFilterBuildingId(value === "all" ? null : Number(value))
               }
             >
-              <SelectTrigger className="w-[120px] h-9">
+              <SelectTrigger className="h-9 w-[120px]">
                 <SelectValue placeholder="Объект" />
               </SelectTrigger>
               <SelectContent>
@@ -775,7 +453,7 @@ const ChiefsPage = () => {
                 setFilterStatus(value === "all" ? null : value)
               }
             >
-              <SelectTrigger className="w-[120px] h-9">
+              <SelectTrigger className="h-9 w-[120px]">
                 <SelectValue placeholder="Статус" />
               </SelectTrigger>
               <SelectContent>
@@ -784,56 +462,47 @@ const ChiefsPage = () => {
                 <SelectItem value="INACTIVE">INACTIVE</SelectItem>
               </SelectContent>
             </Select>
+
+            {/* Clear Filters Button */}
+            {hasActiveFilters && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleClearFilters}
+                className="h-9 text-gray-600 hover:text-gray-900"
+              >
+                <X size={16} className="mr-1" />
+                Тозалаш
+              </Button>
+            )}
           </div>
+        </div>
+      </div>
 
-          {/* Right side - Add Button + Pagination */}
+      <div className="bg-white border-b shadow-sm py-3 px-4">
+        <div className="flex justify-between items-center gap-3">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setColumnVisibilityDialogOpen(true)}
+            className="h-9 flex items-center gap-2"
+          >
+            <Settings2 size={16} />
+            Устунлар
+          </Button>
+
           <div className="flex items-center gap-3">
-            {/* Pagination */}
-            <div className="flex items-center gap-2">
-              <Select
-                value={String(size)}
-                onValueChange={(value) => {
-                  setSize(Number(value));
-                  setPage(0);
-                }}
-              >
-                <SelectTrigger className="w-[70px] h-9">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="10">10</SelectItem>
-                  <SelectItem value="20">20</SelectItem>
-                  <SelectItem value="50">50</SelectItem>
-                  <SelectItem value="100">100</SelectItem>
-                </SelectContent>
-              </Select>
+            <TablePagination
+              page={page}
+              size={size}
+              total={metadata.total}
+              onPageChange={setPage}
+              onSizeChange={(newSize) => {
+                setSize(newSize);
+                setPage(0);
+              }}
+            />
 
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setPage((p) => Math.max(0, p - 1))}
-                disabled={page === 0}
-                className="h-9 w-9 p-0"
-              >
-                ‹
-              </Button>
-
-              <span className="text-sm text-gray-600 min-w-[50px] text-center">
-                {page + 1}/{Math.max(1, Math.ceil(metadata.total / size))}
-              </span>
-
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setPage((p) => p + 1)}
-                disabled={(page + 1) * size >= metadata.total}
-                className="h-9 w-9 p-0"
-              >
-                ›
-              </Button>
-            </div>
-
-            {/* Add Button */}
             <Button
               onClick={handleOpenModal}
               className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-9"
@@ -845,16 +514,29 @@ const ChiefsPage = () => {
         </div>
       </div>
 
-      {/* Table */}
       <DataTable
         data={chiefs}
         config={tableConfig}
-        selectedRows={selectedRows}
-        onSelectRow={handleSelectRow}
-        onSelectAll={handleSelectAll}
-        selectAll={selectAll}
         storageKey="chiefs-table-widths"
+        visibleColumns={visibleColumns.length > 0 ? visibleColumns : undefined}
+        columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
+        onVisibleColumnsChange={onVisibleColumnsChange}
+        onColumnOrderChange={onColumnOrderChange}
+        currentSorts={sorts}
       />
+
+      {visibleColumns.length > 0 && columnOrder.length > 0 && (
+        <ColumnVisibilityDialog
+          open={columnVisibilityDialogOpen}
+          onOpenChange={setColumnVisibilityDialogOpen}
+          columns={tableConfig.columns}
+          visibleColumns={visibleColumns}
+          columnOrder={columnOrder}
+          onVisibleColumnsChange={onVisibleColumnsChange}
+          onColumnOrderChange={onColumnOrderChange}
+          storageKey="chiefs-table-columns"
+        />
+      )}
 
       {/* Create Modal */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
@@ -1029,11 +711,7 @@ const ChiefsPage = () => {
         onOpenChange={(open) => setDeleteDialog({ ...deleteDialog, open })}
         onConfirm={confirmDelete}
         title="Ишончингиз комилми?"
-        description={
-          deleteDialog.type === "single"
-            ? `Биргадор ўчирилади. Бу амални қайтариб бўлмайди.`
-            : `${selectedRows.length} та биргадор ўчирилади. Бу амални қайтариб бўлмайди.`
-        }
+        description="Биргадор ўчирилади. Бу амални қайтариб бўлмайди."
         confirmText="Ўчириш"
         cancelText="Бекор қилиш"
         variant="destructive"
@@ -1043,4 +721,3 @@ const ChiefsPage = () => {
 };
 
 export default ChiefsPage;
-

@@ -1,5 +1,5 @@
 import { GripVertical, ChevronRight, ChevronDown } from "lucide-react";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import React from "react";
 import {
   Table,
@@ -27,6 +27,11 @@ type DataTableProps<
   getChildRows?: (parentRow: T) => T[];
   childRowLabel?: string;
   startIndex?: number;
+  storageKey?: string;
+  visibleColumns?: string[];
+  columnOrder?: string[];
+  onVisibleColumnsChange?: (visible: string[]) => void;
+  onColumnOrderChange?: (order: string[]) => void;
 };
 function findRowById<T extends { id: number | string; children?: T[] }>(
   data: T[],
@@ -52,6 +57,11 @@ export function DataTree<
   onExpand,
   modifiedRows = [],
   startIndex: externalStartIndex,
+  storageKey = "datatree-widths",
+  visibleColumns: externalVisibleColumns,
+  columnOrder: externalColumnOrder,
+  onVisibleColumnsChange: _onVisibleColumnsChange,
+  onColumnOrderChange: _onColumnOrderChange,
 }: DataTableProps<T>) {
   const [currentPage] = useState(1); // setCurrentPage is not used (pagination is disabled)
   const [editingCell, setEditingCell] = useState<{
@@ -61,6 +71,14 @@ export function DataTree<
   const [expandedRows, setExpandedRows] = useState<(number | string)[]>([]);
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>({});
   const tableRef = useRef<HTMLTableElement>(null);
+  
+  // Column visibility and order state
+  const [internalVisibleColumns, setInternalVisibleColumns] = useState<string[]>([]);
+  const [internalColumnOrder, setInternalColumnOrder] = useState<string[]>([]);
+
+  // Use external state if provided, otherwise use internal state
+  const visibleColumns = externalVisibleColumns ?? internalVisibleColumns;
+  const columnOrder = externalColumnOrder ?? internalColumnOrder;
   const resizingRef = useRef<{
     columnId: string;
     nextColumnId: string | null;
@@ -87,14 +105,108 @@ export function DataTree<
     ? data.slice(internalStartIndex, endIndex)
     : data;
 
+  // Initialize column visibility and order from localStorage or defaults
+  useEffect(() => {
+    const allColumnIds = columns.map((col) => col.id);
+
+    // Load from localStorage if available
+    if (!externalVisibleColumns && !externalColumnOrder) {
+      try {
+        const savedVisibility = localStorage.getItem(`${storageKey}-visibility`);
+        const savedOrder = localStorage.getItem(`${storageKey}-order`);
+
+        if (savedVisibility) {
+          const parsed = JSON.parse(savedVisibility);
+          // Filter to only include existing columns
+          const validVisible = parsed.filter((id: string) => allColumnIds.includes(id));
+          setInternalVisibleColumns(validVisible.length > 0 ? validVisible : allColumnIds);
+        } else {
+          setInternalVisibleColumns(allColumnIds);
+        }
+
+        if (savedOrder) {
+          const parsed = JSON.parse(savedOrder);
+          // Filter to only include existing columns
+          const validOrder = parsed.filter((id: string) => allColumnIds.includes(id));
+          setInternalColumnOrder(validOrder.length > 0 ? validOrder : allColumnIds);
+        } else {
+          setInternalColumnOrder(allColumnIds);
+        }
+      } catch (error) {
+        console.error("Failed to load column settings:", error);
+        setInternalVisibleColumns(allColumnIds);
+        setInternalColumnOrder(allColumnIds);
+      }
+    } else {
+      // If external state is provided, initialize internal state with defaults
+      if (!externalVisibleColumns) {
+        setInternalVisibleColumns(allColumnIds);
+      }
+      if (!externalColumnOrder) {
+        setInternalColumnOrder(allColumnIds);
+      }
+    }
+  }, [columns, storageKey, externalVisibleColumns, externalColumnOrder]);
+
+  // Get visible and ordered columns
+  const displayColumns = useMemo(() => {
+    // Agar external visibleColumns berilgan bo'lsa, faqat ularni ko'rsatamiz
+    if (externalVisibleColumns && externalVisibleColumns.length > 0) {
+      // Faqat visibleColumns da bor column'larni olamiz
+      const visible = columns.filter((col) => externalVisibleColumns.includes(col.id));
+      
+      // Agar external columnOrder berilgan bo'lsa, shu tartibda ko'rsatamiz
+      if (externalColumnOrder && externalColumnOrder.length > 0) {
+        // columnOrder tartibida visible column'larni qaytaramiz
+        const ordered: typeof columns = [];
+        externalColumnOrder.forEach((id) => {
+          const col = visible.find((c) => c.id === id);
+          if (col) ordered.push(col);
+        });
+        return ordered;
+      }
+      
+      return visible;
+    }
+    
+    // Agar external state berilmagan bo'lsa, internal state ishlatamiz
+    if (visibleColumns.length > 0) {
+      const visible = columns.filter((col) => visibleColumns.includes(col.id));
+      
+      if (columnOrder.length > 0) {
+        const ordered: typeof columns = [];
+        columnOrder.forEach((id) => {
+          const col = visible.find((c) => c.id === id);
+          if (col) ordered.push(col);
+        });
+        return ordered;
+      }
+      
+      return visible;
+    }
+    
+    // Default: barcha column'larni ko'rsatamiz
+    return columns;
+  }, [columns, externalVisibleColumns, externalColumnOrder, visibleColumns, columnOrder]);
+
   // Initialize column widths
   useEffect(() => {
     const initialWidths: Record<string, number> = {};
-    columns.forEach((col) => {
-      initialWidths[col.id] = col.width || 150;
+    displayColumns.forEach((col) => {
+      // Load from localStorage if available
+      try {
+        const saved = localStorage.getItem(`${storageKey}-${col.id}`);
+        if (saved) {
+          initialWidths[col.id] = Number(saved);
+        } else {
+          initialWidths[col.id] = col.width || 150;
+        }
+      } catch {
+        initialWidths[col.id] = col.width || 150;
+      }
     });
-    setColumnWidths(initialWidths);
-  }, [columns]);
+    setColumnWidths((prev) => ({ ...prev, ...initialWidths }));
+  }, [displayColumns, storageKey]);
 
   const handleResizeStart = (
     e: React.MouseEvent,
@@ -104,10 +216,10 @@ export function DataTree<
     e.preventDefault();
     e.stopPropagation();
 
-    const currentWidth = columnWidths[columnId] || 150;
+    const currentWidth = columnWidths[columnId] || displayColumns.find(c => c.id === columnId)?.width || 150;
     const nextColumnId =
-      columnIndex < columns.length - 1 ? columns[columnIndex + 1].id : null;
-    const nextWidth = nextColumnId ? columnWidths[nextColumnId] || 150 : 0;
+      columnIndex < displayColumns.length - 1 ? displayColumns[columnIndex + 1].id : null;
+    const nextWidth = nextColumnId ? (columnWidths[nextColumnId] || displayColumns.find(c => c.id === nextColumnId)?.width || 150) : 0;
 
     resizingRef.current = {
       columnId,
@@ -146,6 +258,18 @@ export function DataTree<
   };
 
   const handleMouseUp = () => {
+    if (resizingRef.current) {
+      // Save column widths to localStorage
+      const { columnId, nextColumnId } = resizingRef.current;
+      try {
+        localStorage.setItem(`${storageKey}-${columnId}`, String(columnWidths[columnId]));
+        if (nextColumnId) {
+          localStorage.setItem(`${storageKey}-${nextColumnId}`, String(columnWidths[nextColumnId]));
+        }
+      } catch (error) {
+        console.error("Failed to save column widths:", error);
+      }
+    }
     resizingRef.current = null;
     document.removeEventListener("mousemove", handleMouseMove);
     document.removeEventListener("mouseup", handleMouseUp);
@@ -181,14 +305,17 @@ export function DataTree<
     setEditingCell(null);
   };
 
-  const toggleRowExpand = (rowId: number | string) => {
+  const toggleRowExpand = async (rowId: number | string) => {
     const row = findRowById(data, rowId);
     if (row?.isResource) return; // YANGI: Resurslar uchun ochilishni bloklash
 
     setExpandedRows((prev) => {
       const isExpanded = prev.includes(rowId);
       if (!isExpanded && row && row.children === undefined) {
-        onExpand?.(rowId);
+        // onExpand async bo'lishi mumkin, lekin biz state'ni darhol yangilaymiz
+        Promise.resolve(onExpand?.(rowId)).catch((err) => {
+          console.error("Error expanding row:", err);
+        });
       }
       return isExpanded
         ? prev.filter((id) => id !== rowId)
@@ -207,7 +334,7 @@ export function DataTree<
     if (expandedRows.includes(parentRow.id) && parentRow.children === undefined && hasPotentialChildren) {
       return [
         <TableRow key={`loading-${parentRow.id}`}>
-          <TableCell colSpan={columns.length + 2 + (actions.length > 0 ? 1 : 0)} className="text-center py-4 text-gray-500">
+          <TableCell colSpan={displayColumns.length + 2 + (actions.length > 0 ? 1 : 0)} className="text-center py-4 text-gray-500">
             Юкланмоқда...
           </TableCell>
         </TableRow>
@@ -218,7 +345,7 @@ export function DataTree<
     if (expandedRows.includes(parentRow.id) && parentRow.children !== undefined && childRows.length === 0) {
       return [
         <TableRow key={`empty-${parentRow.id}`}>
-          <TableCell colSpan={columns.length + 2 + (actions.length > 0 ? 1 : 0)} className="text-center py-4 text-gray-400 italic">
+          <TableCell colSpan={displayColumns.length + 2 + (actions.length > 0 ? 1 : 0)} className="text-center py-4 text-gray-400 italic">
             Ma'lumot mavjud emas
           </TableCell>
         </TableRow>
@@ -235,12 +362,16 @@ export function DataTree<
       return (
         <React.Fragment key={childRow.id}>
           <TableRow
-            className={`hover:bg-gray-50 border-b border-gray-200 ${
-              isModified ? "bg-yellow-50" : ""
-            } ${selectedRows.includes(childRow.id) ? "bg-blue-50" : ""} ${
+            className={`border-b ${
+              isModified ? "bg-yellow-50 hover:bg-yellow-100" : "bg-blue-50/30 hover:bg-blue-50/50"
+            } ${selectedRows.includes(childRow.id) ? "bg-blue-100" : ""} ${
               childRow.isFavorite ? "bg-amber-50" : ""
             }`}
-            style={{ backgroundColor: `rgba(0, 0, 0, ${0.02 * level})` }}
+            style={{ 
+              backgroundColor: level > 0 
+                ? `rgba(59, 130, 246, ${0.05 + (level - 1) * 0.02})` 
+                : undefined 
+            }}
           >
             <TableCell className="border border-gray-200 text-center font-medium">
               <div className="flex items-center justify-center">
@@ -265,7 +396,7 @@ export function DataTree<
               </div>
             </TableCell>
 
-            {columns.map((col) => {
+            {displayColumns.map((col) => {
               // Check if column should be shown for this row
               // @ts-ignore
               if (col.show && !col.show(childRow)) {
@@ -279,7 +410,12 @@ export function DataTree<
               const isEditable = typeof col.editable === 'function' ? col.editable(childRow) : col.editable;
               
               return (
-                <TableCell key={col.id} className="border border-gray-200 p-1">
+                <TableCell 
+                  key={col.id} 
+                  className={`border border-gray-200 p-1 ${
+                    level > 0 ? "bg-blue-50/20" : ""
+                  }`}
+                >
                   {col.render ? (
                     col.render(childRow[col.accessor], childRow)
                   ) : editingCell?.rowId === childRow.id &&
@@ -359,11 +495,11 @@ export function DataTree<
           >
             <colgroup>
               <col style={{ width: "60px" }} />
-              {columns.map((col) => (
+              {displayColumns.map((col) => (
                 <col
                   key={col.id}
                   style={{
-                    width: `${columnWidths[col.id] || 150}px`,
+                    width: `${columnWidths[col.id] || col.width || 150}px`,
                   }}
                 />
               ))}
@@ -374,7 +510,7 @@ export function DataTree<
                 <TableHead className="border border-gray-200 text-center text-black font-bold ">
                   #
                 </TableHead>
-                {columns.map((col, index) => (
+                {displayColumns.map((col, index) => (
                   <TableHead
                     key={col.id}
                     className="border border-gray-200 font-bold text-black text-left pl-3 relative select-none"
@@ -406,7 +542,7 @@ export function DataTree<
                 <TableRow>
                   <TableCell
                     colSpan={
-                      columns.length +
+                      displayColumns.length +
                       (actions.length > 0 ? 1 : 0) +
                       1
                     }
@@ -424,8 +560,8 @@ export function DataTree<
                   return (
                     <React.Fragment key={row.id}>
                       <TableRow
-                        className={`hover:bg-gray-50 border-b border-gray-200 font-semibold text-gray-900 ${
-                          isModified ? "bg-yellow-50" : ""
+                        className={`hover:bg-gray-50 border-b border-gray-200 font-semibold text-gray-900 bg-white ${
+                          isModified ? "bg-yellow-50 hover:bg-yellow-100" : ""
                         } ${
                           selectedRows.includes(row.id) ? "bg-blue-50" : ""
                         } ${(row as any).isFavorite ? "bg-amber-50" : ""}`}
@@ -448,7 +584,7 @@ export function DataTree<
                           </div>
                         </TableCell>
 
-                        {columns.map((col) => {
+                        {displayColumns.map((col) => {
                           // Check if column should be shown for this row
                           // @ts-ignore
                           if (col.show && !col.show(row)) {

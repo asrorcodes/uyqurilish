@@ -15,9 +15,10 @@ export interface EmployeesParams {
   page?: number;
   size?: number;
   search?: string;
-  status?: "ACTIVE" | "DISABLED" | null;
+  status?: "ACTIVE" | "DISABLED" | "DELETED" | null;
   buildingId?: number | null;
   roleId?: string | null;
+  sorts?: Array<{ field: string; direction: 'asc' | 'desc' }>; // Sort parameters
 }
 
 // GET - Barcha xodimlarni olish (filterlash bilan)
@@ -34,6 +35,13 @@ export const employeesGet = async (
   if (params.status) query.append("status", params.status);
   if (params.buildingId) query.append("buildingId", String(params.buildingId));
   if (params.roleId) query.append("roleId", params.roleId);
+  
+  // Add sort parameters
+  if (params.sorts && params.sorts.length > 0) {
+    params.sorts.forEach((sort) => {
+      query.append("sort", `${sort.field},${sort.direction}`);
+    });
+  }
 
   const res = await api.get<EmployeeResponse>(
     `/hr/staffs?${query.toString()}`

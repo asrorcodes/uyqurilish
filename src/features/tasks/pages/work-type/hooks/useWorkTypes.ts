@@ -44,7 +44,16 @@ export const useWorkTypes = (params: WorkTypesParams) => {
 
   useEffect(() => {
     fetchWorkTypes();
-  }, [JSON.stringify(params)]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    params.page,
+    params.size,
+    params.type,
+    params.categoryId,
+    params.unitId,
+    params.search,
+    params.sorts,
+  ]);
 
   // ======================================
   // CRUD OPERATIONS

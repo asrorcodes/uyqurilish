@@ -36,6 +36,13 @@ export const getWorks = async (params: WorksParams): Promise<WorksResponse> => {
     query.append("status", params.status);
   }
 
+  // Add sort parameters
+  if (params.sorts && params.sorts.length > 0) {
+    params.sorts.forEach((sort) => {
+      query.append("sort", `${sort.field},${sort.direction}`);
+    });
+  }
+
   const res = await api.get<WorksResponse>(
     `/foreman/works/orders?${query.toString()}`
   );
