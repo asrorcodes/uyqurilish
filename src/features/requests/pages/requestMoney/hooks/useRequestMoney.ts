@@ -29,6 +29,7 @@ export const useRequestMoney = (page: number, size: number, searchText: string) 
   });
   const [modifiedRows, setModifiedRows] = useState<number[]>([]);
   const [editingData, setEditingData] = useState<Record<number, Partial<MoneyRequestItem>>>({});
+  const [statusEditingIds, setStatusEditingIds] = useState<number[]>([]);
   const [deleteDialog, setDeleteDialog] = useState<{
     open: boolean;
     id?: number;
@@ -178,6 +179,7 @@ export const useRequestMoney = (page: number, size: number, searchText: string) 
             amount: deltaToPay,
             sourceId: mergedData.sourceId || 0,
             tagsRequest: [],
+            requestMoneyId: mergedData.id || id,
           });
           toast.success("Muvaffaqiyatli", "To'lov yuborildi");
           await fetchData();
@@ -225,18 +227,23 @@ export const useRequestMoney = (page: number, size: number, searchText: string) 
 
   // Immediate status update on change (PATCH)
   const handleUpdateStatusImmediate = async (
-    requisitionId: number,
-    nextStatusUi: string
+    nextStatusUi: string,
+    rowId: number
   ) => {
     const ui = (nextStatusUi || "PENDING").toUpperCase();
     const api = ui === "APPROVED" ? "ACCEPTED" : ui;
+    
     try {
-      await updateRequisitionStatus(requisitionId, api);
+      await updateRequisitionStatus(rowId, api);
       await fetchData();
       toast.success("Muvaffaqiyatli", "Status yangilandi");
+      // Muvaffaqiyatli bo'lganda status editing holatini to'xtatish
+      setStatusEditingIds((prev) => prev.filter((id) => id !== rowId));
     } catch (e: any) {
       const msg = e?.response?.data?.message || e.message || "Statusni yangilashda xatolik";
       toast.error("Xatolik", msg);
+      // Xatolik bo'lganda ham status editing holatini to'xtatish
+      setStatusEditingIds((prev) => prev.filter((id) => id !== rowId));
     }
   };
 
@@ -337,6 +344,16 @@ export const useRequestMoney = (page: number, size: number, searchText: string) 
     }
   };
 
+  // Status editing holatini ochish (select ko'rsatish uchun)
+  const startStatusEditing = (rowId: number) => {
+    setStatusEditingIds((prev) => {
+      if (prev.includes(rowId)) {
+        return prev;
+      }
+      return [...prev, rowId];
+    });
+  };
+
   return {
     moneyRequests,
     loading,
@@ -344,6 +361,7 @@ export const useRequestMoney = (page: number, size: number, searchText: string) 
     metadata,
     modifiedRows,
     editingData,
+    statusEditingIds,
     moneyTypes,
     deleteDialog,
     setDeleteDialog,
@@ -355,6 +373,7 @@ export const useRequestMoney = (page: number, size: number, searchText: string) 
     confirmDelete,
     handleRowEdit,
     handleUpdateStatusImmediate,
+    startStatusEditing,
     refetch: fetchData,
   };
 };

@@ -69,6 +69,7 @@ export interface PayRequestPayload {
   amount: number;
   sourceId: number;
   tagsRequest?: { name: string }[];
+  requestMoneyId: number;
 }
 
 export const payRequisition = async (
@@ -84,7 +85,6 @@ export const updateRequisitionStatus = async (
   requisitionId: number,
   status: string
 ) => {
-  const res = await api.patch(`/requisitions/${requisitionId}/status?status=${status}`);
+  const res = await api.patch(`/requisitions/moneys/requests/${requisitionId}/status?status=${status}`);
   return res.data;
 };
-

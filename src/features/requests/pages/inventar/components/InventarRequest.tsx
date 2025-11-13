@@ -14,7 +14,7 @@ import { ChevronDown, ChevronRight, Circle, Image, Save } from "lucide-react";
 import { useInventarRequest } from "../hooks/useInventarRequest";
 
 const formatCurrency = (value: number) =>
-  new Intl.NumberFormat("uz-UZ").format(value) + " UZS";
+  new Intl.NumberFormat("uz-UZ").format(value);
 
 const formatDate = (iso: string | null | undefined) => {
   if (!iso) return "-";
@@ -176,15 +176,15 @@ const InventarRequest = () => {
   return (
     <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden w-full">
       {/* Header */}
-      <div className="grid grid-cols-12 bg-gradient-to-r from-orange-500 to-orange-600 text-white text-sm font-semibold w-full">
+      <div className="grid grid-cols-10 bg-gradient-to-r from-orange-500 to-orange-600 text-white text-sm font-semibold w-full">
         <div className="col-span-1 px-4 py-4 border-r border-orange-400 min-w-0">НОМЕР</div>
         <div className="col-span-2 px-4 py-4 border-r border-orange-400 min-w-0">МАНБА</div>
-        <div className="col-span-2 px-4 py-4 border-r border-orange-400 min-w-0">СЎРАЛГАН САНА</div>
-        <div className="col-span-2 px-4 py-4 border-r border-orange-400 min-w-0">ЕТКАЗИБ БЕРИШ</div>
-        <div className="col-span-2 px-4 py-4 border-r border-orange-400 min-w-0">БЕРИЛГАН САНА</div>
+        <div className="col-span-1 px-4 py-4 border-r border-orange-400 min-w-0">СЎРАЛГАН САНА</div>
+        <div className="col-span-1 px-4 py-4 border-r border-orange-400 min-w-0">ЕТКАЗИБ БЕРИШ</div>
+        <div className="col-span-1 px-4 py-4 border-r border-orange-400 min-w-0">БЕРИЛГАН САНА</div>
         <div className="col-span-1 px-4 py-4 border-r border-orange-400 min-w-0">СТАТУС</div>
         <div className="col-span-1 px-4 py-4 border-r border-orange-400 min-w-0">ИЗОҲ</div>
-        <div className="col-span-1 px-4 py-4 text-right min-w-0">ЖАМИ</div>
+        <div className="col-span-2 px-4 py-4 text-right min-w-0">ЖАМИ</div>
       </div>
 
       {/* Groups */}
@@ -199,13 +199,12 @@ const InventarRequest = () => {
             <div key={g.id} className="bg-white hover:bg-gray-50 transition-colors w-full">
               {/* Group Header */}
               <button
-                className="grid grid-cols-12 w-full text-left items-center p-4 hover:bg-orange-50/50 transition-colors border-b border-gray-100"
+                className="grid grid-cols-10 w-full text-left items-center p-4 hover:bg-orange-50/50 transition-colors border-b border-gray-100"
                 onClick={() => toggle(g.id)}
               >
                 <div className="col-span-1 text-sm text-gray-700 border-r border-gray-200 px-4 truncate min-w-0 font-medium">
                   {g.id}
                 </div>
-                
                 <div className="col-span-2 flex items-center gap-3 border-r border-gray-200 pr-4 min-w-0">
                   <div className="text-orange-500 flex items-center flex-shrink-0">
                     {isOpen ? (
@@ -219,17 +218,15 @@ const InventarRequest = () => {
                     {g.sourceName}
                   </span>
                 </div>
-                
-                <div className="col-span-2 text-sm text-gray-700 border-r border-gray-200 px-4 truncate min-w-0">
+                <div className="col-span-1 text-sm text-gray-700 border-r border-gray-200 px-4 truncate min-w-0">
                   {formatDate(g.requestedDate)}
                 </div>
-                <div className="col-span-2 text-sm text-gray-700 border-r border-gray-200 px-4 truncate min-w-0">
+                <div className="col-span-1 text-sm text-gray-700 border-r border-gray-200 px-4 truncate min-w-0">
                   {formatDate(g.deliveryDate)}
                 </div>
-                <div className="col-span-2 text-sm text-gray-700 border-r border-gray-200 px-4 truncate min-w-0">
+                <div className="col-span-1 text-sm text-gray-700 border-r border-gray-200 px-4 truncate min-w-0">
                   {formatDate(g.givenDate || null)}
                 </div>
-                
                 <div className="col-span-1 border-r border-gray-200 px-4 min-w-0" onClick={(e) => e.stopPropagation()}>
                   {(() => {
                     const requisitionStatusUpper = (g.requisitionStatus || "").toUpperCase();
@@ -261,12 +258,10 @@ const InventarRequest = () => {
                     );
                   })()}
                 </div>
-                
                 <div className="col-span-1 text-xs text-gray-600 border-r border-gray-200 px-4 truncate min-w-0" title={g.note || ""}>
                   {g.note || "-"}
                 </div>
-                
-                <div className="col-span-1 text-right font-semibold text-gray-900 px-4 truncate min-w-0">
+                <div className="col-span-2 text-right font-semibold text-gray-900 px-4 truncate min-w-0">
                   {formatCurrency(total)}
                 </div>
               </button>
@@ -287,12 +282,12 @@ const InventarRequest = () => {
                       <div className="flex items-center bg-white border border-gray-300 rounded-lg px-3 py-3 mb-2 font-medium text-xs text-gray-500 w-full">
                     <div className="flex-[0.5] px-2 border-r border-gray-200 text-center">РАСМ</div>
                     <div className="flex-[1] px-2 border-r border-gray-200">КОДИ</div>
-                    <div className="flex-[2] px-2 border-r border-gray-200">НОМИ</div>
+                    <div className="flex-[1.5] px-2 border-r border-gray-200">НОМИ</div>
                     <div className="flex-[0.5] px-2 border-r border-gray-200 text-center">БИРЛИК</div>
-                    <div className="flex-[0.8] px-2 border-r border-gray-200 text-right">СЎРАЛДИ</div>
-                    <div className="flex-[0.8] px-2 border-r border-gray-200 text-right">БЕРИЛДИ</div>
+                    <div className="flex-[1] px-2 border-r border-gray-200 text-right">СЎРАЛДИ</div>
+                    <div className="flex-[1] px-2 border-r border-gray-200 text-right">БЕРИЛДИ</div>
                     <div className="flex-[1] px-2 border-r border-gray-200 text-right">НАРХ</div>
-                    <div className="flex-[1] px-2 border-r border-gray-200 text-right">ЖАМИ</div>
+                    <div className="flex-[1.5] px-2 border-r border-gray-200 text-right">ЖАМИ</div>
                     <div className="flex-[1.5] px-2 border-r border-gray-200">КОНТРАГЕНТ</div>
                     <div className="flex-[1] px-2 border-r border-gray-200">ИЗОҲ</div>
                     <div className="flex-[0.8] px-2 text-center">АМАЛ</div>
@@ -338,29 +333,24 @@ const InventarRequest = () => {
                                 )}
                               </div>
                             </div>
-
                             {/* Code */}
-                            <div className="flex-[1] px-2 border-r border-gray-200 font-mono text-sm text-gray-600 truncate min-w-0">
+                            <div className="flex-[1] px-2 border-r border-gray-200 font-mono text-sm text-gray-600 truncate min-w-0" title={it.code}>
                               {it.code}
                             </div>
-                            
                             {/* Name */}
-                            <div className="flex-[2] px-2 border-r border-gray-200 font-medium text-gray-900 truncate min-w-0" title={it.name}>
+                            <div className="flex-[1.5] px-2 border-r border-gray-200 font-medium text-gray-900 truncate min-w-0" title={it.name}>
                               {it.name}
                             </div>
-                            
                             {/* Unit */}
-                            <div className="flex-[0.5] px-2 border-r border-gray-200 text-gray-700 uppercase text-xs text-center truncate min-w-0">
+                            <div className="flex-[0.5] px-2 border-r border-gray-200 text-gray-700 uppercase text-xs text-center truncate min-w-0" title={it.unit}>
                               {it.unit}
                             </div>
-                            
                             {/* Requested Quantity */}
-                            <div className="flex-[0.8] px-2 border-r border-gray-200 text-right tabular-nums text-gray-900 truncate min-w-0">
+                            <div className="flex-[1] px-2 border-r border-gray-200 text-right tabular-nums text-gray-900 truncate min-w-0" title={it.requestedQty.toString()}>
                               {it.requestedQty}
                             </div>
-                            
                             {/* Given Quantity */}
-                            <div className="flex-[0.8] px-2 border-r border-gray-200 min-w-0">
+                            <div className="flex-[1] px-2 border-r border-gray-200 min-w-0" title={it.givenQty.toString()}>
                               <FormattedNumberInput
                                 value={it.givenQty || it.requestedQty}
                                 onChange={(val) => {
@@ -373,9 +363,8 @@ const InventarRequest = () => {
                                 disabled={!isItemsEditable}
                               />
                             </div>
-                            
                             {/* Price */}
-                            <div className="flex-[1] px-2 border-r border-gray-200 min-w-0">
+                            <div className="flex-[1] px-2 border-r border-gray-200 min-w-0" title={it.price.toString()}>
                               <FormattedNumberInput
                                 value={it.price}
                                 onChange={(val) => {
@@ -388,14 +377,12 @@ const InventarRequest = () => {
                                 disabled={!isItemsEditable}
                               />
                             </div>
-                            
                             {/* Total */}
-                            <div className="flex-[1] px-2 border-r border-gray-200 text-right tabular-nums font-semibold text-gray-900 truncate min-w-0">
+                            <div className="flex-[1.5] px-2 border-r border-gray-200 text-right tabular-nums font-semibold text-gray-900 truncate min-w-0" title={formatCurrency(totalRow)}>
                               {formatCurrency(totalRow)}
                             </div>
-                            
                             {/* Contractor */}
-                            <div className="flex-[1.5] px-2 border-r border-gray-200 min-w-0">
+                            <div className="flex-[1.5] px-2 border-r border-gray-200 min-w-0" title={it.contractor}>
                               <EditableCombobox
                                 value={selectedContractorValue}
                                 options={contractorOptions}
@@ -420,12 +407,10 @@ const InventarRequest = () => {
                                 disabled={!isItemsEditable}
                               />
                             </div>
-                            
                             {/* Note */}
                             <div className="flex-[1] px-2 border-r border-gray-200 text-xs text-gray-600 truncate min-w-0" title={it.note || "-"}>
                               {it.note || "-"}
                             </div>
-                            
                             {/* Action */}
                             <div className="flex-[0.8] px-2 flex justify-center min-w-0">
                               <Button

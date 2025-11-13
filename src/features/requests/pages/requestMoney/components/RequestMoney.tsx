@@ -3,14 +3,15 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { EditableCombobox } from "@/components/common/EditableCombobox";
 import { Input } from "@/components/ui/input";
+import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
 import { DataTable } from "@/components/common/DataTable";
 import { useRequestMoney } from "../hooks/useRequestMoney";
 import { permissions } from "@/shared/common/permissionApi";
 import type { DataTableConfig } from "@/components/common/DataTable/types";
 import type { MoneyRequestItem } from "../types";
 
-const formatCurrency = (value: number, moneyType: string = "UZS") =>
-  new Intl.NumberFormat("uz-UZ").format(value) + ` ${moneyType}`;
+const formatCurrency = (value: number) =>
+  new Intl.NumberFormat("uz-UZ").format(value);
 
 const formatDate = (iso: string | null | undefined) => {
   if (!iso) return "-";
@@ -24,7 +25,7 @@ const formatDate = (iso: string | null | undefined) => {
 
 const STATUS_OPTIONS = [
   { label: "Kutilmoqda", value: "PENDING" },
-  { label: "Tasdiqlandi", value: "APPROVED" },
+  { label: "Tasdiqlandi", value: "ACCEPTED" },
   { label: "Rad etildi", value: "REJECTED" },
 ];
 
@@ -82,6 +83,7 @@ const RequestMoney = () => {
     metadata,
     modifiedRows,
     editingData,
+    statusEditingIds,
     moneyTypes,
     handleAddNew,
     handleCellEdit,
@@ -89,6 +91,7 @@ const RequestMoney = () => {
     handleCancelEdit,
     handleRowEdit,
     handleUpdateStatusImmediate,
+    startStatusEditing,
     refetch,
   } = useRequestMoney(page, size, searchText);
 
@@ -150,17 +153,19 @@ const RequestMoney = () => {
         accessor: "status",
         width: 12,
         render: (value, row) => {
-          const isEditing = modifiedRows.includes(row.id);
-          const editValue = editingData[row.id]?.status || value || "PENDING";
+          const isStatusEditing = statusEditingIds.includes(row.id);
+          const isRowEditing = modifiedRows.includes(row.id);
+          const statusValue = value || "PENDING";
 
-          if (isEditing) {
+          // Status editing holatida select ko'rsatish (lekin edit rejimi ochilmaydi)
+          if (isStatusEditing) {
             return (
               <select
-                value={editValue}
+                value={statusValue}
                 onChange={(e) => {
                   const next = e.target.value;
-                  handleCellEdit(row.id, "status", next);
-                  handleUpdateStatusImmediate(row.requisitionId, next);
+                  // Faqat status update qilish, edit rejimini ochmaslik
+                  handleUpdateStatusImmediate(next, row.id);
                 }}
                 className="w-full border rounded px-2 py-1 text-xs"
                 onClick={(e) => e.stopPropagation()}
@@ -173,7 +178,7 @@ const RequestMoney = () => {
               </select>
             );
           }
-          const statusValue = value || "PENDING";
+
           const config = STATUS_CONFIG[statusValue] || STATUS_CONFIG["PENDING"] || { color: "text-gray-700", bg: "bg-gray-50" };
           const label =
             STATUS_OPTIONS.find((opt) => opt.value === statusValue)?.label || statusValue;
@@ -185,11 +190,14 @@ const RequestMoney = () => {
               >
                 {label}
               </span>
-              {canConfirm && (
+              {canConfirm && !isRowEditing && (
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
-                    handleRowEdit(row);
+                    // Faqat status editing holatini ochish (select ko'rsatish uchun)
+                    // Backendga so'rov yuborilmaydi, faqat select ko'rsatiladi
+                    // Status o'zgarganda handleUpdateStatusImmediate chaqiriladi
+                    startStatusEditing(row.id);
                   }}
                   className="p-1 hover:bg-gray-100 rounded transition-colors"
                   title="Statusni tahrirlash"
@@ -264,7 +272,7 @@ const RequestMoney = () => {
 
           return (
             <span className="font-medium px-2 py-1 rounded block">
-              {formatCurrency(finance?.total || 0, finance?.moneyType)}
+              {formatCurrency(finance?.total || 0)} {finance?.moneyType}
             </span>
           );
         },
@@ -282,17 +290,20 @@ const RequestMoney = () => {
           if (isEditing) {
             return (
               <div className="flex items-center gap-2">
-                <Input
-                  type="number"
+                <FormattedNumberInput
                   value={displayMade}
-                  onChange={(e) =>
+                  onChange={(value) =>
                     handleCellEdit(row.id, "finance", {
                       ...finance,
-                      made: Number(e.target.value),
+                      made: value,
                     })
                   }
-                  className="w-24 h-8 text-xs"
-                  onClick={(e) => e.stopPropagation()}
+                  className="w-[130px] h-8 text-xs"
+                  allowDecimals={true}
+                  emptyWhenZero={false}
+                  inputProps={{
+                    onClick: (e) => e.stopPropagation(),
+                  }}
                 />
                 <span className="text-xs text-gray-500">{finance?.moneyType || row.finance?.moneyType}</span>
               </div>
@@ -302,7 +313,7 @@ const RequestMoney = () => {
           return (
             <div className="flex items-center gap-2">
               <span className="text-blue-600 font-medium">
-                {formatCurrency(displayMade, finance?.moneyType || row.finance?.moneyType)}
+                {formatCurrency(displayMade)}
               </span>
               {canUpdate && (
                 <button
@@ -327,7 +338,7 @@ const RequestMoney = () => {
         width: 12,
         render: (_value, row) => (
           <span className="text-green-600 font-medium">
-            {formatCurrency(row.finance?.rest || 0, row.finance?.moneyType)}
+            {formatCurrency(row.finance?.rest || 0)}
           </span>
         ),
       },
