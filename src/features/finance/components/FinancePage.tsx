@@ -14,8 +14,6 @@ import type {
   TransactionCreateRequest,
   TransactionUpdateRequest,
 } from "../types/index";
-import { LoadingSpinner } from "@/features/tasks/pages/works/components/LoadingSpinner";
-import { ErrorDisplay } from "@/features/tasks/pages/works/components/ErrorDisplay";
 import { FinanceFilters } from "./FinanceFilters";
 import { TotalsFooter } from "./TotalsFooter";
 import { useFinanceFilters } from "../hooks/useFinanceFilters";
@@ -24,13 +22,19 @@ import { validateTransaction } from "../utils/transactionValidation";
 import { getDefaultTransactionDate } from "../utils/dateUtils";
 import { processTagChange } from "../utils/tagUtils";
 import type { DataTableAction } from "@/components/common/DataTable/types";
+import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
+import { useFinanceColumns } from "../hooks/useFinanceColumns";
 
 const FinancePage = () => {
   const toast = useAppToast();
-  const [page] = useState(0);
-  const [size] = useState(20);
-  const [selectedRows, setSelectedRows] = useState<number[]>([]);
-  const [selectAll, setSelectAll] = useState(false);
+  
+  // Pagination States
+  const [page, setPage] = useState(0);
+  const [size, setSize] = useState(20);
+  
+  // Sort States
+  const [sorts, setSorts] = useState<Array<{ field: string; direction: 'asc' | 'desc' }>>([]);
+  
   const [modifiedRows, setModifiedRows] = useState<number[]>([]);
   const [editingData, setEditingData] = useState<
     Record<number, Partial<TransactionItem>>
@@ -38,9 +42,10 @@ const FinancePage = () => {
 
   const [deleteDialog, setDeleteDialog] = useState<{
     open: boolean;
-    type: "single" | "multiple";
     id?: number;
-  }>({ open: false, type: "single" });
+  }>({ open: false });
+
+  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] = useState(false);
 
   // Filters
   const filters = useFinanceFilters();
@@ -66,6 +71,7 @@ const FinancePage = () => {
     status: filters.filterStatus as "ACCEPTED" | "PENDING" | "REJECTED" | null,
     from: filters.filterFrom || undefined,
     to: filters.filterTo || undefined,
+    sorts: sorts.length > 0 ? sorts : undefined,
   });
 
   const { buildings } = useBuildings();
@@ -271,53 +277,34 @@ const FinancePage = () => {
       toast.success("O'chirildi", "Yangi qator bekor qilindi");
       return;
     }
-    setDeleteDialog({ open: true, type: "single", id });
+    setDeleteDialog({ open: true, id });
   }, [handleCancelEdit, toast]);
 
   const confirmDelete = useCallback(async () => {
-    if (deleteDialog.type === "single" && deleteDialog.id) {
+    if (deleteDialog.id) {
       const result = await deleteTransaction(deleteDialog.id);
       if (result.success) {
         toast.success("Muvaffaqiyatli", `Transaction o'chirildi`);
-        setSelectedRows([]);
       } else {
         toast.error("Хатолик", result.error || "Ўчиришда хатолик");
       }
-    } else if (deleteDialog.type === "multiple") {
-      let successCount = 0;
-      for (const id of selectedRows) {
-        if (id > 0) {
-          const result = await deleteTransaction(id);
-          if (result.success) successCount++;
-        }
-      }
-
-      if (successCount > 0) {
-        toast.success("Muvaffaqiyatli", `${successCount} ta transaction o'chirildi`);
-        setSelectedRows([]);
-        setSelectAll(false);
-      }
     }
-    setDeleteDialog({ open: false, type: "single" });
-  }, [deleteDialog, selectedRows, deleteTransaction, toast]);
+    setDeleteDialog({ open: false });
+  }, [deleteDialog, deleteTransaction, toast]);
 
-  const handleSelectRow = useCallback((id: number | string) => {
-    const numId = typeof id === "string" ? parseInt(id) : id;
-
-    setSelectedRows((prev) =>
-      prev.includes(numId)
-        ? prev.filter((rowId) => rowId !== numId)
-        : [...prev, numId]
-    );
-  }, []);
-
-  const handleSelectAll = useCallback(
-    (select: boolean) => {
-      setSelectAll(select);
-      setSelectedRows(select ? transactions.map((t) => t.id) : []);
+  // Handle sort change
+  const handleSortChange = useCallback(
+    (newSorts: Array<{ field: string; direction: 'asc' | 'desc' }>) => {
+      setSorts(newSorts);
+      setPage(0); // Reset to first page when sorting changes
     },
-    [transactions]
+    []
   );
+
+  // Handle filter changes - reset page
+  const handleFilterChange = useCallback(() => {
+    setPage(0);
+  }, []);
 
   const handleRowEdit = useCallback(
     (row: TransactionItem) => {
@@ -373,7 +360,12 @@ const FinancePage = () => {
     onFileUpload: handleFileUpload,
     onViewFiles: handleViewFiles,
     onTagChange: handleTagChange,
+    onSortChange: handleSortChange,
   });
+
+  // Column visibility and ordering
+  const { visibleColumns, columnOrder, onVisibleColumnsChange, onColumnOrderChange } =
+    useFinanceColumns(tableConfig.columns);
 
   // Actions
   const actions: DataTableAction<TransactionItem>[] = useMemo(
@@ -414,15 +406,27 @@ const FinancePage = () => {
 
   // Render
   if (loading && transactions.length === 0) {
-    return <LoadingSpinner />;
+    return (
+      <div className="w-full h-96 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Юкланмоқда...</p>
+        </div>
+      </div>
+    );
   }
 
   if (error) {
     return (
-      <ErrorDisplay
-        message={error}
-        title="Xatolik yuz berdi"
-      />
+      <div className="w-full h-96 flex items-center justify-center">
+        <div className="text-center text-red-600">
+          <p className="text-lg font-semibold mb-2">Xatolik yuz berdi</p>
+          <p>{error}</p>
+          <Button onClick={refetch} className="mt-4">
+            Qayta yuklash
+          </Button>
+        </div>
+      </div>
     );
   }
 
@@ -430,23 +434,50 @@ const FinancePage = () => {
     <div className="w-full h-full flex flex-col bg-gray-50">
       <FinanceFilters
         search={filters.search}
-        onSearchChange={filters.setSearch}
+        onSearchChange={(value) => {
+          filters.setSearch(value);
+          handleFilterChange();
+        }}
         filterType={filters.filterType}
-        onFilterTypeChange={filters.setFilterType}
+        onFilterTypeChange={(value) => {
+          filters.setFilterType(value);
+          handleFilterChange();
+        }}
         filterMoneyTypeId={filters.filterMoneyTypeId}
-        onFilterMoneyTypeIdChange={filters.setFilterMoneyTypeId}
+        onFilterMoneyTypeIdChange={(value) => {
+          filters.setFilterMoneyTypeId(value);
+          handleFilterChange();
+        }}
         filterBuildingId={filters.filterBuildingId}
-        onFilterBuildingIdChange={filters.setFilterBuildingId}
+        onFilterBuildingIdChange={(value) => {
+          filters.setFilterBuildingId(value);
+          handleFilterChange();
+        }}
         filterUserId={filters.filterUserId}
-        onFilterUserIdChange={filters.setFilterUserId}
+        onFilterUserIdChange={(value) => {
+          filters.setFilterUserId(value);
+          handleFilterChange();
+        }}
         filterStatus={filters.filterStatus}
-        onFilterStatusChange={filters.setFilterStatus}
+        onFilterStatusChange={(value) => {
+          filters.setFilterStatus(value);
+          handleFilterChange();
+        }}
         filterFrom={filters.filterFrom}
-        onFilterFromChange={filters.setFilterFrom}
+        onFilterFromChange={(value) => {
+          filters.setFilterFrom(value);
+          handleFilterChange();
+        }}
         filterTo={filters.filterTo}
-        onFilterToChange={filters.setFilterTo}
+        onFilterToChange={(value) => {
+          filters.setFilterTo(value);
+          handleFilterChange();
+        }}
         filterTagId={filters.filterTagId}
-        onFilterTagIdChange={filters.setFilterTagId}
+        onFilterTagIdChange={(value) => {
+          filters.setFilterTagId(value);
+          handleFilterChange();
+        }}
         onClearFilters={filters.clearFilters}
         hasActiveFilters={filters.hasActiveFilters}
         moneyTypes={moneyTypes}
@@ -454,6 +485,15 @@ const FinancePage = () => {
         employees={employees}
         tags={tags}
         onAddNew={handleAddNew}
+        onColumnSettingsClick={() => setColumnVisibilityDialogOpen(true)}
+        page={page}
+        size={size}
+        total={metadata?.total}
+        onPageChange={setPage}
+        onSizeChange={(newSize) => {
+          setSize(newSize);
+          setPage(0);
+        }}
       />
 
       {/* Table Container */}
@@ -500,17 +540,32 @@ const FinancePage = () => {
             <DataTable
               data={allDisplayData}
               config={finalTableConfig}
-              selectedRows={selectedRows}
-              onSelectRow={handleSelectRow}
-              onSelectAll={handleSelectAll}
-              selectAll={selectAll}
               onCellEdit={handleCellEdit}
               modifiedRows={modifiedRows}
               storageKey="finance-table-widths"
+              visibleColumns={visibleColumns.length > 0 ? visibleColumns : undefined}
+              columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
+              onVisibleColumnsChange={onVisibleColumnsChange}
+              onColumnOrderChange={onColumnOrderChange}
+              currentSorts={sorts}
             />
           </div>
         )}
       </div>
+
+      {/* Column Visibility Dialog */}
+      {visibleColumns.length > 0 && columnOrder.length > 0 && (
+        <ColumnVisibilityDialog
+          open={columnVisibilityDialogOpen}
+          onOpenChange={setColumnVisibilityDialogOpen}
+          columns={tableConfig.columns}
+          visibleColumns={visibleColumns}
+          columnOrder={columnOrder}
+          onVisibleColumnsChange={onVisibleColumnsChange}
+          onColumnOrderChange={onColumnOrderChange}
+          storageKey="finance-table-columns"
+        />
+      )}
 
       {/* Delete Confirmation Dialog */}
       <ConfirmDialog
@@ -518,11 +573,7 @@ const FinancePage = () => {
         onOpenChange={(open) => setDeleteDialog({ ...deleteDialog, open })}
         onConfirm={confirmDelete}
         title="Ишончингиз комилми?"
-        description={
-          deleteDialog.type === "single"
-            ? `Transaction o'chiriladi. Bu amalni qaytarib bo'lmaydi.`
-            : `${selectedRows.length} ta transaction o'chiriladi. Bu amalni qaytarib bo'lmaydi.`
-        }
+        description="Transaction o'chiriladi. Bu amalni qaytarib bo'lmaydi."
         confirmText="Ўчириш"
         cancelText="Бекор қилиш"
         variant="destructive"

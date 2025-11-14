@@ -61,6 +61,7 @@ export const useTransactions = (params: TransactionsParams) => {
     params.status,
     params.from,
     params.to,
+    params.sorts,
   ]);
 
   // ======================================

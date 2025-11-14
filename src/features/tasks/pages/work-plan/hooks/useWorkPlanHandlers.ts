@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import type { TableWorkItem } from "../utils/workPlanUtils";
 import type {
   WorkCreateRequest,
@@ -29,9 +29,9 @@ interface UseWorkPlanHandlersParams {
 export const useWorkPlanHandlers = ({
   isReadOnly,
   ensureCanModify,
-  data,
+  data: _data,
   setData,
-  modifiedRows,
+  modifiedRows: _modifiedRows,
   setModifiedRows,
   tempIdCounter,
   setTempIdCounter,

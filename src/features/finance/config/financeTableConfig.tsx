@@ -25,6 +25,7 @@ interface UseFinanceTableConfigProps {
   onFileUpload: (transactionId: number, file: File) => void;
   onViewFiles: (files: any[]) => void;
   onTagChange: (id: number, tagIds: string[]) => void;
+  onSortChange?: (sorts: Array<{ field: string; direction: 'asc' | 'desc' }>) => void;
 }
 
 export const useFinanceTableConfig = ({
@@ -38,6 +39,7 @@ export const useFinanceTableConfig = ({
   onFileUpload,
   onViewFiles,
   onTagChange,
+  onSortChange,
 }: UseFinanceTableConfigProps): DataTableConfig<TransactionItem> => {
   const moneyTypeOptions = useMemo(
     () =>
@@ -56,6 +58,7 @@ export const useFinanceTableConfig = ({
           label: "Тури",
           accessor: "type",
           width: 5,
+          sortable: true,
           editable: true,
           render: (value, row) => {
             const isEditing = modifiedRows.includes(row.id);
@@ -90,6 +93,7 @@ export const useFinanceTableConfig = ({
           label: "Сана ва вақт",
           accessor: "date",
           width: 10,
+          sortable: true,
           editable: true,
           render: (value, row) => {
             const isEditing = modifiedRows.includes(row.id);
@@ -162,6 +166,7 @@ export const useFinanceTableConfig = ({
           label: "Сумма*",
           accessor: "amount",
           width: 12,
+          sortable: true,
           editable: true,
           render: (value, row) => {
             const isEditing = modifiedRows.includes(row.id);
@@ -316,6 +321,7 @@ export const useFinanceTableConfig = ({
           label: "Ҳолат",
           accessor: "status",
           width: 10,
+          sortable: true,
           editable: true,
           render: (value, row) => {
             const isEditing = modifiedRows.includes(row.id);
@@ -362,6 +368,7 @@ export const useFinanceTableConfig = ({
       enableSelection: false,
       enablePagination: true,
       itemsPerPage: 20,
+      onSortChange,
     }),
     [
       modifiedRows,
@@ -375,6 +382,7 @@ export const useFinanceTableConfig = ({
       onFileUpload,
       onViewFiles,
       onTagChange,
+      onSortChange,
     ]
   );
 };

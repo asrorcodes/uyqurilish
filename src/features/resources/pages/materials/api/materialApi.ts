@@ -20,6 +20,7 @@ export interface MaterialsParams {
   workCategoryId?: number;
   sourceId?: number;
   unitId?: number;
+  sorts?: Array<{ field: string; direction: 'asc' | 'desc' }>;
 }
 
 // GET - Barcha materiallarni olish
@@ -40,6 +41,13 @@ export const materialsGet = async (
     query.append("sourceId", String(params.sourceId));
   if (params.unitId)
     query.append("unitId", String(params.unitId));
+  
+  // Sort parameters
+  if (params.sorts && params.sorts.length > 0) {
+    params.sorts.forEach((sort) => {
+      query.append("sort", `${sort.field},${sort.direction}`);
+    });
+  }
 
   const res = await api.get<MaterialResponse>(
     `/resources/all?${query.toString()}`

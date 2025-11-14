@@ -25,7 +25,19 @@ export const useTechniques = (params: TechniquesParams) => {
     }
   };
 
-  useEffect(() => { fetchTechniques(); }, [JSON.stringify(params)]);
+  useEffect(() => {
+    fetchTechniques();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    params.page,
+    params.size,
+    params.search,
+    params.workCategoryId,
+    params.categoryId,
+    params.buildingId,
+    params.unitId,
+    params.sorts,
+  ]);
 
   const createTechnique = async (data: TechniqueCreateRequest) => {
     try { await techniqueCreate(data); await fetchTechniques(); return { success: true }; }

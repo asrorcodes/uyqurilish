@@ -19,6 +19,7 @@ export interface InstrumentsParams {
   categoryId?: number;
   buildingId?: number;
   unitId?: number;
+  sorts?: Array<{ field: string; direction: 'asc' | 'desc' }>;
 }
 
 // GET - Barcha instrumentlarni olish
@@ -41,6 +42,13 @@ export const instrumentsGet = async (
     query.append("buildingId", String(params.buildingId));
   if (params.unitId)
     query.append("unitId", String(params.unitId));
+  
+  // Sort parameters
+  if (params.sorts && params.sorts.length > 0) {
+    params.sorts.forEach((sort) => {
+      query.append("sort", `${sort.field},${sort.direction}`);
+    });
+  }
 
   const res = await api.get<InstrumentResponse>(
     `/resources/all?${query.toString()}`

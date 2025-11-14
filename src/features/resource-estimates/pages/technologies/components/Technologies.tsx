@@ -1,5 +1,5 @@
-import { useState, useEffect, useMemo } from "react";
-import { Trash2, X, Check, Search, Star } from "lucide-react";
+import { useState, useMemo, useCallback } from "react";
+import { Trash2, X, Check, Search, Star, Settings2 } from "lucide-react";
 import { useUnits } from "@/hooks/common/useUnits";
 import { useBuildings } from "@/hooks/common/useBuildings";
 import { useBuildingSection } from "@/hooks/common/useBuildingSection";
@@ -19,68 +19,23 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
+import { useResourceEstimateTechniqueColumns } from "@/features/resource-estimates/hooks/useResourceEstimateTechniqueColumns";
+import { TablePagination } from "@/components/common/TablePagination";
 
 const Technologies = () => {
-  // Filter States
-  // localStorage dan filterlarni yuklash (faqat bir marta component mount bo'lganda)
-  const getInitialFilters = (): {
-    searchQuery: string;
-    filterBuildingId: string | null;
-    filterSectionId: string | null;
-    page: number;
-    size: number;
-  } => {
-    try {
-      const saved = localStorage.getItem("resource-estimates-technologies-page-filters");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        return {
-          searchQuery: parsed.searchQuery || "",
-          filterBuildingId: parsed.filterBuildingId || null,
-          filterSectionId: parsed.filterSectionId || null,
-          page: parsed.page ? Number(parsed.page) : 0,
-          size: parsed.size ? Number(parsed.size) : 10,
-        };
-      }
-    } catch (error) {
-      console.error("Filterlarni yuklashda xatolik:", error);
-    }
-    // Fallback to old localStorage for size if exists
-    const oldSize = localStorage.getItem("resource-estimates-technologies:pageSize");
-    return {
-      searchQuery: "",
-      filterBuildingId: null,
-      filterSectionId: null,
-      page: 0,
-      size: oldSize ? Number(oldSize) : 10,
-    };
-  };
-
-  // Bir marta localStorage dan yuklash
-  const initialFilters = getInitialFilters();
-  const [page, setPage] = useState(initialFilters.page);
-  const [size, setSize] = useState(initialFilters.size);
-  const [searchQuery, setSearchQuery] = useState(initialFilters.searchQuery);
-  const [filterBuildingId, setFilterBuildingId] = useState<string | null>(initialFilters.filterBuildingId);
-  const [filterSectionId, setFilterSectionId] = useState<string | null>(initialFilters.filterSectionId);
-
-  // Filterlarni localStorage ga saqlash
-  useEffect(() => {
-    try {
-      const filtersToSave = {
-        searchQuery,
-        filterBuildingId,
-        filterSectionId,
-        page,
-        size,
-      };
-      localStorage.setItem("resource-estimates-technologies-page-filters", JSON.stringify(filtersToSave));
-      // Eski localStorage key ni ham saqlash (backward compatibility)
-      localStorage.setItem("resource-estimates-technologies:pageSize", size.toString());
-    } catch (error) {
-      console.error("Filterlarni saqlashda xatolik:", error);
-    }
-  }, [searchQuery, filterBuildingId, filterSectionId, page, size]);
+  // Filter States (localStorage'da saqlanmaydi)
+  const [page, setPage] = useState(0);
+  const [size, setSize] = useState(10);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterBuildingId, setFilterBuildingId] = useState<string | null>(null);
+  const [filterSectionId, setFilterSectionId] = useState<string | null>(null);
+  
+  // Sort States
+  const [sorts, setSorts] = useState<Array<{ field: string; direction: 'asc' | 'desc' }>>([]);
+  
+  // Column visibility dialog
+  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] = useState(false);
 
   // Inline editing states
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -99,6 +54,7 @@ const Technologies = () => {
   // Resources hook - type=TECHNIQUE
   const {
     resources,
+    loading,
     totalAmount,
     moneyType,
     updateResource,
@@ -112,11 +68,8 @@ const Technologies = () => {
     search: searchQuery,
     buildingId: filterBuildingId ? Number(filterBuildingId) : undefined,
     sectionId: filterSectionId ? Number(filterSectionId) : undefined,
+    sorts: sorts.length > 0 ? sorts : undefined,
   });
-
-  const totalItems = metadata.total || resources.length;
-  const totalPages = totalItems ? Math.ceil(totalItems / size) : 1;
-  const currentPage = Math.min(page, totalPages - 1);
 
   const ALL_BUILDINGS_VALUE = "all";
   const ALL_SECTIONS_VALUE = "all";
@@ -134,15 +87,100 @@ const Technologies = () => {
   });
 
   // ======================================
+  // CRUD HANDLERS (columns dan oldin yaratilishi kerak)
+  // ======================================
+
+  // Favorite toggle handler
+  const handleFavoriteToggle = useCallback(async (resource: ResourceEstimateItem) => {
+    try {
+      await updateFavorite("RequiredResourceEntity", resource.resourceTypeId, !resource.favorite);
+      await refetch();
+    } catch (error) {
+      console.error("Error toggling favorite:", error);
+    }
+  }, [refetch]);
+
+  // Validatsiya
+  const validate = useCallback((data: ResourceEstimateCreateRequest): boolean => {
+    const newErrors: Record<string, string> = {};
+
+    if (!data.name.trim()) {
+      newErrors.name = "Технология номи киритилиши шарт";
+    }
+    if (!data.code.trim()) {
+      newErrors.code = "Код киритилиши шарт";
+    }
+    if (!data.unit_id || data.unit_id === 0) {
+      newErrors.unit_id = "Бирлик танланиши шарт";
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  }, []);
+
+  // Tahrirlashni boshlash
+  const handleStartEdit = useCallback((resource: ResourceEstimateItem) => {
+    setEditingId(resource.resourceTypeId);
+    setEditingData({
+      name: resource.name,
+      code: resource.code,
+      category_id: 0,
+      unit_id: resource.unitId,
+    });
+    setErrors({});
+  }, []);
+
+  // Tahrirlashni saqlash
+  const handleSaveEdit = useCallback(async (id: number) => {
+    if (!editingData) return;
+    
+    const isValid = validate(editingData);
+    if (!isValid) return;
+
+    const result = await updateResource(id, editingData);
+    
+    if (result.success) {
+      setEditingId(null);
+      setEditingData(null);
+      setErrors({});
+    } else {
+      setErrors({ submit: result.error || "Хатолик юз берди" });
+    }
+  }, [editingData, validate, updateResource]);
+
+  // Tahrirlashni bekor қилish
+  const handleCancelEdit = useCallback(() => {
+    setEditingId(null);
+    setEditingData(null);
+    setErrors({});
+  }, []);
+
+  // O'chirish
+  const handleDeleteClick = useCallback((resource: ResourceEstimateItem) => {
+    setSelectedResource(resource);
+    setIsDeleteDialogOpen(true);
+  }, []);
+
+  // Handle sort change
+  const handleSortChange = useCallback(
+    (newSorts: Array<{ field: string; direction: 'asc' | 'desc' }>) => {
+      setSorts(newSorts);
+      setPage(0);
+    },
+    []
+  );
+
+  // ======================================
   // TABLE CONFIGURATION
   // ======================================
 
-  const columns: DataTableColumn<ResourceEstimateItem>[] = [
+  const columns: DataTableColumn<ResourceEstimateItem>[] = useMemo(() => [
     {
       id: "favorite",
       label: "",
       accessor: "favorite" as keyof ResourceEstimateItem,
       width: 3,
+      sortable: false,
       render: (_value, row) => (
         <div className="flex items-center justify-center">
           <Star 
@@ -169,6 +207,7 @@ const Technologies = () => {
       label: "Код",
       accessor: "code",
       width: 5,
+      sortable: true,
       render: (value, row) => {
         const isEditing = editingId === row.resourceTypeId;
         return isEditing ? (
@@ -193,6 +232,7 @@ const Technologies = () => {
       label: "Технология номи",
       accessor: "name",
       width: 30,
+      sortable: true,
       render: (value, row) => {
         const isEditing = editingId === row.resourceTypeId;
         return isEditing ? (
@@ -217,6 +257,7 @@ const Technologies = () => {
       label: "Бирлик",
       accessor: "unit",
       width: 10,
+      sortable: false,
       render: (value, row) => {
         const isEditing = editingId === row.resourceTypeId;
         return isEditing ? (
@@ -250,6 +291,7 @@ const Technologies = () => {
       label: "Миқдор",
       accessor: "amount",
       width: 10,
+      sortable: true,
       render: (value) => <div className="px-2 py-1">{value?.toLocaleString() || 0}</div>,
     },
     {
@@ -257,6 +299,7 @@ const Technologies = () => {
       label: "Нарх",
       accessor: "price",
       width: 15,
+      sortable: true,
       render: (value) => <div className="px-2 py-1">{value?.toLocaleString() || 0}</div>,
     },
     {
@@ -264,14 +307,15 @@ const Technologies = () => {
       label: "Жами",
       accessor: "amount",
       width: 15,
+      sortable: false,
       render: (_, row) => {
         const total = (row.amount || 0) * (row.price || 0);
         return <div className="px-2 py-1 font-semibold">{total.toLocaleString()}</div>;
       },
     },
-  ];
+  ], [editingId, editingData, errors, unit, renderImageCell, handleFavoriteToggle]);
 
-  const actions: DataTableAction<ResourceEstimateItem>[] = [
+  const actions: DataTableAction<ResourceEstimateItem>[] = useMemo(() => [
     {
       label: "Сақлаш",
       icon: <Check className="w-4 h-4 text-green-600" />,
@@ -293,84 +337,25 @@ const Technologies = () => {
       variant: "destructive",
       show: (row) => editingId !== row.resourceTypeId,
     },
-  ];
+  ], [editingId, handleSaveEdit, handleCancelEdit, handleDeleteClick]);
 
-  // ======================================
-  // CRUD HANDLERS
-  // ======================================
+  const config = useMemo(() => ({
+    columns,
+    actions,
+    enablePagination: false,
+    enableSelection: true,
+    emptyMessage: "Ҳеч қандай технология топилмади",
+    onSortChange: handleSortChange,
+    onRowClick: (row: ResourceEstimateItem) => {
+      if (editingId !== row.resourceTypeId && editingId === null) {
+        handleStartEdit(row);
+      }
+    },
+  }), [columns, actions, editingId, handleSortChange, handleStartEdit]);
 
-  // Favorite toggle handler
-  const handleFavoriteToggle = async (resource: ResourceEstimateItem) => {
-    try {
-      await updateFavorite("RequiredResourceEntity", resource.resourceTypeId, !resource.favorite);
-      // TODO: Update local state or refetch data
-      console.log(`Favorite toggled for resource ${resource.resourceTypeId}`);
-    } catch (error) {
-      console.error("Error toggling favorite:", error);
-    }
-  };
-
-  // Validatsiya
-  const validate = (data: ResourceEstimateCreateRequest): boolean => {
-    const newErrors: Record<string, string> = {};
-
-    if (!data.name.trim()) {
-      newErrors.name = "Технология номи киритилиши шарт";
-    }
-    if (!data.code.trim()) {
-      newErrors.code = "Код киритилиши шарт";
-    }
-    // category_id API dan kelmaydi, shuning uchun validatsiya qilmaymiz
-    if (!data.unit_id || data.unit_id === 0) {
-      newErrors.unit_id = "Бирлик танланиши шарт";
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  // Tahrirlashni boshlash
-  const handleStartEdit = (resource: ResourceEstimateItem) => {
-    setEditingId(resource.resourceTypeId);
-    setEditingData({
-      name: resource.name,
-      code: resource.code,
-      category_id: 0, // API dan category_id kelmaydi
-      unit_id: resource.unitId,
-    });
-    setErrors({});
-  };
-
-  // Tahrirlashni saqlash
-  const handleSaveEdit = async (id: number) => {
-    if (!editingData) return;
-    
-    const isValid = validate(editingData);
-    if (!isValid) return;
-
-    const result = await updateResource(id, editingData);
-    
-    if (result.success) {
-      setEditingId(null);
-      setEditingData(null);
-      setErrors({});
-    } else {
-      setErrors({ submit: result.error || "Xatolik yuz berdi" });
-    }
-  };
-
-  // Tahrirlashni bekor qilish
-  const handleCancelEdit = () => {
-    setEditingId(null);
-    setEditingData(null);
-    setErrors({});
-  };
-
-  // O'chirish
-  const handleDeleteClick = (resource: ResourceEstimateItem) => {
-    setSelectedResource(resource);
-    setIsDeleteDialogOpen(true);
-  };
+  // Column visibility and ordering
+  const { visibleColumns, columnOrder, onVisibleColumnsChange, onColumnOrderChange } =
+    useResourceEstimateTechniqueColumns(columns);
 
   const handleDeleteConfirm = async () => {
     if (!selectedResource) return { success: false };
@@ -384,148 +369,121 @@ const Technologies = () => {
 
   return (
     <div>
-      {/* Search va Summary - Yonma-yon */}
-      <div className="flex gap-3 mb-3">
-        {/* Search Input */}
-        <div className="flex-1">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-            <Input
-              type="text"
-              placeholder="Қидирув..."
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
+      {/* Filters */}
+      <div className="bg-white border-b shadow-sm">
+        <div className="px-4 py-4">
+          {/* Filters Row */}
+          <div className="flex flex-wrap items-center gap-2 justify-between mb-3">
+            {/* Search Input */}
+            <div className="relative flex-1 min-w-[200px]">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
+              <Input
+                type="text"
+                placeholder="Қидирув..."
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setPage(0);
+                }}
+                className="pl-10 h-9"
+              />
+            </div>
+
+            {/* Building Filter */}
+            <Select
+              value={filterBuildingId ?? ALL_BUILDINGS_VALUE}
+              onValueChange={(val) => {
                 setPage(0);
-              }}
-              className="pl-10 h-[42px]"
-            />
-          </div>
-        </div>
-
-        {/* Building Filter */}
-        <div className="w-[100px]">
-          <Select
-            value={filterBuildingId ?? ALL_BUILDINGS_VALUE}
-            onValueChange={(val) => {
-              setPage(0);
-              setFilterSectionId(null);
-              if (val === ALL_BUILDINGS_VALUE) {
-                setFilterBuildingId(null);
-                return;
-              }
-              setFilterBuildingId(val);
-            }}
-          >
-            <SelectTrigger className="h-[42px]">
-              <SelectValue placeholder="Бино" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL_BUILDINGS_VALUE}>Бино</SelectItem>
-              {buildings?.map((building) => (
-                <SelectItem key={building.id} value={building.id.toString()}>
-                  {building.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        {/* Section Filter */}
-        <div className="w-[100px]">
-          <Select
-            value={filterSectionId ?? ALL_SECTIONS_VALUE}
-            onValueChange={(val) => {
-              setPage(0);
-              if (val === ALL_SECTIONS_VALUE) {
                 setFilterSectionId(null);
-                return;
-              }
-              setFilterSectionId(val);
-            }}
-            disabled={!filteredSections.length}
-          >
-            <SelectTrigger className="h-[42px]">
-              <SelectValue placeholder="Бўлим" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL_SECTIONS_VALUE}>Бўлим</SelectItem>
-              {filteredSections.map((section) => (
-                <SelectItem key={section.id} value={section.id.toString()}>
-                  {section.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+                if (val === ALL_BUILDINGS_VALUE) {
+                  setFilterBuildingId(null);
+                  return;
+                }
+                setFilterBuildingId(val);
+              }}
+            >
+              <SelectTrigger className="w-[160px] h-9">
+                <SelectValue placeholder="Бино" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL_BUILDINGS_VALUE}>Бино</SelectItem>
+                {buildings?.map((building) => (
+                  <SelectItem key={building.id} value={building.id.toString()}>
+                    {building.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
 
-        {/* Size Selector */}
-        <div className="flex items-center gap-2">
-          <label className="text-sm text-gray-700 whitespace-nowrap">Саҳифада:</label>
-          <Select
-            value={size.toString()}
-            onValueChange={(val) => {
-              setSize(Number(val));
-              setPage(0);
-            }}
-          >
-            <SelectTrigger className="w-[100px] h-[42px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {[10, 20, 50, 100, 200, 300, 400, 500, 1000, 5000].map((option) => (
-                <SelectItem key={option} value={String(option)}>
-                  {option}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+            {/* Section Filter */}
+            <Select
+              value={filterSectionId ?? ALL_SECTIONS_VALUE}
+              onValueChange={(val) => {
+                setPage(0);
+                if (val === ALL_SECTIONS_VALUE) {
+                  setFilterSectionId(null);
+                  return;
+                }
+                setFilterSectionId(val);
+              }}
+              disabled={!filteredSections.length}
+            >
+              <SelectTrigger className="w-[160px] h-9">
+                <SelectValue placeholder="Бўлим" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL_SECTIONS_VALUE}>Бўлим</SelectItem>
+                {filteredSections.map((section) => (
+                  <SelectItem key={section.id} value={section.id.toString()}>
+                    {section.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => setPage((prev) => Math.max(0, prev - 1))}
-            disabled={currentPage === 0}
-            className="h-9 w-9"
-          >
-            ‹
-          </Button>
-          <span className="text-sm font-medium text-gray-700">
-            {totalPages === 0 ? 0 : currentPage + 1}/{Math.max(totalPages, 1)}
-          </span>
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => setPage((prev) => prev + 1)}
-            disabled={totalItems === 0 || currentPage >= totalPages - 1}
-            className="h-9 w-9"
-          >
-            ›
-          </Button>
-          <span className="text-sm text-gray-600">
-            {totalItems === 0
-              ? "0 / 0"
-              : `${currentPage * size + 1}-${Math.min(
-                  (currentPage + 1) * size,
-                  totalItems
-                )} / ${totalItems}`}
-          </span>
-        </div>
+          {/* Right side - Summary + Settings + Pagination */}
+          <div className="flex items-center justify-between gap-3">
+            {/* Summary */}
+            <div className="bg-cyan-50 border border-cyan-200 px-4 py-2 rounded-md flex items-center gap-4">
+              <h3 className="text-sm font-medium text-gray-700 whitespace-nowrap">Технологиялар жами сумма:</h3>
+              <p className="text-lg font-bold text-cyan-600 whitespace-nowrap">
+                {totalAmount.toLocaleString()} {moneyType}
+              </p>
+            </div>
 
-        {/* Summary */}
-        <div className="bg-cyan-50 border border-cyan-200 px-4 py-2 rounded-md flex items-center gap-4 min-w-[300px]">
-          <h3 className="text-sm font-medium text-gray-700 whitespace-nowrap">Технологиялар жами сумма:</h3>
-          <p className="text-lg font-bold text-cyan-600 whitespace-nowrap">
-            {totalAmount.toLocaleString()} {moneyType}
-          </p>
+            <div className="flex items-center gap-3 ml-auto">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setColumnVisibilityDialogOpen(true)}
+                className="h-9 flex items-center gap-2"
+              >
+                <Settings2 size={16} />
+                Устунлар
+              </Button>
+
+              {/* Pagination */}
+              {metadata && metadata.total > 0 && (
+                <TablePagination
+                  page={page}
+                  size={size}
+                  total={metadata.total}
+                  onPageChange={setPage}
+                  onSizeChange={(newSize) => {
+                    setSize(newSize);
+                    setPage(0);
+                  }}
+                />
+              )}
+            </div>
+          </div>
         </div>
       </div>
 
       {/* Tanlanganlar hisoblagichi */}
       {selectedIds.length > 0 && (
-        <div className="bg-cyan-50 border border-cyan-200 px-3 py-2 rounded-md text-sm text-cyan-700">
+        <div className="bg-cyan-50 border border-cyan-200 px-3 py-2 rounded-md text-sm text-cyan-700 mx-4 mt-3">
           Танланган: {selectedIds.length} та
         </div>
       )}
@@ -540,43 +498,64 @@ const Technologies = () => {
         </div>
       )}
 
-      {/* DataTable with Inline Editing */}
-      <DataTable
-        data={resources}
-        config={{
-          columns,
-          actions,
-          enablePagination: false,
-          enableSelection: true,
-          emptyMessage: "Ҳеч қандай технология топилмади",
-          onRowClick: (row) => {
-            if (editingId !== row.resourceTypeId && editingId === null) {
-              handleStartEdit(row);
-            }
-          },
-        }}
-        selectedRows={selectedIds}
-        onSelectRow={(id) => {
-          setSelectedIds((prev) => {
-            const exists = prev.includes(Number(id));
-            const next = exists ? prev.filter((x) => x !== Number(id)) : [...prev, Number(id)];
-            setSelectAll(next.length > 0 && next.length === resources.length);
-            return next;
-          });
-        }}
-        onSelectAll={(checked) => {
-          if (checked) {
-            const allIds = resources.map((r) => Number(r.id));
-            setSelectedIds(allIds);
-            setSelectAll(true);
-          } else {
-            setSelectedIds([]);
-            setSelectAll(false);
-          }
-        }}
-        selectAll={selectAll}
-        modifiedRows={editingId !== null ? [editingId] : []}
-      />
+      {/* Loading */}
+      {loading && resources.length === 0 ? (
+        <div className="w-full h-96 flex items-center justify-center">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+            <p className="text-gray-600">Юкланмоқда...</p>
+          </div>
+        </div>
+      ) : (
+        <>
+          {/* DataTable with Inline Editing */}
+          <DataTable
+            data={resources}
+            config={config}
+            selectedRows={selectedIds}
+            onSelectRow={(id) => {
+              setSelectedIds((prev) => {
+                const exists = prev.includes(Number(id));
+                const next = exists ? prev.filter((x) => x !== Number(id)) : [...prev, Number(id)];
+                setSelectAll(next.length > 0 && next.length === resources.length);
+                return next;
+              });
+            }}
+            onSelectAll={(checked) => {
+              if (checked) {
+                const allIds = resources.map((r) => Number(r.id));
+                setSelectedIds(allIds);
+                setSelectAll(true);
+              } else {
+                setSelectedIds([]);
+                setSelectAll(false);
+              }
+            }}
+            selectAll={selectAll}
+            modifiedRows={editingId !== null ? [editingId] : []}
+            storageKey="resource-estimates-technologies-table-widths"
+            visibleColumns={visibleColumns.length > 0 ? visibleColumns : undefined}
+            columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
+            onVisibleColumnsChange={onVisibleColumnsChange}
+            onColumnOrderChange={onColumnOrderChange}
+            currentSorts={sorts}
+          />
+
+          {/* Column Visibility Dialog */}
+          {visibleColumns.length > 0 && columnOrder.length > 0 && (
+            <ColumnVisibilityDialog
+              open={columnVisibilityDialogOpen}
+              onOpenChange={setColumnVisibilityDialogOpen}
+              columns={columns}
+              visibleColumns={visibleColumns}
+              columnOrder={columnOrder}
+              onVisibleColumnsChange={onVisibleColumnsChange}
+              onColumnOrderChange={onColumnOrderChange}
+              storageKey="resource-estimates-technologies-table-columns"
+            />
+          )}
+        </>
+      )}
 
       <ImageModals />
 

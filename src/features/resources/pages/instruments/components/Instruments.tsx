@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -8,7 +8,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Plus, Search, Trash2, X, Check, Star, Eye, Upload, Package } from "lucide-react";
+import { Plus, Search, Trash2, X, Check, Star, Eye, Upload, Package, Settings2 } from "lucide-react";
 // import { Checkbox } from "@/components/ui/checkbox";
 import { updateFavorite } from "@/features/resource-estimates/api/resourcesapi";
 import { useCategories } from "@/hooks/common/useCategories";
@@ -38,76 +38,27 @@ import {
   Dialog,
   DialogContent,
 } from "@/components/ui/dialog";
+import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
+import { useInstrumentColumns } from "../hooks/useInstrumentColumns";
+import { TablePagination } from "@/components/common/TablePagination";
 
 const Instruments = () => {
   // ======================================
   // STATE MANAGEMENT
   // ======================================
-  // Filter States
-  // localStorage dan filterlarni yuklash (faqat bir marta component mount bo'lganda)
-  const getInitialFilters = (): {
-    searchQuery: string;
-    selectedBuilding: string;
-    selectedCategory: string;
-    selectedUnit: string;
-    page: number;
-    size: number;
-  } => {
-    try {
-      const saved = localStorage.getItem("instruments-page-filters");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        return {
-          searchQuery: parsed.searchQuery || "",
-          selectedBuilding: parsed.selectedBuilding || "all",
-          selectedCategory: parsed.selectedCategory || "all",
-          selectedUnit: parsed.selectedUnit || "all",
-          page: parsed.page ? Number(parsed.page) : 0,
-          size: parsed.size ? Number(parsed.size) : 10,
-        };
-      }
-    } catch (error) {
-      console.error("Filterlarni yuklashda xatolik:", error);
-    }
-    // Fallback to old localStorage for size if exists
-    const oldSize = localStorage.getItem("instruments:pageSize");
-    return {
-      searchQuery: "",
-      selectedBuilding: "all",
-      selectedCategory: "all",
-      selectedUnit: "all",
-      page: 0,
-      size: oldSize ? Number(oldSize) : 10,
-    };
-  };
-
-  // Bir marta localStorage dan yuklash
-  const initialFilters = getInitialFilters();
-  const [searchQuery, setSearchQuery] = useState(initialFilters.searchQuery);
-  const [selectedBuilding, setSelectedBuilding] = useState<string>(initialFilters.selectedBuilding);
-  const [selectedCategory, setSelectedCategory] = useState<string>(initialFilters.selectedCategory);
-  const [selectedUnit, setSelectedUnit] = useState<string>(initialFilters.selectedUnit);
-  const [page, setPage] = useState(initialFilters.page);
-  const [size, setSize] = useState(initialFilters.size);
-
-  // Filterlarni localStorage ga saqlash
-  useEffect(() => {
-    try {
-      const filtersToSave = {
-        searchQuery,
-        selectedBuilding,
-        selectedCategory,
-        selectedUnit,
-        page,
-        size,
-      };
-      localStorage.setItem("instruments-page-filters", JSON.stringify(filtersToSave));
-      // Eski localStorage key ni ham saqlash (backward compatibility)
-      localStorage.setItem("instruments:pageSize", size.toString());
-    } catch (error) {
-      console.error("Filterlarni saqlashda xatolik:", error);
-    }
-  }, [searchQuery, selectedBuilding, selectedCategory, selectedUnit, page, size]);
+  // Filter States (localStorage'da saqlanmaydi)
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedBuilding, setSelectedBuilding] = useState<string>("all");
+  const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const [selectedUnit, setSelectedUnit] = useState<string>("all");
+  const [page, setPage] = useState(0);
+  const [size, setSize] = useState(10);
+  
+  // Sort States
+  const [sorts, setSorts] = useState<Array<{ field: string; direction: 'asc' | 'desc' }>>([]);
+  
+  // Column visibility dialog
+  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] = useState(false);
 
   // Inline editing states
   const [isAddingNew, setIsAddingNew] = useState(false);
@@ -159,6 +110,8 @@ const [submitLoading, setSubmitLoading] = useState(false);
   // Instruments hook with filters
   const {
     instruments,
+    loading,
+    metadata,
     createInstrument,
     updateInstrument,
     deleteInstrument,
@@ -173,88 +126,11 @@ const [submitLoading, setSubmitLoading] = useState(false);
     categoryId:
       selectedCategory !== "all" ? Number(selectedCategory) : undefined,
     unitId: selectedUnit !== "all" ? Number(selectedUnit) : undefined,
+    sorts: sorts.length > 0 ? sorts : undefined,
   });
 
-  // ======================================
-  // TABLE CONFIGURATION
-  // ======================================
-  // Custom table ishlatamiz - columns va actions endi kerak emas
-
-  // ======================================
-  // CRUD HANDLERS
-  // ======================================
-  // Favorite toggle handler
-  const handleFavoriteToggle = async (instrument: InstrumentItem) => {
-    try {
-      await updateFavorite("ResourceTypeEntity", instrument.resourceTypeId, !Boolean(instrument.favorite));
-      await refetch();
-    } catch (e) {
-      // swallow
-    }
-  };
-
-  // ======================================
-  // IMAGE HANDLERS
-  // ======================================
-  const handleImageClick = (url: string) => {
-    if (!url || url.trim() === "") {
-      return;
-    }
-    setImagePreviewUrl(url);
-    setImageModalOpen(true);
-  };
-
-  const handleImageUploadClick = (row: InstrumentItem) => {
-    setSelectedImageRow(row);
-    setImageUploadDialogOpen(true);
-  };
-
-  const handleImageFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      // Max size 1MB validation
-      if (file.size > 1024 * 1024) {
-        toast.error("Xatolik", "Rasm hajmi 1MB dan katta bo'lmasligi kerak");
-        return;
-      }
-      setImageFile(file);
-    }
-  };
-
-  const handleUploadImage = async () => {
-    if (!selectedImageRow || !imageFile) {
-      toast.error("Xatolik", "Rasm tanlang");
-      return;
-    }
-
-    const formData = new FormData();
-    formData.append("image", imageFile);
-    
-    try {
-      await api.put(
-        `/images?type=ResourceTypeEntity&id=${selectedImageRow.resourceTypeId}`,
-        formData,
-        {
-          headers: {
-            "Content-Type": "multipart/form-data",
-          },
-        }
-      );
-      toast.success("Muvaffaqiyatli", "Rasm yuklandi");
-      setImageUploadDialogOpen(false);
-      setImageFile(null);
-      setSelectedImageRow(null);
-      refetch();
-    } catch (error: any) {
-      console.error("Upload error:", error);
-      const errorMessage =
-        error?.response?.data?.message || "Rasm yuklashda xatolik";
-      toast.error("Xatolik", errorMessage);
-    }
-  };
-
   // DataTable uchun vizual ma'lumotlar (yangi qatorni boshiga qo'shamiz)
-  const tableData = isAddingNew
+  const tableData = useMemo(() => isAddingNew
     ? ([
         {
           id: "new" as any,
@@ -272,15 +148,149 @@ const [submitLoading, setSubmitLoading] = useState(false);
         } as unknown as InstrumentItem,
         ...instruments,
       ] as InstrumentItem[])
-    : instruments;
+    : instruments, [isAddingNew, newInstrument.code, newInstrument.name, instruments]);
 
-  const config: DataTableConfig<InstrumentItem> = {
+  // ======================================
+  // CRUD HANDLERS (config dan oldin yaratilishi kerak)
+  // ======================================
+  // Favorite toggle handler
+  const handleFavoriteToggle = useCallback(async (instrument: InstrumentItem) => {
+    try {
+      await updateFavorite("ResourceTypeEntity", instrument.resourceTypeId, !Boolean(instrument.favorite));
+      await refetch();
+    } catch (e) {
+      // swallow
+    }
+  }, [refetch]);
+
+  // ======================================
+  // IMAGE HANDLERS
+  // ======================================
+  const handleImageClick = useCallback((url: string) => {
+    if (!url || url.trim() === "") {
+      return;
+    }
+    setImagePreviewUrl(url);
+    setImageModalOpen(true);
+  }, []);
+
+  const handleImageUploadClick = useCallback((row: InstrumentItem) => {
+    setSelectedImageRow(row);
+    setImageUploadDialogOpen(true);
+  }, []);
+
+  // Validatsiya
+  const validate = useCallback((data: InstrumentCreateRequest): boolean => {
+    const newErrors: Record<string, string> = {};
+
+    if (!data.name.trim()) {
+      newErrors.name = "Инструмент номи киритилиши шарт";
+    }
+    if (!data.code.trim()) {
+      newErrors.code = "Код киритилиши шарт";
+    }
+    if (!data.category_id || data.category_id === 0) {
+      newErrors.category_id = "Категория танланиши шарт";
+    }
+    if (!data.unit_id || data.unit_id === 0) {
+      newErrors.unit_id = "Бирлик танланиши шарт";
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  }, []);
+
+  // Yangi qator qo'shishni boshlash
+  const handleStartAddNew = useCallback(() => {
+    setIsAddingNew(true);
+    setEditingId(null);
+    setNewInstrument({
+      name: "",
+      code: "",
+      category_id: 0,
+      unit_id: 0,
+    });
+    setErrors({});
+  }, []);
+
+  // Yangi instrumentni saqlash
+  const handleSaveNew = useCallback(async () => {
+    if (!validate(newInstrument)) return;
+
+    const result = await createInstrument(newInstrument);
+    if (result.success) {
+      setIsAddingNew(false);
+      setNewInstrument({ name: "", code: "", category_id: 0, unit_id: 0 });
+      setErrors({});
+    } else {
+      setErrors({ submit: result.error || "Хатолик юз берди" });
+    }
+  }, [newInstrument, validate, createInstrument]);
+
+  // Yangi instrumentni bekor qilish
+  const handleCancelNew = useCallback(() => {
+    setIsAddingNew(false);
+    setNewInstrument({ name: "", code: "", category_id: 0, unit_id: 0 });
+    setErrors({});
+  }, []);
+
+  // Tahrirlashni boshlash
+  const handleStartEdit = useCallback((instrument: InstrumentItem) => {
+    setEditingId(instrument.resourceTypeId);
+    setEditingData({
+      name: instrument.materialType,
+      code: instrument.code,
+      category_id: instrument.categoryId,
+      unit_id: instrument.unitId,
+    });
+    setIsAddingNew(false);
+    setErrors({});
+  }, []);
+
+  // Tahrirlashni saqlash
+  const handleSaveEdit = useCallback(async (id: number) => {
+    if (!editingData || !validate(editingData)) return;
+
+    const result = await updateInstrument(id, editingData);
+    if (result.success) {
+      setEditingId(null);
+      setEditingData(null);
+      setErrors({});
+    } else {
+      setErrors({ submit: result.error || "Хатолик юз берди" });
+    }
+  }, [editingData, validate, updateInstrument]);
+
+  // Tahrirlashni bekor qilish
+  const handleCancelEdit = useCallback(() => {
+    setEditingId(null);
+    setEditingData(null);
+    setErrors({});
+  }, []);
+
+  // O'chirish
+  const handleDeleteClick = useCallback((instrument: InstrumentItem) => {
+    setSelectedInstrument(instrument);
+    setIsDeleteDialogOpen(true);
+  }, []);
+
+  // Handle sort change
+  const handleSortChange = useCallback(
+    (newSorts: Array<{ field: string; direction: 'asc' | 'desc' }>) => {
+      setSorts(newSorts);
+      setPage(0); // Reset to first page when sorting changes
+    },
+    []
+  );
+
+  const config: DataTableConfig<InstrumentItem> = useMemo(() => ({
     columns: [
       {
         id: "favorite",
         label: "",
         accessor: "favorite" as any,
         width: 5,
+        sortable: false,
         render: (_value, row) => {
           const isNew = (row as any).id === ("new" as any);
           return (
@@ -340,6 +350,7 @@ const [submitLoading, setSubmitLoading] = useState(false);
         label: "Код",
         accessor: "code",
         width: 10,
+        sortable: true,
         render: (v, row) => {
           const isNew = (row as any).id === ("new" as any);
           const isEditing = editingId === (row as any).resourceTypeId;
@@ -372,6 +383,7 @@ const [submitLoading, setSubmitLoading] = useState(false);
         label: "Инструмент номи",
         accessor: "materialType",
         width: 25,
+        sortable: true,
         render: (v, row) => {
           const isNew = (row as any).id === ("new" as any);
           const isEditing = editingId === (row as any).resourceTypeId;
@@ -409,6 +421,7 @@ const [submitLoading, setSubmitLoading] = useState(false);
         label: "Категория",
         accessor: "categoryName",
         width: 15,
+        sortable: false,
         render: (_v, row) => {
           const isNew = (row as any).id === ("new" as any);
           const isEditing = editingId === (row as any).resourceTypeId;
@@ -458,6 +471,7 @@ const [submitLoading, setSubmitLoading] = useState(false);
         label: "Birlik",
         accessor: "unit",
         width: 10,
+        sortable: false,
         render: (_v, row) => {
           const isNew = (row as any).id === ("new" as any);
           const isEditing = editingId === (row as any).resourceTypeId;
@@ -502,13 +516,13 @@ const [submitLoading, setSubmitLoading] = useState(false);
           return <div className="px-2 py-1">{(row as any).unit}</div>;
         },
       },
-      { id: "amount", label: "Миқдор", accessor: "amount", width: 10, render: (v) => <div className="px-2 py-1">{v || 0}</div> },
-      { id: "price", label: "Нарх", accessor: "price", width: 10, render: (v) => <div className="px-2 py-1">{v || 0} </div> },
-      { id: "totalPrice", label: "Умумий нарх", accessor: "amount", width: 12, render: (_v, r) => (
+      { id: "amount", label: "Миқдор", accessor: "amount", width: 10, sortable: true, render: (v) => <div className="px-2 py-1">{v || 0}</div> },
+      { id: "price", label: "Нарх", accessor: "price", width: 10, sortable: true, render: (v) => <div className="px-2 py-1">{v || 0} </div> },
+      { id: "totalPrice", label: "Умумий нарх", accessor: "amount", width: 12, sortable: false, render: (_v, r) => (
         <div className="px-2 py-1">{(((r as any).amount || 0) * ((r as any).price || 0)).toLocaleString()} </div>
       ) },
-      { id: "sourceName", label: "Манба", accessor: "sourceName", width: 15, render: (v) => <div className="px-2 py-1">{v}</div> },
-      { id: "createdAt", label: "Яратилган", accessor: "createdAt", width: 10, render: (v) => <div className="px-2 py-1">{v && v !== "9999-12-31T00:00:00" ? new Date(v).toLocaleDateString("uz-UZ") : "-"}</div> },
+      { id: "sourceName", label: "Манба", accessor: "sourceName", width: 15, sortable: false, render: (v) => <div className="px-2 py-1">{v}</div> },
+      { id: "createdAt", label: "Яратилган", accessor: "createdAt", width: 10, sortable: true, render: (v) => <div className="px-2 py-1">{v && v !== "9999-12-31T00:00:00" ? new Date(v).toLocaleDateString("uz-UZ") : "-"}</div> },
     ],
     actions: [
       {
@@ -550,6 +564,7 @@ const [submitLoading, setSubmitLoading] = useState(false);
     enableSelection: true,
     enablePagination: false,
     emptyMessage: "Ҳеч қандай инструмент топилмади",
+    onSortChange: handleSortChange,
     onRowClick: (row) => {
       if ((row as any).id === ("new" as any)) return;
       const isEditing = editingId === (row as any).resourceTypeId;
@@ -557,102 +572,57 @@ const [submitLoading, setSubmitLoading] = useState(false);
         handleStartEdit(row as any);
       }
     },
-  }
+  }), [handleSortChange, editingId, errors, newInstrument, editingData, categoriesAll, unit, handleFavoriteToggle, handleImageClick, handleImageUploadClick, handleSaveNew, handleCancelNew, handleSaveEdit, handleCancelEdit, handleDeleteClick, handleStartEdit]);
 
+  // Column visibility and ordering
+  const { visibleColumns, columnOrder, onVisibleColumnsChange, onColumnOrderChange } =
+    useInstrumentColumns(config.columns);
 
-  // Validatsiya
-  const validate = (data: InstrumentCreateRequest): boolean => {
-    const newErrors: Record<string, string> = {};
-
-    if (!data.name.trim()) {
-      newErrors.name = "Инструмент номи киритилиши шарт";
-    }
-    if (!data.code.trim()) {
-      newErrors.code = "Код киритилиши шарт";
-    }
-    if (!data.category_id || data.category_id === 0) {
-      newErrors.category_id = "Категория танланиши шарт";
-    }
-    if (!data.unit_id || data.unit_id === 0) {
-      newErrors.unit_id = "Бирлик танланиши шарт";
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  // Yangi qator qo'shishni boshlash
-  const handleStartAddNew = () => {
-    setIsAddingNew(true);
-    setEditingId(null);
-    setNewInstrument({
-      name: "",
-      code: "",
-      category_id: 0,
-      unit_id: 0,
-    });
-    setErrors({});
-  };
-
-  // Yangi instrumentni saqlash
-  const handleSaveNew = async () => {
-    if (!validate(newInstrument)) return;
-
-    const result = await createInstrument(newInstrument);
-    if (result.success) {
-      setIsAddingNew(false);
-      setNewInstrument({ name: "", code: "", category_id: 0, unit_id: 0 });
-      setErrors({});
-    } else {
-      setErrors({ submit: result.error || "Хатолик юз берди" });
+  // ======================================
+  // IMAGE HANDLERS (qolgan qismi)
+  // ======================================
+  const handleImageFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      // Max size 1MB validation
+      if (file.size > 1024 * 1024) {
+        toast.error("Xatolik", "Rasm hajmi 1MB dan katta bo'lmasligi kerak");
+        return;
+      }
+      setImageFile(file);
     }
   };
 
-  // Yangi instrumentni bekor qilish
-  const handleCancelNew = () => {
-    setIsAddingNew(false);
-    setNewInstrument({ name: "", code: "", category_id: 0, unit_id: 0 });
-    setErrors({});
-  };
-
-  // Tahrirlashni boshlash
-  const handleStartEdit = (instrument: InstrumentItem) => {
-    setEditingId(instrument.resourceTypeId);
-    setEditingData({
-      name: instrument.materialType,
-      code: instrument.code,
-      category_id: instrument.categoryId,
-      unit_id: instrument.unitId,
-    });
-    setIsAddingNew(false);
-    setErrors({});
-  };
-
-  // Tahrirlashni saqlash
-  const handleSaveEdit = async (id: number) => {
-    if (!editingData || !validate(editingData)) return;
-
-    const result = await updateInstrument(id, editingData);
-    if (result.success) {
-      setEditingId(null);
-      setEditingData(null);
-      setErrors({});
-    } else {
-      setErrors({ submit: result.error || "Хатолик юз берди" });
+  const handleUploadImage = async () => {
+    if (!selectedImageRow || !imageFile) {
+      toast.error("Xatolik", "Rasm tanlang");
+      return;
     }
-  };
 
-  // Tahrirlashni bekor qilish
-  const handleCancelEdit = () => {
-    setEditingId(null);
-    setEditingData(null);
-    setErrors({});
-  };
-
-  // O'chirish
-  const handleDeleteClick = (instrument: InstrumentItem) => {
-    setSelectedInstrument(instrument);
-    setIsDeleteDialogOpen(true);
+    const formData = new FormData();
+    formData.append("image", imageFile);
+    
+    try {
+      await api.put(
+        `/images?type=ResourceTypeEntity&id=${selectedImageRow.resourceTypeId}`,
+        formData,
+        {
+          headers: {
+            "Content-Type": "multipart/form-data",
+          },
+        }
+      );
+      toast.success("Muvaffaqiyatli", "Rasm yuklandi");
+      setImageUploadDialogOpen(false);
+      setImageFile(null);
+      setSelectedImageRow(null);
+      refetch();
+    } catch (error: any) {
+      console.error("Upload error:", error);
+      const errorMessage =
+        error?.response?.data?.message || "Rasm yuklashda xatolik";
+      toast.error("Xatolik", errorMessage);
+    }
   };
 
   const handleDeleteConfirm = async () => {
@@ -668,10 +638,25 @@ const [submitLoading, setSubmitLoading] = useState(false);
   // ======================================
   // FILTER HANDLERS
   // ======================================
-  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleSearchChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchQuery(e.target.value);
     setPage(0);
-  };
+  }, []);
+  
+  const handleBuildingChange = useCallback((value: string) => {
+    setSelectedBuilding(value);
+    setPage(0);
+  }, []);
+  
+  const handleCategoryChange = useCallback((value: string) => {
+    setSelectedCategory(value);
+    setPage(0);
+  }, []);
+  
+  const handleUnitChange = useCallback((value: string) => {
+    setSelectedUnit(value);
+    setPage(0);
+  }, []);
 
   // ======================================
   // RENDER
@@ -679,42 +664,25 @@ const [submitLoading, setSubmitLoading] = useState(false);
   return (
     <div className="p-5">
       {/* Filters */}
-      <div className="grid grid-cols-8 gap-3 bg-gray-50 p-4 rounded-lg border mb-5">
+      <div className="bg-white border-b shadow-sm">
+        <div className="px-4 py-4">
+          {/* Filters Row */}
+          <div className="flex flex-wrap items-center gap-2 justify-between mb-3">
         {/* Search */}
-        <div className="col-span-2 flex items-center gap-2">
-          <Search className="w-4 h-4 text-gray-500" />
+            <div className="relative flex-1 min-w-[200px]">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
           <Input
             type="search"
             placeholder="Инструментларни қидириш..."
             value={searchQuery}
             onChange={handleSearchChange}
+                className="pl-10 h-9"
           />
         </div>
 
-        {/* Size Selector */}
-        <div className="flex items-center gap-2">
-          <label className="text-sm text-gray-700 whitespace-nowrap">Саҳифада:</label>
-          <Select
-            value={size.toString()}
-            onValueChange={(val) => setSize(Number(val))}
-          >
-            <SelectTrigger className="w-[100px] h-[42px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="10">10</SelectItem>
-              <SelectItem value="20">20</SelectItem>
-              <SelectItem value="50">50</SelectItem>
-              <SelectItem value="100">100</SelectItem>
-              <SelectItem value="1000">1000</SelectItem>
-              <SelectItem value="5000">5000</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
         {/* Building select */}
-        <Select value={selectedBuilding} onValueChange={setSelectedBuilding}>
-          <SelectTrigger className="w-full">
+            <Select value={selectedBuilding} onValueChange={handleBuildingChange}>
+              <SelectTrigger className="w-[160px] h-9">
             <SelectValue placeholder="Объект танланг" />
           </SelectTrigger>
           <SelectContent>
@@ -728,8 +696,8 @@ const [submitLoading, setSubmitLoading] = useState(false);
         </Select>
 
         {/* Category select */}
-        <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-          <SelectTrigger className="w-full">
+            <Select value={selectedCategory} onValueChange={handleCategoryChange}>
+              <SelectTrigger className="w-[160px] h-9">
             <SelectValue placeholder="Категория танланг" />
           </SelectTrigger>
           <SelectContent>
@@ -743,8 +711,8 @@ const [submitLoading, setSubmitLoading] = useState(false);
         </Select>
 
         {/* Unit select */}
-        <Select value={selectedUnit} onValueChange={setSelectedUnit}>
-          <SelectTrigger className="w-full">
+            <Select value={selectedUnit} onValueChange={handleUnitChange}>
+              <SelectTrigger className="w-[160px] h-9">
             <SelectValue placeholder="Бирлик танланг" />
           </SelectTrigger>
           <SelectContent>
@@ -759,14 +727,16 @@ const [submitLoading, setSubmitLoading] = useState(false);
 
         {/* Add button */}
         <Button
-          className="flex items-center gap-2 bg-[#635bff] text-white"
+              className="flex items-center gap-2 bg-[#635bff] text-white h-9"
           onClick={handleStartAddNew}
           disabled={isAddingNew}
         >
           <Plus className="w-4 h-4" /> Инструмент қўшиш
         </Button>
+
+            {/* Selected counter action */}
         <Button
-          className={`flex items-center gap-2 justify-center ${selectedIds.length > 0 ? "bg-orange-500 hover:bg-orange-600 text-white" : "bg-gray-200 text-gray-600"}`}
+              className={`flex items-center gap-2 justify-center h-9 ${selectedIds.length > 0 ? "bg-orange-500 hover:bg-orange-600 text-white" : "bg-gray-200 text-gray-600"}`}
           disabled={selectedIds.length === 0}
           onClick={() => {
             (document.activeElement as HTMLElement | null)?.blur();
@@ -809,6 +779,37 @@ const [submitLoading, setSubmitLoading] = useState(false);
         >
           <Package className="w-4 h-4" /> Resurs so'rash ({selectedIds.length})
         </Button>
+          </div>
+
+          {/* Right side - Settings + Pagination */}
+          <div className="flex items-center justify-between gap-3">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setColumnVisibilityDialogOpen(true)}
+              className="h-9 flex items-center gap-2"
+            >
+              <Settings2 size={16} />
+              Устунлар
+            </Button>
+
+            <div className="flex items-center gap-3 ml-auto">
+              {/* Pagination */}
+              {metadata && metadata.total > 0 && (
+                <TablePagination
+                  page={page}
+                  size={size}
+                  total={metadata.total}
+                  onPageChange={setPage}
+                  onSizeChange={(newSize) => {
+                    setSize(newSize);
+                    setPage(0);
+                  }}
+                />
+              )}
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Error message */}
@@ -818,6 +819,16 @@ const [submitLoading, setSubmitLoading] = useState(false);
         </div>
       )}
 
+      {/* Loading */}
+      {loading && instruments.length === 0 ? (
+        <div className="w-full h-96 flex items-center justify-center">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+            <p className="text-gray-600">Юкланмоқда...</p>
+          </div>
+        </div>
+      ) : (
+        <>
       {/* DataTable */}
       <DataTable
         data={tableData}
@@ -844,7 +855,29 @@ const [submitLoading, setSubmitLoading] = useState(false);
         }}
         selectAll={selectAll}
         modifiedRows={editingId !== null ? [editingId] : []}
-      />
+            storageKey="instruments-table-widths"
+            visibleColumns={visibleColumns.length > 0 ? visibleColumns : undefined}
+            columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
+            onVisibleColumnsChange={onVisibleColumnsChange}
+            onColumnOrderChange={onColumnOrderChange}
+            currentSorts={sorts}
+          />
+
+          {/* Column Visibility Dialog */}
+          {visibleColumns.length > 0 && columnOrder.length > 0 && (
+            <ColumnVisibilityDialog
+              open={columnVisibilityDialogOpen}
+              onOpenChange={setColumnVisibilityDialogOpen}
+              columns={config.columns}
+              visibleColumns={visibleColumns}
+              columnOrder={columnOrder}
+              onVisibleColumnsChange={onVisibleColumnsChange}
+              onColumnOrderChange={onColumnOrderChange}
+              storageKey="instruments-table-columns"
+            />
+          )}
+        </>
+      )}
 
       <AlertDialog
         open={requestOpen}

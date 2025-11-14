@@ -47,7 +47,16 @@ export const useMaterials = (params: MaterialsParams) => {
 
   useEffect(() => {
     fetchMaterials();
-  }, [JSON.stringify(params)]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    params.page,
+    params.size,
+    params.search,
+    params.workCategoryId,
+    params.sourceId,
+    params.unitId,
+    params.sorts,
+  ]);
 
   // ======================================
   // CRUD OPERATIONS

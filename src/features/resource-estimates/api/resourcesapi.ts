@@ -30,6 +30,7 @@ export interface ResourceEstimatesParams {
   categoryId?: number;
   buildingId?: number;
   sectionId?: number;
+  sorts?: Array<{ field: string; direction: 'asc' | 'desc' }>;
 }
 
 // GET - Barcha resurslarni olish (type bo'yicha)
@@ -56,6 +57,13 @@ export const resourceEstimatesGet = async (
     query.append("buildingId", String(params.buildingId));
   if (params.sectionId)
     query.append("sectionId", String(params.sectionId));
+  
+  // Sort parameters
+  if (params.sorts && params.sorts.length > 0) {
+    params.sorts.forEach((sort) => {
+      query.append("sort", `${sort.field},${sort.direction}`);
+    });
+  }
 
   const res = await api.get<ResourceEstimateResponse>(
     `/resources/required?${query.toString()}`

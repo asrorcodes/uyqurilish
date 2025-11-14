@@ -22,6 +22,7 @@ export interface TransactionsParams {
   status?: "ACCEPTED" | "PENDING" | "REJECTED" | null;
   from?: string | null;
   to?: string | null;
+  sorts?: Array<{ field: string; direction: 'asc' | 'desc' }>;
 }
 
 /**
@@ -58,6 +59,13 @@ export const transactionsGet = async (
   if (params.status) query.append("status", params.status);
   if (params.from) query.append("from", params.from);
   if (params.to) query.append("to", params.to);
+  
+  // Sort parameters
+  if (params.sorts && params.sorts.length > 0) {
+    params.sorts.forEach((sort) => {
+      query.append("sort", `${sort.field},${sort.direction}`);
+    });
+  }
 
   const endpoint = getTransactionsEndpoint();
   const res = await api.get<TransactionResponse>(

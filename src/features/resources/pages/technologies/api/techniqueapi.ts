@@ -15,6 +15,7 @@ export interface TechniquesParams {
   categoryId?: number;
   buildingId?: number;
   unitId?: number;
+  sorts?: Array<{ field: string; direction: 'asc' | 'desc' }>;
 }
 
 export const techniquesGet = async (
@@ -36,6 +37,13 @@ export const techniquesGet = async (
     query.append("buildingId", String(params.buildingId));
   if (params.unitId)
     query.append("unitId", String(params.unitId));
+  
+  // Sort parameters
+  if (params.sorts && params.sorts.length > 0) {
+    params.sorts.forEach((sort) => {
+      query.append("sort", `${sort.field},${sort.direction}`);
+    });
+  }
 
   const res = await api.get<TechniqueResponse>(
     `/resources/all?${query.toString()}`

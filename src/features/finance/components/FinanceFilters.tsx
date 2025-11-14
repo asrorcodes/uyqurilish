@@ -1,4 +1,4 @@
-import { Search, X, Plus } from "lucide-react";
+import { Search, X, Plus, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -8,6 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { TablePagination } from "@/components/common/TablePagination";
 import type { TagItem } from "../types/index";
 
 interface FinanceFiltersProps {
@@ -36,6 +37,13 @@ interface FinanceFiltersProps {
   employees: Array<{ id: number; fullName: string }>;
   tags: TagItem[];
   onAddNew?: () => void;
+  onColumnSettingsClick?: () => void;
+  // Pagination props
+  page?: number;
+  size?: number;
+  total?: number;
+  onPageChange?: (page: number) => void;
+  onSizeChange?: (size: number) => void;
 }
 
 export const FinanceFilters = ({
@@ -64,11 +72,18 @@ export const FinanceFilters = ({
   employees,
   tags,
   onAddNew,
+  onColumnSettingsClick,
+  page,
+  size,
+  total,
+  onPageChange,
+  onSizeChange,
 }: FinanceFiltersProps) => {
   return (
     <div className="bg-white border-b shadow-sm">
       <div className="px-4 sm:px-6 lg:px-8 py-4">
-        <div className="flex flex-wrap items-center gap-2 justify-between">
+        {/* Filters Row */}
+        <div className="flex flex-wrap items-center gap-2 justify-between mb-3">
           {/* Search */}
           <div className="relative flex-1 min-w-[100px]">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
@@ -225,17 +240,46 @@ export const FinanceFilters = ({
             </Button>
           )}
 
-          {/* Add New Button */}
-          {onAddNew && (
+        </div>
+
+        {/* Right side - Settings + Pagination + Add New */}
+        <div className="flex items-center justify-between gap-3">
+          {onColumnSettingsClick && (
             <Button
-              onClick={onAddNew}
-              className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-9 px-4 shadow-sm"
+              variant="outline"
+              size="sm"
+              onClick={onColumnSettingsClick}
+              className="h-9 flex items-center gap-2"
             >
-              <Plus size={18} />
-              <span className="hidden sm:inline">Янги қўшиш</span>
-              <span className="sm:hidden">Қўшиш</span>
+              <Settings2 size={16} />
+              Устунлар
             </Button>
           )}
+
+          <div className="flex items-center gap-3 ml-auto">
+            {/* Pagination */}
+            {page !== undefined && size !== undefined && total !== undefined && total > 0 && onPageChange && onSizeChange && (
+              <TablePagination
+                page={page}
+                size={size}
+                total={total}
+                onPageChange={onPageChange}
+                onSizeChange={onSizeChange}
+              />
+            )}
+
+            {/* Add New Button */}
+            {onAddNew && (
+              <Button
+                onClick={onAddNew}
+                className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-9 px-4 shadow-sm"
+              >
+                <Plus size={18} />
+                <span className="hidden sm:inline">Янги қўшиш</span>
+                <span className="sm:hidden">Қўшиш</span>
+              </Button>
+            )}
+          </div>
         </div>
       </div>
     </div>

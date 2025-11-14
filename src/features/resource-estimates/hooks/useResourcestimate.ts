@@ -51,7 +51,18 @@ export const useResourceEstimates = (params: ResourceEstimatesParams) => {
 
   useEffect(() => {
     fetchResources();
-  }, [JSON.stringify(params)]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    params.page,
+    params.size,
+    params.search,
+    params.type,
+    params.workCategoryId,
+    params.categoryId,
+    params.buildingId,
+    params.sectionId,
+    params.sorts,
+  ]);
 
   // ======================================
   // CRUD OPERATIONS

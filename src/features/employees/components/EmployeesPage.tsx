@@ -87,7 +87,7 @@ const EmployeesPage = () => {
     () =>
       employees.filter((employee) => {
         if (!chiefRole) return true;
-        return !employee.roles?.some((role) => String(role.id) === String(chiefRole.id));
+    return !employee.roles?.some((role) => String(role.id) === String(chiefRole.id));
       }),
     [employees, chiefRole]
   );
@@ -101,17 +101,17 @@ const EmployeesPage = () => {
   // Handlers
   const handleCellEdit = useCallback(
     (id: number | string, field: keyof EmployeeItem, value: any) => {
-      const numId = typeof id === "string" ? parseInt(id) : id;
-      setEditingData((prev) => ({
-        ...prev,
-        [numId]: {
-          ...(prev[numId] || {}),
-          [field]: value,
-        },
-      }));
-      if (!modifiedRows.includes(numId)) {
-        setModifiedRows((prev) => [...prev, numId]);
-      }
+    const numId = typeof id === "string" ? parseInt(id) : id;
+    setEditingData((prev) => ({
+      ...prev,
+      [numId]: {
+        ...(prev[numId] || {}),
+        [field]: value,
+      },
+    }));
+    if (!modifiedRows.includes(numId)) {
+      setModifiedRows((prev) => [...prev, numId]);
+    }
     },
     [modifiedRows]
   );
@@ -119,40 +119,40 @@ const EmployeesPage = () => {
   const handleRoleChange = useCallback(
     (id: number, roleId: string | number) => {
       const currentData = editingData[id] || employees.find((e) => e.id === id) || {};
-      const currentRoles = currentData.roles || [];
+    const currentRoles = currentData.roles || [];
       const roleExists = currentRoles.find((r: RoleItem) => String(r.id) === String(roleId));
 
-      if (roleExists) {
+    if (roleExists) {
         const newRoles = currentRoles.filter((r: RoleItem) => String(r.id) !== String(roleId));
-        handleCellEdit(id, "roles", newRoles);
-        const removedRole = roles.find((r) => String(r.id) === String(roleId));
+      handleCellEdit(id, "roles", newRoles);
+      const removedRole = roles.find((r) => String(r.id) === String(roleId));
         toast.info("Rol o'chirildi", removedRole ? getRoleNameCyrillic(removedRole) : String(roleId));
-      } else {
-        const roleToAdd = roles.find((r) => r.id === roleId);
-        if (roleToAdd) {
+    } else {
+      const roleToAdd = roles.find((r) => r.id === roleId);
+      if (roleToAdd) {
           const newRoles = [...currentRoles, { id: roleToAdd.id, name: roleToAdd.name }];
-          handleCellEdit(id, "roles", newRoles);
-          toast.success("Rol qo'shildi", getRoleNameCyrillic(roleToAdd));
-        }
+        handleCellEdit(id, "roles", newRoles);
+        toast.success("Rol qo'shildi", getRoleNameCyrillic(roleToAdd));
       }
+    }
     },
     [editingData, employees, roles, handleCellEdit, toast]
   );
 
   const handleCopyPhone = useCallback(
     async (phoneNumber: string, employeeId: number, password?: string) => {
-      const textToCopy = password
+      const textToCopy = password 
         ? `Телефон: ${phoneNumber}\nПарол: ${password}`
         : `Телефон: ${phoneNumber}`;
 
       const success = await copyToClipboard(textToCopy);
       if (success) {
-        setCopiedPhone(employeeId);
+          setCopiedPhone(employeeId);
         toast.success("Nusxalandi", textToCopy);
         setTimeout(() => setCopiedPhone(null), 2000);
-      } else {
-        toast.error("Xatolik", "Nusxalashda xatolik yuz berdi");
-      }
+          } else {
+      toast.error("Xatolik", "Nusxalashda xatolik yuz berdi");
+    }
     },
     [toast]
   );
@@ -195,75 +195,75 @@ const EmployeesPage = () => {
 
   const handleSaveRow = useCallback(
     async (id: number) => {
-      const editedData = editingData[id];
-      const originalEmployee = employees.find((e) => e.id === id);
-      if (!editedData) {
-        toast.error("Xatolik", "O'zgarishlar topilmadi");
-        return;
-      }
+    const editedData = editingData[id];
+    const originalEmployee = employees.find((e) => e.id === id);
+    if (!editedData) {
+      toast.error("Xatolik", "O'zgarishlar topilmadi");
+      return;
+    }
 
-      const mergedData = { ...originalEmployee, ...editedData };
+    const mergedData = { ...originalEmployee, ...editedData };
       const validation = validateEmployee(mergedData, id < 0);
       if (!validation.isValid) {
         toast.error("Xatolik", validation.error || "Validatsiya xatosi");
-        return;
-      }
+      return;
+    }
 
-      if (id < 0) {
+    if (id < 0) {
         const createData = prepareCreateRequest(mergedData);
-        const result = await createEmployee(createData);
-        if (result.success) {
-          toast.success("Muvaffaqiyatli", "Xodim qo'shildi");
-          setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
-          setEditingData((prev) => {
-            const newData = { ...prev };
-            delete newData[id];
-            return newData;
-          });
-        } else {
-          toast.error("Xatolik", result.error || "Qo'shishda xatolik");
-        }
+      const result = await createEmployee(createData);
+      if (result.success) {
+        toast.success("Muvaffaqiyatli", "Xodim qo'shildi");
+        setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
+        setEditingData((prev) => {
+          const newData = { ...prev };
+          delete newData[id];
+          return newData;
+        });
       } else {
-        const updateData = prepareUpdateRequest(mergedData, editedData);
-        const result = await updateEmployee(id, updateData);
-        if (result.success) {
-          toast.success("Muvaffaqiyatli", "Xodim yangilandi");
-          setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
-          setEditingData((prev) => {
-            const newData = { ...prev };
-            delete newData[id];
-            return newData;
-          });
-        } else {
-          toast.error("Xatolik", result.error || "Yangilashda xatolik");
-        }
+        toast.error("Xatolik", result.error || "Qo'shishda xatolik");
       }
+    } else {
+        const updateData = prepareUpdateRequest(mergedData, editedData);
+      const result = await updateEmployee(id, updateData);
+      if (result.success) {
+        toast.success("Muvaffaqiyatli", "Xodim yangilandi");
+        setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
+        setEditingData((prev) => {
+          const newData = { ...prev };
+          delete newData[id];
+          return newData;
+        });
+      } else {
+        toast.error("Xatolik", result.error || "Yangilashda xatolik");
+      }
+    }
     },
     [editingData, employees, createEmployee, updateEmployee, toast]
   );
 
   const handleCancelEdit = useCallback(
     (id: number) => {
-      setEditingData((prev) => {
-        const newData = { ...prev };
-        delete newData[id];
-        return newData;
-      });
-      setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
-      if (id < 0) {
-        refetch();
-      }
+    setEditingData((prev) => {
+      const newData = { ...prev };
+      delete newData[id];
+      return newData;
+    });
+    setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
+    if (id < 0) {
+      refetch();
+    }
     },
     [refetch]
   );
 
   const handleDeleteClick = useCallback(
     (id: number) => {
-      if (id < 0) {
-        handleCancelEdit(id);
-        toast.success("O'chirildi", "Yangi qator bekor qilindi");
-        return;
-      }
+    if (id < 0) {
+      handleCancelEdit(id);
+      toast.success("O'chirildi", "Yangi qator bekor qilindi");
+      return;
+    }
       setDeleteDialog({ open: true, id });
     },
     [handleCancelEdit, toast]
@@ -284,11 +284,11 @@ const EmployeesPage = () => {
   const handleRowEdit = useCallback(
     (row: EmployeeItem) => {
       if (modifiedRows.includes(row.id) || row.id < 0) return;
-      setModifiedRows((prev) => [...prev, row.id]);
-      setEditingData((prev) => ({
-        ...prev,
-        [row.id]: { ...row },
-      }));
+    setModifiedRows((prev) => [...prev, row.id]);
+    setEditingData((prev) => ({
+      ...prev,
+      [row.id]: { ...row },
+    }));
     },
     [modifiedRows]
   );
@@ -501,15 +501,15 @@ const EmployeesPage = () => {
 
       <div className="bg-white border-b shadow-sm py-3 px-4">
         <div className="flex justify-between items-center gap-3">
-          <Button
-            variant="outline"
-            size="sm"
+              <Button
+                variant="outline"
+                size="sm"
             onClick={() => setColumnVisibilityDialogOpen(true)}
             className="h-9 flex items-center gap-2"
-          >
+              >
             <Settings2 size={16} />
             Устунлар
-          </Button>
+              </Button>
 
           <div className="flex items-center gap-3">
             <TablePagination

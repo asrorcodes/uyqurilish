@@ -40,7 +40,17 @@ export const useInstruments = (params: InstrumentsParams) => {
 
   useEffect(() => {
     fetchInstruments();
-  }, [JSON.stringify(params)]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    params.page,
+    params.size,
+    params.search,
+    params.workCategoryId,
+    params.categoryId,
+    params.buildingId,
+    params.unitId,
+    params.sorts,
+  ]);
 
   // ======================================
   // CRUD OPERATIONS

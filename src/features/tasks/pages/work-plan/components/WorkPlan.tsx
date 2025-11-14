@@ -190,10 +190,10 @@ const WorkPlan = () => {
   }, []);
 
   return (
-    <div className="w-full space-y-4">
+      <div className="w-full space-y-4">
       <WorkPlanNavigation />
 
-      <div className="flex items-center w-full px-4 gap-2">
+        <div className="flex items-center w-full px-4 gap-2">
         <WorkPlanFilters
           searchText={searchText}
           onSearchChange={setSearchText}
@@ -225,18 +225,23 @@ const WorkPlan = () => {
           onPageChange={handlePageChange}
           onPageSizeChange={handlePageSizeChange}
         />
-      </div>
+              </div>
 
       {loading ? (
-        <div className="text-center py-8">Yuklanmoqda...</div>
-      ) : (
-        <DataTree
-          data={data}
+        <div className="w-full h-96 flex items-center justify-center">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+            <p className="text-gray-600">Yuklanmoqda...</p>
+            </div>
+        </div>
+        ) : (
+          <DataTree
+              data={data}
           config={tableConfig}
-          onCellEdit={handleCellEdit}
-          modifiedRows={Array.from(modifiedRows)}
-          startIndex={page * pageSize}
-          onExpand={loadChildren}
+              onCellEdit={handleCellEdit}
+              modifiedRows={Array.from(modifiedRows)}
+              startIndex={page * pageSize}
+              onExpand={loadChildren}
           storageKey="work-plan-table-widths"
           visibleColumns={visibleColumns.length > 0 ? visibleColumns : undefined}
           columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
@@ -308,7 +313,7 @@ const WorkPlan = () => {
         initialAmount={modals.selectedWorkAmount}
         initialUnitPrice={modals.selectedWorkUnitPrice}
       />
-    </div>
+      </div>
   );
 };
 

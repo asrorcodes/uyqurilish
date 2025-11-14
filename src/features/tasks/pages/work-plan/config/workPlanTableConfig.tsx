@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import { UserPlus, Plus, Save, Trash2 } from "lucide-react";
 import { EditableCombobox } from "@/components/common/EditableCombobox";
 import type { DataTableConfig } from "@/components/common/DataTable/types";
@@ -22,7 +21,7 @@ interface CreateWorkPlanTableConfigParams {
 
 export const createWorkPlanTableConfig = ({
   isReadOnly,
-  isPtoUser,
+  isPtoUser: _isPtoUser,
   categoryOptions,
   unitOptions,
   buildingSection,

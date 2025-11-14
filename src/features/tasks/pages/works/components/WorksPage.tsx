@@ -13,7 +13,6 @@ import { api } from "@/shared/lib/axios";
 import { validateWorkItem } from "../utils/workValidation";
 import { WorksNavigation } from "./WorksNavigation";
 import { WorksFilters } from "./WorksFilters";
-import { LoadingSpinner } from "./LoadingSpinner";
 import { ErrorDisplay } from "./ErrorDisplay";
 import { MoneyRequestDialog } from "./MoneyRequestDialog";
 import { WorkReportDialog } from "./WorkReportDialog";
@@ -25,6 +24,10 @@ import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDial
 const WorksPage = () => {
   const toast = useAppToast();
   
+  // Pagination States
+  const [page, setPage] = useState(0);
+  const [size, setSize] = useState(20);
+
   // Filter States (localStorage'da saqlanmaydi)
   const [search, setSearch] = useState("");
   const [selectedBoss, setSelectedBoss] = useState<string>("");
@@ -52,9 +55,9 @@ const WorksPage = () => {
 
   const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] = useState(false);
 
-  const { works, loading, error, updateWorkItem, deleteWorkItem, refetch } = useWorks({
-    page: 0,
-    size: 1000,
+  const { works, loading, error, updateWorkItem, deleteWorkItem, refetch, metadata } = useWorks({
+    page,
+    size,
     search: search || undefined,
     bossId: selectedBoss && selectedBoss !== "all" ? parseInt(selectedBoss) : undefined,
     buildingId: selectedBuilding && selectedBuilding !== "all" ? parseInt(selectedBuilding) : undefined,
@@ -324,9 +327,30 @@ const WorksPage = () => {
   const handleSortChange = useCallback(
     (newSorts: Array<{ field: string; direction: 'asc' | 'desc' }>) => {
       setSorts(newSorts);
+      setPage(0); // Reset to first page when sorting changes
     },
     []
   );
+
+  const handleSearchChange = useCallback((value: string) => {
+    setSearch(value);
+    setPage(0); // Reset to first page when search changes
+  }, []);
+
+  const handleBossChange = useCallback((value: string) => {
+    setSelectedBoss(value);
+    setPage(0); // Reset to first page when filter changes
+  }, []);
+
+  const handleBuildingChange = useCallback((value: string) => {
+    setSelectedBuilding(value);
+    setPage(0); // Reset to first page when filter changes
+  }, []);
+
+  const handleStatusChange = useCallback((value: string) => {
+    setSelectedStatus(value);
+    setPage(0); // Reset to first page when filter changes
+  }, []);
 
   const displayData = useMemo(
     () =>
@@ -375,21 +399,34 @@ const WorksPage = () => {
         <WorksNavigation />
         <WorksFilters
           search={search}
-          onSearchChange={setSearch}
+          onSearchChange={handleSearchChange}
           selectedBoss={selectedBoss}
-          onBossChange={setSelectedBoss}
+          onBossChange={handleBossChange}
           selectedBuilding={selectedBuilding}
-          onBuildingChange={setSelectedBuilding}
+          onBuildingChange={handleBuildingChange}
           selectedStatus={selectedStatus}
-          onStatusChange={setSelectedStatus}
+          onStatusChange={handleStatusChange}
           bosses={uniqueBosses}
           buildings={buildings}
           onColumnSettingsClick={() => setColumnVisibilityDialogOpen(true)}
+          page={page}
+          size={size}
+          total={metadata?.total}
+          onPageChange={setPage}
+          onSizeChange={(newSize) => {
+            setSize(newSize);
+            setPage(0);
+          }}
         />
 
         <div className="p-4">
           {loading ? (
-            <LoadingSpinner />
+            <div className="w-full h-96 flex items-center justify-center">
+              <div className="text-center">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+                <p className="text-gray-600">Yuklanmoqda...</p>
+              </div>
+            </div>
           ) : error ? (
             <ErrorDisplay message={error} />
           ) : (
@@ -406,13 +443,6 @@ const WorksPage = () => {
                 onColumnOrderChange={onColumnOrderChange}
                 currentSorts={sorts}
               />
-              {works.length > 0 && (
-                <div className="mt-4 px-2">
-                  <p className="text-sm text-gray-600">
-                    Жами: <span className="font-semibold">{works.length}</span> та иш
-                  </p>
-                </div>
-              )}
             </>
           )}
         </div>
