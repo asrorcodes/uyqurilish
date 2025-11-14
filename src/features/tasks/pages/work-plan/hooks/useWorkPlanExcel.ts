@@ -6,6 +6,7 @@ interface UseWorkPlanExcelProps {
   selectedSection: string | null;
   ensureCanModify: () => boolean;
   onImportStep1Close: () => void;
+  onImportStep2Open: () => void;
   onImportStep2Close: () => void;
   onFileSet: (file: File | null) => void;
 }
@@ -14,6 +15,7 @@ export function useWorkPlanExcel({
   selectedSection,
   ensureCanModify,
   onImportStep1Close,
+  onImportStep2Open,
   onImportStep2Close,
   onFileSet,
 }: UseWorkPlanExcelProps) {
@@ -30,7 +32,8 @@ export function useWorkPlanExcel({
   const handleContinueStep1 = useCallback(() => {
     if (!ensureCanModify()) return;
     onImportStep1Close();
-  }, [ensureCanModify, onImportStep1Close]);
+    onImportStep2Open();
+  }, [ensureCanModify, onImportStep1Close, onImportStep2Open]);
 
   const handleFileChange = useCallback(
     async (e: React.ChangeEvent<HTMLInputElement>) => {

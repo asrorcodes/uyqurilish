@@ -1,27 +1,27 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { DataTree } from "@/components/common/TreeTable";
-import { useBuildings } from "@/hooks/common/useBuildings";
-import { useBuildingSection } from "@/hooks/common/useBuildingSection";
-import { useCategories } from "@/hooks/common/useCategories";
-import { useWorksRequired, useWorkTypeUnits } from "../hooks/useWorkPlan";
-import { useAppToast } from "@/components/common/Toast";
-import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
-import { useWorkPlanColumns } from "../hooks/useWorkPlanColumns";
-import { useWorkPlanHandlers } from "../hooks/useWorkPlanHandlers";
-import { useWorkPlanExcel } from "../hooks/useWorkPlanExcel";
-import { useWorkPlanRoles } from "../hooks/useWorkPlanRoles";
-import { useWorkPlanOptions } from "../hooks/useWorkPlanOptions";
-import { useWorkPlanData } from "../hooks/useWorkPlanData";
-import { useWorkPlanModals } from "../hooks/useWorkPlanModals";
-import { createWorkPlanTableConfig } from "../config/workPlanTableConfig";
-import { WorkPlanNavigation } from "./WorkPlanNavigation";
-import { WorkPlanFilters } from "./WorkPlanFilters";
-import { WorkPlanPagination } from "./WorkPlanPagination";
-import { ImportStep1Dialog } from "./ImportStep1Dialog";
-import { ImportStep2Dialog } from "./ImportStep2Dialog";
-import { ExportDialog } from "./ExportDialog";
-import { WorkTypeModal } from "./WorkTypeModal";
-import type { TableWorkItem } from "../utils/workPlanUtils";
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { DataTree } from '@/components/common/TreeTable';
+import { useBuildings } from '@/hooks/common/useBuildings';
+import { useBuildingSection } from '@/hooks/common/useBuildingSection';
+import { useCategories } from '@/hooks/common/useCategories';
+import { useWorksRequired, useWorkTypeUnits } from '../hooks/useWorkPlan';
+import { useAppToast } from '@/components/common/Toast';
+import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
+import { useWorkPlanColumns } from '../hooks/useWorkPlanColumns';
+import { useWorkPlanHandlers } from '../hooks/useWorkPlanHandlers';
+import { useWorkPlanExcel } from '../hooks/useWorkPlanExcel';
+import { useWorkPlanRoles } from '../hooks/useWorkPlanRoles';
+import { useWorkPlanOptions } from '../hooks/useWorkPlanOptions';
+import { useWorkPlanData } from '../hooks/useWorkPlanData';
+import { useWorkPlanModals } from '../hooks/useWorkPlanModals';
+import { createWorkPlanTableConfig } from '../config/workPlanTableConfig';
+import { WorkPlanNavigation } from './WorkPlanNavigation';
+import { WorkPlanFilters } from './WorkPlanFilters';
+import { WorkPlanPagination } from './WorkPlanPagination';
+import { ImportStep1Dialog } from './ImportStep1Dialog';
+import { ImportStep2Dialog } from './ImportStep2Dialog';
+import { ExportDialog } from './ExportDialog';
+import { WorkTypeModal } from './WorkTypeModal';
+import type { TableWorkItem } from '../utils/workPlanUtils';
 
 const WorkPlan = () => {
   // Basic state
@@ -34,7 +34,7 @@ const WorkPlan = () => {
   const [selectedSection, setSelectedSection] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [selectedStatus, setSelectedStatus] = useState<string | null>(null);
-  const [searchText, setSearchText] = useState<string>("");
+  const [searchText, setSearchText] = useState<string>('');
 
   // Hooks
   const toast = useAppToast();
@@ -45,7 +45,10 @@ const WorkPlan = () => {
 
   // Custom hooks
   const { isPtoUser, isReadOnly, ensureCanModify } = useWorkPlanRoles();
-  const { categoryOptions, unitOptions } = useWorkPlanOptions({ categoriesAll, units });
+  const { categoryOptions, unitOptions } = useWorkPlanOptions({
+    categoriesAll,
+    units,
+  });
   const modals = useWorkPlanModals();
 
   // Data fetching
@@ -71,7 +74,10 @@ const WorkPlan = () => {
   });
 
   // Data management
-  const { data, setData, loadChildren } = useWorkPlanData({ works, getResources });
+  const { data, setData, loadChildren } = useWorkPlanData({
+    works,
+    getResources,
+  });
 
   // Handlers
   const {
@@ -110,6 +116,7 @@ const WorkPlan = () => {
     selectedSection,
     ensureCanModify,
     onImportStep1Close: () => modals.setOpenImportStep1(false),
+    onImportStep2Open: () => modals.setOpenImportStep2(true),
     onImportStep2Close: () => modals.setOpenImportStep2(false),
     onFileSet: setFile,
   });
@@ -117,7 +124,10 @@ const WorkPlan = () => {
   // Excel error handling
   useEffect(() => {
     if (excelReadError) {
-      toast.error("Хатолик", "Файлни юклашда хатолик. Яна бир бор уриниб кўринг.");
+      toast.error(
+        'Хатолик',
+        'Файлни юклашда хатолик. Яна бир бор уриниб кўринг.'
+      );
     }
   }, [excelReadError, toast]);
 
@@ -134,7 +144,10 @@ const WorkPlan = () => {
         onStartWork: (row: TableWorkItem) => {
           if (!ensureCanModify()) return;
           if (isPtoUser) {
-            toast.warning("Рухсат берилмаган", "Сизга бу амални бажаришга рухсат йўқ");
+            toast.warning(
+              'Рухсат берилмаган',
+              'Сизга бу амални бажаришга рухсат йўқ'
+            );
             return;
           }
           modals.openWorkTypeModalWithData({
@@ -176,13 +189,16 @@ const WorkPlan = () => {
   } = useWorkPlanColumns(tableConfig.columns);
 
   // Pagination
-  const handlePageChange = useCallback((newPage: number) => {
-    const total = metadata?.total || 0;
-    const totalPages = Math.ceil(total / pageSize);
-    if (newPage >= 0 && newPage < totalPages) {
-      setPage(newPage);
-    }
-  }, [metadata?.total, pageSize]);
+  const handlePageChange = useCallback(
+    (newPage: number) => {
+      const total = metadata?.total || 0;
+      const totalPages = Math.ceil(total / pageSize);
+      if (newPage >= 0 && newPage < totalPages) {
+        setPage(newPage);
+      }
+    },
+    [metadata?.total, pageSize]
+  );
 
   const handlePageSizeChange = useCallback((newSize: number) => {
     setPageSize(newSize);
@@ -190,10 +206,10 @@ const WorkPlan = () => {
   }, []);
 
   return (
-      <div className="w-full space-y-4">
+    <div className="w-full space-y-4">
       <WorkPlanNavigation />
 
-        <div className="flex items-center w-full px-4 gap-2">
+      <div className="flex items-center w-full px-4 gap-2">
         <WorkPlanFilters
           searchText={searchText}
           onSearchChange={setSearchText}
@@ -214,7 +230,9 @@ const WorkPlan = () => {
           }}
           onExportClick={() => modals.setOpenExport(true)}
           onAddNewClick={handleAddNew}
-          onColumnSettingsClick={() => modals.setColumnVisibilityDialogOpen(true)}
+          onColumnSettingsClick={() =>
+            modals.setColumnVisibilityDialogOpen(true)
+          }
           canModify={!isReadOnly}
         />
 
@@ -225,25 +243,27 @@ const WorkPlan = () => {
           onPageChange={handlePageChange}
           onPageSizeChange={handlePageSizeChange}
         />
-              </div>
+      </div>
 
       {loading ? (
         <div className="w-full h-96 flex items-center justify-center">
           <div className="text-center">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
             <p className="text-gray-600">Yuklanmoqda...</p>
-            </div>
+          </div>
         </div>
-        ) : (
-          <DataTree
-              data={data}
+      ) : (
+        <DataTree
+          data={data}
           config={tableConfig}
-              onCellEdit={handleCellEdit}
-              modifiedRows={Array.from(modifiedRows)}
-              startIndex={page * pageSize}
-              onExpand={loadChildren}
+          onCellEdit={handleCellEdit}
+          modifiedRows={Array.from(modifiedRows)}
+          startIndex={page * pageSize}
+          onExpand={loadChildren}
           storageKey="work-plan-table-widths"
-          visibleColumns={visibleColumns.length > 0 ? visibleColumns : undefined}
+          visibleColumns={
+            visibleColumns.length > 0 ? visibleColumns : undefined
+          }
           columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
           onVisibleColumnsChange={onVisibleColumnsChange}
           onColumnOrderChange={onColumnOrderChange}
@@ -313,7 +333,7 @@ const WorkPlan = () => {
         initialAmount={modals.selectedWorkAmount}
         initialUnitPrice={modals.selectedWorkUnitPrice}
       />
-      </div>
+    </div>
   );
 };
 
