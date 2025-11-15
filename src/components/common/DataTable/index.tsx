@@ -455,7 +455,7 @@ export function DataTable<
   const calculateMaxWidth = () => {
     // Sidebar kengligini hisoblaymiz (taxminiy)
     const sidebarWidth = sidebarState === 'collapsed' ? 12 : 256;
-    // Joriy ekran kengligidan sidebar va padding ni ayiramiz
+    // Joriy ekran kengligidan sidebarni ayiramiz
     const availableWidth = windowWidth - sidebarWidth;
     // Minimum va maximum chegaralar
     const minWidth = 800;

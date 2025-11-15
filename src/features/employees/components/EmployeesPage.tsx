@@ -1,5 +1,5 @@
 import { Plus, Settings2, Search, X } from 'lucide-react';
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useRef, useLayoutEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DataTable } from '@/components/common/DataTable';
@@ -417,6 +417,57 @@ const EmployeesPage = () => {
     setFilterRoleId(null);
   };
 
+  // Refs for measuring filter height
+  const filtersRef = useRef<HTMLDivElement>(null);
+  const [tableHeight, setTableHeight] = useState<string>('calc(100vh - 250px)');
+
+  // Calculate table height based on filter height
+  useLayoutEffect(() => {
+    const calculateHeight = () => {
+      if (!filtersRef.current) {
+        // If ref is not ready, use default calculation
+        const defaultHeight = window.innerHeight - 250; // Approximate header + filter heights
+        setTableHeight(`${Math.max(400, defaultHeight)}px`);
+        return;
+      }
+
+      const headerHeight = 56; // MainLayout header height (approximately)
+      const filtersHeight = filtersRef.current.offsetHeight;
+      const padding = 32; // Total padding
+
+      const availableHeight =
+        window.innerHeight - headerHeight - filtersHeight - padding;
+      setTableHeight(`${Math.max(400, availableHeight)}px`);
+    };
+
+    // Calculate after a short delay to ensure ref is ready
+    const timeoutId = setTimeout(() => {
+      calculateHeight();
+    }, 0);
+
+    // Observe window resize
+    window.addEventListener('resize', calculateHeight);
+
+    // Observe filters height changes using ResizeObserver
+    const resizeObserver = new ResizeObserver(() => {
+      calculateHeight();
+    });
+
+    // Use setTimeout to ensure ref is mounted before observing
+    const observeTimeoutId = setTimeout(() => {
+      if (filtersRef.current) {
+        resizeObserver.observe(filtersRef.current);
+      }
+    }, 0);
+
+    return () => {
+      clearTimeout(timeoutId);
+      clearTimeout(observeTimeoutId);
+      window.removeEventListener('resize', calculateHeight);
+      resizeObserver.disconnect();
+    };
+  }, []);
+
   // Render
   if (loading && employees.length === 0) {
     return (
@@ -444,9 +495,12 @@ const EmployeesPage = () => {
   }
 
   return (
-    <div className="w-full">
+    <div className="w-full flex flex-col">
       {/* Filters */}
-      <div className="bg-white border-b shadow-sm">
+      <div
+        ref={filtersRef}
+        className="flex-shrink-0 bg-white border-b shadow-sm"
+      >
         <div className="px-4 py-4">
           <div className="flex flex-wrap items-center gap-2">
             {/* Search */}
@@ -569,18 +623,25 @@ const EmployeesPage = () => {
         </div>
       </div>
 
-      <DataTable
-        data={allDisplayData}
-        config={tableConfig}
-        onCellEdit={handleCellEdit}
-        modifiedRows={modifiedRows}
-        storageKey="employees-table-widths"
-        visibleColumns={visibleColumns.length > 0 ? visibleColumns : undefined}
-        columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
-        onVisibleColumnsChange={onVisibleColumnsChange}
-        onColumnOrderChange={onColumnOrderChange}
-        currentSorts={sorts}
-      />
+      <div
+        className="overflow-y-auto overflow-x-hidden flex-shrink-0"
+        style={{ height: tableHeight }}
+      >
+        <DataTable
+          data={allDisplayData}
+          config={tableConfig}
+          onCellEdit={handleCellEdit}
+          modifiedRows={modifiedRows}
+          storageKey="employees-table-widths"
+          visibleColumns={
+            visibleColumns.length > 0 ? visibleColumns : undefined
+          }
+          columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
+          onVisibleColumnsChange={onVisibleColumnsChange}
+          onColumnOrderChange={onColumnOrderChange}
+          currentSorts={sorts}
+        />
+      </div>
 
       {visibleColumns.length > 0 && columnOrder.length > 0 && (
         <ColumnVisibilityDialog
