@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -41,11 +41,15 @@ import {
 import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
 import { useInstrumentColumns } from "../hooks/useInstrumentColumns";
 import { TablePagination } from "@/components/common/TablePagination";
+import { permissions } from "@/shared/common/permissionApi";
 
 const Instruments = () => {
   // ======================================
   // STATE MANAGEMENT
   // ======================================
+  // Permission state
+  const [canCreate, setCanCreate] = useState<boolean>(false);
+  
   // Filter States (localStorage'da saqlanmaydi)
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedBuilding, setSelectedBuilding] = useState<string>("all");
@@ -106,6 +110,21 @@ const [submitLoading, setSubmitLoading] = useState(false);
   const { buildings } = useBuildings();
   const { unit } = useUnits();
   const toast = useAppToast();
+
+  // Load permissions for resourcerequest
+  useEffect(() => {
+    const loadPermissions = async () => {
+      try {
+        const res = await permissions();
+        const list = res?.data || [];
+        const item = list.find((p: any) => p?.name === "resourcerequest");
+        setCanCreate(Boolean(item?.permission?.isCreate));
+      } catch (e) {
+        setCanCreate(false);
+      }
+    };
+    loadPermissions();
+  }, []);
 
   // Instruments hook with filters
   const {
@@ -735,50 +754,52 @@ const [submitLoading, setSubmitLoading] = useState(false);
         </Button>
 
             {/* Selected counter action */}
-        <Button
-              className={`flex items-center gap-2 justify-center h-9 ${selectedIds.length > 0 ? "bg-orange-500 hover:bg-orange-600 text-white" : "bg-gray-200 text-gray-600"}`}
-          disabled={selectedIds.length === 0}
-          onClick={() => {
-            (document.activeElement as HTMLElement | null)?.blur();
-            setRequestSource(selectedBuilding !== "all" ? selectedBuilding : "");
-            // Build resourceTypeIds from selected rows
-            const ids = instruments
-              .filter((item: any) => selectedIds.includes(Number(item.id)))
-              .map((item: any) => Number(item.resourceTypeId))
-              .filter((v: any) => !!v);
+        {canCreate && (
+          <Button
+                className={`flex items-center gap-2 justify-center h-9 ${selectedIds.length > 0 ? "bg-orange-500 hover:bg-orange-600 text-white" : "bg-gray-200 text-gray-600"}`}
+            disabled={selectedIds.length === 0}
+            onClick={() => {
+              (document.activeElement as HTMLElement | null)?.blur();
+              setRequestSource(selectedBuilding !== "all" ? selectedBuilding : "");
+              // Build resourceTypeIds from selected rows
+              const ids = instruments
+                .filter((item: any) => selectedIds.includes(Number(item.id)))
+                .map((item: any) => Number(item.resourceTypeId))
+                .filter((v: any) => !!v);
 
-            if (!ids.length) {
-              setRequestItems([]);
-              setRequestQty({});
-              setRequestError(null);
-              setRequestLoading(false);
-              setRequestDate(getTodayDate());
-              setRequestOpen(true);
-              return;
-            }
-
-            (async () => {
-              try {
-                setRequestLoading(true);
-                setRequestError(null);
+              if (!ids.length) {
                 setRequestItems([]);
                 setRequestQty({});
-                const qs = ids.map((id: number) => `resourceTypeIds=${id}`).join("&");
-                const res = await api.get(`/resources/all/selections?${qs}`);
-                const list = res?.data?.data ?? res?.data ?? [];
-                setRequestItems(Array.isArray(list) ? list : []);
-              } catch (e: any) {
-                setRequestError(e?.response?.data?.message || e.message || "Юклашда хатолик");
-              } finally {
+                setRequestError(null);
                 setRequestLoading(false);
                 setRequestDate(getTodayDate());
                 setRequestOpen(true);
+                return;
               }
-            })();
-          }}
-        >
-          <Package className="w-4 h-4" /> Resurs so'rash ({selectedIds.length})
-        </Button>
+
+              (async () => {
+                try {
+                  setRequestLoading(true);
+                  setRequestError(null);
+                  setRequestItems([]);
+                  setRequestQty({});
+                  const qs = ids.map((id: number) => `resourceTypeIds=${id}`).join("&");
+                  const res = await api.get(`/resources/all/selections?${qs}`);
+                  const list = res?.data?.data ?? res?.data ?? [];
+                  setRequestItems(Array.isArray(list) ? list : []);
+                } catch (e: any) {
+                  setRequestError(e?.response?.data?.message || e.message || "Юклашда хатолик");
+                } finally {
+                  setRequestLoading(false);
+                  setRequestDate(getTodayDate());
+                  setRequestOpen(true);
+                }
+              })();
+            }}
+          >
+            <Package className="w-4 h-4" /> Resurs so'rash ({selectedIds.length})
+          </Button>
+        )}
           </div>
 
           {/* Right side - Settings + Pagination */}

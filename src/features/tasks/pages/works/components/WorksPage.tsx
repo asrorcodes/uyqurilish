@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 import { useWorks } from "../hooks/useWorks";
 import { useBuildings } from "@/hooks/common/useBuildings";
 import { useUnits } from "@/hooks/common/useUnits";
@@ -20,9 +20,13 @@ import { useWorkColumns } from "../config/worksTableConfig";
 import { useWorkActions } from "../config/worksTableConfig";
 import { useWorkColumns as useWorkColumnVisibility } from "../hooks/useWorkColumns";
 import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
+import { permissions } from "@/shared/common/permissionApi";
 
 const WorksPage = () => {
   const toast = useAppToast();
+  
+  // Permission state
+  const [isRequestMoney, setIsRequestMoney] = useState<boolean>(false);
   
   // Pagination States
   const [page, setPage] = useState(0);
@@ -54,6 +58,21 @@ const WorksPage = () => {
   const [reportBossInfo, setReportBossInfo] = useState<WorkItem | null>(null);
 
   const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] = useState(false);
+
+  // Load permissions for workrequest
+  useEffect(() => {
+    const loadPermissions = async () => {
+      try {
+        const res = await permissions();
+        const list = res?.data || [];
+        const item = list.find((p: any) => p?.name === "workrequest");
+        setIsRequestMoney(Boolean(item?.permission?.isRequestMoney));
+      } catch (e) {
+        setIsRequestMoney(false);
+      }
+    };
+    loadPermissions();
+  }, []);
 
   const { works, loading, error, updateWorkItem, deleteWorkItem, refetch, metadata } = useWorks({
     page,
@@ -370,7 +389,8 @@ const WorksPage = () => {
     handleAttachResource,
     handleViewReport,
     handleUploadImage,
-    handleDelete
+    handleDelete,
+    isRequestMoney
   );
 
   // Column visibility and order

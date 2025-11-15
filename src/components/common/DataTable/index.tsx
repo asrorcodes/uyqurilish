@@ -461,7 +461,7 @@ export function DataTable<
     const minWidth = 800;
     const maxCalculatedWidth = Math.max(
       minWidth,
-      Math.min(availableWidth, 1920)
+      Math.min(availableWidth, 3000)
     );
     return `${maxCalculatedWidth}px`;
   };

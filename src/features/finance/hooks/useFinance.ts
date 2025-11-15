@@ -57,7 +57,6 @@ export const useTransactions = (params: TransactionsParams) => {
     params.type,
     params.moneyTypeId,
     params.buildingId,
-    params.userId,
     params.status,
     params.from,
     params.to,

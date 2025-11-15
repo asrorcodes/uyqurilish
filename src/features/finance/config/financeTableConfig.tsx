@@ -15,7 +15,6 @@ interface UseFinanceTableConfigProps {
   editingData: Record<number, Partial<TransactionItem>>;
   moneyTypes: Array<{ id: number; code: string }>;
   buildings: Array<{ id: number; name: string }>;
-  employees: Array<{ id: number; fullName: string }>;
   tags: TagItem[];
   onCellEdit: (
     id: number | string,
@@ -33,7 +32,6 @@ export const useFinanceTableConfig = ({
   editingData,
   moneyTypes,
   buildings,
-  employees,
   tags,
   onCellEdit,
   onFileUpload,
@@ -117,13 +115,15 @@ export const useFinanceTableConfig = ({
 
             if (!value) return <span className="text-gray-400">-</span>;
 
-            const formatted = formatDateTime(value);
-            const [datePart, timePart] = formatted.split(" ");
+            const formatted = formatDateTime(value); // "15 Nov 2025 08:42"
+            const parts = formatted.split(" ");
+            const datePart = `${parts[0]} ${parts[1]} ${parts[2]}`; // "15 Nov 2025"
+            const timePart = parts[3]; // "08:42"
 
             return (
-              <div className="flex flex-row gap-2 whitespace-nowrap">
-                <span className="text-xs text-gray-500">{datePart}</span>
-                <span className="text-xs text-gray-400">{timePart}</span>
+              <div className="flex flex-col">
+                <span className="text-xs text-gray-700 font-medium">{datePart}</span>
+                <span className="text-xs text-gray-500">{timePart}</span>
               </div>
             );
           },
@@ -237,45 +237,6 @@ export const useFinanceTableConfig = ({
           },
         },
         {
-          id: "userId",
-          label: "Масъул",
-          accessor: "userId",
-          width: 12,
-          editable: true,
-          render: (value, row) => {
-            const isEditing = modifiedRows.includes(row.id);
-
-            if (isEditing) {
-              return (
-                <select
-                  value={value || ""}
-                  onChange={(e) => {
-                    const userId = Number(e.target.value);
-                    onCellEdit(row.id, "userId", userId);
-                    const user = employees.find((emp) => emp.id === userId);
-                    if (user) {
-                      onCellEdit(row.id, "userName", user.fullName);
-                    }
-                  }}
-                  className="w-full border rounded px-2 py-1 text-xs"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <option value="">Танланг...</option>
-                  {employees.map((emp) => (
-                    <option key={emp.id} value={emp.id}>
-                      {emp.fullName}
-                    </option>
-                  ))}
-                </select>
-              );
-            }
-
-            return (
-              <span className="text-sm text-gray-700">{row.userName || "-"}</span>
-            );
-          },
-        },
-        {
           id: "buildingId",
           label: "Бино",
           accessor: "buildingId",
@@ -375,7 +336,6 @@ export const useFinanceTableConfig = ({
       editingData,
       moneyTypes,
       buildings,
-      employees,
       tags,
       moneyTypeOptions,
       onCellEdit,

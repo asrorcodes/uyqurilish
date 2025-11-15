@@ -7,7 +7,6 @@ import { useAppToast } from "@/components/common/Toast";
 import { useTransactions, useTags } from "../hooks/useFinance";
 import { useBuildings } from "@/hooks/common/useBuildings";
 import { useMoneyTypes } from "@/features/employees/hooks/useEmployees";
-import { useEmployees } from "@/features/employees/hooks/useEmployees";
 import { uploadDocument } from "../api/financeApi";
 import type {
   TransactionItem,
@@ -67,7 +66,6 @@ const FinancePage = () => {
     type: filters.filterType as "INCOME" | "EXPENSE" | null,
     moneyTypeId: filters.filterMoneyTypeId,
     buildingId: filters.filterBuildingId,
-    userId: filters.filterUserId,
     status: filters.filterStatus as "ACCEPTED" | "PENDING" | "REJECTED" | null,
     from: filters.filterFrom || undefined,
     to: filters.filterTo || undefined,
@@ -76,7 +74,6 @@ const FinancePage = () => {
 
   const { buildings } = useBuildings();
   const { moneyTypes } = useMoneyTypes();
-  const { employees } = useEmployees({ page: 0, size: 1000 });
   const { tags, refetch: refetchTags } = useTags();
 
   // Handlers
@@ -354,7 +351,6 @@ const FinancePage = () => {
     editingData,
     moneyTypes,
     buildings,
-    employees,
     tags,
     onCellEdit: handleCellEdit,
     onFileUpload: handleFileUpload,
@@ -453,11 +449,6 @@ const FinancePage = () => {
           filters.setFilterBuildingId(value);
           handleFilterChange();
         }}
-        filterUserId={filters.filterUserId}
-        onFilterUserIdChange={(value) => {
-          filters.setFilterUserId(value);
-          handleFilterChange();
-        }}
         filterStatus={filters.filterStatus}
         onFilterStatusChange={(value) => {
           filters.setFilterStatus(value);
@@ -482,7 +473,6 @@ const FinancePage = () => {
         hasActiveFilters={filters.hasActiveFilters}
         moneyTypes={moneyTypes}
         buildings={buildings}
-        employees={employees}
         tags={tags}
         onAddNew={handleAddNew}
         onColumnSettingsClick={() => setColumnVisibilityDialogOpen(true)}

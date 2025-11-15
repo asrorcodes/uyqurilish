@@ -1,4 +1,4 @@
-import { Save, X, Search, Plus, Pencil, Settings2 } from "lucide-react";
+import { Save, X, Search, Plus, Pencil, Settings2, Trash2 } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { EditableCombobox } from "@/components/common/EditableCombobox";
@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
 import { DataTable } from "@/components/common/DataTable";
 import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
+import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 import { useRequestMoney } from "../hooks/useRequestMoney";
 import { useRequestMoneyColumns } from "../hooks/useRequestMoneyColumns";
 import { permissions } from "@/shared/common/permissionApi";
@@ -92,6 +93,10 @@ const RequestMoney = () => {
     handleCellEdit,
     handleSaveRow,
     handleCancelEdit,
+    handleDeleteClick,
+    confirmDelete,
+    deleteDialog,
+    setDeleteDialog,
     handleRowEdit,
     handleUpdateStatusImmediate,
     startStatusEditing,
@@ -230,8 +235,11 @@ const RequestMoney = () => {
           const isNew = Number(row.id) < 0;
           const isEditing = isNew && modifiedRows.includes(row.id);
           const finance = (isEditing ? editingData[row.id]?.finance : value) || value;
+          
+          // isUpdate=true bo'lsa "Сўралди" disabled bo'ladi
+          const isDisabled = canUpdate;
 
-          if (isEditing) {
+          if (isEditing && !isDisabled) {
             return (
               <div className="flex gap-1">
                 <Input
@@ -289,8 +297,11 @@ const RequestMoney = () => {
           const isEditing = modifiedRows.includes(row.id);
           const finance = (isEditing ? editingData[row.id]?.finance : value) || value;
           const displayMade = finance?.made || row.finance?.made || 0;
+          
+          // isCreate=true bo'lsa "Берилди" disabled bo'ladi
+          const isDisabled = canCreate;
 
-          if (isEditing) {
+          if (isEditing && !isDisabled) {
             return (
               <div className="flex items-center gap-2">
                 <FormattedNumberInput
@@ -318,7 +329,7 @@ const RequestMoney = () => {
               <span className="text-blue-600 font-medium">
                 {formatCurrency(displayMade)}
               </span>
-              {canUpdate && (
+              {canUpdate && !isDisabled && (
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
@@ -394,6 +405,17 @@ const RequestMoney = () => {
         onClick: (row) => handleCancelEdit(row.id),
         show: (row) => modifiedRows.includes(row.id),
       },
+      {
+        label: "O'chirish",
+        icon: <Trash2 size={16} className="text-red-600" />,
+        variant: "outline",
+        onClick: (row) => handleDeleteClick(row),
+        show: (row) => {
+          // isCreate=true va status=PENDING yoki REJECTED bo'lsa ko'rsatish
+          const statusUpper = row.status?.toUpperCase() || "";
+          return canCreate && (statusUpper === "PENDING" || statusUpper === "REJECTED");
+        },
+      },
     ],
     enableSelection: false,
     enablePagination: true,
@@ -407,10 +429,12 @@ const RequestMoney = () => {
     moneyTypeOptions,
     moneyTypes,
     canConfirm,
+    canCreate,
     canUpdate,
     handleCellEdit,
     handleSaveRow,
     handleCancelEdit,
+    handleDeleteClick,
     handleRowEdit,
     handleUpdateStatusImmediate,
     startStatusEditing,
@@ -552,7 +576,17 @@ const RequestMoney = () => {
         />
       )}
 
-      {/* Delete disabled on this page */}
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        open={deleteDialog.open}
+        onOpenChange={(open: boolean) => setDeleteDialog({ ...deleteDialog, open })}
+        onConfirm={confirmDelete}
+        title="Ишончингиз комилми?"
+        description="Пул сўрови ўчирилади. Бу амални қайтариб бўлмайди."
+        confirmText="Ўчириш"
+        cancelText="Бекор қилиш"
+        variant="destructive"
+      />
     </div>
   );
 };

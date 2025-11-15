@@ -5,7 +5,6 @@ interface FinanceFilters {
   filterType: string | null;
   filterMoneyTypeId: number | null;
   filterBuildingId: number | null;
-  filterUserId: number | null;
   filterStatus: string | null;
   filterFrom: string;
   filterTo: string;
@@ -28,7 +27,6 @@ const getInitialFilters = (): FinanceFilters => {
         filterBuildingId: parsed.filterBuildingId
           ? Number(parsed.filterBuildingId)
           : null,
-        filterUserId: parsed.filterUserId ? Number(parsed.filterUserId) : null,
         filterStatus: parsed.filterStatus || null,
         filterFrom: parsed.filterFrom || "",
         filterTo: parsed.filterTo || "",
@@ -43,7 +41,6 @@ const getInitialFilters = (): FinanceFilters => {
     filterType: null,
     filterMoneyTypeId: null,
     filterBuildingId: null,
-    filterUserId: null,
     filterStatus: null,
     filterFrom: "",
     filterTo: "",
@@ -63,9 +60,6 @@ export const useFinanceFilters = () => {
   const [filterBuildingId, setFilterBuildingId] = useState<number | null>(
     initialFilters.filterBuildingId
   );
-  const [filterUserId, setFilterUserId] = useState<number | null>(
-    initialFilters.filterUserId
-  );
   const [filterStatus, setFilterStatus] = useState<string | null>(
     initialFilters.filterStatus
   );
@@ -83,7 +77,6 @@ export const useFinanceFilters = () => {
         filterType,
         filterMoneyTypeId,
         filterBuildingId,
-        filterUserId,
         filterStatus,
         filterFrom,
         filterTo,
@@ -98,7 +91,6 @@ export const useFinanceFilters = () => {
     filterType,
     filterMoneyTypeId,
     filterBuildingId,
-    filterUserId,
     filterStatus,
     filterFrom,
     filterTo,
@@ -109,7 +101,6 @@ export const useFinanceFilters = () => {
     setFilterType(null);
     setFilterMoneyTypeId(null);
     setFilterBuildingId(null);
-    setFilterUserId(null);
     setFilterStatus(null);
     setFilterFrom("");
     setFilterTo("");
@@ -120,7 +111,6 @@ export const useFinanceFilters = () => {
     filterType ||
     filterMoneyTypeId ||
     filterBuildingId ||
-    filterUserId ||
     filterStatus ||
     filterFrom ||
     filterTo ||
@@ -136,8 +126,6 @@ export const useFinanceFilters = () => {
     setFilterMoneyTypeId,
     filterBuildingId,
     setFilterBuildingId,
-    filterUserId,
-    setFilterUserId,
     filterStatus,
     setFilterStatus,
     filterFrom,

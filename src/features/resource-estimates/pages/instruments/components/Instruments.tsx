@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 import { Trash2, X, Check, Search, Star, Package, Settings2 } from "lucide-react";
 import { useUnits } from "@/hooks/common/useUnits";
 import { DataTable } from "@/components/common/DataTable";
@@ -33,8 +33,12 @@ import useResourceImageColumn from "@/features/resource-estimates/hooks/useResou
 import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
 import { useResourceEstimateInstrumentColumns } from "@/features/resource-estimates/hooks/useResourceEstimateInstrumentColumns";
 import { TablePagination } from "@/components/common/TablePagination";
+import { permissions } from "@/shared/common/permissionApi";
 
 const Instruments = () => {
+  // Permission state
+  const [canCreate, setCanCreate] = useState<boolean>(false);
+  
   // Filter States (localStorage'da saqlanmaydi)
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);
@@ -77,6 +81,21 @@ const Instruments = () => {
   const { unit } = useUnits();
   const { buildings } = useBuildings();
   const { buildingSection: buildingSections } = useBuildingSection();
+
+  // Load permissions for resourcerequest
+  useEffect(() => {
+    const loadPermissions = async () => {
+      try {
+        const res = await permissions();
+        const list = res?.data || [];
+        const item = list.find((p: any) => p?.name === "resourcerequest");
+        setCanCreate(Boolean(item?.permission?.isCreate));
+      } catch (e) {
+        setCanCreate(false);
+      }
+    };
+    loadPermissions();
+  }, []);
 
   // Resources hook - type=INSTRUMENT
   const {
@@ -469,76 +488,78 @@ const Instruments = () => {
             </Select>
 
             {/* Resurs so'rash button */}
-            <Button
-              className={`flex items-center gap-2 justify-center h-9 ${
-                selectedIds.length > 0
-                  ? "bg-orange-500 hover:bg-orange-600 text-white"
-                  : "bg-gray-200 text-gray-600"
-              }`}
-              disabled={selectedIds.length === 0}
-          onClick={() => {
-            (document.activeElement as HTMLElement | null)?.blur();
-            setRequestSource(buildings?.[0]?.id ? String(buildings[0].id) : "");
-            const ids = resources
-              .filter((item: any) => selectedIds.includes(Number(item.id)))
-              .map((item: any) => Number(item.resourceTypeId))
-              .filter((id: number) => !!id);
+            {canCreate && (
+              <Button
+                className={`flex items-center gap-2 justify-center h-9 ${
+                  selectedIds.length > 0
+                    ? "bg-orange-500 hover:bg-orange-600 text-white"
+                    : "bg-gray-200 text-gray-600"
+                }`}
+                disabled={selectedIds.length === 0}
+            onClick={() => {
+              (document.activeElement as HTMLElement | null)?.blur();
+              setRequestSource(buildings?.[0]?.id ? String(buildings[0].id) : "");
+              const ids = resources
+                .filter((item: any) => selectedIds.includes(Number(item.id)))
+                .map((item: any) => Number(item.resourceTypeId))
+                .filter((id: number) => !!id);
 
-            // Tanlangan resurslarning amount qiymatlarini olish
-            const selectedResources = resources.filter((item: any) => selectedIds.includes(Number(item.id)));
-            const initialQty: Record<number, number> = {};
-            selectedResources.forEach((item: any) => {
-              const resourceTypeId = Number(item.resourceTypeId);
-              if (resourceTypeId) {
-                const amount = Number(item.amount) || 0;
-                initialQty[resourceTypeId] = amount;
-              }
-            });
+              // Tanlangan resurslarning amount qiymatlarini olish
+              const selectedResources = resources.filter((item: any) => selectedIds.includes(Number(item.id)));
+              const initialQty: Record<number, number> = {};
+              selectedResources.forEach((item: any) => {
+                const resourceTypeId = Number(item.resourceTypeId);
+                if (resourceTypeId) {
+                  const amount = Number(item.amount) || 0;
+                  initialQty[resourceTypeId] = amount;
+                }
+              });
 
-            if (!ids.length) {
-              setRequestItems([]);
-              setRequestQty(initialQty);
-              setRequestError(null);
-              setRequestLoading(false);
-              setRequestDate(getTodayDate());
-              setRequestOpen(true);
-              return;
-            }
-
-            (async () => {
-              try {
-                setRequestLoading(true);
-                setRequestError(null);
+              if (!ids.length) {
                 setRequestItems([]);
-                const qs = ids.map((id: number) => `resourceTypeIds=${id}`).join("&");
-                const res = await api.get(`/resources/all/selections?${qs}`);
-                const list = res?.data?.data ?? res?.data ?? [];
-                const items = Array.isArray(list) ? list : [];
-                setRequestItems(items);
-                
-                // API dan kelgan ma'lumotlar bilan amount qiymatlarini birlashtirish
-                const mergedQty: Record<number, number> = { ...initialQty };
-                items.forEach((item: any) => {
-                  const key = Number(item.id ?? item.resourceTypeId ?? item.resourceId ?? 0);
-                  // Agar initialQty da mavjud bo'lsa, uni saqlash, aks holda 0
-                  if (!(key in mergedQty)) {
-                    mergedQty[key] = 0;
-                  }
-                });
-                setRequestQty(mergedQty);
-              } catch (e: any) {
-                setRequestError(e?.response?.data?.message || e.message || "Юклашда хатолик");
                 setRequestQty(initialQty);
-              } finally {
+                setRequestError(null);
                 setRequestLoading(false);
                 setRequestDate(getTodayDate());
                 setRequestOpen(true);
+                return;
               }
-            })();
-          }}
-        >
-              <Package className="w-4 h-4" /> Resurs so'rash ({selectedIds.length})
-            </Button>
+
+              (async () => {
+                try {
+                  setRequestLoading(true);
+                  setRequestError(null);
+                  setRequestItems([]);
+                  const qs = ids.map((id: number) => `resourceTypeIds=${id}`).join("&");
+                  const res = await api.get(`/resources/all/selections?${qs}`);
+                  const list = res?.data?.data ?? res?.data ?? [];
+                  const items = Array.isArray(list) ? list : [];
+                  setRequestItems(items);
+                  
+                  // API dan kelgan ma'lumotlar bilan amount qiymatlarini birlashtirish
+                  const mergedQty: Record<number, number> = { ...initialQty };
+                  items.forEach((item: any) => {
+                    const key = Number(item.id ?? item.resourceTypeId ?? item.resourceId ?? 0);
+                    // Agar initialQty da mavjud bo'lsa, uni saqlash, aks holda 0
+                    if (!(key in mergedQty)) {
+                      mergedQty[key] = 0;
+                    }
+                  });
+                  setRequestQty(mergedQty);
+                } catch (e: any) {
+                  setRequestError(e?.response?.data?.message || e.message || "Юклашда хатолик");
+                  setRequestQty(initialQty);
+                } finally {
+                  setRequestLoading(false);
+                  setRequestDate(getTodayDate());
+                  setRequestOpen(true);
+                }
+              })();
+            }}
+          >
+                <Package className="w-4 h-4" /> Resurs so'rash ({selectedIds.length})
+              </Button>
+            )}
           </div>
 
           {/* Right side - Summary + Settings + Pagination */}
