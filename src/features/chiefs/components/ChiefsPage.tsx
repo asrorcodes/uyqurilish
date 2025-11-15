@@ -1,48 +1,40 @@
-import {
-  Plus,
-  Search,
-  Upload,
-  Eye,
-  EyeOff,
-  Settings2,
-  X,
-} from "lucide-react";
-import { useState, useMemo, useCallback } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { DataTable } from "@/components/common/DataTable";
-import { PhoneNumberInput } from "@/components/common/inputs/PhoneNumberInput";
-import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
-import { useAppToast } from "@/components/common/Toast";
-import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
-import { useChiefs, useRoles } from "../hooks/useChiefs";
-import { useBuildings } from "@/hooks/common/useBuildings";
-import { useChiefColumns } from "../hooks/useChiefColumns";
+import { Plus, Search, Upload, Eye, EyeOff, Settings2, X } from 'lucide-react';
+import { useState, useMemo, useCallback } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { DataTable } from '@/components/common/DataTable';
+import { PhoneNumberInput } from '@/components/common/inputs/PhoneNumberInput';
+import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
+import { useAppToast } from '@/components/common/Toast';
+import { MultiSelectEditableCombobox } from '@/components/common/MultiSelectEditableCombobox';
+import { useChiefs, useRoles } from '../hooks/useChiefs';
+import { useBuildings } from '@/hooks/common/useBuildings';
+import { useChiefColumns } from '../hooks/useChiefColumns';
 import type {
   ChiefItem,
   ChiefCreateRequest,
   ChiefUpdateRequest,
-} from "../types/index";
-import { TablePagination } from "@/components/common/TablePagination";
-import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
+} from '../types/index';
+import { TablePagination } from '@/components/common/TablePagination';
+import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from '@/components/ui/select';
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogFooter,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { createChiefsTableConfig } from "../config/chiefsTableConfig";
-import { copyToClipboard } from "../utils/clipboardUtils";
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { createChiefsTableConfig } from '../config/chiefsTableConfig';
+import { copyToClipboard } from '../utils/clipboardUtils';
 
 const ChiefsPage = () => {
   const toast = useAppToast();
@@ -62,26 +54,29 @@ const ChiefsPage = () => {
   const [visiblePasswords, setVisiblePasswords] = useState<Set<number>>(
     new Set()
   );
-  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] = useState(false);
+  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
+    useState(false);
 
   // Filter States (localStorage'da saqlanmaydi)
-  const [searchText, setSearchText] = useState("");
+  const [searchText, setSearchText] = useState('');
   const [filterStatus, setFilterStatus] = useState<string | null>(null);
   const [filterBuildingId, setFilterBuildingId] = useState<number | null>(null);
 
   // Sort States
-  const [sorts, setSorts] = useState<Array<{ field: string; direction: 'asc' | 'desc' }>>([]);
+  const [sorts, setSorts] = useState<
+    Array<{ field: string; direction: 'asc' | 'desc' }>
+  >([]);
 
   // Modal States
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalData, setModalData] = useState<ChiefCreateRequest>({
-    fullName: "",
-    phoneNumber: "",
-    password: "",
+    fullName: '',
+    phoneNumber: '',
+    password: '',
     buildingIds: [],
     salary: null,
     moneyTypeId: 1,
-    jobTitle: "",
+    jobTitle: '',
     roles: [],
     comment: null,
   });
@@ -101,7 +96,7 @@ const ChiefsPage = () => {
     page,
     size,
     search: searchText.trim() || undefined,
-    status: filterStatus as "ACTIVE" | "INACTIVE" | null,
+    status: filterStatus as 'ACTIVE' | 'INACTIVE' | null,
     buildingId: filterBuildingId,
     sorts: sorts.length > 0 ? sorts : undefined,
   });
@@ -128,13 +123,13 @@ const ChiefsPage = () => {
 
   const handleOpenModal = useCallback(() => {
     setModalData({
-      fullName: "",
-      phoneNumber: "",
-      password: "",
+      fullName: '',
+      phoneNumber: '',
+      password: '',
       buildingIds: [],
       salary: null,
       moneyTypeId: 1,
-      jobTitle: "",
+      jobTitle: '',
       roles: chiefRole ? [chiefRole] : [],
       comment: null,
     });
@@ -144,13 +139,13 @@ const ChiefsPage = () => {
   const handleCloseModal = useCallback(() => {
     setIsModalOpen(false);
     setModalData({
-      fullName: "",
-      phoneNumber: "",
-      password: "",
+      fullName: '',
+      phoneNumber: '',
+      password: '',
       buildingIds: [],
       salary: null,
       moneyTypeId: 1,
-      jobTitle: "",
+      jobTitle: '',
       roles: [],
       comment: null,
     });
@@ -159,32 +154,32 @@ const ChiefsPage = () => {
   const handleCreate = useCallback(async () => {
     // Validatsiya
     if (!modalData.fullName?.trim()) {
-      toast.error("Xatolik", "F.I.SH majburiy");
+      toast.error('Xatolik', 'F.I.SH majburiy');
       return;
     }
 
     if (!modalData.phoneNumber?.trim()) {
-      toast.error("Xatolik", "Telefon raqam majburiy");
+      toast.error('Xatolik', 'Telefon raqam majburiy');
       return;
     }
 
     if (!/^\+998\d{9}$/.test(modalData.phoneNumber)) {
-      toast.error("Xatolik", "Telefon raqam formati: +998XXXXXXXXX");
+      toast.error('Xatolik', 'Telefon raqam formati: +998XXXXXXXXX');
       return;
     }
 
     if (!modalData.jobTitle?.trim()) {
-      toast.error("Xatolik", "Kasbi majburiy");
+      toast.error('Xatolik', 'Kasbi majburiy');
       return;
     }
 
     if (!modalData.password?.trim()) {
-      toast.error("Xatolik", "Parol majburiy");
+      toast.error('Xatolik', 'Parol majburiy');
       return;
     }
 
     if (!chiefRole) {
-      toast.error("Xatolik", "Chief roli topilmadi");
+      toast.error('Xatolik', 'Chief roli topilmadi');
       return;
     }
 
@@ -195,10 +190,10 @@ const ChiefsPage = () => {
     });
 
     if (result.success) {
-      toast.success("Muvaffaqiyatli", "Birgador qo'shildi");
+      toast.success('Muvaffaqiyatli', "Birgador qo'shildi");
       handleCloseModal();
     } else {
-      toast.error("Xatolik", result.error || "Qo'shishda xatolik");
+      toast.error('Xatolik', result.error || "Qo'shishda xatolik");
     }
   }, [modalData, chiefRole, createChief, toast, handleCloseModal]);
 
@@ -210,9 +205,9 @@ const ChiefsPage = () => {
     if (deleteDialog.id) {
       const result = await deleteChief(deleteDialog.id);
       if (result.success) {
-        toast.success("Muvaffaqiyatli", `Birgador o'chirildi`);
+        toast.success('Muvaffaqiyatli', `Birgador o'chirildi`);
       } else {
-        toast.error("Xatolik", result.error || "O'chirishda xatolik");
+        toast.error('Xatolik', result.error || "O'chirishda xatolik");
       }
     }
     setDeleteDialog({ open: false });
@@ -232,23 +227,21 @@ const ChiefsPage = () => {
 
   const handleCopyPhone = useCallback(
     async (phoneNumber: string, chiefId: number, password?: string) => {
-      const textToCopy = password
-        ? `${phoneNumber} ${password}`
-        : phoneNumber;
+      const textToCopy = password ? `${phoneNumber} ${password}` : phoneNumber;
 
       const success = await copyToClipboard(textToCopy);
       if (success) {
         setCopiedPhone(chiefId);
         if (password) {
-          toast.success("Nusxalandi", `${phoneNumber} ${password}`);
+          toast.success('Nusxalandi', `${phoneNumber} ${password}`);
         } else {
-          toast.success("Nusxalandi", phoneNumber);
+          toast.success('Nusxalandi', phoneNumber);
         }
         setTimeout(() => {
           setCopiedPhone(null);
         }, 2000);
       } else {
-        toast.error("Xatolik", "Nusxalashda xatolik yuz berdi");
+        toast.error('Xatolik', 'Nusxalashda xatolik yuz berdi');
       }
     },
     [toast]
@@ -262,7 +255,7 @@ const ChiefsPage = () => {
       setEditingData({
         fullName: row.fullName,
         phoneNumber: row.phoneNumber,
-        password: row.password || "",
+        password: row.password || '',
         jobTitle: row.jobTitle,
         buildingIds: row.buildingIds || [],
         comment: row.comment || null,
@@ -286,7 +279,7 @@ const ChiefsPage = () => {
     const updateData: ChiefUpdateRequest = {
       fullName: editingData.fullName || originalData.fullName,
       phoneNumber: editingData.phoneNumber || originalData.phoneNumber,
-      password: editingData.password || originalData.password || "",
+      password: editingData.password || originalData.password || '',
       buildingIds: editingData.buildingIds || originalData.buildingIds || [],
       salary: originalData.salary,
       moneyTypeId: originalData.moneyTypeId,
@@ -300,12 +293,12 @@ const ChiefsPage = () => {
 
     const result = await updateChief(editingRowId, updateData);
     if (result.success) {
-      toast.success("Muvaffaqiyatli", "Birgador yangilandi");
+      toast.success('Muvaffaqiyatli', 'Birgador yangilandi');
       setEditingRowId(null);
       setEditingData({});
       setOriginalData(null);
     } else {
-      toast.error("Xatolik", result.error || "Yangilashda xatolik");
+      toast.error('Xatolik', result.error || 'Yangilashda xatolik');
     }
   }, [editingRowId, originalData, editingData, updateChief, toast]);
 
@@ -322,7 +315,7 @@ const ChiefsPage = () => {
   );
 
   const handleClearFilters = useCallback(() => {
-    setSearchText("");
+    setSearchText('');
     setFilterStatus(null);
     setFilterBuildingId(null);
   }, []);
@@ -417,7 +410,10 @@ const ChiefsPage = () => {
           <div className="flex flex-wrap items-center gap-2">
             {/* Search */}
             <div className="relative flex-1 min-w-[100px]">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
+              <Search
+                className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
+                size={18}
+              />
               <Input
                 placeholder="Қидириш..."
                 value={searchText}
@@ -428,9 +424,9 @@ const ChiefsPage = () => {
 
             {/* Building Filter */}
             <Select
-              value={filterBuildingId?.toString() || "all"}
+              value={filterBuildingId?.toString() || 'all'}
               onValueChange={(value) =>
-                setFilterBuildingId(value === "all" ? null : Number(value))
+                setFilterBuildingId(value === 'all' ? null : Number(value))
               }
             >
               <SelectTrigger className="h-9 w-[120px]">
@@ -448,9 +444,9 @@ const ChiefsPage = () => {
 
             {/* Status Filter */}
             <Select
-              value={filterStatus || "all"}
+              value={filterStatus || 'all'}
               onValueChange={(value) =>
-                setFilterStatus(value === "all" ? null : value)
+                setFilterStatus(value === 'all' ? null : value)
               }
             >
               <SelectTrigger className="h-9 w-[120px]">
@@ -475,23 +471,19 @@ const ChiefsPage = () => {
                 Тозалаш
               </Button>
             )}
-          </div>
-        </div>
-      </div>
 
-      <div className="bg-white border-b shadow-sm py-3 px-4">
-        <div className="flex justify-between items-center gap-3">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setColumnVisibilityDialogOpen(true)}
-            className="h-9 flex items-center gap-2"
-          >
-            <Settings2 size={16} />
-            Устунлар
-          </Button>
+            {/* Column Settings Button */}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setColumnVisibilityDialogOpen(true)}
+              className="h-9 flex items-center gap-2"
+            >
+              <Settings2 size={16} />
+              Устунлар
+            </Button>
 
-          <div className="flex items-center gap-3">
+            {/* Pagination */}
             <TablePagination
               page={page}
               size={size}
@@ -503,6 +495,7 @@ const ChiefsPage = () => {
               }}
             />
 
+            {/* Add New Button */}
             <Button
               onClick={handleOpenModal}
               className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-9"
@@ -623,7 +616,7 @@ const ChiefsPage = () => {
                 <div className="relative mt-1">
                   <Input
                     id="password"
-                    type={showPassword ? "text" : "password"}
+                    type={showPassword ? 'text' : 'password'}
                     value={modalData.password}
                     onChange={(e) =>
                       setModalData({ ...modalData, password: e.target.value })
@@ -683,7 +676,7 @@ const ChiefsPage = () => {
               <Label htmlFor="comment">Изоҳ</Label>
               <Textarea
                 id="comment"
-                value={modalData.comment || ""}
+                value={modalData.comment || ''}
                 onChange={(e) =>
                   setModalData({ ...modalData, comment: e.target.value })
                 }
@@ -698,7 +691,10 @@ const ChiefsPage = () => {
             <Button variant="outline" onClick={handleCloseModal}>
               Бекор қилиш
             </Button>
-            <Button onClick={handleCreate} className="bg-[#635bff] hover:bg-[#7200e0]">
+            <Button
+              onClick={handleCreate}
+              className="bg-[#635bff] hover:bg-[#7200e0]"
+            >
               Қўшиш
             </Button>
           </DialogFooter>

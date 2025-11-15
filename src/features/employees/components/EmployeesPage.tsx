@@ -1,32 +1,32 @@
-import { Plus, Settings2, Search, X } from "lucide-react";
-import { useState, useMemo, useCallback } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { DataTable } from "@/components/common/DataTable";
-import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
-import { useAppToast } from "@/components/common/Toast";
-import { useEmployees, useMoneyTypes } from "../hooks/useEmployees";
-import { useBuildings } from "@/hooks/common/useBuildings";
-import { useRoles } from "@/hooks/common/useRoles";
-import { useEmployeeColumns } from "../hooks/useEmployeeColumns";
-import type { EmployeeItem, RoleItem } from "../types/index";
-import { TablePagination } from "@/components/common/TablePagination";
-import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
+import { Plus, Settings2, Search, X } from 'lucide-react';
+import { useState, useMemo, useCallback } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { DataTable } from '@/components/common/DataTable';
+import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
+import { useAppToast } from '@/components/common/Toast';
+import { useEmployees, useMoneyTypes } from '../hooks/useEmployees';
+import { useBuildings } from '@/hooks/common/useBuildings';
+import { useRoles } from '@/hooks/common/useRoles';
+import { useEmployeeColumns } from '../hooks/useEmployeeColumns';
+import type { EmployeeItem, RoleItem } from '../types/index';
+import { TablePagination } from '@/components/common/TablePagination';
+import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { createEmployeesTableConfig } from "../config/employeesTableConfig";
-import { getRoleNameCyrillic } from "../utils/employeeUtils";
-import { copyToClipboard } from "../utils/clipboardUtils";
+} from '@/components/ui/select';
+import { createEmployeesTableConfig } from '../config/employeesTableConfig';
+import { getRoleNameCyrillic } from '../utils/employeeUtils';
+import { copyToClipboard } from '../utils/clipboardUtils';
 import {
   validateEmployee,
   prepareCreateRequest,
   prepareUpdateRequest,
-} from "../utils/employeeValidation";
+} from '../utils/employeeValidation';
 
 const EmployeesPage = () => {
   const toast = useAppToast();
@@ -35,23 +35,30 @@ const EmployeesPage = () => {
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(20);
   const [modifiedRows, setModifiedRows] = useState<number[]>([]);
-  const [editingData, setEditingData] = useState<Record<number, Partial<EmployeeItem>>>({});
+  const [editingData, setEditingData] = useState<
+    Record<number, Partial<EmployeeItem>>
+  >({});
   const [deleteDialog, setDeleteDialog] = useState<{
     open: boolean;
     id?: number;
   }>({ open: false });
   const [copiedPhone, setCopiedPhone] = useState<number | null>(null);
-  const [visiblePasswords, setVisiblePasswords] = useState<Set<number>>(new Set());
-  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] = useState(false);
+  const [visiblePasswords, setVisiblePasswords] = useState<Set<number>>(
+    new Set()
+  );
+  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
+    useState(false);
 
   // Filter States (localStorage'da saqlanmaydi)
-  const [searchText, setSearchText] = useState("");
+  const [searchText, setSearchText] = useState('');
   const [filterStatus, setFilterStatus] = useState<string | null>(null);
   const [filterBuildingId, setFilterBuildingId] = useState<number | null>(null);
   const [filterRoleId, setFilterRoleId] = useState<string | null>(null);
-  
+
   // Sort States
-  const [sorts, setSorts] = useState<Array<{ field: string; direction: 'asc' | 'desc' }>>([]);
+  const [sorts, setSorts] = useState<
+    Array<{ field: string; direction: 'asc' | 'desc' }>
+  >([]);
 
   // Hooks
   const {
@@ -67,7 +74,7 @@ const EmployeesPage = () => {
     page,
     size,
     search: searchText.trim() || undefined,
-    status: filterStatus as "ACTIVE" | "DISABLED" | "DELETED" | null,
+    status: filterStatus as 'ACTIVE' | 'DISABLED' | 'DELETED' | null,
     buildingId: filterBuildingId,
     roleId: filterRoleId,
     sorts: sorts.length > 0 ? sorts : undefined,
@@ -79,7 +86,12 @@ const EmployeesPage = () => {
 
   // Chief rolini topish va filtrlash
   const chiefRole = useMemo(
-    () => roles.find((r) => r.name?.toLowerCase() === "chief" || r.name?.toLowerCase() === "chiefs"),
+    () =>
+      roles.find(
+        (r) =>
+          r.name?.toLowerCase() === 'chief' ||
+          r.name?.toLowerCase() === 'chiefs'
+      ),
     [roles]
   );
 
@@ -87,7 +99,9 @@ const EmployeesPage = () => {
     () =>
       employees.filter((employee) => {
         if (!chiefRole) return true;
-    return !employee.roles?.some((role) => String(role.id) === String(chiefRole.id));
+        return !employee.roles?.some(
+          (role) => String(role.id) === String(chiefRole.id)
+        );
       }),
     [employees, chiefRole]
   );
@@ -101,58 +115,69 @@ const EmployeesPage = () => {
   // Handlers
   const handleCellEdit = useCallback(
     (id: number | string, field: keyof EmployeeItem, value: any) => {
-    const numId = typeof id === "string" ? parseInt(id) : id;
-    setEditingData((prev) => ({
-      ...prev,
-      [numId]: {
-        ...(prev[numId] || {}),
-        [field]: value,
-      },
-    }));
-    if (!modifiedRows.includes(numId)) {
-      setModifiedRows((prev) => [...prev, numId]);
-    }
+      const numId = typeof id === 'string' ? parseInt(id) : id;
+      setEditingData((prev) => ({
+        ...prev,
+        [numId]: {
+          ...(prev[numId] || {}),
+          [field]: value,
+        },
+      }));
+      if (!modifiedRows.includes(numId)) {
+        setModifiedRows((prev) => [...prev, numId]);
+      }
     },
     [modifiedRows]
   );
 
   const handleRoleChange = useCallback(
     (id: number, roleId: string | number) => {
-      const currentData = editingData[id] || employees.find((e) => e.id === id) || {};
-    const currentRoles = currentData.roles || [];
-      const roleExists = currentRoles.find((r: RoleItem) => String(r.id) === String(roleId));
+      const currentData =
+        editingData[id] || employees.find((e) => e.id === id) || {};
+      const currentRoles = currentData.roles || [];
+      const roleExists = currentRoles.find(
+        (r: RoleItem) => String(r.id) === String(roleId)
+      );
 
-    if (roleExists) {
-        const newRoles = currentRoles.filter((r: RoleItem) => String(r.id) !== String(roleId));
-      handleCellEdit(id, "roles", newRoles);
-      const removedRole = roles.find((r) => String(r.id) === String(roleId));
-        toast.info("Rol o'chirildi", removedRole ? getRoleNameCyrillic(removedRole) : String(roleId));
-    } else {
-      const roleToAdd = roles.find((r) => r.id === roleId);
-      if (roleToAdd) {
-          const newRoles = [...currentRoles, { id: roleToAdd.id, name: roleToAdd.name }];
-        handleCellEdit(id, "roles", newRoles);
-        toast.success("Rol qo'shildi", getRoleNameCyrillic(roleToAdd));
+      if (roleExists) {
+        const newRoles = currentRoles.filter(
+          (r: RoleItem) => String(r.id) !== String(roleId)
+        );
+        handleCellEdit(id, 'roles', newRoles);
+        const removedRole = roles.find((r) => String(r.id) === String(roleId));
+        toast.info(
+          "Rol o'chirildi",
+          removedRole ? getRoleNameCyrillic(removedRole) : String(roleId)
+        );
+      } else {
+        const roleToAdd = roles.find((r) => r.id === roleId);
+        if (roleToAdd) {
+          const newRoles = [
+            ...currentRoles,
+            { id: roleToAdd.id, name: roleToAdd.name },
+          ];
+          handleCellEdit(id, 'roles', newRoles);
+          toast.success("Rol qo'shildi", getRoleNameCyrillic(roleToAdd));
+        }
       }
-    }
     },
     [editingData, employees, roles, handleCellEdit, toast]
   );
 
   const handleCopyPhone = useCallback(
     async (phoneNumber: string, employeeId: number, password?: string) => {
-      const textToCopy = password 
+      const textToCopy = password
         ? `Телефон: ${phoneNumber}\nПарол: ${password}`
         : `Телефон: ${phoneNumber}`;
 
       const success = await copyToClipboard(textToCopy);
       if (success) {
-          setCopiedPhone(employeeId);
-        toast.success("Nusxalandi", textToCopy);
+        setCopiedPhone(employeeId);
+        toast.success('Nusxalandi', textToCopy);
         setTimeout(() => setCopiedPhone(null), 2000);
-          } else {
-      toast.error("Xatolik", "Nusxalashda xatolik yuz berdi");
-    }
+      } else {
+        toast.error('Xatolik', 'Nusxalashda xatolik yuz berdi');
+      }
     },
     [toast]
   );
@@ -173,97 +198,100 @@ const EmployeesPage = () => {
     const newId = Math.min(...employees.map((e) => e.id), 0) - 1;
     const newEmployee: EmployeeItem = {
       id: newId,
-      fullName: "",
-      phoneNumber: "",
-      password: "",
+      fullName: '',
+      phoneNumber: '',
+      password: '',
       buildings: [],
       buildingIds: [],
-      jobTitle: "",
+      jobTitle: '',
       salary: 0,
-      moneyType: "UZS",
+      moneyType: 'UZS',
       moneyTypeId: 1,
       roles: [],
       createdAt: new Date().toISOString(),
       comment: null,
       files: [],
-      status: "ACTIVE",
+      status: 'ACTIVE',
     };
     setEditingData((prev) => ({ ...prev, [newId]: newEmployee }));
     setModifiedRows((prev) => [...prev, newId]);
-    toast.success("Yangi qator qo'shildi", "Ma'lumotlarni to'ldiring va saqlang");
+    toast.success(
+      "Yangi qator qo'shildi",
+      "Ma'lumotlarni to'ldiring va saqlang"
+    );
   }, [employees, toast]);
 
   const handleSaveRow = useCallback(
     async (id: number) => {
-    const editedData = editingData[id];
-    const originalEmployee = employees.find((e) => e.id === id);
-    if (!editedData) {
-      toast.error("Xatolik", "O'zgarishlar topilmadi");
-      return;
-    }
+      const editedData = editingData[id];
+      const originalEmployee = employees.find((e) => e.id === id);
+      if (!editedData) {
+        toast.error('Xatolik', "O'zgarishlar topilmadi");
+        return;
+      }
 
-    const mergedData = { ...originalEmployee, ...editedData };
+      const mergedData = { ...originalEmployee, ...editedData };
       const validation = validateEmployee(mergedData, id < 0);
       if (!validation.isValid) {
-        toast.error("Xatolik", validation.error || "Validatsiya xatosi");
-      return;
-    }
+        toast.error('Xatolik', validation.error || 'Validatsiya xatosi');
+        return;
+      }
 
-    if (id < 0) {
+      if (id < 0) {
         const createData = prepareCreateRequest(mergedData);
-      const result = await createEmployee(createData);
-      if (result.success) {
-        toast.success("Muvaffaqiyatli", "Xodim qo'shildi");
-        setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
-        setEditingData((prev) => {
-          const newData = { ...prev };
-          delete newData[id];
-          return newData;
-        });
+        const result = await createEmployee(createData);
+        if (result.success) {
+          toast.success('Muvaffaqiyatli', "Xodim qo'shildi");
+          setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
+          setEditingData((prev) => {
+            const newData = { ...prev };
+            delete newData[id];
+            return newData;
+          });
+        } else {
+          toast.error('Xatolik', result.error || "Qo'shishda xatolik");
+        }
       } else {
-        toast.error("Xatolik", result.error || "Qo'shishda xatolik");
-      }
-    } else {
         const updateData = prepareUpdateRequest(mergedData, editedData);
-      const result = await updateEmployee(id, updateData);
-      if (result.success) {
-        toast.success("Muvaffaqiyatli", "Xodim yangilandi");
-        setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
-        setEditingData((prev) => {
-          const newData = { ...prev };
-          delete newData[id];
-          return newData;
-        });
-      } else {
-        toast.error("Xatolik", result.error || "Yangilashda xatolik");
+        const result = await updateEmployee(id, updateData);
+        if (result.success) {
+          toast.success('Muvaffaqiyatli', 'Xodim yangilandi');
+          setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
+          setEditingData((prev) => {
+            const newData = { ...prev };
+            delete newData[id];
+            return newData;
+          });
+        } else {
+          toast.error('Xatolik', result.error || 'Yangilashda xatolik');
+        }
       }
-    }
     },
     [editingData, employees, createEmployee, updateEmployee, toast]
   );
 
   const handleCancelEdit = useCallback(
     (id: number) => {
-    setEditingData((prev) => {
-      const newData = { ...prev };
-      delete newData[id];
-      return newData;
-    });
-    setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
-    if (id < 0) {
-      refetch();
-    }
+      setEditingData((prev) => {
+        const newData = { ...prev };
+        delete newData[id];
+        return newData;
+      });
+      setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
+      if (id < 0) {
+        refetch();
+      }
     },
     [refetch]
   );
 
   const handleDeleteClick = useCallback(
     (id: number) => {
-    if (id < 0) {
-      handleCancelEdit(id);
-      toast.success("O'chirildi", "Yangi qator bekor qilindi");
-      return;
-    }
+      if (id < 0) {
+        handleCancelEdit(id);
+        toast.success("O'chirildi", 'Yangi qator bekor qilindi');
+        return;
+      }
       setDeleteDialog({ open: true, id });
     },
     [handleCancelEdit, toast]
@@ -273,9 +301,9 @@ const EmployeesPage = () => {
     if (deleteDialog.id) {
       const result = await deleteEmployee(deleteDialog.id);
       if (result.success) {
-        toast.success("Muvaffaqiyatli", "Xodim o'chirildi");
+        toast.success('Muvaffaqiyatli', "Xodim o'chirildi");
       } else {
-        toast.error("Xatolik", result.error || "O'chirishda xatolik");
+        toast.error('Xatolik', result.error || "O'chirishda xatolik");
       }
     }
     setDeleteDialog({ open: false });
@@ -284,11 +312,11 @@ const EmployeesPage = () => {
   const handleRowEdit = useCallback(
     (row: EmployeeItem) => {
       if (modifiedRows.includes(row.id) || row.id < 0) return;
-    setModifiedRows((prev) => [...prev, row.id]);
-    setEditingData((prev) => ({
-      ...prev,
-      [row.id]: { ...row },
-    }));
+      setModifiedRows((prev) => [...prev, row.id]);
+      setEditingData((prev) => ({
+        ...prev,
+        [row.id]: { ...row },
+      }));
     },
     [modifiedRows]
   );
@@ -345,8 +373,12 @@ const EmployeesPage = () => {
     ]
   );
 
-  const { visibleColumns, columnOrder, onVisibleColumnsChange, onColumnOrderChange } =
-    useEmployeeColumns(tableConfig.columns);
+  const {
+    visibleColumns,
+    columnOrder,
+    onVisibleColumnsChange,
+    onColumnOrderChange,
+  } = useEmployeeColumns(tableConfig.columns);
 
   // Display data
   const displayData = useMemo(
@@ -366,7 +398,10 @@ const EmployeesPage = () => {
     [editingData]
   );
 
-  const allDisplayData = useMemo(() => [...newRows, ...displayData], [newRows, displayData]);
+  const allDisplayData = useMemo(
+    () => [...newRows, ...displayData],
+    [newRows, displayData]
+  );
 
   const hasActiveFilters = !!(
     filterStatus ||
@@ -376,7 +411,7 @@ const EmployeesPage = () => {
   );
 
   const handleClearFilters = () => {
-    setSearchText("");
+    setSearchText('');
     setFilterStatus(null);
     setFilterBuildingId(null);
     setFilterRoleId(null);
@@ -412,11 +447,14 @@ const EmployeesPage = () => {
     <div className="w-full">
       {/* Filters */}
       <div className="bg-white border-b shadow-sm">
-        <div className="px-4  py-4 ">
+        <div className="px-4 py-4">
           <div className="flex flex-wrap items-center gap-2">
             {/* Search */}
             <div className="relative flex-1 min-w-[100px]">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
+              <Search
+                className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
+                size={18}
+              />
               <Input
                 placeholder="Қидириш..."
                 value={searchText}
@@ -427,9 +465,9 @@ const EmployeesPage = () => {
 
             {/* Building Filter */}
             <Select
-              value={filterBuildingId?.toString() || "all"}
+              value={filterBuildingId?.toString() || 'all'}
               onValueChange={(value) =>
-                setFilterBuildingId(value === "all" ? null : Number(value))
+                setFilterBuildingId(value === 'all' ? null : Number(value))
               }
             >
               <SelectTrigger className="h-9 w-[120px]">
@@ -447,9 +485,9 @@ const EmployeesPage = () => {
 
             {/* Role Filter */}
             <Select
-              value={filterRoleId || "all"}
+              value={filterRoleId || 'all'}
               onValueChange={(value) =>
-                setFilterRoleId(value === "all" ? null : value)
+                setFilterRoleId(value === 'all' ? null : value)
               }
             >
               <SelectTrigger className="h-9 w-[120px]">
@@ -467,9 +505,9 @@ const EmployeesPage = () => {
 
             {/* Status Filter */}
             <Select
-              value={filterStatus || "all"}
+              value={filterStatus || 'all'}
               onValueChange={(value) =>
-                setFilterStatus(value === "all" ? null : value)
+                setFilterStatus(value === 'all' ? null : value)
               }
             >
               <SelectTrigger className="h-9 w-[120px]">
@@ -495,23 +533,19 @@ const EmployeesPage = () => {
                 Тозалаш
               </Button>
             )}
-          </div>
-        </div>
-      </div>
 
-      <div className="bg-white border-b shadow-sm py-3 px-4">
-        <div className="flex justify-between items-center gap-3">
-              <Button
-                variant="outline"
-                size="sm"
-            onClick={() => setColumnVisibilityDialogOpen(true)}
-            className="h-9 flex items-center gap-2"
-              >
-            <Settings2 size={16} />
-            Устунлар
-              </Button>
+            {/* Column Settings Button */}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setColumnVisibilityDialogOpen(true)}
+              className="h-9 flex items-center gap-2"
+            >
+              <Settings2 size={16} />
+              Устунлар
+            </Button>
 
-          <div className="flex items-center gap-3">
+            {/* Pagination */}
             <TablePagination
               page={page}
               size={size}
@@ -523,6 +557,7 @@ const EmployeesPage = () => {
               }}
             />
 
+            {/* Add New Button */}
             <Button
               onClick={handleAddNew}
               className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-9"

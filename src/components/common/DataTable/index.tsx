@@ -1,5 +1,11 @@
-import { Star, ArrowUpDown, ArrowUp, ArrowDown, GripVertical } from "lucide-react";
-import { useState, useRef, useEffect, useMemo } from "react";
+import {
+  Star,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  GripVertical,
+} from 'lucide-react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import {
   Table,
   TableBody,
@@ -7,9 +13,10 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Button } from "@/components/ui/button";
+} from '@/components/ui/table';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Button } from '@/components/ui/button';
+import { useSidebar } from '@/components/ui/sidebar';
 import {
   Pagination,
   PaginationContent,
@@ -18,8 +25,8 @@ import {
   PaginationLink,
   PaginationNext,
   PaginationPrevious,
-} from "@/components/common/Pagination";
-import type { DataTableConfig } from "./types";
+} from '@/components/common/Pagination';
+import type { DataTableConfig } from './types';
 
 type DataTableProps<T extends { id: number | string; isFavorite?: boolean }> = {
   data: T[];
@@ -52,13 +59,24 @@ export function DataTable<
   onToggleFavorite,
   onCellEdit,
   modifiedRows = [],
-  storageKey = "datatable-widths",
+  storageKey = 'datatable-widths',
   visibleColumns: externalVisibleColumns,
   columnOrder: externalColumnOrder,
   onVisibleColumnsChange: _onVisibleColumnsChange,
   onColumnOrderChange: _onColumnOrderChange,
   currentSorts = [],
 }: DataTableProps<T>) {
+  // Sidebar holatini aniqlash (agar SidebarProvider ichida bo'lsa)
+  let sidebarState: 'expanded' | 'collapsed' = 'expanded';
+  try {
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    const sidebar = useSidebar();
+    sidebarState = sidebar.state;
+  } catch {
+    // useSidebar hook'i mavjud bo'lmasa (SidebarProvider ichida emas), default expanded
+    sidebarState = 'expanded';
+  }
+
   const [currentPage, setCurrentPage] = useState(1);
   const [editingCell, setEditingCell] = useState<{
     rowId: number | string;
@@ -83,13 +101,15 @@ export function DataTable<
     enableFavorite = false,
     enablePagination = true,
     itemsPerPage = 10,
-    emptyMessage = "Маълумот топилмади",
+    emptyMessage = 'Маълумот топилмади',
     onRowClick,
     onSortChange,
   } = config;
 
   // Column visibility and order state
-  const [internalVisibleColumns, setInternalVisibleColumns] = useState<string[]>([]);
+  const [internalVisibleColumns, setInternalVisibleColumns] = useState<
+    string[]
+  >([]);
   const [internalColumnOrder, setInternalColumnOrder] = useState<string[]>([]);
 
   // Use external state if provided, otherwise use internal state
@@ -103,15 +123,21 @@ export function DataTable<
     // Load from localStorage if available
     if (!externalVisibleColumns && !externalColumnOrder) {
       try {
-        const savedVisibility = localStorage.getItem(`${storageKey}-visibility`);
+        const savedVisibility = localStorage.getItem(
+          `${storageKey}-visibility`
+        );
         const savedOrder = localStorage.getItem(`${storageKey}-order`);
 
         if (savedVisibility) {
           const parsed = JSON.parse(savedVisibility);
           // Filter to only include existing columns
-          const validVisible = parsed.filter((id: string) => allColumnIds.includes(id));
+          const validVisible = parsed.filter((id: string) =>
+            allColumnIds.includes(id)
+          );
           // Add any missing columns
-          const missingVisible = allColumnIds.filter((id) => !validVisible.includes(id));
+          const missingVisible = allColumnIds.filter(
+            (id) => !validVisible.includes(id)
+          );
           setInternalVisibleColumns([...validVisible, ...missingVisible]);
         } else {
           setInternalVisibleColumns(allColumnIds);
@@ -120,15 +146,19 @@ export function DataTable<
         if (savedOrder) {
           const parsed = JSON.parse(savedOrder);
           // Filter to only include existing columns
-          const validOrder = parsed.filter((id: string) => allColumnIds.includes(id));
+          const validOrder = parsed.filter((id: string) =>
+            allColumnIds.includes(id)
+          );
           // Add any missing columns at the end
-          const missingOrder = allColumnIds.filter((id) => !validOrder.includes(id));
+          const missingOrder = allColumnIds.filter(
+            (id) => !validOrder.includes(id)
+          );
           setInternalColumnOrder([...validOrder, ...missingOrder]);
         } else {
           setInternalColumnOrder(allColumnIds);
         }
       } catch (error) {
-        console.error("Failed to load column settings:", error);
+        console.error('Failed to load column settings:', error);
         setInternalVisibleColumns(allColumnIds);
         setInternalColumnOrder(allColumnIds);
       }
@@ -153,29 +183,35 @@ export function DataTable<
         return externalColumnOrder
           .filter((id) => externalVisibleColumns.includes(id))
           .map((id) => columns.find((col) => col.id === id))
-          .filter((col): col is typeof columns[0] => col !== undefined);
+          .filter((col): col is (typeof columns)[0] => col !== undefined);
       }
       // Agar faqat visibleColumns berilgan bo'lsa, ularni ko'rsatamiz
       return columns.filter((col) => externalVisibleColumns.includes(col.id));
     }
-    
+
     // Agar external state berilmagan bo'lsa, internal state'dan foydalanamiz
     if (!visibleColumns || visibleColumns.length === 0) {
       // Agar visibleColumns bo'sh bo'lsa, barcha column'larni ko'rsatamiz
       return columns;
     }
-    
+
     if (!columnOrder || columnOrder.length === 0) {
       // Agar columnOrder bo'sh bo'lsa, faqat visible column'larni ko'rsatamiz
       return columns.filter((col) => visibleColumns.includes(col.id));
     }
-    
+
     // Faqat visible column'larni order bo'yicha ko'rsatamiz
     return columnOrder
       .filter((id) => visibleColumns.includes(id))
       .map((id) => columns.find((col) => col.id === id))
-      .filter((col): col is typeof columns[0] => col !== undefined);
-  }, [columns, visibleColumns, columnOrder, externalVisibleColumns, externalColumnOrder]);
+      .filter((col): col is (typeof columns)[0] => col !== undefined);
+  }, [
+    columns,
+    visibleColumns,
+    columnOrder,
+    externalVisibleColumns,
+    externalColumnOrder,
+  ]);
 
   // Initialize column widths - barcha column'lar uchun (yashirilganlar ham)
   useEffect(() => {
@@ -243,11 +279,19 @@ export function DataTable<
     const currentWidth = columnWidths[columnId] || defaultWidth;
     // Keyingi column'ni displayColumns dan topamiz (faqat ko'rinadigan column'lar)
     const nextColumnId =
-      columnIndex < displayColumns.length - 1 ? displayColumns[columnIndex + 1].id : null;
+      columnIndex < displayColumns.length - 1
+        ? displayColumns[columnIndex + 1].id
+        : null;
     // Get next column width or default
-    const nextColumn = nextColumnId ? columns.find((col) => col.id === nextColumnId) : null;
-    const nextDefaultWidth = nextColumn?.width ? (nextColumn.width / 100) * 1000 : 150;
-    const nextWidth = nextColumnId ? (columnWidths[nextColumnId] || nextDefaultWidth) : 0;
+    const nextColumn = nextColumnId
+      ? columns.find((col) => col.id === nextColumnId)
+      : null;
+    const nextDefaultWidth = nextColumn?.width
+      ? (nextColumn.width / 100) * 1000
+      : 150;
+    const nextWidth = nextColumnId
+      ? columnWidths[nextColumnId] || nextDefaultWidth
+      : 0;
 
     resizingRef.current = {
       columnId,
@@ -257,8 +301,8 @@ export function DataTable<
       nextStartWidth: nextWidth,
     };
 
-    document.addEventListener("mousemove", handleMouseMove);
-    document.addEventListener("mouseup", handleMouseUp);
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseup', handleMouseUp);
   };
 
   const handleMouseMove = (e: MouseEvent) => {
@@ -299,15 +343,15 @@ export function DataTable<
       resizingRef.current = null;
     }
 
-    document.removeEventListener("mousemove", handleMouseMove);
-    document.removeEventListener("mouseup", handleMouseUp);
+    document.removeEventListener('mousemove', handleMouseMove);
+    document.removeEventListener('mouseup', handleMouseUp);
   };
 
   // Cleanup
   useEffect(() => {
     return () => {
-      document.removeEventListener("mousemove", handleMouseMove);
-      document.removeEventListener("mouseup", handleMouseUp);
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
     };
   }, []);
 
@@ -325,7 +369,8 @@ export function DataTable<
     editable?: boolean | ((row: T) => boolean),
     row?: T
   ) => {
-    const isEditable = typeof editable === "function" ? (row ? editable(row) : false) : editable;
+    const isEditable =
+      typeof editable === 'function' ? (row ? editable(row) : false) : editable;
     if (!isEditable || !onCellEdit) return;
     setEditingCell({ rowId, field });
   };
@@ -347,15 +392,15 @@ export function DataTable<
   // Handle column sort
   const handleSort = (columnId: string) => {
     if (!onSortChange) return;
-    
+
     const column = columns.find((col) => col.id === columnId);
     if (!column || column.sortable === false) return;
-    
+
     const accessor = String(column.accessor);
     const currentSort = currentSorts.find((s) => s.field === accessor);
-    
+
     let newSorts: Array<{ field: string; direction: 'asc' | 'desc' }>;
-    
+
     if (currentSort) {
       // Toggle direction
       if (currentSort.direction === 'asc') {
@@ -370,7 +415,7 @@ export function DataTable<
       // Add new sort (asc by default)
       newSorts = [...currentSorts, { field: accessor, direction: 'asc' }];
     }
-    
+
     onSortChange(newSorts);
   };
 
@@ -378,316 +423,341 @@ export function DataTable<
   const getSortIcon = (columnId: string) => {
     const column = columns.find((col) => col.id === columnId);
     if (!column || column.sortable === false) return null;
-    
+
     const accessor = String(column.accessor);
     const currentSort = currentSorts.find((s) => s.field === accessor);
-    
+
     if (!currentSort) {
       return <ArrowUpDown size={14} className="text-gray-400" />;
     }
-    
+
     if (currentSort.direction === 'asc') {
       return <ArrowUp size={14} className="text-blue-500" />;
     }
-    
+
     return <ArrowDown size={14} className="text-blue-500" />;
   };
 
+  // Sidebar holatiga qarab table kengligini aniqlash
+  const maxWidth =
+    sidebarState === 'collapsed' ? 'max-w-[1600px]' : 'max-w-[1240px]';
+
   return (
-   <>
-    <div className="space-y-4 w-full ">
-      <div className="border border-gray-200 rounded-md w-full overflow-x-auto px-4 py-3 max-w-full">
-        <div className="inline-block align-middle min-w-full">
-        <Table
-          ref={tableRef}
-          className="border-collapse"
-          style={{ tableLayout: "fixed", minWidth: "100%" }}
-        >
-          <colgroup>
-            <col style={{ width: "60px" }} />
-            {(enableSelection || enableFavorite) && (
-              <col style={{ width: "80px" }} />
-            )}
-            {displayColumns.map((col) => {
-              const defaultWidth = col.width ? (col.width / 100) * 1000 : 150;
-              return (
-                <col
-                  key={col.id}
-                  style={{
-                    width: `${columnWidths[col.id] || defaultWidth}px`,
-                  }}
-                />
-              );
-            })}
-            {actions.length > 0 && <col style={{ width: "120px" }} />}
-          </colgroup>
-          <TableHeader>
-            <TableRow className="bg-gray-100">
-              <TableHead className="border border-gray-200 text-center font-bold text-black">
-                #
-              </TableHead>
-
-              {(enableSelection || enableFavorite) && (
-                <TableHead className="border border-gray-200">
-                  <div className="flex items-center justify-center gap-2">
-                    {enableSelection && onSelectAll && (
-                      <Checkbox
-                        checked={selectAll}
-                        onCheckedChange={onSelectAll}
-                      />
-                    )}
-                    {enableFavorite && (
-                      <Star size={16} className="text-gray-400" />
-                    )}
-                  </div>
-                </TableHead>
-              )}
-
-              {displayColumns.map((col, index) => {
-                const defaultWidth = col.width ? (col.width / 100) * 1000 : 150;
-                return (
-                <TableHead
-                  key={col.id}
-                  className="border border-gray-200 font-bold text-left pl-3 relative select-none"
-                  style={{ width: `${columnWidths[col.id] || defaultWidth}px` }}
-                >
-                  <div className="flex items-center justify-between pr-2">
-                    <div className="flex items-center gap-2 flex-1 min-w-0">
-                      <span className="truncate text-black">{col.label}</span>
-                      {col.sortable !== false && onSortChange && (
-                        <button
-                          onClick={() => handleSort(col.id)}
-                          className="flex items-center justify-center p-1 hover:bg-gray-100 rounded transition-colors flex-shrink-0"
-                          title="Sort"
-                        >
-                          {getSortIcon(col.id)}
-                        </button>
-                      )}
-                    </div>
-                    <div
-                      onMouseDown={(e) => handleResizeStart(e, col.id, index)}
-                      className="absolute right-0 top-0 bottom-0 flex items-center justify-center cursor-col-resize hover:bg-blue-100 transition-colors z-20 group"
-                      style={{ 
-                        userSelect: "none",
-                        width: "12px",
-                        marginRight: "-6px"
+    <>
+      <div className={`space-y-4 w-full ${maxWidth} mx-auto`}>
+        <div className="border border-gray-200 rounded-md w-full overflow-x-auto px-4 py-3 max-w-full">
+          <div className="inline-block align-middle min-w-full">
+            <Table
+              ref={tableRef}
+              className="border-collapse"
+              style={{ tableLayout: 'fixed', minWidth: '100%' }}
+            >
+              <colgroup>
+                <col style={{ width: '60px' }} />
+                {(enableSelection || enableFavorite) && (
+                  <col style={{ width: '80px' }} />
+                )}
+                {displayColumns.map((col) => {
+                  const defaultWidth = col.width
+                    ? (col.width / 100) * 1000
+                    : 150;
+                  return (
+                    <col
+                      key={col.id}
+                      style={{
+                        width: `${columnWidths[col.id] || defaultWidth}px`,
                       }}
-                      title="Resize column"
-                    >
-                      <GripVertical
-                        size={14}
-                        className="text-gray-400 group-hover:text-blue-500 transition-colors"
-                      />
-                    </div>
-                  </div>
-                </TableHead>
-                );
-              })}
-
-              {actions.length > 0 && (
-                <TableHead className="border border-gray-200 font-bold text-black text-center">
-                  Амаллар
-                </TableHead>
-              )}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {currentData.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={
-                    displayColumns.length +
-                    (enableSelection || enableFavorite ? 1 : 0) +
-                    (actions.length > 0 ? 1 : 0) +
-                    1
-                  }
-                  className="text-center py-8 text-gray-500 border border-gray-200"
-                >
-                  {emptyMessage}
-                </TableCell>
-              </TableRow>
-            ) : (
-              currentData.map((row, index) => (
-                <TableRow
-                  key={row.id}
-                  onClick={() => onRowClick?.(row)}
-                  className={`hover:bg-gray-50 border-b border-gray-200 ${
-                    modifiedRows.includes(row.id) ? "bg-yellow-50" : ""
-                  } ${selectedRows.includes(row.id) ? "bg-blue-50" : ""} ${
-                    row.isFavorite ? "bg-amber-50" : ""
-                  } ${onRowClick ? "cursor-pointer" : ""}`}
-                >
-                  <TableCell className="border border-gray-200 text-center font-medium">
-                    {(currentPage - 1) * itemsPerPage + index + 1}
-                  </TableCell>
+                    />
+                  );
+                })}
+                {actions.length > 0 && <col style={{ width: '120px' }} />}
+              </colgroup>
+              <TableHeader>
+                <TableRow className="bg-gray-100">
+                  <TableHead className="border border-gray-200 text-center font-bold text-black">
+                    #
+                  </TableHead>
 
                   {(enableSelection || enableFavorite) && (
-                    <TableCell className="border border-gray-200">
+                    <TableHead className="border border-gray-200">
                       <div className="flex items-center justify-center gap-2">
-                        {enableSelection && onSelectRow && (
-                          <div
-                            onClick={(e) => e.stopPropagation()}
-                            onMouseDown={(e) => e.stopPropagation()}
-                          >
-                            <Checkbox
-                              checked={selectedRows.includes(row.id)}
-                              onCheckedChange={() => onSelectRow(row.id)}
-                            />
-                          </div>
+                        {enableSelection && onSelectAll && (
+                          <Checkbox
+                            checked={selectAll}
+                            onCheckedChange={onSelectAll}
+                          />
                         )}
-                        {enableFavorite && onToggleFavorite && (
-                          <button
-                            onClick={() => onToggleFavorite(row.id)}
-                            className="hover:bg-amber-100 rounded transition-colors"
-                          >
-                            <Star
-                              size={16}
-                              className={`transition-colors ${
-                                row.isFavorite
-                                  ? "fill-amber-500 text-amber-500"
-                                  : "text-gray-400 hover:text-amber-400"
-                              }`}
-                            />
-                          </button>
+                        {enableFavorite && (
+                          <Star size={16} className="text-gray-400" />
                         )}
                       </div>
-                    </TableCell>
+                    </TableHead>
                   )}
 
-                  {displayColumns.map((col) => {
-                    const isEditable = typeof col.editable === "function" ? col.editable(row) : col.editable;
+                  {displayColumns.map((col, index) => {
+                    const defaultWidth = col.width
+                      ? (col.width / 100) * 1000
+                      : 150;
                     return (
-                      <TableCell
+                      <TableHead
                         key={col.id}
-                        className="border border-gray-200 p-1"
+                        className="border border-gray-200 font-bold text-left pl-3 relative select-none"
+                        style={{
+                          width: `${columnWidths[col.id] || defaultWidth}px`,
+                        }}
                       >
-                        {col.render ? (
-                          col.render(row[col.accessor], row)
-                        ) : editingCell?.rowId === row.id &&
-                          editingCell?.field === col.accessor &&
-                          isEditable ? (
-                          <input
-                            type="text"
-                            value={String(row[col.accessor]) || ""}
-                            onChange={(e) =>
-                              handleInputChange(
-                                row.id,
-                                col.accessor,
-                                e.target.value
-                              )
-                            }
-                            onBlur={handleInputBlur}
-                            className="w-full px-2 py-1 border border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
-                            autoFocus
-                          />
-                        ) : (
-                          <div
-                            onClick={() =>
-                              handleCellClick(row.id, col.accessor, col.editable, row)
-                            }
-                            title={String(row[col.accessor]) || ""}
-                            className={`px-2 py-1 min-h-[10px] flex items-center truncate ${
-                              isEditable ? "cursor-text hover:bg-blue-50" : ""
-                            }`}
-                          >
-                            {String(row[col.accessor]).slice(0, 25) || (
-                              <span className="text-gray-400 italic">Bo'sh</span>
+                        <div className="flex items-center justify-between pr-2">
+                          <div className="flex items-center gap-2 flex-1 min-w-0">
+                            <span className="truncate text-black">
+                              {col.label}
+                            </span>
+                            {col.sortable !== false && onSortChange && (
+                              <button
+                                onClick={() => handleSort(col.id)}
+                                className="flex items-center justify-center p-1 hover:bg-gray-100 rounded transition-colors flex-shrink-0"
+                                title="Sort"
+                              >
+                                {getSortIcon(col.id)}
+                              </button>
                             )}
                           </div>
-                        )}
-                      </TableCell>
+                          <div
+                            onMouseDown={(e) =>
+                              handleResizeStart(e, col.id, index)
+                            }
+                            className="absolute right-0 top-0 bottom-0 flex items-center justify-center cursor-col-resize hover:bg-blue-100 transition-colors z-20 group"
+                            style={{
+                              userSelect: 'none',
+                              width: '12px',
+                              marginRight: '-6px',
+                            }}
+                            title="Resize column"
+                          >
+                            <GripVertical
+                              size={14}
+                              className="text-gray-400 group-hover:text-blue-500 transition-colors"
+                            />
+                          </div>
+                        </div>
+                      </TableHead>
                     );
                   })}
 
                   {actions.length > 0 && (
-                    <TableCell className="border border-gray-200">
-                      <div className="flex gap-1 justify-center">
-                        {actions.map((action, idx) => {
-                          const shouldShow = action.show
-                            ? action.show(row)
-                            : true;
-                          if (!shouldShow) return null;
-                          return (
-                            <Button
-                              key={idx}
-                              size="sm"
-                              variant="ghost"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                action.onClick(row);
-                              }}
-                              title={action.label}
-                              className="bg-transparent hover:bg-transparent text-black hover:text-red-600 p-0"
-                            >
-                              {action.icon}
-                            </Button>
-                          );
-                        })}
-                      </div>
-                    </TableCell>
+                    <TableHead className="border border-gray-200 font-bold text-black text-center">
+                      Амаллар
+                    </TableHead>
                   )}
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-        </div>
-      </div>
-      {enablePagination && totalPages > 1 && (
-        <Pagination>
-          <PaginationContent>
-            <PaginationItem>
-              <PaginationPrevious
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                className={
-                  currentPage === 1
-                    ? "pointer-events-none opacity-50"
-                    : "cursor-pointer"
-                }
-              />
-            </PaginationItem>
-
-            {[...Array(totalPages)].map((_, i) => {
-              const pageNum = i + 1;
-              if (
-                pageNum === 1 ||
-                pageNum === totalPages ||
-                Math.abs(pageNum - currentPage) <= 1
-              ) {
-                return (
-                  <PaginationItem key={pageNum}>
-                    <PaginationLink
-                      onClick={() => setCurrentPage(pageNum)}
-                      isActive={currentPage === pageNum}
-                      className="cursor-pointer"
+              </TableHeader>
+              <TableBody>
+                {currentData.length === 0 ? (
+                  <TableRow>
+                    <TableCell
+                      colSpan={
+                        displayColumns.length +
+                        (enableSelection || enableFavorite ? 1 : 0) +
+                        (actions.length > 0 ? 1 : 0) +
+                        1
+                      }
+                      className="text-center py-8 text-gray-500 border border-gray-200"
                     >
-                      {pageNum}
-                    </PaginationLink>
-                  </PaginationItem>
-                );
-              } else if (Math.abs(pageNum - currentPage) === 2) {
-                return <PaginationEllipsis key={pageNum} />;
-              }
-              return null;
-            })}
+                      {emptyMessage}
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  currentData.map((row, index) => (
+                    <TableRow
+                      key={row.id}
+                      onClick={() => onRowClick?.(row)}
+                      className={`hover:bg-gray-50 border-b border-gray-200 ${
+                        modifiedRows.includes(row.id) ? 'bg-yellow-50' : ''
+                      } ${selectedRows.includes(row.id) ? 'bg-blue-50' : ''} ${
+                        row.isFavorite ? 'bg-amber-50' : ''
+                      } ${onRowClick ? 'cursor-pointer' : ''}`}
+                    >
+                      <TableCell className="border border-gray-200 text-center font-medium">
+                        {(currentPage - 1) * itemsPerPage + index + 1}
+                      </TableCell>
 
-            <PaginationItem>
-              <PaginationNext
-                onClick={() =>
-                  setCurrentPage((p) => Math.min(totalPages, p + 1))
+                      {(enableSelection || enableFavorite) && (
+                        <TableCell className="border border-gray-200">
+                          <div className="flex items-center justify-center gap-2">
+                            {enableSelection && onSelectRow && (
+                              <div
+                                onClick={(e) => e.stopPropagation()}
+                                onMouseDown={(e) => e.stopPropagation()}
+                              >
+                                <Checkbox
+                                  checked={selectedRows.includes(row.id)}
+                                  onCheckedChange={() => onSelectRow(row.id)}
+                                />
+                              </div>
+                            )}
+                            {enableFavorite && onToggleFavorite && (
+                              <button
+                                onClick={() => onToggleFavorite(row.id)}
+                                className="hover:bg-amber-100 rounded transition-colors"
+                              >
+                                <Star
+                                  size={16}
+                                  className={`transition-colors ${
+                                    row.isFavorite
+                                      ? 'fill-amber-500 text-amber-500'
+                                      : 'text-gray-400 hover:text-amber-400'
+                                  }`}
+                                />
+                              </button>
+                            )}
+                          </div>
+                        </TableCell>
+                      )}
+
+                      {displayColumns.map((col) => {
+                        const isEditable =
+                          typeof col.editable === 'function'
+                            ? col.editable(row)
+                            : col.editable;
+                        return (
+                          <TableCell
+                            key={col.id}
+                            className="border border-gray-200 p-1"
+                          >
+                            {col.render ? (
+                              col.render(row[col.accessor], row)
+                            ) : editingCell?.rowId === row.id &&
+                              editingCell?.field === col.accessor &&
+                              isEditable ? (
+                              <input
+                                type="text"
+                                value={String(row[col.accessor]) || ''}
+                                onChange={(e) =>
+                                  handleInputChange(
+                                    row.id,
+                                    col.accessor,
+                                    e.target.value
+                                  )
+                                }
+                                onBlur={handleInputBlur}
+                                className="w-full px-2 py-1 border border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
+                                autoFocus
+                              />
+                            ) : (
+                              <div
+                                onClick={() =>
+                                  handleCellClick(
+                                    row.id,
+                                    col.accessor,
+                                    col.editable,
+                                    row
+                                  )
+                                }
+                                title={String(row[col.accessor]) || ''}
+                                className={`px-2 py-1 min-h-[10px] flex items-center truncate ${
+                                  isEditable
+                                    ? 'cursor-text hover:bg-blue-50'
+                                    : ''
+                                }`}
+                              >
+                                {String(row[col.accessor]).slice(0, 25) || (
+                                  <span className="text-gray-400 italic">
+                                    Bo'sh
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                          </TableCell>
+                        );
+                      })}
+
+                      {actions.length > 0 && (
+                        <TableCell className="border border-gray-200">
+                          <div className="flex gap-1 justify-center">
+                            {actions.map((action, idx) => {
+                              const shouldShow = action.show
+                                ? action.show(row)
+                                : true;
+                              if (!shouldShow) return null;
+                              return (
+                                <Button
+                                  key={idx}
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    action.onClick(row);
+                                  }}
+                                  title={action.label}
+                                  className="bg-transparent hover:bg-transparent text-black hover:text-red-600 p-0"
+                                >
+                                  {action.icon}
+                                </Button>
+                              );
+                            })}
+                          </div>
+                        </TableCell>
+                      )}
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </div>
+        {enablePagination && totalPages > 1 && (
+          <Pagination>
+            <PaginationContent>
+              <PaginationItem>
+                <PaginationPrevious
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  className={
+                    currentPage === 1
+                      ? 'pointer-events-none opacity-50'
+                      : 'cursor-pointer'
+                  }
+                />
+              </PaginationItem>
+
+              {[...Array(totalPages)].map((_, i) => {
+                const pageNum = i + 1;
+                if (
+                  pageNum === 1 ||
+                  pageNum === totalPages ||
+                  Math.abs(pageNum - currentPage) <= 1
+                ) {
+                  return (
+                    <PaginationItem key={pageNum}>
+                      <PaginationLink
+                        onClick={() => setCurrentPage(pageNum)}
+                        isActive={currentPage === pageNum}
+                        className="cursor-pointer"
+                      >
+                        {pageNum}
+                      </PaginationLink>
+                    </PaginationItem>
+                  );
+                } else if (Math.abs(pageNum - currentPage) === 2) {
+                  return <PaginationEllipsis key={pageNum} />;
                 }
-                className={
-                  currentPage === totalPages
-                    ? "pointer-events-none opacity-50"
-                    : "cursor-pointer"
-                }
-              />
-            </PaginationItem>
-          </PaginationContent>
-        </Pagination>
-      )}
-    </div>
-     
+                return null;
+              })}
+
+              <PaginationItem>
+                <PaginationNext
+                  onClick={() =>
+                    setCurrentPage((p) => Math.min(totalPages, p + 1))
+                  }
+                  className={
+                    currentPage === totalPages
+                      ? 'pointer-events-none opacity-50'
+                      : 'cursor-pointer'
+                  }
+                />
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
+        )}
+      </div>
     </>
   );
 }

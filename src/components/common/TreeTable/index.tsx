@@ -1,6 +1,8 @@
+
 import { GripVertical, ChevronRight, ChevronDown, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import { useState, useRef, useEffect, useMemo } from "react";
 import React from "react";
+
 import {
   Table,
   TableBody,
@@ -8,10 +10,11 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
+} from '@/components/ui/table';
+import { Button } from '@/components/ui/button';
+import { useSidebar } from '@/components/ui/sidebar';
 
-import type { DataTableConfig } from "./types";
+import type { DataTableConfig } from './types';
 
 type DataTableProps<
   T extends { id: number | string; isFavorite?: boolean; children?: T[] }
@@ -49,7 +52,12 @@ function findRowById<T extends { id: number | string; children?: T[] }>(
 }
 
 export function DataTree<
-  T extends { id: number | string; isFavorite?: boolean; children?: T[]; isResource?: boolean }
+  T extends {
+    id: number | string;
+    isFavorite?: boolean;
+    children?: T[];
+    isResource?: boolean;
+  }
 >({
   data,
   config,
@@ -58,13 +66,24 @@ export function DataTree<
   onExpand,
   modifiedRows = [],
   startIndex: externalStartIndex,
-  storageKey = "datatree-widths",
+  storageKey = 'datatree-widths',
   visibleColumns: externalVisibleColumns,
   columnOrder: externalColumnOrder,
   onVisibleColumnsChange: _onVisibleColumnsChange,
   onColumnOrderChange: _onColumnOrderChange,
   currentSorts = [],
 }: DataTableProps<T>) {
+  // Sidebar holatini aniqlash (agar SidebarProvider ichida bo'lsa)
+  let sidebarState: 'expanded' | 'collapsed' = 'expanded';
+  try {
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    const sidebar = useSidebar();
+    sidebarState = sidebar.state;
+  } catch {
+    // useSidebar hook'i mavjud bo'lmasa (SidebarProvider ichida emas), default expanded
+    sidebarState = 'expanded';
+  }
+
   const [currentPage] = useState(1); // setCurrentPage is not used (pagination is disabled)
   const [editingCell, setEditingCell] = useState<{
     rowId: number | string;
@@ -73,9 +92,11 @@ export function DataTree<
   const [expandedRows, setExpandedRows] = useState<(number | string)[]>([]);
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>({});
   const tableRef = useRef<HTMLTableElement>(null);
-  
+
   // Column visibility and order state
-  const [internalVisibleColumns, setInternalVisibleColumns] = useState<string[]>([]);
+  const [internalVisibleColumns, setInternalVisibleColumns] = useState<
+    string[]
+  >([]);
   const [internalColumnOrder, setInternalColumnOrder] = useState<string[]>([]);
 
   // Use external state if provided, otherwise use internal state
@@ -96,15 +117,15 @@ export function DataTree<
     itemsPerPage = 10,
     emptyMessage = "Маълумот топилмади",
     onSortChange,
+
   } = config;
 
   // Pagination
   const internalStartIndex = (currentPage - 1) * itemsPerPage;
-  const startIndex = externalStartIndex !== undefined 
-    ? externalStartIndex 
-    : internalStartIndex;
+  const startIndex =
+    externalStartIndex !== undefined ? externalStartIndex : internalStartIndex;
   const endIndex = internalStartIndex + itemsPerPage;
-  const currentData = enablePagination 
+  const currentData = enablePagination
     ? data.slice(internalStartIndex, endIndex)
     : data;
 
@@ -115,14 +136,20 @@ export function DataTree<
     // Load from localStorage if available
     if (!externalVisibleColumns && !externalColumnOrder) {
       try {
-        const savedVisibility = localStorage.getItem(`${storageKey}-visibility`);
+        const savedVisibility = localStorage.getItem(
+          `${storageKey}-visibility`
+        );
         const savedOrder = localStorage.getItem(`${storageKey}-order`);
 
         if (savedVisibility) {
           const parsed = JSON.parse(savedVisibility);
           // Filter to only include existing columns
-          const validVisible = parsed.filter((id: string) => allColumnIds.includes(id));
-          setInternalVisibleColumns(validVisible.length > 0 ? validVisible : allColumnIds);
+          const validVisible = parsed.filter((id: string) =>
+            allColumnIds.includes(id)
+          );
+          setInternalVisibleColumns(
+            validVisible.length > 0 ? validVisible : allColumnIds
+          );
         } else {
           setInternalVisibleColumns(allColumnIds);
         }
@@ -130,13 +157,17 @@ export function DataTree<
         if (savedOrder) {
           const parsed = JSON.parse(savedOrder);
           // Filter to only include existing columns
-          const validOrder = parsed.filter((id: string) => allColumnIds.includes(id));
-          setInternalColumnOrder(validOrder.length > 0 ? validOrder : allColumnIds);
+          const validOrder = parsed.filter((id: string) =>
+            allColumnIds.includes(id)
+          );
+          setInternalColumnOrder(
+            validOrder.length > 0 ? validOrder : allColumnIds
+          );
         } else {
           setInternalColumnOrder(allColumnIds);
         }
       } catch (error) {
-        console.error("Failed to load column settings:", error);
+        console.error('Failed to load column settings:', error);
         setInternalVisibleColumns(allColumnIds);
         setInternalColumnOrder(allColumnIds);
       }
@@ -156,8 +187,10 @@ export function DataTree<
     // Agar external visibleColumns berilgan bo'lsa, faqat ularni ko'rsatamiz
     if (externalVisibleColumns && externalVisibleColumns.length > 0) {
       // Faqat visibleColumns da bor column'larni olamiz
-      const visible = columns.filter((col) => externalVisibleColumns.includes(col.id));
-      
+      const visible = columns.filter((col) =>
+        externalVisibleColumns.includes(col.id)
+      );
+
       // Agar external columnOrder berilgan bo'lsa, shu tartibda ko'rsatamiz
       if (externalColumnOrder && externalColumnOrder.length > 0) {
         // columnOrder tartibida visible column'larni qaytaramiz
@@ -168,14 +201,14 @@ export function DataTree<
         });
         return ordered;
       }
-      
+
       return visible;
     }
-    
+
     // Agar external state berilmagan bo'lsa, internal state ishlatamiz
     if (visibleColumns.length > 0) {
       const visible = columns.filter((col) => visibleColumns.includes(col.id));
-      
+
       if (columnOrder.length > 0) {
         const ordered: typeof columns = [];
         columnOrder.forEach((id) => {
@@ -184,13 +217,19 @@ export function DataTree<
         });
         return ordered;
       }
-      
+
       return visible;
     }
-    
+
     // Default: barcha column'larni ko'rsatamiz
     return columns;
-  }, [columns, externalVisibleColumns, externalColumnOrder, visibleColumns, columnOrder]);
+  }, [
+    columns,
+    externalVisibleColumns,
+    externalColumnOrder,
+    visibleColumns,
+    columnOrder,
+  ]);
 
   // Initialize column widths
   useEffect(() => {
@@ -219,10 +258,19 @@ export function DataTree<
     e.preventDefault();
     e.stopPropagation();
 
-    const currentWidth = columnWidths[columnId] || displayColumns.find(c => c.id === columnId)?.width || 150;
+    const currentWidth =
+      columnWidths[columnId] ||
+      displayColumns.find((c) => c.id === columnId)?.width ||
+      150;
     const nextColumnId =
-      columnIndex < displayColumns.length - 1 ? displayColumns[columnIndex + 1].id : null;
-    const nextWidth = nextColumnId ? (columnWidths[nextColumnId] || displayColumns.find(c => c.id === nextColumnId)?.width || 150) : 0;
+      columnIndex < displayColumns.length - 1
+        ? displayColumns[columnIndex + 1].id
+        : null;
+    const nextWidth = nextColumnId
+      ? columnWidths[nextColumnId] ||
+        displayColumns.find((c) => c.id === nextColumnId)?.width ||
+        150
+      : 0;
 
     resizingRef.current = {
       columnId,
@@ -232,8 +280,8 @@ export function DataTree<
       nextStartWidth: nextWidth,
     };
 
-    document.addEventListener("mousemove", handleMouseMove);
-    document.addEventListener("mouseup", handleMouseUp);
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseup', handleMouseUp);
   };
 
   const handleMouseMove = (e: MouseEvent) => {
@@ -265,23 +313,29 @@ export function DataTree<
       // Save column widths to localStorage
       const { columnId, nextColumnId } = resizingRef.current;
       try {
-        localStorage.setItem(`${storageKey}-${columnId}`, String(columnWidths[columnId]));
+        localStorage.setItem(
+          `${storageKey}-${columnId}`,
+          String(columnWidths[columnId])
+        );
         if (nextColumnId) {
-          localStorage.setItem(`${storageKey}-${nextColumnId}`, String(columnWidths[nextColumnId]));
+          localStorage.setItem(
+            `${storageKey}-${nextColumnId}`,
+            String(columnWidths[nextColumnId])
+          );
         }
       } catch (error) {
-        console.error("Failed to save column widths:", error);
+        console.error('Failed to save column widths:', error);
       }
     }
     resizingRef.current = null;
-    document.removeEventListener("mousemove", handleMouseMove);
-    document.removeEventListener("mouseup", handleMouseUp);
+    document.removeEventListener('mousemove', handleMouseMove);
+    document.removeEventListener('mouseup', handleMouseUp);
   };
 
   useEffect(() => {
     return () => {
-      document.removeEventListener("mousemove", handleMouseMove);
-      document.removeEventListener("mouseup", handleMouseUp);
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
     };
   }, []);
 
@@ -317,12 +371,10 @@ export function DataTree<
       if (!isExpanded && row && row.children === undefined) {
         // onExpand async bo'lishi mumkin, lekin biz state'ni darhol yangilaymiz
         Promise.resolve(onExpand?.(rowId)).catch((err) => {
-          console.error("Error expanding row:", err);
+          console.error('Error expanding row:', err);
         });
       }
-      return isExpanded
-        ? prev.filter((id) => id !== rowId)
-        : [...prev, rowId];
+      return isExpanded ? prev.filter((id) => id !== rowId) : [...prev, rowId];
     });
   };
 
@@ -377,24 +429,38 @@ export function DataTree<
     const childRows = parentRow.children || [];
     const hasPotentialChildren = !parentRow.isResource; // YANGI: Faqat isResource bo'lmaganlarda children bo'ladi
 
-    if (expandedRows.includes(parentRow.id) && parentRow.children === undefined && hasPotentialChildren) {
+    if (
+      expandedRows.includes(parentRow.id) &&
+      parentRow.children === undefined &&
+      hasPotentialChildren
+    ) {
       return [
         <TableRow key={`loading-${parentRow.id}`}>
-          <TableCell colSpan={displayColumns.length + 2 + (actions.length > 0 ? 1 : 0)} className="text-center py-4 text-gray-500">
+          <TableCell
+            colSpan={displayColumns.length + 2 + (actions.length > 0 ? 1 : 0)}
+            className="text-center py-4 text-gray-500"
+          >
             Юкланмоқда...
           </TableCell>
-        </TableRow>
+        </TableRow>,
       ];
     }
 
     // Agar sections yuklangan lekin bo'sh bo'lsa
-    if (expandedRows.includes(parentRow.id) && parentRow.children !== undefined && childRows.length === 0) {
+    if (
+      expandedRows.includes(parentRow.id) &&
+      parentRow.children !== undefined &&
+      childRows.length === 0
+    ) {
       return [
         <TableRow key={`empty-${parentRow.id}`}>
-          <TableCell colSpan={displayColumns.length + 2 + (actions.length > 0 ? 1 : 0)} className="text-center py-4 text-gray-400 italic">
+          <TableCell
+            colSpan={displayColumns.length + 2 + (actions.length > 0 ? 1 : 0)}
+            className="text-center py-4 text-gray-400 italic"
+          >
             Ma'lumot mavjud emas
           </TableCell>
-        </TableRow>
+        </TableRow>,
       ];
     }
 
@@ -409,14 +475,17 @@ export function DataTree<
         <React.Fragment key={childRow.id}>
           <TableRow
             className={`border-b ${
-              isModified ? "bg-yellow-50 hover:bg-yellow-100" : "bg-blue-50/30 hover:bg-blue-50/50"
-            } ${selectedRows.includes(childRow.id) ? "bg-blue-100" : ""} ${
-              childRow.isFavorite ? "bg-amber-50" : ""
+              isModified
+                ? 'bg-yellow-50 hover:bg-yellow-100'
+                : 'bg-blue-50/30 hover:bg-blue-50/50'
+            } ${selectedRows.includes(childRow.id) ? 'bg-blue-100' : ''} ${
+              childRow.isFavorite ? 'bg-amber-50' : ''
             }`}
-            style={{ 
-              backgroundColor: level > 0 
-                ? `rgba(59, 130, 246, ${0.05 + (level - 1) * 0.02})` 
-                : undefined 
+            style={{
+              backgroundColor:
+                level > 0
+                  ? `rgba(59, 130, 246, ${0.05 + (level - 1) * 0.02})`
+                  : undefined,
             }}
           >
             <TableCell className="border border-gray-200 text-center font-medium">
@@ -437,7 +506,7 @@ export function DataTree<
                       )}
                     </button>
                   )}
-                  { childIndex + 1}
+                  {childIndex + 1}
                 </div>
               </div>
             </TableCell>
@@ -449,17 +518,23 @@ export function DataTree<
                 return null;
               }
 
-              const cellValue = String(childRow[col.accessor] || "");
+              const cellValue = String(childRow[col.accessor] || '');
               const maxLength = col.maxLength || 50;
-              const displayValue = cellValue.length > maxLength ? cellValue.slice(0, maxLength) + "..." : cellValue;
+              const displayValue =
+                cellValue.length > maxLength
+                  ? cellValue.slice(0, maxLength) + '...'
+                  : cellValue;
 
-              const isEditable = typeof col.editable === 'function' ? col.editable(childRow) : col.editable;
-              
+              const isEditable =
+                typeof col.editable === 'function'
+                  ? col.editable(childRow)
+                  : col.editable;
+
               return (
-                <TableCell 
-                  key={col.id} 
+                <TableCell
+                  key={col.id}
                   className={`border border-gray-200 p-1 ${
-                    level > 0 ? "bg-blue-50/20" : ""
+                    level > 0 ? 'bg-blue-50/20' : ''
                   }`}
                 >
                   {col.render ? (
@@ -487,7 +562,7 @@ export function DataTree<
                         handleCellClick(childRow.id, col.accessor, isEditable)
                       }
                       className={`w-full px-2 py-1 min-h-[10px] ${
-                        isEditable ? "cursor-text hover:bg-blue-50" : ""
+                        isEditable ? 'cursor-text hover:bg-blue-50' : ''
                       } truncate`}
                       title={cellValue}
                     >
@@ -504,7 +579,9 @@ export function DataTree<
               <TableCell className="border border-gray-200">
                 <div className="flex gap-1 justify-center">
                   {actions.map((action, idx) => {
-                    const shouldShow = action.show ? action.show(childRow) : true;
+                    const shouldShow = action.show
+                      ? action.show(childRow)
+                      : true;
                     if (!shouldShow) return null;
                     return (
                       <Button
@@ -524,23 +601,28 @@ export function DataTree<
             )}
           </TableRow>
 
-          {isExpanded && renderChildRows(childRow, level + 1, parentIndex + childIndex)}
+          {isExpanded &&
+            renderChildRows(childRow, level + 1, parentIndex + childIndex)}
         </React.Fragment>
       );
     });
   };
 
+  // Sidebar holatiga qarab table kengligini aniqlash
+  const maxWidth =
+    sidebarState === 'collapsed' ? 'max-w-[1600px]' : 'max-w-[1240px]';
+
   return (
-    <div className="space-y-4 w-full ">
+    <div className={`space-y-4 ${maxWidth}`}>
       <div className="border border-gray-200 rounded-md w-full overflow-x-auto px-4 py-3 ">
         <div className="min-w-full inline-block align-middle overflow-x-auto">
           <Table
             ref={tableRef}
             className="border-collapse w-full  overflow-x-auto"
-            style={{ tableLayout: "auto", minWidth: "100%" }}
+            style={{ tableLayout: 'auto', minWidth: '100%' }}
           >
             <colgroup>
-              <col style={{ width: "60px" }} />
+              <col style={{ width: '60px' }} />
               {displayColumns.map((col) => (
                 <col
                   key={col.id}
@@ -549,7 +631,7 @@ export function DataTree<
                   }}
                 />
               ))}
-              {actions.length > 0 && <col style={{ width: "120px" }} />}
+              {actions.length > 0 && <col style={{ width: '120px' }} />}
             </colgroup>
             <TableHeader>
               <TableRow className="bg-gray-100">
@@ -577,7 +659,7 @@ export function DataTree<
                       <div
                         onMouseDown={(e) => handleResizeStart(e, col.id, index)}
                         className="absolute right-0 top-0 bottom-0 flex items-center justify-center w-3 cursor-col-resize hover:bg-blue-100 transition-colors z-10"
-                        style={{ userSelect: "none" }}
+                        style={{ userSelect: 'none' }}
                       >
                         <GripVertical
                           size={14}
@@ -599,9 +681,7 @@ export function DataTree<
                 <TableRow>
                   <TableCell
                     colSpan={
-                      displayColumns.length +
-                      (actions.length > 0 ? 1 : 0) +
-                      1
+                      displayColumns.length + (actions.length > 0 ? 1 : 0) + 1
                     }
                     className="text-center py-8 text-gray-500 border border-gray-200"
                   >
@@ -618,10 +698,10 @@ export function DataTree<
                     <React.Fragment key={row.id}>
                       <TableRow
                         className={`hover:bg-gray-50 border-b border-gray-200 font-semibold text-gray-900 bg-white ${
-                          isModified ? "bg-yellow-50 hover:bg-yellow-100" : ""
+                          isModified ? 'bg-yellow-50 hover:bg-yellow-100' : ''
                         } ${
-                          selectedRows.includes(row.id) ? "bg-blue-50" : ""
-                        } ${(row as any).isFavorite ? "bg-amber-50" : ""}`}
+                          selectedRows.includes(row.id) ? 'bg-blue-50' : ''
+                        } ${(row as any).isFavorite ? 'bg-amber-50' : ''}`}
                       >
                         <TableCell className="border border-gray-200 text-center font-medium">
                           <div className="flex items-center justify-center">
@@ -648,10 +728,16 @@ export function DataTree<
                             return null;
                           }
 
-                          const cellValue = String(row[col.accessor] || "");
+                          const cellValue = String(row[col.accessor] || '');
                           const maxLength = col.maxLength || 50;
-                          const displayValue = cellValue.length > maxLength ? cellValue.slice(0, maxLength) + "..." : cellValue;
-                          const isEditable = typeof col.editable === 'function' ? col.editable(row) : col.editable;
+                          const displayValue =
+                            cellValue.length > maxLength
+                              ? cellValue.slice(0, maxLength) + '...'
+                              : cellValue;
+                          const isEditable =
+                            typeof col.editable === 'function'
+                              ? col.editable(row)
+                              : col.editable;
 
                           return (
                             <TableCell
@@ -688,8 +774,8 @@ export function DataTree<
                                   }
                                   className={`w-full px-2 py-1 min-h-[10px] ${
                                     isEditable
-                                      ? "cursor-text hover:bg-blue-50"
-                                      : ""
+                                      ? 'cursor-text hover:bg-blue-50'
+                                      : ''
                                   } truncate`}
                                   title={cellValue}
                                 >
@@ -730,7 +816,8 @@ export function DataTree<
                         )}
                       </TableRow>
 
-                      {isExpanded && renderChildRows(row, 1, startIndex + index)}
+                      {isExpanded &&
+                        renderChildRows(row, 1, startIndex + index)}
                     </React.Fragment>
                   );
                 })
