@@ -23,6 +23,8 @@ export interface ResourceEstimateItem {
   comment: string | null;
   resourceTypeId: number;
   favorite: boolean;
+  usedAmount?: number;
+  totalUsedPrice?: number;
 }
 
 // ======================================

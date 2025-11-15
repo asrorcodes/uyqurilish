@@ -631,15 +631,16 @@ export function DataTree<
     const minWidth = 800;
     const maxCalculatedWidth = Math.max(
       minWidth,
-      Math.min(availableWidth, 1920)
+      Math.min(availableWidth, 3000)
     );
     return `${maxCalculatedWidth}px`;
   };
 
-  const maxWidthStyle = { maxWidth: calculateMaxWidth() };
-
   return (
-    <div className="space-y-4 mx-auto" style={maxWidthStyle}>
+    <div
+        className="space-y-4 w-full"
+        style={{ maxWidth: windowWidth >= 1024 ? calculateMaxWidth() : '100%' }}
+      >
       <div className="border border-gray-200 rounded-md w-full overflow-x-auto px-4 py-3 ">
         <div className="min-w-full inline-block align-middle overflow-x-auto">
           <Table
