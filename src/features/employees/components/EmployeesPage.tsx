@@ -569,9 +569,8 @@ const EmployeesPage = () => {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Статус</SelectItem>
-                <SelectItem value="ACTIVE">ACTIVE</SelectItem>
-                <SelectItem value="DELETED">DELETED</SelectItem>
-                <SelectItem value="DISABLED">DISABLED</SelectItem>
+                <SelectItem value="ACTIVE">Фаол</SelectItem>
+                <SelectItem value="DISABLED">Нофаол</SelectItem>
               </SelectContent>
             </Select>
 

@@ -292,6 +292,12 @@ export const RoleCell = ({ value, row, isEditing, roles, onRoleChange }: RoleCel
 };
 
 export const StatusCell = ({ value, row, isEditing, onCellEdit }: CellRendererProps) => {
+  const statusLabels = {
+    ACTIVE: 'Фаол',
+    DISABLED: 'Нофаол',
+    DELETED: 'DELETED',
+  };
+
   if (isEditing) {
     return (
       <select
@@ -300,9 +306,8 @@ export const StatusCell = ({ value, row, isEditing, onCellEdit }: CellRendererPr
         className="w-full border rounded px-2 py-1 text-xs"
         onClick={(e) => e.stopPropagation()}
       >
-        <option value="ACTIVE">ACTIVE</option>
-        <option value="DELETED">DELETED</option>
-        <option value="DISABLED">DISABLED</option>
+        <option value="ACTIVE">Фаол</option>
+        <option value="DISABLED">Нофаол</option>
       </select>
     );
   }
@@ -318,7 +323,7 @@ export const StatusCell = ({ value, row, isEditing, onCellEdit }: CellRendererPr
         statusColors[value as keyof typeof statusColors]
       }`}
     >
-      {value}
+      {statusLabels[value as keyof typeof statusLabels] || value}
     </span>
   );
 };
