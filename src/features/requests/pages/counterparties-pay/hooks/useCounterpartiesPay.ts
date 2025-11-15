@@ -11,10 +11,16 @@ import type {
   Material,
 } from "../types";
 
-export const useCounterpartiesPay = () => {
+interface UseCounterpartiesPayParams {
+  page: number;
+  size: number;
+}
+
+export const useCounterpartiesPay = ({ page, size }: UseCounterpartiesPayParams) => {
   const [sources, setSources] = useState<SourceRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [metadata, setMetadata] = useState({ total: 0, page: 0, size: 20 });
   const [expandedSources, setExpandedSources] = useState<Record<number, boolean>>({});
   const [expandedContractors, setExpandedContractors] = useState<Record<number, boolean>>({});
   const [requestAmounts, setRequestAmounts] = useState<Record<string, number>>({});
@@ -27,7 +33,7 @@ export const useCounterpartiesPay = () => {
     try {
       setLoading(true);
       setError(null);
-      const requisitionsRes = await getRequisitions({ page: 0, size: 100, type: "REQUEST_MATERIAL" });
+      const requisitionsRes = await getRequisitions({ page, size, type: "REQUEST_MATERIAL" });
       const requisitions = requisitionsRes.data || [];
 
       // Faqat asosiy ma'lumotlarni yuklash, contractors bo'sh
@@ -43,6 +49,7 @@ export const useCounterpartiesPay = () => {
       } as SourceRow));
 
       setSources(sourcesWithoutDetails);
+      setMetadata(requisitionsRes.metadata || { total: 0, page, size });
     } catch (e: any) {
       console.error("Failed to load requisitions", e);
       setError(e?.response?.data?.message || e.message || "Маълумотларни юклашда хатолик");
@@ -174,12 +181,14 @@ export const useCounterpartiesPay = () => {
 
   useEffect(() => {
     loadData();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, size]);
 
   return {
     sources,
     loading,
     error,
+    metadata,
     expandedSources,
     setExpandedSources,
     expandedContractors,

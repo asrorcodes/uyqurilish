@@ -1,11 +1,13 @@
-import { Save, X, Search, Plus, Pencil } from "lucide-react";
-import { useState, useEffect } from "react";
+import { Save, X, Search, Plus, Pencil, Settings2 } from "lucide-react";
+import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { EditableCombobox } from "@/components/common/EditableCombobox";
 import { Input } from "@/components/ui/input";
 import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
 import { DataTable } from "@/components/common/DataTable";
+import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
 import { useRequestMoney } from "../hooks/useRequestMoney";
+import { useRequestMoneyColumns } from "../hooks/useRequestMoneyColumns";
 import { permissions } from "@/shared/common/permissionApi";
 import type { DataTableConfig } from "@/components/common/DataTable/types";
 import type { MoneyRequestItem } from "../types";
@@ -52,6 +54,7 @@ const RequestMoney = () => {
   const [page, setPage] = useState(0);
   const [size] = useState(20);
   const [searchText, setSearchText] = useState("");
+  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] = useState(false);
   
   // Permissions for moneyrequest
   const [canConfirm, setCanConfirm] = useState<boolean>(false);
@@ -118,7 +121,7 @@ const RequestMoney = () => {
   // TABLE CONFIG
   // ======================================
 
-  const tableConfig: DataTableConfig<MoneyRequestItem> = {
+  const tableConfig: DataTableConfig<MoneyRequestItem> = useMemo(() => ({
     columns: [
       {
         id: "date",
@@ -397,7 +400,26 @@ const RequestMoney = () => {
     itemsPerPage: size,
     // Row click editing o'chirildi: faqat status maydoni orqali edit
     onRowClick: undefined,
-  };
+  }), [
+    modifiedRows,
+    editingData,
+    statusEditingIds,
+    moneyTypeOptions,
+    moneyTypes,
+    canConfirm,
+    canUpdate,
+    handleCellEdit,
+    handleSaveRow,
+    handleCancelEdit,
+    handleRowEdit,
+    handleUpdateStatusImmediate,
+    startStatusEditing,
+    size,
+  ]);
+
+  // Column visibility and ordering
+  const { visibleColumns, columnOrder, onVisibleColumnsChange, onColumnOrderChange } =
+    useRequestMoneyColumns(tableConfig.columns);
 
   // ======================================
   // RENDER
@@ -449,8 +471,18 @@ const RequestMoney = () => {
             </div>
           </div>
 
-          {/* Right side - Add Button (permission-based) */}
+          {/* Right side - Settings + Add Button */}
           <div className="flex items-center gap-3">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setColumnVisibilityDialogOpen(true)}
+              className="h-9 flex items-center gap-2"
+            >
+              <Settings2 size={16} />
+              Устунлар
+            </Button>
+            
             {canCreate && (
               <Button
                 onClick={handleAddNew}
@@ -471,6 +503,11 @@ const RequestMoney = () => {
         config={tableConfig}
         onCellEdit={handleCellEdit}
         modifiedRows={modifiedRows}
+        storageKey="request-money-table-widths"
+        visibleColumns={visibleColumns.length > 0 ? visibleColumns : undefined}
+        columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
+        onVisibleColumnsChange={onVisibleColumnsChange}
+        onColumnOrderChange={onColumnOrderChange}
       />
 
       {/* Pagination */}
@@ -499,6 +536,20 @@ const RequestMoney = () => {
             </Button>
           </div>
         </div>
+      )}
+
+      {/* Column Visibility Dialog */}
+      {visibleColumns.length > 0 && columnOrder.length > 0 && (
+        <ColumnVisibilityDialog
+          open={columnVisibilityDialogOpen}
+          onOpenChange={setColumnVisibilityDialogOpen}
+          columns={tableConfig.columns}
+          visibleColumns={visibleColumns}
+          columnOrder={columnOrder}
+          onVisibleColumnsChange={onVisibleColumnsChange}
+          onColumnOrderChange={onColumnOrderChange}
+          storageKey="request-money-table-columns"
+        />
       )}
 
       {/* Delete disabled on this page */}

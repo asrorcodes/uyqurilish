@@ -1,5 +1,5 @@
-import { Plus, Search, ChevronDown, ChevronRight, Edit, Eye, Trash2 } from "lucide-react";
-import { useState, useMemo } from "react";
+import { Plus, Search, ChevronDown, ChevronRight, Edit, Eye, Trash2, Settings2, GripVertical } from "lucide-react";
+import { useState, useMemo, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -17,7 +17,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
 import { useContractors } from "../hooks/useContractors";
+import { useContractorsColumns } from "../hooks/useContractorsColumns";
 import { useMoneyTypes } from "@/features/employees/hooks/useEmployees";
 import { useAppToast } from "@/components/common/Toast";
 import { PhoneNumberInput } from "@/components/common/inputs/PhoneNumberInput";
@@ -90,6 +92,12 @@ const ContractorsPage = () => {
   const [itemsData, setItemsData] = useState<Record<number, CounterPartyItemDetail[]>>({});
   const [loadingItems, setLoadingItems] = useState<Record<number, boolean>>({});
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set()); // Format: "contractorId-itemIndex"
+  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] = useState(false);
+
+  // Column resizing
+  const tableRef = useRef<HTMLTableElement>(null);
+  const [columnWidths, setColumnWidths] = useState<Record<string, number>>({});
+  const [resizing, setResizing] = useState<{ columnId: string; startX: number; startWidth: number } | null>(null);
 
   // Form states
   const [formData, setFormData] = useState({
@@ -254,6 +262,88 @@ const ContractorsPage = () => {
     value: String(mt.id),
   }));
 
+  // Table columns configuration
+  const tableColumns = useMemo(() => [
+    { id: "name", label: "KOMPANIYA NOMI", accessor: "name" as any, width: 200 },
+    { id: "responsiblePerson", label: "ALOQA SHAXSI", accessor: "responsiblePerson" as any, width: 150 },
+    { id: "phone", label: "TELEFON", accessor: "phone" as any, width: 150 },
+    { id: "address", label: "MANZIL", accessor: "address" as any, width: 200 },
+    { id: "debit", label: "DEBIT", accessor: "debit" as any, width: 120 },
+    { id: "credit", label: "KREDIT", accessor: "credit" as any, width: 120 },
+    { id: "actions", label: "AMALLAR", accessor: "id" as any, width: 150 },
+  ], []);
+
+  // Column visibility and ordering
+  const { visibleColumns, columnOrder, onVisibleColumnsChange, onColumnOrderChange } =
+    useContractorsColumns(tableColumns);
+
+  // Display columns in correct order
+  const displayColumns = useMemo(() => {
+    return columnOrder
+      .map((colId) => tableColumns.find((col) => col.id === colId))
+      .filter((col) => col && visibleColumns.includes(col.id)) as typeof tableColumns;
+  }, [columnOrder, visibleColumns, tableColumns]);
+
+  // Load column widths from localStorage
+  useEffect(() => {
+    try {
+      const savedWidths = localStorage.getItem("contractors-table-widths");
+      if (savedWidths) {
+        setColumnWidths(JSON.parse(savedWidths));
+      }
+    } catch (error) {
+      console.error("Error loading column widths:", error);
+    }
+  }, []);
+
+  // Handle resize start
+  const handleResizeStart = (e: React.MouseEvent, columnId: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    const th = (e.target as HTMLElement).closest("th");
+    if (!th) return;
+    
+    const startWidth = th.offsetWidth;
+    setResizing({ columnId, startX: e.pageX, startWidth });
+  };
+
+  // Handle resize move
+  useEffect(() => {
+    if (!resizing) return;
+
+    const handleMouseMove = (e: MouseEvent) => {
+      const diff = e.pageX - resizing.startX;
+      const newWidth = Math.max(80, resizing.startWidth + diff);
+      
+      setColumnWidths((prev) => ({
+        ...prev,
+        [resizing.columnId]: newWidth,
+      }));
+    };
+
+    const handleMouseUp = () => {
+      if (resizing) {
+        // Save to localStorage
+        try {
+          const widthsToSave = { ...columnWidths, [resizing.columnId]: columnWidths[resizing.columnId] };
+          localStorage.setItem("contractors-table-widths", JSON.stringify(widthsToSave));
+        } catch (error) {
+          console.error("Error saving column widths:", error);
+        }
+      }
+      setResizing(null);
+    };
+
+    document.addEventListener("mousemove", handleMouseMove);
+    document.addEventListener("mouseup", handleMouseUp);
+
+    return () => {
+      document.removeEventListener("mousemove", handleMouseMove);
+      document.removeEventListener("mouseup", handleMouseUp);
+    };
+  }, [resizing, columnWidths]);
+
   return (
     <div className="w-full h-full flex flex-col">
       {/* Header */}
@@ -272,62 +362,88 @@ const ContractorsPage = () => {
               className="pl-10 h-10"
             />
           </div>
-          <Button
-            onClick={handleCreateContractor}
-            className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-10 px-4"
-          >
-            <Plus size={18} />
-            Kontragent yaratish
-          </Button>
+          
+          <div className="flex items-center gap-3">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setColumnVisibilityDialogOpen(true)}
+              className="h-10 flex items-center gap-2"
+            >
+              <Settings2 size={16} />
+              Устунлар
+            </Button>
+            
+            <Button
+              onClick={handleCreateContractor}
+              className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-10 px-4"
+            >
+              <Plus size={18} />
+              Kontragent yaratish
+            </Button>
+          </div>
         </div>
       </div>
 
       {/* Table */}
       <div className="flex-1 overflow-auto bg-gray-50">
-        <div className="bg-white border rounded-lg m-4">
-          <table className="w-full">
+        <div className="bg-white border rounded-lg m-4 overflow-x-auto">
+          <table ref={tableRef} className="w-full" style={{ tableLayout: "fixed", minWidth: "100%" }}>
+            <colgroup>
+              <col style={{ width: "60px" }} />
+              {displayColumns.map((col) => (
+                <col
+                  key={col.id}
+                  style={{
+                    width: `${columnWidths[col.id] || col.width || 150}px`,
+                  }}
+                />
+              ))}
+            </colgroup>
             <thead>
               <tr className="border-b bg-gray-50">
-                <th className="text-left py-4 px-4 font-semibold text-sm text-gray-700 w-8"></th>
-                <th className="text-left py-4 px-4 font-semibold text-sm text-gray-700">
-                  KOMPANIYA NOMI
-                </th>
-                <th className="text-left py-4 px-4 font-semibold text-sm text-gray-700">
-                  ALOQA SHAXSI
-                </th>
-                <th className="text-left py-4 px-4 font-semibold text-sm text-gray-700">
-                  TELEFON
-                </th>
-                <th className="text-left py-4 px-4 font-semibold text-sm text-gray-700">
-                  MANZIL
-                </th>
-                <th className="text-left py-4 px-4 font-semibold text-sm text-gray-700">
-                  DEBIT
-                </th>
-                <th className="text-left py-4 px-4 font-semibold text-sm text-gray-700">
-                  KREDIT
-                </th>
-                <th className="text-left py-4 px-4 font-semibold text-sm text-gray-700">
-                  AMALLAR
-                </th>
+                <th className="text-left py-4 px-4 font-semibold text-sm text-gray-700"></th>
+                {displayColumns.map((col) => (
+                  <th
+                    key={col.id}
+                    className="text-left py-4 px-4 font-semibold text-sm text-gray-700 relative select-none border-r border-gray-200 last:border-r-0"
+                  >
+                    <div className="flex items-center justify-between pr-2">
+                      <span className="truncate">{col.label}</span>
+                      <div
+                        onMouseDown={(e) => handleResizeStart(e, col.id)}
+                        className="absolute right-0 top-0 bottom-0 flex items-center justify-center w-3 cursor-col-resize hover:bg-blue-100 transition-colors z-10"
+                        style={{ userSelect: "none" }}
+                      >
+                        <GripVertical
+                          size={14}
+                          className="text-gray-400 hover:text-blue-500 transition-colors"
+                        />
+                      </div>
+                    </div>
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="py-8 text-center text-gray-500">
-                    Юкланмоқда...
+                  <td colSpan={displayColumns.length + 1} className="py-8 text-center text-gray-500">
+                    <div className="flex items-center justify-center">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mr-3"></div>
+                      Юкланмоқда...
+                    </div>
                   </td>
                 </tr>
               ) : error ? (
                 <tr>
-                  <td colSpan={8} className="py-8 text-center text-red-500">
+                  <td colSpan={displayColumns.length + 1} className="py-8 text-center text-red-500">
                     {error}
                   </td>
                 </tr>
               ) : filteredContractors.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-8 text-center text-gray-500">
+                  <td colSpan={displayColumns.length + 1} className="py-8 text-center text-gray-500">
                     Контрагентлар топилмади
                   </td>
                 </tr>
@@ -343,74 +459,113 @@ const ContractorsPage = () => {
                       className="border-b hover:bg-gray-50 cursor-pointer"
                       onClick={() => toggleRow(contractor.id)}
                     >
-                        <td className="py-1 px-4">
+                        <td className="py-1 px-4 border-r border-gray-200">
                           {isExpanded ? (
                             <ChevronDown size={18} className="text-gray-600" />
                           ) : (
                             <ChevronRight size={18} className="text-gray-600" />
                           )}
                         </td>
-                        <td className="py-1 px-4 font-medium">{contractor.name}</td>
-                        <td className="py-1 px-4 text-gray-600">{contractor.responsiblePerson}</td>
-                        <td className="py-1 px-4 text-gray-600">{formatPhoneDisplay(contractor.phone)}</td>
-                        <td className="py-1 px-4 text-gray-600">{contractor.address || "-"}</td>
-                        <td className="py-1 px-4">
-                          <div className="font-medium">
-                            {contractor.moneyType || "-"}
-                          </div>
-                          <div className="text-sm">
-                            {contractor.debit?.toLocaleString() || "0"}
-                          </div>
-                        </td>
-                        <td className="py-1 px-4">
-                          <div className="font-medium">
-                            {contractor.moneyType || "-"}
-                          </div>
-                          <div className="text-sm">
-                            {contractor.credit?.toLocaleString() || "0"}
-                          </div>
-                        </td>
-                        <td className="py-1 px-4">
-                          <div className="flex items-center gap-2">
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleViewContractor(contractor);
-                              }}
-                              className="flex items-center gap-1"
-                            >
-                              <Eye size={14} />
-                            </Button>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleEditContractor(contractor);
-                              }}
-                              className="flex items-center gap-1"
-                            >
-                              <Edit size={14} />
-                            </Button>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleDeleteContractor(contractor);
-                              }}
-                              className="flex items-center gap-1 text-red-600 hover:text-red-700 hover:bg-red-50"
-                            >
-                              <Trash2 size={14} />
-                            </Button>
-                          </div>
-                        </td>
+                        {displayColumns.map((col) => {
+                          if (col.id === "name") {
+                            return (
+                              <td key={col.id} className="py-1 px-4 font-medium border-r border-gray-200 truncate">
+                                {contractor.name}
+                              </td>
+                            );
+                          }
+                          if (col.id === "responsiblePerson") {
+                            return (
+                              <td key={col.id} className="py-1 px-4 text-gray-600 border-r border-gray-200 truncate">
+                                {contractor.responsiblePerson}
+                              </td>
+                            );
+                          }
+                          if (col.id === "phone") {
+                            return (
+                              <td key={col.id} className="py-1 px-4 text-gray-600 border-r border-gray-200 truncate">
+                                {formatPhoneDisplay(contractor.phone)}
+                              </td>
+                            );
+                          }
+                          if (col.id === "address") {
+                            return (
+                              <td key={col.id} className="py-1 px-4 text-gray-600 border-r border-gray-200 truncate">
+                                {contractor.address || "-"}
+                              </td>
+                            );
+                          }
+                          if (col.id === "debit") {
+                            return (
+                              <td key={col.id} className="py-1 px-4 border-r border-gray-200">
+                                <div className="font-medium truncate">
+                                  {contractor.moneyType || "-"}
+                                </div>
+                                <div className="text-sm truncate">
+                                  {contractor.debit?.toLocaleString() || "0"}
+                                </div>
+                              </td>
+                            );
+                          }
+                          if (col.id === "credit") {
+                            return (
+                              <td key={col.id} className="py-1 px-4 border-r border-gray-200">
+                                <div className="font-medium truncate">
+                                  {contractor.moneyType || "-"}
+                                </div>
+                                <div className="text-sm truncate">
+                                  {contractor.credit?.toLocaleString() || "0"}
+                                </div>
+                              </td>
+                            );
+                          }
+                          if (col.id === "actions") {
+                            return (
+                              <td key={col.id} className="py-1 px-4 border-r border-gray-200 last:border-r-0">
+                                <div className="flex items-center gap-2">
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleViewContractor(contractor);
+                                    }}
+                                    className="flex items-center gap-1"
+                                  >
+                                    <Eye size={14} />
+                                  </Button>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleEditContractor(contractor);
+                                    }}
+                                    className="flex items-center gap-1"
+                                  >
+                                    <Edit size={14} />
+                                  </Button>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleDeleteContractor(contractor);
+                                    }}
+                                    className="flex items-center gap-1 text-red-600 hover:text-red-700 hover:bg-red-50"
+                                  >
+                                    <Trash2 size={14} />
+                                  </Button>
+                                </div>
+                              </td>
+                            );
+                          }
+                          return null;
+                        })}
                       </tr>,
                       ...(isExpanded ? [
                         <tr key={`${contractor.id}-expanded`}>
-                          <td colSpan={8} className="py-4 px-4 bg-gray-50">
+                          <td colSpan={displayColumns.length + 1} className="py-4 px-4 bg-gray-50">
                             {isLoading ? (
                               <div className="text-center py-4 text-gray-500">
                                 Юкланмоқда...
@@ -584,6 +739,20 @@ const ContractorsPage = () => {
 
         </div>
       </div>
+
+      {/* Column Visibility Dialog */}
+      {visibleColumns.length > 0 && columnOrder.length > 0 && (
+        <ColumnVisibilityDialog
+          open={columnVisibilityDialogOpen}
+          onOpenChange={setColumnVisibilityDialogOpen}
+          columns={tableColumns as any}
+          visibleColumns={visibleColumns}
+          columnOrder={columnOrder}
+          onVisibleColumnsChange={onVisibleColumnsChange}
+          onColumnOrderChange={onColumnOrderChange}
+          storageKey="contractors-table-columns"
+        />
+      )}
 
       {/* Create/Edit Contractor Modal */}
       <Dialog 

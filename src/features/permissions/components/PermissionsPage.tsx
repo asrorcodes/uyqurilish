@@ -1,5 +1,5 @@
-import { Plus, X, Check, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { Plus, X, Check, Trash2, Settings2 } from "lucide-react";
+import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/common/DataTable";
 import type { DataTableConfig } from "@/components/common/DataTable/types";
@@ -10,7 +10,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
 import { usePermissions } from "../hooks/usePermissions";
+import { usePermissionsColumns } from "../hooks/usePermissionsColumns";
 import type { PermissionItem, RequisitionType, SourceType, RoleType } from "../types/index";
 import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 import { useToast } from "@/hooks/use-toast";
@@ -106,6 +108,7 @@ const PermissionsPage = () => {
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] = useState(false);
 
   // Inline editing states
   const [isAddingNew, setIsAddingNew] = useState(false);
@@ -316,7 +319,7 @@ const PermissionsPage = () => {
       ] as UIPermissionItem[])
     : uiPermissions;
 
-  const tableConfig: DataTableConfig<UIPermissionItem> = {
+  const tableConfig: DataTableConfig<UIPermissionItem> = useMemo(() => ({
     columns: [
       {
         id: "type",
@@ -762,7 +765,23 @@ const PermissionsPage = () => {
         handleStartEdit(row);
       }
     },
-  };
+  }), [
+    newPermissionType,
+    newPermission,
+    editingId,
+    editingData,
+    isAddingNew,
+    handleSaveNew,
+    handleCancelNew,
+    handleSaveEdit,
+    handleCancelEdit,
+    handleDeleteClick,
+    handleStartEdit,
+  ]);
+
+  // Column visibility and ordering
+  const { visibleColumns, columnOrder, onVisibleColumnsChange, onColumnOrderChange } =
+    usePermissionsColumns(tableConfig.columns);
 
   if (loading) {
     return (
@@ -786,6 +805,16 @@ const PermissionsPage = () => {
       <div className="bg-white border-b shadow-sm py-3 px-4 flex-shrink-0">
         <div className="flex justify-end items-center gap-3 flex-wrap">
           <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setColumnVisibilityDialogOpen(true)}
+            className="h-9 flex items-center gap-2"
+          >
+            <Settings2 size={16} />
+            Устунлар
+          </Button>
+          
+          <Button
             onClick={handleAddNew}
             className="flex items-center gap-2 bg-[#4F46E5] hover:bg-[#4338CA] text-white h-9"
           >
@@ -803,8 +832,27 @@ const PermissionsPage = () => {
           selectedRows={selectedRows}
           onSelectRow={handleSelectRow}
           onSelectAll={handleSelectAll}
+          storageKey="permissions-table-widths"
+          visibleColumns={visibleColumns.length > 0 ? visibleColumns : undefined}
+          columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
+          onVisibleColumnsChange={onVisibleColumnsChange}
+          onColumnOrderChange={onColumnOrderChange}
         />
       </div>
+
+      {/* Column Visibility Dialog */}
+      {visibleColumns.length > 0 && columnOrder.length > 0 && (
+        <ColumnVisibilityDialog
+          open={columnVisibilityDialogOpen}
+          onOpenChange={setColumnVisibilityDialogOpen}
+          columns={tableConfig.columns}
+          visibleColumns={visibleColumns}
+          columnOrder={columnOrder}
+          onVisibleColumnsChange={onVisibleColumnsChange}
+          onColumnOrderChange={onColumnOrderChange}
+          storageKey="permissions-table-columns"
+        />
+      )}
 
       {/* Delete Confirmation Dialog */}
       <ConfirmDialog
