@@ -29,7 +29,7 @@ export const WorkPlanPagination = ({
 
   return (
     <div className="flex items-center gap-2 ml-auto">
-      <span className="text-sm text-gray-600">
+      <span className="w-24 text-sm text-gray-600">
         {page * pageSize + 1}-{Math.min((page + 1) * pageSize, total)} / {total}
       </span>
       <Select

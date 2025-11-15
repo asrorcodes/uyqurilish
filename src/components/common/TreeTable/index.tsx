@@ -87,6 +87,9 @@ export function DataTree<
   } | null>(null);
   const [expandedRows, setExpandedRows] = useState<(number | string)[]>([]);
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>({});
+  const [windowWidth, setWindowWidth] = useState(
+    typeof window !== 'undefined' ? window.innerWidth : 1920
+  );
   const tableRef = useRef<HTMLTableElement>(null);
 
   // Column visibility and order state
@@ -333,6 +336,16 @@ export function DataTree<
     };
   }, []);
 
+  // Window resize handler
+  useEffect(() => {
+    const handleResize = () => {
+      setWindowWidth(window.innerWidth);
+    };
+
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
   const handleCellClick = (
     rowId: number | string,
     field: keyof T,
@@ -559,12 +572,25 @@ export function DataTree<
     });
   };
 
-  // Sidebar holatiga qarab table kengligini aniqlash
-  const maxWidth =
-    sidebarState === 'collapsed' ? 'max-w-[1600px]' : 'max-w-[1240px]';
+  // Sidebar holatiga qarab table kengligini aniqlash - joriy ekran o'lchamiga moslashtirish
+  const calculateMaxWidth = () => {
+    // Sidebar kengligini hisoblaymiz (taxminiy)
+    const sidebarWidth = sidebarState === 'collapsed' ? 12 : 256;
+    // Joriy ekran kengligidan sidebar va padding ni ayiramiz
+    const availableWidth = windowWidth - sidebarWidth;
+    // Minimum va maximum chegaralar
+    const minWidth = 800;
+    const maxCalculatedWidth = Math.max(
+      minWidth,
+      Math.min(availableWidth, 1920)
+    );
+    return `${maxCalculatedWidth}px`;
+  };
+
+  const maxWidthStyle = { maxWidth: calculateMaxWidth() };
 
   return (
-    <div className={`space-y-4 ${maxWidth}`}>
+    <div className="space-y-4 mx-auto" style={maxWidthStyle}>
       <div className="border border-gray-200 rounded-md w-full overflow-x-auto px-4 py-3 ">
         <div className="min-w-full inline-block align-middle overflow-x-auto">
           <Table

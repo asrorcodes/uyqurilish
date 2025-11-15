@@ -82,6 +82,9 @@ export function DataTable<
     rowId: number | string;
     field: keyof T;
   } | null>(null);
+  const [windowWidth, setWindowWidth] = useState(
+    typeof window !== 'undefined' ? window.innerWidth : 1920
+  );
 
   // Column widths in pixels
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>({});
@@ -355,6 +358,16 @@ export function DataTable<
     };
   }, []);
 
+  // Window resize handler
+  useEffect(() => {
+    const handleResize = () => {
+      setWindowWidth(window.innerWidth);
+    };
+
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
   // Pagination
   const totalPages = Math.ceil(data.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
@@ -438,13 +451,26 @@ export function DataTable<
     return <ArrowDown size={14} className="text-blue-500" />;
   };
 
-  // Sidebar holatiga qarab table kengligini aniqlash
-  const maxWidth =
-    sidebarState === 'collapsed' ? 'max-w-[1600px]' : 'max-w-[1240px]';
+  // Sidebar holatiga qarab table kengligini aniqlash - joriy ekran o'lchamiga moslashtirish
+  const calculateMaxWidth = () => {
+    // Sidebar kengligini hisoblaymiz (taxminiy)
+    const sidebarWidth = sidebarState === 'collapsed' ? 12 : 256;
+    // Joriy ekran kengligidan sidebar va padding ni ayiramiz
+    const availableWidth = windowWidth - sidebarWidth;
+    // Minimum va maximum chegaralar
+    const minWidth = 800;
+    const maxCalculatedWidth = Math.max(
+      minWidth,
+      Math.min(availableWidth, 1920)
+    );
+    return `${maxCalculatedWidth}px`;
+  };
+
+  const maxWidthStyle = { maxWidth: calculateMaxWidth() };
 
   return (
     <>
-      <div className={`space-y-4 w-full ${maxWidth} mx-auto`}>
+      <div className="space-y-4 w-full mx-auto" style={maxWidthStyle}>
         <div className="border border-gray-200 rounded-md w-full overflow-x-auto px-4 py-3 max-w-full">
           <div className="inline-block align-middle min-w-full">
             <Table

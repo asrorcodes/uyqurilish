@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  useRef,
+} from 'react';
 import { DataTree } from '@/components/common/TreeTable';
 import { useBuildings } from '@/hooks/common/useBuildings';
 import { useBuildingSection } from '@/hooks/common/useBuildingSection';
@@ -205,11 +212,76 @@ const WorkPlan = () => {
     setPage(0);
   }, []);
 
-  return (
-    <div className="w-full space-y-4">
-      <WorkPlanNavigation />
+  // Refs for measuring header heights
+  const navigationRef = useRef<HTMLDivElement>(null);
+  const filtersRef = useRef<HTMLDivElement>(null);
+  const [tableHeight, setTableHeight] = useState<string>('calc(100vh - 200px)');
 
-      <div className="flex items-center w-full px-4 gap-2">
+  // Calculate table height based on header heights
+  useLayoutEffect(() => {
+    const calculateHeight = () => {
+      if (!navigationRef.current || !filtersRef.current) {
+        // If refs are not ready, use default calculation
+        const defaultHeight = window.innerHeight - 200; // Approximate header heights
+        setTableHeight(`${Math.max(400, defaultHeight)}px`);
+        return;
+      }
+
+      const headerHeight = 56; // MainLayout header height (approximately)
+      const navigationHeight = navigationRef.current.offsetHeight;
+      const filtersHeight = filtersRef.current.offsetHeight;
+      const padding = 32; // Total padding
+
+      const availableHeight =
+        window.innerHeight -
+        headerHeight -
+        navigationHeight -
+        filtersHeight -
+        padding;
+      setTableHeight(`${Math.max(400, availableHeight)}px`);
+    };
+
+    // Calculate after a short delay to ensure refs are ready
+    const timeoutId = setTimeout(() => {
+      calculateHeight();
+    }, 0);
+
+    // Observe window resize
+    window.addEventListener('resize', calculateHeight);
+
+    // Observe navigation and filters height changes using ResizeObserver
+    const resizeObserver = new ResizeObserver(() => {
+      calculateHeight();
+    });
+
+    // Use setTimeout to ensure refs are mounted before observing
+    const observeTimeoutId = setTimeout(() => {
+      if (navigationRef.current) {
+        resizeObserver.observe(navigationRef.current);
+      }
+      if (filtersRef.current) {
+        resizeObserver.observe(filtersRef.current);
+      }
+    }, 0);
+
+    return () => {
+      clearTimeout(timeoutId);
+      clearTimeout(observeTimeoutId);
+      window.removeEventListener('resize', calculateHeight);
+      resizeObserver.disconnect();
+    };
+  }, []);
+
+  return (
+    <div className="w-full flex flex-col">
+      <div ref={navigationRef} className="flex-shrink-0">
+        <WorkPlanNavigation />
+      </div>
+
+      <div
+        ref={filtersRef}
+        className="flex-shrink-0 flex items-center w-full px-4 gap-2 py-2"
+      >
         <WorkPlanFilters
           searchText={searchText}
           onSearchChange={setSearchText}
@@ -245,30 +317,35 @@ const WorkPlan = () => {
         />
       </div>
 
-      {loading ? (
-        <div className="w-full h-96 flex items-center justify-center">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-            <p className="text-gray-600">Yuklanmoqda...</p>
+      <div
+        className="overflow-y-auto overflow-x-hidden flex-shrink-0"
+        style={{ height: tableHeight }}
+      >
+        {loading ? (
+          <div className="w-full h-full flex items-center justify-center">
+            <div className="text-center">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+              <p className="text-gray-600">Yuklanmoqda...</p>
+            </div>
           </div>
-        </div>
-      ) : (
-        <DataTree
-          data={data}
-          config={tableConfig}
-          onCellEdit={handleCellEdit}
-          modifiedRows={Array.from(modifiedRows)}
-          startIndex={page * pageSize}
-          onExpand={loadChildren}
-          storageKey="work-plan-table-widths"
-          visibleColumns={
-            visibleColumns.length > 0 ? visibleColumns : undefined
-          }
-          columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
-          onVisibleColumnsChange={onVisibleColumnsChange}
-          onColumnOrderChange={onColumnOrderChange}
-        />
-      )}
+        ) : (
+          <DataTree
+            data={data}
+            config={tableConfig}
+            onCellEdit={handleCellEdit}
+            modifiedRows={Array.from(modifiedRows)}
+            startIndex={page * pageSize}
+            onExpand={loadChildren}
+            storageKey="work-plan-table-widths"
+            visibleColumns={
+              visibleColumns.length > 0 ? visibleColumns : undefined
+            }
+            columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
+            onVisibleColumnsChange={onVisibleColumnsChange}
+            onColumnOrderChange={onColumnOrderChange}
+          />
+        )}
+      </div>
 
       {visibleColumns.length > 0 && columnOrder.length > 0 && (
         <ColumnVisibilityDialog
