@@ -1,5 +1,5 @@
-import { Plus, Trash2, Save, X, Search } from "lucide-react";
-import { useState, useEffect } from "react";
+import { Plus, Trash2, Save, X, Search, Settings2 } from "lucide-react";
+import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { permissions } from "@/shared/common/permissionApi";
 import { Input } from "@/components/ui/input";
@@ -7,6 +7,8 @@ import { DataTree } from "@/components/common/TreeTable";
 import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 import { useAppToast } from "@/components/common/Toast";
 import { EditableCombobox } from "@/components/common/EditableCombobox";
+import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
+import { useWorkRequestColumns } from "../hooks/useWorkRequestColumns";
 import { useWorkRequest } from "../hooks/useWorkRequest";
 import {
   getWorkResources,
@@ -53,6 +55,9 @@ const WorkRequest = () => {
     type: "single" | "multiple";
     id?: number;
   }>({ open: false, type: "single" });
+  
+  // Column visibility dialog
+  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] = useState(false);
 
   // Lookup data states
   const [workTypes, setWorkTypes] = useState<WorkType[]>([]);
@@ -712,7 +717,7 @@ const WorkRequest = () => {
   // TABLE CONFIG
   // ======================================
 
-  const tableConfig: DataTableConfig<WorkOrder> = {
+  const tableConfig: DataTableConfig<WorkOrder> = useMemo(() => ({
     columns: [
       {
         id: "code",
@@ -1347,7 +1352,37 @@ const WorkRequest = () => {
     enablePagination: true,
     itemsPerPage: size,
     onRowClick: handleRowEdit,
-  };
+  }), [
+    modifiedRows,
+    modifiedResources,
+    editingData,
+    editingResources,
+    workTypeOptions,
+    resourceTypeOptions,
+    chiefStaffOptions,
+    buildingSectionOptions,
+    workTypes,
+    resourceTypes,
+    chiefStaffs,
+    buildingSections,
+    handleUniversalCellEdit,
+    handleResourceRowEdit,
+    handleRowEdit,
+    handleStatusUpdate,
+    handleAddResourceToWorkOrder,
+    handleSaveResource,
+    handleCancelResourceEdit,
+    handleDeleteResource,
+    handleSaveRow,
+    handleCancelEdit,
+    handleDeleteClick,
+    workResources,
+    size,
+  ]);
+
+  // Column visibility and ordering
+  const { visibleColumns, columnOrder, onVisibleColumnsChange, onColumnOrderChange } =
+    useWorkRequestColumns(tableConfig.columns);
 
   // ======================================
   // RENDER
@@ -1384,37 +1419,45 @@ const WorkRequest = () => {
       <div className="bg-white border-b shadow-sm py-3 px-4">
         <div className="flex justify-between items-center gap-3">
           {/* Left side - Search */}
-          <div className="flex gap-2 items-center">
+          <div className="flex gap-2 items-center flex-1">
             <div className="relative w-[400px]">
-          <Search
-            className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
-            size={16}
-          />
-          <Input
-            placeholder="Қидириш..."
+              <Search
+                className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
+                size={16}
+              />
+              <Input
+                placeholder="Қидириш..."
                 value={searchText}
                 onChange={(e) => setSearchText(e.target.value)}
-            className="pl-9 h-9"
-          />
+                className="pl-9 h-9"
+              />
             </div>
-        </div>
+          </div>
 
-          {/* Right side - Add Button (permission-based) */}
+          {/* Right side - Settings + Add Button */}
           <div className="flex items-center gap-3">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setColumnVisibilityDialogOpen(true)}
+              className="h-9 flex items-center gap-2"
+            >
+              <Settings2 size={16} />
+              Устунлар
+            </Button>
+
             {canCreate && (
-        <Button
-              onClick={handleAddNew}
-              className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-9"
-        >
-          <Plus size={16} />
-          Янги қўшиш
-        </Button>
+              <Button
+                onClick={handleAddNew}
+                className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-9"
+              >
+                <Plus size={16} />
+                Янги қўшиш
+              </Button>
             )}
-      </div>
+          </div>
         </div>
       </div>
-
-     
 
       {/* Table */}
       <DataTree
@@ -1424,6 +1467,11 @@ const WorkRequest = () => {
         onCellEdit={handleUniversalCellEdit}
         onExpand={handleToggleExpand}
         modifiedRows={[...modifiedRows, ...modifiedResources]}
+        storageKey="work-request-table-widths"
+        visibleColumns={visibleColumns.length > 0 ? visibleColumns : undefined}
+        columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
+        onVisibleColumnsChange={onVisibleColumnsChange}
+        onColumnOrderChange={onColumnOrderChange}
       />
 
       {/* Pagination */}
@@ -1452,6 +1500,20 @@ const WorkRequest = () => {
             </Button>
           </div>
         </div>
+      )}
+
+      {/* Column Visibility Dialog */}
+      {visibleColumns.length > 0 && columnOrder.length > 0 && (
+        <ColumnVisibilityDialog
+          open={columnVisibilityDialogOpen}
+          onOpenChange={setColumnVisibilityDialogOpen}
+          columns={tableConfig.columns}
+          visibleColumns={visibleColumns}
+          columnOrder={columnOrder}
+          onVisibleColumnsChange={onVisibleColumnsChange}
+          onColumnOrderChange={onColumnOrderChange}
+          storageKey="work-request-table-columns"
+        />
       )}
 
       {/* Delete Confirmation Dialog */}

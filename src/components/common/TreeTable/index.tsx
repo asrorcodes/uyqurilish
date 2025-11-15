@@ -1,4 +1,4 @@
-import { GripVertical, ChevronRight, ChevronDown } from "lucide-react";
+import { GripVertical, ChevronRight, ChevronDown, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import { useState, useRef, useEffect, useMemo } from "react";
 import React from "react";
 import {
@@ -32,6 +32,7 @@ type DataTableProps<
   columnOrder?: string[];
   onVisibleColumnsChange?: (visible: string[]) => void;
   onColumnOrderChange?: (order: string[]) => void;
+  currentSorts?: Array<{ field: string; direction: 'asc' | 'desc' }>;
 };
 function findRowById<T extends { id: number | string; children?: T[] }>(
   data: T[],
@@ -62,6 +63,7 @@ export function DataTree<
   columnOrder: externalColumnOrder,
   onVisibleColumnsChange: _onVisibleColumnsChange,
   onColumnOrderChange: _onColumnOrderChange,
+  currentSorts = [],
 }: DataTableProps<T>) {
   const [currentPage] = useState(1); // setCurrentPage is not used (pagination is disabled)
   const [editingCell, setEditingCell] = useState<{
@@ -93,6 +95,7 @@ export function DataTree<
     enablePagination = true,
     itemsPerPage = 10,
     emptyMessage = "Маълумот топилмади",
+    onSortChange,
   } = config;
 
   // Pagination
@@ -323,6 +326,49 @@ export function DataTree<
     });
   };
 
+  // Handle sorting
+  const handleSort = (columnId: string) => {
+    const column = columns.find((col) => col.id === columnId);
+    if (!column || column.sortable === false || !onSortChange) return;
+    
+    const accessor = String(column.accessor);
+    const existingSort = currentSorts.find((s) => s.field === accessor);
+    
+    let newSorts: Array<{ field: string; direction: 'asc' | 'desc' }>;
+    
+    if (!existingSort) {
+      // Add new sort (ascending)
+      newSorts = [{ field: accessor, direction: 'asc' }];
+    } else if (existingSort.direction === 'asc') {
+      // Change to descending
+      newSorts = [{ field: accessor, direction: 'desc' }];
+    } else {
+      // Remove sort
+      newSorts = [];
+    }
+    
+    onSortChange(newSorts);
+  };
+
+  // Get sort icon for column
+  const getSortIcon = (columnId: string) => {
+    const column = columns.find((col) => col.id === columnId);
+    if (!column || column.sortable === false) return null;
+    
+    const accessor = String(column.accessor);
+    const currentSort = currentSorts.find((s) => s.field === accessor);
+    
+    if (!currentSort) {
+      return <ArrowUpDown size={14} className="text-gray-400" />;
+    }
+    
+    if (currentSort.direction === 'asc') {
+      return <ArrowUp size={14} className="text-blue-500" />;
+    }
+    
+    return <ArrowDown size={14} className="text-blue-500" />;
+  };
+
   const renderChildRows = (
     parentRow: T,
     level = 1,
@@ -516,7 +562,18 @@ export function DataTree<
                     className="border border-gray-200 font-bold text-black text-left pl-3 relative select-none"
                   >
                     <div className="flex items-center justify-between pr-2">
-                      <span className="truncate">{col.label}</span>
+                      <div className="flex items-center gap-2 flex-1 min-w-0">
+                        <span className="truncate">{col.label}</span>
+                        {col.sortable !== false && onSortChange && (
+                          <button
+                            onClick={() => handleSort(col.id)}
+                            className="flex items-center justify-center p-1 hover:bg-gray-100 rounded transition-colors flex-shrink-0"
+                            title="Sort"
+                          >
+                            {getSortIcon(col.id)}
+                          </button>
+                        )}
+                      </div>
                       <div
                         onMouseDown={(e) => handleResizeStart(e, col.id, index)}
                         className="absolute right-0 top-0 bottom-0 flex items-center justify-center w-3 cursor-col-resize hover:bg-blue-100 transition-colors z-10"
