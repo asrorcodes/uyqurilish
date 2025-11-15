@@ -1,7 +1,18 @@
 import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
 import { Button } from "@/components/ui/button";
-import { ChevronDown, ChevronRight, Circle, Image } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { ChevronDown, ChevronRight, Circle, Image, Settings2 } from "lucide-react";
+import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
+import { TablePagination } from "@/components/common/TablePagination";
 import { useCounterpartiesRequest } from "../hooks/useCounterpartiesRequest";
+import { useCounterpartiesRequestColumns } from "../hooks/useCounterpartiesRequestColumns";
+import { useState, useMemo } from "react";
 
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat("uz-UZ").format(value);
@@ -38,10 +49,18 @@ const STATUS_CONFIG: Record<
 };
 
 const CounterpartiesRequest = () => {
+  // Pagination states
+  const [page, setPage] = useState(0);
+  const [size, setSize] = useState(20);
+
+  // Column visibility dialog
+  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] = useState(false);
+
   const {
     sources,
     loading,
     error,
+    metadata,
     expandedSources,
     setExpandedSources,
     expandedContractors,
@@ -52,7 +71,7 @@ const CounterpartiesRequest = () => {
     loadingDetails,
     handleRequestMoney,
     loadSourceDetails,
-  } = useCounterpartiesRequest();
+  } = useCounterpartiesRequest({ page, size });
 
   const toggleSource = (id: number) => {
     const isCurrentlyOpen = !!expandedSources[id];
@@ -73,6 +92,29 @@ const CounterpartiesRequest = () => {
     }
     return s.contractors.reduce((sum, c) => sum + c.totalGiven, 0);
   };
+
+  // Header columns configuration
+  const headerColumns = useMemo(() => [
+    { id: "number", label: "НОМЕР", accessor: "id" as any },
+    { id: "source", label: "МАНБА", accessor: "sourceName" as any },
+    { id: "requestedDate", label: "СЎРАЛГАН САНА", accessor: "requestedDate" as any },
+    { id: "deliveryDate", label: "ЕТКАЗИБ БЕРИШ", accessor: "deliveryDate" as any },
+    { id: "givenDate", label: "БЕРИЛГАН САНА", accessor: "givenDate" as any },
+    { id: "status", label: "СТАТУС", accessor: "status" as any },
+    { id: "comment", label: "ИЗОҲ", accessor: "note" as any },
+    { id: "total", label: "ЖАМИ", accessor: "total" as any },
+  ], []);
+
+  // Column visibility and ordering
+  const { visibleColumns, columnOrder, onVisibleColumnsChange, onColumnOrderChange } =
+    useCounterpartiesRequestColumns(headerColumns);
+
+  // Display columns in correct order
+  const displayColumns = useMemo(() => {
+    return columnOrder
+      .map((colId) => headerColumns.find((col) => col.id === colId))
+      .filter((col) => col && visibleColumns.includes(col.id)) as typeof headerColumns;
+  }, [columnOrder, visibleColumns, headerColumns]);
 
   if (loading) {
     return (
@@ -108,32 +150,74 @@ const CounterpartiesRequest = () => {
   }
 
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden w-full">
-      {/* Header */}
-      <div className="grid grid-cols-12 bg-gradient-to-r from-green-500 to-green-600 text-white text-sm font-semibold w-full">
-        <div className="col-span-1 px-4 py-4 border-r border-green-400 min-w-0">
-          НОМЕР
+    <div className="w-full">
+      {/* Top Bar: Page Size, Pagination, Settings */}
+      <div className="bg-white border-b shadow-sm py-3 px-4 mb-4">
+        <div className="flex justify-between items-center">
+          {/* Left: Page Size Selector */}
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-gray-600">Саҳифа ҳажми:</span>
+            <Select
+              value={String(size)}
+              onValueChange={(val) => {
+                setSize(Number(val));
+                setPage(0); // Reset to first page when size changes
+              }}
+            >
+              <SelectTrigger className="h-9 w-24">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="10">10</SelectItem>
+                <SelectItem value="20">20</SelectItem>
+                <SelectItem value="50">50</SelectItem>
+                <SelectItem value="100">100</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Center: Pagination */}
+          {metadata.total > 0 && (
+            <TablePagination
+              page={page}
+              size={size}
+              total={metadata.total}
+              onPageChange={setPage}
+              onSizeChange={(newSize) => {
+                setSize(newSize);
+                setPage(0);
+              }}
+              showSizeSelector={false}
+            />
+          )}
+
+          {/* Right: Settings Button */}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setColumnVisibilityDialogOpen(true)}
+            className="h-9 flex items-center gap-2"
+          >
+            <Settings2 size={16} />
+            Устунлар
+          </Button>
         </div>
-        <div className="col-span-2 px-4 py-4 border-r border-green-400 min-w-0">
-          МАНБА
-        </div>
-        <div className="col-span-2 px-4 py-4 border-r border-green-400 min-w-0">
-          СЎРАЛГАН САНА
-        </div>
-        <div className="col-span-2 px-4 py-4 border-r border-green-400 min-w-0">
-          ЕТКАЗИБ БЕРИШ
-        </div>
-        <div className="col-span-2 px-4 py-4 border-r border-green-400 min-w-0">
-          БЕРИЛГАН САНА
-        </div>
-        <div className="col-span-1 px-4 py-4 border-r border-green-400 min-w-0">
-          СТАТУС
-        </div>
-        <div className="col-span-1 px-4 py-4 border-r border-green-400 min-w-0">
-          ИЗОҲ
-        </div>
-        <div className="col-span-1 px-4 py-4 text-right min-w-0">ЖАМИ</div>
       </div>
+
+      <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden w-full">
+        {/* Header */}
+        <div className="grid grid-cols-12 bg-gradient-to-r from-green-500 to-green-600 text-white text-sm font-semibold w-full">
+          {displayColumns.map((col) => {
+            const colSpan = col.id === "source" || col.id === "requestedDate" || col.id === "deliveryDate" || col.id === "givenDate" ? "col-span-2" : "col-span-1";
+            const textAlign = col.id === "total" ? "text-right" : "";
+            const borderRight = col.id === "total" ? "" : "border-r border-green-400";
+            return (
+              <div key={col.id} className={`${colSpan} px-4 py-4 ${borderRight} min-w-0 ${textAlign}`}>
+                {col.label}
+              </div>
+            );
+          })}
+        </div>
 
       {/* Sources (Level 1) */}
       <div className="divide-y divide-gray-100 w-full">
@@ -152,51 +236,97 @@ const CounterpartiesRequest = () => {
                 className="grid grid-cols-12 w-full text-left items-center p-4 hover:bg-green-50/50 transition-colors border-b border-gray-100"
                 onClick={() => toggleSource(source.id)}
               >
-                <div className="col-span-1 text-sm text-gray-700 border-r border-gray-200 px-4 truncate min-w-0 font-medium">
-                  {source.id}
-                </div>
+                {displayColumns.map((col, index) => {
+                  const colSpan = col.id === "source" || col.id === "requestedDate" || col.id === "deliveryDate" || col.id === "givenDate" ? "col-span-2" : "col-span-1";
+                  const borderRight = index === displayColumns.length - 1 ? "" : "border-r border-gray-200";
 
-                <div className="col-span-2 flex items-center gap-3 border-r border-gray-200 pr-4 min-w-0">
-                  <div className="text-green-500 flex items-center flex-shrink-0">
-                    {isSourceOpen ? (
-                      <ChevronDown className="h-4 w-4" />
-                    ) : (
-                      <ChevronRight className="h-4 w-4" />
-                    )}
-                  </div>
-                  <Circle className="h-2 w-2 text-green-500 fill-current flex-shrink-0" />
-                  <span
-                    className="font-medium text-gray-900 truncate min-w-0"
-                    title={source.sourceName}
-                  >
-                    {source.sourceName}
-                  </span>
-                </div>
-                <div className="col-span-2 text-sm text-gray-700 border-r border-gray-200 px-4 truncate min-w-0">
-                  {formatDate(source.requestedDate)}
-                </div>
-                <div className="col-span-2 text-sm text-gray-700 border-r border-gray-200 px-4 truncate min-w-0">
-                  {formatDate(source.deliveryDate)}
-                </div>
-                <div className="col-span-2 text-sm text-gray-700 border-r border-gray-200 px-4 truncate min-w-0">
-                  {formatDate(source.givenDate || null)}
-                </div>
-                <div className="col-span-1 border-r border-gray-200 px-4 min-w-0">
-                  <span
-                    className={`inline-block px-2.5 py-1 text-xs font-medium rounded ${statusConfig.bg} ${statusConfig.color} ${statusConfig.border}`}
-                    >
-                    {source.status}
-                  </span>
-                </div>
-                <div
-                  className="col-span-1 text-xs text-gray-600 border-r border-gray-200 px-4 truncate min-w-0"
-                  title={source.note || ""}
-                >
-                  {source.note || "-"}
-                </div>
-                <div className="col-span-1 text-right font-semibold text-gray-900 px-4 truncate min-w-0">
-                  {formatCurrency(total)}
-                </div>
+                  if (col.id === "number") {
+                    return (
+                      <div key={col.id} className={`${colSpan} text-sm text-gray-700 ${borderRight} px-4 truncate min-w-0 font-medium`}>
+                        {source.id}
+                      </div>
+                    );
+                  }
+
+                  if (col.id === "source") {
+                    return (
+                      <div key={col.id} className={`${colSpan} flex items-center gap-3 ${borderRight} pr-4 min-w-0`}>
+                        <div className="text-green-500 flex items-center flex-shrink-0">
+                          {isSourceOpen ? (
+                            <ChevronDown className="h-4 w-4" />
+                          ) : (
+                            <ChevronRight className="h-4 w-4" />
+                          )}
+                        </div>
+                        <Circle className="h-2 w-2 text-green-500 fill-current flex-shrink-0" />
+                        <span
+                          className="font-medium text-gray-900 truncate min-w-0"
+                          title={source.sourceName}
+                        >
+                          {source.sourceName}
+                        </span>
+                      </div>
+                    );
+                  }
+
+                  if (col.id === "requestedDate") {
+                    return (
+                      <div key={col.id} className={`${colSpan} text-sm text-gray-700 ${borderRight} px-4 truncate min-w-0`}>
+                        {formatDate(source.requestedDate)}
+                      </div>
+                    );
+                  }
+
+                  if (col.id === "deliveryDate") {
+                    return (
+                      <div key={col.id} className={`${colSpan} text-sm text-gray-700 ${borderRight} px-4 truncate min-w-0`}>
+                        {formatDate(source.deliveryDate)}
+                      </div>
+                    );
+                  }
+
+                  if (col.id === "givenDate") {
+                    return (
+                      <div key={col.id} className={`${colSpan} text-sm text-gray-700 ${borderRight} px-4 truncate min-w-0`}>
+                        {formatDate(source.givenDate || null)}
+                      </div>
+                    );
+                  }
+
+                  if (col.id === "status") {
+                    return (
+                      <div key={col.id} className={`${colSpan} ${borderRight} px-4 min-w-0`}>
+                        <span
+                          className={`inline-block px-2.5 py-1 text-xs font-medium rounded ${statusConfig.bg} ${statusConfig.color} ${statusConfig.border}`}
+                        >
+                          {source.status}
+                        </span>
+                      </div>
+                    );
+                  }
+
+                  if (col.id === "comment") {
+                    return (
+                      <div
+                        key={col.id}
+                        className={`${colSpan} text-xs text-gray-600 ${borderRight} px-4 truncate min-w-0`}
+                        title={source.note || ""}
+                      >
+                        {source.note || "-"}
+                      </div>
+                    );
+                  }
+
+                  if (col.id === "total") {
+                    return (
+                      <div key={col.id} className={`${colSpan} text-right font-semibold text-gray-900 px-4 truncate min-w-0`}>
+                        {formatCurrency(total)}
+                      </div>
+                    );
+                  }
+
+                  return null;
+                })}
               </button>
 
               {/* Contractors (Level 2) */}
@@ -448,6 +578,21 @@ const CounterpartiesRequest = () => {
           );
         })}
       </div>
+      </div>
+
+      {/* Column Visibility Dialog */}
+      {visibleColumns.length > 0 && columnOrder.length > 0 && (
+        <ColumnVisibilityDialog
+          open={columnVisibilityDialogOpen}
+          onOpenChange={setColumnVisibilityDialogOpen}
+          columns={headerColumns as any}
+          visibleColumns={visibleColumns}
+          columnOrder={columnOrder}
+          onVisibleColumnsChange={onVisibleColumnsChange}
+          onColumnOrderChange={onColumnOrderChange}
+          storageKey="counterparties-request-table-columns"
+        />
+      )}
     </div>
   );
 };

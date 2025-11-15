@@ -2,7 +2,7 @@ import { EditableCombobox } from "@/components/common/EditableCombobox";
 import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
 import { Button } from "@/components/ui/button";
 import { permissions } from "@/shared/common/permissionApi";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import {
   Select,
   SelectContent,
@@ -10,8 +10,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ChevronDown, ChevronRight, Circle, Image, Save } from "lucide-react";
+import { ChevronDown, ChevronRight, Circle, Image, Save, Settings2 } from "lucide-react";
+import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
+import { TablePagination } from "@/components/common/TablePagination";
 import { useInventarRequest } from "../hooks/useInventarRequest";
+import { useInventarRequestColumns } from "../hooks/useInventarRequestColumns";
 
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat("uz-UZ").format(value);
@@ -45,10 +48,15 @@ const STATUS_CONFIG: Record<"Tasdiqlandi" | "Rad etildi" | "Kutilmoqda", { color
 };
 
 const InventarRequest = () => {
+  // Pagination states
+  const [page, setPage] = useState(0);
+  const [size, setSize] = useState(20);
+
   const {
     groups,
     loading,
     error,
+    metadata,
     expanded,
     setExpanded,
     counterparties,
@@ -59,7 +67,7 @@ const InventarRequest = () => {
     handleStatusUpdate,
     updateItemField,
     loadGroupDetails,
-  } = useInventarRequest();
+  } = useInventarRequest({ page, size });
 
   // Permission-based editing (paymoneytocounterparties)
   const [canConfirmStatus, setCanConfirmStatus] = useState<boolean>(false);
@@ -67,6 +75,9 @@ const InventarRequest = () => {
   
   // Track which items have been touched/edited
   const [touchedItems, setTouchedItems] = useState<Record<number, boolean>>({});
+  
+  // Column visibility dialog
+  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] = useState(false);
   
   useEffect(() => {
     const loadPermissions = async () => {
@@ -140,6 +151,29 @@ const InventarRequest = () => {
     }
   };
 
+  // Header columns configuration
+  const headerColumns = useMemo(() => [
+    { id: "number", label: "НОМЕР", accessor: "id" as any },
+    { id: "source", label: "МАНБА", accessor: "sourceName" as any },
+    { id: "requestedDate", label: "СЎРАЛГАН САНА", accessor: "requestedDate" as any },
+    { id: "deliveryDate", label: "ЕТКАЗИБ БЕРИШ", accessor: "deliveryDate" as any },
+    { id: "givenDate", label: "БЕРИЛГАН САНА", accessor: "givenDate" as any },
+    { id: "status", label: "СТАТУС", accessor: "status" as any },
+    { id: "comment", label: "ИЗОҲ", accessor: "note" as any },
+    { id: "total", label: "ЖАМИ", accessor: "total" as any },
+  ], []);
+
+  // Column visibility and ordering
+  const { visibleColumns, columnOrder, onVisibleColumnsChange, onColumnOrderChange } =
+    useInventarRequestColumns(headerColumns);
+
+  // Display columns in correct order
+  const displayColumns = useMemo(() => {
+    return columnOrder
+      .map((colId) => headerColumns.find((col) => col.id === colId))
+      .filter((col) => col && visibleColumns.includes(col.id)) as typeof headerColumns;
+  }, [columnOrder, visibleColumns, headerColumns]);
+
   if (loading) {
     return (
       <div className="flex items-center justify-center p-8">
@@ -174,18 +208,76 @@ const InventarRequest = () => {
   }
 
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden w-full">
-      {/* Header */}
-      <div className="grid grid-cols-10 bg-gradient-to-r from-orange-500 to-orange-600 text-white text-sm font-semibold w-full">
-        <div className="col-span-1 px-4 py-4 border-r border-orange-400 min-w-0">НОМЕР</div>
-        <div className="col-span-2 px-4 py-4 border-r border-orange-400 min-w-0">МАНБА</div>
-        <div className="col-span-1 px-4 py-4 border-r border-orange-400 min-w-0">СЎРАЛГАН САНА</div>
-        <div className="col-span-1 px-4 py-4 border-r border-orange-400 min-w-0">ЕТКАЗИБ БЕРИШ</div>
-        <div className="col-span-1 px-4 py-4 border-r border-orange-400 min-w-0">БЕРИЛГАН САНА</div>
-        <div className="col-span-1 px-4 py-4 border-r border-orange-400 min-w-0">СТАТУС</div>
-        <div className="col-span-1 px-4 py-4 border-r border-orange-400 min-w-0">ИЗОҲ</div>
-        <div className="col-span-2 px-4 py-4 text-right min-w-0">ЖАМИ</div>
+    <div className="w-full">
+      {/* Top Bar: Page Size, Pagination, Settings */}
+      <div className="bg-white border-b shadow-sm py-3 px-4 mb-4">
+        <div className="flex justify-between items-center">
+          {/* Left: Page Size Selector */}
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-gray-600">Саҳифа ҳажми:</span>
+            <Select
+              value={String(size)}
+              onValueChange={(val) => {
+                setSize(Number(val));
+                setPage(0); // Reset to first page when size changes
+              }}
+            >
+              <SelectTrigger className="h-9 w-24">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="10">10</SelectItem>
+                <SelectItem value="20">20</SelectItem>
+                <SelectItem value="50">50</SelectItem>
+                <SelectItem value="100">100</SelectItem>
+              </SelectContent>
+            </Select>
+
+              {/* Pagination */}
+          {metadata.total > 0 && (
+            <TablePagination
+              page={page}
+              size={size}
+              total={metadata.total}
+              onPageChange={setPage}
+              onSizeChange={(newSize) => {
+                setSize(newSize);
+                setPage(0);
+              }}
+              showSizeSelector={false}
+            />
+          )}
+          </div>
+
+        
+
+
+          {/* Right: Settings Button */}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setColumnVisibilityDialogOpen(true)}
+            className="h-9 flex items-center gap-2"
+          >
+            <Settings2 size={16} />
+            Устунлар
+          </Button>
+        </div>
       </div>
+
+      <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden w-full">
+        {/* Header */}
+        <div className="flex bg-gradient-to-r from-orange-500 to-orange-600 text-white text-sm font-semibold w-full">
+          {displayColumns.map((col) => {
+            const colSpan = col.id === "source" ? "flex-[2]" : col.id === "total" ? "flex-[2]" : "flex-1";
+            const textAlign = col.id === "total" ? "text-right" : "text-left";
+            return (
+              <div key={col.id} className={`${colSpan} px-4 py-4 border-r border-orange-400 min-w-0 last:border-r-0 ${textAlign}`}>
+                {col.label}
+              </div>
+            );
+          })}
+        </div>
 
       {/* Groups */}
       <div className="divide-y divide-gray-100 w-full">
@@ -199,71 +291,116 @@ const InventarRequest = () => {
             <div key={g.id} className="bg-white hover:bg-gray-50 transition-colors w-full">
               {/* Group Header */}
               <button
-                className="grid grid-cols-10 w-full text-left items-center p-4 hover:bg-orange-50/50 transition-colors border-b border-gray-100"
+                className="flex w-full text-left items-center p-4 hover:bg-orange-50/50 transition-colors border-b border-gray-100"
                 onClick={() => toggle(g.id)}
               >
-                <div className="col-span-1 text-sm text-gray-700 border-r border-gray-200 px-4 truncate min-w-0 font-medium">
-                  {g.id}
-                </div>
-                <div className="col-span-2 flex items-center gap-3 border-r border-gray-200 pr-4 min-w-0">
-                  <div className="text-orange-500 flex items-center flex-shrink-0">
-                    {isOpen ? (
-                      <ChevronDown className="h-4 w-4" />
-                    ) : (
-                      <ChevronRight className="h-4 w-4" />
-                    )}
-                  </div>
-                  <Circle className="h-2 w-2 text-orange-500 fill-current flex-shrink-0" />
-                  <span className="font-medium text-gray-900 truncate min-w-0" title={g.sourceName}>
-                    {g.sourceName}
-                  </span>
-                </div>
-                <div className="col-span-1 text-sm text-gray-700 border-r border-gray-200 px-4 truncate min-w-0">
-                  {formatDate(g.requestedDate)}
-                </div>
-                <div className="col-span-1 text-sm text-gray-700 border-r border-gray-200 px-4 truncate min-w-0">
-                  {formatDate(g.deliveryDate)}
-                </div>
-                <div className="col-span-1 text-sm text-gray-700 border-r border-gray-200 px-4 truncate min-w-0">
-                  {formatDate(g.givenDate || null)}
-                </div>
-                <div className="col-span-1 border-r border-gray-200 px-4 min-w-0" onClick={(e) => e.stopPropagation()}>
-                  {(() => {
-                    const requisitionStatusUpper = (g.requisitionStatus || "").toUpperCase();
-                    const statusEditable = canConfirmStatus && requisitionStatusUpper !== "ACCEPTED" && requisitionStatusUpper !== "REJECTED";
-                    if (statusEditable) {
-                      return (
-                    <Select
-                      value={g.status}
-                      onValueChange={(val) => handleStatusUpdate(g.id, val as typeof g.status)}
-                      disabled={savingStatus[g.id]}
-                    >
-                      <SelectTrigger className={`h-7 px-2.5 text-xs font-medium ${statusConfig.bg} ${statusConfig.color} ${statusConfig.border} border-0`}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="Tasdiqlandi">Tasdiqlandi</SelectItem>
-                        <SelectItem value="Rad etildi">Rad etildi</SelectItem>
-                        <SelectItem value="Kutilmoqda">Kutilmoqda</SelectItem>
-                      </SelectContent>
-                    </Select>
-                      );
-                    }
+                {displayColumns.map((col) => {
+                  const colSpan = col.id === "source" ? "flex-[2]" : col.id === "total" ? "flex-[2]" : "flex-1";
+                  
+                  if (col.id === "number") {
                     return (
-                      <span
-                        className={`inline-block px-2.5 py-1 text-xs font-medium rounded ${statusConfig.bg} ${statusConfig.color} ${statusConfig.border}`}
-                      >
-                        {g.status}
-                      </span>
+                      <div key={col.id} className={`${colSpan} text-sm text-gray-700 border-r border-gray-200 px-4 truncate min-w-0 font-medium`}>
+                        {g.id}
+                      </div>
                     );
-                  })()}
-                </div>
-                <div className="col-span-1 text-xs text-gray-600 border-r border-gray-200 px-4 truncate min-w-0" title={g.note || ""}>
-                  {g.note || "-"}
-                </div>
-                <div className="col-span-2 text-right font-semibold text-gray-900 px-4 truncate min-w-0">
-                  {formatCurrency(total)}
-                </div>
+                  }
+                  
+                  if (col.id === "source") {
+                    return (
+                      <div key={col.id} className={`${colSpan} flex items-center gap-3 border-r border-gray-200 pr-4 min-w-0`}>
+                        <div className="text-orange-500 flex items-center flex-shrink-0">
+                          {isOpen ? (
+                            <ChevronDown className="h-4 w-4" />
+                          ) : (
+                            <ChevronRight className="h-4 w-4" />
+                          )}
+                        </div>
+                        <Circle className="h-2 w-2 text-orange-500 fill-current flex-shrink-0" />
+                        <span className="font-medium text-gray-900 truncate min-w-0" title={g.sourceName}>
+                          {g.sourceName}
+                        </span>
+                      </div>
+                    );
+                  }
+                  
+                  if (col.id === "requestedDate") {
+                    return (
+                      <div key={col.id} className={`${colSpan} text-sm text-gray-700 border-r border-gray-200 px-4 truncate min-w-0`}>
+                        {formatDate(g.requestedDate)}
+                      </div>
+                    );
+                  }
+                  
+                  if (col.id === "deliveryDate") {
+                    return (
+                      <div key={col.id} className={`${colSpan} text-sm text-gray-700 border-r border-gray-200 px-4 truncate min-w-0`}>
+                        {formatDate(g.deliveryDate)}
+                      </div>
+                    );
+                  }
+                  
+                  if (col.id === "givenDate") {
+                    return (
+                      <div key={col.id} className={`${colSpan} text-sm text-gray-700 border-r border-gray-200 px-4 truncate min-w-0`}>
+                        {formatDate(g.givenDate || null)}
+                      </div>
+                    );
+                  }
+                  
+                  if (col.id === "status") {
+                    return (
+                      <div key={col.id} className={`${colSpan} border-r border-gray-200 px-4 min-w-0`} onClick={(e) => e.stopPropagation()}>
+                        {(() => {
+                          const requisitionStatusUpper = (g.requisitionStatus || "").toUpperCase();
+                          const statusEditable = canConfirmStatus && requisitionStatusUpper !== "ACCEPTED" && requisitionStatusUpper !== "REJECTED";
+                          if (statusEditable) {
+                            return (
+                              <Select
+                                value={g.status}
+                                onValueChange={(val) => handleStatusUpdate(g.id, val as typeof g.status)}
+                                disabled={savingStatus[g.id]}
+                              >
+                                <SelectTrigger className={`h-7 px-2.5 text-xs font-medium ${statusConfig.bg} ${statusConfig.color} ${statusConfig.border} border-0`}>
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="Tasdiqlandi">Tasdiqlandi</SelectItem>
+                                  <SelectItem value="Rad etildi">Rad etildi</SelectItem>
+                                  <SelectItem value="Kutilmoqda">Kutilmoqda</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            );
+                          }
+                          return (
+                            <span
+                              className={`inline-block px-2.5 py-1 text-xs font-medium rounded ${statusConfig.bg} ${statusConfig.color} ${statusConfig.border}`}
+                            >
+                              {g.status}
+                            </span>
+                          );
+                        })()}
+                      </div>
+                    );
+                  }
+                  
+                  if (col.id === "comment") {
+                    return (
+                      <div key={col.id} className={`${colSpan} text-xs text-gray-600 border-r border-gray-200 px-4 truncate min-w-0`} title={g.note || ""}>
+                        {g.note || "-"}
+                      </div>
+                    );
+                  }
+                  
+                  if (col.id === "total") {
+                    return (
+                      <div key={col.id} className={`${colSpan} text-right font-semibold text-gray-900 px-4 truncate min-w-0 border-r-0`}>
+                        {formatCurrency(total)}
+                      </div>
+                    );
+                  }
+                  
+                  return null;
+                })}
               </button>
 
               {/* Expanded Content */}
@@ -445,6 +582,21 @@ const InventarRequest = () => {
           );
         })}
       </div>
+      </div>
+
+      {/* Column Visibility Dialog */}
+      {visibleColumns.length > 0 && columnOrder.length > 0 && (
+        <ColumnVisibilityDialog
+          open={columnVisibilityDialogOpen}
+          onOpenChange={setColumnVisibilityDialogOpen}
+          columns={headerColumns as any}
+          visibleColumns={visibleColumns}
+          columnOrder={columnOrder}
+          onVisibleColumnsChange={onVisibleColumnsChange}
+          onColumnOrderChange={onColumnOrderChange}
+          storageKey="inventar-request-table-columns"
+        />
+      )}
     </div>
   );
 };
