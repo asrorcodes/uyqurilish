@@ -1,4 +1,11 @@
-import { useState, useMemo, useCallback, useRef, useLayoutEffect } from 'react';
+import {
+  useState,
+  useMemo,
+  useCallback,
+  useRef,
+  useLayoutEffect,
+  useEffect,
+} from 'react';
 import { Trash2, X, Check, Search, Star, Settings2 } from 'lucide-react';
 import { useUnits } from '@/hooks/common/useUnits';
 import { useBuildings } from '@/hooks/common/useBuildings';
@@ -61,6 +68,13 @@ const Technologies = () => {
   const { unit } = useUnits();
   const { buildings } = useBuildings();
   const { buildingSection: buildingSections } = useBuildingSection();
+
+  // Default building selection - birinchi bino avtomatik tanlansin
+  useEffect(() => {
+    if (buildings.length > 0 && filterBuildingId === null) {
+      setFilterBuildingId(String(buildings[0].id));
+    }
+  }, [buildings, filterBuildingId]);
 
   // Resources hook - type=TECHNIQUE
   const {
@@ -523,10 +537,10 @@ const Technologies = () => {
               }}
             >
               <SelectTrigger className="w-[140px] h-9">
-                <SelectValue placeholder="Бино" />
+                <SelectValue placeholder="Обект" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={ALL_BUILDINGS_VALUE}>Бино</SelectItem>
+                <SelectItem value={ALL_BUILDINGS_VALUE}>Обект</SelectItem>
                 {buildings?.map((building) => (
                   <SelectItem key={building.id} value={building.id.toString()}>
                     {building.name}
