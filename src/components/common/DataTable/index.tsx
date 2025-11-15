@@ -4,8 +4,8 @@ import {
   ArrowUp,
   ArrowDown,
   GripVertical,
-} from 'lucide-react';
-import { useState, useRef, useEffect, useMemo } from 'react';
+} from "lucide-react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import {
   Table,
   TableBody,
@@ -13,10 +13,10 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Button } from '@/components/ui/button';
-import { useSidebar } from '@/components/ui/sidebar';
+} from "@/components/ui/table";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Button } from "@/components/ui/button";
+import { useSidebar } from "@/components/ui/sidebar";
 import {
   Pagination,
   PaginationContent,
@@ -25,8 +25,8 @@ import {
   PaginationLink,
   PaginationNext,
   PaginationPrevious,
-} from '@/components/common/Pagination';
-import type { DataTableConfig } from './types';
+} from "@/components/common/Pagination";
+import type { DataTableConfig } from "./types";
 
 type DataTableProps<T extends { id: number | string; isFavorite?: boolean }> = {
   data: T[];
@@ -44,7 +44,7 @@ type DataTableProps<T extends { id: number | string; isFavorite?: boolean }> = {
   columnOrder?: string[];
   onVisibleColumnsChange?: (visible: string[]) => void;
   onColumnOrderChange?: (order: string[]) => void;
-  currentSorts?: Array<{ field: string; direction: 'asc' | 'desc' }>; // Current sort state
+  currentSorts?: Array<{ field: string; direction: "asc" | "desc" }>; // Current sort state
 };
 
 export function DataTable<
@@ -59,7 +59,7 @@ export function DataTable<
   onToggleFavorite,
   onCellEdit,
   modifiedRows = [],
-  storageKey = 'datatable-widths',
+  storageKey = "datatable-widths",
   visibleColumns: externalVisibleColumns,
   columnOrder: externalColumnOrder,
   onVisibleColumnsChange: _onVisibleColumnsChange,
@@ -67,14 +67,14 @@ export function DataTable<
   currentSorts = [],
 }: DataTableProps<T>) {
   // Sidebar holatini aniqlash (agar SidebarProvider ichida bo'lsa)
-  let sidebarState: 'expanded' | 'collapsed' = 'expanded';
+  let sidebarState: "expanded" | "collapsed" = "expanded";
   try {
     // eslint-disable-next-line react-hooks/rules-of-hooks
     const sidebar = useSidebar();
     sidebarState = sidebar.state;
   } catch {
     // useSidebar hook'i mavjud bo'lmasa (SidebarProvider ichida emas), default expanded
-    sidebarState = 'expanded';
+    sidebarState = "expanded";
   }
 
   const [currentPage, setCurrentPage] = useState(1);
@@ -83,7 +83,7 @@ export function DataTable<
     field: keyof T;
   } | null>(null);
   const [windowWidth, setWindowWidth] = useState(
-    typeof window !== 'undefined' ? window.innerWidth : 1920
+    typeof window !== "undefined" ? window.innerWidth : 1920
   );
 
   // Column widths in pixels
@@ -104,7 +104,7 @@ export function DataTable<
     enableFavorite = false,
     enablePagination = true,
     itemsPerPage = 10,
-    emptyMessage = 'Маълумот топилмади',
+    emptyMessage = "Маълумот топилмади",
     onRowClick,
     onSortChange,
   } = config;
@@ -161,7 +161,7 @@ export function DataTable<
           setInternalColumnOrder(allColumnIds);
         }
       } catch (error) {
-        console.error('Failed to load column settings:', error);
+        console.error("Failed to load column settings:", error);
         setInternalVisibleColumns(allColumnIds);
         setInternalColumnOrder(allColumnIds);
       }
@@ -304,8 +304,8 @@ export function DataTable<
       nextStartWidth: nextWidth,
     };
 
-    document.addEventListener('mousemove', handleMouseMove);
-    document.addEventListener('mouseup', handleMouseUp);
+    document.addEventListener("mousemove", handleMouseMove);
+    document.addEventListener("mouseup", handleMouseUp);
   };
 
   const handleMouseMove = (e: MouseEvent) => {
@@ -346,15 +346,15 @@ export function DataTable<
       resizingRef.current = null;
     }
 
-    document.removeEventListener('mousemove', handleMouseMove);
-    document.removeEventListener('mouseup', handleMouseUp);
+    document.removeEventListener("mousemove", handleMouseMove);
+    document.removeEventListener("mouseup", handleMouseUp);
   };
 
   // Cleanup
   useEffect(() => {
     return () => {
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
+      document.removeEventListener("mousemove", handleMouseMove);
+      document.removeEventListener("mouseup", handleMouseUp);
     };
   }, []);
 
@@ -364,8 +364,8 @@ export function DataTable<
       setWindowWidth(window.innerWidth);
     };
 
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
   }, []);
 
   // Pagination
@@ -383,7 +383,7 @@ export function DataTable<
     row?: T
   ) => {
     const isEditable =
-      typeof editable === 'function' ? (row ? editable(row) : false) : editable;
+      typeof editable === "function" ? (row ? editable(row) : false) : editable;
     if (!isEditable || !onCellEdit) return;
     setEditingCell({ rowId, field });
   };
@@ -412,13 +412,13 @@ export function DataTable<
     const accessor = String(column.accessor);
     const currentSort = currentSorts.find((s) => s.field === accessor);
 
-    let newSorts: Array<{ field: string; direction: 'asc' | 'desc' }>;
+    let newSorts: Array<{ field: string; direction: "asc" | "desc" }>;
 
     if (currentSort) {
       // Toggle direction
-      if (currentSort.direction === 'asc') {
+      if (currentSort.direction === "asc") {
         newSorts = currentSorts.map((s) =>
-          s.field === accessor ? { ...s, direction: 'desc' as const } : s
+          s.field === accessor ? { ...s, direction: "desc" as const } : s
         );
       } else {
         // Remove sort if clicking on desc
@@ -426,7 +426,7 @@ export function DataTable<
       }
     } else {
       // Add new sort (asc by default)
-      newSorts = [...currentSorts, { field: accessor, direction: 'asc' }];
+      newSorts = [...currentSorts, { field: accessor, direction: "asc" }];
     }
 
     onSortChange(newSorts);
@@ -444,7 +444,7 @@ export function DataTable<
       return <ArrowUpDown size={14} className="text-gray-400" />;
     }
 
-    if (currentSort.direction === 'asc') {
+    if (currentSort.direction === "asc") {
       return <ArrowUp size={14} className="text-blue-500" />;
     }
 
@@ -454,7 +454,7 @@ export function DataTable<
   // Sidebar holatiga qarab table kengligini aniqlash - joriy ekran o'lchamiga moslashtirish
   const calculateMaxWidth = () => {
     // Sidebar kengligini hisoblaymiz (taxminiy)
-    const sidebarWidth = sidebarState === 'collapsed' ? 12 : 256;
+    const sidebarWidth = sidebarState === "collapsed" ? 12 : 256;
     // Joriy ekran kengligidan sidebar va padding ni ayiramiz
     const availableWidth = windowWidth - sidebarWidth;
     // Minimum va maximum chegaralar
@@ -466,22 +466,23 @@ export function DataTable<
     return `${maxCalculatedWidth}px`;
   };
 
-  const maxWidthStyle = { maxWidth: calculateMaxWidth() };
-
   return (
     <>
-      <div className="space-y-4 w-full mx-auto" style={maxWidthStyle}>
+      <div
+        className="space-y-4 w-full"
+        style={{ maxWidth: windowWidth >= 1024 ? calculateMaxWidth() : "100%" }}
+      >
         <div className="border border-gray-200 rounded-md w-full overflow-x-auto px-4 py-3 max-w-full">
           <div className="inline-block align-middle min-w-full">
             <Table
               ref={tableRef}
               className="border-collapse"
-              style={{ tableLayout: 'fixed', minWidth: '100%' }}
+              style={{ tableLayout: "fixed", minWidth: "100%" }}
             >
               <colgroup>
-                <col style={{ width: '60px' }} />
+                <col style={{ width: "60px" }} />
                 {(enableSelection || enableFavorite) && (
-                  <col style={{ width: '80px' }} />
+                  <col style={{ width: "80px" }} />
                 )}
                 {displayColumns.map((col) => {
                   const defaultWidth = col.width
@@ -496,7 +497,7 @@ export function DataTable<
                     />
                   );
                 })}
-                {actions.length > 0 && <col style={{ width: '120px' }} />}
+                {actions.length > 0 && <col style={{ width: "120px" }} />}
               </colgroup>
               <TableHeader>
                 <TableRow className="bg-gray-100">
@@ -553,9 +554,9 @@ export function DataTable<
                             }
                             className="absolute right-0 top-0 bottom-0 flex items-center justify-center cursor-col-resize hover:bg-blue-100 transition-colors z-20 group"
                             style={{
-                              userSelect: 'none',
-                              width: '12px',
-                              marginRight: '-6px',
+                              userSelect: "none",
+                              width: "12px",
+                              marginRight: "-6px",
                             }}
                             title="Resize column"
                           >
@@ -597,10 +598,10 @@ export function DataTable<
                       key={row.id}
                       onClick={() => onRowClick?.(row)}
                       className={`hover:bg-gray-50 border-b border-gray-200 ${
-                        modifiedRows.includes(row.id) ? 'bg-yellow-50' : ''
-                      } ${selectedRows.includes(row.id) ? 'bg-blue-50' : ''} ${
-                        row.isFavorite ? 'bg-amber-50' : ''
-                      } ${onRowClick ? 'cursor-pointer' : ''}`}
+                        modifiedRows.includes(row.id) ? "bg-yellow-50" : ""
+                      } ${selectedRows.includes(row.id) ? "bg-blue-50" : ""} ${
+                        row.isFavorite ? "bg-amber-50" : ""
+                      } ${onRowClick ? "cursor-pointer" : ""}`}
                     >
                       <TableCell className="border border-gray-200 text-center font-medium">
                         {(currentPage - 1) * itemsPerPage + index + 1}
@@ -629,8 +630,8 @@ export function DataTable<
                                   size={16}
                                   className={`transition-colors ${
                                     row.isFavorite
-                                      ? 'fill-amber-500 text-amber-500'
-                                      : 'text-gray-400 hover:text-amber-400'
+                                      ? "fill-amber-500 text-amber-500"
+                                      : "text-gray-400 hover:text-amber-400"
                                   }`}
                                 />
                               </button>
@@ -641,7 +642,7 @@ export function DataTable<
 
                       {displayColumns.map((col) => {
                         const isEditable =
-                          typeof col.editable === 'function'
+                          typeof col.editable === "function"
                             ? col.editable(row)
                             : col.editable;
                         return (
@@ -656,7 +657,7 @@ export function DataTable<
                               isEditable ? (
                               <input
                                 type="text"
-                                value={String(row[col.accessor]) || ''}
+                                value={String(row[col.accessor]) || ""}
                                 onChange={(e) =>
                                   handleInputChange(
                                     row.id,
@@ -678,11 +679,11 @@ export function DataTable<
                                     row
                                   )
                                 }
-                                title={String(row[col.accessor]) || ''}
+                                title={String(row[col.accessor]) || ""}
                                 className={`px-2 py-1 min-h-[10px] flex items-center truncate ${
                                   isEditable
-                                    ? 'cursor-text hover:bg-blue-50'
-                                    : ''
+                                    ? "cursor-text hover:bg-blue-50"
+                                    : ""
                                 }`}
                               >
                                 {String(row[col.accessor]).slice(0, 25) || (
@@ -738,8 +739,8 @@ export function DataTable<
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   className={
                     currentPage === 1
-                      ? 'pointer-events-none opacity-50'
-                      : 'cursor-pointer'
+                      ? "pointer-events-none opacity-50"
+                      : "cursor-pointer"
                   }
                 />
               </PaginationItem>
@@ -775,8 +776,8 @@ export function DataTable<
                   }
                   className={
                     currentPage === totalPages
-                      ? 'pointer-events-none opacity-50'
-                      : 'cursor-pointer'
+                      ? "pointer-events-none opacity-50"
+                      : "cursor-pointer"
                   }
                 />
               </PaginationItem>
