@@ -1,47 +1,58 @@
-import { useState, useMemo, useCallback } from "react";
-import { Trash2, X, Check, Search, Star, Settings2 } from "lucide-react";
-import { useUnits } from "@/hooks/common/useUnits";
-import { useBuildings } from "@/hooks/common/useBuildings";
-import { useBuildingSection } from "@/hooks/common/useBuildingSection";
-import type { ResourceEstimateCreateRequest, ResourceEstimateItem } from "@/features/resource-estimates/types/resourcestimateTypes";
-import { useResourceEstimates } from "@/features/resource-estimates/hooks/useResourcestimate";
-import { ResourceDeleteDialog } from "@/features/resource-estimates/components/Resourcedeletedialog";
-import { updateFavorite } from "@/features/resource-estimates/api/resourcesapi";
-import useResourceImageColumn from "@/features/resource-estimates/hooks/useResourceImageColumn";
-import { DataTable } from "@/components/common/DataTable";
-import type { DataTableColumn, DataTableAction } from "@/components/common/DataTable/types";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { useState, useMemo, useCallback, useRef, useLayoutEffect } from 'react';
+import { Trash2, X, Check, Search, Star, Settings2 } from 'lucide-react';
+import { useUnits } from '@/hooks/common/useUnits';
+import { useBuildings } from '@/hooks/common/useBuildings';
+import { useBuildingSection } from '@/hooks/common/useBuildingSection';
+import type {
+  ResourceEstimateCreateRequest,
+  ResourceEstimateItem,
+} from '@/features/resource-estimates/types/resourcestimateTypes';
+import { useResourceEstimates } from '@/features/resource-estimates/hooks/useResourcestimate';
+import { ResourceDeleteDialog } from '@/features/resource-estimates/components/Resourcedeletedialog';
+import { updateFavorite } from '@/features/resource-estimates/api/resourcesapi';
+import useResourceImageColumn from '@/features/resource-estimates/hooks/useResourceImageColumn';
+import { DataTable } from '@/components/common/DataTable';
+import type {
+  DataTableColumn,
+  DataTableAction,
+} from '@/components/common/DataTable/types';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
-import { useAllColumns } from "@/features/resource-estimates/hooks/useAllColumns";
-import { TablePagination } from "@/components/common/TablePagination";
+} from '@/components/ui/select';
+import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
+import { useAllColumns } from '@/features/resource-estimates/hooks/useAllColumns';
+import { TablePagination } from '@/components/common/TablePagination';
 
 const All = () => {
   // Filter States (localStorage'da saqlanmaydi)
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState('');
   const [buildingId, setBuildingId] = useState<string | null>(null);
   const [sectionId, setSectionId] = useState<string | null>(null);
-  
+
   // Sort States
-  const [sorts, setSorts] = useState<Array<{ field: string; direction: 'asc' | 'desc' }>>([]);
-  
+  const [sorts, setSorts] = useState<
+    Array<{ field: string; direction: 'asc' | 'desc' }>
+  >([]);
+
   // Column visibility dialog
-  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] = useState(false);
+  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
+    useState(false);
 
   // Inline editing states
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [editingData, setEditingData] = useState<ResourceEstimateCreateRequest | null>(null);
+  const [editingData, setEditingData] =
+    useState<ResourceEstimateCreateRequest | null>(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [selectedResource, setSelectedResource] = useState<ResourceEstimateItem | null>(null);
+  const [selectedResource, setSelectedResource] =
+    useState<ResourceEstimateItem | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [selectAll, setSelectAll] = useState<boolean>(false);
@@ -71,8 +82,8 @@ const All = () => {
     // type yo'q - barcha resurslar
   });
 
-  const ALL_BUILDINGS_VALUE = "all";
-  const ALL_SECTIONS_VALUE = "all";
+  const ALL_BUILDINGS_VALUE = 'all';
+  const ALL_SECTIONS_VALUE = 'all';
 
   const filteredSections = useMemo(() => {
     if (!buildingSections) return [];
@@ -82,41 +93,52 @@ const All = () => {
     );
   }, [buildingSections, buildingId]);
 
-  const { renderCell: renderImageCell, ImageModals } = useResourceImageColumn<ResourceEstimateItem>({
-    onUploaded: refetch,
-  });
+  const { renderCell: renderImageCell, ImageModals } =
+    useResourceImageColumn<ResourceEstimateItem>({
+      onUploaded: refetch,
+    });
 
   // ======================================
   // CRUD HANDLERS (columns dan oldin yaratilishi kerak)
   // ======================================
 
   // Favorite toggle handler
-  const handleFavoriteToggle = useCallback(async (resource: ResourceEstimateItem) => {
-    try {
-      await updateFavorite("RequiredResourceEntity", resource.resourceTypeId, !resource.favorite);
-      await refetch();
-    } catch (error) {
-      console.error("Error toggling favorite:", error);
-    }
-  }, [refetch]);
+  const handleFavoriteToggle = useCallback(
+    async (resource: ResourceEstimateItem) => {
+      try {
+        await updateFavorite(
+          'RequiredResourceEntity',
+          resource.resourceTypeId,
+          !resource.favorite
+        );
+        await refetch();
+      } catch (error) {
+        console.error('Error toggling favorite:', error);
+      }
+    },
+    [refetch]
+  );
 
   // Validatsiya
-  const validate = useCallback((data: ResourceEstimateCreateRequest): boolean => {
-    const newErrors: Record<string, string> = {};
+  const validate = useCallback(
+    (data: ResourceEstimateCreateRequest): boolean => {
+      const newErrors: Record<string, string> = {};
 
-    if (!data.name.trim()) {
-      newErrors.name = "Ном киритилиши шарт";
-    }
-    if (!data.code.trim()) {
-      newErrors.code = "Код киритилиши шарт";
-    }
-    if (!data.unit_id || data.unit_id === 0) {
-      newErrors.unit_id = "Бирлик танланиши шарт";
-    }
+      if (!data.name.trim()) {
+        newErrors.name = 'Ном киритилиши шарт';
+      }
+      if (!data.code.trim()) {
+        newErrors.code = 'Код киритилиши шарт';
+      }
+      if (!data.unit_id || data.unit_id === 0) {
+        newErrors.unit_id = 'Бирлик танланиши шарт';
+      }
 
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  }, []);
+      setErrors(newErrors);
+      return Object.keys(newErrors).length === 0;
+    },
+    []
+  );
 
   // Tahrirlashni boshlash
   const handleStartEdit = useCallback((resource: ResourceEstimateItem) => {
@@ -131,22 +153,25 @@ const All = () => {
   }, []);
 
   // Tahrirlashni saqlash
-  const handleSaveEdit = useCallback(async (id: number) => {
-    if (!editingData) return;
-    
-    const isValid = validate(editingData);
-    if (!isValid) return;
+  const handleSaveEdit = useCallback(
+    async (id: number) => {
+      if (!editingData) return;
 
-    const result = await updateResource(id, editingData);
-    
-    if (result.success) {
-      setEditingId(null);
-      setEditingData(null);
-      setErrors({});
-    } else {
-      setErrors({ submit: result.error || "Хатолик юз берди" });
-    }
-  }, [editingData, validate, updateResource]);
+      const isValid = validate(editingData);
+      if (!isValid) return;
+
+      const result = await updateResource(id, editingData);
+
+      if (result.success) {
+        setEditingId(null);
+        setEditingData(null);
+        setErrors({});
+      } else {
+        setErrors({ submit: result.error || 'Хатолик юз берди' });
+      }
+    },
+    [editingData, validate, updateResource]
+  );
 
   // Tahrirlashni bekor qilish
   const handleCancelEdit = useCallback(() => {
@@ -174,188 +199,277 @@ const All = () => {
   // TABLE CONFIGURATION
   // ======================================
 
-  const columns: DataTableColumn<ResourceEstimateItem>[] = useMemo(() => [
-    {
-      id: "favorite",
-      label: "",
-      accessor: "favorite" as keyof ResourceEstimateItem,
-      width: 3,
-      sortable: false,
-      render: (_value, row) => (
-        <div className="flex items-center justify-center">
-          <Star 
-          className={`w-4 h-4 cursor-pointer ${
-            row.favorite ? "text-yellow-500 fill-yellow-500" : "text-gray-400"
-          }`}
-          onClick={(e) => {
-            e.stopPropagation();
-            handleFavoriteToggle(row);
-          }}
-        />
-        </div>
-      ),
-    },
-    {
-      id: "image",
-      label: "Расм",
-      accessor: "url",
-      width: 6,
-      render: (value, row) => renderImageCell(value, row),
-    },
-    {
-      id: "code",
-      label: "Код",
-      accessor: "code",
-      width: 5,
-      sortable: true,
-      render: (value, row) => {
-        const isEditing = editingId === row.resourceTypeId;
-        return isEditing ? (
-          <Input
-            value={editingData?.code || ""}
-            onChange={(e) =>
-              setEditingData({
-                ...editingData!,
-                code: e.target.value,
-              })
-            }
-            className={`h-8 ${errors.code ? "border-red-500" : ""}`}
-            onClick={(e) => e.stopPropagation()}
-          />
-        ) : (
-          <div className="px-2 py-1" title={value}>{value}</div>
-        );
+  const columns: DataTableColumn<ResourceEstimateItem>[] = useMemo(
+    () => [
+      {
+        id: 'favorite',
+        label: '',
+        accessor: 'favorite' as keyof ResourceEstimateItem,
+        width: 3,
+        sortable: false,
+        render: (_value, row) => (
+          <div className="flex items-center justify-center">
+            <Star
+              className={`w-4 h-4 cursor-pointer ${
+                row.favorite
+                  ? 'text-yellow-500 fill-yellow-500'
+                  : 'text-gray-400'
+              }`}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleFavoriteToggle(row);
+              }}
+            />
+          </div>
+        ),
       },
-    },
-    {
-      id: "name",
-      label: "Номи",
-      accessor: "name",
-      width: 30,
-      sortable: true,
-      render: (value, row) => {
-        const isEditing = editingId === row.resourceTypeId;
-        return isEditing ? (
-          <Input
-            value={editingData?.name || ""}
-            onChange={(e) =>
-              setEditingData({
-                ...editingData!,
-                name: e.target.value,
-              })
-            }
-            className={`h-8 ${errors.name ? "border-red-500" : ""}`}
-            onClick={(e) => e.stopPropagation()}
-          />
-        ) : (
-          <div className="px-2 py-1" title={value}>{value.slice(0, 30)}{value.length > 30 ? "..." : ""}</div>
-        );
+      {
+        id: 'image',
+        label: 'Расм',
+        accessor: 'url',
+        width: 6,
+        render: (value, row) => renderImageCell(value, row),
       },
-    },
-    {
-      id: "unit",
-      label: "Бирлик",
-      accessor: "unit",
-      width: 10,
-      sortable: false,
-      render: (value, row) => {
-        const isEditing = editingId === row.resourceTypeId;
-        return isEditing ? (
-          <Select
-            value={editingData?.unit_id.toString() || "0"}
-            onValueChange={(val) =>
-              setEditingData({
-                ...editingData!,
-                unit_id: Number(val),
-              })
-            }
-          >
-            <SelectTrigger className={`h-8 ${errors.unit_id ? "border-red-500" : ""}`} onClick={(e) => e.stopPropagation()}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {unit?.map((u: any) => (
-                <SelectItem key={u.id} value={u.id.toString()}>
-                  {u.code}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        ) : (
-          <div className="px-2 py-1">{value}</div>
-        );
+      {
+        id: 'code',
+        label: 'Код',
+        accessor: 'code',
+        width: 5,
+        sortable: true,
+        render: (value, row) => {
+          const isEditing = editingId === row.resourceTypeId;
+          return isEditing ? (
+            <Input
+              value={editingData?.code || ''}
+              onChange={(e) =>
+                setEditingData({
+                  ...editingData!,
+                  code: e.target.value,
+                })
+              }
+              className={`h-8 ${errors.code ? 'border-red-500' : ''}`}
+              onClick={(e) => e.stopPropagation()}
+            />
+          ) : (
+            <div className="px-2 py-1" title={value}>
+              {value}
+            </div>
+          );
+        },
       },
-    },
-    {
-      id: "amount",
-      label: "Миқдор",
-      accessor: "amount",
-      width: 10,
-      sortable: true,
-      render: (value) => <div className="px-2 py-1">{value?.toLocaleString() || 0}</div>,
-    },
-    {
-      id: "price",
-      label: "Нарх",
-      accessor: "price",
-      width: 15,
-      sortable: true,
-      render: (value) => <div className="px-2 py-1">{value?.toLocaleString() || 0}</div>,
-    },
-    {
-      id: "total",
-      label: "Жами",
-      accessor: "amount",
-      width: 15,
-      sortable: false,
-      render: (_, row) => {
-        const total = (row.amount || 0) * (row.price || 0);
-        return <div className="px-2 py-1 font-semibold">{total.toLocaleString()}</div>;
+      {
+        id: 'name',
+        label: 'Номи',
+        accessor: 'name',
+        width: 30,
+        sortable: true,
+        render: (value, row) => {
+          const isEditing = editingId === row.resourceTypeId;
+          return isEditing ? (
+            <Input
+              value={editingData?.name || ''}
+              onChange={(e) =>
+                setEditingData({
+                  ...editingData!,
+                  name: e.target.value,
+                })
+              }
+              className={`h-8 ${errors.name ? 'border-red-500' : ''}`}
+              onClick={(e) => e.stopPropagation()}
+            />
+          ) : (
+            <div className="px-2 py-1" title={value}>
+              {value.slice(0, 30)}
+              {value.length > 30 ? '...' : ''}
+            </div>
+          );
+        },
       },
-    },
-  ], [editingId, editingData, errors, unit, renderImageCell, handleFavoriteToggle]);
+      {
+        id: 'unit',
+        label: 'Бирлик',
+        accessor: 'unit',
+        width: 10,
+        sortable: false,
+        render: (value, row) => {
+          const isEditing = editingId === row.resourceTypeId;
+          return isEditing ? (
+            <Select
+              value={editingData?.unit_id.toString() || '0'}
+              onValueChange={(val) =>
+                setEditingData({
+                  ...editingData!,
+                  unit_id: Number(val),
+                })
+              }
+            >
+              <SelectTrigger
+                className={`h-8 ${errors.unit_id ? 'border-red-500' : ''}`}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {unit?.map((u: any) => (
+                  <SelectItem key={u.id} value={u.id.toString()}>
+                    {u.code}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : (
+            <div className="px-2 py-1">{value}</div>
+          );
+        },
+      },
+      {
+        id: 'amount',
+        label: 'Миқдор',
+        accessor: 'amount',
+        width: 10,
+        sortable: true,
+        render: (value) => (
+          <div className="px-2 py-1">{value?.toLocaleString() || 0}</div>
+        ),
+      },
+      {
+        id: 'price',
+        label: 'Нарх',
+        accessor: 'price',
+        width: 15,
+        sortable: true,
+        render: (value) => (
+          <div className="px-2 py-1">{value?.toLocaleString() || 0}</div>
+        ),
+      },
+      {
+        id: 'total',
+        label: 'Жами',
+        accessor: 'amount',
+        width: 15,
+        sortable: false,
+        render: (_, row) => {
+          const total = (row.amount || 0) * (row.price || 0);
+          return (
+            <div className="px-2 py-1 font-semibold">
+              {total.toLocaleString()}
+            </div>
+          );
+        },
+      },
+    ],
+    [
+      editingId,
+      editingData,
+      errors,
+      unit,
+      renderImageCell,
+      handleFavoriteToggle,
+    ]
+  );
 
-  const actions: DataTableAction<ResourceEstimateItem>[] = useMemo(() => [
-    {
-      label: "Сақлаш",
-      icon: <Check className="w-4 h-4 text-green-600" />,
-      onClick: (row) => handleSaveEdit(row.resourceTypeId),
-      variant: "ghost",
-      show: (row) => editingId === row.resourceTypeId,
-    },
-    {
-      label: "Бекор қилиш",
-      icon: <X className="w-4 h-4 text-red-600" />,
-      onClick: () => handleCancelEdit(),
-      variant: "ghost",
-      show: (row) => editingId === row.resourceTypeId,
-    },
-    {
-      label: "Ўчириш",
-      icon: <Trash2 className="w-4 h-4 text-red-600" />,
-      onClick: (row) => handleDeleteClick(row),
-      variant: "destructive",
-      show: (row) => editingId !== row.resourceTypeId,
-    },
-  ], [editingId, handleSaveEdit, handleCancelEdit, handleDeleteClick]);
+  const actions: DataTableAction<ResourceEstimateItem>[] = useMemo(
+    () => [
+      {
+        label: 'Сақлаш',
+        icon: <Check className="w-4 h-4 text-green-600" />,
+        onClick: (row) => handleSaveEdit(row.resourceTypeId),
+        variant: 'ghost',
+        show: (row) => editingId === row.resourceTypeId,
+      },
+      {
+        label: 'Бекор қилиш',
+        icon: <X className="w-4 h-4 text-red-600" />,
+        onClick: () => handleCancelEdit(),
+        variant: 'ghost',
+        show: (row) => editingId === row.resourceTypeId,
+      },
+      {
+        label: 'Ўчириш',
+        icon: <Trash2 className="w-4 h-4 text-red-600" />,
+        onClick: (row) => handleDeleteClick(row),
+        variant: 'destructive',
+        show: (row) => editingId !== row.resourceTypeId,
+      },
+    ],
+    [editingId, handleSaveEdit, handleCancelEdit, handleDeleteClick]
+  );
 
-  const config = useMemo(() => ({
-    columns,
-    actions,
-    enablePagination: false,
-    enableSelection: true,
-    emptyMessage: "Ҳеч қандай ресурс топилмади",
-    onSortChange: handleSortChange,
-    onRowClick: (row: ResourceEstimateItem) => {
-      if (editingId !== row.resourceTypeId && editingId === null) {
-        handleStartEdit(row);
-      }
-    },
-  }), [columns, actions, editingId, handleSortChange, handleStartEdit]);
+  const config = useMemo(
+    () => ({
+      columns,
+      actions,
+      enablePagination: false,
+      enableSelection: true,
+      emptyMessage: 'Ҳеч қандай ресурс топилмади',
+      onSortChange: handleSortChange,
+      onRowClick: (row: ResourceEstimateItem) => {
+        if (editingId !== row.resourceTypeId && editingId === null) {
+          handleStartEdit(row);
+        }
+      },
+    }),
+    [columns, actions, editingId, handleSortChange, handleStartEdit]
+  );
 
   // Column visibility and ordering
-  const { visibleColumns, columnOrder, onVisibleColumnsChange, onColumnOrderChange } =
-    useAllColumns(columns);
+  const {
+    visibleColumns,
+    columnOrder,
+    onVisibleColumnsChange,
+    onColumnOrderChange,
+  } = useAllColumns(columns);
+
+  // Refs for measuring filter height
+  const filtersRef = useRef<HTMLDivElement>(null);
+  const [tableHeight, setTableHeight] = useState<string>('calc(100vh)');
+
+  // Calculate table height based on filter height
+  useLayoutEffect(() => {
+    const calculateHeight = () => {
+      if (!filtersRef.current) {
+        // If ref is not ready, use default calculation
+        const defaultHeight = window.innerHeight - 250; // Approximate header + filter heights
+        setTableHeight(`${Math.max(400, defaultHeight)}px`);
+        return;
+      }
+
+      const headerHeight = 56; // MainLayout header height (approximately)
+      const filtersHeight = filtersRef.current.offsetHeight;
+      const padding = 32; // Total padding
+
+      const availableHeight =
+        window.innerHeight - headerHeight - filtersHeight - padding;
+      setTableHeight(`${Math.max(400, availableHeight)}px`);
+    };
+
+    // Calculate after a short delay to ensure ref is ready
+    const timeoutId = setTimeout(() => {
+      calculateHeight();
+    }, 0);
+
+    // Observe window resize
+    window.addEventListener('resize', calculateHeight);
+
+    // Observe filters height changes using ResizeObserver
+    const resizeObserver = new ResizeObserver(() => {
+      calculateHeight();
+    });
+
+    // Use setTimeout to ensure ref is mounted before observing
+    const observeTimeoutId = setTimeout(() => {
+      if (filtersRef.current) {
+        resizeObserver.observe(filtersRef.current);
+      }
+    }, 0);
+
+    return () => {
+      clearTimeout(timeoutId);
+      clearTimeout(observeTimeoutId);
+      window.removeEventListener('resize', calculateHeight);
+      resizeObserver.disconnect();
+    };
+  }, []);
 
   const handleDeleteConfirm = async () => {
     if (!selectedResource) return { success: false };
@@ -368,15 +482,21 @@ const All = () => {
   };
 
   return (
-    <div>
+    <div className="w-full flex flex-col">
       {/* Filters */}
-      <div className="bg-white border-b shadow-sm">
+      <div
+        ref={filtersRef}
+        className="flex-shrink-0 bg-white border-b shadow-sm"
+      >
         <div className="px-4 py-4">
           {/* Filters Row */}
-          <div className="flex flex-wrap items-center gap-2 justify-between mb-3">
+          <div className="flex items-center gap-2">
             {/* Search Input */}
             <div className="relative flex-1 min-w-[200px]">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
+              <Search
+                className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
+                size={18}
+              />
               <Input
                 type="text"
                 placeholder="Қидирув..."
@@ -402,7 +522,7 @@ const All = () => {
                 setBuildingId(val);
               }}
             >
-              <SelectTrigger className="w-[160px] h-9">
+              <SelectTrigger className="w-[140px] h-9">
                 <SelectValue placeholder="Бино" />
               </SelectTrigger>
               <SelectContent>
@@ -428,7 +548,7 @@ const All = () => {
               }}
               disabled={!filteredSections.length}
             >
-              <SelectTrigger className="w-[160px] h-9">
+              <SelectTrigger className="w-[140px] h-9">
                 <SelectValue placeholder="Бўлим" />
               </SelectTrigger>
               <SelectContent>
@@ -440,57 +560,55 @@ const All = () => {
                 ))}
               </SelectContent>
             </Select>
-          </div>
 
-          {/* Right side - Summary + Settings + Pagination */}
-          <div className="flex items-center justify-between gap-3">
             {/* Summary */}
             <div className="bg-blue-50 border border-blue-200 px-4 py-2 rounded-md flex items-center gap-4">
-              <h3 className="text-sm font-medium text-gray-700 whitespace-nowrap">Жами сумма:</h3>
+              <h3 className="text-sm font-medium text-gray-700 whitespace-nowrap">
+                Жами сумма:
+              </h3>
               <p className="text-lg font-bold text-blue-600 whitespace-nowrap">
                 {totalAmount.toLocaleString()} {moneyType}
               </p>
             </div>
 
-            <div className="flex items-center gap-3 ml-auto">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setColumnVisibilityDialogOpen(true)}
-                className="h-9 flex items-center gap-2"
-              >
-                <Settings2 size={16} />
-                Устунлар
-              </Button>
+            {/* Settings button */}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setColumnVisibilityDialogOpen(true)}
+              className="h-9 flex items-center gap-2 ml-auto"
+            >
+              <Settings2 size={16} />
+              Устунлар
+            </Button>
 
-              {/* Pagination */}
-              {metadata && metadata.total > 0 && (
-                <TablePagination
-                  page={page}
-                  size={size}
-                  total={metadata.total}
-                  onPageChange={setPage}
-                  onSizeChange={(newSize) => {
-                    setSize(newSize);
-                    setPage(0);
-                  }}
-                />
-              )}
-            </div>
+            {/* Pagination */}
+            {metadata && metadata.total > 0 && (
+              <TablePagination
+                page={page}
+                size={size}
+                total={metadata.total}
+                onPageChange={setPage}
+                onSizeChange={(newSize) => {
+                  setSize(newSize);
+                  setPage(0);
+                }}
+              />
+            )}
           </div>
         </div>
       </div>
 
       {/* Tanlanganlar hisoblagichi */}
       {selectedIds.length > 0 && (
-        <div className="bg-blue-50 border border-blue-200 px-3 py-2 rounded-md text-sm text-blue-700 mx-4 mt-3">
+        <div className="flex-shrink-0 bg-blue-50 border border-blue-200 px-3 py-2 rounded-md text-sm text-blue-700 mx-4 mt-3">
           Танланган: {selectedIds.length} та
         </div>
       )}
 
       {/* Error messages */}
       {(errors.submit || errors.name || errors.code || errors.unit_id) && (
-        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded mb-4">
+        <div className="flex-shrink-0 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded mb-4">
           {errors.submit && <div>{errors.submit}</div>}
           {errors.name && <div>• {errors.name}</div>}
           {errors.code && <div>• {errors.code}</div>}
@@ -500,7 +618,7 @@ const All = () => {
 
       {/* Loading */}
       {loading && resources.length === 0 ? (
-        <div className="w-full h-96 flex items-center justify-center">
+        <div className="flex-shrink-0 w-full h-96 flex items-center justify-center">
           <div className="text-center">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
             <p className="text-gray-600">Юкланмоқда...</p>
@@ -509,37 +627,48 @@ const All = () => {
       ) : (
         <>
           {/* DataTable with Inline Editing */}
-          <DataTable
-            data={resources}
-            config={config}
-            selectedRows={selectedIds}
-            onSelectRow={(id) => {
-              setSelectedIds((prev) => {
-                const exists = prev.includes(Number(id));
-                const next = exists ? prev.filter((x) => x !== Number(id)) : [...prev, Number(id)];
-                setSelectAll(next.length > 0 && next.length === resources.length);
-                return next;
-              });
-            }}
-            onSelectAll={(checked) => {
-              if (checked) {
-                const allIds = resources.map((r) => Number(r.id));
-                setSelectedIds(allIds);
-                setSelectAll(true);
-              } else {
-                setSelectedIds([]);
-                setSelectAll(false);
+          <div
+            className="overflow-y-auto overflow-x-hidden flex-shrink-0"
+            style={{ height: tableHeight }}
+          >
+            <DataTable
+              data={resources}
+              config={config}
+              selectedRows={selectedIds}
+              onSelectRow={(id) => {
+                setSelectedIds((prev) => {
+                  const exists = prev.includes(Number(id));
+                  const next = exists
+                    ? prev.filter((x) => x !== Number(id))
+                    : [...prev, Number(id)];
+                  setSelectAll(
+                    next.length > 0 && next.length === resources.length
+                  );
+                  return next;
+                });
+              }}
+              onSelectAll={(checked) => {
+                if (checked) {
+                  const allIds = resources.map((r) => Number(r.id));
+                  setSelectedIds(allIds);
+                  setSelectAll(true);
+                } else {
+                  setSelectedIds([]);
+                  setSelectAll(false);
+                }
+              }}
+              selectAll={selectAll}
+              modifiedRows={editingId !== null ? [editingId] : []}
+              storageKey="all-resources-table-widths"
+              visibleColumns={
+                visibleColumns.length > 0 ? visibleColumns : undefined
               }
-            }}
-            selectAll={selectAll}
-            modifiedRows={editingId !== null ? [editingId] : []}
-            storageKey="all-resources-table-widths"
-            visibleColumns={visibleColumns.length > 0 ? visibleColumns : undefined}
-            columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
-            onVisibleColumnsChange={onVisibleColumnsChange}
-            onColumnOrderChange={onColumnOrderChange}
-            currentSorts={sorts}
-          />
+              columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
+              onVisibleColumnsChange={onVisibleColumnsChange}
+              onColumnOrderChange={onColumnOrderChange}
+              currentSorts={sorts}
+            />
+          </div>
 
           {/* Column Visibility Dialog */}
           {visibleColumns.length > 0 && columnOrder.length > 0 && (

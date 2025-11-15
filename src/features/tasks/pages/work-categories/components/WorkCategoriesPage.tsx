@@ -1,17 +1,31 @@
-import { Plus, Trash2, Save, X, Search, ClipboardList, CalendarCheck, ListChecks, Building2, Settings2 } from "lucide-react";
-import { useState, useMemo, useCallback } from "react";
-import { Link } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { DataTable } from "@/components/common/DataTable";
-import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
-import { useAppToast } from "@/components/common/Toast";
-import { useWorkCategories } from "../hooks/useWorkCategories";
-import { useWorkCategoryColumns } from "../hooks/useWorkCategoryColumns";
-import type { WorkCategoryItem, WorkCategoryUpdateRequest } from "../types/workCategory";
-import type { DataTableConfig } from "@/components/common/DataTable/types";
-import { TablePagination } from "@/components/common/TablePagination";
-import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
+import {
+  Plus,
+  Trash2,
+  Save,
+  X,
+  Search,
+  ClipboardList,
+  CalendarCheck,
+  ListChecks,
+  Building2,
+  Settings2,
+} from 'lucide-react';
+import { useState, useMemo, useCallback, useRef, useLayoutEffect } from 'react';
+import { Link } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { DataTable } from '@/components/common/DataTable';
+import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
+import { useAppToast } from '@/components/common/Toast';
+import { useWorkCategories } from '../hooks/useWorkCategories';
+import { useWorkCategoryColumns } from '../hooks/useWorkCategoryColumns';
+import type {
+  WorkCategoryItem,
+  WorkCategoryUpdateRequest,
+} from '../types/workCategory';
+import type { DataTableConfig } from '@/components/common/DataTable/types';
+import { TablePagination } from '@/components/common/TablePagination';
+import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
 
 const WorkCategoriesPage = () => {
   const toast = useAppToast();
@@ -19,17 +33,22 @@ const WorkCategoriesPage = () => {
   // States
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState('');
   const [modifiedRows, setModifiedRows] = useState<number[]>([]);
-  const [editingData, setEditingData] = useState<Record<number, Partial<WorkCategoryItem>>>({});
+  const [editingData, setEditingData] = useState<
+    Record<number, Partial<WorkCategoryItem>>
+  >({});
   const [deleteDialog, setDeleteDialog] = useState<{
     open: boolean;
     id?: number;
   }>({ open: false });
-  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] = useState(false);
+  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
+    useState(false);
 
   // Sort States
-  const [sorts, setSorts] = useState<Array<{ field: string; direction: 'asc' | 'desc' }>>([]);
+  const [sorts, setSorts] = useState<
+    Array<{ field: string; direction: 'asc' | 'desc' }>
+  >([]);
 
   // Hooks
   const {
@@ -56,19 +75,22 @@ const WorkCategoriesPage = () => {
     const newId = Math.min(...workCategories.map((wc) => wc.id), 0) - 1;
     const newWorkCategory: WorkCategoryItem = {
       id: newId,
-      name: "",
+      name: '',
       createdAt: new Date().toISOString(),
       comment: null,
     };
 
     setEditingData((prev) => ({ ...prev, [newId]: newWorkCategory }));
     setModifiedRows((prev) => [...prev, newId]);
-    toast.success("Yangi qator qo'shildi", "Ma'lumotlarni to'ldiring va saqlang");
+    toast.success(
+      "Yangi qator qo'shildi",
+      "Ma'lumotlarni to'ldiring va saqlang"
+    );
   }, [workCategories, toast]);
 
   const handleCellEdit = useCallback(
     (id: number | string, field: keyof WorkCategoryItem, value: any) => {
-      const numId = typeof id === "string" ? parseInt(id) : id;
+      const numId = typeof id === 'string' ? parseInt(id) : id;
 
       setEditingData((prev) => ({
         ...prev,
@@ -91,7 +113,7 @@ const WorkCategoriesPage = () => {
       const originalWorkCategory = workCategories.find((wc) => wc.id === id);
 
       if (!editedData) {
-        toast.error("Xatolik", "O'zgarishlar topilmadi");
+        toast.error('Xatolik', "O'zgarishlar topilmadi");
         return;
       }
 
@@ -99,7 +121,7 @@ const WorkCategoriesPage = () => {
 
       // Validation
       if (!mergedData.name?.trim()) {
-        toast.error("Xatolik", "Bo'lim nomi majburiy");
+        toast.error('Xatolik', "Bo'lim nomi majburiy");
         return;
       }
 
@@ -113,7 +135,7 @@ const WorkCategoriesPage = () => {
 
         const result = await createWorkCategory(createData);
         if (result.success) {
-          toast.success("Muvaffaqiyatli", "Ish bo'limi qo'shildi");
+          toast.success('Muvaffaqiyatli', "Ish bo'limi qo'shildi");
           setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
           setEditingData((prev) => {
             const newData = { ...prev };
@@ -121,7 +143,7 @@ const WorkCategoriesPage = () => {
             return newData;
           });
         } else {
-          toast.error("Xatolik", result.error || "Qo'shishda xatolik");
+          toast.error('Xatolik', result.error || "Qo'shishda xatolik");
         }
       } else {
         // Update existing work category
@@ -132,7 +154,7 @@ const WorkCategoriesPage = () => {
 
         const result = await updateWorkCategory(id, updateData);
         if (result.success) {
-          toast.success("Muvaffaqiyatli", "Ish bo'limi yangilandi");
+          toast.success('Muvaffaqiyatli', "Ish bo'limi yangilandi");
           setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
           setEditingData((prev) => {
             const newData = { ...prev };
@@ -140,7 +162,7 @@ const WorkCategoriesPage = () => {
             return newData;
           });
         } else {
-          toast.error("Xatolik", result.error || "Yangilashda xatolik");
+          toast.error('Xatolik', result.error || 'Yangilashda xatolik');
         }
       }
     },
@@ -167,7 +189,7 @@ const WorkCategoriesPage = () => {
     (id: number) => {
       if (id < 0) {
         handleCancelEdit(id);
-        toast.success("O'chirildi", "Yangi qator bekor qilindi");
+        toast.success("O'chirildi", 'Yangi qator bekor qilindi');
         return;
       }
       setDeleteDialog({ open: true, id });
@@ -179,9 +201,9 @@ const WorkCategoriesPage = () => {
     if (deleteDialog.id) {
       const result = await deleteWorkCategory(deleteDialog.id);
       if (result.success) {
-        toast.success("Muvaffaqiyatli", `Ish bo'limi o'chirildi`);
+        toast.success('Muvaffaqiyatli', `Ish bo'limi o'chirildi`);
       } else {
-        toast.error("Xatolik", result.error || "O'chirishda xatolik");
+        toast.error('Xatolik', result.error || "O'chirishda xatolik");
       }
     }
     setDeleteDialog({ open: false });
@@ -193,7 +215,7 @@ const WorkCategoriesPage = () => {
       if (modifiedRows.includes(row.id)) {
         return;
       }
-      
+
       // Agar yangi qator bo'lsa (id < 0), hech narsa qilma
       if (row.id < 0) {
         return;
@@ -235,7 +257,10 @@ const WorkCategoriesPage = () => {
     [editingData]
   );
 
-  const allDisplayData = useMemo(() => [...newRows, ...displayData], [newRows, displayData]);
+  const allDisplayData = useMemo(
+    () => [...newRows, ...displayData],
+    [newRows, displayData]
+  );
 
   // ======================================
   // TABLE CONFIG
@@ -245,34 +270,38 @@ const WorkCategoriesPage = () => {
     () => ({
       columns: [
         {
-          id: "name",
-          label: "Бўлим номи",
-          accessor: "name",
+          id: 'name',
+          label: 'Бўлим номи',
+          accessor: 'name',
           width: 30,
           editable: true,
           maxLength: 500,
           sortable: true,
         },
         {
-          id: "createdAt",
-          label: "Яратилган сана",
-          accessor: "createdAt",
+          id: 'createdAt',
+          label: 'Яратилган сана',
+          accessor: 'createdAt',
           width: 20,
           sortable: true,
           render: (value) => {
-            if (!value) return "-";
+            if (!value) return '-';
             const date = new Date(value);
             return (
               <span className="text-xs text-gray-600">
-                {date.toLocaleDateString("uz-UZ")} {date.toLocaleTimeString("uz-UZ", { hour: '2-digit', minute: '2-digit' })}
+                {date.toLocaleDateString('uz-UZ')}{' '}
+                {date.toLocaleTimeString('uz-UZ', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
               </span>
             );
           },
         },
         {
-          id: "comment",
-          label: "Изоҳ",
-          accessor: "comment",
+          id: 'comment',
+          label: 'Изоҳ',
+          accessor: 'comment',
           width: 40,
           editable: true,
           maxLength: 1000,
@@ -281,23 +310,23 @@ const WorkCategoriesPage = () => {
       ],
       actions: [
         {
-          label: "Saqlash",
+          label: 'Saqlash',
           icon: <Save size={16} className="text-green-600" />,
-          variant: "default",
+          variant: 'default',
           onClick: (row) => handleSaveRow(row.id),
           show: (row) => modifiedRows.includes(row.id),
         },
         {
-          label: "Bekor qilish",
+          label: 'Bekor qilish',
           icon: <X size={16} className="text-red-600" />,
-          variant: "outline",
+          variant: 'outline',
           onClick: (row) => handleCancelEdit(row.id),
           show: (row) => modifiedRows.includes(row.id),
         },
         {
           label: "O'chirish",
           icon: <Trash2 size={16} className="text-red-600" />,
-          variant: "destructive",
+          variant: 'destructive',
           onClick: (row) => handleDeleteClick(row.id),
           show: (row) => !modifiedRows.includes(row.id),
         },
@@ -326,6 +355,66 @@ const WorkCategoriesPage = () => {
     onVisibleColumnsChange,
     onColumnOrderChange,
   } = useWorkCategoryColumns(tableConfig.columns);
+
+  // Refs for measuring filter height
+  const navigationRef = useRef<HTMLDivElement>(null);
+  const filtersRef = useRef<HTMLDivElement>(null);
+  const [tableHeight, setTableHeight] = useState<string>('calc(100vh - 250px)');
+
+  // Calculate table height based on filter height
+  useLayoutEffect(() => {
+    const calculateHeight = () => {
+      if (!navigationRef.current || !filtersRef.current) {
+        // If refs are not ready, use default calculation
+        const defaultHeight = window.innerHeight - 250; // Approximate header + filter heights
+        setTableHeight(`${Math.max(400, defaultHeight)}px`);
+        return;
+      }
+
+      const headerHeight = 56; // MainLayout header height (approximately)
+      const navigationHeight = navigationRef.current.offsetHeight;
+      const filtersHeight = filtersRef.current.offsetHeight;
+      const padding = 32; // Total padding
+
+      const availableHeight =
+        window.innerHeight -
+        headerHeight -
+        navigationHeight -
+        filtersHeight -
+        padding;
+      setTableHeight(`${Math.max(400, availableHeight)}px`);
+    };
+
+    // Calculate after a short delay to ensure refs are ready
+    const timeoutId = setTimeout(() => {
+      calculateHeight();
+    }, 0);
+
+    // Observe window resize
+    window.addEventListener('resize', calculateHeight);
+
+    // Observe navigation and filters height changes using ResizeObserver
+    const resizeObserver = new ResizeObserver(() => {
+      calculateHeight();
+    });
+
+    // Use setTimeout to ensure refs are mounted before observing
+    const observeTimeoutId = setTimeout(() => {
+      if (navigationRef.current) {
+        resizeObserver.observe(navigationRef.current);
+      }
+      if (filtersRef.current) {
+        resizeObserver.observe(filtersRef.current);
+      }
+    }, 0);
+
+    return () => {
+      clearTimeout(timeoutId);
+      clearTimeout(observeTimeoutId);
+      window.removeEventListener('resize', calculateHeight);
+      resizeObserver.disconnect();
+    };
+  }, []);
 
   // ======================================
   // RENDER
@@ -357,25 +446,34 @@ const WorkCategoriesPage = () => {
   }
 
   return (
-    <div className="w-full bg-white">
-      <div className="w-fit ms-4 mt-4 bg-white rounded-lg shadow-sm border p-2">
+    <div className="w-full flex flex-col">
+      <div
+        ref={navigationRef}
+        className="flex-shrink-0 w-fit ms-4 mt-4 bg-white rounded-lg shadow-sm border p-2"
+      >
         <div className="flex space-x-4 bg-white rounded-md w-fit">
           <button className="gap-2 py-1 px-5 text-gray-700 hover:bg-gray-100 rounded-md">
-            <Link to={"/tasks/works"} className="flex items-center font-bold">
+            <Link to={'/tasks/works'} className="flex items-center font-bold">
               <ClipboardList size={18} />
               Ишлар
             </Link>
           </button>
 
           <button className="gap-2 py-1 px-5 text-gray-700 hover:bg-gray-100 rounded-md">
-            <Link to={"/tasks/work-plan"} className="flex items-center font-bold">
+            <Link
+              to={'/tasks/work-plan'}
+              className="flex items-center font-bold"
+            >
               <CalendarCheck size={18} />
               Ишлар режаси
             </Link>
           </button>
 
           <button className="gap-2 py-1 px-5 text-gray-700 hover:bg-gray-100 rounded-md">
-            <Link to={"/tasks/work-types"} className="flex items-center font-bold">
+            <Link
+              to={'/tasks/work-types'}
+              className="flex items-center font-bold"
+            >
               <ListChecks size={18} />
               Иш турлари рўйхати
             </Link>
@@ -389,13 +487,19 @@ const WorkCategoriesPage = () => {
       </div>
 
       {/* Navbar */}
-      <div className="bg-white border-b shadow-sm py-3 px-4">
+      <div
+        ref={filtersRef}
+        className="flex-shrink-0 bg-white border-b shadow-sm py-3 px-4"
+      >
         {/* Filters Row */}
         <div className="flex items-center justify-between gap-3 mb-3">
           <div className="flex items-center gap-3">
             {/* Search Input */}
             <div className="relative w-[300px]">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
+              <Search
+                className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
+                size={18}
+              />
               <Input
                 type="text"
                 placeholder="Қидириш..."
@@ -406,7 +510,10 @@ const WorkCategoriesPage = () => {
             </div>
 
             {/* Add Button */}
-            <Button onClick={handleAddNew} className="flex items-center gap-2 bg-[#635bff] hover:bg-[#5348e8] text-white">
+            <Button
+              onClick={handleAddNew}
+              className="flex items-center gap-2 bg-[#635bff] hover:bg-[#5348e8] text-white"
+            >
               <Plus size={16} />
               Янги бўлим қўшиш
             </Button>
@@ -439,18 +546,25 @@ const WorkCategoriesPage = () => {
       </div>
 
       {/* Table */}
-      <DataTable
-        data={allDisplayData}
-        config={tableConfig}
-        onCellEdit={handleCellEdit}
-        modifiedRows={modifiedRows}
-        storageKey="work-categories-table-widths"
-        visibleColumns={visibleColumns.length > 0 ? visibleColumns : undefined}
-        columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
-        onVisibleColumnsChange={onVisibleColumnsChange}
-        onColumnOrderChange={onColumnOrderChange}
-        currentSorts={sorts}
-      />
+      <div
+        className="overflow-y-auto overflow-x-hidden flex-shrink-0"
+        style={{ height: tableHeight }}
+      >
+        <DataTable
+          data={allDisplayData}
+          config={tableConfig}
+          onCellEdit={handleCellEdit}
+          modifiedRows={modifiedRows}
+          storageKey="work-categories-table-widths"
+          visibleColumns={
+            visibleColumns.length > 0 ? visibleColumns : undefined
+          }
+          columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
+          onVisibleColumnsChange={onVisibleColumnsChange}
+          onColumnOrderChange={onColumnOrderChange}
+          currentSorts={sorts}
+        />
+      </div>
 
       {visibleColumns.length > 0 && columnOrder.length > 0 && (
         <ColumnVisibilityDialog

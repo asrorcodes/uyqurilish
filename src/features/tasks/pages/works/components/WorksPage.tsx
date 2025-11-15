@@ -1,67 +1,92 @@
-import { useState, useMemo, useCallback } from "react";
-import { useWorks } from "../hooks/useWorks";
-import { useBuildings } from "@/hooks/common/useBuildings";
-import { useUnits } from "@/hooks/common/useUnits";
-import { useAppToast } from "@/components/common/Toast";
-import { DataTable } from "@/components/common/DataTable";
-import type { WorkItem } from "../types/works";
-import { createMoneyRequest } from "../api/moneyRequestApi";
-import { uploadWorkImage, attachResourcesToWork } from "../api/worksApi";
-import WorkOrderResourcePooling from "./WorkOrderResourcePooling";
-import type { WorkOrderResourceItem } from "../types/works";
-import { api } from "@/shared/lib/axios";
-import { validateWorkItem } from "../utils/workValidation";
-import { WorksNavigation } from "./WorksNavigation";
-import { WorksFilters } from "./WorksFilters";
-import { ErrorDisplay } from "./ErrorDisplay";
-import { MoneyRequestDialog } from "./MoneyRequestDialog";
-import { WorkReportDialog } from "./WorkReportDialog";
-import { useWorkColumns } from "../config/worksTableConfig";
-import { useWorkActions } from "../config/worksTableConfig";
-import { useWorkColumns as useWorkColumnVisibility } from "../hooks/useWorkColumns";
-import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
+import { useState, useMemo, useCallback, useRef, useLayoutEffect } from 'react';
+import { useWorks } from '../hooks/useWorks';
+import { useBuildings } from '@/hooks/common/useBuildings';
+import { useUnits } from '@/hooks/common/useUnits';
+import { useAppToast } from '@/components/common/Toast';
+import { DataTable } from '@/components/common/DataTable';
+import type { WorkItem } from '../types/works';
+import { createMoneyRequest } from '../api/moneyRequestApi';
+import { uploadWorkImage, attachResourcesToWork } from '../api/worksApi';
+import WorkOrderResourcePooling from './WorkOrderResourcePooling';
+import type { WorkOrderResourceItem } from '../types/works';
+import { api } from '@/shared/lib/axios';
+import { validateWorkItem } from '../utils/workValidation';
+import { WorksNavigation } from './WorksNavigation';
+import { WorksFilters } from './WorksFilters';
+import { ErrorDisplay } from './ErrorDisplay';
+import { MoneyRequestDialog } from './MoneyRequestDialog';
+import { WorkReportDialog } from './WorkReportDialog';
+import { useWorkColumns } from '../config/worksTableConfig';
+import { useWorkActions } from '../config/worksTableConfig';
+import { useWorkColumns as useWorkColumnVisibility } from '../hooks/useWorkColumns';
+import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
 
 const WorksPage = () => {
   const toast = useAppToast();
-  
+
   // Pagination States
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(20);
 
   // Filter States (localStorage'da saqlanmaydi)
-  const [search, setSearch] = useState("");
-  const [selectedBoss, setSelectedBoss] = useState<string>("");
-  const [selectedBuilding, setSelectedBuilding] = useState<string>("");
-  const [selectedStatus, setSelectedStatus] = useState<string>("");
+  const [search, setSearch] = useState('');
+  const [selectedBoss, setSelectedBoss] = useState<string>('');
+  const [selectedBuilding, setSelectedBuilding] = useState<string>('');
+  const [selectedStatus, setSelectedStatus] = useState<string>('');
 
   // Sort States
-  const [sorts, setSorts] = useState<Array<{ field: string; direction: 'asc' | 'desc' }>>([]);
-  
+  const [sorts, setSorts] = useState<
+    Array<{ field: string; direction: 'asc' | 'desc' }>
+  >([]);
+
   const [moneyDialogOpen, setMoneyDialogOpen] = useState(false);
-  const [moneyRequestWork, setMoneyRequestWork] = useState<WorkItem | null>(null);
-  
+  const [moneyRequestWork, setMoneyRequestWork] = useState<WorkItem | null>(
+    null
+  );
+
   const [resourceDialogOpen, setResourceDialogOpen] = useState(false);
   const [resourceDialogKey, setResourceDialogKey] = useState(0);
-  const [selectedWorkForResource, setSelectedWorkForResource] = useState<WorkItem | null>(null);
+  const [selectedWorkForResource, setSelectedWorkForResource] =
+    useState<WorkItem | null>(null);
 
   const [modifiedRows, setModifiedRows] = useState<number[]>([]);
-  const [editingData, setEditingData] = useState<Record<number, Partial<WorkItem>>>({});
+  const [editingData, setEditingData] = useState<
+    Record<number, Partial<WorkItem>>
+  >({});
 
   const [reportOpen, setReportOpen] = useState(false);
   const [reportLoading, setReportLoading] = useState(false);
   const [reportData, setReportData] = useState<any | null>(null);
-  const [reportWorkOrderId, setReportWorkOrderId] = useState<number | null>(null);
+  const [reportWorkOrderId, setReportWorkOrderId] = useState<number | null>(
+    null
+  );
   const [reportBossInfo, setReportBossInfo] = useState<WorkItem | null>(null);
 
-  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] = useState(false);
+  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
+    useState(false);
 
-  const { works, loading, error, updateWorkItem, deleteWorkItem, refetch, metadata } = useWorks({
+  const {
+    works,
+    loading,
+    error,
+    updateWorkItem,
+    deleteWorkItem,
+    refetch,
+    metadata,
+  } = useWorks({
     page,
     size,
     search: search || undefined,
-    bossId: selectedBoss && selectedBoss !== "all" ? parseInt(selectedBoss) : undefined,
-    buildingId: selectedBuilding && selectedBuilding !== "all" ? parseInt(selectedBuilding) : undefined,
-    status: selectedStatus && selectedStatus !== "all" ? selectedStatus : undefined,
+    bossId:
+      selectedBoss && selectedBoss !== 'all'
+        ? parseInt(selectedBoss)
+        : undefined,
+    buildingId:
+      selectedBuilding && selectedBuilding !== 'all'
+        ? parseInt(selectedBuilding)
+        : undefined,
+    status:
+      selectedStatus && selectedStatus !== 'all' ? selectedStatus : undefined,
     sorts: sorts.length > 0 ? sorts : undefined,
   });
 
@@ -72,7 +97,10 @@ const WorksPage = () => {
     () =>
       Array.from(
         new Map(
-          works.map((work) => [work.boosId, { id: work.boosId, name: work.bossName }])
+          works.map((work) => [
+            work.boosId,
+            { id: work.boosId, name: work.bossName },
+          ])
         ).values()
       ),
     [works]
@@ -80,7 +108,7 @@ const WorksPage = () => {
 
   const handleCellEdit = useCallback(
     (id: number | string, field: keyof WorkItem, value: any) => {
-      const numId = typeof id === "string" ? parseInt(id) : id;
+      const numId = typeof id === 'string' ? parseInt(id) : id;
 
       setEditingData((prev) => ({
         ...prev,
@@ -118,7 +146,7 @@ const WorksPage = () => {
       const originalWork = works.find((w) => w.id === id);
 
       if (!editedData || !originalWork) {
-        toast.error("Хатолик", "Ўзгаришлар топилмади");
+        toast.error('Хатолик', 'Ўзгаришлар топилмади');
         return;
       }
 
@@ -126,7 +154,7 @@ const WorksPage = () => {
       const validation = validateWorkItem(mergedData, originalWork);
 
       if (!validation.isValid) {
-        toast.error("Хатолик", validation.error || "Валидация хатолиги");
+        toast.error('Хатолик', validation.error || 'Валидация хатолиги');
         return;
       }
 
@@ -150,7 +178,7 @@ const WorksPage = () => {
       const result = await updateWorkItem(id, updateData);
 
       if (result.success) {
-        toast.success("Муффақиятли", "Иш янгиланди");
+        toast.success('Муффақиятли', 'Иш янгиланди');
         setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
         setEditingData((prev) => {
           const newData = { ...prev };
@@ -158,7 +186,7 @@ const WorksPage = () => {
           return newData;
         });
       } else {
-        toast.error("Xatolik", result.error || "Yangilashda xatolik");
+        toast.error('Xatolik', result.error || 'Yangilashda xatolik');
       }
     },
     [editingData, works, updateWorkItem, toast]
@@ -183,15 +211,20 @@ const WorksPage = () => {
       if (!moneyRequestWork) return;
 
       try {
-        await createMoneyRequest(moneyRequestWork.requisitionId, moneyRequestWork.id, {
-          amount,
-          moneyTypeId: moneyRequestWork.moneyTypeId || 1,
-        });
-        toast.success("Муваффақиятли", "Пул сўрови юборилди");
+        await createMoneyRequest(
+          moneyRequestWork.requisitionId,
+          moneyRequestWork.id,
+          {
+            amount,
+            moneyTypeId: moneyRequestWork.moneyTypeId || 1,
+          }
+        );
+        toast.success('Муваффақиятли', 'Пул сўрови юборилди');
         await refetch();
       } catch (e: any) {
-        const msg = e?.response?.data?.message || e.message || "Сўров юборишда хатолик";
-        toast.error("Хатолик", msg);
+        const msg =
+          e?.response?.data?.message || e.message || 'Сўров юборишда хатолик';
+        toast.error('Хатолик', msg);
         throw e;
       }
     },
@@ -231,24 +264,24 @@ const WorksPage = () => {
 
         if (resourcesToSend.length === 0) {
           toast.error(
-            "Хатолик",
-            "Камида битта ресурс танлаш ва миқдорни киритиш керак"
+            'Хатолик',
+            'Камида битта ресурс танлаш ва миқдорни киритиш керак'
           );
           return;
         }
 
         await attachResourcesToWork(resourcesToSend);
-        toast.success("Муваффақиятли", "Ресурслар бириктирилди");
+        toast.success('Муваффақиятли', 'Ресурслар бириктирилди');
         await refetch();
         setResourceDialogOpen(false);
         setSelectedWorkForResource(null);
       } catch (error: any) {
-        console.error("Resurs biriktirish xatosi:", error);
+        console.error('Resurs biriktirish xatosi:', error);
         const errorMessage =
           error?.response?.data?.message ||
           error.message ||
-          "Ресурсларни бириктиришда хатолик юз берди";
-        toast.error("Хатолик", errorMessage);
+          'Ресурсларни бириктиришда хатолик юз берди';
+        toast.error('Хатолик', errorMessage);
       }
     },
     [selectedWorkForResource, refetch, toast]
@@ -256,10 +289,10 @@ const WorksPage = () => {
 
   const handleUploadImage = useCallback(
     async (work: WorkItem) => {
-      const input = document.createElement("input");
-      input.type = "file";
-      input.accept = "image/*";
-      input.style.display = "none";
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/*';
+      input.style.display = 'none';
 
       input.onchange = async (e: Event) => {
         const target = e.target as HTMLInputElement;
@@ -268,15 +301,15 @@ const WorksPage = () => {
         if (file) {
           try {
             await uploadWorkImage(work.id, file);
-            toast.success("Муваффақиятли", "Расм юкланди!");
+            toast.success('Муваффақиятли', 'Расм юкланди!');
             await refetch();
           } catch (error: any) {
-            console.error("Rasm yuklash xatosi:", error);
+            console.error('Rasm yuklash xatosi:', error);
             const errorMessage =
               error?.response?.data?.message ||
               error.message ||
-              "Расм юклашда хатолик юз берди";
-            toast.error("Хатолик", errorMessage);
+              'Расм юклашда хатолик юз берди';
+            toast.error('Хатолик', errorMessage);
           }
         }
 
@@ -291,12 +324,12 @@ const WorksPage = () => {
 
   const handleDelete = useCallback(
     async (work: WorkItem) => {
-      if (window.confirm("Ишни ўчиришни хоҳлайсизми?")) {
+      if (window.confirm('Ишни ўчиришни хоҳлайсизми?')) {
         const result = await deleteWorkItem(work.id);
         if (result.success) {
-          toast.success("Муваффақиятли", "Иш муваффақиятли ўчирилди");
+          toast.success('Муваффақиятли', 'Иш муваффақиятли ўчирилди');
         } else {
-          toast.error("Xatolik", result.error || "Ўчиришда хатолик");
+          toast.error('Xatolik', result.error || 'Ўчиришда хатолик');
         }
       }
     },
@@ -316,7 +349,7 @@ const WorksPage = () => {
         setReportData(res.data?.data || null);
       } catch (e) {
         setReportData(null);
-        toast.error("Xatolik", "Hisobot yuklashda xatolik");
+        toast.error('Xatolik', 'Hisobot yuklashda xatolik');
       } finally {
         setReportLoading(false);
       }
@@ -361,7 +394,12 @@ const WorksPage = () => {
     [works, editingData]
   );
 
-  const columns = useWorkColumns(modifiedRows, editingData, units, handleCellEdit);
+  const columns = useWorkColumns(
+    modifiedRows,
+    editingData,
+    units,
+    handleCellEdit
+  );
   const actions = useWorkActions(
     modifiedRows,
     handleSaveRow,
@@ -386,42 +424,109 @@ const WorksPage = () => {
       columns,
       actions,
       enablePagination: false,
-      emptyMessage: "Маълумот топилмади",
+      emptyMessage: 'Маълумот топилмади',
       onRowClick: handleRowClick,
       onSortChange: handleSortChange,
     }),
     [columns, actions, handleRowClick, handleSortChange]
   );
 
-  return (
-    <div className="">
-      <div className="bg-white rounded-lg shadow-sm">
-        <WorksNavigation />
-        <WorksFilters
-          search={search}
-          onSearchChange={handleSearchChange}
-          selectedBoss={selectedBoss}
-          onBossChange={handleBossChange}
-          selectedBuilding={selectedBuilding}
-          onBuildingChange={handleBuildingChange}
-          selectedStatus={selectedStatus}
-          onStatusChange={handleStatusChange}
-          bosses={uniqueBosses}
-          buildings={buildings}
-          onColumnSettingsClick={() => setColumnVisibilityDialogOpen(true)}
-          page={page}
-          size={size}
-          total={metadata?.total}
-          onPageChange={setPage}
-          onSizeChange={(newSize) => {
-            setSize(newSize);
-            setPage(0);
-          }}
-        />
+  // Refs for measuring filter height
+  const navigationRef = useRef<HTMLDivElement>(null);
+  const filtersRef = useRef<HTMLDivElement>(null);
+  const [tableHeight, setTableHeight] = useState<string>('calc(100vh - 250px)');
 
-        <div className="p-4">
+  // Calculate table height based on filter height
+  useLayoutEffect(() => {
+    const calculateHeight = () => {
+      if (!navigationRef.current || !filtersRef.current) {
+        // If refs are not ready, use default calculation
+        const defaultHeight = window.innerHeight - 250; // Approximate header + filter heights
+        setTableHeight(`${Math.max(400, defaultHeight)}px`);
+        return;
+      }
+
+      const headerHeight = 56; // MainLayout header height (approximately)
+      const navigationHeight = navigationRef.current.offsetHeight;
+      const filtersHeight = filtersRef.current.offsetHeight;
+      const padding = 32; // Total padding
+
+      const availableHeight =
+        window.innerHeight -
+        headerHeight -
+        navigationHeight -
+        filtersHeight -
+        padding;
+      setTableHeight(`${Math.max(400, availableHeight)}px`);
+    };
+
+    // Calculate after a short delay to ensure ref is ready
+    const timeoutId = setTimeout(() => {
+      calculateHeight();
+    }, 0);
+
+    // Observe window resize
+    window.addEventListener('resize', calculateHeight);
+
+    // Observe filters height changes using ResizeObserver
+    const resizeObserver = new ResizeObserver(() => {
+      calculateHeight();
+    });
+
+    // Use setTimeout to ensure refs are mounted before observing
+    const observeTimeoutId = setTimeout(() => {
+      if (navigationRef.current) {
+        resizeObserver.observe(navigationRef.current);
+      }
+      if (filtersRef.current) {
+        resizeObserver.observe(filtersRef.current);
+      }
+    }, 0);
+
+    return () => {
+      clearTimeout(timeoutId);
+      clearTimeout(observeTimeoutId);
+      window.removeEventListener('resize', calculateHeight);
+      resizeObserver.disconnect();
+    };
+  }, []);
+
+  return (
+    <div className="w-full flex flex-col">
+      <div className="bg-white rounded-lg shadow-sm flex flex-col">
+        <div ref={navigationRef} className="flex-shrink-0">
+          <WorksNavigation />
+        </div>
+        <div ref={filtersRef} className="flex-shrink-0">
+          <WorksFilters
+            search={search}
+            onSearchChange={handleSearchChange}
+            selectedBoss={selectedBoss}
+            onBossChange={handleBossChange}
+            selectedBuilding={selectedBuilding}
+            onBuildingChange={handleBuildingChange}
+            selectedStatus={selectedStatus}
+            onStatusChange={handleStatusChange}
+            bosses={uniqueBosses}
+            buildings={buildings}
+            onColumnSettingsClick={() => setColumnVisibilityDialogOpen(true)}
+            page={page}
+            size={size}
+            total={metadata?.total}
+            onPageChange={setPage}
+            onSizeChange={(newSize) => {
+              setSize(newSize);
+              setPage(0);
+            }}
+          />
+        </div>
+
+        <div
+          className="overflow-y-auto overflow-x-hidden flex-shrink-0 p-4"
+          style={{ height: tableHeight }}
+        >
           {loading ? (
-            <div className="w-full h-96 flex items-center justify-center">
+            <div className="w-full h-full flex items-center justify-center">
               <div className="text-center">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
                 <p className="text-gray-600">Yuklanmoqda...</p>
@@ -437,7 +542,9 @@ const WorksPage = () => {
                 onCellEdit={handleCellEdit}
                 modifiedRows={modifiedRows}
                 storageKey="works-table-widths"
-                visibleColumns={visibleColumns.length > 0 ? visibleColumns : undefined}
+                visibleColumns={
+                  visibleColumns.length > 0 ? visibleColumns : undefined
+                }
                 columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
                 onVisibleColumnsChange={onVisibleColumnsChange}
                 onColumnOrderChange={onColumnOrderChange}
