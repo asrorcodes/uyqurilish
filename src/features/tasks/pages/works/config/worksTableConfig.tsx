@@ -265,7 +265,8 @@ export const useWorkActions = (
   onAttachResource: (work: WorkItem) => void,
   onViewReport: (work: WorkItem) => void,
   onUploadImage: (work: WorkItem) => void,
-  onDelete: (work: WorkItem) => void
+  onDelete: (work: WorkItem) => void,
+  isRequestMoney: boolean
 ): DataTableAction<WorkItem>[] => {
   return useMemo(
     () => [
@@ -285,7 +286,7 @@ export const useWorkActions = (
         label: "Пул сўраш",
         icon: <DollarSign size={18} />,
         onClick: onRequestMoney,
-        show: (row) => !modifiedRows.includes(row.id),
+        show: (row) => !modifiedRows.includes(row.id) && isRequestMoney,
       },
       {
         label: "Ресурс бириктириш",
@@ -321,6 +322,7 @@ export const useWorkActions = (
       onViewReport,
       onUploadImage,
       onDelete,
+      isRequestMoney,
     ]
   );
 };

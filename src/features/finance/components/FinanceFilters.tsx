@@ -20,8 +20,6 @@ interface FinanceFiltersProps {
   onFilterMoneyTypeIdChange: (value: number | null) => void;
   filterBuildingId: number | null;
   onFilterBuildingIdChange: (value: number | null) => void;
-  filterUserId: number | null;
-  onFilterUserIdChange: (value: number | null) => void;
   filterStatus: string | null;
   onFilterStatusChange: (value: string | null) => void;
   filterFrom: string;
@@ -34,7 +32,6 @@ interface FinanceFiltersProps {
   hasActiveFilters: boolean;
   moneyTypes: Array<{ id: number; code: string }>;
   buildings: Array<{ id: number; name: string }>;
-  employees: Array<{ id: number; fullName: string }>;
   tags: TagItem[];
   onAddNew?: () => void;
   onColumnSettingsClick?: () => void;
@@ -55,8 +52,6 @@ export const FinanceFilters = ({
   onFilterMoneyTypeIdChange,
   filterBuildingId,
   onFilterBuildingIdChange,
-  filterUserId,
-  onFilterUserIdChange,
   filterStatus,
   onFilterStatusChange,
   filterFrom,
@@ -69,7 +64,6 @@ export const FinanceFilters = ({
   hasActiveFilters,
   moneyTypes,
   buildings,
-  employees,
   tags,
   onAddNew,
   onColumnSettingsClick,
@@ -88,7 +82,7 @@ export const FinanceFilters = ({
           <div className="relative flex-1 min-w-[100px]">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
             <Input
-              placeholder="Қидириш (изох, сумма, масъул...)"
+              placeholder="Қидириш (изох, сумма...)"
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
               className="pl-10 h-9 border-gray-300 focus:border-[#635bff] focus:ring-[#635bff] text-sm"
@@ -164,26 +158,6 @@ export const FinanceFilters = ({
               {buildings.map((building) => (
                 <SelectItem key={building.id} value={building.id.toString()}>
                   {building.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          {/* User Filter */}
-          <Select
-            value={filterUserId?.toString() || "all"}
-            onValueChange={(value) =>
-              onFilterUserIdChange(value === "all" ? null : Number(value))
-            }
-          >
-            <SelectTrigger className="h-9 w-[100px]">
-              <SelectValue placeholder="Масъул" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Ходим</SelectItem>
-              {employees.map((emp) => (
-                <SelectItem key={emp.id} value={emp.id.toString()}>
-                  {emp.fullName}
                 </SelectItem>
               ))}
             </SelectContent>
