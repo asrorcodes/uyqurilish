@@ -51,6 +51,7 @@ interface WorkTypeModalProps {
   additionalTitle?: string; // Qo'shimcha title
   initialAmount?: number; // Dastlabki ish miqdori (TableWorkItem dan olingan)
   initialUnitPrice?: number; // Dastlabki birlik narx (TableWorkItem dan olingan)
+  onSuccess?: () => void; // Callback after successful submission
 }
 
 export const WorkTypeModal = ({
@@ -62,6 +63,7 @@ export const WorkTypeModal = ({
   additionalTitle,
   initialAmount = 0,
   initialUnitPrice = 0,
+  onSuccess,
 }: WorkTypeModalProps) => {
   const toast = useAppToast();
   const [openResourseModal, setOpenResourseModal] = useState(false);
@@ -233,6 +235,9 @@ export const WorkTypeModal = ({
       setEndDate("");
       setMaterials([]);
       setInstruments([]);
+      
+      // Call onSuccess callback to refresh data
+      onSuccess?.();
     } catch (e: any) {
       console.error("Requisition create error", e);
       const errorMessage = e?.response?.data?.message || e.message || "Хатолик юз берди";
@@ -507,6 +512,7 @@ export const WorkTypeModal = ({
         open={openResourseModal}
         onOpenChange={setOpenResourseModal}
         requiredWorkId={requiredWorkId}
+        workName={additionalTitle}
         onSave={({ materials, instruments }) => {
           setMaterials(materials || []);
           setInstruments(instruments || []);

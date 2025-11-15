@@ -70,6 +70,7 @@ const WorkPlan = () => {
     createResourceItem,
     updateResourceItem,
     deleteResourceItem,
+    refetch,
   } = useWorksRequired({
     page,
     size: pageSize,
@@ -126,6 +127,7 @@ const WorkPlan = () => {
     onImportStep2Open: () => modals.setOpenImportStep2(true),
     onImportStep2Close: () => modals.setOpenImportStep2(false),
     onFileSet: setFile,
+    onRefetch: refetch,
   });
 
   // Excel error handling
@@ -409,6 +411,7 @@ const WorkPlan = () => {
         additionalTitle={modals.selectedWorkTypeName || undefined}
         initialAmount={modals.selectedWorkAmount}
         initialUnitPrice={modals.selectedWorkUnitPrice}
+        onSuccess={refetch}
       />
     </div>
   );

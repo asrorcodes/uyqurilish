@@ -30,10 +30,12 @@ type UseResourcePoolingProps = {
 };
 
 export const useResourcePooling = ({ open, requiredWorkId, initialTab = "MATERIAL" }: UseResourcePoolingProps) => {
+  const DEFAULT_PAGE_SIZE = 10;
+  
   const [tab, setTab] = useState<"MATERIAL" | "INSTRUMENT" | "TECHNIQUE">(initialTab);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
-  const [size] = useState(10);
+  const [size, setSize] = useState(DEFAULT_PAGE_SIZE);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [items, setItems] = useState<ResourceItem[]>([]);
@@ -58,6 +60,9 @@ export const useResourcePooling = ({ open, requiredWorkId, initialTab = "MATERIA
   // Clear all selections when modal closes
   useEffect(() => {
     if (!open) {
+      setPage(0);
+      setSearch("");
+      setSize(DEFAULT_PAGE_SIZE);
       setSelectedIds([]);
       setQuantities({});
       setUnitPrices({});
@@ -184,6 +189,7 @@ export const useResourcePooling = ({ open, requiredWorkId, initialTab = "MATERIA
     setUnitPrices({});
     setPage(0);
     setSearch("");
+    setSize(DEFAULT_PAGE_SIZE);
   };
 
   return {
@@ -206,6 +212,7 @@ export const useResourcePooling = ({ open, requiredWorkId, initialTab = "MATERIA
     setTab,
     setSearch,
     setPage,
+    setSize,
     toggleSelect,
     toggleSelectAll,
     updateQuantity,

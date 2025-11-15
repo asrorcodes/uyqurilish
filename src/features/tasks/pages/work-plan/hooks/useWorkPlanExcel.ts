@@ -9,6 +9,7 @@ interface UseWorkPlanExcelProps {
   onImportStep2Open: () => void;
   onImportStep2Close: () => void;
   onFileSet: (file: File | null) => void;
+  onRefetch: () => void;
 }
 
 export function useWorkPlanExcel({
@@ -18,6 +19,7 @@ export function useWorkPlanExcel({
   onImportStep2Open,
   onImportStep2Close,
   onFileSet,
+  onRefetch,
 }: UseWorkPlanExcelProps) {
   const toast = useAppToast();
   const {
@@ -59,6 +61,7 @@ export function useWorkPlanExcel({
       onImportStep2Close();
       resetExcel();
       onFileSet(null);
+      onRefetch(); // Refresh data after successful import
     } catch (err: any) {
       const msg =
         err?.response?.data?.message || err.message || "Тасдиқлашда хатолик";
@@ -72,6 +75,7 @@ export function useWorkPlanExcel({
     toast,
     onImportStep2Close,
     onFileSet,
+    onRefetch,
   ]);
 
   return {

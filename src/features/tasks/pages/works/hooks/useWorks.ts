@@ -35,6 +35,7 @@ export const useWorkOrderResourcePooling = ({
   const [tab, setTab] = useState<WorkOrderResourceTab>(initialTab);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
+  const [size, setSize] = useState(DEFAULT_PAGE_SIZE);
   const [metadata, setMetadata] = useState<{ page: number; size: number; total: number }>({
     page: 0,
     size: DEFAULT_PAGE_SIZE,
@@ -71,6 +72,7 @@ export const useWorkOrderResourcePooling = ({
     if (!open) {
       setPage(0);
       setSearch("");
+      setSize(DEFAULT_PAGE_SIZE);
       setSelectedIds([]);
       setQuantities({});
       setUnitPrices({});
@@ -82,8 +84,6 @@ export const useWorkOrderResourcePooling = ({
       });
     }
   }, [open]);
-
-  const pageSize = metadata.size || DEFAULT_PAGE_SIZE;
 
   const fetchResources = useCallback(async () => {
     if (!open || !requiredWorkId) {
@@ -97,7 +97,7 @@ export const useWorkOrderResourcePooling = ({
       const response = await getWorkOrderResources(requiredWorkId, {
         type: tab,
         page,
-        size: pageSize,
+        size,
         search: search.trim() || undefined,
       });
 
@@ -105,7 +105,7 @@ export const useWorkOrderResourcePooling = ({
       setMetadata(
         response.metadata || {
           page,
-          size: pageSize,
+          size,
           total: (response.data || []).length,
         }
       );
@@ -124,7 +124,7 @@ export const useWorkOrderResourcePooling = ({
     } finally {
       setLoading(false);
     }
-  }, [open, requiredWorkId, tab, page, pageSize, search]);
+  }, [open, requiredWorkId, tab, page, size, search]);
 
   // Fetch resources
   useEffect(() => {
@@ -217,6 +217,7 @@ export const useWorkOrderResourcePooling = ({
     setUnitPrices({});
     setPage(0);
     setSearch("");
+    setSize(DEFAULT_PAGE_SIZE);
      setAllSelectedItems({});
      setMetadata({
        page: 0,
@@ -230,7 +231,7 @@ export const useWorkOrderResourcePooling = ({
     tab,
     search,
     page,
-    size: pageSize,
+    size,
     loading,
     error,
     items,
@@ -245,6 +246,7 @@ export const useWorkOrderResourcePooling = ({
     setTab,
     setSearch,
     setPage,
+    setSize,
     toggleSelect,
     toggleSelectAll,
     updateQuantity,

@@ -9,6 +9,7 @@ type FormattedNumberInputProps = {
   allowDecimals?: boolean;
   emptyWhenZero?: boolean;
   disabled?: boolean;
+  onKeyDown?: (e: React.KeyboardEvent) => void;
   inputProps?: React.InputHTMLAttributes<HTMLInputElement>;
 };
 
@@ -72,6 +73,7 @@ export const FormattedNumberInput: React.FC<FormattedNumberInputProps> = ({
   allowDecimals = true,
   emptyWhenZero = true,
   disabled = false,
+  onKeyDown,
   inputProps,
 }) => {
   const [display, setDisplay] = React.useState<string>("");
@@ -108,6 +110,7 @@ export const FormattedNumberInput: React.FC<FormattedNumberInputProps> = ({
           setDisplay(formatDisplay(String(num), allowDecimals));
         }
       }}
+      onKeyDown={onKeyDown}
       placeholder={placeholder}
       className={className}
       disabled={disabled}

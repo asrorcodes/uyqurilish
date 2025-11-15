@@ -25,6 +25,7 @@ type ResourcePoolingProps = {
     techniques: ResourceItem[];
   }) => void;
   requiredWorkId?: number; // API ga requiredWorkId kerak
+  workName?: string;
 };
 
 const ResourcePooling = ({
@@ -32,6 +33,7 @@ const ResourcePooling = ({
   onOpenChange,
   onSave,
   requiredWorkId,
+  workName,
 }: ResourcePoolingProps) => {
   const {
     tab,
@@ -49,6 +51,7 @@ const ResourcePooling = ({
     setTab,
     setSearch,
     setPage,
+    setSize,
     toggleSelect,
     toggleSelectAll,
     updateQuantity,
@@ -110,6 +113,11 @@ const ResourcePooling = ({
             Ресурсларни бириктириш
           </AlertDialogTitle>
           <AlertDialogDescription>
+            {workName && (
+              <div className="text-sm font-medium text-gray-700 mb-1">
+                Иш: <span className="text-blue-600">{workName}</span>
+              </div>
+            )}
             Иш турига ишлатиладиган ресурсларни танланг.
           </AlertDialogDescription>
         </AlertDialogHeader>
@@ -287,10 +295,24 @@ const ResourcePooling = ({
                                   updateQuantity(item.resourceTypeId, value);
                                 }
                               }}
+                              onKeyDown={(e: React.KeyboardEvent) => {
+                                if (e.key === 'Enter' && !isDisabled) {
+                                  e.preventDefault();
+                                  const currentIndex = items.findIndex(i => i.resourceTypeId === item.resourceTypeId);
+                                  const nextItem = items[currentIndex + 1];
+                                  if (nextItem) {
+                                    const nextInput = document.querySelector(
+                                      `input[data-resource-id="${nextItem.resourceTypeId}"]`
+                                    ) as HTMLInputElement;
+                                    nextInput?.focus();
+                                  }
+                                }
+                              }}
                               disabled={isDisabled}
                               className="h-9 text-right"
                               allowDecimals={true}
                               emptyWhenZero={true}
+                              data-resource-id={item.resourceTypeId}
                             />
                           </div>
                           <div className="w-[160px]">
@@ -322,10 +344,24 @@ const ResourcePooling = ({
                                 updateQuantity(item.resourceTypeId, value);
                               }
                             }}
+                            onKeyDown={(e: React.KeyboardEvent) => {
+                              if (e.key === 'Enter' && !isDisabled) {
+                                e.preventDefault();
+                                const currentIndex = items.findIndex(i => i.resourceTypeId === item.resourceTypeId);
+                                const nextItem = items[currentIndex + 1];
+                                if (nextItem) {
+                                  const nextInput = document.querySelector(
+                                    `input[data-resource-id="${nextItem.resourceTypeId}"]`
+                                  ) as HTMLInputElement;
+                                  nextInput?.focus();
+                                }
+                              }
+                            }}
                             disabled={isDisabled}
                             className="h-9 text-right"
                             allowDecimals={true}
                             emptyWhenZero={true}
+                            data-resource-id={item.resourceTypeId}
                           />
                         </div>
                       )}
@@ -337,25 +373,87 @@ const ResourcePooling = ({
 
           {/* Pagination */}
           <div className="flex items-center justify-between px-4 py-2 bg-gray-50 border-t">
-            <div className="text-sm text-gray-600">
-              {page * size + 1}-{Math.min((page + 1) * size, total)} / {total}
+            <div className="flex items-center gap-3">
+              <div className="text-sm text-gray-600">
+                {page * size + 1}-{Math.min((page + 1) * size, total)} / {total}
+              </div>
+              <select
+                value={size}
+                onChange={(e) => {
+                  setSize(Number(e.target.value));
+                  setPage(0);
+                }}
+                className="h-8 px-2 border rounded text-sm"
+              >
+                <option value={10}>10</option>
+                <option value={20}>20</option>
+                <option value={50}>50</option>
+                <option value={100}>100</option>
+              </select>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1">
               <Button
                 variant="outline"
-                onClick={() => setPage((p) => Math.max(0, p - 1))}
+                size="sm"
+                onClick={() => setPage(0)}
                 disabled={page === 0}
               >
-                Олдинги
+                ««
               </Button>
               <Button
                 variant="outline"
+                size="sm"
+                onClick={() => setPage((p) => Math.max(0, p - 1))}
+                disabled={page === 0}
+              >
+                «
+              </Button>
+              {Array.from({ length: Math.ceil(total / size) })
+                .map((_, i) => i)
+                .filter((i) => {
+                  const totalPages = Math.ceil(total / size);
+                  if (totalPages <= 7) return true;
+                  if (i === 0 || i === totalPages - 1) return true;
+                  if (i >= page - 1 && i <= page + 1) return true;
+                  return false;
+                })
+                .map((i, idx, arr) => {
+                  const prevIndex = idx > 0 ? arr[idx - 1] : -1;
+                  const showEllipsis = prevIndex !== -1 && i - prevIndex > 1;
+                  
+                  return (
+                    <div key={i} className="flex items-center">
+                      {showEllipsis && (
+                        <span className="px-2 text-gray-400">...</span>
+                      )}
+                      <Button
+                        variant={page === i ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => setPage(i)}
+                        className={page === i ? "bg-blue-600 text-white" : ""}
+                      >
+                        {i + 1}
+                      </Button>
+                    </div>
+                  );
+                })}
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={() =>
                   setPage((p) => ((p + 1) * size < total ? p + 1 : p))
                 }
                 disabled={(page + 1) * size >= total}
               >
-                Кейинги
+                »
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setPage(Math.ceil(total / size) - 1)}
+                disabled={(page + 1) * size >= total}
+              >
+                »»
               </Button>
             </div>
           </div>

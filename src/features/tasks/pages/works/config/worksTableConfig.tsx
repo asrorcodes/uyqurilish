@@ -165,17 +165,17 @@ export const useWorkColumns = (
         accessor: "amount",
         width: 10,
         sortable: false,
-        render: (_, row) => (
-          <div
-            className="px-2 py-1 text-right"
-            title={calculateTotalPrice(
-              row.amount,
-              row.unitPrice
-            ).toLocaleString()}
-          >
-            {calculateTotalPrice(row.amount, row.unitPrice).toLocaleString()}
-          </div>
-        ),
+        render: (_, row) => {
+          const restAmount = row.finance?.rest ?? calculateTotalPrice(row.amount, row.unitPrice);
+          return (
+            <div
+              className="px-2 py-1 text-right"
+              title={restAmount.toLocaleString()}
+            >
+              {restAmount.toLocaleString()}
+            </div>
+          );
+        },
       },
       {
         id: "status",

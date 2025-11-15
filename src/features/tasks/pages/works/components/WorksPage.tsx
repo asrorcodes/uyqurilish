@@ -609,6 +609,7 @@ const WorksPage = () => {
         onOpenChange={setResourceDialogOpen}
         onSave={handleSaveResources}
         requiredWorkId={selectedWorkForResource?.requiredWorkId}
+        workName={selectedWorkForResource?.workType}
       />
     </div>
   );

@@ -85,11 +85,14 @@ export const MoneyRequestDialog = ({
               Пул миқдори ({work.moneyType})
             </label>
             <input
-              value={moneyAmount}
-              onChange={(e) => setMoneyAmount(e.target.value)}
+              value={moneyAmount ? Number(moneyAmount).toLocaleString('uz-UZ') : ''}
+              onChange={(e) => {
+                const value = e.target.value.replace(/[^\d]/g, '');
+                setMoneyAmount(value);
+              }}
               placeholder="Сумма киритинг"
               className="w-full h-10 border rounded px-3"
-              type="number"
+              type="text"
             />
           </div>
           <div className="flex items-center gap-2">
