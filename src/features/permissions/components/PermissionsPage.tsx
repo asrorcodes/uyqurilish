@@ -1,62 +1,67 @@
-import { Plus, X, Check, Trash2, Settings2 } from "lucide-react";
-import { useState, useMemo } from "react";
-import { Button } from "@/components/ui/button";
-import { DataTable } from "@/components/common/DataTable";
-import type { DataTableConfig } from "@/components/common/DataTable/types";
+import { Plus, X, Check, Trash2, Settings2 } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import { Button } from '@/components/ui/button';
+import { DataTable } from '@/components/common/DataTable';
+import type { DataTableConfig } from '@/components/common/DataTable/types';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
-import { usePermissions } from "../hooks/usePermissions";
-import { usePermissionsColumns } from "../hooks/usePermissionsColumns";
-import type { PermissionItem, RequisitionType, SourceType, RoleType } from "../types/index";
-import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
-import { useToast } from "@/hooks/use-toast";
+} from '@/components/ui/select';
+import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
+import { usePermissions } from '../hooks/usePermissions';
+import { usePermissionsColumns } from '../hooks/usePermissionsColumns';
+import type {
+  PermissionItem,
+  RequisitionType,
+  SourceType,
+  RoleType,
+} from '../types/index';
+import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
+import { useToast } from '@/hooks/use-toast';
 
 // Type mapping: UI -> API
 const mapUITypeToAPI = (
-  type: "ISH" | "MATERIAL" | "MATERIAL_WAREHOUSE" | "PUL"
+  type: 'ISH' | 'MATERIAL' | 'MATERIAL_WAREHOUSE' | 'PUL'
 ): RequisitionType => {
   switch (type) {
-    case "ISH":
-      return "WORK";
-    case "MATERIAL":
-      return "REQUEST_MATERIAL";
-    case "MATERIAL_WAREHOUSE":
-      return "REQUEST_MATERIAL_WAREHOUSE";
-    case "PUL":
-      return "REQUEST_MONEY";
+    case 'ISH':
+      return 'WORK';
+    case 'MATERIAL':
+      return 'REQUEST_MATERIAL';
+    case 'MATERIAL_WAREHOUSE':
+      return 'REQUEST_MATERIAL_WAREHOUSE';
+    case 'PUL':
+      return 'REQUEST_MONEY';
     default:
-      return "WORK";
+      return 'WORK';
   }
 };
 
 // Type mapping: API -> UI
 const mapAPITypeToUI = (
   type: RequisitionType
-): "ISH" | "MATERIAL" | "MATERIAL_WAREHOUSE" | "PUL" => {
+): 'ISH' | 'MATERIAL' | 'MATERIAL_WAREHOUSE' | 'PUL' => {
   switch (type) {
-    case "WORK":
-      return "ISH";
-    case "REQUEST_MATERIAL":
-      return "MATERIAL";
-    case "REQUEST_MATERIAL_WAREHOUSE":
-      return "MATERIAL_WAREHOUSE";
-    case "REQUEST_MONEY":
-      return "PUL";
+    case 'WORK':
+      return 'ISH';
+    case 'REQUEST_MATERIAL':
+      return 'MATERIAL';
+    case 'REQUEST_MATERIAL_WAREHOUSE':
+      return 'MATERIAL_WAREHOUSE';
+    case 'REQUEST_MONEY':
+      return 'PUL';
     default:
-      return "ISH";
+      return 'ISH';
   }
 };
 
 // PermissionItem with UI types (for display)
 interface UIPermissionItem {
   id: number;
-  type: "ISH" | "MATERIAL" | "MATERIAL_WAREHOUSE" | "PUL";
+  type: 'ISH' | 'MATERIAL' | 'MATERIAL_WAREHOUSE' | 'PUL';
   fromRole: RoleType;
   toRole: RoleType;
   sourceType: SourceType;
@@ -69,64 +74,78 @@ interface UIPermissionItem {
 
 // Available roles
 const roles: RoleType[] = [
-  "ADMIN",
-  "PTO",
-  "ACCOUNTANT",
-  "FOREMAN",
-  "CHIEF",
-  "SUPPLIER",
-  "WAREHOUSEMAN",
+  'ADMIN',
+  'PTO',
+  'ACCOUNTANT',
+  'FOREMAN',
+  'CHIEF',
+  'SUPPLIER',
+  'WAREHOUSEMAN',
 ];
 
 // Role labels for display
 const roleLabels: Record<RoleType, string> = {
-  ADMIN: "Администратор",
-  EMPLOYEE: "Ходим",
-  PTO: "ПТО Инжинер",
-  HR: "ХР",
-  DRIVER: "Ҳайдовчи",
-  ACCOUNTANT: "Бухгалтер",
-  STAFF: "Ходимлар",
-  MECHANIC: "Механик",
-  SUPPLIER: "Таъминотчи",
-  FOREMAN: "Прораб",
-  DIRECTOR: "Директор",
-  SUPER_ADMIN: "Супер Администратор",
-  CHIEF: "Биргадир",
-  WAREHOUSEMAN: "Омборчи",
+  ADMIN: 'Администратор',
+  EMPLOYEE: 'Ходим',
+  PTO: 'ПТО Инжинер',
+  HR: 'ХР',
+  DRIVER: 'Ҳайдовчи',
+  ACCOUNTANT: 'Бухгалтер',
+  STAFF: 'Ходимлар',
+  MECHANIC: 'Механик',
+  SUPPLIER: 'Таъминотчи',
+  FOREMAN: 'Прораб',
+  DIRECTOR: 'Директор',
+  SUPER_ADMIN: 'Супер Администратор',
+  CHIEF: 'Биргадир',
+  WAREHOUSEMAN: 'Омборчи',
 };
 
 // Source type labels
-const sourceTypeLabels: Record<"WAREHOUSE" | "BUILDING", string> = {
-  WAREHOUSE: "Oмбор",
-  BUILDING: "Обект",
+const sourceTypeLabels: Record<'WAREHOUSE' | 'BUILDING', string> = {
+  WAREHOUSE: 'Oмбор',
+  BUILDING: 'Обект',
 };
 
 const PermissionsPage = () => {
   const { toast } = useToast();
-  const { permissions, loading, error, createPermission, updatePermission, deletePermission } = usePermissions();
+  const {
+    permissions,
+    loading,
+    error,
+    createPermission,
+    updatePermission,
+    deletePermission,
+  } = usePermissions();
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
-  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] = useState(false);
+  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
+    useState(false);
 
   // Inline editing states
   const [isAddingNew, setIsAddingNew] = useState(false);
-  const [newPermissionType, setNewPermissionType] = useState<"ISH" | "MATERIAL" | "MATERIAL_WAREHOUSE" | "PUL" | null>(null);
+  const [newPermissionType, setNewPermissionType] = useState<
+    'ISH' | 'MATERIAL' | 'MATERIAL_WAREHOUSE' | 'PUL' | null
+  >(null);
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [editingData, setEditingData] = useState<Partial<UIPermissionItem> | null>(null);
+  const [editingData, setEditingData] =
+    useState<Partial<UIPermissionItem> | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   // New permission data
-  const [newPermission, setNewPermission] = useState<Partial<UIPermissionItem>>({
-    fromRole: undefined,
-    toRole: undefined,
-    sourceType: null,
-    moneyRequest: null,
-    materialRequestFrom: null,
-    materialRequestTo: null,
-    materialReturnFrom: null,
-    materialReturnTo: null,
-  });
+  const [newPermission, setNewPermission] = useState<Partial<UIPermissionItem>>(
+    {
+      fromRole: undefined,
+      toRole: undefined,
+      sourceType: null,
+      moneyRequest: null,
+      materialRequestFrom: null,
+      materialRequestTo: null,
+      materialReturnFrom: null,
+      materialReturnTo: null,
+    }
+  );
 
   // Convert API PermissionItem to UI PermissionItem
   const convertToUIItem = (item: PermissionItem): UIPermissionItem => {
@@ -145,7 +164,11 @@ const PermissionsPage = () => {
   };
 
   // Convert UI PermissionItem to API format
-  const convertToAPIItem = (item: Partial<UIPermissionItem> & { type: "ISH" | "MATERIAL" | "MATERIAL_WAREHOUSE" | "PUL" }) => {
+  const convertToAPIItem = (
+    item: Partial<UIPermissionItem> & {
+      type: 'ISH' | 'MATERIAL' | 'MATERIAL_WAREHOUSE' | 'PUL';
+    }
+  ) => {
     return {
       requisitionType: mapUITypeToAPI(item.type),
       roleFrom: item.fromRole || roles[0],
@@ -162,10 +185,11 @@ const PermissionsPage = () => {
   const uiPermissions: UIPermissionItem[] = permissions.map(convertToUIItem);
 
   const handleAddNew = () => {
-    setNewPermissionType("ISH");
+    setNewPermissionType('ISH');
     setIsAddingNew(true);
+    setErrors({});
     setNewPermission({
-      type: "ISH",
+      type: 'ISH',
       fromRole: undefined,
       toRole: undefined,
       sourceType: null,
@@ -180,16 +204,19 @@ const PermissionsPage = () => {
   const handleStartEdit = (row: UIPermissionItem) => {
     setEditingId(row.id);
     setEditingData({ ...row });
+    setErrors({});
   };
 
   const handleCancelEdit = () => {
     setEditingId(null);
     setEditingData(null);
+    setErrors({});
   };
 
   const handleCancelNew = () => {
     setIsAddingNew(false);
     setNewPermissionType(null);
+    setErrors({});
     setNewPermission({
       fromRole: undefined,
       toRole: undefined,
@@ -203,39 +230,80 @@ const PermissionsPage = () => {
   };
 
   const handleSaveNew = async () => {
-    if (!newPermission.fromRole || !newPermission.toRole || !newPermissionType) {
+    const newErrors: Record<string, string> = {};
+
+    // Majburiy ustunlarni tekshirish
+    if (!newPermissionType) {
+      newErrors.type = 'Заявка тури танланиши шарт';
+    }
+    if (!newPermission.fromRole) {
+      newErrors.fromRole = 'Кимдан роли танланиши шарт';
+    }
+    if (!newPermission.toRole) {
+      newErrors.toRole = 'Кимга роли танланиши шарт';
+    }
+
+    setErrors(newErrors);
+
+    if (Object.keys(newErrors).length > 0) {
       toast({
-        title: "Хатолик",
-        description: "Кимдан роли ва Кимга роли мажбурий!",
-        variant: "destructive",
+        title: 'Хатолик',
+        description: 'Заявка тури, Кимдан ва Кимга роли мажбурий!',
+        variant: 'destructive',
       });
       return;
     }
 
-    const apiData = convertToAPIItem({ ...newPermission, type: newPermissionType });
+    if (!newPermissionType) {
+      return;
+    }
+
+    const apiData = convertToAPIItem({
+      ...newPermission,
+      type: newPermissionType,
+    });
     const result = await createPermission(apiData);
 
     if (result.success) {
       toast({
-        title: "Муффақиятли",
-        description: "Рухсат муваффақиятли қўшилди",
+        title: 'Муффақиятли',
+        description: 'Рухсат муваффақиятли қўшилди',
       });
       handleCancelNew();
     } else {
       toast({
-        title: "Хатолик",
-        description: result.error || "Қўшишда хатолик юз берди",
-        variant: "destructive",
+        title: 'Хатолик',
+        description: result.error || 'Қўшишда хатолик юз берди',
+        variant: 'destructive',
       });
     }
   };
 
   const handleSaveEdit = async () => {
-    if (!editingData?.fromRole || !editingData?.toRole || !editingId || !editingData.type) {
+    if (!editingId || !editingData) {
+      return;
+    }
+
+    const newErrors: Record<string, string> = {};
+
+    // Majburiy ustunlarni tekshirish
+    if (!editingData.type) {
+      newErrors.type = 'Заявка тури танланиши шарт';
+    }
+    if (!editingData.fromRole) {
+      newErrors.fromRole = 'Кимдан роли танланиши шарт';
+    }
+    if (!editingData.toRole) {
+      newErrors.toRole = 'Кимга роли танланиши шарт';
+    }
+
+    setErrors(newErrors);
+
+    if (Object.keys(newErrors).length > 0) {
       toast({
-        title: "Хатолик",
-        description: "Кимдан роли ва Кимга роли мажбурий!",
-        variant: "destructive",
+        title: 'Хатолик',
+        description: 'Заявка тури, Кимдан ва Кимга роли мажбурий!',
+        variant: 'destructive',
       });
       return;
     }
@@ -245,15 +313,15 @@ const PermissionsPage = () => {
 
     if (result.success) {
       toast({
-        title: "Муффақиятли",
-        description: "Рухсат муваффақиятли янгиланди",
+        title: 'Муффақиятли',
+        description: 'Рухсат муваффақиятли янгиланди',
       });
       handleCancelEdit();
     } else {
       toast({
-        title: "Хатолик",
-        description: result.error || "Янгилашда хатолик юз берди",
-        variant: "destructive",
+        title: 'Хатолик',
+        description: result.error || 'Янгилашда хатолик юз берди',
+        variant: 'destructive',
       });
     }
   };
@@ -270,14 +338,14 @@ const PermissionsPage = () => {
 
     if (result.success) {
       toast({
-        title: "Муффақиятли",
-        description: "Рухсат муваффақиятли ўчирилди",
+        title: 'Муффақиятли',
+        description: 'Рухсат муваффақиятли ўчирилди',
       });
     } else {
       toast({
-        title: "Хатолик",
-        description: result.error || "Ўчиришда хатолик юз берди",
-        variant: "destructive",
+        title: 'Хатолик',
+        description: result.error || 'Ўчиришда хатолик юз берди',
+        variant: 'destructive',
       });
     }
 
@@ -286,9 +354,9 @@ const PermissionsPage = () => {
   };
 
   const handleSelectRow = (id: number | string) => {
-    const numId = typeof id === "string" ? parseInt(id) : id;
-    if (numId === ("new" as any)) return;
-    
+    const numId = typeof id === 'string' ? parseInt(id) : id;
+    if (numId === ('new' as any)) return;
+
     setSelectedRows((prev) =>
       prev.includes(numId)
         ? prev.filter((rowId) => rowId !== numId)
@@ -304,7 +372,7 @@ const PermissionsPage = () => {
   const tableData = isAddingNew
     ? ([
         {
-          id: "new" as any,
+          id: 'new' as any,
           type: newPermissionType!,
           fromRole: newPermission.fromRole || roles[0],
           toRole: newPermission.toRole || roles[0],
@@ -319,469 +387,648 @@ const PermissionsPage = () => {
       ] as UIPermissionItem[])
     : uiPermissions;
 
-  const tableConfig: DataTableConfig<UIPermissionItem> = useMemo(() => ({
-    columns: [
-      {
-        id: "type",
-        label: "Заявка тури",
-        accessor: "type",
-        width: 8,
-        render: (value, row) => {
-          const isNew = (row as any).id === ("new" as any);
-          const isEditing = editingId === row.id;
-          
-          if (isNew || isEditing) {
-            const currentType = isNew ? newPermissionType : editingData?.type;
-            return (
-              <Select
-                value={currentType || ""}
-                onValueChange={(val) => {
-                  if (isNew) {
-                    setNewPermissionType(val as "ISH" | "MATERIAL" | "MATERIAL_WAREHOUSE" | "PUL");
-                    setNewPermission({ ...newPermission, type: val as "ISH" | "MATERIAL" | "MATERIAL_WAREHOUSE" | "PUL" });
-                  } else {
-                    setEditingData({ ...editingData, type: val as "ISH" | "MATERIAL" | "MATERIAL_WAREHOUSE" | "PUL" });
-                  }
-                }}
-              >
-                <SelectTrigger className="h-8" onClick={(e) => e.stopPropagation()}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ISH">Иш</SelectItem>
-                  <SelectItem value="MATERIAL">Материал</SelectItem>
-                  <SelectItem value="PUL">Пул</SelectItem>
-                </SelectContent>
-              </Select>
-            );
-          }
+  const tableConfig: DataTableConfig<UIPermissionItem> = useMemo(
+    () => ({
+      columns: [
+        {
+          id: 'type',
+          label: 'Заявка тури *',
+          accessor: 'type',
+          width: 8,
+          render: (value, row) => {
+            const isNew = (row as any).id === ('new' as any);
+            const isEditing = editingId === row.id;
 
-          const typeColors = {
-            ISH: "bg-blue-100 text-blue-700",
-            MATERIAL: "bg-purple-100 text-purple-700",
-            MATERIAL_WAREHOUSE: "bg-pink-100 text-pink-700",
-            PUL: "bg-green-100 text-green-700",
-          };
+            if (isNew || isEditing) {
+              const currentType = isNew ? newPermissionType : editingData?.type;
+              const hasError = errors.type;
+              return (
+                <div className="flex flex-col">
+                  <Select
+                    value={currentType || ''}
+                    onValueChange={(val) => {
+                      const newErrors = { ...errors };
+                      delete newErrors.type;
+                      setErrors(newErrors);
+                      if (isNew) {
+                        setNewPermissionType(
+                          val as
+                            | 'ISH'
+                            | 'MATERIAL'
+                            | 'MATERIAL_WAREHOUSE'
+                            | 'PUL'
+                        );
+                        setNewPermission({
+                          ...newPermission,
+                          type: val as
+                            | 'ISH'
+                            | 'MATERIAL'
+                            | 'MATERIAL_WAREHOUSE'
+                            | 'PUL',
+                        });
+                      } else {
+                        setEditingData({
+                          ...editingData,
+                          type: val as
+                            | 'ISH'
+                            | 'MATERIAL'
+                            | 'MATERIAL_WAREHOUSE'
+                            | 'PUL',
+                        });
+                      }
+                    }}
+                  >
+                    <SelectTrigger
+                      className={`h-8 ${hasError ? 'border-red-500' : ''}`}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <SelectValue placeholder="Танланг" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ISH">Иш</SelectItem>
+                      <SelectItem value="MATERIAL">Материал</SelectItem>
+                      <SelectItem value="PUL">Пул</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  {hasError && (
+                    <span className="text-xs text-red-500 mt-1">
+                      {hasError}
+                    </span>
+                  )}
+                </div>
+              );
+            }
 
-          const typeLabels = {
-            ISH: "Ish",
-            MATERIAL: "Material",
-            MATERIAL_WAREHOUSE: "Material (Ombor)",
-            PUL: "Pul",
-          };
+            const typeColors = {
+              ISH: 'bg-blue-100 text-blue-700',
+              MATERIAL: 'bg-purple-100 text-purple-700',
+              MATERIAL_WAREHOUSE: 'bg-pink-100 text-pink-700',
+              PUL: 'bg-green-100 text-green-700',
+            };
 
-          return (
-            <span
-              className={`px-3 py-1 rounded-md text-xs font-medium ${
-                typeColors[value as keyof typeof typeColors]
-              }`}
-            >
-              {typeLabels[value as keyof typeof typeLabels]}
-            </span>
-          );
-        },
-      },
-      {
-        id: "fromRole",
-        label: "Кимдан",
-        accessor: "fromRole",
-        width: 10,
-        render: (value, row) => {
-          const isNew = (row as any).id === ("new" as any);
-          const isEditing = editingId === row.id;
-          
-          if (isNew || isEditing) {
-            const currentValue = isNew ? newPermission.fromRole : editingData?.fromRole;
+            const typeLabels = {
+              ISH: 'Ish',
+              MATERIAL: 'Material',
+              MATERIAL_WAREHOUSE: 'Material (Ombor)',
+              PUL: 'Pul',
+            };
+
             return (
-              <Select
-                value={currentValue || ""}
-                onValueChange={(val) => {
-                  if (isNew) {
-                    setNewPermission({ ...newPermission, fromRole: val as RoleType });
-                  } else {
-                    setEditingData({ ...editingData, fromRole: val as RoleType });
-                  }
-                }}
+              <span
+                className={`px-3 py-1 rounded-md text-xs font-medium ${
+                  typeColors[value as keyof typeof typeColors]
+                }`}
               >
-                <SelectTrigger className="h-8" onClick={(e) => e.stopPropagation()}>
-                <SelectValue placeholder="Танланг" />
-                </SelectTrigger>
-                <SelectContent>
-                  {roles.map((role) => (
-                    <SelectItem key={role} value={role}>
-                      {roleLabels[role]}
+                {typeLabels[value as keyof typeof typeLabels]}
+              </span>
+            );
+          },
+        },
+        {
+          id: 'fromRole',
+          label: 'Кимдан *',
+          accessor: 'fromRole',
+          width: 10,
+          render: (value, row) => {
+            const isNew = (row as any).id === ('new' as any);
+            const isEditing = editingId === row.id;
+
+            if (isNew || isEditing) {
+              const currentValue = isNew
+                ? newPermission.fromRole
+                : editingData?.fromRole;
+              const hasError = errors.fromRole;
+              return (
+                <div className="flex flex-col">
+                  <Select
+                    value={currentValue || ''}
+                    onValueChange={(val) => {
+                      const newErrors = { ...errors };
+                      delete newErrors.fromRole;
+                      setErrors(newErrors);
+                      if (isNew) {
+                        setNewPermission({
+                          ...newPermission,
+                          fromRole: val as RoleType,
+                        });
+                      } else {
+                        setEditingData({
+                          ...editingData,
+                          fromRole: val as RoleType,
+                        });
+                      }
+                    }}
+                  >
+                    <SelectTrigger
+                      className={`h-8 ${hasError ? 'border-red-500' : ''}`}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <SelectValue placeholder="Танланг" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {roles.map((role) => (
+                        <SelectItem key={role} value={role}>
+                          {roleLabels[role]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {hasError && (
+                    <span className="text-xs text-red-500 mt-1">
+                      {hasError}
+                    </span>
+                  )}
+                </div>
+              );
+            }
+            return (
+              <span className="text-green-600 font-medium">
+                {roleLabels[value as RoleType] || value}
+              </span>
+            );
+          },
+        },
+        {
+          id: 'toRole',
+          label: 'Кимга *',
+          accessor: 'toRole',
+          width: 10,
+          render: (value, row) => {
+            const isNew = (row as any).id === ('new' as any);
+            const isEditing = editingId === row.id;
+
+            if (isNew || isEditing) {
+              const currentValue = isNew
+                ? newPermission.toRole
+                : editingData?.toRole;
+              const hasError = errors.toRole;
+              return (
+                <div className="flex flex-col">
+                  <Select
+                    value={currentValue || ''}
+                    onValueChange={(val) => {
+                      const newErrors = { ...errors };
+                      delete newErrors.toRole;
+                      setErrors(newErrors);
+                      if (isNew) {
+                        setNewPermission({
+                          ...newPermission,
+                          toRole: val as RoleType,
+                        });
+                      } else {
+                        setEditingData({
+                          ...editingData,
+                          toRole: val as RoleType,
+                        });
+                      }
+                    }}
+                  >
+                    <SelectTrigger
+                      className={`h-8 ${hasError ? 'border-red-500' : ''}`}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <SelectValue placeholder="Танланг" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {roles.map((role) => (
+                        <SelectItem key={role} value={role}>
+                          {roleLabels[role]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {hasError && (
+                    <span className="text-xs text-red-500 mt-1">
+                      {hasError}
+                    </span>
+                  )}
+                </div>
+              );
+            }
+            return (
+              <span className="text-purple-600 font-medium">
+                {roleLabels[value as RoleType] || value}
+              </span>
+            );
+          },
+        },
+        {
+          id: 'sourceType',
+          label: 'Манба тури',
+          accessor: 'sourceType',
+          width: 8,
+          render: (value, row) => {
+            const isNew = (row as any).id === ('new' as any);
+            const isEditing = editingId === row.id;
+
+            // Show for all types now
+            if (isNew || isEditing) {
+              const currentValue = isNew
+                ? newPermission.sourceType
+                : editingData?.sourceType;
+              return (
+                <Select
+                  value={currentValue || '__NULL__'}
+                  onValueChange={(val) => {
+                    const sourceValue =
+                      val === '__NULL__' ? null : (val as SourceType);
+                    if (isNew) {
+                      setNewPermission({
+                        ...newPermission,
+                        sourceType: sourceValue,
+                      });
+                    } else {
+                      setEditingData({
+                        ...editingData,
+                        sourceType: sourceValue,
+                      });
+                    }
+                  }}
+                >
+                  <SelectTrigger
+                    className="h-8"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <SelectValue placeholder="Танланг" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__NULL__">Танланг</SelectItem>
+                    <SelectItem value="WAREHOUSE">
+                      {sourceTypeLabels.WAREHOUSE}
                     </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            );
-          }
-          return <span className="text-green-600 font-medium">{roleLabels[value as RoleType] || value}</span>;
-        },
-      },
-      {
-        id: "toRole",
-        label: "Кимга",
-        accessor: "toRole",
-        width: 10,
-        render: (value, row) => {
-          const isNew = (row as any).id === ("new" as any);
-          const isEditing = editingId === row.id;
-          
-          if (isNew || isEditing) {
-            const currentValue = isNew ? newPermission.toRole : editingData?.toRole;
-            return (
-              <Select
-                value={currentValue || ""}
-                onValueChange={(val) => {
-                  if (isNew) {
-                    setNewPermission({ ...newPermission, toRole: val as RoleType });
-                  } else {
-                    setEditingData({ ...editingData, toRole: val as RoleType });
-                  }
-                }}
-              >
-                <SelectTrigger className="h-8" onClick={(e) => e.stopPropagation()}>
-                  <SelectValue placeholder="Танланг" />
-                </SelectTrigger>
-                <SelectContent>
-                  {roles.map((role) => (
-                    <SelectItem key={role} value={role}>
-                      {roleLabels[role]}
+                    <SelectItem value="BUILDING">
+                      {sourceTypeLabels.BUILDING}
                     </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            );
-          }
-          return <span className="text-purple-600 font-medium">{roleLabels[value as RoleType] || value}</span>;
-        },
-      },
-      {
-        id: "sourceType",
-        label: "Манба тури",
-        accessor: "sourceType",
-        width: 8,
-        render: (value, row) => {
-          const isNew = (row as any).id === ("new" as any);
-          const isEditing = editingId === row.id;
-          
-          // Show for all types now
-          if (isNew || isEditing) {
-            const currentValue = isNew ? newPermission.sourceType : editingData?.sourceType;
+                  </SelectContent>
+                </Select>
+              );
+            }
             return (
-              <Select
-                value={currentValue || ""}
-                onValueChange={(val) => {
-                  const sourceValue = val === "" ? null : (val as SourceType);
-                  if (isNew) {
-                    setNewPermission({ ...newPermission, sourceType: sourceValue });
-                  } else {
-                    setEditingData({ ...editingData, sourceType: sourceValue });
-                  }
-                }}
-              >
-                <SelectTrigger className="h-8" onClick={(e) => e.stopPropagation()}>
-                  <SelectValue placeholder="Танланг" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="WAREHOUSE">{sourceTypeLabels.WAREHOUSE}</SelectItem>
-                  <SelectItem value="BUILDING">{sourceTypeLabels.BUILDING}</SelectItem>
-                </SelectContent>
-              </Select>
+              <span className="text-orange-600 font-medium">
+                {value
+                  ? sourceTypeLabels[value as 'WAREHOUSE' | 'BUILDING']
+                  : '-'}
+              </span>
             );
-          }
-          return (
-            <span className="text-orange-600 font-medium">
-              {value ? sourceTypeLabels[value as "WAREHOUSE" | "BUILDING"] : "-"}
-            </span>
-          );
+          },
         },
-      },
-      {
-        id: "moneyRequest",
-        label: "Пул сўраш",
-        accessor: "moneyRequest",
-        width: 8,
-        render: (value, row) => {
-          const isNew = (row as any).id === ("new" as any);
-          const isEditing = editingId === row.id;
-          
-          // Show for all types now
-          if (isNew || isEditing) {
-            const currentValue = isNew ? newPermission.moneyRequest : editingData?.moneyRequest;
+        {
+          id: 'moneyRequest',
+          label: 'Пул сўраш',
+          accessor: 'moneyRequest',
+          width: 8,
+          render: (value, row) => {
+            const isNew = (row as any).id === ('new' as any);
+            const isEditing = editingId === row.id;
+
+            // Show for all types now
+            if (isNew || isEditing) {
+              const currentValue = isNew
+                ? newPermission.moneyRequest
+                : editingData?.moneyRequest;
+              return (
+                <Select
+                  value={currentValue || '__NULL__'}
+                  onValueChange={(val) => {
+                    const roleValue =
+                      val === '__NULL__' ? null : (val as RoleType);
+                    if (isNew) {
+                      setNewPermission({
+                        ...newPermission,
+                        moneyRequest: roleValue,
+                      });
+                    } else {
+                      setEditingData({
+                        ...editingData,
+                        moneyRequest: roleValue,
+                      });
+                    }
+                  }}
+                >
+                  <SelectTrigger
+                    className="h-8"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <SelectValue placeholder="Танланг" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__NULL__">Танланг</SelectItem>
+                    {roles.map((role) => (
+                      <SelectItem key={role} value={role}>
+                        {roleLabels[role]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              );
+            }
             return (
-              <Select
-                value={currentValue || ""}
-                onValueChange={(val) => {
-                  const roleValue = val === "" ? null : (val as RoleType);
-                  if (isNew) {
-                    setNewPermission({ ...newPermission, moneyRequest: roleValue });
-                  } else {
-                    setEditingData({ ...editingData, moneyRequest: roleValue });
-                  }
-                }}
-              >
-                <SelectTrigger className="h-8" onClick={(e) => e.stopPropagation()}>
-                  <SelectValue placeholder="Танланг" />
-                </SelectTrigger>
-                <SelectContent>
-                  {roles.map((role) => (
-                    <SelectItem key={role} value={role}>
-                      {roleLabels[role]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <span className="text-blue-600 font-medium">
+                {value ? roleLabels[value as RoleType] : '-'}
+              </span>
             );
-          }
-          return (
-            <span className="text-blue-600 font-medium">
-              {value ? roleLabels[value as RoleType] : "-"}
-            </span>
-          );
+          },
         },
-      },
-      {
-        id: "materialRequestFrom",
-        label: "Материал сўраш (кимдан)",
-        accessor: "materialRequestFrom",
-        width: 12,
-        render: (value, row) => {
-          const isNew = (row as any).id === ("new" as any);
-          const isEditing = editingId === row.id;
-          
-          // Show for all types now
-          if (isNew || isEditing) {
-            const currentValue = isNew ? newPermission.materialRequestFrom : editingData?.materialRequestFrom;
+        {
+          id: 'materialRequestFrom',
+          label: 'Материал сўраш (кимдан)',
+          accessor: 'materialRequestFrom',
+          width: 12,
+          render: (value, row) => {
+            const isNew = (row as any).id === ('new' as any);
+            const isEditing = editingId === row.id;
+
+            // Show for all types now
+            if (isNew || isEditing) {
+              const currentValue = isNew
+                ? newPermission.materialRequestFrom
+                : editingData?.materialRequestFrom;
+              return (
+                <Select
+                  value={currentValue || '__NULL__'}
+                  onValueChange={(val) => {
+                    const roleValue =
+                      val === '__NULL__' ? null : (val as RoleType);
+                    if (isNew) {
+                      setNewPermission({
+                        ...newPermission,
+                        materialRequestFrom: roleValue,
+                      });
+                    } else {
+                      setEditingData({
+                        ...editingData,
+                        materialRequestFrom: roleValue,
+                      });
+                    }
+                  }}
+                >
+                  <SelectTrigger
+                    className="h-8"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <SelectValue placeholder="Танланг" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__NULL__">Танланг</SelectItem>
+                    {roles.map((role) => (
+                      <SelectItem key={role} value={role}>
+                        {roleLabels[role]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              );
+            }
             return (
-              <Select
-                value={currentValue || ""}
-                onValueChange={(val) => {
-                  const roleValue = val === "" ? null : (val as RoleType);
-                  if (isNew) {
-                    setNewPermission({ ...newPermission, materialRequestFrom: roleValue });
-                  } else {
-                    setEditingData({ ...editingData, materialRequestFrom: roleValue });
-                  }
-                }}
-              >
-                <SelectTrigger className="h-8" onClick={(e) => e.stopPropagation()}>
-                  <SelectValue placeholder="Танланг" />
-                </SelectTrigger>
-                <SelectContent>
-                  {roles.map((role) => (
-                    <SelectItem key={role} value={role}>
-                      {roleLabels[role]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <span className="text-blue-600 font-medium">
+                {value ? roleLabels[value as RoleType] : '-'}
+              </span>
             );
-          }
-          return (
-            <span className="text-blue-600 font-medium">
-              {value ? roleLabels[value as RoleType] : "-"}
-            </span>
-          );
+          },
         },
-      },
-      {
-        id: "materialRequestTo",
-        label: "Сўраш (кимга)",
-        accessor: "materialRequestTo",
-        width: 12,
-        render: (value, row) => {
-          const isNew = (row as any).id === ("new" as any);
-          const isEditing = editingId === row.id;
-          
-          // Show for all types now
-          if (isNew || isEditing) {
-            const currentValue = isNew ? newPermission.materialRequestTo : editingData?.materialRequestTo;
+        {
+          id: 'materialRequestTo',
+          label: 'Сўраш (кимга)',
+          accessor: 'materialRequestTo',
+          width: 12,
+          render: (value, row) => {
+            const isNew = (row as any).id === ('new' as any);
+            const isEditing = editingId === row.id;
+
+            // Show for all types now
+            if (isNew || isEditing) {
+              const currentValue = isNew
+                ? newPermission.materialRequestTo
+                : editingData?.materialRequestTo;
+              return (
+                <Select
+                  value={currentValue || '__NULL__'}
+                  onValueChange={(val) => {
+                    const roleValue =
+                      val === '__NULL__' ? null : (val as RoleType);
+                    if (isNew) {
+                      setNewPermission({
+                        ...newPermission,
+                        materialRequestTo: roleValue,
+                      });
+                    } else {
+                      setEditingData({
+                        ...editingData,
+                        materialRequestTo: roleValue,
+                      });
+                    }
+                  }}
+                >
+                  <SelectTrigger
+                    className="h-8"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <SelectValue placeholder="Танланг" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__NULL__">Танланг</SelectItem>
+                    {roles.map((role) => (
+                      <SelectItem key={role} value={role}>
+                        {roleLabels[role]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              );
+            }
             return (
-              <Select
-                value={currentValue || ""}
-                onValueChange={(val) => {
-                  const roleValue = val === "" ? null : (val as RoleType);
-                  if (isNew) {
-                    setNewPermission({ ...newPermission, materialRequestTo: roleValue });
-                  } else {
-                    setEditingData({ ...editingData, materialRequestTo: roleValue });
-                  }
-                }}
-              >
-                <SelectTrigger className="h-8" onClick={(e) => e.stopPropagation()}>
-                  <SelectValue placeholder="Танланг" />
-                </SelectTrigger>
-                <SelectContent>
-                  {roles.map((role) => (
-                    <SelectItem key={role} value={role}>
-                      {roleLabels[role]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <span className="text-blue-600 font-medium">
+                {value ? roleLabels[value as RoleType] : '-'}
+              </span>
             );
-          }
-          return (
-            <span className="text-blue-600 font-medium">
-              {value ? roleLabels[value as RoleType] : "-"}
-            </span>
-          );
+          },
         },
-      },
-      {
-        id: "materialReturnFrom",
-        label: "Қайтариш (кимдан)",
-        accessor: "materialReturnFrom",
-        width: 12,
-        render: (value, row) => {
-          const isNew = (row as any).id === ("new" as any);
-          const isEditing = editingId === row.id;
-          
-          // Show for all types now
-          if (isNew || isEditing) {
-            const currentValue = isNew ? newPermission.materialReturnFrom : editingData?.materialReturnFrom;
+        {
+          id: 'materialReturnFrom',
+          label: 'Қайтариш (кимдан)',
+          accessor: 'materialReturnFrom',
+          width: 12,
+          render: (value, row) => {
+            const isNew = (row as any).id === ('new' as any);
+            const isEditing = editingId === row.id;
+
+            // Show for all types now
+            if (isNew || isEditing) {
+              const currentValue = isNew
+                ? newPermission.materialReturnFrom
+                : editingData?.materialReturnFrom;
+              return (
+                <Select
+                  value={currentValue || '__NULL__'}
+                  onValueChange={(val) => {
+                    const roleValue =
+                      val === '__NULL__' ? null : (val as RoleType);
+                    if (isNew) {
+                      setNewPermission({
+                        ...newPermission,
+                        materialReturnFrom: roleValue,
+                      });
+                    } else {
+                      setEditingData({
+                        ...editingData,
+                        materialReturnFrom: roleValue,
+                      });
+                    }
+                  }}
+                >
+                  <SelectTrigger
+                    className="h-8"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <SelectValue placeholder="Танланг" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__NULL__">Танланг</SelectItem>
+                    {roles.map((role) => (
+                      <SelectItem key={role} value={role}>
+                        {roleLabels[role]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              );
+            }
             return (
-              <Select
-                value={currentValue || ""}
-                onValueChange={(val) => {
-                  const roleValue = val === "" ? null : (val as RoleType);
-                  if (isNew) {
-                    setNewPermission({ ...newPermission, materialReturnFrom: roleValue });
-                  } else {
-                    setEditingData({ ...editingData, materialReturnFrom: roleValue });
-                  }
-                }}
-              >
-                <SelectTrigger className="h-8" onClick={(e) => e.stopPropagation()}>
-                  <SelectValue placeholder="Танланг" />
-                </SelectTrigger>
-                <SelectContent>
-                  {roles.map((role) => (
-                    <SelectItem key={role} value={role}>
-                      {roleLabels[role]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <span className="text-blue-600 font-medium">
+                {value ? roleLabels[value as RoleType] : '-'}
+              </span>
             );
-          }
-          return (
-            <span className="text-blue-600 font-medium">
-              {value ? roleLabels[value as RoleType] : "-"}
-            </span>
-          );
+          },
         },
-      },
-      {
-        id: "materialReturnTo",
-        label: "Қайтариш (кимга)",
-        accessor: "materialReturnTo",
-        width: 12,
-        render: (value, row) => {
-          const isNew = (row as any).id === ("new" as any);
-          const isEditing = editingId === row.id;
-          
-          // Show for all types now
-          if (isNew || isEditing) {
-            const currentValue = isNew ? newPermission.materialReturnTo : editingData?.materialReturnTo;
+        {
+          id: 'materialReturnTo',
+          label: 'Қайтариш (кимга)',
+          accessor: 'materialReturnTo',
+          width: 12,
+          render: (value, row) => {
+            const isNew = (row as any).id === ('new' as any);
+            const isEditing = editingId === row.id;
+
+            // Show for all types now
+            if (isNew || isEditing) {
+              const currentValue = isNew
+                ? newPermission.materialReturnTo
+                : editingData?.materialReturnTo;
+              return (
+                <Select
+                  value={currentValue || '__NULL__'}
+                  onValueChange={(val) => {
+                    const roleValue =
+                      val === '__NULL__' ? null : (val as RoleType);
+                    if (isNew) {
+                      setNewPermission({
+                        ...newPermission,
+                        materialReturnTo: roleValue,
+                      });
+                    } else {
+                      setEditingData({
+                        ...editingData,
+                        materialReturnTo: roleValue,
+                      });
+                    }
+                  }}
+                >
+                  <SelectTrigger
+                    className="h-8"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <SelectValue placeholder="Танланг" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__NULL__">Танланг</SelectItem>
+                    {roles.map((role) => (
+                      <SelectItem key={role} value={role}>
+                        {roleLabels[role]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              );
+            }
             return (
-              <Select
-                value={currentValue || ""}
-                onValueChange={(val) => {
-                  const roleValue = val === "" ? null : (val as RoleType);
-                  if (isNew) {
-                    setNewPermission({ ...newPermission, materialReturnTo: roleValue });
-                  } else {
-                    setEditingData({ ...editingData, materialReturnTo: roleValue });
-                  }
-                }}
-              >
-                <SelectTrigger className="h-8" onClick={(e) => e.stopPropagation()}>
-                  <SelectValue placeholder="Танланг" />
-                </SelectTrigger>
-                <SelectContent>
-                  {roles.map((role) => (
-                    <SelectItem key={role} value={role}>
-                      {roleLabels[role]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <span className="text-blue-600 font-medium">
+                {value ? roleLabels[value as RoleType] : '-'}
+              </span>
             );
-          }
-          return (
-            <span className="text-blue-600 font-medium">
-              {value ? roleLabels[value as RoleType] : "-"}
-            </span>
-          );
+          },
         },
+      ],
+      actions: [
+        {
+          label: 'Saqlash',
+          icon: <Check className="w-4 h-4 text-green-600" />,
+          onClick: () => handleSaveNew(),
+          show: (row) => (row as any).id === ('new' as any),
+          variant: 'ghost',
+        },
+        {
+          label: 'Bekor qilish',
+          icon: <X className="w-4 h-4 text-red-600" />,
+          onClick: () => handleCancelNew(),
+          show: (row) => (row as any).id === ('new' as any),
+          variant: 'ghost',
+        },
+        {
+          label: 'Saqlash',
+          icon: <Check className="w-4 h-4 text-green-600" />,
+          onClick: () => handleSaveEdit(),
+          show: (row) => editingId === row.id,
+          variant: 'ghost',
+        },
+        {
+          label: 'Bekor qilish',
+          icon: <X className="w-4 h-4 text-red-600" />,
+          onClick: () => handleCancelEdit(),
+          show: (row) => editingId === row.id,
+          variant: 'ghost',
+        },
+        {
+          label: "O'chirish",
+          icon: <Trash2 className="w-4 h-4 text-red-600" />,
+          onClick: (row) => handleDeleteClick(row.id),
+          show: (row) =>
+            editingId !== row.id && (row as any).id !== ('new' as any),
+          variant: 'destructive',
+        },
+      ],
+      enableSelection: false,
+      enablePagination: false,
+      emptyMessage: 'Ҳеч қандай рухсат топилмади',
+      onRowClick: (row) => {
+        if ((row as any).id === ('new' as any)) return;
+        if (editingId === null && !isAddingNew) {
+          handleStartEdit(row);
+        }
       },
-    ],
-    actions: [
-      {
-        label: "Saqlash",
-        icon: <Check className="w-4 h-4 text-green-600" />,
-        onClick: () => handleSaveNew(),
-        show: (row) => (row as any).id === ("new" as any),
-        variant: "ghost",
-      },
-      {
-        label: "Bekor qilish",
-        icon: <X className="w-4 h-4 text-red-600" />,
-        onClick: () => handleCancelNew(),
-        show: (row) => (row as any).id === ("new" as any),
-        variant: "ghost",
-      },
-      {
-        label: "Saqlash",
-        icon: <Check className="w-4 h-4 text-green-600" />,
-        onClick: () => handleSaveEdit(),
-        show: (row) => editingId === row.id,
-        variant: "ghost",
-      },
-      {
-        label: "Bekor qilish",
-        icon: <X className="w-4 h-4 text-red-600" />,
-        onClick: () => handleCancelEdit(),
-        show: (row) => editingId === row.id,
-        variant: "ghost",
-      },
-      {
-        label: "O'chirish",
-        icon: <Trash2 className="w-4 h-4 text-red-600" />,
-        onClick: (row) => handleDeleteClick(row.id),
-        show: (row) => editingId !== row.id && (row as any).id !== ("new" as any),
-        variant: "destructive",
-      },
-    ],
-    enableSelection: false,
-    enablePagination: false,
-    emptyMessage: "Ҳеч қандай рухсат топилмади",
-    onRowClick: (row) => {
-      if ((row as any).id === ("new" as any)) return;
-      if (editingId === null && !isAddingNew) {
-        handleStartEdit(row);
-      }
-    },
-  }), [
-    newPermissionType,
-    newPermission,
-    editingId,
-    editingData,
-    isAddingNew,
-    handleSaveNew,
-    handleCancelNew,
-    handleSaveEdit,
-    handleCancelEdit,
-    handleDeleteClick,
-    handleStartEdit,
-  ]);
+    }),
+    [
+      newPermissionType,
+      newPermission,
+      editingId,
+      editingData,
+      isAddingNew,
+      errors,
+      handleSaveNew,
+      handleCancelNew,
+      handleSaveEdit,
+      handleCancelEdit,
+      handleDeleteClick,
+      handleStartEdit,
+    ]
+  );
 
   // Column visibility and ordering
-  const { visibleColumns, columnOrder, onVisibleColumnsChange, onColumnOrderChange } =
-    usePermissionsColumns(tableConfig.columns);
+  const {
+    visibleColumns,
+    columnOrder,
+    onVisibleColumnsChange,
+    onColumnOrderChange,
+  } = usePermissionsColumns(tableConfig.columns);
 
   if (loading) {
     return (
@@ -813,7 +1060,7 @@ const PermissionsPage = () => {
             <Settings2 size={16} />
             Устунлар
           </Button>
-          
+
           <Button
             onClick={handleAddNew}
             className="flex items-center gap-2 bg-[#4F46E5] hover:bg-[#4338CA] text-white h-9"
@@ -833,7 +1080,9 @@ const PermissionsPage = () => {
           onSelectRow={handleSelectRow}
           onSelectAll={handleSelectAll}
           storageKey="permissions-table-widths"
-          visibleColumns={visibleColumns.length > 0 ? visibleColumns : undefined}
+          visibleColumns={
+            visibleColumns.length > 0 ? visibleColumns : undefined
+          }
           columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
           onVisibleColumnsChange={onVisibleColumnsChange}
           onColumnOrderChange={onColumnOrderChange}

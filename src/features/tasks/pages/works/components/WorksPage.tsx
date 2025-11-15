@@ -276,7 +276,7 @@ const WorksPage = () => {
             resourceTypeId: item.resourceTypeId,
             unitPrice: item.price || 0,
             amount: item.amount || 0,
-            moneyTypeId: item.moneyTypeId,
+            moneyTypeId: 1,
             workOrderId: selectedWorkForResource.id,
           }));
 

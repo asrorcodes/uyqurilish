@@ -357,6 +357,64 @@ const All = () => {
           );
         },
       },
+      {
+        id: 'usedAmount',
+        label: 'Ишлатилган миқдор',
+        accessor: 'usedAmount' as keyof ResourceEstimateItem,
+        width: 12,
+        sortable: true,
+        render: (_value, row) => {
+          const usedAmount = row.usedAmount || 0;
+          return <div className="px-2 py-1">{usedAmount.toLocaleString()}</div>;
+        },
+      },
+      {
+        id: 'amountDifference',
+        label: 'Миқдор фарқи',
+        accessor: 'amount' as keyof ResourceEstimateItem,
+        width: 10,
+        sortable: false,
+        render: (_value, row) => {
+          const amount = row.amount || 0;
+          const usedAmount = row.usedAmount || 0;
+          const difference = amount - usedAmount;
+          return (
+            <div className="px-2 py-1 font-semibold">
+              {difference.toLocaleString()}
+            </div>
+          );
+        },
+      },
+      {
+        id: 'totalUsedPrice',
+        label: 'Ишлатилган сумма',
+        accessor: 'totalUsedPrice' as keyof ResourceEstimateItem,
+        width: 15,
+        sortable: true,
+        render: (_value, row) => {
+          const totalUsedPrice = row.totalUsedPrice || 0;
+          return (
+            <div className="px-2 py-1">{totalUsedPrice.toLocaleString()}</div>
+          );
+        },
+      },
+      {
+        id: 'priceDifference',
+        label: 'Сумма фарқи',
+        accessor: 'amount' as keyof ResourceEstimateItem,
+        width: 15,
+        sortable: false,
+        render: (_value, row) => {
+          const total = (row.amount || 0) * (row.price || 0);
+          const totalUsedPrice = row.totalUsedPrice || 0;
+          const priceDifference = total - totalUsedPrice;
+          return (
+            <div className="px-2 py-1 font-semibold">
+              {priceDifference.toLocaleString()}
+            </div>
+          );
+        },
+      },
     ],
     [
       editingId,

@@ -532,6 +532,7 @@ export function DataTable<
                         style={{
                           width: `${columnWidths[col.id] || defaultWidth}px`,
                         }}
+                        title={col.label}
                       >
                         <div className="flex items-center justify-between pr-2">
                           <div className="flex items-center gap-2 flex-1 min-w-0">
