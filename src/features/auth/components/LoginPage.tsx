@@ -10,8 +10,8 @@ import { getFirstAllowedRoute } from "@/shared/config/routePermissions";
 
 export default function LoginPage() {
   const { login, loading, error, accessToken, user } = useAuthStore();
-  const [username, setUsername] = useState("+998000000000");
-  const [password, setPassword] = useState("admin123");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
 
