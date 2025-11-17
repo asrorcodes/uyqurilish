@@ -1,15 +1,15 @@
-import { Search, X, Plus, Settings2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Search, X, Plus, Settings2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { TablePagination } from "@/components/common/TablePagination";
-import type { TagItem } from "../types/index";
+} from '@/components/ui/select';
+import { TablePagination } from '@/components/common/TablePagination';
+import type { TagItem } from '../types/index';
 
 interface FinanceFiltersProps {
   search: string;
@@ -76,11 +76,14 @@ export const FinanceFilters = ({
   return (
     <div className="bg-white border-b shadow-sm">
       <div className="px-4 sm:px-6 lg:px-8 py-4">
-        {/* Filters Row */}
-        <div className="flex flex-wrap items-center gap-2 justify-between mb-3">
+        {/* Barcha elementlar bitta qatorda */}
+        <div className="flex items-center gap-2 overflow-x-auto">
           {/* Search */}
-          <div className="relative flex-1 min-w-[100px]">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
+          <div className="relative flex-shrink-0" style={{ minWidth: '150px' }}>
+            <Search
+              className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
+              size={18}
+            />
             <Input
               placeholder="Қидириш (изох, сумма...)"
               value={search}
@@ -90,30 +93,32 @@ export const FinanceFilters = ({
           </div>
 
           {/* Date Range */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-shrink-0">
             <Input
               type="date"
               value={filterFrom}
               onChange={(e) => onFilterFromChange(e.target.value)}
-              className="w-[140px] h-9 text-xs"
+              className="w-[130px] h-9 text-xs flex-shrink-0"
               placeholder="Dan"
             />
-            <span className="text-gray-400">-</span>
+            <span className="text-gray-400 flex-shrink-0">-</span>
             <Input
               type="date"
               value={filterTo}
               onChange={(e) => onFilterToChange(e.target.value)}
-              className="w-[140px] h-9 text-xs"
+              className="w-[130px] h-9 text-xs flex-shrink-0"
               placeholder="Gacha"
             />
           </div>
 
           {/* Type Filter */}
           <Select
-            value={filterType || "all"}
-            onValueChange={(value) => onFilterTypeChange(value === "all" ? null : value)}
+            value={filterType || 'all'}
+            onValueChange={(value) =>
+              onFilterTypeChange(value === 'all' ? null : value)
+            }
           >
-            <SelectTrigger className="h-9 w-[70px]">
+            <SelectTrigger className="h-9 w-[100px] flex-shrink-0">
               <SelectValue placeholder="Turi" />
             </SelectTrigger>
             <SelectContent>
@@ -125,12 +130,12 @@ export const FinanceFilters = ({
 
           {/* MoneyType Filter */}
           <Select
-            value={filterMoneyTypeId?.toString() || "all"}
+            value={filterMoneyTypeId?.toString() || 'all'}
             onValueChange={(value) =>
-              onFilterMoneyTypeIdChange(value === "all" ? null : Number(value))
+              onFilterMoneyTypeIdChange(value === 'all' ? null : Number(value))
             }
           >
-            <SelectTrigger className="h-9 w-[90px]">
+            <SelectTrigger className="h-9 w-[100px] flex-shrink-0">
               <SelectValue placeholder="Валюта" />
             </SelectTrigger>
             <SelectContent>
@@ -145,12 +150,12 @@ export const FinanceFilters = ({
 
           {/* Building Filter */}
           <Select
-            value={filterBuildingId?.toString() || "all"}
+            value={filterBuildingId?.toString() || 'all'}
             onValueChange={(value) =>
-              onFilterBuildingIdChange(value === "all" ? null : Number(value))
+              onFilterBuildingIdChange(value === 'all' ? null : Number(value))
             }
           >
-            <SelectTrigger className="h-9 w-[90px]">
+            <SelectTrigger className="h-9 w-[120px] flex-shrink-0">
               <SelectValue placeholder="Объект" />
             </SelectTrigger>
             <SelectContent>
@@ -165,10 +170,12 @@ export const FinanceFilters = ({
 
           {/* Status Filter */}
           <Select
-            value={filterStatus || "all"}
-            onValueChange={(value) => onFilterStatusChange(value === "all" ? null : value)}
+            value={filterStatus || 'all'}
+            onValueChange={(value) =>
+              onFilterStatusChange(value === 'all' ? null : value)
+            }
           >
-            <SelectTrigger className="h-9 w-[90px]">
+            <SelectTrigger className="h-9 w-[110px] flex-shrink-0">
               <SelectValue placeholder="Статус" />
             </SelectTrigger>
             <SelectContent>
@@ -181,18 +188,20 @@ export const FinanceFilters = ({
 
           {/* Tags Filter */}
           <Select
-            value={filterTagId?.toString() || "all"}
+            value={filterTagId?.toString() || 'all'}
             onValueChange={(value) =>
-              onFilterTagIdChange(value === "all" ? null : Number(value))
+              onFilterTagIdChange(value === 'all' ? null : Number(value))
             }
           >
-            <SelectTrigger className="h-9 w-[90px]">
+            <SelectTrigger className="h-9 w-[110px] flex-shrink-0">
               <SelectValue placeholder="Теглар" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Теглар</SelectItem>
               {tags
-                .filter((tag): tag is TagItem & { id: number } => tag.id !== null)
+                .filter(
+                  (tag): tag is TagItem & { id: number } => tag.id !== null
+                )
                 .map((tag) => (
                   <SelectItem key={tag.id} value={tag.id.toString()}>
                     {tag.name}
@@ -207,56 +216,57 @@ export const FinanceFilters = ({
               variant="ghost"
               size="sm"
               onClick={onClearFilters}
-              className="h-9 text-gray-600 hover:text-gray-900"
+              className="h-9 text-gray-600 hover:text-gray-900 flex-shrink-0"
             >
               <X size={16} className="mr-1" />
               Тозалаш
             </Button>
           )}
 
-        </div>
-
-        {/* Right side - Settings + Pagination + Add New */}
-        <div className="flex items-center justify-between gap-3">
+          {/* Column Settings Button */}
           {onColumnSettingsClick && (
             <Button
               variant="outline"
               size="sm"
               onClick={onColumnSettingsClick}
-              className="h-9 flex items-center gap-2"
+              className="h-9 flex items-center gap-2 flex-shrink-0"
             >
               <Settings2 size={16} />
               Устунлар
             </Button>
           )}
 
-          <div className="flex items-center gap-3 ml-auto">
-            {/* Pagination */}
-            {page !== undefined && size !== undefined && total !== undefined && total > 0 && onPageChange && onSizeChange && (
-              <TablePagination
-                page={page}
-                size={size}
-                total={total}
-                onPageChange={onPageChange}
-                onSizeChange={onSizeChange}
-              />
+          {/* Pagination */}
+          {page !== undefined &&
+            size !== undefined &&
+            total !== undefined &&
+            total > 0 &&
+            onPageChange &&
+            onSizeChange && (
+              <div className="flex-shrink-0">
+                <TablePagination
+                  page={page}
+                  size={size}
+                  total={total}
+                  onPageChange={onPageChange}
+                  onSizeChange={onSizeChange}
+                />
+              </div>
             )}
 
-            {/* Add New Button */}
-            {onAddNew && (
-              <Button
-                onClick={onAddNew}
-                className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-9 px-4 shadow-sm"
-              >
-                <Plus size={18} />
-                <span className="hidden sm:inline">Янги қўшиш</span>
-                <span className="sm:hidden">Қўшиш</span>
-              </Button>
-            )}
-          </div>
+          {/* Add New Button */}
+          {onAddNew && (
+            <Button
+              onClick={onAddNew}
+              className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-9 px-4 shadow-sm flex-shrink-0"
+            >
+              <Plus size={18} />
+              <span className="hidden sm:inline">Янги қўшиш</span>
+              <span className="sm:hidden">Қўшиш</span>
+            </Button>
+          )}
         </div>
       </div>
     </div>
   );
 };
-

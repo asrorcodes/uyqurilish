@@ -1,4 +1,4 @@
-import * as React from "react";
+import * as React from 'react';
 import {
   Building2,
   Users,
@@ -13,7 +13,7 @@ import {
   Handshake,
   Settings,
   LogOut,
-} from "lucide-react";
+} from 'lucide-react';
 
 import {
   Sidebar,
@@ -25,34 +25,50 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
-} from "@/components/ui/sidebar";
-import { NavLink } from "react-router-dom";
-import { useAuthStore } from "@/features/auth/store/useAuthStore";
-import { filterMenuItemsByRole } from "@/shared/config/routePermissions";
-import { useMemo } from "react";
+} from '@/components/ui/sidebar';
+import { NavLink } from 'react-router-dom';
+import { useAuthStore } from '@/features/auth/store/useAuthStore';
+import { filterMenuItemsByRole } from '@/shared/config/routePermissions';
+import { useMemo, useState } from 'react';
+import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
+
+// Rol nomlarini o'zbek tiliga tarjima qilish
+const getRoleNameUz = (role: string): string => {
+  const roleMap: Record<string, string> = {
+    ADMIN: 'Админ',
+    PTO: 'ПТО',
+    ACCOUNTANT: 'Бухгалтер',
+    FOREMAN: 'Бригадир',
+    SUPPLIER: 'Таъминотчи',
+    CHIEF: 'Бошлиқ',
+    WAREHOUSEMAN: 'Омборхоначи',
+  };
+  return roleMap[role.toUpperCase()] || role;
+};
 
 // ERP тизими учун меню маълумотлари
 const allMenuItems = [
-  { title: "Ходимлар", url: "/employees", icon: Users },
-  { title: "Бригадирлар", url: "/chiefs", icon: Users },
-  { title: "Объектлар", url: "/objects", icon: MapPin },
-  { title: "Ишлар", url: "/tasks/works", icon: ClipboardList },
-  { title: "Ресурслар", url: "/resources", icon: Database },
+  { title: 'Ходимлар', url: '/employees', icon: Users },
+  { title: 'Бригадирлар', url: '/chiefs', icon: Users },
+  { title: 'Объектлар', url: '/objects', icon: MapPin },
+  { title: 'Ишлар', url: '/tasks/works', icon: ClipboardList },
+  { title: 'Ресурслар', url: '/resources', icon: Database },
   {
-    title: "Ресурслар сметаси",
-    url: "/resource-estimates",
+    title: 'Ресурслар сметаси',
+    url: '/resource-estimates',
     icon: FileSpreadsheet,
   },
-  { title: "Кирим-чиқим", url: "/finance", icon: ArrowLeftRight },
-  { title: "Рухсатлар", url: "/permissions", icon: Shield },
-  { title: "Заявкалар", url: "/requests", icon: FileText },
-  { title: "Хисоботлар", url: "/reports", icon: BarChart3 },
-  { title: "Контрагентлар", url: "/contractors", icon: Handshake },
-  { title: "Созламалар", url: "/settings", icon: Settings },
+  { title: 'Кирим-чиқим', url: '/finance', icon: ArrowLeftRight },
+  { title: 'Рухсатлар', url: '/permissions', icon: Shield },
+  { title: 'Заявкалар', url: '/requests', icon: FileText },
+  { title: 'Хисоботлар', url: '/reports', icon: BarChart3 },
+  { title: 'Контрагентлар', url: '/contractors', icon: Handshake },
+  { title: 'Созламалар', url: '/settings', icon: Settings },
 ];
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { logout, user } = useAuthStore();
+  const [showLogoutDialog, setShowLogoutDialog] = useState(false);
 
   // Role'ga qarab menu item'larni filtrlash
   const navMain = useMemo(() => {
@@ -61,6 +77,15 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     }
     return filterMenuItemsByRole(allMenuItems, user.roles);
   }, [user]);
+
+  const handleLogoutClick = () => {
+    setShowLogoutDialog(true);
+  };
+
+  const handleLogoutConfirm = () => {
+    logout();
+    setShowLogoutDialog(false);
+  };
 
   return (
     <Sidebar {...props}>
@@ -94,8 +119,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   className={({ isActive }) =>
                     `flex items-center gap-2 rounded-md px-3 py-3 text-base font-medium transition-colors ${
                       isActive
-                        ? "bg-sidebar-primary/10 text-sidebar-primary"
-                        : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                        ? 'bg-sidebar-primary/10 text-sidebar-primary'
+                        : 'text-muted-foreground hover:text-foreground hover:bg-accent'
                     }`
                   }
                 >
@@ -108,20 +133,61 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         </SidebarGroup>
       </SidebarContent>
 
-      {/* Pastki qism — Logout tugmasi */}
+      {/* Pastki qism — Foydalanuvchi ma'lumotlari va Logout tugmasi */}
       <SidebarFooter>
         <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton className="text-red-600  hover:text-red-700 hover:bg-red-50">
-              <LogOut className="size-4" />
-              <span onClick={logout}>Чиқиш</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
+          {user && (
+            <SidebarMenuItem>
+              {/* Bitta card ichida foydalanuvchi ma'lumotlari va chiqish tugmasi */}
+              <div className="p-3">
+                {/* Bitta qatorda: chapda ma'lumotlar, o'ngda chiqish tugmasi */}
+                <div className="flex items-center gap-3">
+                  {/* Avatar - rolning birinchi harfi */}
+                  <div className="flex aspect-square size-10 items-center justify-center rounded-full bg-blue-600 text-white font-semibold flex-shrink-0">
+                    {user.roles && user.roles.length > 0
+                      ? user.roles[0].charAt(0).toUpperCase()
+                      : 'U'}
+                  </div>
+                  {/* Foydalanuvchi ma'lumotlari */}
+                  <div className="flex flex-col flex-1 min-w-0">
+                    <span className="font-semibold text-sm truncate">
+                      {user.username || 'Foydalanuvchi'}
+                    </span>
+                    {user.roles && user.roles.length > 0 && (
+                      <span className="text-xs text-muted-foreground truncate">
+                        {user.roles.map(getRoleNameUz).join(', ')}
+                      </span>
+                    )}
+                  </div>
+                  {/* Chiqish tugmasi - faqat icon */}
+                  <button
+                    onClick={handleLogoutClick}
+                    className="flex items-center justify-center size-8 rounded-md text-red-600 hover:text-red-700 hover:bg-red-50 transition-colors flex-shrink-0"
+                    title="Чиқиш"
+                  >
+                    <LogOut className="size-4" />
+                  </button>
+                </div>
+              </div>
+            </SidebarMenuItem>
+          )}
         </SidebarMenu>
       </SidebarFooter>
 
       {/* Collapsed versiya */}
       <SidebarRail />
+
+      {/* Chiqish tasdiqlash dialogi */}
+      <ConfirmDialog
+        open={showLogoutDialog}
+        onOpenChange={setShowLogoutDialog}
+        onConfirm={handleLogoutConfirm}
+        title="Ростан чиқишни хоҳлайсизми?"
+        description="Тизимдан чиқишни тасдиқлайсизми?"
+        confirmText="Тасдиқлаш"
+        cancelText="Бекор қилиш"
+        variant="destructive"
+      />
     </Sidebar>
   );
 }
