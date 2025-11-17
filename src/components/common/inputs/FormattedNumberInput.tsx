@@ -9,13 +9,14 @@ type FormattedNumberInputProps = {
   allowDecimals?: boolean;
   emptyWhenZero?: boolean;
   disabled?: boolean;
+  maxDigits?: number; // Maximum number of digits (integer part)
   onKeyDown?: (e: React.KeyboardEvent) => void;
   inputProps?: React.InputHTMLAttributes<HTMLInputElement>;
 };
 
 const groupInt = (s: string) => s.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 
-const formatDisplay = (raw: string, allowDecimals: boolean) => {
+const formatDisplay = (raw: string, allowDecimals: boolean, maxDigits?: number) => {
   // Faqat raqamlar, minus, nuqta, vergul va bo'shliqlarni qoldirish
   const cleaned = raw.replace(/[^0-9.,\s-]/g, "").replace(/\s+/g, "");
   const norm = cleaned.replace(/,/g, ".");
@@ -23,7 +24,11 @@ const formatDisplay = (raw: string, allowDecimals: boolean) => {
   const unsigned = norm.replace(/-/g, "");
   
   if (!allowDecimals) {
-    const digitsOnly = unsigned.replace(/\D/g, "");
+    let digitsOnly = unsigned.replace(/\D/g, "");
+    // MaxDigits cheklovini qo'llash
+    if (maxDigits && digitsOnly.length > maxDigits) {
+      digitsOnly = digitsOnly.slice(0, maxDigits);
+    }
     const formatted = groupInt(digitsOnly);
     if (!formatted) {
       return isNegative ? "-" : "";
@@ -36,8 +41,13 @@ const formatDisplay = (raw: string, allowDecimals: boolean) => {
   
   // Birinchi nuqtagacha bo'lgan qismni ajratish
   const parts = unsigned.split(".");
-  const integerPart = parts[0].replace(/\D/g, "");
+  let integerPart = parts[0].replace(/\D/g, "");
   const decimalPart = parts.slice(1).join("").replace(/\D/g, "");
+  
+  // MaxDigits cheklovini faqat integer qismiga qo'llash
+  if (maxDigits && integerPart.length > maxDigits) {
+    integerPart = integerPart.slice(0, maxDigits);
+  }
   
   const formattedInt = integerPart ? groupInt(integerPart) : "";
   
@@ -73,6 +83,7 @@ export const FormattedNumberInput: React.FC<FormattedNumberInputProps> = ({
   allowDecimals = true,
   emptyWhenZero = true,
   disabled = false,
+  maxDigits,
   onKeyDown,
   inputProps,
 }) => {
@@ -83,9 +94,9 @@ export const FormattedNumberInput: React.FC<FormattedNumberInputProps> = ({
     if (emptyWhenZero && (!num || num === 0)) {
       setDisplay("");
     } else {
-      setDisplay(formatDisplay(String(num), allowDecimals));
+      setDisplay(formatDisplay(String(num), allowDecimals, maxDigits));
     }
-  }, [value, allowDecimals, emptyWhenZero]);
+  }, [value, allowDecimals, emptyWhenZero, maxDigits]);
 
   return (
     <Input
@@ -94,7 +105,7 @@ export const FormattedNumberInput: React.FC<FormattedNumberInputProps> = ({
       value={display}
       onChange={(e) => {
         if (disabled) return;
-        const nextDisplay = formatDisplay(e.target.value, allowDecimals);
+        const nextDisplay = formatDisplay(e.target.value, allowDecimals, maxDigits);
         setDisplay(nextDisplay);
         onChange(parseNumber(nextDisplay));
       }}
@@ -107,7 +118,7 @@ export const FormattedNumberInput: React.FC<FormattedNumberInputProps> = ({
         if (emptyWhenZero && (!num || num === 0)) {
           setDisplay("");
         } else {
-          setDisplay(formatDisplay(String(num), allowDecimals));
+          setDisplay(formatDisplay(String(num), allowDecimals, maxDigits));
         }
       }}
       onKeyDown={onKeyDown}
