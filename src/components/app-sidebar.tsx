@@ -38,10 +38,10 @@ const getRoleNameUz = (role: string): string => {
     ADMIN: 'Админ',
     PTO: 'ПТО',
     ACCOUNTANT: 'Бухгалтер',
-    FOREMAN: 'Бригадир',
+    FOREMAN: 'Прораб',
     SUPPLIER: 'Таъминотчи',
-    CHIEF: 'Бошлиқ',
-    WAREHOUSEMAN: 'Омборхоначи',
+    CHIEF: 'Бригадир',
+    WAREHOUSEMAN: 'Омборчи',
   };
   return roleMap[role.toUpperCase()] || role;
 };

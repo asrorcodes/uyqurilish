@@ -55,3 +55,14 @@ export const requestMoney = async (
   return res.data;
 };
 
+// PATCH - Request statusni o'zgartirish
+export const updateRequestStatus = async (
+  id: number,
+  status: 'ACCEPTED' | 'REJECTED' | 'PENDING'
+) => {
+  const res = await api.patch(
+    `/requisitions/moneys/requests/${id}/status?status=${status}`
+  );
+  return res.data;
+};
+

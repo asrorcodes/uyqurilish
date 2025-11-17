@@ -1,5 +1,5 @@
-import { api } from "@/shared/lib/axios";
-import type { RequisitionResponse, RequisitionSubResponse } from "../types";
+import { api } from '@/shared/lib/axios';
+import type { RequisitionResponse, RequisitionSubResponse } from '../types';
 
 // ======================================
 // COUNTERPARTIES PAY API
@@ -17,16 +17,20 @@ export interface RequisitionsResponse {
 }
 
 // GET - Barcha requisitionlarni olish
-export const getRequisitions = async (params: RequisitionsParams): Promise<RequisitionsResponse> => {
+export const getRequisitions = async (
+  params: RequisitionsParams
+): Promise<RequisitionsResponse> => {
   const query = new URLSearchParams();
-  
-  query.append("page", String(params.page || 0));
-  query.append("size", String(params.size || 100));
+
+  query.append('page', String(params.page || 0));
+  query.append('size', String(params.size || 100));
   if (params.type) {
-    query.append("type", params.type);
+    query.append('type', params.type);
   }
-  
-  const res = await api.get<RequisitionsResponse>(`/requisitions?${query.toString()}`);
+
+  const res = await api.get<RequisitionsResponse>(
+    `/requisitions?${query.toString()}`
+  );
   return res.data;
 };
 
@@ -43,16 +47,14 @@ export const payRequisition = async (
   requisitionId: number,
   amount: number,
   sourceId: number,
-  tagsRequest: any[] = []
+  tagsRequest: any[] = [],
+  requestMoneyId?: number
 ) => {
-  const res = await api.post(
-    `/accountant/requisitions/${requisitionId}/pay`,
-    {
-      amount,
-      sourceId,
-      tagsRequest,
-    }
-  );
+  const res = await api.post(`/accountant/requisitions/${requisitionId}/pay`, {
+    amount,
+    sourceId,
+    tagsRequest,
+    ...(requestMoneyId !== undefined && { requestMoneyId }),
+  });
   return res.data;
 };
-

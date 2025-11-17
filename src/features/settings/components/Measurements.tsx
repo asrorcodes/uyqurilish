@@ -1,273 +1,377 @@
-import { Plus, Trash2, Save, X, Search } from "lucide-react";
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { DataTable } from "@/components/common/DataTable";
-import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
-import { useAppToast } from "@/components/common/Toast";
-import type { DataTableConfig } from "@/components/common/DataTable/types";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
-
-interface MeasurementItem {
-  id: number;
-  name: string;
-  symbol: string;
-  type: "LENGTH" | "WEIGHT" | "VOLUME" | "AREA" | "PIECE";
-  status: "ACTIVE" | "INACTIVE";
-}
+import { Plus, Trash2, Save, X, Search } from 'lucide-react';
+import { useState, useMemo, useCallback } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { DataTable } from '@/components/common/DataTable';
+import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
+import { useAppToast } from '@/components/common/Toast';
+import type { DataTableConfig } from '@/components/common/DataTable/types';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import { useUnits } from '../hooks/useUnits';
+import type {
+  UnitItem,
+  UnitCreateRequest,
+  UnitUpdateRequest,
+} from '../types/index';
 
 const Measurements = () => {
   const toast = useAppToast();
 
-  // Mock Data
-  const [measurements, setMeasurements] = useState<MeasurementItem[]>([
-    { id: 1, name: "Metr", symbol: "m", type: "LENGTH", status: "ACTIVE" },
-    { id: 2, name: "Santimetr", symbol: "sm", type: "LENGTH", status: "ACTIVE" },
-    { id: 3, name: "Kilogramm", symbol: "kg", type: "WEIGHT", status: "ACTIVE" },
-    { id: 4, name: "Tonna", symbol: "t", type: "WEIGHT", status: "ACTIVE" },
-    { id: 5, name: "Kub metr", symbol: "m³", type: "VOLUME", status: "ACTIVE" },
-    { id: 6, name: "Kvadrat metr", symbol: "m²", type: "AREA", status: "ACTIVE" },
-    { id: 7, name: "Dona", symbol: "dona", type: "PIECE", status: "ACTIVE" },
-    { id: 8, name: "Ming dona", symbol: "ming", type: "PIECE", status: "ACTIVE" },
-  ]);
+  // Pagination States
+  const [page, setPage] = useState(0);
+  const [size] = useState(20);
+  const [sorts, setSorts] = useState<
+    Array<{ field: string; direction: 'asc' | 'desc' }>
+  >([]);
 
-  // States
+  // Filter States
+  const [searchText, setSearchText] = useState('');
+
+  // Edit States
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
   const [modifiedRows, setModifiedRows] = useState<number[]>([]);
-  const [editingData, setEditingData] = useState<Record<number, Partial<MeasurementItem>>>({});
-  const [searchText, setSearchText] = useState("");
-  const [filterType, setFilterType] = useState<string | null>(null);
+  const [editingData, setEditingData] = useState<
+    Record<number, Partial<UnitItem>>
+  >({});
+
+  // Delete Dialog State
   const [deleteDialog, setDeleteDialog] = useState<{
     open: boolean;
-    type: "single" | "multiple";
+    type: 'single' | 'multiple';
     id?: number;
-  }>({ open: false, type: "single" });
+  }>({ open: false, type: 'single' });
+
+  // API Hook
+  const { units, loading, error, createUnit, updateUnit, deleteUnit, refetch } =
+    useUnits({
+      page,
+      size,
+      search: searchText.trim() || undefined,
+      unitType: null,
+      sorts: sorts.length > 0 ? sorts : undefined,
+    });
 
   // Handlers
-  const handleAddNew = () => {
-    const newId = Math.min(...measurements.map((m) => m.id), 0) - 1;
-    const newMeasurement: MeasurementItem = {
+  const handleAddNew = useCallback(() => {
+    const newId = Math.min(...units.map((u) => u.id), 0) - 1;
+    const newUnit: UnitItem = {
       id: newId,
-      name: "",
-      symbol: "",
-      type: "LENGTH",
-      status: "ACTIVE",
+      name: '',
+      code: '',
+      unitType: 'WORK',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
     };
-    setMeasurements([newMeasurement, ...measurements]);
     setModifiedRows([newId, ...modifiedRows]);
-    setEditingData({ ...editingData, [newId]: newMeasurement });
-  };
+    setEditingData({ ...editingData, [newId]: newUnit });
+  }, [units, modifiedRows, editingData]);
 
-  const handleRowEdit = (row: MeasurementItem) => {
-    if (!modifiedRows.includes(row.id)) {
+  const handleRowEdit = useCallback(
+    (row: UnitItem) => {
+      if (modifiedRows.includes(row.id)) {
+        return;
+      }
+      if (row.id < 0) {
+        return;
+      }
       setModifiedRows([...modifiedRows, row.id]);
       setEditingData({ ...editingData, [row.id]: { ...row } });
+    },
+    [modifiedRows, editingData]
+  );
+
+  const handleCellEdit = useCallback(
+    (id: number | string, field: keyof UnitItem, value: any) => {
+      const numId = typeof id === 'string' ? parseInt(id) : id;
+      setEditingData({
+        ...editingData,
+        [numId]: { ...editingData[numId], [field]: value },
+      });
+      if (!modifiedRows.includes(numId)) {
+        setModifiedRows([...modifiedRows, numId]);
+      }
+    },
+    [editingData, modifiedRows]
+  );
+
+  const handleSave = useCallback(
+    async (id: number) => {
+      const edited = editingData[id];
+      if (!edited) {
+        toast.error('Хатолик', 'Ўзгаришлар топилмади');
+        return;
+      }
+
+      if (!edited.name?.trim() || !edited.code?.trim()) {
+        toast.error('Хатолик', 'Барча майдонларни тўлдиринг');
+        return;
+      }
+
+      if (id < 0) {
+        // Create new
+        const createData: UnitCreateRequest = {
+          name: edited.name!,
+          code: edited.code!,
+          unitType: edited.unitType || 'WORK',
+        };
+        const result = await createUnit(createData);
+        if (result.success) {
+          toast.success('Муваффақиятли', 'Ўлчов бирлиги қўшилди');
+          setModifiedRows(modifiedRows.filter((rowId) => rowId !== id));
+          const newEditingData = { ...editingData };
+          delete newEditingData[id];
+          setEditingData(newEditingData);
+        } else {
+          toast.error('Хатолик', result.error || 'Қўшишда хатолик');
+        }
+      } else {
+        // Update existing
+        const updateData: UnitUpdateRequest = {
+          name: edited.name,
+          code: edited.code,
+          unitType: edited.unitType,
+        };
+        const result = await updateUnit(id, updateData);
+        if (result.success) {
+          toast.success('Муваффақиятли', 'Ўлчов бирлиги янгиланди');
+          setModifiedRows(modifiedRows.filter((rowId) => rowId !== id));
+          const newEditingData = { ...editingData };
+          delete newEditingData[id];
+          setEditingData(newEditingData);
+        } else {
+          toast.error('Хатолик', result.error || 'Янгилашда хатолик');
+        }
+      }
+    },
+    [editingData, modifiedRows, createUnit, updateUnit, toast]
+  );
+
+  const handleCancel = useCallback(
+    (id: number) => {
+      setModifiedRows(modifiedRows.filter((rowId) => rowId !== id));
+      const newEditingData = { ...editingData };
+      delete newEditingData[id];
+      setEditingData(newEditingData);
+      if (id < 0) {
+        refetch();
+      }
+    },
+    [modifiedRows, editingData, refetch]
+  );
+
+  const handleDelete = useCallback(async () => {
+    if (deleteDialog.id) {
+      const result = await deleteUnit(deleteDialog.id);
+      if (result.success) {
+        toast.success('Муваффақиятли', 'Ўлчов бирлиги ўчирилди');
+        setSelectedRows(
+          selectedRows.filter((rowId) => rowId !== deleteDialog.id)
+        );
+      } else {
+        toast.error('Хатолик', result.error || 'Ўчиришда хатолик');
+      }
     }
-  };
+    setDeleteDialog({ open: false, type: 'single' });
+  }, [deleteDialog, deleteUnit, selectedRows, toast]);
 
-  const handleCellEdit = (id: number, field: keyof MeasurementItem, value: string) => {
-    setEditingData({
-      ...editingData,
-      [id]: { ...editingData[id], [field]: value },
-    });
-  };
-
-  const handleSave = (id: number) => {
-    const edited = editingData[id];
-    if (!edited) return;
-
-    if (!edited.name?.trim() || !edited.symbol?.trim()) {
-      toast.error("Barcha maydonlarni to'ldiring");
-      return;
+  const handleDeleteMultiple = useCallback(async () => {
+    // Multiple delete - har birini alohida o'chirish
+    let successCount = 0;
+    for (const id of selectedRows) {
+      const result = await deleteUnit(id);
+      if (result.success) {
+        successCount++;
+      }
     }
-
-    setMeasurements((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, ...edited } : item))
-    );
-
-    setModifiedRows(modifiedRows.filter((rowId) => rowId !== id));
-    const newEditingData = { ...editingData };
-    delete newEditingData[id];
-    setEditingData(newEditingData);
-
-    toast.success(id < 0 ? "O'lchov birligi qo'shildi" : "O'lchov birligi yangilandi");
-  };
-
-  const handleCancel = (id: number) => {
-    if (id < 0) {
-      setMeasurements(measurements.filter((m) => m.id !== id));
+    if (successCount > 0) {
+      toast.success(
+        'Муваффақиятли',
+        `${successCount} та ўлчов бирлиги ўчирилди`
+      );
     }
-    setModifiedRows(modifiedRows.filter((rowId) => rowId !== id));
-    const newEditingData = { ...editingData };
-    delete newEditingData[id];
-    setEditingData(newEditingData);
-  };
-
-  const handleDelete = (id: number) => {
-    setMeasurements(measurements.filter((m) => m.id !== id));
-    setSelectedRows(selectedRows.filter((rowId) => rowId !== id));
-    setDeleteDialog({ open: false, type: "single" });
-    toast.success("O'lchov birligi o'chirildi");
-  };
-
-  const handleDeleteMultiple = () => {
-    setMeasurements(measurements.filter((m) => !selectedRows.includes(m.id)));
     setSelectedRows([]);
-    setDeleteDialog({ open: false, type: "multiple" });
-    toast.success(`${selectedRows.length} ta o'lchov birligi o'chirildi`);
-  };
+    setDeleteDialog({ open: false, type: 'multiple' });
+  }, [selectedRows, deleteUnit, toast]);
 
-  // Filter
-  const filteredMeasurements = measurements.filter((measurement) => {
-    const searchLower = searchText.toLowerCase();
-    const matchesSearch =
-      measurement.name.toLowerCase().includes(searchLower) ||
-      measurement.symbol.toLowerCase().includes(searchLower);
-    const matchesType = !filterType || measurement.type === filterType;
-    return matchesSearch && matchesType;
-  });
+  // Display data with edited values
+  const displayData = useMemo(() => {
+    const newRows = Object.entries(editingData)
+      .filter(([id]) => Number(id) < 0)
+      .map(
+        ([id, data]) =>
+          ({
+            id: Number(id),
+            ...data,
+          } as UnitItem)
+      );
 
-  const displayData = filteredMeasurements.map((measurement) => {
-    const edited = editingData[measurement.id];
-    return edited ? { ...measurement, ...edited } : measurement;
-  });
+    const existingRows = units.map((unit) => {
+      const edited = editingData[unit.id];
+      return edited ? { ...unit, ...edited } : unit;
+    });
+
+    return [...newRows, ...existingRows];
+  }, [units, editingData]);
 
   const getTypeLabel = (type: string) => {
     const labels: Record<string, string> = {
-      LENGTH: "Uzunlik",
-      WEIGHT: "Og'irlik",
-      VOLUME: "Hajm",
-      AREA: "Yuza",
-      PIECE: "Dona",
+      WORK: 'Иш',
+      MATERIAL: 'Материал',
+      TECHNIQUE: 'Техника',
+      INSTRUMENT: 'Асбоб',
+      SALARY: 'Иш хақи',
+      OTHER: 'Бошқа',
     };
     return labels[type] || type;
   };
 
   // Table Config
-  const tableConfig: DataTableConfig<MeasurementItem> = {
-    columns: [
-      {
-        id: "name",
-        label: "Nomi",
-        accessor: "name",
-        render: (_value, row) => {
-          const isEditing = modifiedRows.includes(row.id);
-          const editValue = editingData[row.id]?.name ?? row.name;
-          return isEditing ? (
-            <Input
-              value={editValue}
-              onChange={(e) => handleCellEdit(row.id, "name", e.target.value)}
-              className="w-full"
-              placeholder="Ўлчов бирлиги номи"
-            />
-          ) : (
-            <span className="font-medium">{row.name || "-"}</span>
-          );
+  const tableConfig: DataTableConfig<UnitItem> = useMemo(
+    () => ({
+      columns: [
+        {
+          id: 'name',
+          label: 'Номи',
+          accessor: 'name',
+          render: (_value, row) => {
+            const isEditing = modifiedRows.includes(row.id);
+            const editValue = editingData[row.id]?.name ?? row.name;
+            return isEditing ? (
+              <Input
+                value={editValue}
+                onChange={(e) => handleCellEdit(row.id, 'name', e.target.value)}
+                className="w-full"
+                placeholder="Ўлчов бирлиги номи"
+              />
+            ) : (
+              <span className="font-medium">{row.name || '-'}</span>
+            );
+          },
         },
-      },
-      {
-        id: "symbol",
-        label: "Belgi",
-        accessor: "symbol",
-        render: (_value, row) => {
-          const isEditing = modifiedRows.includes(row.id);
-          const editValue = editingData[row.id]?.symbol ?? row.symbol;
-          return isEditing ? (
-            <Input
-              value={editValue}
-              onChange={(e) => handleCellEdit(row.id, "symbol", e.target.value)}
-              className="w-24"
-              placeholder="m"
-            />
-          ) : (
-            <Badge variant="outline" className="font-mono">
-              {row.symbol || "-"}
-            </Badge>
-          );
+        {
+          id: 'code',
+          label: 'Код',
+          accessor: 'code',
+          render: (_value, row) => {
+            const isEditing = modifiedRows.includes(row.id);
+            const editValue = editingData[row.id]?.code ?? row.code;
+            return isEditing ? (
+              <Input
+                value={editValue}
+                onChange={(e) => handleCellEdit(row.id, 'code', e.target.value)}
+                className="w-24"
+              />
+            ) : (
+              <Badge variant="outline" className="font-mono">
+                {row.code || '-'}
+              </Badge>
+            );
+          },
         },
-      },
-      {
-        id: "type",
-        label: "Turi",
-        accessor: "type",
-        render: (_value, row) => {
-          const isEditing = modifiedRows.includes(row.id);
-          const editValue = editingData[row.id]?.type ?? row.type;
-          return isEditing ? (
-            <Select
-              value={editValue}
-              onValueChange={(value) => handleCellEdit(row.id, "type", value)}
-            >
-              <SelectTrigger className="w-36">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="LENGTH">Uzunlik</SelectItem>
-                <SelectItem value="WEIGHT">Og'irlik</SelectItem>
-                <SelectItem value="VOLUME">Hajm</SelectItem>
-                <SelectItem value="AREA">Yuza</SelectItem>
-                <SelectItem value="PIECE">Dona</SelectItem>
-              </SelectContent>
-            </Select>
-          ) : (
-            <Badge>{getTypeLabel(row.type)}</Badge>
-          );
+        {
+          id: 'unitType',
+          label: 'Тури',
+          accessor: 'unitType',
+          render: (_value, row) => {
+            const isEditing = modifiedRows.includes(row.id);
+            const editValue = editingData[row.id]?.unitType ?? row.unitType;
+            return isEditing ? (
+              <Select
+                value={editValue}
+                onValueChange={(value) =>
+                  handleCellEdit(row.id, 'unitType', value)
+                }
+              >
+                <SelectTrigger className="w-36">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="WORK">Иш</SelectItem>
+                  <SelectItem value="MATERIAL">Материал</SelectItem>
+                  <SelectItem value="TECHNIQUE">Техника</SelectItem>
+                  <SelectItem value="INSTRUMENT">Асбоб</SelectItem>
+                  <SelectItem value="SALARY">Иш хақи</SelectItem>
+                  <SelectItem value="OTHER">Бошқа</SelectItem>
+                </SelectContent>
+              </Select>
+            ) : (
+              <Badge>{getTypeLabel(row.unitType)}</Badge>
+            );
+          },
         },
-      },
-      {
-        id: "status",
-        label: "Holat",
-        accessor: "status",
-        render: (_value, row) => {
-          const isEditing = modifiedRows.includes(row.id);
-          const editValue = editingData[row.id]?.status ?? row.status;
-          return isEditing ? (
-            <Select
-              value={editValue}
-              onValueChange={(value) => handleCellEdit(row.id, "status", value)}
-            >
-              <SelectTrigger className="w-32">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ACTIVE">Faol</SelectItem>
-                <SelectItem value="INACTIVE">Nofaol</SelectItem>
-              </SelectContent>
-            </Select>
-          ) : (
-            <Badge variant={row.status === "ACTIVE" ? "default" : "secondary"}>
-              {row.status === "ACTIVE" ? "Faol" : "Nofaol"}
-            </Badge>
-          );
+      ],
+      actions: [
+        {
+          label: 'Сақлаш',
+          icon: <Save className="w-4 h-4 text-green-500" />,
+          onClick: (row) => handleSave(row.id),
+          variant: 'default',
+          show: (row) => modifiedRows.includes(row.id),
         },
+        {
+          label: 'Бекор қилиш',
+          icon: <X className="w-4 h-4 text-red-500" />,
+          onClick: (row) => handleCancel(row.id),
+          variant: 'outline',
+          show: (row) => modifiedRows.includes(row.id),
+        },
+        {
+          label: 'Ўчириш',
+          icon: <Trash2 className="w-4 h-4 text-red-500" />,
+          onClick: (row) =>
+            setDeleteDialog({ open: true, type: 'single', id: row.id }),
+          variant: 'destructive',
+          show: (row) => !modifiedRows.includes(row.id),
+        },
+      ],
+      onRowClick: handleRowEdit,
+      enablePagination: false, // Backend pagination ishlatiladi
+      onSortChange: (newSorts) => {
+        setSorts(newSorts);
+        setPage(0);
       },
-    ],
-    actions: [
-      {
-        label: "Saqlash",
-        icon: <Save className="w-4 h-4" />,
-        onClick: (row) => handleSave(row.id),
-        variant: "default",
-        show: (row) => modifiedRows.includes(row.id),
-      },
-      {
-        label: "Bekor qilish",
-        icon: <X className="w-4 h-4" />,
-        onClick: (row) => handleCancel(row.id),
-        variant: "outline",
-        show: (row) => modifiedRows.includes(row.id),
-      },
-      {
-        label: "O'chirish",
-        icon: <Trash2 className="w-4 h-4" />,
-        onClick: (row) => setDeleteDialog({ open: true, type: "single", id: row.id }),
-        variant: "destructive",
-        show: (row) => !modifiedRows.includes(row.id),
-      },
-    ],
-    onRowClick: handleRowEdit,
-  };
+    }),
+    [modifiedRows, editingData, handleCellEdit, handleSave, handleCancel]
+  );
+
+  // Handle filter changes - reset page
+  const handleFilterChange = useCallback(() => {
+    setPage(0);
+  }, []);
+
+  // Loading state
+  if (loading && units.length === 0) {
+    return (
+      <div className="w-full h-96 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Юкланмоқда...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Error state
+  if (error && units.length === 0) {
+    return (
+      <div className="w-full h-96 flex items-center justify-center">
+        <div className="text-center text-red-600">
+          <p className="text-lg font-semibold mb-2">Хатолик юз берди</p>
+          <p>{error}</p>
+          <Button onClick={refetch} className="mt-4">
+            Қайта юклаш
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full h-full flex flex-col bg-white">
@@ -279,38 +383,28 @@ const Measurements = () => {
             <Input
               placeholder="Ўлчов бирлиги қидириш..."
               value={searchText}
-              onChange={(e) => setSearchText(e.target.value)}
+              onChange={(e) => {
+                setSearchText(e.target.value);
+                handleFilterChange();
+              }}
               className="pl-10"
             />
           </div>
-          <Select value={filterType || "ALL"} onValueChange={(v) => setFilterType(v === "ALL" ? null : v)}>
-            <SelectTrigger className="w-40">
-              <SelectValue placeholder="Барча турлар" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">Barcha turlar</SelectItem>
-              <SelectItem value="LENGTH">Uzunlik</SelectItem>
-              <SelectItem value="WEIGHT">Og'irlik</SelectItem>
-              <SelectItem value="VOLUME">Hajm</SelectItem>
-              <SelectItem value="AREA">Yuza</SelectItem>
-              <SelectItem value="PIECE">Dona</SelectItem>
-            </SelectContent>
-          </Select>
         </div>
         <div className="flex items-center gap-2">
           {selectedRows.length > 0 && (
             <Button
-              onClick={() => setDeleteDialog({ open: true, type: "multiple" })}
+              onClick={() => setDeleteDialog({ open: true, type: 'multiple' })}
               variant="destructive"
               size="sm"
             >
               <Trash2 className="w-4 h-4 mr-2" />
-              O'chirish ({selectedRows.length})
+              Ўчириш ({selectedRows.length})
             </Button>
           )}
           <Button onClick={handleAddNew} size="sm">
             <Plus className="w-4 h-4 mr-2" />
-            O'lchov qo'shish
+            Ўлчов қўшиш
           </Button>
         </div>
       </div>
@@ -322,33 +416,45 @@ const Measurements = () => {
           config={tableConfig}
           selectedRows={selectedRows}
           onSelectRow={(id) => {
-            const numId = typeof id === "string" ? parseInt(id) : id;
-            setSelectedRows(prev =>
-              prev.includes(numId) ? prev.filter(rowId => rowId !== numId) : [...prev, numId]
+            const numId = typeof id === 'string' ? parseInt(id) : id;
+            setSelectedRows((prev) =>
+              prev.includes(numId)
+                ? prev.filter((rowId) => rowId !== numId)
+                : [...prev, numId]
             );
           }}
           onSelectAll={(select) => {
-            setSelectedRows(select ? displayData.map(m => m.id) : []);
+            setSelectedRows(select ? displayData.map((u) => u.id) : []);
           }}
-          selectAll={selectedRows.length === displayData.length && displayData.length > 0}
+          selectAll={
+            selectedRows.length === displayData.length && displayData.length > 0
+          }
           modifiedRows={modifiedRows}
+          onCellEdit={handleCellEdit}
+          currentSorts={sorts}
         />
       </div>
 
       {/* Delete Dialogs */}
       <ConfirmDialog
-        open={deleteDialog.open && deleteDialog.type === "single"}
+        open={deleteDialog.open && deleteDialog.type === 'single'}
         onOpenChange={(open) => setDeleteDialog({ ...deleteDialog, open })}
-        onConfirm={() => deleteDialog.id && handleDelete(deleteDialog.id)}
-        title="O'lchov birligini o'chirish"
-        description="Haqiqatan ham bu o'lchov birligini o'chirmoqchimisiz?"
+        onConfirm={handleDelete}
+        title="Ўлчов бирлигини ўчириш"
+        description="Ҳақиқатан ҳам бу ўлчов бирлигини ўчирмоқчимисиз?"
+        confirmText="Ўчириш"
+        cancelText="Бекор қилиш"
+        variant="destructive"
       />
       <ConfirmDialog
-        open={deleteDialog.open && deleteDialog.type === "multiple"}
+        open={deleteDialog.open && deleteDialog.type === 'multiple'}
         onOpenChange={(open) => setDeleteDialog({ ...deleteDialog, open })}
         onConfirm={handleDeleteMultiple}
-        title="O'lchov birliklarini o'chirish"
-        description={`Haqiqatan ham ${selectedRows.length} ta o'lchov birligini o'chirmoqchimisiz?`}
+        title="Ўлчов бирликларини ўчириш"
+        description={`Ҳақиқатан ҳам ${selectedRows.length} та ўлчов бирлигини ўчирмоқчимисиз?`}
+        confirmText="Ўчириш"
+        cancelText="Бекор қилиш"
+        variant="destructive"
       />
     </div>
   );
