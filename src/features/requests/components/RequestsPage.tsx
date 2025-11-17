@@ -19,11 +19,11 @@ const CounterpartiesRequest = lazy(() => import("../pages").then((m) => ({ defau
 const CounterpartiesPay = lazy(() => import("../pages").then((m) => ({ default: m.CounterpartiesPay })));
 
 const tabs = [
-  { id: "workrequest", label: "Ish so'rovlari", icon: ClipboardList },
-  { id: "resourcerequest", label: "Resurslar so'rovi", icon: Package },
-  { id: "moneyrequest", label: "Pul so'rovlari", icon: DollarSign },
-  { id: "requestmoneyfromcounterparties", label: "Kontragentlarga pul so'rash", icon: Layers },
-  { id: "paymoneytocounterparties", label: "Kontragentlarga pul berish", icon: Layers },
+  { id: "workrequest", label: "Иш сўровлари", icon: ClipboardList },
+  { id: "resourcerequest", label: "Ресурслар сўрови", icon: Package },
+  { id: "moneyrequest", label: "Пул сўровлари", icon: DollarSign },
+  { id: "requestmoneyfromcounterparties", label: "Контрагентларга пул сўрови", icon: Layers },
+  { id: "paymoneytocounterparties", label: "Контрагентларга пул бериш", icon: Layers },
 ] as const;
 
 type TabId = (typeof tabs)[number]["id"];

@@ -1,58 +1,81 @@
-import { useEffect, useState } from "react";
-import { useToast } from "@/hooks/use-toast";
+import { useEffect, useState } from 'react';
+import { useToast } from '@/hooks/use-toast';
 import {
   getRequisitions,
   getRequisitionDetails,
   payRequisition,
-} from "../api/counterpartiesPayApi";
-import type {
-  SourceRow,
-  ContractorRow,
-  Material,
-} from "../types";
+} from '../api/counterpartiesPayApi';
+import type { SourceRow, ContractorRow, Material } from '../types';
 
 interface UseCounterpartiesPayParams {
   page: number;
   size: number;
 }
 
-export const useCounterpartiesPay = ({ page, size }: UseCounterpartiesPayParams) => {
+export const useCounterpartiesPay = ({
+  page,
+  size,
+}: UseCounterpartiesPayParams) => {
   const [sources, setSources] = useState<SourceRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [metadata, setMetadata] = useState({ total: 0, page: 0, size: 20 });
-  const [expandedSources, setExpandedSources] = useState<Record<number, boolean>>({});
-  const [expandedContractors, setExpandedContractors] = useState<Record<number, boolean>>({});
-  const [requestAmounts, setRequestAmounts] = useState<Record<string, number>>({});
-  const [requestingPay, setRequestingPay] = useState<Record<string, boolean>>({});
-  const [loadingDetails, setLoadingDetails] = useState<Record<number, boolean>>({});
-  const [loadedDetails, setLoadedDetails] = useState<Record<number, boolean>>({});
+  const [expandedSources, setExpandedSources] = useState<
+    Record<number, boolean>
+  >({});
+  const [expandedContractors, setExpandedContractors] = useState<
+    Record<number, boolean>
+  >({});
+  const [requestAmounts, setRequestAmounts] = useState<Record<string, number>>(
+    {}
+  );
+  const [requestingPay, setRequestingPay] = useState<Record<string, boolean>>(
+    {}
+  );
+  const [loadingDetails, setLoadingDetails] = useState<Record<number, boolean>>(
+    {}
+  );
+  const [loadedDetails, setLoadedDetails] = useState<Record<number, boolean>>(
+    {}
+  );
   const { toast } = useToast();
 
   const loadData = async () => {
     try {
       setLoading(true);
       setError(null);
-      const requisitionsRes = await getRequisitions({ page, size, type: "REQUEST_MATERIAL" });
+      const requisitionsRes = await getRequisitions({
+        page,
+        size,
+        type: 'REQUEST_MATERIAL',
+      });
       const requisitions = requisitionsRes.data || [];
 
       // Faqat asosiy ma'lumotlarni yuklash, contractors bo'sh
-      const sourcesWithoutDetails = requisitions.map((req) => ({
-        id: req.requisitionId,
-        sourceName: req.sourceToName || "-",
-        requestedDate: req.createdDate || new Date().toISOString().split("T")[0],
-        deliveryDate: req.deliveryDate,
-        givenDate: req.deliveredDate,
-        note: req.comment || undefined,
-        contractors: [],
-        total: req.total || [],
-      } as SourceRow));
+      const sourcesWithoutDetails = requisitions.map(
+        (req) =>
+          ({
+            id: req.requisitionId,
+            sourceName: req.sourceToName || '-',
+            requestedDate:
+              req.createdDate || new Date().toISOString().split('T')[0],
+            deliveryDate: req.deliveryDate,
+            givenDate: req.deliveredDate,
+            note: req.comment || undefined,
+            contractors: [],
+            total: req.total || [],
+          } as SourceRow)
+      );
 
       setSources(sourcesWithoutDetails);
       setMetadata(requisitionsRes.metadata || { total: 0, page, size });
     } catch (e: any) {
-      console.error("Failed to load requisitions", e);
-      setError(e?.response?.data?.message || e.message || "Маълумотларни юклашда хатолик");
+      console.error('Failed to load requisitions', e);
+      setError(
+        e?.response?.data?.message ||
+          e.message ||
+          'Маълумотларни юклашда хатолик'
+      );
     } finally {
       setLoading(false);
     }
@@ -62,18 +85,22 @@ export const useCounterpartiesPay = ({ page, size }: UseCounterpartiesPayParams)
     requisitionId: number,
     sourceId: number,
     contractorKey: string,
-    currentAmount: number
+    currentAmount: number,
+    contractor: ContractorRow
   ) => {
     const amount = requestAmounts[contractorKey] ?? currentAmount;
 
     try {
       setRequestingPay((prev) => ({ ...prev, [contractorKey]: true }));
 
-      await payRequisition(requisitionId, amount, sourceId, []);
+      // lastRequest null bo'lmaganda, requestId ni yuboramiz
+      const requestMoneyId = contractor.requestId;
+
+      await payRequisition(requisitionId, amount, sourceId, [], requestMoneyId);
 
       toast({
-        title: "Муваффақиятли",
-        description: "Пул берилди",
+        title: 'Муваффақиятли',
+        description: 'Пул берилди',
       });
 
       setRequestAmounts((prev) => {
@@ -81,12 +108,22 @@ export const useCounterpartiesPay = ({ page, size }: UseCounterpartiesPayParams)
         delete updated[contractorKey];
         return updated;
       });
+
+      // Ma'lumotlarni yangilash - source details ni qayta yuklash
+      setLoadedDetails((prev) => {
+        const updated = { ...prev };
+        delete updated[sourceId]; // sourceId ni loadedDetails dan olib tashlaymiz
+        return updated;
+      });
+      // Qayta yuklash
+      await loadSourceDetails(sourceId);
     } catch (e: any) {
-      console.error("Failed to pay", e);
+      console.error('Failed to pay', e);
       toast({
-        title: "Хатолик",
-        description: e?.response?.data?.message || e.message || "Пул беришда хатолик",
-        variant: "destructive",
+        title: 'Хатолик',
+        description:
+          e?.response?.data?.message || e.message || 'Пул беришда хатолик',
+        variant: 'destructive',
       });
     } finally {
       setRequestingPay((prev) => ({ ...prev, [contractorKey]: false }));
@@ -106,55 +143,74 @@ export const useCounterpartiesPay = ({ page, size }: UseCounterpartiesPayParams)
       const contractorGroups = detailsRes.data || [];
 
       // New API response structure: finance array, lastRequest, status
-      const contractors: ContractorRow[] = contractorGroups.map((group: any) => {
-        const items = group.items || [];
-        const finance = group.finance && group.finance.length > 0 ? group.finance[0] : null;
-        
-        // Umumiy summa - finance -> total
-        const totalAmount = finance?.total || 0;
-        
-        // Berilgan summa - finance -> made
-        const totalGiven = finance?.made || 0;
-        
-        // Qoldiq - finance -> rest
-        const restAmount = finance?.rest || 0;
+      const contractors: ContractorRow[] = contractorGroups.map(
+        (group: any) => {
+          const items = group.items || [];
+          const finance =
+            group.finance && group.finance.length > 0 ? group.finance[0] : null;
 
-        const moneyTypeId = finance?.moneyTypeId || 1;
+          // Umumiy summa - finance -> total
+          const totalAmount = finance?.total || 0;
 
-        // So'ralgan summa - lastRequest -> amount
-        const requestAmount = group.lastRequest?.amount || 0;
+          // Berilgan summa - finance -> made
+          const totalGiven = finance?.made || 0;
 
-        // Status - status (null bo'lsa ham saqlaymiz)
-        const status = group.status !== undefined ? group.status : null;
-        
-        // Debug: statusni console'ga chiqaramiz
-        console.log("Contractor status (pay):", group.id, group.name, "status:", status, "group:", group);
+          // Qoldiq - finance -> rest
+          const restAmount = finance?.rest || 0;
 
-        const materials: Material[] = items.map((item: any) => ({
-          id: item.id,
-          imageUrl: item.url || null,
-          code: item.code || "",
-          name: item.name,
-          unit: item.unit || "-",
-          requestedQty: item.requestAmount || 0,
-          givenQty: item.madeAmount || 0,
-          price: item.unitPrice || 0,
-          note: undefined,
-        }));
+          const moneyTypeId = finance?.moneyTypeId || 1;
 
-        return {
-          id: group.id,
-          contractorId: group.id,
-          contractorName: group.name,
-          totalAmount,
-          totalGiven,
-          restAmount,
-          materials,
-          moneyTypeId,
-          requestAmount,
-          status, // Status - status
-        };
-      });
+          // So'ralgan summa - lastRequest -> amount
+          const requestAmount = group.lastRequest?.amount || 0;
+
+          // Request ID - lastRequest -> id (pul berish uchun)
+          // Faqat lastRequest mavjud bo'lsa va id bo'lsa, requestId ni olamiz
+          const requestId =
+            group.lastRequest && group.lastRequest.id
+              ? group.lastRequest.id
+              : undefined;
+
+          // Status - status (null bo'lsa ham saqlaymiz)
+          const status = group.status !== undefined ? group.status : null;
+
+          // Debug: statusni console'ga chiqaramiz
+          console.log(
+            'Contractor status (pay):',
+            group.id,
+            group.name,
+            'status:',
+            status,
+            'group:',
+            group
+          );
+
+          const materials: Material[] = items.map((item: any) => ({
+            id: item.id,
+            imageUrl: item.url || null,
+            code: item.code || '',
+            name: item.name,
+            unit: item.unit || '-',
+            requestedQty: item.requestAmount || 0,
+            givenQty: item.madeAmount || 0,
+            price: item.unitPrice || 0,
+            note: undefined,
+          }));
+
+          return {
+            id: group.id,
+            contractorId: group.id,
+            contractorName: group.name,
+            totalAmount,
+            totalGiven,
+            restAmount,
+            materials,
+            moneyTypeId,
+            requestAmount,
+            requestId, // Request ID for pay
+            status, // Status - status
+          };
+        }
+      );
 
       setSources((prev) =>
         prev.map((source) =>
@@ -166,9 +222,12 @@ export const useCounterpartiesPay = ({ page, size }: UseCounterpartiesPayParams)
     } catch (e: any) {
       console.error(`Failed to load details for requisition ${sourceId}`, e);
       toast({
-        title: "Хатолик",
-        description: e?.response?.data?.message || e.message || "Маълумотларни юклашда хатолик",
-        variant: "destructive",
+        title: 'Хатолик',
+        description:
+          e?.response?.data?.message ||
+          e.message ||
+          'Маълумотларни юклашда хатолик',
+        variant: 'destructive',
       });
     } finally {
       setLoadingDetails((prev) => {
@@ -202,4 +261,3 @@ export const useCounterpartiesPay = ({ page, size }: UseCounterpartiesPayParams)
     refetch: loadData,
   };
 };
-
