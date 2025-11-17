@@ -164,6 +164,9 @@ const RequestMoney = () => {
           const isStatusEditing = statusEditingIds.includes(row.id);
           const isRowEditing = modifiedRows.includes(row.id);
           const statusValue = value || "PENDING";
+          
+          // Status o'zgartirish faqat PENDING holatida mumkin
+          const canEditStatus = canConfirm && statusValue === "PENDING";
 
           // Status editing holatida select ko'rsatish (lekin edit rejimi ochilmaydi)
           if (isStatusEditing) {
@@ -198,7 +201,7 @@ const RequestMoney = () => {
               >
                 {label}
               </span>
-              {canConfirm && !isRowEditing && (
+              {canEditStatus && !isRowEditing && (
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
@@ -236,24 +239,54 @@ const RequestMoney = () => {
           const isEditing = isNew && modifiedRows.includes(row.id);
           const finance = (isEditing ? editingData[row.id]?.finance : value) || value;
           
-          // isUpdate=true bo'lsa "Сўралди" disabled bo'ladi
-          const isDisabled = canUpdate;
+          // Status REJECTED yoki ACCEPTED bo'lsa, hech qanday o'zgartirish mumkin emas
+          const statusUpper = (row.status || "").toUpperCase();
+          const isStatusBlocked = statusUpper === "REJECTED" || statusUpper === "ACCEPTED";
+          
+          // isCreate=true bo'lsa "Сўралди" ustunini o'zgartirish imkoni bo'ladi
+          // Lekin status REJECTED yoki ACCEPTED bo'lsa, hech qanday o'zgartirish mumkin emas
+          const isDisabled = !canCreate || isStatusBlocked;
 
           if (isEditing && !isDisabled) {
-            return (
-              <div className="flex gap-1">
-                <Input
-                  type="number"
+            // Yangi qator uchun faqat input, mavjud qator uchun input + pul birligi
+            if (isNew) {
+              return (
+                <FormattedNumberInput
                   value={finance?.total || 0}
-                  onChange={(e) =>
+                  onChange={(value) =>
                     handleCellEdit(row.id, "finance", {
                       ...finance,
-                      total: Number(e.target.value),
+                      total: value,
                     })
                   }
-                  placeholder="Сумма"
-                  className="w-20 h-8 text-xs"
-                  onClick={(e) => e.stopPropagation()}
+                  className="w-[130px] max-w-[130px] h-8 text-xs flex-shrink-0"
+                  allowDecimals={true}
+                  emptyWhenZero={false}
+                  maxDigits={14}
+                  inputProps={{
+                    onClick: (e) => e.stopPropagation(),
+                  }}
+                />
+              );
+            }
+            
+            return (
+              <div className="flex items-center gap-2 flex-shrink-0">
+                <FormattedNumberInput
+                  value={finance?.total || 0}
+                  onChange={(value) =>
+                    handleCellEdit(row.id, "finance", {
+                      ...finance,
+                      total: value,
+                    })
+                  }
+                  className="w-[130px] max-w-[130px] h-8 text-xs flex-shrink-0"
+                  allowDecimals={true}
+                  emptyWhenZero={false}
+                  maxDigits={14}
+                  inputProps={{
+                    onClick: (e) => e.stopPropagation(),
+                  }}
                 />
                 <EditableCombobox
                   value={
@@ -294,14 +327,42 @@ const RequestMoney = () => {
         accessor: "finance",
         width: 12,
         render: (value, row) => {
+          const isNew = Number(row.id) < 0;
           const isEditing = modifiedRows.includes(row.id);
           const finance = (isEditing ? editingData[row.id]?.finance : value) || value;
           const displayMade = finance?.made || row.finance?.made || 0;
           
-          // isCreate=true bo'lsa "Берилди" disabled bo'ladi
-          const isDisabled = canCreate;
+          // Status REJECTED yoki ACCEPTED bo'lsa, hech qanday o'zgartirish mumkin emas
+          const statusUpper = (row.status || "").toUpperCase();
+          const isStatusBlocked = statusUpper === "REJECTED" || statusUpper === "ACCEPTED";
+          
+          // isUpdate=true bo'lsa "Берилди" ustunini o'zgartirish imkoni bo'ladi
+          // Lekin status REJECTED yoki ACCEPTED bo'lsa, hech qanday o'zgartirish mumkin emas
+          const isDisabled = !canUpdate || isStatusBlocked;
 
           if (isEditing && !isDisabled) {
+            // Yangi qator uchun faqat input, mavjud qator uchun input + pul birligi
+            if (isNew) {
+              return (
+                <FormattedNumberInput
+                  value={displayMade}
+                  onChange={(value) =>
+                    handleCellEdit(row.id, "finance", {
+                      ...finance,
+                      made: value,
+                    })
+                  }
+                  className="w-[130px] h-8 text-xs"
+                  allowDecimals={true}
+                  emptyWhenZero={false}
+                  maxDigits={14}
+                  inputProps={{
+                    onClick: (e) => e.stopPropagation(),
+                  }}
+                />
+              );
+            }
+            
             return (
               <div className="flex items-center gap-2">
                 <FormattedNumberInput
@@ -315,6 +376,7 @@ const RequestMoney = () => {
                   className="w-[130px] h-8 text-xs"
                   allowDecimals={true}
                   emptyWhenZero={false}
+                  maxDigits={14}
                   inputProps={{
                     onClick: (e) => e.stopPropagation(),
                   }}
@@ -329,18 +391,26 @@ const RequestMoney = () => {
               <span className="text-blue-600 font-medium">
                 {formatCurrency(displayMade)}
               </span>
-              {canUpdate && !isDisabled && (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleRowEdit(row);
-                  }}
-                  className="p-1 hover:bg-gray-100 rounded transition-colors"
-                  title="Tahrirlash"
-                >
-                  <Pencil className="h-3.5 w-3.5 text-gray-500" />
-                </button>
-              )}
+              {(() => {
+                // Status REJECTED yoki ACCEPTED bo'lsa, edit tugmasi ko'rinmaydi
+                const statusUpper = (row.status || "").toUpperCase();
+                const isStatusBlocked = statusUpper === "REJECTED" || statusUpper === "ACCEPTED";
+                
+                if (!canCreate || isDisabled || isStatusBlocked) return null;
+                
+                return (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleRowEdit(row);
+                    }}
+                    className="p-1 hover:bg-gray-100 rounded transition-colors"
+                    title="Tahrirlash"
+                  >
+                    <Pencil className="h-3.5 w-3.5 text-gray-500" />
+                  </button>
+                );
+              })()}
             </div>
           );
         },
@@ -367,8 +437,12 @@ const RequestMoney = () => {
           const isNew = Number(row.id) < 0;
           const isEditing = isNew && modifiedRows.includes(row.id);
           const editValue = editingData[row.id]?.comment || value || "";
+          
+          // Status REJECTED yoki ACCEPTED bo'lsa, hech qanday o'zgartirish mumkin emas
+          const statusUpper = (row.status || "").toUpperCase();
+          const isStatusBlocked = statusUpper === "REJECTED" || statusUpper === "ACCEPTED";
 
-          if (isEditing) {
+          if (isEditing && !isStatusBlocked) {
             return (
               <Input
                 type="text"
@@ -396,14 +470,24 @@ const RequestMoney = () => {
         icon: <Save size={16} className="text-green-600" />,
         variant: "default",
         onClick: (row) => handleSaveRow(row.id),
-        show: (row) => modifiedRows.includes(row.id),
+        show: (row) => {
+          if (!modifiedRows.includes(row.id)) return false;
+          // Status REJECTED yoki ACCEPTED bo'lsa, saqlash tugmasi ko'rinmaydi
+          const statusUpper = (row.status || "").toUpperCase();
+          return statusUpper !== "REJECTED" && statusUpper !== "ACCEPTED";
+        },
       },
       {
         label: "Bekor qilish",
         icon: <X size={16} className="text-red-600" />,
         variant: "outline",
         onClick: (row) => handleCancelEdit(row.id),
-        show: (row) => modifiedRows.includes(row.id),
+        show: (row) => {
+          if (!modifiedRows.includes(row.id)) return false;
+          // Status REJECTED yoki ACCEPTED bo'lsa, bekor qilish tugmasi ko'rinmaydi
+          const statusUpper = (row.status || "").toUpperCase();
+          return statusUpper !== "REJECTED" && statusUpper !== "ACCEPTED";
+        },
       },
       {
         label: "O'chirish",
