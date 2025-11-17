@@ -286,13 +286,21 @@ export const useWorkActions = (
         label: "Пул сўраш",
         icon: <DollarSign size={18} />,
         onClick: onRequestMoney,
-        show: (row) => !modifiedRows.includes(row.id) && isRequestMoney,
+        show: (row) => {
+          // Status REJECTED bo'lsa, dialog ochilmaydi
+          const statusUpper = (row.status || "").toUpperCase();
+          return !modifiedRows.includes(row.id) && isRequestMoney && statusUpper !== "REJECTED";
+        },
       },
       {
         label: "Ресурс бириктириш",
         icon: <Plus size={18} />,
         onClick: onAttachResource,
-        show: (row) => !modifiedRows.includes(row.id),
+        show: (row) => {
+          // Status REJECTED bo'lsa, dialog ochilmaydi
+          const statusUpper = (row.status || "").toUpperCase();
+          return !modifiedRows.includes(row.id) && statusUpper !== "REJECTED";
+        },
       },
       {
         label: "Иш ҳисоботини кўриш",

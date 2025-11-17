@@ -227,14 +227,20 @@ export const createWorkPlanTableConfig = ({
         label: "Ишни бошлаш",
         icon: <UserPlus size={16} />,
         onClick: onStartWork,
-        show: (row: TableWorkItem) => !row.isResource && !isReadOnly,
+        show: (row: TableWorkItem) => {
+          // Yangi qator (id < 0) uchun "Ишни бошлаш" action'i ko'rinmaydi
+          return !row.isResource && !isReadOnly && row.id >= 0;
+        },
         variant: "ghost" as const,
       },
       {
         label: "Ресурс қўшиш",
         icon: <Plus size={16} />,
         onClick: onAddResource,
-        show: (row: TableWorkItem) => !row.isResource && !isReadOnly,
+        show: (row: TableWorkItem) => {
+          // Yangi qator (id < 0) uchun "Ресурс қўшиш" action'i ko'rinmaydi
+          return !row.isResource && !isReadOnly && row.id >= 0;
+        },
         variant: "ghost" as const,
       },
       {
