@@ -40,6 +40,7 @@ export interface ContractorRow {
   materials: Material[];
   moneyTypeId: number;
   requestAmount?: number;
+  requestId?: number; // Request ID for status update (lastRequest.id)
   status?: string | null; // Status - status
 }
 

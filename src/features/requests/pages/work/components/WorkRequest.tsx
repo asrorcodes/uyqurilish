@@ -1,15 +1,15 @@
-import { Plus, Trash2, Save, X, Search, Settings2 } from "lucide-react";
-import { useState, useEffect, useMemo } from "react";
-import { Button } from "@/components/ui/button";
-import { permissions } from "@/shared/common/permissionApi";
-import { Input } from "@/components/ui/input";
-import { DataTree } from "@/components/common/TreeTable";
-import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
-import { useAppToast } from "@/components/common/Toast";
-import { EditableCombobox } from "@/components/common/EditableCombobox";
-import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
-import { useWorkRequestColumns } from "../hooks/useWorkRequestColumns";
-import { useWorkRequest } from "../hooks/useWorkRequest";
+import { Plus, Trash2, Save, X, Search, Settings2 } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import { Button } from '@/components/ui/button';
+import { permissions } from '@/shared/common/permissionApi';
+import { Input } from '@/components/ui/input';
+import { DataTree } from '@/components/common/TreeTable';
+import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
+import { useAppToast } from '@/components/common/Toast';
+import { EditableCombobox } from '@/components/common/EditableCombobox';
+import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
+import { useWorkRequestColumns } from '../hooks/useWorkRequestColumns';
+import { useWorkRequest } from '../hooks/useWorkRequest';
 import {
   getWorkResources,
   createWorkResource,
@@ -25,9 +25,14 @@ import {
   type WorkType,
   type Staff,
   type BuildingSection,
-} from "../api/workRequestApi";
-import type { WorkOrder, WorkResource, WorkOrderCreateRequest, WorkOrderUpdateRequest } from "../types";
-import type { DataTableConfig } from "@/components/common/DataTable/types";
+} from '../api/workRequestApi';
+import type {
+  WorkOrder,
+  WorkResource,
+  WorkOrderCreateRequest,
+  WorkOrderUpdateRequest,
+} from '../types';
+import type { DataTableConfig } from '@/components/common/DataTable/types';
 
 const WorkRequest = () => {
   const toast = useAppToast();
@@ -37,33 +42,42 @@ const WorkRequest = () => {
   const [size] = useState(20);
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
   const [modifiedRows, setModifiedRows] = useState<number[]>([]);
-  const [editingData, setEditingData] = useState<Record<number, Partial<WorkOrder>>>({});
+  const [editingData, setEditingData] = useState<
+    Record<number, Partial<WorkOrder>>
+  >({});
 
   // Filter States
-  const [searchText, setSearchText] = useState("");
+  const [searchText, setSearchText] = useState('');
   const [canCreate, setCanCreate] = useState<boolean>(false);
 
   // Expandable Rows States (Resources - children)
-  const [workResources, setWorkResources] = useState<Record<number, WorkResource[]>>({});
+  const [workResources, setWorkResources] = useState<
+    Record<number, WorkResource[]>
+  >({});
 
   // Resource editing states
   const [modifiedResources, setModifiedResources] = useState<number[]>([]);
-  const [editingResources, setEditingResources] = useState<Record<number, Partial<WorkResource>>>({});
+  const [editingResources, setEditingResources] = useState<
+    Record<number, Partial<WorkResource>>
+  >({});
 
   const [deleteDialog, setDeleteDialog] = useState<{
     open: boolean;
-    type: "single" | "multiple";
+    type: 'single' | 'multiple';
     id?: number;
-  }>({ open: false, type: "single" });
-  
+  }>({ open: false, type: 'single' });
+
   // Column visibility dialog
-  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] = useState(false);
+  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
+    useState(false);
 
   // Lookup data states
   const [workTypes, setWorkTypes] = useState<WorkType[]>([]);
   const [resourceTypes, setResourceTypes] = useState<WorkType[]>([]);
   const [chiefStaffs, setChiefStaffs] = useState<Staff[]>([]);
-  const [buildingSections, setBuildingSections] = useState<BuildingSection[]>([]);
+  const [buildingSections, setBuildingSections] = useState<BuildingSection[]>(
+    []
+  );
 
   // Hooks
   const {
@@ -85,18 +99,19 @@ const WorkRequest = () => {
   useEffect(() => {
     const fetchLookupData = async () => {
       try {
-        const [workTypesRes, resourceTypesRes, staffsRes, sectionsRes] = await Promise.all([
-          getWorkTypes({ size: 1000 }),
-          getResourceTypes({ size: 1000 }),
-          getChiefStaffs(),
-          getBuildingSections({ size: 1000 }),
-        ]);
+        const [workTypesRes, resourceTypesRes, staffsRes, sectionsRes] =
+          await Promise.all([
+            getWorkTypes({ size: 1000 }),
+            getResourceTypes({ size: 1000 }),
+            getChiefStaffs(),
+            getBuildingSections({ size: 1000 }),
+          ]);
         setWorkTypes(workTypesRes.data || []);
         setResourceTypes(resourceTypesRes.data || []);
         setChiefStaffs(staffsRes.data || []);
         setBuildingSections(sectionsRes.data || []);
       } catch (err) {
-        console.error("Error fetching lookup data:", err);
+        console.error('Error fetching lookup data:', err);
       }
     };
 
@@ -109,7 +124,7 @@ const WorkRequest = () => {
       try {
         const res = await permissions();
         const list = res?.data || [];
-        const item = list.find((p: any) => p?.name === "workrequest");
+        const item = list.find((p: any) => p?.name === 'workrequest');
         const isCreate = Boolean(item?.permission?.isCreate);
         setCanCreate(isCreate);
       } catch (e) {
@@ -143,41 +158,41 @@ const WorkRequest = () => {
     value: String(section.id),
   }));
 
-
   // ======================================
   // WORK ORDER HANDLERS
   // ======================================
 
   const handleAddNew = () => {
-    const existingIds = workOrders.length > 0 ? workOrders.map((w) => w.id) : [0];
+    const existingIds =
+      workOrders.length > 0 ? workOrders.map((w) => w.id) : [0];
     const newId = Math.min(...existingIds, 0) - 1;
     const newWorkOrder: WorkOrder = {
       id: newId,
-      workType: "",
+      workType: '',
       workTypeId: 0,
-      bossName: "",
+      bossName: '',
       boosId: 0,
-      unit: "",
+      unit: '',
       unitId: 0,
       amount: 0,
-      moneyType: "UZS",
+      moneyType: 'UZS',
       moneyTypeId: 1,
       unitPrice: 0,
-      requisitionStatus: "PENDING",
-      buildingName: "",
+      requisitionStatus: 'PENDING',
+      buildingName: '',
       buildingId: 0,
       buildingSectionName: null,
       buildingSectionId: null,
       requiredWorkId: 0,
-      requiredWorkName: "",
-      start: "",
-      end: "",
+      requiredWorkName: '',
+      start: '',
+      end: '',
       comment: null,
     };
 
     setEditingData((prev) => ({ ...prev, [newId]: newWorkOrder }));
     setModifiedRows((prev) => [...prev, newId]);
-    toast.success("Янги қатор қўшилди", "Маълумотларни тўлдиринг ва сақланг");
+    toast.success('Янги қатор қўшилди', 'Маълумотларни тўлдиринг ва сақланг');
   };
 
   const handleCellEdit = (
@@ -185,7 +200,7 @@ const WorkRequest = () => {
     field: keyof WorkOrder,
     value: any
   ) => {
-    const numId = typeof id === "string" ? parseInt(id) : id;
+    const numId = typeof id === 'string' ? parseInt(id) : id;
 
     setEditingData((prev) => ({
       ...prev,
@@ -206,7 +221,7 @@ const WorkRequest = () => {
     field: string,
     value: any
   ) => {
-    const numId = typeof id === "string" ? parseInt(id) : id;
+    const numId = typeof id === 'string' ? parseInt(id) : id;
 
     // Check if this is a resource ID
     let isResource = false;
@@ -229,7 +244,7 @@ const WorkRequest = () => {
     const originalWorkOrder = workOrders.find((w) => w.id === id);
 
     if (!editedData) {
-      toast.error("Хатолик", "Ўзгаришлар топилмади");
+      toast.error('Хатолик', 'Ўзгаришлар топилмади');
       return;
     }
 
@@ -237,37 +252,37 @@ const WorkRequest = () => {
 
     // Validation
     if (!mergedData.workTypeId || mergedData.workTypeId <= 0) {
-      toast.error("Хатолик", "Иш тури мажбурий");
+      toast.error('Хатолик', 'Иш тури мажбурий');
       return;
     }
 
     if (!mergedData.boosId || mergedData.boosId <= 0) {
-      toast.error("Хатолик", "Масъул мажбурий");
+      toast.error('Хатолик', 'Масъул мажбурий');
       return;
     }
 
     if (!mergedData.amount || mergedData.amount <= 0) {
-      toast.error("Хатолик", "Миқдор мусбат сон бўлиши керак");
+      toast.error('Хатолик', 'Миқдор мусбат сон бўлиши керак');
       return;
     }
 
     if (!mergedData.start) {
-      toast.error("Хатолик", "Бошланиш санаси мажбурий");
+      toast.error('Хатолик', 'Бошланиш санаси мажбурий');
       return;
     }
 
     if (!mergedData.end) {
-      toast.error("Хатолик", "Тугаш санаси мажбурий");
+      toast.error('Хатолик', 'Тугаш санаси мажбурий');
       return;
     }
 
     if (!mergedData.buildingSectionId) {
-      toast.error("Хатолик", "Объект бўлими мажбурий");
+      toast.error('Хатолик', 'Объект бўлими мажбурий');
       return;
     }
 
     if (!mergedData.requiredWorkId || mergedData.requiredWorkId <= 0) {
-      toast.error("Хатолик", "Асосий иш мажбурий");
+      toast.error('Хатолик', 'Асосий иш мажбурий');
       return;
     }
 
@@ -275,7 +290,7 @@ const WorkRequest = () => {
     if (id < 0) {
       // New work order
       const createData: WorkOrderCreateRequest = {
-        type: "WORK",
+        type: 'WORK',
         sub: {
           requiredWorkId: mergedData.requiredWorkId,
           items: [
@@ -294,7 +309,7 @@ const WorkRequest = () => {
 
       const result = await createWorkOrder(createData);
       if (result.success) {
-        toast.success("Муваффақиятли", "Иш сўрови қўшилди");
+        toast.success('Муваффақиятли', 'Иш сўрови қўшилди');
         setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
         setEditingData((prev) => {
           const newData = { ...prev };
@@ -302,13 +317,13 @@ const WorkRequest = () => {
           return newData;
         });
       } else {
-        toast.error("Хатолик", result.error || "Қўшишда хатолик");
+        toast.error('Хатолик', result.error || 'Қўшишда хатолик');
       }
     } else {
       // Update existing work order
       const updateData: WorkOrderUpdateRequest = {
         workTypeId: mergedData.workTypeId,
-        bossName: mergedData.bossName || "",
+        bossName: mergedData.bossName || '',
         boosId: mergedData.boosId,
         unitId: mergedData.unitId || 0,
         amount: mergedData.amount,
@@ -324,7 +339,7 @@ const WorkRequest = () => {
       try {
         const result = await updateWorkOrder(id, updateData);
         if (result.success) {
-          toast.success("Муваффақиятли", "Иш сўрови янгиланди");
+          toast.success('Муваффақиятли', 'Иш сўрови янгиланди');
           setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
           setEditingData((prev) => {
             const newData = { ...prev };
@@ -332,13 +347,15 @@ const WorkRequest = () => {
             return newData;
           });
         } else {
-          toast.error("Хатолик", result.error || "Янгилашда хатолик");
+          toast.error('Хатолик', result.error || 'Янгилашда хатолик');
         }
       } catch (error: any) {
-        console.error("Update error:", error);
+        console.error('Update error:', error);
         const errorMessage =
-          error?.response?.data?.message || error.message || "Янгилашда хатолик";
-        toast.error("Хатолик", errorMessage);
+          error?.response?.data?.message ||
+          error.message ||
+          'Янгилашда хатолик';
+        toast.error('Хатолик', errorMessage);
       }
     }
   };
@@ -359,39 +376,42 @@ const WorkRequest = () => {
   const handleDeleteClick = (id: number) => {
     if (id < 0) {
       handleCancelEdit(id);
-      toast.success("Ўчирилди", "Янги қатор бекор қилинди");
+      toast.success('Ўчирилди', 'Янги қатор бекор қилинди');
       return;
     }
-    setDeleteDialog({ open: true, type: "single", id });
+    setDeleteDialog({ open: true, type: 'single', id });
   };
 
   // Handle status update
-  const handleStatusUpdate = async (requisitionId: number, newStatus: string) => {
+  const handleStatusUpdate = async (
+    requisitionId: number,
+    newStatus: string
+  ) => {
     try {
       await updateRequisitionStatus(requisitionId, newStatus);
-      toast.success("Муваффақиятли", "Статус янгиланди");
+      toast.success('Муваффақиятли', 'Статус янгиланди');
       // Refetch data to get updated status
       refetch();
     } catch (error: any) {
-      console.error("Status update error:", error);
+      console.error('Status update error:', error);
       const errorMessage =
-        error?.response?.data?.message || error.message || "Статусни янгилашда хатолик";
-      toast.error("Хатолик", errorMessage);
+        error?.response?.data?.message ||
+        error.message ||
+        'Статусни янгилашда хатолик';
+      toast.error('Хатолик', errorMessage);
     }
   };
 
-
-
   const confirmDelete = async () => {
-    if (deleteDialog.type === "single" && deleteDialog.id) {
+    if (deleteDialog.type === 'single' && deleteDialog.id) {
       const result = await deleteWorkOrder(deleteDialog.id);
       if (result.success) {
-        toast.success("Муваффақиятли", "Иш сўрови ўчирилди");
+        toast.success('Муваффақиятли', 'Иш сўрови ўчирилди');
         setSelectedRows([]);
       } else {
-        toast.error("Хатолик", result.error || "Ўчиришда хатолик");
+        toast.error('Хатолик', result.error || 'Ўчиришда хатолик');
       }
-    } else if (deleteDialog.type === "multiple") {
+    } else if (deleteDialog.type === 'multiple') {
       let successCount = 0;
       for (const id of selectedRows) {
         if (id > 0) {
@@ -401,11 +421,11 @@ const WorkRequest = () => {
       }
 
       if (successCount > 0) {
-        toast.success("Муваффақиятли", `${successCount} та иш сўрови ўчирилди`);
+        toast.success('Муваффақиятли', `${successCount} та иш сўрови ўчирилди`);
         setSelectedRows([]);
       }
     }
-    setDeleteDialog({ open: false, type: "single" });
+    setDeleteDialog({ open: false, type: 'single' });
   };
 
   const handleRowEdit = (row: WorkOrder) => {
@@ -448,8 +468,9 @@ const WorkRequest = () => {
 
   // Toggle expand/collapse work resources
   const handleToggleExpand = async (workOrderId: number | string) => {
-    const numId = typeof workOrderId === "string" ? parseInt(workOrderId) : workOrderId;
-    
+    const numId =
+      typeof workOrderId === 'string' ? parseInt(workOrderId) : workOrderId;
+
     // Find the work order to get requisitionId
     const workOrder = workOrders.find((wo) => wo.id === numId);
     const requisitionId = workOrder?.requisitionId || workOrder?.id || numId;
@@ -457,17 +478,19 @@ const WorkRequest = () => {
     if (!workResources[numId]) {
       try {
         const response = await getWorkResources(requisitionId);
-        const resourcesWithWorkOrderId = (response.data || []).map((resource: WorkResource) => ({
-          ...resource,
-          workOrderId: numId,
-        }));
+        const resourcesWithWorkOrderId = (response.data || []).map(
+          (resource: WorkResource) => ({
+            ...resource,
+            workOrderId: numId,
+          })
+        );
         setWorkResources((prev) => ({
           ...prev,
           [numId]: resourcesWithWorkOrderId,
         }));
       } catch (error) {
-        console.error("Error loading work resources:", error);
-        toast.error("Хатолик", "Ресурсларни юклашда хатолик");
+        console.error('Error loading work resources:', error);
+        toast.error('Хатолик', 'Ресурсларни юклашда хатолик');
       }
     }
   };
@@ -486,7 +509,7 @@ const WorkRequest = () => {
       unitPrice: 0,
       amount: 0,
       moneyTypeId: 1,
-      moneyType: "UZS",
+      moneyType: 'UZS',
       workOrderId: workOrderId,
       isResource: true,
     };
@@ -499,7 +522,7 @@ const WorkRequest = () => {
     setEditingResources((prev) => ({ ...prev, [newResourceId]: newResource }));
     setModifiedResources((prev) => [...prev, newResourceId]);
 
-    toast.success("Янги ресурс қўшилди", "Маълумотларни тўлдиринг ва сақланг");
+    toast.success('Янги ресурс қўшилди', 'Маълумотларни тўлдиринг ва сақланг');
   };
 
   const handleResourceCellEdit = (
@@ -524,7 +547,7 @@ const WorkRequest = () => {
     const editedData = editingResources[resource.id];
 
     if (!editedData) {
-      toast.error("Хатолик", "Ўзгаришлар топилмади");
+      toast.error('Хатолик', 'Ўзгаришлар топилмади');
       return;
     }
 
@@ -532,17 +555,17 @@ const WorkRequest = () => {
 
     // Validation
     if (!mergedData.resourceTypeId || mergedData.resourceTypeId <= 0) {
-      toast.error("Хатолик", "Ресурс тури мажбурий");
+      toast.error('Хатолик', 'Ресурс тури мажбурий');
       return;
     }
 
     if (!mergedData.amount || mergedData.amount <= 0) {
-      toast.error("Хатолик", "Миқдор мусбат сон бўлиши керак");
+      toast.error('Хатолик', 'Миқдор мусбат сон бўлиши керак');
       return;
     }
 
     if (!mergedData.unitPrice || mergedData.unitPrice <= 0) {
-      toast.error("Хатолик", "Нарх мусбат сон бўлиши керак");
+      toast.error('Хатолик', 'Нарх мусбат сон бўлиши керак');
       return;
     }
 
@@ -558,16 +581,21 @@ const WorkRequest = () => {
         };
 
         await createWorkResource(createData);
-        toast.success("Муваффақиятли", "Ресурс қўшилди");
+        toast.success('Муваффақиятли', 'Ресурс қўшилди');
 
         // Reload resources - use requisitionId if available
-        const workOrder = workOrders.find((wo) => wo.id === mergedData.workOrderId);
-        const requisitionId = workOrder?.requisitionId || mergedData.workOrderId!;
+        const workOrder = workOrders.find(
+          (wo) => wo.id === mergedData.workOrderId
+        );
+        const requisitionId =
+          workOrder?.requisitionId || mergedData.workOrderId!;
         const response = await getWorkResources(requisitionId);
-        const resourcesWithWorkOrderId = (response.data || []).map((r: WorkResource) => ({
-          ...r,
-          workOrderId: mergedData.workOrderId!,
-        }));
+        const resourcesWithWorkOrderId = (response.data || []).map(
+          (r: WorkResource) => ({
+            ...r,
+            workOrderId: mergedData.workOrderId!,
+          })
+        );
         setWorkResources((prev) => ({
           ...prev,
           [mergedData.workOrderId!]: resourcesWithWorkOrderId,
@@ -583,16 +611,21 @@ const WorkRequest = () => {
         };
 
         await updateWorkResource(resource.id, updateData);
-        toast.success("Муваффақиятли", "Ресурс янгиланди");
+        toast.success('Муваффақиятли', 'Ресурс янгиланди');
 
         // Reload resources - use requisitionId if available
-        const workOrder = workOrders.find((wo) => wo.id === mergedData.workOrderId);
-        const requisitionId = workOrder?.requisitionId || mergedData.workOrderId!;
+        const workOrder = workOrders.find(
+          (wo) => wo.id === mergedData.workOrderId
+        );
+        const requisitionId =
+          workOrder?.requisitionId || mergedData.workOrderId!;
         const response = await getWorkResources(requisitionId);
-        const resourcesWithWorkOrderId = (response.data || []).map((r: WorkResource) => ({
-          ...r,
-          workOrderId: mergedData.workOrderId!,
-        }));
+        const resourcesWithWorkOrderId = (response.data || []).map(
+          (r: WorkResource) => ({
+            ...r,
+            workOrderId: mergedData.workOrderId!,
+          })
+        );
         setWorkResources((prev) => ({
           ...prev,
           [mergedData.workOrderId!]: resourcesWithWorkOrderId,
@@ -607,10 +640,10 @@ const WorkRequest = () => {
         return newData;
       });
     } catch (error: any) {
-      console.error("Resource save error:", error);
+      console.error('Resource save error:', error);
       const errorMessage =
-        error?.response?.data?.message || error.message || "Сақлашда хатолик";
-      toast.error("Хатолик", errorMessage);
+        error?.response?.data?.message || error.message || 'Сақлашда хатолик';
+      toast.error('Хатолик', errorMessage);
     }
   };
 
@@ -626,7 +659,8 @@ const WorkRequest = () => {
       setWorkResources((prev) => ({
         ...prev,
         [resource.workOrderId!]:
-          prev[resource.workOrderId!]?.filter((r) => r.id !== resource.id) || [],
+          prev[resource.workOrderId!]?.filter((r) => r.id !== resource.id) ||
+          [],
       }));
     }
   };
@@ -634,33 +668,37 @@ const WorkRequest = () => {
   const handleDeleteResource = async (resource: WorkResource) => {
     if (resource.id < 0) {
       handleCancelResourceEdit(resource);
-      toast.success("Ўчирилди", "Янги ресурс бекор қилинди");
+      toast.success('Ўчирилди', 'Янги ресурс бекор қилинди');
       return;
     }
 
     try {
       await deleteWorkResource(resource.id);
-      toast.success("Муваффақиятли", "Ресурс ўчирилди");
+      toast.success('Муваффақиятли', 'Ресурс ўчирилди');
 
       // Reload resources - use requisitionId if available
       if (resource.workOrderId) {
-        const workOrder = workOrders.find((wo) => wo.id === resource.workOrderId);
+        const workOrder = workOrders.find(
+          (wo) => wo.id === resource.workOrderId
+        );
         const requisitionId = workOrder?.requisitionId || resource.workOrderId;
         const response = await getWorkResources(requisitionId);
-        const resourcesWithWorkOrderId = (response.data || []).map((r: WorkResource) => ({
-          ...r,
-          workOrderId: resource.workOrderId!,
-        }));
+        const resourcesWithWorkOrderId = (response.data || []).map(
+          (r: WorkResource) => ({
+            ...r,
+            workOrderId: resource.workOrderId!,
+          })
+        );
         setWorkResources((prev) => ({
           ...prev,
           [resource.workOrderId!]: resourcesWithWorkOrderId,
         }));
       }
     } catch (error: any) {
-      console.error("Resource delete error:", error);
+      console.error('Resource delete error:', error);
       const errorMessage =
-        error?.response?.data?.message || error.message || "Ўчиришда хатолик";
-      toast.error("Хатолик", errorMessage);
+        error?.response?.data?.message || error.message || 'Ўчиришда хатолик';
+      toast.error('Хатолик', errorMessage);
     }
   };
 
@@ -681,14 +719,17 @@ const WorkRequest = () => {
             : resource;
 
           // Find resource type name
-          const resourceType = resourceTypes.find((rt) => rt.id === resourceData.resourceTypeId);
+          const resourceType = resourceTypes.find(
+            (rt) => rt.id === resourceData.resourceTypeId
+          );
 
           return {
             ...resourceData,
             id: resource.id,
             resourceTypeId: resourceData.resourceTypeId,
-            resourceTypeName: resourceData.resourceTypeName || resourceType?.name,
-            unit: resourceData.unit || "", // Иш бирлиги
+            resourceTypeName:
+              resourceData.resourceTypeName || resourceType?.name,
+            unit: resourceData.unit || '', // Иш бирлиги
             unitId: resourceData.unitId || 0,
             unitPrice: resourceData.unitPrice,
             amount: resourceData.amount,
@@ -696,7 +737,7 @@ const WorkRequest = () => {
             moneyType: resourceData.moneyType,
             workOrderId: resource.workOrderId || workOrder.id,
             isResource: true,
-            code: resourceData.code || "", // Resource code
+            code: resourceData.code || '', // Resource code
             sourceFromName: resourceData.sourceFromName || null, // Source name
             sourceFromId: resourceData.sourceFromId || 0, // Source ID
           };
@@ -717,94 +758,486 @@ const WorkRequest = () => {
   // TABLE CONFIG
   // ======================================
 
-  const tableConfig: DataTableConfig<WorkOrder> = useMemo(() => ({
-    columns: [
-      {
-        id: "code",
-        label: "Код",
-        accessor: "workCode" as keyof WorkOrder,
-        width: 10,
-        editable: false,
-        render: (_value, row) => {
-          // @ts-ignore
-          const isResource = row.isResource;
-          
-          if (isResource) {
-            // For resources, show code
-            const code = (row as any).code || "-";
+  const tableConfig: DataTableConfig<WorkOrder> = useMemo(
+    () => ({
+      columns: [
+        {
+          id: 'code',
+          label: 'Код',
+          accessor: 'workCode' as keyof WorkOrder,
+          width: 10,
+          editable: false,
+          render: (_value, row) => {
+            // @ts-ignore
+            const isResource = row.isResource;
+
+            if (isResource) {
+              // For resources, show code
+              const code = (row as any).code || '-';
+              return (
+                <span className="font-mono text-xs text-gray-600">{code}</span>
+              );
+            }
+
+            // For work orders, show workCode
+            const workCode = (row as any).workCode || '-';
             return (
               <span className="font-mono text-xs text-gray-600">
-                {code}
+                {workCode}
               </span>
             );
-          }
-          
-          // For work orders, show workCode
-          const workCode = (row as any).workCode || "-";
-          return (
-            <span className="font-mono text-xs text-gray-600">
-              {workCode}
-            </span>
-          );
+          },
         },
-      },
-      {
-        id: "workType",
-        label: "Иш тури",
-        accessor: "workType",
-        width: 20,
-        editable: true,
-        render: (value, row) => {
-          // @ts-ignore
-          const isResource = row.isResource;
-          const isEditing = isResource 
-            ? modifiedResources.includes(row.id)
-            : modifiedRows.includes(row.id);
+        {
+          id: 'workType',
+          label: 'Иш тури',
+          accessor: 'workType',
+          width: 20,
+          editable: true,
+          render: (value, row) => {
+            // @ts-ignore
+            const isResource = row.isResource;
+            const isEditing = isResource
+              ? modifiedResources.includes(row.id)
+              : modifiedRows.includes(row.id);
 
-          if (isEditing) {
-            if (isResource) {
-              // Resources uchun resourceTypeId
-              const editResourceTypeId = (editingResources[row.id] as any)?.resourceTypeId ?? (row as any).resourceTypeId;
+            if (isEditing) {
+              if (isResource) {
+                // Resources uchun resourceTypeId
+                const editResourceTypeId =
+                  (editingResources[row.id] as any)?.resourceTypeId ??
+                  (row as any).resourceTypeId;
+
+                return (
+                  <div onClick={(e) => e.stopPropagation()}>
+                    <EditableCombobox
+                      value={String(editResourceTypeId || '')}
+                      options={resourceTypeOptions}
+                      onChange={(newValue) => {
+                        const resourceType = resourceTypes.find(
+                          (rt) => rt.id === Number(newValue)
+                        );
+                        if (resourceType) {
+                          handleUniversalCellEdit(
+                            row.id,
+                            'resourceTypeId',
+                            resourceType.id
+                          );
+                          handleUniversalCellEdit(
+                            row.id,
+                            'resourceTypeName',
+                            resourceType.name
+                          );
+                        }
+                      }}
+                      placeholder="Ресурс турини танланг"
+                      searchPlaceholder="Қидириш..."
+                      emptyMessage="Топилмади"
+                      allowCustomValue={false}
+                    />
+                  </div>
+                );
+              } else {
+                // Work Orders uchun workTypeId
+                const editWorkTypeId =
+                  editingData[row.id]?.workTypeId ?? row.workTypeId;
+
+                return (
+                  <div onClick={(e) => e.stopPropagation()}>
+                    <EditableCombobox
+                      value={String(editWorkTypeId || '')}
+                      options={workTypeOptions}
+                      onChange={(newValue) => {
+                        const workType = workTypes.find(
+                          (wt) => wt.id === Number(newValue)
+                        );
+                        if (workType) {
+                          handleUniversalCellEdit(
+                            row.id,
+                            'workTypeId',
+                            workType.id
+                          );
+                          handleUniversalCellEdit(
+                            row.id,
+                            'workType',
+                            workType.name
+                          );
+                          // Also set unit info
+                          handleUniversalCellEdit(
+                            row.id,
+                            'unit',
+                            workType.unit
+                          );
+                          handleUniversalCellEdit(
+                            row.id,
+                            'unitId',
+                            workType.unit_id
+                          );
+                        }
+                      }}
+                      placeholder="Иш турини танланг"
+                      searchPlaceholder="Қидириш..."
+                      emptyMessage="Топилмади"
+                      allowCustomValue={false}
+                    />
+                  </div>
+                );
+              }
+            }
+
+            // Get display value
+            const displayValue = isResource
+              ? (row as any).resourceTypeName || '-'
+              : value || '-';
+
+            // Slice long text to 50 characters
+            const maxLength = 30;
+            const truncatedValue =
+              typeof displayValue === 'string' &&
+              displayValue.length > maxLength
+                ? displayValue.slice(0, maxLength) + '...'
+                : displayValue;
+
+            return (
+              <span
+                className="cursor-pointer hover:bg-gray-100 px-2 py-1 rounded block truncate"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  // @ts-ignore
+                  if (isResource) {
+                    handleResourceRowEdit(row as unknown as WorkResource);
+                  } else {
+                    handleRowEdit(row);
+                  }
+                }}
+                title={displayValue || ''}
+              >
+                {truncatedValue}
+              </span>
+            );
+          },
+        },
+        {
+          id: 'amount',
+          label: 'Миқдор',
+          accessor: 'amount',
+          width: 10,
+          editable: true,
+          render: (value, row) => {
+            // @ts-ignore
+            const isResource = row.isResource;
+            const isEditing = isResource
+              ? modifiedResources.includes(row.id)
+              : modifiedRows.includes(row.id);
+
+            if (isEditing) {
+              const editValue = isResource
+                ? editingResources[row.id]?.amount ?? value ?? 0
+                : editingData[row.id]?.amount ?? value ?? 0;
 
               return (
+                <Input
+                  type="number"
+                  value={editValue}
+                  onChange={(e) =>
+                    handleUniversalCellEdit(
+                      row.id,
+                      'amount',
+                      Number(e.target.value)
+                    )
+                  }
+                  className="w-full h-8 text-xs"
+                  placeholder="Миқдор"
+                  onClick={(e) => e.stopPropagation()}
+                />
+              );
+            }
+
+            // @ts-ignore
+            if (row.isResource) {
+              return (
+                <span
+                  className="font-medium cursor-pointer hover:bg-gray-100 px-2 py-1 rounded block"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleResourceRowEdit(row as unknown as WorkResource);
+                  }}
+                >
+                  {value || 0}
+                </span>
+              );
+            }
+
+            return (
+              <span
+                className="font-medium cursor-pointer hover:bg-gray-100 px-2 py-1 rounded block"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleRowEdit(row);
+                }}
+              >
+                {value || 0}
+              </span>
+            );
+          },
+        },
+        {
+          id: 'unitPrice',
+          label: 'Бирлик нархи',
+          accessor: 'unitPrice',
+          width: 10,
+          editable: true,
+          render: (value, row) => {
+            // @ts-ignore
+            const isResource = row.isResource;
+            const isEditing = isResource
+              ? modifiedResources.includes(row.id)
+              : modifiedRows.includes(row.id);
+
+            if (isEditing) {
+              const editValue = isResource
+                ? editingResources[row.id]?.unitPrice ?? value ?? 0
+                : editingData[row.id]?.unitPrice ?? value ?? 0;
+
+              return (
+                <Input
+                  type="number"
+                  value={editValue}
+                  onChange={(e) =>
+                    handleUniversalCellEdit(
+                      row.id,
+                      'unitPrice',
+                      Number(e.target.value)
+                    )
+                  }
+                  className="w-full h-8 text-xs"
+                  placeholder="Нарх"
+                  onClick={(e) => e.stopPropagation()}
+                />
+              );
+            }
+
+            return (
+              <span
+                className="font-medium cursor-pointer hover:bg-gray-100 px-2 py-1 rounded block"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  // @ts-ignore
+                  if (isResource) {
+                    handleResourceRowEdit(row as unknown as WorkResource);
+                  } else {
+                    handleRowEdit(row);
+                  }
+                }}
+              >
+                {value ? value.toLocaleString() : '0'}
+              </span>
+            );
+          },
+        },
+        {
+          id: 'total',
+          label: 'Умумий сумма',
+          accessor: 'amount',
+          width: 12,
+          editable: false,
+          render: (_value, row) => {
+            // @ts-ignore
+            const isResource = row.isResource;
+            const amount = isResource
+              ? editingResources[row.id]?.amount ?? row.amount ?? 0
+              : editingData[row.id]?.amount ?? row.amount ?? 0;
+            const unitPrice = isResource
+              ? editingResources[row.id]?.unitPrice ?? row.unitPrice ?? 0
+              : editingData[row.id]?.unitPrice ?? row.unitPrice ?? 0;
+            const total = (amount || 0) * (unitPrice || 0);
+
+            return (
+              <span className="font-semibold text-gray-900">
+                {total.toLocaleString()}
+              </span>
+            );
+          },
+        },
+        {
+          id: 'unit',
+          label: 'Иш бирлиги',
+          accessor: 'unit',
+          width: 10,
+          editable: false,
+          render: (value, row) => {
+            // @ts-ignore
+            const isResource = row.isResource;
+
+            // For resources, show unit
+            if (isResource) {
+              const unit = (row as any).unit || '-';
+              return (
+                <span className="text-gray-700 uppercase text-xs">{unit}</span>
+              );
+            }
+
+            // For work orders, show unit
+            return (
+              <span className="text-gray-700 uppercase text-xs">
+                {value || row.unit || '-'}
+              </span>
+            );
+          },
+        },
+        {
+          id: 'status',
+          label: 'Статус',
+          accessor: 'requisitionStatus',
+          width: 10,
+          editable: true,
+          render: (_value, row) => {
+            // @ts-ignore
+            const isResource = row.isResource;
+            if (isResource) {
+              return null; // Resources don't have status
+            }
+
+            // Use requisitionStatus as primary, fallback to status or PENDING
+            const status = row.requisitionStatus || row.status || 'PENDING';
+            const statusUpper = String(status).toUpperCase();
+
+            const isCompleted = statusUpper === 'COMPLETED';
+            const isAccepted =
+              statusUpper === 'ACCEPTED' || statusUpper === 'APPROVED';
+            const isRejected = statusUpper === 'REJECTED';
+
+            // Status options
+            const statusOptions = [
+              { value: 'PENDING', label: 'Kutilmoqda' },
+              { value: 'ACCEPTED', label: 'Tasdiqlandi' },
+              { value: 'REJECTED', label: 'Rad etildi' },
+            ];
+
+            // Get current status value for dropdown
+            let currentStatusValue = 'PENDING';
+            if (isAccepted) {
+              currentStatusValue = 'ACCEPTED';
+            } else if (isRejected) {
+              currentStatusValue = 'REJECTED';
+            }
+
+            const requisitionId = row.requisitionId || row.id;
+
+            // Determine status class for styling
+            let statusClass =
+              'bg-amber-50 text-amber-700 border border-amber-200';
+            let statusLabel = 'Kutilmoqda';
+
+            if (isCompleted) {
+              statusClass = 'bg-blue-50 text-blue-700 border border-blue-200';
+              statusLabel = 'Tugallandi';
+            } else if (isAccepted) {
+              statusClass =
+                'bg-green-50 text-green-700 border border-green-200';
+              statusLabel = 'Tasdiqlandi';
+            } else if (isRejected) {
+              statusClass = 'bg-red-50 text-red-700 border border-red-200';
+              statusLabel = 'Rad etildi';
+            }
+
+            // Agar ACCEPTED yoki REJECTED bo'lsa, oddiy badge ko'rsatamiz
+            if (isAccepted || isRejected) {
+              return (
                 <div onClick={(e) => e.stopPropagation()}>
-                  <EditableCombobox
-                    value={String(editResourceTypeId || "")}
-                    options={resourceTypeOptions}
-                    onChange={(newValue) => {
-                      const resourceType = resourceTypes.find((rt) => rt.id === Number(newValue));
-                      if (resourceType) {
-                        handleUniversalCellEdit(row.id, "resourceTypeId", resourceType.id);
-                        handleUniversalCellEdit(row.id, "resourceTypeName", resourceType.name);
-                      }
-                    }}
-                    placeholder="Ресурс турини танланг"
-                    searchPlaceholder="Қидириш..."
-                    emptyMessage="Топилмади"
-                    allowCustomValue={false}
-                  />
+                  <span
+                    className={`inline-block px-2 py-1 text-xs font-medium rounded ${statusClass}`}
+                  >
+                    {statusLabel}
+                  </span>
                 </div>
               );
-            } else {
-              // Work Orders uchun workTypeId
-              const editWorkTypeId = editingData[row.id]?.workTypeId ?? row.workTypeId;
+            }
+
+            // PENDING holatida select ko'rsatamiz
+            return (
+              <div onClick={(e) => e.stopPropagation()}>
+                <select
+                  value={currentStatusValue}
+                  onChange={(e) => {
+                    const newStatus = e.target.value;
+                    handleStatusUpdate(requisitionId, newStatus);
+                  }}
+                  className={`w-full h-8 text-xs border rounded px-2 bg-white ${statusClass
+                    .replace('bg-', 'border-')
+                    .replace('-50', '-200')} cursor-pointer`}
+                  style={{
+                    backgroundColor: statusClass.includes('amber')
+                      ? '#fef3c7'
+                      : statusClass.includes('green')
+                      ? '#d1fae5'
+                      : statusClass.includes('red')
+                      ? '#fee2e2'
+                      : statusClass.includes('blue')
+                      ? '#dbeafe'
+                      : '#fef3c7',
+                    color: statusClass.includes('amber')
+                      ? '#92400e'
+                      : statusClass.includes('green')
+                      ? '#065f46'
+                      : statusClass.includes('red')
+                      ? '#991b1b'
+                      : statusClass.includes('blue')
+                      ? '#1e40af'
+                      : '#92400e',
+                  }}
+                >
+                  {statusOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            );
+          },
+          show: (row) => {
+            // @ts-ignore
+            return !row.isResource; // Фақат ота қаторлар учун
+          },
+        },
+        {
+          id: 'bossName',
+          label: 'Масъул',
+          accessor: 'bossName',
+          width: 10,
+          editable: true,
+          render: (value, row) => {
+            // @ts-ignore
+            const isResource = row.isResource;
+            const isEditing = isResource
+              ? modifiedResources.includes(row.id)
+              : modifiedRows.includes(row.id);
+
+            if (isEditing) {
+              const editBoosId = isResource
+                ? (editingResources[row.id] as any)?.boosId ?? row.boosId
+                : editingData[row.id]?.boosId ?? row.boosId;
 
               return (
                 <div onClick={(e) => e.stopPropagation()}>
                   <EditableCombobox
-                    value={String(editWorkTypeId || "")}
-                    options={workTypeOptions}
+                    value={String(editBoosId || '')}
+                    options={chiefStaffOptions}
                     onChange={(newValue) => {
-                      const workType = workTypes.find((wt) => wt.id === Number(newValue));
-                      if (workType) {
-                        handleUniversalCellEdit(row.id, "workTypeId", workType.id);
-                        handleUniversalCellEdit(row.id, "workType", workType.name);
-                        // Also set unit info
-                        handleUniversalCellEdit(row.id, "unit", workType.unit);
-                        handleUniversalCellEdit(row.id, "unitId", workType.unit_id);
+                      const staff = chiefStaffs.find(
+                        (s) => s.id === Number(newValue)
+                      );
+                      if (staff) {
+                        handleUniversalCellEdit(row.id, 'boosId', staff.id);
+                        handleUniversalCellEdit(
+                          row.id,
+                          'bossName',
+                          staff.fullName
+                        );
                       }
                     }}
-                    placeholder="Иш турини танланг"
+                    placeholder="Масъулни танланг"
                     searchPlaceholder="Қидириш..."
                     emptyMessage="Топилмади"
                     allowCustomValue={false}
@@ -812,577 +1245,287 @@ const WorkRequest = () => {
                 </div>
               );
             }
-          }
-
-          // Get display value
-          const displayValue = isResource 
-            ? ((row as any).resourceTypeName || "-") 
-            : (value || "-");
-          
-          // Slice long text to 50 characters
-          const maxLength = 30;
-          const truncatedValue = typeof displayValue === 'string' && displayValue.length > maxLength
-            ? displayValue.slice(0, maxLength) + "..."
-            : displayValue;
-
-          return (
-            <span 
-              className="cursor-pointer hover:bg-gray-100 px-2 py-1 rounded block truncate"
-              onClick={(e) => {
-                e.stopPropagation();
-                // @ts-ignore
-                if (isResource) {
-                  handleResourceRowEdit(row as unknown as WorkResource);
-                } else {
-                  handleRowEdit(row);
-                }
-              }}
-              title={displayValue || ""}
-            >
-              {truncatedValue}
-            </span>
-          );
-        },
-      },
-      {
-        id: "status",
-        label: "Статус",
-        accessor: "requisitionStatus",
-        width: 10,
-        editable: true,
-        render: (_value, row) => {
-          // @ts-ignore
-          const isResource = row.isResource;
-          if (isResource) {
-            return null; // Resources don't have status
-          }
-
-          // Use requisitionStatus as primary, fallback to status or PENDING
-          const status = row.requisitionStatus || row.status || "PENDING";
-          const statusUpper = String(status).toUpperCase();
-          
-          const isCompleted = statusUpper === "COMPLETED";
-          const isAccepted = statusUpper === "ACCEPTED" || statusUpper === "APPROVED";
-          const isRejected = statusUpper === "REJECTED";
-          
-          // Status options
-          const statusOptions = [
-            { value: "PENDING", label: "Kutilmoqda" },
-            { value: "ACCEPTED", label: "Tasdiqlandi" },
-            { value: "REJECTED", label: "Rad etildi" },
-          ];
-
-          // Get current status value for dropdown
-          let currentStatusValue = "PENDING";
-          if (isAccepted) {
-            currentStatusValue = "ACCEPTED";
-          } else if (isRejected) {
-            currentStatusValue = "REJECTED";
-          }
-
-          const requisitionId = row.requisitionId || row.id;
-
-          // Determine status class for styling
-          let statusClass = "bg-amber-50 text-amber-700 border border-amber-200";
-          
-          if (isCompleted) {
-            statusClass = "bg-blue-50 text-blue-700 border border-blue-200";
-          } else if (isAccepted) {
-            statusClass = "bg-green-50 text-green-700 border border-green-200";
-          } else if (isRejected) {
-            statusClass = "bg-red-50 text-red-700 border border-red-200";
-          }
-
-          return (
-            <div onClick={(e) => e.stopPropagation()}>
-              <select
-                value={currentStatusValue}
-                onChange={(e) => {
-                  const newStatus = e.target.value;
-                  handleStatusUpdate(requisitionId, newStatus);
-                }}
-                className={`w-full h-8 text-xs border rounded px-2 bg-white ${statusClass.replace('bg-', 'border-').replace('-50', '-200')} cursor-pointer`}
-                style={{
-                  backgroundColor: statusClass.includes('amber') ? '#fef3c7' :
-                                  statusClass.includes('green') ? '#d1fae5' :
-                                  statusClass.includes('red') ? '#fee2e2' :
-                                  statusClass.includes('blue') ? '#dbeafe' : '#fef3c7',
-                  color: statusClass.includes('amber') ? '#92400e' :
-                         statusClass.includes('green') ? '#065f46' :
-                         statusClass.includes('red') ? '#991b1b' :
-                         statusClass.includes('blue') ? '#1e40af' : '#92400e',
-                }}
-              >
-                {statusOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          );
-        },
-        show: (row) => {
-          // @ts-ignore
-          return !row.isResource; // Фақат ота қаторлар учун
-        },
-      },
-      {
-        id: "bossName",
-        label: "Масъул",
-        accessor: "bossName",
-        width: 10,
-        editable: true,
-        render: (value, row) => {
-          // @ts-ignore
-          const isResource = row.isResource;
-          const isEditing = isResource 
-            ? modifiedResources.includes(row.id)
-            : modifiedRows.includes(row.id);
-
-          if (isEditing) {
-            const editBoosId = isResource
-              ? ((editingResources[row.id] as any)?.boosId ?? row.boosId)
-              : (editingData[row.id]?.boosId ?? row.boosId);
 
             return (
-              <div onClick={(e) => e.stopPropagation()}>
-                <EditableCombobox
-                  value={String(editBoosId || "")}
-                  options={chiefStaffOptions}
-                  onChange={(newValue) => {
-                    const staff = chiefStaffs.find((s) => s.id === Number(newValue));
-                    if (staff) {
-                      handleUniversalCellEdit(row.id, "boosId", staff.id);
-                      handleUniversalCellEdit(row.id, "bossName", staff.fullName);
-                    }
-                  }}
-                  placeholder="Масъулни танланг"
-                  searchPlaceholder="Қидириш..."
-                  emptyMessage="Топилмади"
-                  allowCustomValue={false}
-                />
-              </div>
-            );
-          }
-
-          return (
-            <span 
-              className="cursor-pointer hover:bg-gray-100 px-2 py-1 rounded block"
-              onClick={(e) => {
-                e.stopPropagation();
-                // @ts-ignore
-                if (isResource) {
-                  handleResourceRowEdit(row as unknown as WorkResource);
-                } else {
-                  handleRowEdit(row);
-                }
-              }}
-            >
-              {value || "-"}
-            </span>
-          );
-        },
-      },
-      {
-        id: "buildingName",
-        label: "Объект / Бўлим",
-        accessor: "buildingName",
-        width: 12,
-        editable: true,
-        render: (value, row) => {
-          // @ts-ignore
-          const isResource = row.isResource;
-          if (isResource) {
-            return <span className="text-xs text-gray-400">-</span>;
-          }
-          // Work orders uchun
-          const isEditing = modifiedRows.includes(row.id);
-          if (isEditing) {
-            const editBuildingSectionId = editingData[row.id]?.buildingSectionId ?? row.buildingSectionId;
-            return (
-              <div onClick={(e) => e.stopPropagation()}>
-                <EditableCombobox
-                  value={String(editBuildingSectionId || "")}
-                  options={buildingSectionOptions}
-                  onChange={(newValue) => {
-                    const section = buildingSections.find((s) => s.id === Number(newValue));
-                    if (section) {
-                      handleUniversalCellEdit(row.id, "buildingSectionId", section.id);
-                      handleUniversalCellEdit(row.id, "buildingSectionName", section.name);
-                    }
-                  }}
-                  placeholder="Бўлимни танланг"
-                  searchPlaceholder="Қидириш..."
-                  emptyMessage="Топилмади"
-                  allowCustomValue={false}
-                />
-              </div>
-            );
-          }
-          const sectionName = row.buildingSectionName;
-          return (
-            <div 
-              className="cursor-pointer hover:bg-gray-100 px-2 py-1 rounded"
-              onClick={(e) => {
-                e.stopPropagation();
-                  handleRowEdit(row);
-              }}
-            >
-              <div className="font-medium">{value || "-"}</div>
-              {sectionName && (
-                <div className="text-xs text-gray-500">{sectionName}</div>
-              )}
-            </div>
-          );
-        },
-      },
-      {
-        id: "amount",
-        label: "Миқдор",
-        accessor: "amount",
-        width: 10,
-        editable: true,
-        render: (value, row) => {
-          // @ts-ignore
-          const isResource = row.isResource;
-          const isEditing = isResource 
-            ? modifiedResources.includes(row.id)
-            : modifiedRows.includes(row.id);
-
-          if (isEditing) {
-            const editValue = isResource
-              ? (editingResources[row.id]?.amount ?? value ?? 0)
-              : (editingData[row.id]?.amount ?? value ?? 0);
-
-            return (
-              <Input
-                type="number"
-                value={editValue}
-                onChange={(e) => handleUniversalCellEdit(row.id, "amount", Number(e.target.value))}
-                className="w-full h-8 text-xs"
-                placeholder="Миқдор"
-                onClick={(e) => e.stopPropagation()}
-              />
-            );
-          }
-
-          // @ts-ignore
-          if (row.isResource) {
-            return (
-              <span 
-                className="font-medium cursor-pointer hover:bg-gray-100 px-2 py-1 rounded block"
+              <span
+                className="cursor-pointer hover:bg-gray-100 px-2 py-1 rounded block"
                 onClick={(e) => {
                   e.stopPropagation();
-                  handleResourceRowEdit(row as unknown as WorkResource);
+                  // @ts-ignore
+                  if (isResource) {
+                    handleResourceRowEdit(row as unknown as WorkResource);
+                  } else {
+                    handleRowEdit(row);
+                  }
                 }}
               >
-                {value || 0}
+                {value || '-'}
               </span>
             );
-          }
-
-          return (
-            <span 
-              className="font-medium cursor-pointer hover:bg-gray-100 px-2 py-1 rounded block"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleRowEdit(row);
-              }}
-            >
-              {value || 0}
-            </span>
-          );
+          },
         },
-      },
-      {
-        id: "unitPrice",
-        label: "Бирлик нархи",
-        accessor: "unitPrice",
-        width: 10,
-        editable: true,
-        render: (value, row) => {
-          // @ts-ignore
-          const isResource = row.isResource;
-          const isEditing = isResource 
-            ? modifiedResources.includes(row.id)
-            : modifiedRows.includes(row.id);
-
-          if (isEditing) {
-            const editValue = isResource
-              ? (editingResources[row.id]?.unitPrice ?? value ?? 0)
-              : (editingData[row.id]?.unitPrice ?? value ?? 0);
-
+        {
+          id: 'buildingName',
+          label: 'Объект / Бўлим',
+          accessor: 'buildingName',
+          width: 12,
+          editable: true,
+          render: (value, row) => {
+            // @ts-ignore
+            const isResource = row.isResource;
+            if (isResource) {
+              return <span className="text-xs text-gray-400">-</span>;
+            }
+            // Work orders uchun
+            const isEditing = modifiedRows.includes(row.id);
+            if (isEditing) {
+              const editBuildingSectionId =
+                editingData[row.id]?.buildingSectionId ?? row.buildingSectionId;
+              return (
+                <div onClick={(e) => e.stopPropagation()}>
+                  <EditableCombobox
+                    value={String(editBuildingSectionId || '')}
+                    options={buildingSectionOptions}
+                    onChange={(newValue) => {
+                      const section = buildingSections.find(
+                        (s) => s.id === Number(newValue)
+                      );
+                      if (section) {
+                        handleUniversalCellEdit(
+                          row.id,
+                          'buildingSectionId',
+                          section.id
+                        );
+                        handleUniversalCellEdit(
+                          row.id,
+                          'buildingSectionName',
+                          section.name
+                        );
+                      }
+                    }}
+                    placeholder="Бўлимни танланг"
+                    searchPlaceholder="Қидириш..."
+                    emptyMessage="Топилмади"
+                    allowCustomValue={false}
+                  />
+                </div>
+              );
+            }
+            const sectionName = row.buildingSectionName;
             return (
-              <Input
-                type="number"
-                value={editValue}
-                onChange={(e) => handleUniversalCellEdit(row.id, "unitPrice", Number(e.target.value))}
-                className="w-full h-8 text-xs"
-                placeholder="Нарх"
-                onClick={(e) => e.stopPropagation()}
-              />
-            );
-          }
-
-          return (
-            <span 
-              className="font-medium cursor-pointer hover:bg-gray-100 px-2 py-1 rounded block"
-              onClick={(e) => {
-                e.stopPropagation();
-                // @ts-ignore
-                if (isResource) {
-                  handleResourceRowEdit(row as unknown as WorkResource);
-                } else {
+              <div
+                className="cursor-pointer hover:bg-gray-100 px-2 py-1 rounded"
+                onClick={(e) => {
+                  e.stopPropagation();
                   handleRowEdit(row);
-                }
-              }}
-            >
-              {value ? value.toLocaleString() : "0"}
-            </span>
-          );
+                }}
+              >
+                <div className="font-medium">{value || '-'}</div>
+                {sectionName && (
+                  <div className="text-xs text-gray-500">{sectionName}</div>
+                )}
+              </div>
+            );
+          },
         },
-      },
-      {
-        id: "total",
-        label: "Умумий сумма",
-        accessor: "amount",
-        width: 12,
-        editable: false,
-        render: (_value, row) => {
-          // @ts-ignore
-          const isResource = row.isResource;
-          const amount = isResource
-            ? (editingResources[row.id]?.amount ?? row.amount ?? 0)
-            : (editingData[row.id]?.amount ?? row.amount ?? 0);
-          const unitPrice = isResource
-            ? (editingResources[row.id]?.unitPrice ?? row.unitPrice ?? 0)
-            : (editingData[row.id]?.unitPrice ?? row.unitPrice ?? 0);
-          const total = (amount || 0) * (unitPrice || 0);
-          
-          return (
-            <span className="font-semibold text-gray-900">
-              {total.toLocaleString()}
-            </span>
-          );
-        },
-      },
-      {
-        id: "unit",
-        label: "Иш бирлиги",
-        accessor: "unit",
-        width: 10,
-        editable: false,
-        render: (value, row) => {
-          // @ts-ignore
-          const isResource = row.isResource;
-          
-          // For resources, show unit
-          if (isResource) {
-            const unit = (row as any).unit || "-";
+        {
+          id: 'start',
+          label: 'Бошланиш',
+          accessor: 'start',
+          width: 10,
+          editable: true,
+          render: (value, row) => {
+            // @ts-ignore
+            const isResource = row.isResource;
+            if (isResource) {
+              return <span className="text-xs text-gray-400">-</span>;
+            }
+            // Work orders uchun
+            const isEditing = modifiedRows.includes(row.id);
+            if (isEditing) {
+              const editValue = editingData[row.id]?.start || value || '';
+              return (
+                <Input
+                  type="date"
+                  value={editValue}
+                  onChange={(e) =>
+                    handleUniversalCellEdit(row.id, 'start', e.target.value)
+                  }
+                  className="w-full h-8 text-xs"
+                  onClick={(e) => e.stopPropagation()}
+                />
+              );
+            }
             return (
-              <span className="text-gray-700 uppercase text-xs">
-                {unit}
+              <span
+                className="cursor-pointer hover:bg-gray-100 px-2 py-1 rounded block"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleRowEdit(row);
+                }}
+              >
+                {value || '-'}
               </span>
             );
-          }
-          
-          // For work orders, show unit
-          return (
-            <span className="text-gray-700 uppercase text-xs">
-              {value || row.unit || "-"}
-            </span>
-          );
+          },
         },
-      },
-      {
-        id: "start",
-        label: "Бошланиш",
-        accessor: "start",
-        width: 10,
-        editable: true,
-        render: (value, row) => {
-          // @ts-ignore
-          const isResource = row.isResource;
-          if (isResource) {
-            return <span className="text-xs text-gray-400">-</span>;
-          }
-          // Work orders uchun
-          const isEditing = modifiedRows.includes(row.id);
-          if (isEditing) {
-            const editValue = editingData[row.id]?.start || value || "";
+        {
+          id: 'end',
+          label: 'Тугаш',
+          accessor: 'end',
+          width: 10,
+          editable: true,
+          render: (value, row) => {
+            // @ts-ignore
+            const isResource = row.isResource;
+            if (isResource) {
+              return <span className="text-xs text-gray-400">-</span>;
+            }
+            // Work orders uchun
+            const isEditing = modifiedRows.includes(row.id);
+            if (isEditing) {
+              const editValue = editingData[row.id]?.end || value || '';
+              return (
+                <Input
+                  type="date"
+                  value={editValue}
+                  onChange={(e) =>
+                    handleUniversalCellEdit(row.id, 'end', e.target.value)
+                  }
+                  className="w-full h-8 text-xs"
+                  onClick={(e) => e.stopPropagation()}
+                />
+              );
+            }
             return (
-              <Input
-                type="date"
-                value={editValue}
-                onChange={(e) => handleUniversalCellEdit(row.id, "start", e.target.value)}
-                className="w-full h-8 text-xs"
-                onClick={(e) => e.stopPropagation()}
-              />
-            );
-          }
-          return (
-            <span 
-              className="cursor-pointer hover:bg-gray-100 px-2 py-1 rounded block"
-              onClick={(e) => {
-                e.stopPropagation();
+              <span
+                className="cursor-pointer hover:bg-gray-100 px-2 py-1 rounded block"
+                onClick={(e) => {
+                  e.stopPropagation();
                   handleRowEdit(row);
-              }}
-            >
-              {value || "-"}
-            </span>
-          );
-        },
-      },
-      {
-        id: "end",
-        label: "Тугаш",
-        accessor: "end",
-        width: 10,
-        editable: true,
-        render: (value, row) => {
-          // @ts-ignore
-          const isResource = row.isResource;
-          if (isResource) {
-            return <span className="text-xs text-gray-400">-</span>;
-          }
-          // Work orders uchun
-          const isEditing = modifiedRows.includes(row.id);
-          if (isEditing) {
-            const editValue = editingData[row.id]?.end || value || "";
-            return (
-              <Input
-                type="date"
-                value={editValue}
-                onChange={(e) => handleUniversalCellEdit(row.id, "end", e.target.value)}
-                className="w-full h-8 text-xs"
-                onClick={(e) => e.stopPropagation()}
-              />
+                }}
+              >
+                {value || '-'}
+              </span>
             );
-          }
-          return (
-            <span 
-              className="cursor-pointer hover:bg-gray-100 px-2 py-1 rounded block"
-              onClick={(e) => {
-                e.stopPropagation();
-                  handleRowEdit(row);
-              }}
-            >
-              {value || "-"}
-            </span>
-          );
+          },
         },
-      },
-    ],
-    actions: [
-      {
-        label: "Ресурс қўшиш",
-        icon: <Plus size={16} />,
-        variant: "outline",
-        onClick: (row) => {
-          handleAddResourceToWorkOrder(row.id);
+      ],
+      actions: [
+        //   {
+        //     label: "Ресурс қўшиш",
+        //     icon: <Plus size={16} />,
+        //     variant: "outline",
+        //     onClick: (row) => {
+        //       handleAddResourceToWorkOrder(row.id);
+        //     },
+        //     show: (row) => {
+        //       // @ts-ignore
+        //       return !row.isResource && workResources[row.id] !== undefined;
+        //     },
+        //   },
+        {
+          label: 'Сақлаш',
+          icon: <Save size={16} className="text-green-600" />,
+          variant: 'default',
+          onClick: (row) => {
+            // @ts-ignore
+            if (row.isResource) {
+              handleSaveResource(row as unknown as WorkResource);
+            } else {
+              handleSaveRow(row.id);
+            }
+          },
+          show: (row) => {
+            // @ts-ignore
+            if (row.isResource) {
+              return modifiedResources.includes(row.id);
+            }
+            return modifiedRows.includes(row.id);
+          },
         },
-        show: (row) => {
-          // @ts-ignore
-          return !row.isResource && workResources[row.id] !== undefined;
+        {
+          label: 'Бекор қилиш',
+          icon: <X size={16} className="text-red-600" />,
+          variant: 'outline',
+          onClick: (row) => {
+            // @ts-ignore
+            if (row.isResource) {
+              handleCancelResourceEdit(row as unknown as WorkResource);
+            } else {
+              handleCancelEdit(row.id);
+            }
+          },
+          show: (row) => {
+            // @ts-ignore
+            if (row.isResource) {
+              return modifiedResources.includes(row.id);
+            }
+            return modifiedRows.includes(row.id);
+          },
         },
-      },
-      {
-        label: "Сақлаш",
-        icon: <Save size={16} className="text-green-600" />,
-        variant: "default",
-        onClick: (row) => {
-          // @ts-ignore
-          if (row.isResource) {
-            handleSaveResource(row as unknown as WorkResource);
-          } else {
-            handleSaveRow(row.id);
-          }
+        {
+          label: 'Ўчириш',
+          icon: <Trash2 size={16} className="text-red-600" />,
+          variant: 'destructive',
+          onClick: (row) => {
+            // @ts-ignore
+            if (row.isResource) {
+              handleDeleteResource(row as unknown as WorkResource);
+            } else {
+              handleDeleteClick(row.id);
+            }
+          },
+          show: (row) => {
+            // @ts-ignore
+            if (row.isResource) {
+              return !modifiedResources.includes(row.id);
+            }
+            return !modifiedRows.includes(row.id);
+          },
         },
-        show: (row) => {
-          // @ts-ignore
-          if (row.isResource) {
-            return modifiedResources.includes(row.id);
-          }
-          return modifiedRows.includes(row.id);
-        },
-      },
-      {
-        label: "Бекор қилиш",
-        icon: <X size={16} className="text-red-600" />,
-        variant: "outline",
-        onClick: (row) => {
-          // @ts-ignore
-          if (row.isResource) {
-            handleCancelResourceEdit(row as unknown as WorkResource);
-          } else {
-            handleCancelEdit(row.id);
-          }
-        },
-        show: (row) => {
-          // @ts-ignore
-          if (row.isResource) {
-            return modifiedResources.includes(row.id);
-          }
-          return modifiedRows.includes(row.id);
-        },
-      },
-      {
-        label: "Ўчириш",
-        icon: <Trash2 size={16} className="text-red-600" />,
-        variant: "destructive",
-        onClick: (row) => {
-          // @ts-ignore
-          if (row.isResource) {
-            handleDeleteResource(row as unknown as WorkResource);
-          } else {
-            handleDeleteClick(row.id);
-          }
-        },
-        show: (row) => {
-          // @ts-ignore
-          if (row.isResource) {
-            return !modifiedResources.includes(row.id);
-          }
-          return !modifiedRows.includes(row.id);
-        },
-      },
-    ],
-    enableSelection: true,
-    enablePagination: true,
-    itemsPerPage: size,
-    onRowClick: handleRowEdit,
-  }), [
-    modifiedRows,
-    modifiedResources,
-    editingData,
-    editingResources,
-    workTypeOptions,
-    resourceTypeOptions,
-    chiefStaffOptions,
-    buildingSectionOptions,
-    workTypes,
-    resourceTypes,
-    chiefStaffs,
-    buildingSections,
-    handleUniversalCellEdit,
-    handleResourceRowEdit,
-    handleRowEdit,
-    handleStatusUpdate,
-    handleAddResourceToWorkOrder,
-    handleSaveResource,
-    handleCancelResourceEdit,
-    handleDeleteResource,
-    handleSaveRow,
-    handleCancelEdit,
-    handleDeleteClick,
-    workResources,
-    size,
-  ]);
+      ],
+      enableSelection: true,
+      enablePagination: true,
+      itemsPerPage: size,
+      onRowClick: handleRowEdit,
+    }),
+    [
+      modifiedRows,
+      modifiedResources,
+      editingData,
+      editingResources,
+      workTypeOptions,
+      resourceTypeOptions,
+      chiefStaffOptions,
+      buildingSectionOptions,
+      workTypes,
+      resourceTypes,
+      chiefStaffs,
+      buildingSections,
+      handleUniversalCellEdit,
+      handleResourceRowEdit,
+      handleRowEdit,
+      handleStatusUpdate,
+      handleAddResourceToWorkOrder,
+      handleSaveResource,
+      handleCancelResourceEdit,
+      handleDeleteResource,
+      handleSaveRow,
+      handleCancelEdit,
+      handleDeleteClick,
+      workResources,
+      size,
+    ]
+  );
 
   // Column visibility and ordering
-  const { visibleColumns, columnOrder, onVisibleColumnsChange, onColumnOrderChange } =
-    useWorkRequestColumns(tableConfig.columns);
+  const {
+    visibleColumns,
+    columnOrder,
+    onVisibleColumnsChange,
+    onColumnOrderChange,
+  } = useWorkRequestColumns(tableConfig.columns);
 
   // ======================================
   // RENDER
@@ -1478,7 +1621,7 @@ const WorkRequest = () => {
       {metadata.total > size && (
         <div className="bg-white border-t px-4 py-3 flex items-center justify-between">
           <div className="text-sm text-gray-600">
-            {page * size + 1}-{Math.min((page + 1) * size, metadata.total)} /{" "}
+            {page * size + 1}-{Math.min((page + 1) * size, metadata.total)} /{' '}
             {metadata.total}
           </div>
           <div className="flex gap-2">
@@ -1523,8 +1666,8 @@ const WorkRequest = () => {
         onConfirm={confirmDelete}
         title="Ишончингиз комилми?"
         description={
-          deleteDialog.type === "single"
-            ? "Иш сўрови ўчирилади. Бу амални қайтариб бўлмайди."
+          deleteDialog.type === 'single'
+            ? 'Иш сўрови ўчирилади. Бу амални қайтариб бўлмайди.'
             : `${selectedRows.length} та иш сўрови ўчирилади. Бу амални қайтариб бўлмайди.`
         }
         confirmText="Ўчириш"
