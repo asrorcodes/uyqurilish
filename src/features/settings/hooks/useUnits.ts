@@ -4,12 +4,12 @@ import {
   unitCreate,
   unitUpdate,
   unitDelete,
-  type UnitsParams,
 } from '../api/unitsApi';
 import type {
   UnitItem,
   UnitCreateRequest,
   UnitUpdateRequest,
+  UnitsParams,
 } from '../types/index';
 
 // ======================================
@@ -32,7 +32,11 @@ export const useUnits = (params: UnitsParams) => {
     try {
       const res = await unitsGet(params);
       setUnits(res.data || []);
-      setMetadata(res.metadata || { page: 0, size: 20, total: 0 });
+      setMetadata({
+        page: res.metadata?.page ?? 0,
+        size: res.metadata?.size ?? 20,
+        total: res.metadata?.total ?? 0,
+      });
     } catch (err: any) {
       console.error('API Error:', err);
       const errorMessage =
