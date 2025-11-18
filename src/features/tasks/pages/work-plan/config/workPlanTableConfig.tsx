@@ -1,17 +1,25 @@
-import { UserPlus, Plus, Save, Trash2 } from "lucide-react";
-import { EditableCombobox } from "@/components/common/EditableCombobox";
-import type { DataTableConfig } from "@/components/common/DataTable/types";
-import type { TableWorkItem } from "../utils/workPlanUtils";
-import { RESOURCE_TYPE_OPTIONS, getStatusDisplayConfig } from "../utils/statusUtils";
-import { parseNumericValue } from "../utils/workPlanUtils";
+import { UserPlus, Plus, Save, Trash2 } from 'lucide-react';
+import { EditableCombobox } from '@/components/common/EditableCombobox';
+import type { DataTableConfig } from '@/components/common/DataTable/types';
+import type { TableWorkItem } from '../utils/workPlanUtils';
+import {
+  RESOURCE_TYPE_OPTIONS,
+  getStatusDisplayConfig,
+} from '../utils/statusUtils';
+import { parseNumericValue } from '../utils/workPlanUtils';
 
 interface CreateWorkPlanTableConfigParams {
   isReadOnly: boolean;
   isPtoUser: boolean;
+  isProrab: boolean;
   categoryOptions: Array<{ label: string; value: string }>;
   unitOptions: Array<{ label: string; value: string }>;
   buildingSection: any[];
-  onCellEdit: (id: string | number, field: keyof TableWorkItem, value: any) => void;
+  onCellEdit: (
+    id: string | number,
+    field: keyof TableWorkItem,
+    value: any
+  ) => void;
   onStartWork: (row: TableWorkItem) => void;
   onAddResource: (row: TableWorkItem) => void;
   onSaveRow: (row: TableWorkItem) => void;
@@ -22,6 +30,7 @@ interface CreateWorkPlanTableConfigParams {
 export const createWorkPlanTableConfig = ({
   isReadOnly,
   isPtoUser: _isPtoUser,
+  isProrab,
   categoryOptions,
   unitOptions,
   buildingSection,
@@ -35,9 +44,9 @@ export const createWorkPlanTableConfig = ({
   return {
     columns: [
       {
-        id: "categoryName",
-        label: "Категория номи",
-        accessor: "categoryName" as keyof TableWorkItem,
+        id: 'categoryName',
+        label: 'Категория номи',
+        accessor: 'categoryName' as keyof TableWorkItem,
         width: 150,
         editable: !isReadOnly,
         maxLength: 50,
@@ -45,9 +54,11 @@ export const createWorkPlanTableConfig = ({
           if (row.isResource) {
             return (
               <EditableCombobox
-                value={String(value || "WORK")}
+                value={String(value || 'WORK')}
                 options={RESOURCE_TYPE_OPTIONS}
-                onChange={(newValue) => onCellEdit(row.id, "categoryName", newValue)}
+                onChange={(newValue) =>
+                  onCellEdit(row.id, 'categoryName', newValue)
+                }
                 placeholder="Тур"
                 allowCustomValue={false}
                 disabled={isReadOnly}
@@ -56,9 +67,11 @@ export const createWorkPlanTableConfig = ({
           } else {
             return (
               <EditableCombobox
-                value={String(value || "")}
+                value={String(value || '')}
                 options={categoryOptions}
-                onChange={(newValue) => onCellEdit(row.id, "categoryName", newValue)}
+                onChange={(newValue) =>
+                  onCellEdit(row.id, 'categoryName', newValue)
+                }
                 placeholder="Категория"
                 allowCustomValue={true}
                 disabled={isReadOnly}
@@ -68,34 +81,36 @@ export const createWorkPlanTableConfig = ({
         },
       },
       {
-        id: "workCode",
-        label: "Ресурс коди",
-        accessor: "workCode" as keyof TableWorkItem,
+        id: 'workCode',
+        label: 'Ресурс коди',
+        accessor: 'workCode' as keyof TableWorkItem,
         width: 120,
         editable: !isReadOnly,
         maxLength: 20,
       },
       {
-        id: "workTypeName",
-        label: "Иш тури номи",
-        accessor: "workTypeName" as keyof TableWorkItem,
+        id: 'workTypeName',
+        label: 'Иш тури номи',
+        accessor: 'workTypeName' as keyof TableWorkItem,
         width: 180,
         editable: !isReadOnly,
         maxLength: 20,
       },
       {
-        id: "workTypeUnit",
-        label: "Иш бирлиги",
-        accessor: "workTypeUnit" as keyof TableWorkItem,
+        id: 'workTypeUnit',
+        label: 'Иш бирлиги',
+        accessor: 'workTypeUnit' as keyof TableWorkItem,
         width: 120,
         editable: !isReadOnly,
         maxLength: 15,
         render: (value: string, row: TableWorkItem) => (
           <div className="w-[120px]">
             <EditableCombobox
-              value={String(value || "")}
+              value={String(value || '')}
               options={unitOptions}
-              onChange={(newValue) => onCellEdit(row.id, "workTypeUnit", newValue)}
+              onChange={(newValue) =>
+                onCellEdit(row.id, 'workTypeUnit', newValue)
+              }
               placeholder="Танланг"
               allowCustomValue={true}
               disabled={isReadOnly}
@@ -104,32 +119,32 @@ export const createWorkPlanTableConfig = ({
         ),
       },
       {
-        id: "amount",
-        label: "Миқдори",
-        accessor: "amount" as keyof TableWorkItem,
+        id: 'amount',
+        label: 'Миқдори',
+        accessor: 'amount' as keyof TableWorkItem,
         width: 100,
         editable: !isReadOnly,
         maxLength: 10,
       },
       {
-        id: "unitPrice",
-        label: "Бирлик нарх",
-        accessor: "unitPrice" as keyof TableWorkItem,
+        id: 'unitPrice',
+        label: 'Бирлик нарх',
+        accessor: 'unitPrice' as keyof TableWorkItem,
         width: 120,
         editable: !isReadOnly,
         maxLength: 15,
       },
       {
-        id: "total",
-        label: "Умумий сумма",
-        accessor: "total" as keyof TableWorkItem,
+        id: 'total',
+        label: 'Умумий сумма',
+        accessor: 'total' as keyof TableWorkItem,
         width: 140,
         editable: false,
         render: (value: number | null, row: TableWorkItem) => {
           const amount = parseNumericValue(row.amount);
           const unitPrice = parseNumericValue(row.unitPrice);
           const totalValue =
-            typeof value === "number" && !Number.isNaN(value)
+            typeof value === 'number' && !Number.isNaN(value)
               ? value
               : amount * unitPrice;
           return (
@@ -140,9 +155,9 @@ export const createWorkPlanTableConfig = ({
         },
       },
       {
-        id: "status",
-        label: "Статус",
-        accessor: "status" as keyof TableWorkItem,
+        id: 'status',
+        label: 'Статус',
+        accessor: 'status' as keyof TableWorkItem,
         width: 120,
         editable: false,
         maxLength: 20,
@@ -163,9 +178,9 @@ export const createWorkPlanTableConfig = ({
         },
       },
       {
-        id: "buildingSectionName",
-        label: "Объект бўлими",
-        accessor: "buildingSectionName" as keyof TableWorkItem,
+        id: 'buildingSectionName',
+        label: 'Объект бўлими',
+        accessor: 'buildingSectionName' as keyof TableWorkItem,
         width: 150,
         editable: (row: TableWorkItem) => !isReadOnly && !row.isResource,
         maxLength: 50,
@@ -179,15 +194,19 @@ export const createWorkPlanTableConfig = ({
           }));
           return (
             <EditableCombobox
-              value={String(row.buildingSectionId || "")}
+              value={String(row.buildingSectionId || '')}
               options={sectionOptions}
               onChange={(newValue) => {
-                onCellEdit(row.id, "buildingSectionId", Number(newValue));
+                onCellEdit(row.id, 'buildingSectionId', Number(newValue));
                 const selectedSection = buildingSection.find(
                   (s: any) => s.id === Number(newValue)
                 );
                 if (selectedSection) {
-                  onCellEdit(row.id, "buildingSectionName", selectedSection.name);
+                  onCellEdit(
+                    row.id,
+                    'buildingSectionName',
+                    selectedSection.name
+                  );
                 }
               }}
               placeholder="Бўлим танланг"
@@ -198,25 +217,25 @@ export const createWorkPlanTableConfig = ({
         },
       },
       {
-        id: "start",
-        label: "Бошланиш",
-        accessor: "start" as keyof TableWorkItem,
+        id: 'start',
+        label: 'Бошланиш',
+        accessor: 'start' as keyof TableWorkItem,
         width: 120,
         editable: (row: TableWorkItem) => !isReadOnly && !row.isResource,
         maxLength: 10,
       },
       {
-        id: "end",
-        label: "Тугаш",
-        accessor: "end" as keyof TableWorkItem,
+        id: 'end',
+        label: 'Тугаш',
+        accessor: 'end' as keyof TableWorkItem,
         width: 120,
         editable: (row: TableWorkItem) => !isReadOnly && !row.isResource,
         maxLength: 10,
       },
       {
-        id: "comment",
-        label: "Изоҳ",
-        accessor: "comment" as keyof TableWorkItem,
+        id: 'comment',
+        label: 'Изоҳ',
+        accessor: 'comment' as keyof TableWorkItem,
         width: 150,
         editable: !isReadOnly,
         maxLength: 100,
@@ -224,42 +243,42 @@ export const createWorkPlanTableConfig = ({
     ],
     actions: [
       {
-        label: "Ишни бошлаш",
+        label: 'Ишни бошлаш',
         icon: <UserPlus size={16} />,
         onClick: onStartWork,
         show: (row: TableWorkItem) => {
           // Yangi qator (id < 0) uchun "Ишни бошлаш" action'i ko'rinmaydi
-          return !row.isResource && !isReadOnly && row.id >= 0;
+          // Prorab (FOREMAN) uchun ham ko'rsatiladi, lekin faqat mavjud qatorlar uchun
+          return !row.isResource && row.id >= 0 && (isProrab || !isReadOnly);
         },
-        variant: "ghost" as const,
+        variant: 'ghost' as const,
       },
       {
-        label: "Ресурс қўшиш",
+        label: 'Ресурс қўшиш',
         icon: <Plus size={16} />,
         onClick: onAddResource,
         show: (row: TableWorkItem) => {
           // Yangi qator (id < 0) uchun "Ресурс қўшиш" action'i ko'rinmaydi
           return !row.isResource && !isReadOnly && row.id >= 0;
         },
-        variant: "ghost" as const,
+        variant: 'ghost' as const,
       },
       {
-        label: "Сақлаш",
+        label: 'Сақлаш',
         icon: <Save size={16} className="text-green-600" />,
         onClick: onSaveRow,
         show: (row: TableWorkItem) => !isReadOnly && modifiedRows.has(row.id),
-        variant: "ghost" as const,
+        variant: 'ghost' as const,
       },
       {
-        label: "Ўчириш",
+        label: 'Ўчириш',
         icon: <Trash2 size={16} className="text-red-600" />,
         onClick: onDelete,
         show: () => !isReadOnly,
-        variant: "ghost" as const,
+        variant: 'ghost' as const,
       },
     ],
     enablePagination: false,
-    emptyMessage: "Ишлар топилмади",
+    emptyMessage: 'Ишлар топилмади',
   };
 };
-

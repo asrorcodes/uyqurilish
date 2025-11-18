@@ -1,14 +1,14 @@
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Download, Upload, Plus, Settings2 } from "lucide-react";
-import { STATUS_OPTIONS } from "../utils/statusUtils";
+} from '@/components/ui/select';
+import { Download, Upload, Plus, Settings2 } from 'lucide-react';
+import { STATUS_OPTIONS } from '../utils/statusUtils';
 
 interface WorkPlanFiltersProps {
   searchText: string;
@@ -61,8 +61,10 @@ export const WorkPlanFilters = ({
       />
 
       <Select
-        value={selectedBuilding || "all"}
-        onValueChange={(value) => onBuildingChange(value === "all" ? null : value)}
+        value={selectedBuilding || 'all'}
+        onValueChange={(value) =>
+          onBuildingChange(value === 'all' ? null : value)
+        }
       >
         <SelectTrigger className="w-[100px]">
           <SelectValue placeholder="Объект" />
@@ -78,8 +80,10 @@ export const WorkPlanFilters = ({
       </Select>
 
       <Select
-        value={selectedSection || "all"}
-        onValueChange={(value) => onSectionChange(value === "all" ? null : value)}
+        value={selectedSection || 'all'}
+        onValueChange={(value) =>
+          onSectionChange(value === 'all' ? null : value)
+        }
       >
         <SelectTrigger className="w-[100px]">
           <SelectValue placeholder="Бўлим" />
@@ -95,8 +99,10 @@ export const WorkPlanFilters = ({
       </Select>
 
       <Select
-        value={selectedCategory || "all"}
-        onValueChange={(value) => onCategoryChange(value === "all" ? null : value)}
+        value={selectedCategory || 'all'}
+        onValueChange={(value) =>
+          onCategoryChange(value === 'all' ? null : value)
+        }
       >
         <SelectTrigger className="w-[100px]">
           <SelectValue placeholder="Категория" />
@@ -112,8 +118,10 @@ export const WorkPlanFilters = ({
       </Select>
 
       <Select
-        value={selectedStatus || "all"}
-        onValueChange={(value) => onStatusChange(value === "all" ? null : value)}
+        value={selectedStatus || 'all'}
+        onValueChange={(value) =>
+          onStatusChange(value === 'all' ? null : value)
+        }
       >
         <SelectTrigger className="w-[100px]">
           <SelectValue placeholder="Ҳолат" />
@@ -136,11 +144,7 @@ export const WorkPlanFilters = ({
       >
         <Upload className="mr-2 h-4 w-4" />
       </Button>
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={onExportClick}
-      >
+      <Button variant="outline" size="sm" onClick={onExportClick}>
         <Download className="mr-2 h-4 w-4" />
       </Button>
       <Button
@@ -165,4 +169,3 @@ export const WorkPlanFilters = ({
     </div>
   );
 };
-

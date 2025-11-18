@@ -345,7 +345,7 @@ const Instruments = () => {
           label: '',
           accessor: 'favorite' as any,
           width: 5,
-          sortable: false,
+          sortable: true,
           render: (_value, row) => {
             const isNew = (row as any).id === ('new' as any);
             return (

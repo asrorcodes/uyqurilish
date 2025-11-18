@@ -1,4 +1,4 @@
-import { Search, X, Plus, Settings2 } from 'lucide-react';
+import { Search, X, Plus, Settings2, Calendar } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -8,8 +8,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
 import { TablePagination } from '@/components/common/TablePagination';
 import type { TagItem } from '../types/index';
+import { useState } from 'react';
 
 interface FinanceFiltersProps {
   search: string;
@@ -73,9 +79,30 @@ export const FinanceFilters = ({
   onPageChange,
   onSizeChange,
 }: FinanceFiltersProps) => {
+  const [dateRangeOpen, setDateRangeOpen] = useState(false);
+
+  const formatDate = (dateString: string) => {
+    if (!dateString) return '';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('uz-UZ', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    });
+  };
+
+  const dateRangeDisplay =
+    filterFrom && filterTo
+      ? `${formatDate(filterFrom)} - ${formatDate(filterTo)}`
+      : filterFrom
+      ? `${formatDate(filterFrom)} - ...`
+      : filterTo
+      ? `... - ${formatDate(filterTo)}`
+      : 'Сана';
+
   return (
-    <div className="bg-white border-b shadow-sm">
-      <div className="px-4 sm:px-6 lg:px-8 py-4">
+    <div className="bg-white border-b shadow-sm pb-1">
+      <div className="px-1">
         {/* Barcha elementlar bitta qatorda */}
         <div className="flex items-center gap-2 overflow-x-auto">
           {/* Search */}
@@ -93,23 +120,64 @@ export const FinanceFilters = ({
           </div>
 
           {/* Date Range */}
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <Input
-              type="date"
-              value={filterFrom}
-              onChange={(e) => onFilterFromChange(e.target.value)}
-              className="w-[130px] h-9 text-xs flex-shrink-0"
-              placeholder="Dan"
-            />
-            <span className="text-gray-400 flex-shrink-0">-</span>
-            <Input
-              type="date"
-              value={filterTo}
-              onChange={(e) => onFilterToChange(e.target.value)}
-              className="w-[130px] h-9 text-xs flex-shrink-0"
-              placeholder="Gacha"
-            />
-          </div>
+          <Popover open={dateRangeOpen} onOpenChange={setDateRangeOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                className="h-9 text-xs flex items-center gap-2 flex-shrink-0"
+                style={{ minWidth: '100px' }}
+              >
+                <Calendar className="h-4 w-4 text-gray-400" />
+                <span className="truncate">{dateRangeDisplay}</span>
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-4" align="start">
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center gap-2">
+                  <div className="flex flex-col gap-1">
+                    <label className="text-xs text-gray-500">Дан</label>
+                    <Input
+                      type="date"
+                      value={filterFrom}
+                      onChange={(e) => onFilterFromChange(e.target.value)}
+                      className="h-9 text-xs w-[150px]"
+                    />
+                  </div>
+                  <span className="text-gray-400 mt-6">-</span>
+                  <div className="flex flex-col gap-1">
+                    <label className="text-xs text-gray-500">Гача</label>
+                    <Input
+                      type="date"
+                      value={filterTo}
+                      onChange={(e) => onFilterToChange(e.target.value)}
+                      className="h-9 text-xs w-[150px]"
+                    />
+                  </div>
+                </div>
+                <div className="flex justify-end gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      onFilterFromChange('');
+                      onFilterToChange('');
+                      setDateRangeOpen(false);
+                    }}
+                    className="h-8 text-xs"
+                  >
+                    Тозалаш
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={() => setDateRangeOpen(false)}
+                    className="h-8 text-xs bg-[#635bff] hover:bg-[#7200e0] text-white"
+                  >
+                    Тасдиқлаш
+                  </Button>
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
 
           {/* Type Filter */}
           <Select
@@ -118,7 +186,7 @@ export const FinanceFilters = ({
               onFilterTypeChange(value === 'all' ? null : value)
             }
           >
-            <SelectTrigger className="h-9 w-[100px] flex-shrink-0">
+            <SelectTrigger className="h-9 w-[70px] flex-shrink-0">
               <SelectValue placeholder="Turi" />
             </SelectTrigger>
             <SelectContent>
@@ -135,7 +203,7 @@ export const FinanceFilters = ({
               onFilterMoneyTypeIdChange(value === 'all' ? null : Number(value))
             }
           >
-            <SelectTrigger className="h-9 w-[100px] flex-shrink-0">
+            <SelectTrigger className="h-9 w-[90px] flex-shrink-0">
               <SelectValue placeholder="Валюта" />
             </SelectTrigger>
             <SelectContent>
@@ -155,7 +223,7 @@ export const FinanceFilters = ({
               onFilterBuildingIdChange(value === 'all' ? null : Number(value))
             }
           >
-            <SelectTrigger className="h-9 w-[120px] flex-shrink-0">
+            <SelectTrigger className="h-9 w-[90px] flex-shrink-0">
               <SelectValue placeholder="Объект" />
             </SelectTrigger>
             <SelectContent>
@@ -175,7 +243,7 @@ export const FinanceFilters = ({
               onFilterStatusChange(value === 'all' ? null : value)
             }
           >
-            <SelectTrigger className="h-9 w-[110px] flex-shrink-0">
+            <SelectTrigger className="h-9 w-[90px] flex-shrink-0">
               <SelectValue placeholder="Статус" />
             </SelectTrigger>
             <SelectContent>
@@ -193,7 +261,7 @@ export const FinanceFilters = ({
               onFilterTagIdChange(value === 'all' ? null : Number(value))
             }
           >
-            <SelectTrigger className="h-9 w-[110px] flex-shrink-0">
+            <SelectTrigger className="h-9 w-[90px] flex-shrink-0">
               <SelectValue placeholder="Теглар" />
             </SelectTrigger>
             <SelectContent>
@@ -219,7 +287,6 @@ export const FinanceFilters = ({
               className="h-9 text-gray-600 hover:text-gray-900 flex-shrink-0"
             >
               <X size={16} className="mr-1" />
-              Тозалаш
             </Button>
           )}
 
@@ -232,7 +299,6 @@ export const FinanceFilters = ({
               className="h-9 flex items-center gap-2 flex-shrink-0"
             >
               <Settings2 size={16} />
-              Устунлар
             </Button>
           )}
 

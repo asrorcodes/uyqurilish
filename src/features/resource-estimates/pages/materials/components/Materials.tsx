@@ -54,6 +54,7 @@ import useResourceImageColumn from '@/features/resource-estimates/hooks/useResou
 import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
 import { useResourceEstimateMaterialColumns } from '@/features/resource-estimates/hooks/useResourceEstimateMaterialColumns';
 import { TablePagination } from '@/components/common/TablePagination';
+import { SummaryWithTooltip } from '@/features/resource-estimates/components/SummaryWithTooltip';
 import { permissions } from '@/shared/common/permissionApi';
 const Materials = () => {
   // Permission state
@@ -122,9 +123,19 @@ const Materials = () => {
     loadPermissions();
   }, []);
 
-  // Default building selection - birinchi bino avtomatik tanlansin
+  // Default building selection - localStorage'dan o'qib, agar mavjud bo'lmasa birinchi binoni tanlash
   useEffect(() => {
     if (buildings.length > 0 && filterBuildingId === null) {
+      const savedBuildingId = localStorage.getItem('resource-estimates-selected-building-id');
+      if (savedBuildingId) {
+        // Saqlangan ID mavjud binolar ichida borligini tekshirish
+        const buildingExists = buildings.some(b => String(b.id) === savedBuildingId);
+        if (buildingExists) {
+          setFilterBuildingId(savedBuildingId);
+          return;
+        }
+      }
+      // Agar saqlangan ID yo'q yoki mavjud bo'lmasa, birinchi binoni tanlash
       setFilterBuildingId(String(buildings[0].id));
     }
   }, [buildings, filterBuildingId]);
@@ -134,6 +145,7 @@ const Materials = () => {
     resources,
     loading,
     totalAmount,
+    usedTotal,
     moneyType,
     updateResource,
     deleteResource,
@@ -273,7 +285,7 @@ const Materials = () => {
         label: '',
         accessor: 'favorite' as keyof ResourceEstimateItem,
         width: 3,
-        sortable: false,
+        sortable: true,
         render: (_value, row) => (
           <div className="flex items-center justify-center">
             <Star
@@ -584,9 +596,11 @@ const Materials = () => {
                 setFilterSectionId(null);
                 if (val === ALL_BUILDINGS_VALUE) {
                   setFilterBuildingId(null);
+                  localStorage.removeItem('resource-estimates-selected-building-id');
                   return;
                 }
                 setFilterBuildingId(val);
+                localStorage.setItem('resource-estimates-selected-building-id', val);
               }}
             >
               <SelectTrigger className="w-[140px] h-9">
@@ -722,14 +736,12 @@ const Materials = () => {
             )}
 
             {/* Summary */}
-            <div className="bg-green-50 border border-green-200 px-4 py-2 rounded-md flex items-center gap-4">
-              <h3 className="text-sm font-medium text-gray-700 whitespace-nowrap">
-                Материаллар жами сумма:
-              </h3>
-              <p className="text-lg font-bold text-green-600 whitespace-nowrap">
-                {totalAmount.toLocaleString()} {moneyType}
-              </p>
-            </div>
+            <SummaryWithTooltip
+              totalAmount={totalAmount}
+              usedTotal={usedTotal}
+              moneyType={moneyType}
+              label="Материаллар жами сумма:"
+            />
 
             {/* Settings button */}
             <Button
