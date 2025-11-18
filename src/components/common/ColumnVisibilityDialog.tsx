@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback, memo } from "react";
 import { GripVertical, Eye, EyeOff } from "lucide-react";
 import {
   Sheet,
@@ -22,7 +22,7 @@ interface ColumnVisibilityDialogProps<T> {
   storageKey?: string;
 }
 
-export function ColumnVisibilityDialog<T>({
+export const ColumnVisibilityDialog = memo(<T,>({
   open,
   onOpenChange,
   columns,
@@ -31,52 +31,56 @@ export function ColumnVisibilityDialog<T>({
   onVisibleColumnsChange,
   onColumnOrderChange,
   storageKey: _storageKey = "datatable-columns", // eslint-disable-line @typescript-eslint/no-unused-vars
-}: ColumnVisibilityDialogProps<T>) {
+}: ColumnVisibilityDialogProps<T>) => {
   const [localVisible, setLocalVisible] = useState<string[]>(visibleColumns);
   const [localOrder, setLocalOrder] = useState<string[]>(columnOrder);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
 
   useEffect(() => {
-    setLocalVisible(visibleColumns);
-    setLocalOrder(columnOrder);
+    if (open) {
+      setLocalVisible(visibleColumns);
+      setLocalOrder(columnOrder);
+    }
   }, [visibleColumns, columnOrder, open]);
 
-  const handleToggleVisibility = (columnId: string) => {
-    const newVisible = localVisible.includes(columnId)
-      ? localVisible.filter((id) => id !== columnId)
-      : [...localVisible, columnId];
-    setLocalVisible(newVisible);
-  };
+  const handleToggleVisibility = useCallback((columnId: string) => {
+    setLocalVisible((prev) =>
+      prev.includes(columnId)
+        ? prev.filter((id) => id !== columnId)
+        : [...prev, columnId]
+    );
+  }, []);
 
-  const handleDragStart = (index: number) => {
+  const handleDragStart = useCallback((index: number) => {
     setDraggedIndex(index);
-  };
+  }, []);
 
-  const handleDragOver = (e: React.DragEvent, index: number) => {
+  const handleDragOver = useCallback((e: React.DragEvent, index: number) => {
     e.preventDefault();
     setDragOverIndex(index);
-  };
+  }, []);
 
-  const handleDrop = (e: React.DragEvent, dropIndex: number) => {
+  const handleDrop = useCallback((e: React.DragEvent, dropIndex: number) => {
     e.preventDefault();
     if (draggedIndex === null) return;
 
-    const newOrder = [...localOrder];
-    const [draggedItem] = newOrder.splice(draggedIndex, 1);
-    newOrder.splice(dropIndex, 0, draggedItem);
-
-    setLocalOrder(newOrder);
+    setLocalOrder((prev) => {
+      const newOrder = [...prev];
+      const [draggedItem] = newOrder.splice(draggedIndex, 1);
+      newOrder.splice(dropIndex, 0, draggedItem);
+      return newOrder;
+    });
     setDraggedIndex(null);
     setDragOverIndex(null);
-  };
+  }, [draggedIndex]);
 
-  const handleDragEnd = () => {
+  const handleDragEnd = useCallback(() => {
     setDraggedIndex(null);
     setDragOverIndex(null);
-  };
+  }, []);
 
-  const handleSave = () => {
+  const handleSave = useCallback(() => {
     // Avval visibility ni saqlaymiz - bu funksiya order ni ham yangilaydi
     onVisibleColumnsChange(localVisible);
     
@@ -143,13 +147,17 @@ export function ColumnVisibilityDialog<T>({
     onColumnOrderChange(finalOrder);
     
     onOpenChange(false);
-  };
+  }, [localVisible, localOrder, columns, onVisibleColumnsChange, onColumnOrderChange, onOpenChange]);
 
-  const handleReset = () => {
+  const handleReset = useCallback(() => {
     const allColumnIds = columns.map((col) => col.id);
     setLocalVisible(allColumnIds);
     setLocalOrder(allColumnIds);
-  };
+  }, [columns]);
+
+  const handleClose = useCallback(() => {
+    onOpenChange(false);
+  }, [onOpenChange]);
 
   // Get ordered columns based on localOrder, lekin barcha column'larni ko'rsatish kerak
   // Avval original tartibda barcha column'larni ko'rsatamiz, lekin localOrder dagi column'lar tartibini saqlaymiz
@@ -285,7 +293,7 @@ export function ColumnVisibilityDialog<T>({
           <Button variant="outline" onClick={handleReset} className="h-9">
             Тихлаш
           </Button>
-          <Button variant="outline" onClick={() => onOpenChange(false)} className="h-9">
+          <Button variant="outline" onClick={handleClose} className="h-9">
             Бекор қилиш
           </Button>
           <Button 
@@ -298,5 +306,7 @@ export function ColumnVisibilityDialog<T>({
       </SheetContent>
     </Sheet>
   );
-}
+}) as <T>(props: ColumnVisibilityDialogProps<T>) => React.ReactElement;
+
+(ColumnVisibilityDialog as any).displayName = "ColumnVisibilityDialog";
 

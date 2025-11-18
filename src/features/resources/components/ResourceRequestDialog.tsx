@@ -1,0 +1,277 @@
+import { memo, useCallback, useMemo } from "react";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
+
+interface FilterOption {
+  id: number;
+  name: string;
+  value: string;
+}
+
+interface RequestItem {
+  id?: number;
+  resourceTypeId?: number;
+  resourceId?: number;
+  materialType?: string;
+  name?: string;
+  resourceTypeName?: string;
+  code?: string;
+  resourceCode?: string;
+  unit?: string;
+  unitCode?: string;
+  available?: number;
+  amount?: number;
+}
+
+interface ResourceRequestDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  description: string;
+  itemLabel: string; // "Материал" or "Инструмент"
+
+  // Source
+  requestSource: string;
+  onSourceChange: (value: string) => void;
+  buildingOptions: FilterOption[];
+
+  // Request data
+  requestItems: RequestItem[];
+  requestQty: Record<number, number>;
+  onQtyChange: (key: number, value: number) => void;
+  requestLoading: boolean;
+  requestError: string | null;
+
+  // Form fields
+  requestNote: string;
+  onNoteChange: (value: string) => void;
+  requestDate: string;
+  onDateChange: (value: string) => void;
+
+  // Submit
+  onSubmit: () => Promise<void>;
+  submitLoading: boolean;
+  selectedCount: number;
+}
+
+export const ResourceRequestDialog = memo(({
+  open,
+  onOpenChange,
+  title,
+  description,
+  itemLabel,
+  requestSource,
+  onSourceChange,
+  buildingOptions,
+  requestItems,
+  requestQty,
+  onQtyChange,
+  requestLoading,
+  requestError,
+  requestNote,
+  onNoteChange,
+  requestDate,
+  onDateChange,
+  onSubmit,
+  submitLoading,
+  selectedCount,
+}: ResourceRequestDialogProps) => {
+  const handleQtyChange = useCallback(
+    (key: number) => (value: number) => {
+      onQtyChange(key, value);
+    },
+    [onQtyChange]
+  );
+
+  const handleSubmit = useCallback(async () => {
+    await onSubmit();
+  }, [onSubmit]);
+
+  const handleClose = useCallback(
+    (open: boolean) => {
+      onOpenChange(open);
+    },
+    [onOpenChange]
+  );
+
+  const renderTableRows = useMemo(() => {
+    if (requestLoading) {
+      return (
+        <tr>
+          <td
+            className="px-4 py-6 text-center text-gray-500"
+            colSpan={4}
+          >
+            Юкланмоқда...
+          </td>
+        </tr>
+      );
+    }
+
+    if (requestError && !requestLoading) {
+      return (
+        <tr>
+          <td
+            className="px-4 py-6 text-center text-red-600"
+            colSpan={4}
+          >
+            {requestError}
+          </td>
+        </tr>
+      );
+    }
+
+    if (requestItems.length === 0) {
+      return (
+        <tr>
+          <td
+            className="px-4 py-6 text-center text-gray-500"
+            colSpan={4}
+          >
+            {itemLabel} танланмаган
+          </td>
+        </tr>
+      );
+    }
+
+    return requestItems.map((item) => {
+      const key = Number(
+        item.id ?? item.resourceTypeId ?? item.resourceId ?? 0
+      );
+      const name =
+        item.materialType ||
+        item.name ||
+        item.resourceTypeName ||
+        "—";
+      const unit = item.unit || item.unitCode || "";
+      const code = item.code || item.resourceCode || "";
+      const available = item.available ?? item.amount ?? 0;
+
+      return (
+        <tr key={`${key}-${code}`} className="border-t">
+          <td className="px-4 py-3">
+            <div className="font-medium">{name}</div>
+            <div className="text-xs text-gray-500">{code}</div>
+          </td>
+          <td className="px-4 py-3 text-center">{unit}</td>
+          <td className="px-4 py-3 text-center tabular-nums">{available}</td>
+          <td className="px-4 py-3 text-center">
+            <FormattedNumberInput
+              value={requestQty[key] || 0}
+              onChange={handleQtyChange(key)}
+              placeholder="Миқдор"
+              className="h-9 w-32 mx-auto text-right"
+              allowDecimals={true}
+              emptyWhenZero={true}
+            />
+          </td>
+        </tr>
+      );
+    });
+  }, [
+    requestLoading,
+    requestError,
+    requestItems,
+    requestQty,
+    itemLabel,
+    handleQtyChange,
+  ]);
+
+  return (
+    <AlertDialog open={open} onOpenChange={handleClose}>
+      <AlertDialogContent className="max-w-3xl overflow-y-auto max-h-[80vh]">
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
+        </AlertDialogHeader>
+
+        {/* Source */}
+        <div className="space-y-2">
+          <label className="text-sm font-medium">Манба</label>
+          <Select value={requestSource} onValueChange={onSourceChange}>
+            <SelectTrigger className="w-60">
+              <SelectValue placeholder="Манба танланг" />
+            </SelectTrigger>
+            <SelectContent>
+              {buildingOptions.map((item) => (
+                <SelectItem key={item.id} value={item.value}>
+                  {item.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Table */}
+        <div className="mt-4 rounded-lg border overflow-hidden">
+          <table className="min-w-full table-auto text-sm">
+            <thead className="bg-gray-50">
+              <tr>
+                <th className="px-4 py-2 text-left">{itemLabel}</th>
+                <th className="px-4 py-2 text-center">Бирлик</th>
+                <th className="px-4 py-2 text-center">Мавжуд миқдор</th>
+                <th className="px-4 py-2 text-center">Сўралаётган миқдор</th>
+              </tr>
+            </thead>
+            <tbody>{renderTableRows}</tbody>
+          </table>
+        </div>
+
+        {/* Note */}
+        <div className="mt-4">
+          <label className="text-sm font-medium">Изоҳ</label>
+          <textarea
+            value={requestNote}
+            onChange={(e) => onNoteChange(e.target.value)}
+            placeholder="Сўров учун қўшимча маълумот киритинг..."
+            className="mt-2 w-full h-20 border rounded-md px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-gray-300"
+          />
+        </div>
+
+        {/* Expected date */}
+        <div className="mt-2">
+          <label className="text-sm font-medium">
+            Кутилаётган етказиб бериш санаси
+          </label>
+          <Input
+            type="date"
+            value={requestDate}
+            onChange={(e) => onDateChange(e.target.value)}
+            className="mt-2 w-60"
+          />
+        </div>
+
+        <AlertDialogFooter className="mt-4">
+          <AlertDialogCancel>Бекор қилиш</AlertDialogCancel>
+          <Button
+            onClick={handleSubmit}
+            disabled={selectedCount === 0 || submitLoading || !requestSource}
+            className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white"
+          >
+            {submitLoading ? "Юкланмоқда..." : "Юбориш"}
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+});
+
+ResourceRequestDialog.displayName = "ResourceRequestDialog";
+

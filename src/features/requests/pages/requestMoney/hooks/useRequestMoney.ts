@@ -15,7 +15,7 @@ import type {
   MoneyRequestUpdateRequest,
 } from "../types";
 
-export const useRequestMoney = (page: number, size: number, searchText: string) => {
+export const useRequestMoney = (page: number, size: number, searchText: string, status?: string) => {
   const toast = useAppToast();
   const { moneyTypes } = useMoneyTypes();
 
@@ -44,6 +44,7 @@ export const useRequestMoney = (page: number, size: number, searchText: string) 
         size,
         type: "REQUEST_MONEY",
         search: searchText.trim() || undefined,
+        status,
       });
       setMoneyRequests(response.data || []);
       setMetadata(response.metadata || { page: 0, size: 20, total: 0 });
@@ -63,7 +64,7 @@ export const useRequestMoney = (page: number, size: number, searchText: string) 
   useEffect(() => {
     fetchData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, size, searchText]);
+  }, [page, size, searchText, status]);
 
   const handleAddNew = () => {
     const newId = Math.min(...moneyRequests.map((m) => m.id), 0) - 1;

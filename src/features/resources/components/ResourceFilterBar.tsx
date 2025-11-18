@@ -1,0 +1,212 @@
+import { memo, useCallback } from "react";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { Search, Plus, Package, Settings2 } from "lucide-react";
+import { TablePagination } from "@/components/common/TablePagination";
+
+interface FilterOption {
+  id: number;
+  name: string;
+  value: string;
+}
+
+interface ResourceFilterBarProps {
+  // Search
+  searchQuery: string;
+  onSearchChange: (value: string) => void;
+  searchPlaceholder?: string;
+
+  // Filters
+  selectedBuilding: string;
+  selectedCategory: string;
+  selectedUnit: string;
+  onBuildingChange: (value: string) => void;
+  onCategoryChange: (value: string) => void;
+  onUnitChange: (value: string) => void;
+
+  // Options
+  buildingOptions: FilterOption[];
+  categoryOptions: FilterOption[];
+  unitOptions: FilterOption[];
+
+  // Actions
+  onAddClick: () => void;
+  isAddingNew: boolean;
+  addButtonLabel: string;
+
+  // Request button
+  canCreate?: boolean;
+  selectedCount: number;
+  onRequestClick: () => void;
+
+  // Settings
+  onSettingsClick: () => void;
+
+  // Pagination
+  page: number;
+  size: number;
+  total: number;
+  onPageChange: (page: number) => void;
+  onSizeChange: (size: number) => void;
+}
+
+export const ResourceFilterBar = memo(({
+  searchQuery,
+  onSearchChange,
+  searchPlaceholder = "Қидириш...",
+  selectedBuilding,
+  selectedCategory,
+  selectedUnit,
+  onBuildingChange,
+  onCategoryChange,
+  onUnitChange,
+  buildingOptions,
+  categoryOptions,
+  unitOptions,
+  onAddClick,
+  isAddingNew,
+  addButtonLabel,
+  canCreate = false,
+  selectedCount,
+  onRequestClick,
+  onSettingsClick,
+  page,
+  size,
+  total,
+  onPageChange,
+  onSizeChange,
+}: ResourceFilterBarProps) => {
+  const handleSearchInputChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      onSearchChange(e.target.value);
+    },
+    [onSearchChange]
+  );
+
+  return (
+    <div className="flex-shrink-0 bg-white border-b shadow-sm">
+      <div className="px-4 py-4">
+        <div className="flex items-center gap-2">
+          {/* Search */}
+          <div className="relative flex-1 min-w-[200px]">
+            <Search
+              className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
+              size={18}
+            />
+            <Input
+              type="search"
+              placeholder={searchPlaceholder}
+              value={searchQuery}
+              onChange={handleSearchInputChange}
+              className="pl-10 h-9"
+            />
+          </div>
+
+          {/* Building select */}
+          <Select value={selectedBuilding} onValueChange={onBuildingChange}>
+            <SelectTrigger className="w-[140px] h-9">
+              <SelectValue placeholder="Объект танланг" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Объектлар</SelectItem>
+              {buildingOptions.map((item) => (
+                <SelectItem key={item.id} value={item.value}>
+                  {item.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          {/* Category select */}
+          <Select value={selectedCategory} onValueChange={onCategoryChange}>
+            <SelectTrigger className="w-[140px] h-9">
+              <SelectValue placeholder="Категория танланг" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Категориялар</SelectItem>
+              {categoryOptions.map((cat) => (
+                <SelectItem key={cat.id} value={cat.value}>
+                  {cat.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          {/* Unit select */}
+          <Select value={selectedUnit} onValueChange={onUnitChange}>
+            <SelectTrigger className="w-[140px] h-9">
+              <SelectValue placeholder="Бирлик танланг" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Бирликлар</SelectItem>
+              {unitOptions.map((u) => (
+                <SelectItem key={u.id} value={u.value}>
+                  {u.code}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          {/* Add button */}
+          <Button
+            className="flex items-center gap-2 bg-[#635bff] text-white h-9"
+            onClick={onAddClick}
+            disabled={isAddingNew}
+          >
+            <Plus className="w-4 h-4" /> {addButtonLabel}
+          </Button>
+
+          {/* Request button */}
+          {canCreate && (
+            <Button
+              className={`flex items-center gap-2 justify-center h-9 ${
+                selectedCount > 0
+                  ? "bg-orange-500 hover:bg-orange-600 text-white"
+                  : "bg-gray-200 text-gray-600"
+              }`}
+              disabled={selectedCount === 0}
+              onClick={onRequestClick}
+            >
+              <Package className="w-4 h-4" /> Resurs so'rash ({selectedCount})
+            </Button>
+          )}
+
+          {/* Settings button */}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onSettingsClick}
+            className="h-9 flex items-center gap-2 ml-auto"
+          >
+            <Settings2 size={16} />
+            Устунлар
+          </Button>
+
+          {/* Pagination */}
+          {total > 0 && (
+            <TablePagination
+              page={page}
+              size={size}
+              total={total}
+              onPageChange={onPageChange}
+              onSizeChange={(newSize) => {
+                onSizeChange(newSize);
+                onPageChange(0);
+              }}
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+});
+
+ResourceFilterBar.displayName = "ResourceFilterBar";
+

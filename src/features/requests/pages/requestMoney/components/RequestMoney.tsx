@@ -12,6 +12,13 @@ import { useRequestMoneyColumns } from "../hooks/useRequestMoneyColumns";
 import { permissions } from "@/shared/common/permissionApi";
 import type { DataTableConfig } from "@/components/common/DataTable/types";
 import type { MoneyRequestItem } from "../types";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat("uz-UZ").format(value);
@@ -55,6 +62,7 @@ const RequestMoney = () => {
   const [page, setPage] = useState(0);
   const [size] = useState(20);
   const [searchText, setSearchText] = useState("");
+  const [selectedStatus, setSelectedStatus] = useState<string>('');
   const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] = useState(false);
   
   // Permissions for moneyrequest
@@ -101,7 +109,7 @@ const RequestMoney = () => {
     handleUpdateStatusImmediate,
     startStatusEditing,
     refetch,
-  } = useRequestMoney(page, size, searchText);
+  } = useRequestMoney(page, size, searchText, selectedStatus && selectedStatus !== 'all' ? selectedStatus : undefined);
 
   const moneyTypeOptions = moneyTypes.map((m) => ({
     label: m.code,
@@ -564,7 +572,7 @@ const RequestMoney = () => {
       {/* Navbar */}
       <div className="bg-white border-b shadow-sm py-3 px-4">
         <div className="flex justify-between items-center gap-3">
-          {/* Left side - Search */}
+          {/* Left side - Search + Status Filter */}
           <div className="flex gap-2 items-center">
             <div className="relative w-[400px]">
               <Search
@@ -578,6 +586,23 @@ const RequestMoney = () => {
                 className="pl-9 h-9"
               />
             </div>
+            <Select
+              value={selectedStatus}
+              onValueChange={(value: string) => {
+                setSelectedStatus(value);
+                setPage(0); // Reset to first page when filter changes
+              }}
+            >
+              <SelectTrigger className="w-[180px] h-9">
+                <SelectValue placeholder="Статус" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Барча статус</SelectItem>
+                <SelectItem value="PENDING">Kutilmoqda</SelectItem>
+                <SelectItem value="ACCEPTED">Tasdiqlandi</SelectItem>
+                <SelectItem value="REJECTED">Rad etildi</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
           {/* Right side - Settings + Add Button */}

@@ -9,6 +9,7 @@ export interface RequisitionsParams {
   page?: number;
   size?: number;
   type?: string;
+  status?: string;
 }
 
 export interface RequisitionsResponse {
@@ -24,6 +25,9 @@ export const getRequisitions = async (params: RequisitionsParams): Promise<Requi
   query.append("size", String(params.size || 100));
   if (params.type) {
     query.append("type", params.type);
+  }
+  if (params.status) {
+    query.append("status", params.status);
   }
   
   const res = await api.get<RequisitionsResponse>(`/requisitions?${query.toString()}`);

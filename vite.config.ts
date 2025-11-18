@@ -16,6 +16,16 @@ export default ({ mode }: { mode: string; command?: string }) => {
     },
     build: {
       outDir: isTest ? "dist-test" : "dist-dev",
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+            'ui-vendor': ['@radix-ui/react-dialog', '@radix-ui/react-select', '@radix-ui/react-alert-dialog'],
+            'utils-vendor': ['axios', 'zustand'],
+          },
+        },
+      },
+      chunkSizeWarningLimit: 1000,
     },
   });
 };

@@ -10,11 +10,13 @@ import type { SourceRow, ContractorRow, Material } from '../types';
 interface UseCounterpartiesPayParams {
   page: number;
   size: number;
+  status?: string;
 }
 
 export const useCounterpartiesPay = ({
   page,
   size,
+  status,
 }: UseCounterpartiesPayParams) => {
   const [sources, setSources] = useState<SourceRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -48,6 +50,7 @@ export const useCounterpartiesPay = ({
         page,
         size,
         type: 'REQUEST_MATERIAL',
+        status,
       });
       const requisitions = requisitionsRes.data || [];
 

@@ -51,6 +51,7 @@ const InventarRequest = () => {
   // Pagination states
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(20);
+  const [selectedStatus, setSelectedStatus] = useState<string>('');
 
   const {
     groups,
@@ -67,7 +68,11 @@ const InventarRequest = () => {
     handleStatusUpdate,
     updateItemField,
     loadGroupDetails,
-  } = useInventarRequest({ page, size });
+  } = useInventarRequest({ 
+    page, 
+    size, 
+    status: selectedStatus && selectedStatus !== 'all' ? selectedStatus : undefined 
+  });
 
   // Permission-based editing (paymoneytocounterparties)
   const [canConfirmStatus, setCanConfirmStatus] = useState<boolean>(false);
@@ -212,7 +217,7 @@ const InventarRequest = () => {
       {/* Top Bar: Page Size, Pagination, Settings */}
       <div className="bg-white border-b shadow-sm py-3 px-4 mb-4">
         <div className="flex justify-between items-center">
-          {/* Left: Page Size Selector */}
+          {/* Left: Page Size Selector + Status Filter */}
           <div className="flex items-center gap-2">
             <span className="text-sm text-gray-600">Саҳифа ҳажми:</span>
             <Select
@@ -230,6 +235,23 @@ const InventarRequest = () => {
                 <SelectItem value="20">20</SelectItem>
                 <SelectItem value="50">50</SelectItem>
                 <SelectItem value="100">100</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select
+              value={selectedStatus}
+              onValueChange={(value) => {
+                setSelectedStatus(value);
+                setPage(0); // Reset to first page when filter changes
+              }}
+            >
+              <SelectTrigger className="w-[180px] h-9">
+                <SelectValue placeholder="Статус" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Барча статус</SelectItem>
+                <SelectItem value="PENDING">Kutilmoqda</SelectItem>
+                <SelectItem value="ACCEPTED">Tasdiqlandi</SelectItem>
+                <SelectItem value="REJECTED">Rad etildi</SelectItem>
               </SelectContent>
             </Select>
 

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useMemo, memo } from "react";
 import {
   Dialog,
   DialogContent,
@@ -28,7 +28,7 @@ interface MaterialDialogProps {
   units: any[];
 }
 
-export const MaterialDialog = ({
+export const MaterialDialog = memo(({
   open,
   onClose,
   onSubmit,
@@ -65,8 +65,30 @@ export const MaterialDialog = ({
     setErrors({});
   }, [material, open]);
 
+  // Memoize category and unit options
+  const categoryOptions = useMemo(
+    () =>
+      categories?.map((cat) => ({
+        id: cat.id,
+        name: cat.name,
+        value: cat.id.toString(),
+      })) || [],
+    [categories]
+  );
+
+  const unitOptions = useMemo(
+    () =>
+      units?.map((unit) => ({
+        id: unit.id,
+        code: unit.code,
+        name: unit.name || "Nomi yo'q",
+        value: unit.id.toString(),
+      })) || [],
+    [units]
+  );
+
   // Validatsiya
-  const validate = (): boolean => {
+  const validate = useCallback((): boolean => {
     const newErrors: Record<string, string> = {};
 
     if (!formData.name.trim()) {
@@ -84,41 +106,48 @@ export const MaterialDialog = ({
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
-  };
+  }, [formData]);
 
   // Submit handler
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = useCallback(
+    async (e: React.FormEvent) => {
+      e.preventDefault();
 
-    if (!validate()) return;
+      if (!validate()) return;
 
-    setLoading(true);
-    try {
-      const result = await onSubmit(formData);
-      if (result.success) {
-        onClose();
-      } else {
-        setErrors({ submit: result.error || "Xatolik yuz berdi" });
+      setLoading(true);
+      try {
+        const result = await onSubmit(formData);
+        if (result.success) {
+          onClose();
+        } else {
+          setErrors({ submit: result.error || "Xatolik yuz berdi" });
+        }
+      } catch (error: any) {
+        setErrors({ submit: error.message || "Xatolik yuz berdi" });
+      } finally {
+        setLoading(false);
       }
-    } catch (error: any) {
-      setErrors({ submit: error.message || "Xatolik yuz berdi" });
-    } finally {
-      setLoading(false);
-    }
-  };
+    },
+    [formData, validate, onSubmit, onClose]
+  );
 
   // Input change handler
-  const handleChange = (field: keyof MaterialCreateRequest, value: any) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
-    // Clear error for this field
-    if (errors[field]) {
+  const handleChange = useCallback(
+    (field: keyof MaterialCreateRequest, value: any) => {
+      setFormData((prev) => ({ ...prev, [field]: value }));
+      // Clear error for this field
       setErrors((prev) => {
-        const newErrors = { ...prev };
-        delete newErrors[field];
-        return newErrors;
+        if (prev[field]) {
+          const newErrors = { ...prev };
+          delete newErrors[field];
+          return newErrors;
+        }
+        return prev;
       });
-    }
-  };
+    },
+    []
+  );
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -177,8 +206,8 @@ export const MaterialDialog = ({
                 <SelectValue placeholder="Kategoriya tanlang" />
               </SelectTrigger>
               <SelectContent>
-                {categories?.map((cat) => (
-                  <SelectItem key={cat.id} value={cat.id.toString()}>
+                {categoryOptions.map((cat) => (
+                  <SelectItem key={cat.id} value={cat.value}>
                     {cat.name}
                   </SelectItem>
                 ))}
@@ -202,9 +231,9 @@ export const MaterialDialog = ({
                 <SelectValue placeholder="Birlik tanlang" />
               </SelectTrigger>
               <SelectContent>
-                {units?.map((unit) => (
-                  <SelectItem key={unit.id} value={unit.id.toString()}>
-                    {unit.code} - {unit.name || "Nomi yo'q"}
+                {unitOptions.map((unit) => (
+                  <SelectItem key={unit.id} value={unit.value}>
+                    {unit.code} - {unit.name}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -247,4 +276,6 @@ export const MaterialDialog = ({
       </DialogContent>
     </Dialog>
   );
-};
+});
+
+MaterialDialog.displayName = "MaterialDialog";

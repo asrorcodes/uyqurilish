@@ -5,7 +5,7 @@ import {
   ArrowDown,
   GripVertical,
 } from 'lucide-react';
-import { useState, useRef, useEffect, useMemo } from 'react';
+import { useState, useRef, useEffect, useMemo, useCallback, startTransition } from 'react';
 import {
   Table,
   TableBody,
@@ -259,16 +259,60 @@ export function DataTable<
   }, [storageKey, columns]);
 
   // Save widths - barcha column'lar uchun (yashirilganlar ham)
-  const saveWidths = (updates: Record<string, number>) => {
+  const saveWidths = useCallback((updates: Record<string, number>) => {
     setColumnWidths((prev) => {
       const newWidths = { ...prev, ...updates };
       localStorage.setItem(storageKey, JSON.stringify(newWidths));
       return newWidths;
     });
-  };
+  }, [storageKey]);
+
+  // Mouse move handler - must be defined before handleResizeStart
+  const handleMouseMove = useCallback((e: MouseEvent) => {
+    if (!resizingRef.current) return;
+
+    const { columnId, nextColumnId, startX, startWidth, nextStartWidth } =
+      resizingRef.current;
+    const diff = e.clientX - startX;
+
+    // Calculate new widths
+    const newWidth = Math.max(80, startWidth + diff);
+    const newNextWidth = nextColumnId ? Math.max(80, nextStartWidth - diff) : 0;
+
+    // Update widths
+    const updates: Record<string, number> = {
+      [columnId]: newWidth,
+    };
+
+    if (nextColumnId) {
+      updates[nextColumnId] = newNextWidth;
+    }
+
+    // Update state immediately for smooth resizing
+    setColumnWidths((prev) => {
+      const newWidths = { ...prev, ...updates };
+      return newWidths;
+    });
+  }, []);
+
+  // Mouse up handler - must be defined before handleResizeStart
+  const handleMouseUp = useCallback(() => {
+    if (resizingRef.current) {
+      // Save all widths to localStorage (including hidden columns)
+      // Use functional update to get the latest state
+      setColumnWidths((currentWidths) => {
+        saveWidths(currentWidths);
+        return currentWidths;
+      });
+      resizingRef.current = null;
+    }
+
+    document.removeEventListener('mousemove', handleMouseMove);
+    document.removeEventListener('mouseup', handleMouseUp);
+  }, [handleMouseMove, saveWidths]);
 
   // Start resize
-  const handleResizeStart = (
+  const handleResizeStart = useCallback((
     e: React.MouseEvent,
     columnId: string,
     columnIndex: number
@@ -306,49 +350,7 @@ export function DataTable<
 
     document.addEventListener('mousemove', handleMouseMove);
     document.addEventListener('mouseup', handleMouseUp);
-  };
-
-  const handleMouseMove = (e: MouseEvent) => {
-    if (!resizingRef.current) return;
-
-    const { columnId, nextColumnId, startX, startWidth, nextStartWidth } =
-      resizingRef.current;
-    const diff = e.clientX - startX;
-
-    // Calculate new widths
-    const newWidth = Math.max(80, startWidth + diff);
-    const newNextWidth = nextColumnId ? Math.max(80, nextStartWidth - diff) : 0;
-
-    // Update widths
-    const updates: Record<string, number> = {
-      [columnId]: newWidth,
-    };
-
-    if (nextColumnId) {
-      updates[nextColumnId] = newNextWidth;
-    }
-
-    // Update state immediately for smooth resizing
-    setColumnWidths((prev) => {
-      const newWidths = { ...prev, ...updates };
-      return newWidths;
-    });
-  };
-
-  const handleMouseUp = () => {
-    if (resizingRef.current) {
-      // Save all widths to localStorage (including hidden columns)
-      // Use functional update to get the latest state
-      setColumnWidths((currentWidths) => {
-        saveWidths(currentWidths);
-        return currentWidths;
-      });
-      resizingRef.current = null;
-    }
-
-    document.removeEventListener('mousemove', handleMouseMove);
-    document.removeEventListener('mouseup', handleMouseUp);
-  };
+  }, [columns, columnWidths, displayColumns, handleMouseMove, handleMouseUp]);
 
   // Cleanup
   useEffect(() => {
@@ -356,27 +358,36 @@ export function DataTable<
       document.removeEventListener('mousemove', handleMouseMove);
       document.removeEventListener('mouseup', handleMouseUp);
     };
-  }, []);
+  }, [handleMouseMove, handleMouseUp]);
 
-  // Window resize handler
+  // Window resize handler with throttling
   useEffect(() => {
+    let timeoutId: ReturnType<typeof setTimeout>;
     const handleResize = () => {
-      setWindowWidth(window.innerWidth);
+      clearTimeout(timeoutId);
+      timeoutId = setTimeout(() => {
+        startTransition(() => {
+          setWindowWidth(window.innerWidth);
+        });
+      }, 150); // Throttle to 150ms
     };
 
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    window.addEventListener('resize', handleResize, { passive: true });
+    return () => {
+      clearTimeout(timeoutId);
+      window.removeEventListener('resize', handleResize);
+    };
   }, []);
 
-  // Pagination
-  const totalPages = Math.ceil(data.length / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const endIndex = startIndex + itemsPerPage;
-  const currentData = enablePagination
-    ? data.slice(startIndex, endIndex)
-    : data;
+  // Pagination - memoized
+  const totalPages = useMemo(() => Math.ceil(data.length / itemsPerPage), [data.length, itemsPerPage]);
+  const startIndex = useMemo(() => (currentPage - 1) * itemsPerPage, [currentPage, itemsPerPage]);
+  const endIndex = useMemo(() => startIndex + itemsPerPage, [startIndex, itemsPerPage]);
+  const currentData = useMemo(() => {
+    return enablePagination ? data.slice(startIndex, endIndex) : data;
+  }, [data, enablePagination, startIndex, endIndex]);
 
-  const handleCellClick = (
+  const handleCellClick = useCallback((
     rowId: number | string,
     field: keyof T,
     editable?: boolean | ((row: T) => boolean),
@@ -385,25 +396,29 @@ export function DataTable<
     const isEditable =
       typeof editable === 'function' ? (row ? editable(row) : false) : editable;
     if (!isEditable || !onCellEdit) return;
-    setEditingCell({ rowId, field });
-  };
+    startTransition(() => {
+      setEditingCell({ rowId, field });
+    });
+  }, [onCellEdit]);
 
-  const handleInputChange = (
+  const handleInputChange = useCallback((
     rowId: number | string,
     field: keyof T,
     value: any
   ) => {
     if (onCellEdit) {
-      onCellEdit(rowId, field, value);
+      startTransition(() => {
+        onCellEdit(rowId, field, value);
+      });
     }
-  };
+  }, [onCellEdit]);
 
-  const handleInputBlur = () => {
+  const handleInputBlur = useCallback(() => {
     setEditingCell(null);
-  };
+  }, []);
 
   // Handle column sort
-  const handleSort = (columnId: string) => {
+  const handleSort = useCallback((columnId: string) => {
     if (!onSortChange) return;
 
     const column = columns.find((col) => col.id === columnId);
@@ -429,8 +444,10 @@ export function DataTable<
       newSorts = [...currentSorts, { field: accessor, direction: 'asc' }];
     }
 
-    onSortChange(newSorts);
-  };
+    startTransition(() => {
+      onSortChange(newSorts);
+    });
+  }, [columns, currentSorts, onSortChange]);
 
   // Get sort icon for column
   const getSortIcon = (columnId: string) => {
@@ -594,16 +611,28 @@ export function DataTable<
                     </TableCell>
                   </TableRow>
                 ) : (
-                  currentData.map((row, index) => (
-                    <TableRow
-                      key={row.id}
-                      onClick={() => onRowClick?.(row)}
-                      className={`hover:bg-gray-50 border-b border-gray-200 ${
-                        modifiedRows.includes(row.id) ? 'bg-yellow-50' : ''
-                      } ${selectedRows.includes(row.id) ? 'bg-blue-50' : ''} ${
-                        row.isFavorite ? 'bg-amber-50' : ''
-                      } ${onRowClick ? 'cursor-pointer' : ''}`}
-                    >
+                  currentData.map((row, index) => {
+                    // Optimize className calculation
+                    const isModified = modifiedRows.includes(row.id);
+                    const isSelected = selectedRows.includes(row.id);
+                    const rowClassName = `hover:bg-gray-50 border-b border-gray-200 ${
+                      isModified ? 'bg-yellow-50' : ''
+                    } ${isSelected ? 'bg-blue-50' : ''} ${
+                      row.isFavorite ? 'bg-amber-50' : ''
+                    } ${onRowClick ? 'cursor-pointer' : ''}`.trim();
+
+                    return (
+                      <TableRow
+                        key={`${row.id}-${index}`}
+                        onClick={() => {
+                          if (onRowClick) {
+                            startTransition(() => {
+                              onRowClick(row);
+                            });
+                          }
+                        }}
+                        className={rowClassName}
+                      >
                       <TableCell className="border border-gray-200 text-center font-medium">
                         {(currentPage - 1) * itemsPerPage + index + 1}
                       </TableCell>
@@ -618,13 +647,25 @@ export function DataTable<
                               >
                                 <Checkbox
                                   checked={selectedRows.includes(row.id)}
-                                  onCheckedChange={() => onSelectRow(row.id)}
+                                  onCheckedChange={() => {
+                                    if (onSelectRow) {
+                                      startTransition(() => {
+                                        onSelectRow(row.id);
+                                      });
+                                    }
+                                  }}
                                 />
                               </div>
                             )}
                             {enableFavorite && onToggleFavorite && (
                               <button
-                                onClick={() => onToggleFavorite(row.id)}
+                                onClick={() => {
+                                  if (onToggleFavorite) {
+                                    startTransition(() => {
+                                      onToggleFavorite(row.id);
+                                    });
+                                  }
+                                }}
                                 className="hover:bg-amber-100 rounded transition-colors"
                               >
                                 <Star
@@ -713,7 +754,9 @@ export function DataTable<
                                   variant="ghost"
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    action.onClick(row);
+                                    startTransition(() => {
+                                      action.onClick(row);
+                                    });
                                   }}
                                   title={action.label}
                                   className="bg-transparent hover:bg-transparent text-black hover:text-red-600 p-0"
@@ -726,7 +769,8 @@ export function DataTable<
                         </TableCell>
                       )}
                     </TableRow>
-                  ))
+                    );
+                  })
                 )}
               </TableBody>
             </Table>
@@ -737,7 +781,11 @@ export function DataTable<
             <PaginationContent>
               <PaginationItem>
                 <PaginationPrevious
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  onClick={() => {
+                    startTransition(() => {
+                      setCurrentPage((p) => Math.max(1, p - 1));
+                    });
+                  }}
                   className={
                     currentPage === 1
                       ? 'pointer-events-none opacity-50'
@@ -756,7 +804,11 @@ export function DataTable<
                   return (
                     <PaginationItem key={pageNum}>
                       <PaginationLink
-                        onClick={() => setCurrentPage(pageNum)}
+                        onClick={() => {
+                          startTransition(() => {
+                            setCurrentPage(pageNum);
+                          });
+                        }}
                         isActive={currentPage === pageNum}
                         className="cursor-pointer"
                       >
@@ -772,9 +824,11 @@ export function DataTable<
 
               <PaginationItem>
                 <PaginationNext
-                  onClick={() =>
-                    setCurrentPage((p) => Math.min(totalPages, p + 1))
-                  }
+                  onClick={() => {
+                    startTransition(() => {
+                      setCurrentPage((p) => Math.min(totalPages, p + 1));
+                    });
+                  }}
                   className={
                     currentPage === totalPages
                       ? 'pointer-events-none opacity-50'

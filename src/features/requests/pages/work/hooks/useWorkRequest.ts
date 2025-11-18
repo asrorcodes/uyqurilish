@@ -15,6 +15,7 @@ interface UseWorkRequestParams {
   page: number;
   size: number;
   search?: string;
+  status?: string;
 }
 
 export const useWorkRequest = (params: UseWorkRequestParams) => {
@@ -47,7 +48,7 @@ export const useWorkRequest = (params: UseWorkRequestParams) => {
   useEffect(() => {
     fetchWorkOrders();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params.page, params.size, params.search]);
+  }, [params.page, params.size, params.search, params.status]);
 
   const handleCreateWorkOrder = async (data: WorkOrderCreateRequest) => {
     try {

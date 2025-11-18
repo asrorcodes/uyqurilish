@@ -1,23 +1,12 @@
-import { useState, useMemo, useCallback, useRef, useLayoutEffect } from 'react';
+import { useState, useMemo, useCallback, useRef, useLayoutEffect, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { Button } from '@/components/ui/button';
-import {
-  Plus,
-  Search,
   Trash2,
   X,
   Check,
   Star,
   Eye,
   Upload,
-  Settings2,
 } from 'lucide-react';
 import { updateFavorite } from '@/features/resource-estimates/api/resourcesapi';
 import { useCategories } from '@/hooks/common/useCategories';
@@ -31,21 +20,33 @@ import type {
 } from '../types/techniqueTypes';
 import { useTechniques } from '../hooks/useTechnique';
 import { DataTable } from '@/components/common/DataTable';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { useAppToast } from '@/components/common/Toast';
 import { api } from '@/shared/lib/axios';
 import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
 import { useTechniqueColumns } from '../hooks/useTechniqueColumns';
-import { TablePagination } from '@/components/common/TablePagination';
+import { ResourceFilterBar } from '@/features/resources/components/ResourceFilterBar';
+import { ImageUploadDialog } from '@/features/resources/components/ImageUploadDialog';
+import { ImagePreviewDialog } from '@/features/resources/components/ImagePreviewDialog';
 
 const Technologies = () => {
   // Filter States (localStorage'da saqlanmaydi)
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const [selectedBuilding, setSelectedBuilding] = useState<string>('all');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedUnit, setSelectedUnit] = useState<string>('all');
   const [page, setPage] = useState(0);
-  const [size, setSize] = useState(100);
+  const [size, setSize] = useState(10);
+
+  // Debounce search query - API so'rovlarni kamaytirish uchun
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchQuery(searchQuery);
+      setPage(0); // Reset to first page when search changes
+    }, 500); // 500ms debounce delay
+
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
   // Sort States
   const [sorts, setSorts] = useState<
@@ -85,6 +86,38 @@ const Technologies = () => {
   const { buildings } = useBuildings();
   const { unit } = useUnits();
 
+  // Memoize filter options to prevent unnecessary re-renders
+  const buildingOptions = useMemo(
+    () =>
+      buildings?.map((item: any) => ({
+        id: item.id,
+        name: item.name,
+        value: item.id.toString(),
+      })) || [],
+    [buildings]
+  );
+
+  const categoryOptionsForSelect = useMemo(
+    () =>
+      categoriesAll?.map((cat: any) => ({
+        id: cat.id,
+        name: cat.name,
+        value: cat.id.toString(),
+      })) || [],
+    [categoriesAll]
+  );
+
+  const unitOptionsForSelect = useMemo(
+    () =>
+      unit?.map((u: any) => ({
+        id: u.id,
+        name: u.code,
+        code: u.code,
+        value: u.id.toString(),
+      })) || [],
+    [unit]
+  );
+
   const {
     techniques,
     loading,
@@ -96,7 +129,7 @@ const Technologies = () => {
   } = useTechniques({
     page,
     size,
-    search: searchQuery,
+    search: debouncedSearchQuery, // Use debounced search instead
     type: 'TECHNIQUE',
     buildingId:
       selectedBuilding !== 'all' ? Number(selectedBuilding) : undefined,
@@ -107,18 +140,24 @@ const Technologies = () => {
   });
 
   // Unit options for EditableCombobox
-  const unitOptions =
-    unit?.map((u: any) => ({
-      label: u.code,
-      value: u.code, // string value
-    })) || [];
+  const unitOptions = useMemo(
+    () =>
+      unit?.map((u: any) => ({
+        label: u.code,
+        value: u.code, // string value
+      })) || [],
+    [unit]
+  );
 
   // Category options for EditableCombobox
-  const categoryOptions =
-    categoriesAll?.map((cat: any) => ({
-      label: cat.name,
-      value: cat.name, // string value
-    })) || [];
+  const categoryOptions = useMemo(
+    () =>
+      categoriesAll?.map((cat: any) => ({
+        label: cat.name,
+        value: cat.name, // string value
+      })) || [],
+    [categoriesAll]
+  );
 
   const tableData = useMemo(
     () =>
@@ -280,6 +319,50 @@ const Technologies = () => {
       setPage(0); // Reset to first page when sorting changes
     },
     []
+  );
+
+  // Memoize row click handler
+  const handleRowClick = useCallback(
+    (row: TechniqueItem) => {
+      if ((row as any).id === ('new' as any)) return;
+      const isEditing = editingId === (row as any).resourceTypeId;
+      if (!isEditing && editingId === null) {
+        handleStartEdit(row as any);
+      }
+    },
+    [editingId, handleStartEdit]
+  );
+
+  // Memoize select handlers
+  const handleSelectRow = useCallback(
+    (id: number | string) => {
+      if (id === ('new' as any)) return;
+      setSelectedIds((prev) => {
+        const exists = prev.includes(Number(id));
+        const next = exists
+          ? prev.filter((x) => x !== Number(id))
+          : [...prev, Number(id)];
+        setSelectAll(
+          next.length > 0 && next.length === techniques.length
+        );
+        return next;
+      });
+    },
+    [techniques.length]
+  );
+
+  const handleSelectAll = useCallback(
+    (checked: boolean) => {
+      if (checked) {
+        const allIds = techniques.map((m) => Number(m.id));
+        setSelectedIds(allIds);
+        setSelectAll(true);
+      } else {
+        setSelectedIds([]);
+        setSelectAll(false);
+      }
+    },
+    [techniques]
   );
 
   const config: DataTableConfig<TechniqueItem> = useMemo(
@@ -600,13 +683,7 @@ const Technologies = () => {
       enablePagination: false,
       emptyMessage: 'Ҳеч қандай техника топилмади',
       onSortChange: handleSortChange,
-      onRowClick: (row) => {
-        if ((row as any).id === ('new' as any)) return;
-        const isEditing = editingId === (row as any).resourceTypeId;
-        if (!isEditing && editingId === null) {
-          handleStartEdit(row as any);
-        }
-      },
+      onRowClick: handleRowClick,
     }),
     [
       handleSortChange,
@@ -625,6 +702,7 @@ const Technologies = () => {
       handleCancelEdit,
       handleDeleteClick,
       handleStartEdit,
+      handleRowClick,
     ]
   );
 
@@ -687,22 +765,8 @@ const Technologies = () => {
     };
   }, []);
 
-  // ======================================
-  // IMAGE HANDLERS (qolgan qismi)
-  // ======================================
-  const handleImageFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      // Max size 1MB validation
-      if (file.size > 1024 * 1024) {
-        toast.error('Xatolik', "Rasm hajmi 1MB dan katta bo'lmasligi kerak");
-        return;
-      }
-      setImageFile(file);
-    }
-  };
-
-  const handleUploadImage = async () => {
+  // Handle image upload
+  const handleImageUpload = useCallback(async () => {
     if (!selectedImageRow || !imageFile) {
       toast.error('Xatolik', 'Rasm tanlang');
       return;
@@ -732,17 +796,22 @@ const Technologies = () => {
         error?.response?.data?.message || 'Rasm yuklashda xatolik';
       toast.error('Xatolik', errorMessage);
     }
-  };
+  }, [selectedImageRow, imageFile, toast, refetch]);
+
+  // Handle image file select with validation
+  const handleImageFileSelect = useCallback((file: File | null) => {
+    if (file) {
+      if (file.size > 1024 * 1024) {
+        toast.error('Xatolik', "Rasm hajmi 1MB dan katta bo'lmasligi kerak");
+        return;
+      }
+      setImageFile(file);
+    } else {
+      setImageFile(null);
+    }
+  }, [toast]);
 
   // Filter handlers
-  const handleSearchChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      setSearchQuery(e.target.value);
-      setPage(0);
-    },
-    []
-  );
-
   const handleBuildingChange = useCallback((value: string) => {
     setSelectedBuilding(value);
     setPage(0);
@@ -761,114 +830,33 @@ const Technologies = () => {
   return (
     <div className="w-full flex flex-col">
       {/* Filters */}
-      <div
-        ref={filtersRef}
-        className="flex-shrink-0 bg-white border-b shadow-sm"
-      >
-        <div className="px-4 py-4">
-          {/* Filters Row */}
-          <div className="flex items-center gap-2">
-            {/* Search */}
-            <div className="relative flex-1 min-w-[200px]">
-              <Search
-                className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
-                size={18}
-              />
-              <Input
-                type="search"
-                placeholder="Технологияларни қидириш..."
-                value={searchQuery}
-                onChange={handleSearchChange}
-                className="pl-10 h-9"
-              />
-            </div>
-
-            {/* Building select */}
-            <Select
-              value={selectedBuilding}
-              onValueChange={handleBuildingChange}
-            >
-              <SelectTrigger className="w-[140px] h-9">
-                <SelectValue placeholder="Объект танланг" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Объектлар</SelectItem>
-                {buildings?.map((item: any) => (
-                  <SelectItem key={item.id} value={item.id.toString()}>
-                    {item.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            {/* Category select */}
-            <Select
-              value={selectedCategory}
-              onValueChange={handleCategoryChange}
-            >
-              <SelectTrigger className="w-[140px] h-9">
-                <SelectValue placeholder="Категория танланг" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Категориялар</SelectItem>
-                {categoriesAll?.map((cat: any) => (
-                  <SelectItem key={cat.id} value={cat.id.toString()}>
-                    {cat.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            {/* Unit select */}
-            <Select value={selectedUnit} onValueChange={handleUnitChange}>
-              <SelectTrigger className="w-[140px] h-9">
-                <SelectValue placeholder="Бирлик танланг" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Бирликлар</SelectItem>
-                {unit?.map((u: any) => (
-                  <SelectItem key={u.id} value={u.id.toString()}>
-                    {u.code}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            {/* Add button */}
-            <Button
-              className="flex items-center gap-2 bg-[#635bff] text-white h-9"
-              onClick={handleStartAddNew}
-              disabled={isAddingNew}
-            >
-              <Plus className="w-4 h-4" /> Техника қўшиш
-            </Button>
-
-            {/* Settings button */}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setColumnVisibilityDialogOpen(true)}
-              className="h-9 flex items-center gap-2 ml-auto"
-            >
-              <Settings2 size={16} />
-              Устунлар
-            </Button>
-
-            {/* Pagination */}
-            {metadata && metadata.total > 0 && (
-              <TablePagination
-                page={page}
-                size={size}
-                total={metadata.total}
-                onPageChange={setPage}
-                onSizeChange={(newSize) => {
-                  setSize(newSize);
-                  setPage(0);
-                }}
-              />
-            )}
-          </div>
-        </div>
+      <div ref={filtersRef}>
+        <ResourceFilterBar
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          searchPlaceholder="Технологияларни қидириш..."
+          selectedBuilding={selectedBuilding}
+          selectedCategory={selectedCategory}
+          selectedUnit={selectedUnit}
+          onBuildingChange={handleBuildingChange}
+          onCategoryChange={handleCategoryChange}
+          onUnitChange={handleUnitChange}
+          buildingOptions={buildingOptions}
+          categoryOptions={categoryOptionsForSelect}
+          unitOptions={unitOptionsForSelect}
+          onAddClick={handleStartAddNew}
+          isAddingNew={isAddingNew}
+          addButtonLabel="Техника қўшиш"
+          canCreate={false}
+          selectedCount={0}
+          onRequestClick={() => {}}
+          onSettingsClick={() => setColumnVisibilityDialogOpen(true)}
+          page={page}
+          size={size}
+          total={metadata?.total || 0}
+          onPageChange={setPage}
+          onSizeChange={setSize}
+        />
       </div>
 
       {/* Error message */}
@@ -897,29 +885,8 @@ const Technologies = () => {
               data={tableData}
               config={config}
               selectedRows={selectedIds}
-              onSelectRow={(id) => {
-                if (id === ('new' as any)) return;
-                setSelectedIds((prev) => {
-                  const exists = prev.includes(Number(id));
-                  const next = exists
-                    ? prev.filter((x) => x !== Number(id))
-                    : [...prev, Number(id)];
-                  setSelectAll(
-                    next.length > 0 && next.length === techniques.length
-                  );
-                  return next;
-                });
-              }}
-              onSelectAll={(checked) => {
-                if (checked) {
-                  const allIds = techniques.map((m) => Number(m.id));
-                  setSelectedIds(allIds);
-                  setSelectAll(true);
-                } else {
-                  setSelectedIds([]);
-                  setSelectAll(false);
-                }
-              }}
+              onSelectRow={handleSelectRow}
+              onSelectAll={handleSelectAll}
               selectAll={selectAll}
               modifiedRows={editingId !== null ? [editingId] : []}
               storageKey="technologies-table-widths"
@@ -949,77 +916,29 @@ const Technologies = () => {
         </>
       )}
 
-      {/* Image Preview Modal */}
-      <Dialog open={imageModalOpen} onOpenChange={setImageModalOpen}>
-        <DialogContent className="max-w-4xl">
-          <div className="flex justify-center">
-            <img
-              src={imagePreviewUrl}
-              alt="Technique"
-              className="max-h-[80vh] rounded-lg"
-            />
-          </div>
-        </DialogContent>
-      </Dialog>
+      {/* Image Preview Dialog */}
+      <ImagePreviewDialog
+        open={imageModalOpen}
+        onOpenChange={setImageModalOpen}
+        imageUrl={imagePreviewUrl}
+        alt="Technique"
+      />
 
       {/* Image Upload Dialog */}
-      <Dialog
+      <ImageUploadDialog
         open={imageUploadDialogOpen}
-        onOpenChange={setImageUploadDialogOpen}
-      >
-        <DialogContent className="max-w-md">
-          <div className="space-y-4">
-            <h3 className="text-lg font-semibold">Rasm yuklash</h3>
-
-            {imageFile && (
-              <div className="flex justify-center">
-                <img
-                  src={URL.createObjectURL(imageFile)}
-                  alt="Preview"
-                  className="max-h-64 rounded-lg"
-                />
-              </div>
-            )}
-
-            <div className="flex justify-center">
-              <label htmlFor="image-upload-tech" className="cursor-pointer">
-                <input
-                  id="image-upload-tech"
-                  type="file"
-                  accept="image/*"
-                  onChange={handleImageFileSelect}
-                  className="hidden"
-                />
-                <div className="inline-flex items-center gap-2 rounded-md border border-input bg-background px-4 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground">
-                  <Upload size={16} />
-                  Rasm tanlang
-                </div>
-              </label>
-            </div>
-            <p className="text-xs text-gray-500 text-center">Макс: 1МБ</p>
-
-            <div className="flex justify-end gap-2">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setImageUploadDialogOpen(false);
-                  setImageFile(null);
-                  setSelectedImageRow(null);
-                }}
-              >
-                Бекор қилиш
-              </Button>
-              <Button
-                onClick={handleUploadImage}
-                disabled={!imageFile}
-                className="bg-[#635bff] hover:bg-[#7200e0]"
-              >
-                Юклаш
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+        onOpenChange={(open) => {
+          setImageUploadDialogOpen(open);
+          if (!open) {
+            setImageFile(null);
+            setSelectedImageRow(null);
+          }
+        }}
+        imageFile={imageFile}
+        onFileSelect={handleImageFileSelect}
+        onUpload={handleImageUpload}
+        resourceType="technique"
+      />
     </div>
   );
 };

@@ -14,6 +14,7 @@ export interface MoneyRequestsParams {
   size?: number;
   type?: string;
   search?: string;
+  status?: string;
 }
 
 // GET - Barcha money requestlarni olish
@@ -27,6 +28,9 @@ export const getMoneyRequests = async (params: MoneyRequestsParams): Promise<Mon
   }
   if (params.search) {
     query.append("search", params.search);
+  }
+  if (params.status) {
+    query.append("status", params.status);
   }
   
   const res = await api.get<MoneyRequestResponse>(`/requisitions?${query.toString()}`);

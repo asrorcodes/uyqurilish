@@ -26,9 +26,10 @@ const mapApiStatusToComponentStatus = (apiStatus: string): Group["status"] => {
 interface UseInventarRequestParams {
   page: number;
   size: number;
+  status?: string;
 }
 
-export const useInventarRequest = ({ page, size }: UseInventarRequestParams) => {
+export const useInventarRequest = ({ page, size, status }: UseInventarRequestParams) => {
   const [groups, setGroups] = useState<Group[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -45,7 +46,7 @@ export const useInventarRequest = ({ page, size }: UseInventarRequestParams) => 
     try {
       setLoading(true);
       setError(null);
-      const requisitionsRes = await getRequisitions({ page, size, type: "REQUEST_MATERIAL" });
+      const requisitionsRes = await getRequisitions({ page, size, type: "REQUEST_MATERIAL", status });
       const requisitions = requisitionsRes.data || [];
 
       const counterpartiesMap: Record<number, Counterparty[]> = {};

@@ -14,20 +14,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Button } from '@/components/ui/button';
 import {
-  Plus,
-  Search,
   Trash2,
   X,
   Check,
   Star,
   Eye,
   Upload,
-  Package,
-  Settings2,
 } from 'lucide-react';
-// import { Checkbox } from "@/components/ui/checkbox";
 import { updateFavorite } from '@/features/resource-estimates/api/resourcesapi';
 import { useCategories } from '@/hooks/common/useCategories';
 import { useBuildings } from '@/hooks/common/useBuildings';
@@ -42,21 +36,13 @@ import { InstrumentDeleteDialog } from './Instrumentdeletedialog';
 import { DataTable } from '@/components/common/DataTable';
 import { api } from '@/shared/lib/axios';
 import { useAppToast } from '@/components/common/Toast';
-import { FormattedNumberInput } from '@/components/common/inputs/FormattedNumberInput';
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
 import { useInstrumentColumns } from '../hooks/useInstrumentColumns';
-import { TablePagination } from '@/components/common/TablePagination';
 import { permissions } from '@/shared/common/permissionApi';
+import { ResourceFilterBar } from '@/features/resources/components/ResourceFilterBar';
+import { ResourceRequestDialog } from '@/features/resources/components/ResourceRequestDialog';
+import { ImageUploadDialog } from '@/features/resources/components/ImageUploadDialog';
+import { ImagePreviewDialog } from '@/features/resources/components/ImagePreviewDialog';
 
 const Instruments = () => {
   // ======================================
@@ -67,11 +53,22 @@ const Instruments = () => {
 
   // Filter States (localStorage'da saqlanmaydi)
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const [selectedBuilding, setSelectedBuilding] = useState<string>('all');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedUnit, setSelectedUnit] = useState<string>('all');
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);
+
+  // Debounce search query - API so'rovlarni kamaytirish uchun
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchQuery(searchQuery);
+      setPage(0); // Reset to first page when search changes
+    }, 500); // 500ms debounce delay
+
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
   // Sort States
   const [sorts, setSorts] = useState<
@@ -132,6 +129,38 @@ const Instruments = () => {
   const { unit } = useUnits();
   const toast = useAppToast();
 
+  // Memoize filter options to prevent unnecessary re-renders
+  const buildingOptions = useMemo(
+    () =>
+      buildings?.map((item: any) => ({
+        id: item.id,
+        name: item.name,
+        value: item.id.toString(),
+      })) || [],
+    [buildings]
+  );
+
+  const categoryOptions = useMemo(
+    () =>
+      categoriesAll?.map((cat: any) => ({
+        id: cat.id,
+        name: cat.name,
+        value: cat.id.toString(),
+      })) || [],
+    [categoriesAll]
+  );
+
+  const unitOptions = useMemo(
+    () =>
+      unit?.map((u: any) => ({
+        id: u.id,
+        name: u.code,
+        code: u.code,
+        value: u.id.toString(),
+      })) || [],
+    [unit]
+  );
+
   // Load permissions for resourcerequest
   useEffect(() => {
     const loadPermissions = async () => {
@@ -159,7 +188,7 @@ const Instruments = () => {
   } = useInstruments({
     page,
     size,
-    search: searchQuery,
+    search: debouncedSearchQuery, // Use debounced search instead
     type: 'INSTRUMENT',
     buildingId:
       selectedBuilding !== 'all' ? Number(selectedBuilding) : undefined,
@@ -335,6 +364,50 @@ const Instruments = () => {
       setPage(0); // Reset to first page when sorting changes
     },
     []
+  );
+
+  // Memoize row click handler
+  const handleRowClick = useCallback(
+    (row: InstrumentItem) => {
+      if ((row as any).id === ('new' as any)) return;
+      const isEditing = editingId === (row as any).resourceTypeId;
+      if (!isEditing && editingId === null) {
+        handleStartEdit(row as any);
+      }
+    },
+    [editingId, handleStartEdit]
+  );
+
+  // Memoize select handlers
+  const handleSelectRow = useCallback(
+    (id: number | string) => {
+      if (id === ('new' as any)) return;
+      setSelectedIds((prev) => {
+        const exists = prev.includes(Number(id));
+        const next = exists
+          ? prev.filter((x) => x !== Number(id))
+          : [...prev, Number(id)];
+        setSelectAll(
+          next.length > 0 && next.length === instruments.length
+        );
+        return next;
+      });
+    },
+    [instruments.length]
+  );
+
+  const handleSelectAll = useCallback(
+    (checked: boolean) => {
+      if (checked) {
+        const allIds = instruments.map((m) => Number(m.id));
+        setSelectedIds(allIds);
+        setSelectAll(true);
+      } else {
+        setSelectedIds([]);
+        setSelectAll(false);
+      }
+    },
+    [instruments]
   );
 
   const config: DataTableConfig<InstrumentItem> = useMemo(
@@ -584,8 +657,8 @@ const Instruments = () => {
                     <SelectValue placeholder="Танланг" />
                   </SelectTrigger>
                   <SelectContent>
-                    {unit?.map((u: any) => (
-                      <SelectItem key={u.id} value={u.id.toString()}>
+                    {unitOptions.map((u) => (
+                      <SelectItem key={u.id} value={u.value}>
                         {u.code}
                       </SelectItem>
                     ))}
@@ -607,8 +680,8 @@ const Instruments = () => {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {unit?.map((u: any) => (
-                      <SelectItem key={u.id} value={u.id.toString()}>
+                    {unitOptions.map((u) => (
+                      <SelectItem key={u.id} value={u.value}>
                         {u.code}
                       </SelectItem>
                     ))}
@@ -715,13 +788,7 @@ const Instruments = () => {
       enablePagination: false,
       emptyMessage: 'Ҳеч қандай инструмент топилмади',
       onSortChange: handleSortChange,
-      onRowClick: (row) => {
-        if ((row as any).id === ('new' as any)) return;
-        const isEditing = editingId === (row as any).resourceTypeId;
-        if (!isEditing && editingId === null) {
-          handleStartEdit(row as any);
-        }
-      },
+      onRowClick: handleRowClick,
     }),
     [
       handleSortChange,
@@ -729,8 +796,8 @@ const Instruments = () => {
       errors,
       newInstrument,
       editingData,
-      categoriesAll,
-      unit,
+      categoryOptions,
+      unitOptions,
       handleFavoriteToggle,
       handleImageClick,
       handleImageUploadClick,
@@ -740,6 +807,7 @@ const Instruments = () => {
       handleCancelEdit,
       handleDeleteClick,
       handleStartEdit,
+      handleRowClick,
     ]
   );
 
@@ -802,22 +870,162 @@ const Instruments = () => {
     };
   }, []);
 
-  // ======================================
-  // IMAGE HANDLERS (qolgan qismi)
-  // ======================================
-  const handleImageFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      // Max size 1MB validation
-      if (file.size > 1024 * 1024) {
-        toast.error('Xatolik', "Rasm hajmi 1MB dan katta bo'lmasligi kerak");
-        return;
-      }
-      setImageFile(file);
-    }
+
+  const handleDeleteConfirm = async () => {
+    if (!selectedInstrument) return { success: false };
+    return await deleteInstrument(selectedInstrument.resourceTypeId);
   };
 
-  const handleUploadImage = async () => {
+  const handleCloseDeleteDialog = () => {
+    setIsDeleteDialogOpen(false);
+    setSelectedInstrument(null);
+  };
+
+  // ======================================
+  // FILTER HANDLERS
+  // ======================================
+
+  const handleBuildingChange = useCallback((value: string) => {
+    setSelectedBuilding(value);
+    setPage(0);
+  }, []);
+
+  const handleCategoryChange = useCallback((value: string) => {
+    setSelectedCategory(value);
+    setPage(0);
+  }, []);
+
+  const handleUnitChange = useCallback((value: string) => {
+    setSelectedUnit(value);
+    setPage(0);
+  }, []);
+
+  // Handle request button click
+  const handleRequestButtonClick = useCallback(() => {
+    (document.activeElement as HTMLElement | null)?.blur();
+    setRequestSource(
+      selectedBuilding !== 'all' ? selectedBuilding : ''
+    );
+    // Build resourceTypeIds from selected rows
+    const ids = instruments
+      .filter((item: any) =>
+        selectedIds.includes(Number(item.id))
+      )
+      .map((item: any) => Number(item.resourceTypeId))
+      .filter((v: any) => !!v);
+
+    if (!ids.length) {
+      setRequestItems([]);
+      setRequestQty({});
+      setRequestError(null);
+      setRequestLoading(false);
+      setRequestDate(getTodayDate());
+      setRequestOpen(true);
+      return;
+    }
+
+    (async () => {
+      try {
+        setRequestLoading(true);
+        setRequestError(null);
+        setRequestItems([]);
+        setRequestQty({});
+        const qs = ids
+          .map((id: number) => `resourceTypeIds=${id}`)
+          .join('&');
+        const res = await api.get(
+          `/resources/all/selections?${qs}`
+        );
+        const list = res?.data?.data ?? res?.data ?? [];
+        setRequestItems(Array.isArray(list) ? list : []);
+      } catch (e: any) {
+        setRequestError(
+          e?.response?.data?.message ||
+            e.message ||
+            'Юклашда хатолик'
+        );
+      } finally {
+        setRequestLoading(false);
+        setRequestDate(getTodayDate());
+        setRequestOpen(true);
+      }
+    })();
+  }, [selectedBuilding, selectedIds, instruments]);
+
+  // Handle request submit
+  const handleRequestSubmit = useCallback(async () => {
+    try {
+      setSubmitLoading(true);
+      const sourceItems =
+        requestItems.length > 0
+          ? requestItems
+          : instruments.filter((item: any) =>
+              selectedIds.includes(Number(item.id))
+            );
+
+      const items = sourceItems
+        .map((item: any) => {
+          const key = Number(
+            item.id ?? item.resourceTypeId ?? item.resourceId ?? 0
+          );
+          const amount = Number(requestQty[key] ?? 0);
+          const resourceTypeId = Number(
+            item.resourceTypeId ?? item.id ?? 0
+          );
+          return amount > 0 && resourceTypeId
+            ? { resourceTypeId, amount }
+            : null;
+        })
+        .filter(Boolean) as Array<{
+        resourceTypeId: number;
+        amount: number;
+      }>;
+
+      const payload = {
+        type: 'REQUEST_MATERIAL' as const,
+        sub: {
+          sourceId: Number(requestSource) || 0,
+          date: requestDate || undefined,
+          comment: requestNote ?? '',
+          items,
+        },
+      };
+
+      await api.post('/requisitions', payload);
+      setRequestOpen(false);
+      setRequestItems([]);
+      setRequestQty({});
+      setRequestNote('');
+      setRequestDate(getTodayDate());
+      setRequestSource('');
+      setSelectedIds([]);
+      setSelectAll(false);
+    } catch (e: any) {
+      setRequestError(
+        e?.response?.data?.message ||
+          e.message ||
+          'Юборишда хатолик'
+      );
+    } finally {
+      setSubmitLoading(false);
+    }
+  }, [requestItems, requestQty, requestSource, requestDate, requestNote, instruments, selectedIds]);
+
+  // Handle request dialog close
+  const handleRequestDialogClose = useCallback((open: boolean) => {
+    setRequestOpen(open);
+    if (!open) {
+      setRequestItems([]);
+      setRequestQty({});
+      setRequestError(null);
+      setRequestNote('');
+      setRequestLoading(false);
+      setSubmitLoading(false);
+    }
+  }, []);
+
+  // Handle image upload
+  const handleImageUpload = useCallback(async () => {
     if (!selectedImageRow || !imageFile) {
       toast.error('Xatolik', 'Rasm tanlang');
       return;
@@ -847,43 +1055,20 @@ const Instruments = () => {
         error?.response?.data?.message || 'Rasm yuklashda xatolik';
       toast.error('Xatolik', errorMessage);
     }
-  };
+  }, [selectedImageRow, imageFile, toast, refetch]);
 
-  const handleDeleteConfirm = async () => {
-    if (!selectedInstrument) return { success: false };
-    return await deleteInstrument(selectedInstrument.resourceTypeId);
-  };
-
-  const handleCloseDeleteDialog = () => {
-    setIsDeleteDialogOpen(false);
-    setSelectedInstrument(null);
-  };
-
-  // ======================================
-  // FILTER HANDLERS
-  // ======================================
-  const handleSearchChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      setSearchQuery(e.target.value);
-      setPage(0);
-    },
-    []
-  );
-
-  const handleBuildingChange = useCallback((value: string) => {
-    setSelectedBuilding(value);
-    setPage(0);
-  }, []);
-
-  const handleCategoryChange = useCallback((value: string) => {
-    setSelectedCategory(value);
-    setPage(0);
-  }, []);
-
-  const handleUnitChange = useCallback((value: string) => {
-    setSelectedUnit(value);
-    setPage(0);
-  }, []);
+  // Handle image file select with validation
+  const handleImageFileSelect = useCallback((file: File | null) => {
+    if (file) {
+      if (file.size > 1024 * 1024) {
+        toast.error('Xatolik', "Rasm hajmi 1MB dan katta bo'lmasligi kerak");
+        return;
+      }
+      setImageFile(file);
+    } else {
+      setImageFile(null);
+    }
+  }, [toast]);
 
   // ======================================
   // RENDER
@@ -891,179 +1076,33 @@ const Instruments = () => {
   return (
     <div className="w-full flex flex-col">
       {/* Filters */}
-      <div
-        ref={filtersRef}
-        className="flex-shrink-0 bg-white border-b shadow-sm"
-      >
-        <div className="px-4 py-4">
-          {/* Filters Row */}
-          <div className="flex items-center gap-2">
-            {/* Search */}
-            <div className="relative flex-1 min-w-[200px]">
-              <Search
-                className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
-                size={18}
-              />
-              <Input
-                type="search"
-                placeholder="Инструментларни қидириш..."
-                value={searchQuery}
-                onChange={handleSearchChange}
-                className="pl-10 h-9"
-              />
-            </div>
-
-            {/* Building select */}
-            <Select
-              value={selectedBuilding}
-              onValueChange={handleBuildingChange}
-            >
-              <SelectTrigger className="w-[140px] h-9">
-                <SelectValue placeholder="Объект танланг" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Объектлар</SelectItem>
-                {buildings?.map((item: any) => (
-                  <SelectItem key={item.id} value={item.id.toString()}>
-                    {item.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            {/* Category select */}
-            <Select
-              value={selectedCategory}
-              onValueChange={handleCategoryChange}
-            >
-              <SelectTrigger className="w-[140px] h-9">
-                <SelectValue placeholder="Категория танланг" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Категориялар</SelectItem>
-                {categoriesAll?.map((cat: any) => (
-                  <SelectItem key={cat.id} value={cat.id.toString()}>
-                    {cat.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            {/* Unit select */}
-            <Select value={selectedUnit} onValueChange={handleUnitChange}>
-              <SelectTrigger className="w-[140px] h-9">
-                <SelectValue placeholder="Бирлик танланг" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Бирликлар</SelectItem>
-                {unit?.map((u: any) => (
-                  <SelectItem key={u.id} value={u.id.toString()}>
-                    {u.code}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            {/* Add button */}
-            <Button
-              className="flex items-center gap-2 bg-[#635bff] text-white h-9"
-              onClick={handleStartAddNew}
-              disabled={isAddingNew}
-            >
-              <Plus className="w-4 h-4" /> Инструмент қўшиш
-            </Button>
-
-            {/* Selected counter action */}
-            {canCreate && (
-              <Button
-                className={`flex items-center gap-2 justify-center h-9 ${
-                  selectedIds.length > 0
-                    ? 'bg-orange-500 hover:bg-orange-600 text-white'
-                    : 'bg-gray-200 text-gray-600'
-                }`}
-                disabled={selectedIds.length === 0}
-                onClick={() => {
-                  (document.activeElement as HTMLElement | null)?.blur();
-                  setRequestSource(
-                    selectedBuilding !== 'all' ? selectedBuilding : ''
-                  );
-                  // Build resourceTypeIds from selected rows
-                  const ids = instruments
-                    .filter((item: any) =>
-                      selectedIds.includes(Number(item.id))
-                    )
-                    .map((item: any) => Number(item.resourceTypeId))
-                    .filter((v: any) => !!v);
-
-                  if (!ids.length) {
-                    setRequestItems([]);
-                    setRequestQty({});
-                    setRequestError(null);
-                    setRequestLoading(false);
-                    setRequestDate(getTodayDate());
-                    setRequestOpen(true);
-                    return;
-                  }
-
-                  (async () => {
-                    try {
-                      setRequestLoading(true);
-                      setRequestError(null);
-                      setRequestItems([]);
-                      setRequestQty({});
-                      const qs = ids
-                        .map((id: number) => `resourceTypeIds=${id}`)
-                        .join('&');
-                      const res = await api.get(
-                        `/resources/all/selections?${qs}`
-                      );
-                      const list = res?.data?.data ?? res?.data ?? [];
-                      setRequestItems(Array.isArray(list) ? list : []);
-                    } catch (e: any) {
-                      setRequestError(
-                        e?.response?.data?.message ||
-                          e.message ||
-                          'Юклашда хатолик'
-                      );
-                    } finally {
-                      setRequestLoading(false);
-                      setRequestDate(getTodayDate());
-                      setRequestOpen(true);
-                    }
-                  })();
-                }}
-              >
-                <Package className="w-4 h-4" /> Resurs so'rash (
-                {selectedIds.length})
-              </Button>
-            )}
-
-            {/* Settings button */}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setColumnVisibilityDialogOpen(true)}
-              className="h-9 flex items-center gap-2 ml-auto"
-            >
-              <Settings2 size={16} />
-              Устунлар
-            </Button>
-
-            {/* Pagination */}
-            {metadata && metadata.total > 0 && (
-              <TablePagination
-                page={page}
-                size={size}
-                total={metadata.total}
-                onPageChange={setPage}
-                onSizeChange={(newSize) => {
-                  setSize(newSize);
-                  setPage(0);
-                }}
-              />
-            )}
-          </div>
-        </div>
+      <div ref={filtersRef}>
+        <ResourceFilterBar
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          searchPlaceholder="Инструментларни қидириш..."
+          selectedBuilding={selectedBuilding}
+          selectedCategory={selectedCategory}
+          selectedUnit={selectedUnit}
+          onBuildingChange={handleBuildingChange}
+          onCategoryChange={handleCategoryChange}
+          onUnitChange={handleUnitChange}
+          buildingOptions={buildingOptions}
+          categoryOptions={categoryOptions}
+          unitOptions={unitOptions}
+          onAddClick={handleStartAddNew}
+          isAddingNew={isAddingNew}
+          addButtonLabel="Инструмент қўшиш"
+          canCreate={canCreate}
+          selectedCount={selectedIds.length}
+          onRequestClick={handleRequestButtonClick}
+          onSettingsClick={() => setColumnVisibilityDialogOpen(true)}
+          page={page}
+          size={size}
+          total={metadata?.total || 0}
+          onPageChange={setPage}
+          onSizeChange={setSize}
+        />
       </div>
 
       {/* Error message */}
@@ -1092,29 +1131,8 @@ const Instruments = () => {
               data={tableData}
               config={config}
               selectedRows={selectedIds}
-              onSelectRow={(id) => {
-                if (id === ('new' as any)) return;
-                setSelectedIds((prev) => {
-                  const exists = prev.includes(Number(id));
-                  const next = exists
-                    ? prev.filter((x) => x !== Number(id))
-                    : [...prev, Number(id)];
-                  setSelectAll(
-                    next.length > 0 && next.length === instruments.length
-                  );
-                  return next;
-                });
-              }}
-              onSelectAll={(checked) => {
-                if (checked) {
-                  const allIds = instruments.map((m) => Number(m.id));
-                  setSelectedIds(allIds);
-                  setSelectAll(true);
-                } else {
-                  setSelectedIds([]);
-                  setSelectAll(false);
-                }
-              }}
+              onSelectRow={handleSelectRow}
+              onSelectAll={handleSelectAll}
               selectAll={selectAll}
               modifiedRows={editingId !== null ? [editingId] : []}
               storageKey="instruments-table-widths"
@@ -1144,224 +1162,31 @@ const Instruments = () => {
         </>
       )}
 
-      <AlertDialog
+      {/* Request Dialog */}
+      <ResourceRequestDialog
         open={requestOpen}
-        onOpenChange={(open) => {
-          setRequestOpen(open);
-          if (!open) {
-            setRequestItems([]);
-            setRequestQty({});
-            setRequestError(null);
-            setRequestNote('');
-            setRequestLoading(false);
-            setSubmitLoading(false);
-          }
+        onOpenChange={handleRequestDialogClose}
+        title="Инструмент сўраш"
+        description="Танланган инструментлар учун сўралган миқдорларни киритинг."
+        itemLabel="Инструмент"
+        requestSource={requestSource}
+        onSourceChange={setRequestSource}
+        buildingOptions={buildingOptions}
+        requestItems={requestItems}
+        requestQty={requestQty}
+        onQtyChange={(key, value) => {
+          setRequestQty((prev) => ({ ...prev, [key]: value }));
         }}
-      >
-        <AlertDialogContent className="max-w-3xl overflow-y-auto max-h-[80vh]">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Инструмент сўраш</AlertDialogTitle>
-            <AlertDialogDescription>
-              Танланган инструментлар учун сўралган миқдорларни киритинг.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Манба</label>
-            <Select value={requestSource} onValueChange={setRequestSource}>
-              <SelectTrigger className="w-60">
-                <SelectValue placeholder="Манба танланг" />
-              </SelectTrigger>
-              <SelectContent>
-                {buildings?.map((item: any) => (
-                  <SelectItem key={item.id} value={item.id.toString()}>
-                    {item.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="mt-4 rounded-lg border overflow-hidden">
-            <table className="min-w-full table-auto text-sm">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-4 py-2 text-left">Инструмент</th>
-                  <th className="px-4 py-2 text-center">Мавжуд миқдор</th>
-                  <th className="px-4 py-2 text-center">Сўралаётган миқдор</th>
-                </tr>
-              </thead>
-              <tbody>
-                {requestLoading && (
-                  <tr>
-                    <td
-                      className="px-4 py-6 text-center text-gray-500"
-                      colSpan={3}
-                    >
-                      Юкланмоқда...
-                    </td>
-                  </tr>
-                )}
-                {requestError && !requestLoading && (
-                  <tr>
-                    <td
-                      className="px-4 py-6 text-center text-red-600"
-                      colSpan={3}
-                    >
-                      {requestError}
-                    </td>
-                  </tr>
-                )}
-                {!requestLoading &&
-                  !requestError &&
-                  (requestItems.length > 0 ? (
-                    requestItems.map((item: any) => {
-                      const key = Number(
-                        item.id ?? item.resourceTypeId ?? item.resourceId ?? 0
-                      );
-                      const name =
-                        item.materialType ||
-                        item.name ||
-                        item.resourceTypeName ||
-                        '—';
-                      const unit = item.unit || item.unitCode || '';
-                      const code = item.code || item.resourceCode || '';
-                      const available = item.available ?? item.amount ?? 0;
-                      return (
-                        <tr key={`${key}-${code}`} className="border-t">
-                          <td className="px-4 py-3">
-                            <div className="font-medium">{name}</div>
-                            <div className="text-xs text-gray-500">
-                              {unit} • {code}
-                            </div>
-                          </td>
-                          <td className="px-4 py-3 text-center tabular-nums">
-                            {available}
-                          </td>
-                          <td className="px-4 py-3 text-center">
-                            <FormattedNumberInput
-                              value={requestQty[key] || 0}
-                              onChange={(value) => {
-                                setRequestQty((prev) => ({
-                                  ...prev,
-                                  [key]: value,
-                                }));
-                              }}
-                              placeholder="Миқдор"
-                              className="h-9 w-32 mx-auto text-right"
-                              allowDecimals={true}
-                              emptyWhenZero={true}
-                            />
-                          </td>
-                        </tr>
-                      );
-                    })
-                  ) : (
-                    <tr>
-                      <td
-                        className="px-4 py-6 text-center text-gray-500"
-                        colSpan={3}
-                      >
-                        Инструмент танланмаган
-                      </td>
-                    </tr>
-                  ))}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="mt-4">
-            <label className="text-sm font-medium">Изоҳ</label>
-            <textarea
-              value={requestNote}
-              onChange={(e) => setRequestNote(e.target.value)}
-              placeholder="Сўров учун қўшимча маълумот киритинг..."
-              className="mt-2 w-full h-20 border rounded-md px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-gray-300"
-            />
-          </div>
-
-          <div className="mt-2">
-            <label className="text-sm font-medium">
-              Кутилаётган етказиб бериш санаси
-            </label>
-            <Input
-              type="date"
-              value={requestDate}
-              onChange={(e) => setRequestDate(e.target.value)}
-              className="mt-2 w-60"
-            />
-          </div>
-
-          <AlertDialogFooter className="mt-4">
-            <AlertDialogCancel>Бекор қилиш</AlertDialogCancel>
-            <Button
-              onClick={async () => {
-                try {
-                  setSubmitLoading(true);
-                  const sourceItems =
-                    requestItems.length > 0
-                      ? requestItems
-                      : instruments.filter((item: any) =>
-                          selectedIds.includes(Number(item.id))
-                        );
-
-                  const items = sourceItems
-                    .map((item: any) => {
-                      const key = Number(
-                        item.id ?? item.resourceTypeId ?? item.resourceId ?? 0
-                      );
-                      const amount = Number(requestQty[key] ?? 0);
-                      const resourceTypeId = Number(
-                        item.resourceTypeId ?? item.id ?? 0
-                      );
-                      return amount > 0 && resourceTypeId
-                        ? { resourceTypeId, amount }
-                        : null;
-                    })
-                    .filter(Boolean) as Array<{
-                    resourceTypeId: number;
-                    amount: number;
-                  }>;
-
-                  const payload = {
-                    type: 'REQUEST_MATERIAL' as const,
-                    sub: {
-                      sourceId: Number(requestSource) || 0,
-                      date: requestDate || undefined,
-                      comment: requestNote ?? '',
-                      items,
-                    },
-                  };
-
-                  await api.post('/requisitions', payload);
-                  setRequestOpen(false);
-                  setRequestItems([]);
-                  setRequestQty({});
-                  setRequestNote('');
-                  setRequestDate(getTodayDate());
-                  setRequestSource('');
-                  setSelectedIds([]);
-                  setSelectAll(false);
-                } catch (e: any) {
-                  setRequestError(
-                    e?.response?.data?.message ||
-                      e.message ||
-                      'Юборишда хатолик'
-                  );
-                } finally {
-                  setSubmitLoading(false);
-                }
-              }}
-              disabled={
-                selectedIds.length === 0 || submitLoading || !requestSource
-              }
-              className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white"
-            >
-              {submitLoading ? 'Юкланмоқда...' : 'Юбориш'}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        requestLoading={requestLoading}
+        requestError={requestError}
+        requestNote={requestNote}
+        onNoteChange={setRequestNote}
+        requestDate={requestDate}
+        onDateChange={setRequestDate}
+        onSubmit={handleRequestSubmit}
+        submitLoading={submitLoading}
+        selectedCount={selectedIds.length}
+      />
 
       {/* Delete Confirmation Dialog */}
       <InstrumentDeleteDialog
@@ -1371,80 +1196,29 @@ const Instruments = () => {
         instrument={selectedInstrument}
       />
 
-      {/* Image Preview Modal */}
-      <Dialog open={imageModalOpen} onOpenChange={setImageModalOpen}>
-        <DialogContent className="max-w-4xl">
-          <div className="flex justify-center">
-            <img
-              src={imagePreviewUrl}
-              alt="Instrument"
-              className="max-h-[80vh] rounded-lg"
-            />
-          </div>
-        </DialogContent>
-      </Dialog>
+      {/* Image Preview Dialog */}
+      <ImagePreviewDialog
+        open={imageModalOpen}
+        onOpenChange={setImageModalOpen}
+        imageUrl={imagePreviewUrl}
+        alt="Instrument"
+      />
 
       {/* Image Upload Dialog */}
-      <Dialog
+      <ImageUploadDialog
         open={imageUploadDialogOpen}
-        onOpenChange={setImageUploadDialogOpen}
-      >
-        <DialogContent className="max-w-md">
-          <div className="space-y-4">
-            <h3 className="text-lg font-semibold">Rasm yuklash</h3>
-
-            {imageFile && (
-              <div className="flex justify-center">
-                <img
-                  src={URL.createObjectURL(imageFile)}
-                  alt="Preview"
-                  className="max-h-64 rounded-lg"
-                />
-              </div>
-            )}
-
-            <div className="flex justify-center">
-              <label
-                htmlFor="image-upload-instrument"
-                className="cursor-pointer"
-              >
-                <input
-                  id="image-upload-instrument"
-                  type="file"
-                  accept="image/*"
-                  onChange={handleImageFileSelect}
-                  className="hidden"
-                />
-                <div className="inline-flex items-center gap-2 rounded-md border border-input bg-background px-4 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground">
-                  <Upload size={16} />
-                  Rasm tanlang
-                </div>
-              </label>
-            </div>
-            <p className="text-xs text-gray-500 text-center">Макс: 1МБ</p>
-
-            <div className="flex justify-end gap-2">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setImageUploadDialogOpen(false);
-                  setImageFile(null);
-                  setSelectedImageRow(null);
-                }}
-              >
-                Бекор қилиш
-              </Button>
-              <Button
-                onClick={handleUploadImage}
-                disabled={!imageFile}
-                className="bg-[#635bff] hover:bg-[#7200e0]"
-              >
-                Юклаш
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+        onOpenChange={(open) => {
+          setImageUploadDialogOpen(open);
+          if (!open) {
+            setImageFile(null);
+            setSelectedImageRow(null);
+          }
+        }}
+        imageFile={imageFile}
+        onFileSelect={handleImageFileSelect}
+        onUpload={handleImageUpload}
+        resourceType="instrument"
+      />
     </div>
   );
 };

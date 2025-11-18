@@ -6,44 +6,40 @@ import {
   useLayoutEffect,
   useEffect,
 } from 'react';
-import { Trash2, X, Check, Search, Star, Settings2 } from 'lucide-react';
 import { useUnits } from '@/hooks/common/useUnits';
 import { useBuildings } from '@/hooks/common/useBuildings';
 import { useBuildingSection } from '@/hooks/common/useBuildingSection';
-import type {
-  ResourceEstimateCreateRequest,
-  ResourceEstimateItem,
-} from '@/features/resource-estimates/types/resourcestimateTypes';
+import type { ResourceEstimateItem } from '@/features/resource-estimates/types/resourcestimateTypes';
 import { useResourceEstimates } from '@/features/resource-estimates/hooks/useResourcestimate';
 import { ResourceDeleteDialog } from '@/features/resource-estimates/components/Resourcedeletedialog';
-import { updateFavorite } from '@/features/resource-estimates/api/resourcesapi';
 import useResourceImageColumn from '@/features/resource-estimates/hooks/useResourceImageColumn';
 import { DataTable } from '@/components/common/DataTable';
-import type {
-  DataTableColumn,
-  DataTableAction,
-} from '@/components/common/DataTable/types';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
 import { useAllColumns } from '@/features/resource-estimates/hooks/useAllColumns';
-import { TablePagination } from '@/components/common/TablePagination';
-import { SummaryWithTooltip } from '@/features/resource-estimates/components/SummaryWithTooltip';
+import { ResourceEstimateFilterBar } from '@/features/resource-estimates/components/ResourceEstimateFilterBar';
+import { useResourceEstimateHandlers } from '@/features/resource-estimates/hooks/useResourceEstimateHandlers';
+import { useResourceEstimateTableConfig } from '@/features/resource-estimates/hooks/useResourceEstimateTableConfig';
+import { useResourceEstimateTableHandlers } from '@/features/resource-estimates/hooks/useResourceEstimateTableHandlers';
+import { useResourceEstimateBuildingSelection } from '@/features/resource-estimates/hooks/useResourceEstimateBuildingSelection';
 
 const All = () => {
   // Filter States (localStorage'da saqlanmaydi)
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const [buildingId, setBuildingId] = useState<string | null>(null);
   const [sectionId, setSectionId] = useState<string | null>(null);
+
+  // Debounce search query - API so'rovlarni kamaytirish uchun
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchQuery(searchQuery);
+      setPage(0); // Reset to first page when search changes
+    }, 500); // 500ms debounce delay
+
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
   // Sort States
   const [sorts, setSorts] = useState<
@@ -54,42 +50,13 @@ const All = () => {
   const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
     useState(false);
 
-  // Inline editing states
-  const [editingId, setEditingId] = useState<number | null>(null);
-  const [editingData, setEditingData] =
-    useState<ResourceEstimateCreateRequest | null>(null);
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [selectedResource, setSelectedResource] =
-    useState<ResourceEstimateItem | null>(null);
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [selectedIds, setSelectedIds] = useState<number[]>([]);
-  const [selectAll, setSelectAll] = useState<boolean>(false);
-
   // Hooks
   const { unit } = useUnits();
   const { buildings } = useBuildings();
   const { buildingSection: buildingSections } = useBuildingSection();
 
-  // Default building selection - localStorage'dan o'qib, agar mavjud bo'lmasa birinchi binoni tanlash
-  useEffect(() => {
-    if (buildings.length > 0 && buildingId === null) {
-      const savedBuildingId = localStorage.getItem(
-        'resource-estimates-selected-building-id'
-      );
-      if (savedBuildingId) {
-        // Saqlangan ID mavjud binolar ichida borligini tekshirish
-        const buildingExists = buildings.some(
-          (b) => String(b.id) === savedBuildingId
-        );
-        if (buildingExists) {
-          setBuildingId(savedBuildingId);
-          return;
-        }
-      }
-      // Agar saqlangan ID yo'q yoki mavjud bo'lmasa, birinchi binoni tanlash
-      setBuildingId(String(buildings[0].id));
-    }
-  }, [buildings, buildingId]);
+  // Default building selection
+  useResourceEstimateBuildingSelection(buildings, buildingId, setBuildingId);
 
   // Resources hook - type berilmaydi, hammasi keladi
   const {
@@ -105,22 +72,23 @@ const All = () => {
   } = useResourceEstimates({
     page,
     size,
-    search: searchQuery,
+    search: debouncedSearchQuery, // Use debounced search instead
     buildingId: buildingId ? Number(buildingId) : undefined,
     sectionId: sectionId ? Number(sectionId) : undefined,
     sorts: sorts.length > 0 ? sorts : undefined,
     // type yo'q - barcha resurslar
   });
 
-  const ALL_BUILDINGS_VALUE = 'all';
-  const ALL_SECTIONS_VALUE = 'all';
-
   const filteredSections = useMemo(() => {
     if (!buildingSections) return [];
-    if (!buildingId) return buildingSections;
-    return buildingSections.filter(
-      (section) => section.buildingId === Number(buildingId)
-    );
+    const sections = buildingId
+      ? buildingSections.filter((section) => section.buildingId === Number(buildingId))
+      : buildingSections;
+    return sections.map((section) => ({
+      id: section.id,
+      name: section.name,
+      buildingId: section.buildingId ?? 0,
+    }));
   }, [buildingSections, buildingId]);
 
   const { renderCell: renderImageCell, ImageModals } =
@@ -128,93 +96,36 @@ const All = () => {
       onUploaded: refetch,
     });
 
-  // ======================================
-  // CRUD HANDLERS (columns dan oldin yaratilishi kerak)
-  // ======================================
+  // CRUD Handlers
+  const {
+    editingId,
+    editingData,
+    setEditingData,
+    errors,
+    isDeleteDialogOpen,
+    selectedResource,
+    handleFavoriteToggle,
+    handleStartEdit,
+    handleSaveEdit,
+    handleCancelEdit,
+    handleDeleteClick,
+    handleDeleteConfirm,
+    handleCloseDeleteDialog,
+  } = useResourceEstimateHandlers({
+    updateResource,
+    deleteResource,
+    refetch,
+    validateName: 'Ном киритилиши шарт',
+    validateCode: 'Код киритилиши шарт',
+  });
 
-  // Favorite toggle handler
-  const handleFavoriteToggle = useCallback(
-    async (resource: ResourceEstimateItem) => {
-      try {
-        await updateFavorite(
-          'RequiredResourceEntity',
-          resource.resourceTypeId,
-          !resource.favorite
-        );
-        await refetch();
-      } catch (error) {
-        console.error('Error toggling favorite:', error);
-      }
-    },
-    [refetch]
-  );
-
-  // Validatsiya
-  const validate = useCallback(
-    (data: ResourceEstimateCreateRequest): boolean => {
-      const newErrors: Record<string, string> = {};
-
-      if (!data.name.trim()) {
-        newErrors.name = 'Ном киритилиши шарт';
-      }
-      if (!data.code.trim()) {
-        newErrors.code = 'Код киритилиши шарт';
-      }
-      if (!data.unit_id || data.unit_id === 0) {
-        newErrors.unit_id = 'Бирлик танланиши шарт';
-      }
-
-      setErrors(newErrors);
-      return Object.keys(newErrors).length === 0;
-    },
-    []
-  );
-
-  // Tahrirlashni boshlash
-  const handleStartEdit = useCallback((resource: ResourceEstimateItem) => {
-    setEditingId(resource.resourceTypeId);
-    setEditingData({
-      name: resource.name,
-      code: resource.code,
-      category_id: 0,
-      unit_id: resource.unitId,
-    });
-    setErrors({});
-  }, []);
-
-  // Tahrirlashni saqlash
-  const handleSaveEdit = useCallback(
-    async (id: number) => {
-      if (!editingData) return;
-
-      const isValid = validate(editingData);
-      if (!isValid) return;
-
-      const result = await updateResource(id, editingData);
-
-      if (result.success) {
-        setEditingId(null);
-        setEditingData(null);
-        setErrors({});
-      } else {
-        setErrors({ submit: result.error || 'Хатолик юз берди' });
-      }
-    },
-    [editingData, validate, updateResource]
-  );
-
-  // Tahrirlashni bekor qilish
-  const handleCancelEdit = useCallback(() => {
-    setEditingId(null);
-    setEditingData(null);
-    setErrors({});
-  }, []);
-
-  // O'chirish
-  const handleDeleteClick = useCallback((resource: ResourceEstimateItem) => {
-    setSelectedResource(resource);
-    setIsDeleteDialogOpen(true);
-  }, []);
+  // Table Handlers
+  const {
+    selectedIds,
+    selectAll,
+    handleSelectRow,
+    handleSelectAll,
+  } = useResourceEstimateTableHandlers(resources);
 
   // Handle sort change
   const handleSortChange = useCallback(
@@ -225,175 +136,34 @@ const All = () => {
     []
   );
 
-  // ======================================
-  // TABLE CONFIGURATION
-  // ======================================
+  // Table Configuration
+  const { config, columns } = useResourceEstimateTableConfig({
+    editingId,
+    editingData,
+    setEditingData,
+    errors,
+    unit,
+    renderImageCell,
+    handleFavoriteToggle,
+    handleSaveEdit,
+    handleCancelEdit,
+    handleDeleteClick,
+    handleSortChange,
+    handleStartEdit,
+    emptyMessage: 'Ҳеч қандай ресурс топилмади',
+  });
 
-  const columns: DataTableColumn<ResourceEstimateItem>[] = useMemo(
-    () => [
-      {
-        id: 'favorite',
-        label: '',
-        accessor: 'favorite' as keyof ResourceEstimateItem,
-        width: 3,
-        sortable: true,
-        render: (_value, row) => (
-          <div className="flex items-center justify-center">
-            <Star
-              className={`w-4 h-4 cursor-pointer ${
-                row.favorite
-                  ? 'text-yellow-500 fill-yellow-500'
-                  : 'text-gray-400'
-              }`}
-              onClick={(e) => {
-                e.stopPropagation();
-                handleFavoriteToggle(row);
-              }}
-            />
-          </div>
-        ),
-      },
-      {
-        id: 'image',
-        label: 'Расм',
-        accessor: 'url',
-        width: 6,
-        render: (value, row) => renderImageCell(value, row),
-      },
-      {
-        id: 'code',
-        label: 'Код',
-        accessor: 'code',
-        width: 5,
-        sortable: true,
-        render: (value, row) => {
-          const isEditing = editingId === row.resourceTypeId;
-          return isEditing ? (
-            <Input
-              value={editingData?.code || ''}
-              onChange={(e) =>
-                setEditingData({
-                  ...editingData!,
-                  code: e.target.value,
-                })
-              }
-              className={`h-8 ${errors.code ? 'border-red-500' : ''}`}
-              onClick={(e) => e.stopPropagation()}
-            />
-          ) : (
-            <div className="px-2 py-1" title={value}>
-              {value}
-            </div>
-          );
-        },
-      },
-      {
-        id: 'name',
-        label: 'Номи',
-        accessor: 'name',
-        width: 30,
-        sortable: true,
-        render: (value, row) => {
-          const isEditing = editingId === row.resourceTypeId;
-          return isEditing ? (
-            <Input
-              value={editingData?.name || ''}
-              onChange={(e) =>
-                setEditingData({
-                  ...editingData!,
-                  name: e.target.value,
-                })
-              }
-              className={`h-8 ${errors.name ? 'border-red-500' : ''}`}
-              onClick={(e) => e.stopPropagation()}
-            />
-          ) : (
-            <div className="px-2 py-1" title={value}>
-              {value.slice(0, 30)}
-              {value.length > 30 ? '...' : ''}
-            </div>
-          );
-        },
-      },
-      {
-        id: 'unit',
-        label: 'Бирлик',
-        accessor: 'unit',
-        width: 10,
-        sortable: false,
-        render: (value, row) => {
-          const isEditing = editingId === row.resourceTypeId;
-          return isEditing ? (
-            <Select
-              value={editingData?.unit_id.toString() || '0'}
-              onValueChange={(val) =>
-                setEditingData({
-                  ...editingData!,
-                  unit_id: Number(val),
-                })
-              }
-            >
-              <SelectTrigger
-                className={`h-8 ${errors.unit_id ? 'border-red-500' : ''}`}
-                onClick={(e) => e.stopPropagation()}
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {unit?.map((u: any) => (
-                  <SelectItem key={u.id} value={u.id.toString()}>
-                    {u.code}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ) : (
-            <div className="px-2 py-1">{value}</div>
-          );
-        },
-      },
-      {
-        id: 'amount',
-        label: 'Миқдор',
-        accessor: 'amount',
-        width: 10,
-        sortable: true,
-        render: (value) => (
-          <div className="px-2 py-1">{value?.toLocaleString() || 0}</div>
-        ),
-      },
-      {
-        id: 'price',
-        label: 'Нарх',
-        accessor: 'price',
-        width: 15,
-        sortable: true,
-        render: (value) => (
-          <div className="px-2 py-1">{value?.toLocaleString() || 0}</div>
-        ),
-      },
-      {
-        id: 'total',
-        label: 'Жами',
-        accessor: 'amount',
-        width: 15,
-        sortable: false,
-        render: (_, row) => {
-          const total = (row.amount || 0) * (row.price || 0);
-          return (
-            <div className="px-2 py-1 font-semibold">
-              {total.toLocaleString()}
-            </div>
-          );
-        },
-      },
+  // Add additional columns for All component
+  const allColumns = useMemo(() => {
+    return [
+      ...columns,
       {
         id: 'usedAmount',
         label: 'Ишлатилган миқдор',
         accessor: 'usedAmount' as keyof ResourceEstimateItem,
         width: 12,
         sortable: true,
-        render: (_value, row) => {
+        render: (_value: any, row: ResourceEstimateItem) => {
           const usedAmount = row.usedAmount || 0;
           return <div className="px-2 py-1">{usedAmount.toLocaleString()}</div>;
         },
@@ -404,7 +174,7 @@ const All = () => {
         accessor: 'amount' as keyof ResourceEstimateItem,
         width: 10,
         sortable: false,
-        render: (_value, row) => {
+        render: (_value: any, row: ResourceEstimateItem) => {
           const amount = row.amount || 0;
           const usedAmount = row.usedAmount || 0;
           const difference = amount - usedAmount;
@@ -421,7 +191,7 @@ const All = () => {
         accessor: 'totalUsedPrice' as keyof ResourceEstimateItem,
         width: 15,
         sortable: true,
-        render: (_value, row) => {
+        render: (_value: any, row: ResourceEstimateItem) => {
           const totalUsedPrice = row.totalUsedPrice || 0;
           return (
             <div className="px-2 py-1">{totalUsedPrice.toLocaleString()}</div>
@@ -434,7 +204,7 @@ const All = () => {
         accessor: 'amount' as keyof ResourceEstimateItem,
         width: 15,
         sortable: false,
-        render: (_value, row) => {
+        render: (_value: any, row: ResourceEstimateItem) => {
           const total = (row.amount || 0) * (row.price || 0);
           const totalUsedPrice = row.totalUsedPrice || 0;
           const priceDifference = total - totalUsedPrice;
@@ -445,59 +215,15 @@ const All = () => {
           );
         },
       },
-    ],
-    [
-      editingId,
-      editingData,
-      errors,
-      unit,
-      renderImageCell,
-      handleFavoriteToggle,
-    ]
-  );
+    ];
+  }, [columns]);
 
-  const actions: DataTableAction<ResourceEstimateItem>[] = useMemo(
-    () => [
-      {
-        label: 'Сақлаш',
-        icon: <Check className="w-4 h-4 text-green-600" />,
-        onClick: (row) => handleSaveEdit(row.resourceTypeId),
-        variant: 'ghost',
-        show: (row) => editingId === row.resourceTypeId,
-      },
-      {
-        label: 'Бекор қилиш',
-        icon: <X className="w-4 h-4 text-red-600" />,
-        onClick: () => handleCancelEdit(),
-        variant: 'ghost',
-        show: (row) => editingId === row.resourceTypeId,
-      },
-      {
-        label: 'Ўчириш',
-        icon: <Trash2 className="w-4 h-4 text-red-600" />,
-        onClick: (row) => handleDeleteClick(row),
-        variant: 'destructive',
-        show: (row) => editingId !== row.resourceTypeId,
-      },
-    ],
-    [editingId, handleSaveEdit, handleCancelEdit, handleDeleteClick]
-  );
-
-  const config = useMemo(
+  const allConfig = useMemo(
     () => ({
-      columns,
-      actions,
-      enablePagination: false,
-      enableSelection: true,
-      emptyMessage: 'Ҳеч қандай ресурс топилмади',
-      onSortChange: handleSortChange,
-      onRowClick: (row: ResourceEstimateItem) => {
-        if (editingId !== row.resourceTypeId && editingId === null) {
-          handleStartEdit(row);
-        }
-      },
+      ...config,
+      columns: allColumns,
     }),
-    [columns, actions, editingId, handleSortChange, handleStartEdit]
+    [config, allColumns]
   );
 
   // Column visibility and ordering
@@ -506,7 +232,7 @@ const All = () => {
     columnOrder,
     onVisibleColumnsChange,
     onColumnOrderChange,
-  } = useAllColumns(columns);
+  } = useAllColumns(allColumns);
 
   // Refs for measuring filter height
   const filtersRef = useRef<HTMLDivElement>(null);
@@ -559,136 +285,30 @@ const All = () => {
     };
   }, []);
 
-  const handleDeleteConfirm = async () => {
-    if (!selectedResource) return { success: false };
-    return await deleteResource(selectedResource.resourceTypeId);
-  };
-
-  const handleCloseDeleteDialog = () => {
-    setIsDeleteDialogOpen(false);
-    setSelectedResource(null);
-  };
 
   return (
     <div className="w-full flex flex-col">
       {/* Filters */}
-      <div
-        ref={filtersRef}
-        className="flex-shrink-0 bg-white border-b shadow-sm"
-      >
-        <div className="px-4 pb-1">
-          {/* Filters Row */}
-          <div className="flex items-center gap-2">
-            {/* Search Input */}
-            <div className="relative flex-1 min-w-[200px]">
-              <Search
-                className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
-                size={18}
-              />
-              <Input
-                type="text"
-                placeholder="Қидирув..."
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setPage(0);
-                }}
-                className="pl-10 h-9"
-              />
-            </div>
-
-            {/* Building Filter */}
-            <Select
-              value={buildingId ?? ALL_BUILDINGS_VALUE}
-              onValueChange={(val) => {
-                setPage(0);
-                setSectionId(null);
-                if (val === ALL_BUILDINGS_VALUE) {
-                  setBuildingId(null);
-                  localStorage.removeItem(
-                    'resource-estimates-selected-building-id'
-                  );
-                  return;
-                }
-                setBuildingId(val);
-                localStorage.setItem(
-                  'resource-estimates-selected-building-id',
-                  val
-                );
-              }}
-            >
-              <SelectTrigger className="w-[140px] h-9">
-                <SelectValue placeholder="Обект" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL_BUILDINGS_VALUE}>Обект</SelectItem>
-                {buildings?.map((building) => (
-                  <SelectItem key={building.id} value={building.id.toString()}>
-                    {building.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            {/* Section Filter */}
-            <Select
-              value={sectionId ?? ALL_SECTIONS_VALUE}
-              onValueChange={(val) => {
-                setPage(0);
-                if (val === ALL_SECTIONS_VALUE) {
-                  setSectionId(null);
-                  return;
-                }
-                setSectionId(val);
-              }}
-              disabled={!filteredSections.length}
-            >
-              <SelectTrigger className="w-[140px] h-9">
-                <SelectValue placeholder="Бўлим" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL_SECTIONS_VALUE}>Бўлим</SelectItem>
-                {filteredSections.map((section) => (
-                  <SelectItem key={section.id} value={section.id.toString()}>
-                    {section.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            {/* Summary */}
-            <SummaryWithTooltip
-              totalAmount={totalAmount}
-              usedTotal={usedTotal}
-              moneyType={moneyType}
-            />
-
-            {/* Settings button */}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setColumnVisibilityDialogOpen(true)}
-              className="h-9 flex items-center gap-2 ml-auto"
-            >
-              <Settings2 size={16} />
-              Устунлар
-            </Button>
-
-            {/* Pagination */}
-            {metadata && metadata.total > 0 && (
-              <TablePagination
-                page={page}
-                size={size}
-                total={metadata.total}
-                onPageChange={setPage}
-                onSizeChange={(newSize) => {
-                  setSize(newSize);
-                  setPage(0);
-                }}
-              />
-            )}
-          </div>
-        </div>
+      <div ref={filtersRef}>
+        <ResourceEstimateFilterBar
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          buildingId={buildingId}
+          onBuildingChange={setBuildingId}
+          sectionId={sectionId}
+          onSectionChange={setSectionId}
+          buildings={buildings}
+          filteredSections={filteredSections}
+          totalAmount={totalAmount}
+          usedTotal={usedTotal}
+          moneyType={moneyType}
+          onSettingsClick={() => setColumnVisibilityDialogOpen(true)}
+          page={page}
+          size={size}
+          total={metadata?.total || 0}
+          onPageChange={setPage}
+          onSizeChange={setSize}
+        />
       </div>
 
       {/* Error messages */}
@@ -718,30 +338,10 @@ const All = () => {
           >
             <DataTable
               data={resources}
-              config={config}
+              config={allConfig}
               selectedRows={selectedIds}
-              onSelectRow={(id) => {
-                setSelectedIds((prev) => {
-                  const exists = prev.includes(Number(id));
-                  const next = exists
-                    ? prev.filter((x) => x !== Number(id))
-                    : [...prev, Number(id)];
-                  setSelectAll(
-                    next.length > 0 && next.length === resources.length
-                  );
-                  return next;
-                });
-              }}
-              onSelectAll={(checked) => {
-                if (checked) {
-                  const allIds = resources.map((r) => Number(r.id));
-                  setSelectedIds(allIds);
-                  setSelectAll(true);
-                } else {
-                  setSelectedIds([]);
-                  setSelectAll(false);
-                }
-              }}
+              onSelectRow={handleSelectRow}
+              onSelectAll={handleSelectAll}
               selectAll={selectAll}
               modifiedRows={editingId !== null ? [editingId] : []}
               storageKey="all-resources-table-widths"
@@ -760,7 +360,7 @@ const All = () => {
             <ColumnVisibilityDialog
               open={columnVisibilityDialogOpen}
               onOpenChange={setColumnVisibilityDialogOpen}
-              columns={columns}
+              columns={allColumns}
               visibleColumns={visibleColumns}
               columnOrder={columnOrder}
               onVisibleColumnsChange={onVisibleColumnsChange}

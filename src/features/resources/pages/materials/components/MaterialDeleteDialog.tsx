@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback, memo } from "react";
 import {
   Dialog,
   DialogContent,
@@ -18,7 +18,7 @@ interface MaterialDeleteDialogProps {
   material: MaterialItem | null;
 }
 
-export const MaterialDeleteDialog = ({
+export const MaterialDeleteDialog = memo(({
   open,
   onClose,
   onConfirm,
@@ -27,7 +27,7 @@ export const MaterialDeleteDialog = ({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleConfirm = async () => {
+  const handleConfirm = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
@@ -42,7 +42,7 @@ export const MaterialDeleteDialog = ({
     } finally {
       setLoading(false);
     }
-  };
+  }, [onConfirm, onClose]);
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -100,4 +100,6 @@ export const MaterialDeleteDialog = ({
       </DialogContent>
     </Dialog>
   );
-};
+});
+
+MaterialDeleteDialog.displayName = "MaterialDeleteDialog";

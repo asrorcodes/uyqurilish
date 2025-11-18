@@ -2,7 +2,7 @@
 import { Outlet, useLocation } from "react-router-dom";
 import { AppSidebar } from "@/components/app-sidebar";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { useMemo } from "react";
+import { useMemo, memo } from "react";
 import { Toaster } from "@/components/ui/toaster";
 
 // Sahifa nomlarini URL bilan bog‘lab olamiz
@@ -26,7 +26,7 @@ const pageTitles: Record<string, string> = {
   "/settings": "Созламалар",
 };
 
-export default function MainLayout() {
+const MainLayout = memo(function MainLayout() {
   const location = useLocation();
 
   // URL bo‘yicha title aniqlaymiz
@@ -57,4 +57,6 @@ export default function MainLayout() {
       </div>
     </SidebarProvider>
   );
-}
+});
+
+export default MainLayout;

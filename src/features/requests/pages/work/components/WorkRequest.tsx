@@ -8,6 +8,13 @@ import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
 import { useAppToast } from '@/components/common/Toast';
 import { EditableCombobox } from '@/components/common/EditableCombobox';
 import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useWorkRequestColumns } from '../hooks/useWorkRequestColumns';
 import { useWorkRequest } from '../hooks/useWorkRequest';
 import {
@@ -48,6 +55,7 @@ const WorkRequest = () => {
 
   // Filter States
   const [searchText, setSearchText] = useState('');
+  const [selectedStatus, setSelectedStatus] = useState<string>('');
   const [canCreate, setCanCreate] = useState<boolean>(false);
 
   // Expandable Rows States (Resources - children)
@@ -93,6 +101,7 @@ const WorkRequest = () => {
     page,
     size,
     search: searchText.trim() || undefined,
+    status: selectedStatus && selectedStatus !== 'all' ? selectedStatus : undefined,
   });
 
   // Fetch lookup data on mount
@@ -334,7 +343,8 @@ const WorkRequest = () => {
         requisitionId: originalWorkOrder?.requisitionId || originalWorkOrder?.id || id,
         start: mergedData.start,
         end: mergedData.end,
-        // status va comment optional, API га юборилмайди
+        status: mergedData.status || mergedData.requisitionStatus || originalWorkOrder?.status || originalWorkOrder?.requisitionStatus,
+        comment: mergedData.comment || originalWorkOrder?.comment || null,
       };
 
       try {
@@ -1562,7 +1572,7 @@ const WorkRequest = () => {
       {/* Navbar */}
       <div className="bg-white border-b shadow-sm py-3 px-4">
         <div className="flex justify-between items-center gap-3">
-          {/* Left side - Search */}
+          {/* Left side - Search + Status Filter */}
           <div className="flex gap-2 items-center flex-1">
             <div className="relative w-[400px]">
               <Search
@@ -1576,6 +1586,23 @@ const WorkRequest = () => {
                 className="pl-9 h-9"
               />
             </div>
+            <Select
+              value={selectedStatus}
+              onValueChange={(value) => {
+                setSelectedStatus(value);
+                setPage(0); // Reset to first page when filter changes
+              }}
+            >
+              <SelectTrigger className="w-[180px] h-9">
+                <SelectValue placeholder="Статус" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Барча статус</SelectItem>
+                <SelectItem value="PENDING">Kutilmoqda</SelectItem>
+                <SelectItem value="ACCEPTED">Tasdiqlandi</SelectItem>
+                <SelectItem value="REJECTED">Rad etildi</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
           {/* Right side - Settings + Add Button */}

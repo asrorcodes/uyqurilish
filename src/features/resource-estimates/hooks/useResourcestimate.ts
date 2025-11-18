@@ -32,20 +32,29 @@ export const useResourceEstimates = (params: ResourceEstimatesParams) => {
     setError(null);
     try {
       const res = await resourceEstimatesGet(params);
+      // API response ni to'g'ri handle qilish
+      const items = res?.data?.items || res?.data || [];
+      const itemsArray = Array.isArray(items) ? items : [];
+      
       // resourceTypeId ni id sifatida qo'shamiz
-      const dataWithId = (res.data.items || []).map((item) => ({
+      const dataWithId = itemsArray.map((item: any, index: number) => ({
         ...item,
-        id: item.resourceTypeId,
+        id: item.resourceTypeId || item.id || index,
       }));
+      
       setResources(dataWithId);
-      setMetadata(res.metadata);
-      setTotalAmount(res.data.total || 0);
-      setUsedTotal(res.data.usedTotal || 0);
-      setMoneyType(res.data.moneyType || 'UZS');
+      setMetadata(res?.metadata || { page: 0, size: 10, total: 0 });
+      setTotalAmount(res?.data?.total || 0);
+      setUsedTotal(res?.data?.usedTotal || 0);
+      setMoneyType(res?.data?.moneyType || 'UZS');
     } catch (err: any) {
       console.error('API Error:', err);
       setError(err.message || "Ma'lumot yuklashda xatolik yuz berdi");
       setResources([]);
+      setMetadata({ page: 0, size: 10, total: 0 });
+      setTotalAmount(0);
+      setUsedTotal(0);
+      setMoneyType('UZS');
     } finally {
       setLoading(false);
     }

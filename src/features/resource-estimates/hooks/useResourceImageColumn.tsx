@@ -128,7 +128,13 @@ export const useResourceImageColumn = <T extends ResourceRow>(
         >
           {hasImage ? (
             <>
-              <img src={String(url)} alt={displayName} className="w-full h-full object-cover" />
+              <img 
+                src={String(url)} 
+                alt={displayName} 
+                className="w-full h-full object-cover" 
+                loading="lazy"
+                decoding="async"
+              />
               <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100">
                 <Eye className="text-white" size={24} />
               </div>

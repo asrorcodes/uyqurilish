@@ -29,11 +29,13 @@ const mapApiStatusToComponentStatus = (
 interface UseCounterpartiesRequestParams {
   page: number;
   size: number;
+  status?: string;
 }
 
 export const useCounterpartiesRequest = ({
   page,
   size,
+  status,
 }: UseCounterpartiesRequestParams) => {
   const [sources, setSources] = useState<SourceRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -70,6 +72,7 @@ export const useCounterpartiesRequest = ({
         page,
         size,
         type: 'REQUEST_MATERIAL',
+        status,
       });
       const requisitions = requisitionsRes.data || [];
 

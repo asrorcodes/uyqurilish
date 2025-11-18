@@ -29,7 +29,7 @@ import {
 import { NavLink } from 'react-router-dom';
 import { useAuthStore } from '@/features/auth/store/useAuthStore';
 import { filterMenuItemsByRole } from '@/shared/config/routePermissions';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useCallback, memo } from 'react';
 import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
 
 // Rol nomlarini o'zbek tiliga tarjima qilish
@@ -66,7 +66,7 @@ const allMenuItems = [
   { title: 'Созламалар', url: '/settings', icon: Settings },
 ];
 
-export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+export const AppSidebar = memo(function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { logout, user } = useAuthStore();
   const [showLogoutDialog, setShowLogoutDialog] = useState(false);
 
@@ -78,14 +78,14 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     return filterMenuItemsByRole(allMenuItems, user.roles);
   }, [user]);
 
-  const handleLogoutClick = () => {
+  const handleLogoutClick = useCallback(() => {
     setShowLogoutDialog(true);
-  };
+  }, []);
 
-  const handleLogoutConfirm = () => {
+  const handleLogoutConfirm = useCallback(() => {
     logout();
     setShowLogoutDialog(false);
-  };
+  }, [logout]);
 
   return (
     <Sidebar {...props}>
@@ -190,4 +190,4 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       />
     </Sidebar>
   );
-}
+});
