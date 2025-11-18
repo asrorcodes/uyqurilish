@@ -321,6 +321,7 @@ const WorkRequest = () => {
       }
     } else {
       // Update existing work order
+      // Endpoint: /foreman/works/orders/{id} - id yuborish kerak
       const updateData: WorkOrderUpdateRequest = {
         workTypeId: mergedData.workTypeId,
         bossName: mergedData.bossName || '',
@@ -330,7 +331,7 @@ const WorkRequest = () => {
         unitPrice: mergedData.unitPrice || 0,
         moneyTypeId: mergedData.moneyTypeId || 1,
         requiredWorkId: mergedData.requiredWorkId || 0,
-        requisitionId: id,
+        requisitionId: originalWorkOrder?.requisitionId || originalWorkOrder?.id || id,
         start: mergedData.start,
         end: mergedData.end,
         // status va comment optional, API га юборилмайди

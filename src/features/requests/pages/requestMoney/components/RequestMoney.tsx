@@ -396,7 +396,8 @@ const RequestMoney = () => {
                 const statusUpper = (row.status || "").toUpperCase();
                 const isStatusBlocked = statusUpper === "REJECTED" || statusUpper === "ACCEPTED";
                 
-                if (!canCreate || isDisabled || isStatusBlocked) return null;
+                // isUpdate=true bo'lsa "Берилди" ustunini o'zgartirish imkoni bo'ladi
+                if (!canUpdate || isDisabled || isStatusBlocked) return null;
                 
                 return (
                   <button
