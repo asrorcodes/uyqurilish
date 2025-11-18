@@ -1,8 +1,16 @@
-import { useState, useMemo, useCallback, useRef, useLayoutEffect, useEffect } from 'react';
+import {
+  useState,
+  useMemo,
+  useCallback,
+  useRef,
+  useLayoutEffect,
+  useEffect,
+} from 'react';
 import { useWorks } from '../hooks/useWorks';
 import { useBuildings } from '@/hooks/common/useBuildings';
 import { useUnits } from '@/hooks/common/useUnits';
 import { useAppToast } from '@/components/common/Toast';
+import { useAuthStore } from '@/features/auth/store/useAuthStore';
 import { DataTable } from '@/components/common/DataTable';
 import type { WorkItem } from '../types/works';
 import { createMoneyRequest } from '../api/moneyRequestApi';
@@ -24,7 +32,16 @@ import { permissions } from '@/shared/common/permissionApi';
 
 const WorksPage = () => {
   const toast = useAppToast();
-  
+  const { user } = useAuthStore();
+
+  // Check if user is chief
+  const isChief = useMemo(() => {
+    const normalizedRoles = (user?.roles ?? []).map((role) =>
+      typeof role === 'string' ? role.toUpperCase() : String(role ?? '')
+    );
+    return normalizedRoles.includes('CHIEF');
+  }, [user?.roles]);
+
   // Permission state
   const [isRequestMoney, setIsRequestMoney] = useState<boolean>(false);
   // Pagination States
@@ -74,7 +91,7 @@ const WorksPage = () => {
       try {
         const res = await permissions();
         const list = res?.data || [];
-        const item = list.find((p: any) => p?.name === "workrequest");
+        const item = list.find((p: any) => p?.name === 'workrequest');
         setIsRequestMoney(Boolean(item?.permission?.isRequestMoney));
       } catch (e) {
         setIsRequestMoney(false);
@@ -427,7 +444,8 @@ const WorksPage = () => {
     handleViewReport,
     handleUploadImage,
     handleDelete,
-    isRequestMoney
+    isRequestMoney,
+    isChief
   );
 
   // Column visibility and order

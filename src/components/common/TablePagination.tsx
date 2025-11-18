@@ -1,11 +1,12 @@
-import { Button } from "@/components/ui/button";
+import { Button } from '@/components/ui/button';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from '@/components/ui/select';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface TablePaginationProps {
   page: number;
@@ -26,7 +27,7 @@ export const TablePagination = ({
   onSizeChange,
   sizeOptions = [10, 20, 50, 100],
   showSizeSelector = true,
-  className = "",
+  className = '',
 }: TablePaginationProps) => {
   const totalPages = Math.max(1, Math.ceil(total / size));
   const currentPage = page + 1;
@@ -61,7 +62,7 @@ export const TablePagination = ({
         disabled={page === 0}
         className="h-9 w-9 p-0"
       >
-        ‹
+        <ChevronLeft className="h-4 w-4" />
       </Button>
 
       <span className="text-sm text-gray-600 min-w-[50px] text-center">
@@ -75,9 +76,8 @@ export const TablePagination = ({
         disabled={currentPage >= totalPages}
         className="h-9 w-9 p-0"
       >
-        ›
+        <ChevronRight className="h-4 w-4" />
       </Button>
     </div>
   );
 };
-

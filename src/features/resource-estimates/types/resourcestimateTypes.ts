@@ -3,12 +3,12 @@
 // ======================================
 
 export type ResourceType =
-  | "MATERIAL"
-  | "INSTRUMENT"
-  | "TECHNIQUE"
-  | "SALARY"
-  | "OTHER"
-  | "WORK";
+  | 'MATERIAL'
+  | 'INSTRUMENT'
+  | 'TECHNIQUE'
+  | 'SALARY'
+  | 'OTHER'
+  | 'WORK';
 
 export interface ResourceEstimateItem {
   id: number; // DataTable uchun kerak
@@ -71,6 +71,7 @@ export interface ResourceEstimateData {
   items: ResourceEstimateItem[];
   moneyType: string;
   total: number;
+  usedTotal?: number;
 }
 
 export interface ResourceEstimateResponse {
@@ -98,7 +99,7 @@ export type DataTableAction<T> = {
   label: string;
   icon?: React.ReactNode;
   onClick: (row: T) => void;
-  variant?: "default" | "destructive" | "outline" | "ghost";
+  variant?: 'default' | 'destructive' | 'outline' | 'ghost';
   show?: (row: T) => boolean;
 };
 

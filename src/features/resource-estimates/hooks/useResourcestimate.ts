@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState } from 'react';
 import {
   resourceEstimatesGet,
   resourceEstimateCreate,
@@ -7,8 +7,8 @@ import {
   type ResourceEstimatesParams,
   type ResourceEstimateCreateRequest,
   type RequiredResourceUpdateRequest,
-} from "../api/resourcesapi";
-import type { ResourceEstimateItem } from "../types/resourcestimateTypes";
+} from '../api/resourcesapi';
+import type { ResourceEstimateItem } from '../types/resourcestimateTypes';
 
 // ======================================
 // RESOURCE ESTIMATES HOOK (SHARED)
@@ -24,7 +24,8 @@ export const useResourceEstimates = (params: ResourceEstimatesParams) => {
     total: 0,
   });
   const [totalAmount, setTotalAmount] = useState(0);
-  const [moneyType, setMoneyType] = useState("UZS");
+  const [usedTotal, setUsedTotal] = useState(0);
+  const [moneyType, setMoneyType] = useState('UZS');
 
   const fetchResources = async () => {
     setLoading(true);
@@ -39,9 +40,10 @@ export const useResourceEstimates = (params: ResourceEstimatesParams) => {
       setResources(dataWithId);
       setMetadata(res.metadata);
       setTotalAmount(res.data.total || 0);
-      setMoneyType(res.data.moneyType || "UZS");
+      setUsedTotal(res.data.usedTotal || 0);
+      setMoneyType(res.data.moneyType || 'UZS');
     } catch (err: any) {
-      console.error("API Error:", err);
+      console.error('API Error:', err);
       setError(err.message || "Ma'lumot yuklashda xatolik yuz berdi");
       setResources([]);
     } finally {
@@ -74,7 +76,7 @@ export const useResourceEstimates = (params: ResourceEstimatesParams) => {
       await fetchResources();
       return { success: true };
     } catch (err: any) {
-      console.error("Create Error:", err);
+      console.error('Create Error:', err);
       return { success: false, error: err.message };
     }
   };
@@ -87,12 +89,12 @@ export const useResourceEstimates = (params: ResourceEstimatesParams) => {
       // Find original row from resources
       const originalRow = resources.find((r) => r.resourceTypeId === id);
       if (!originalRow) {
-        return { success: false, error: "Resurs topilmadi" };
+        return { success: false, error: 'Resurs topilmadi' };
       }
 
       // Build RequiredResourceUpdateRequest
       const updateRequest: RequiredResourceUpdateRequest = {
-        type: params.type || "WORK",
+        type: params.type || 'WORK',
         resourceCode: editingData.code,
         resourceName: editingData.name,
         unit: originalRow.unit,
@@ -106,7 +108,7 @@ export const useResourceEstimates = (params: ResourceEstimatesParams) => {
       await fetchResources();
       return { success: true };
     } catch (err: any) {
-      console.error("Update Error:", err);
+      console.error('Update Error:', err);
       return { success: false, error: err.message };
     }
   };
@@ -117,7 +119,7 @@ export const useResourceEstimates = (params: ResourceEstimatesParams) => {
       await fetchResources();
       return { success: true };
     } catch (err: any) {
-      console.error("Delete Error:", err);
+      console.error('Delete Error:', err);
       return { success: false, error: err.message };
     }
   };
@@ -128,6 +130,7 @@ export const useResourceEstimates = (params: ResourceEstimatesParams) => {
     error,
     metadata,
     totalAmount,
+    usedTotal,
     moneyType,
     // CRUD
     createResource,

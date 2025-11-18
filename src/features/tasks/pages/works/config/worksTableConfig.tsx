@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo } from 'react';
 import {
   DollarSign,
   Plus,
@@ -7,14 +7,17 @@ import {
   Trash2,
   Save,
   X,
-} from "lucide-react";
-import { EditableCombobox } from "@/components/common/EditableCombobox";
+} from 'lucide-react';
+import { EditableCombobox } from '@/components/common/EditableCombobox';
 import type {
   DataTableColumn,
   DataTableAction,
-} from "@/components/common/DataTable/types";
-import type { WorkItem } from "../types/works";
-import { WorkStatusBadge, STATUS_OPTIONS_LIST } from "../components/WorkStatusBadge";
+} from '@/components/common/DataTable/types';
+import type { WorkItem } from '../types/works';
+import {
+  WorkStatusBadge,
+  STATUS_OPTIONS_LIST,
+} from '../components/WorkStatusBadge';
 
 const calculateTotalPrice = (amount: number, unitPrice: number) => {
   return amount * unitPrice;
@@ -29,7 +32,7 @@ export const useWorkColumns = (
   const unitOptions = useMemo(
     () =>
       units.map((u: any) => ({
-        label: `${u.code}${u.name ? ` - ${u.name}` : ""}`,
+        label: `${u.code}${u.name ? ` - ${u.name}` : ''}`,
         value: String(u.id),
       })),
     [units]
@@ -47,23 +50,23 @@ export const useWorkColumns = (
   return useMemo(
     () => [
       {
-        id: "workType",
-        label: "Иш тури",
-        accessor: "workType",
+        id: 'workType',
+        label: 'Иш тури',
+        accessor: 'workType',
         width: 25,
         sortable: true,
       },
       {
-        id: "bossName",
-        label: "Масъул шахс",
-        accessor: "bossName",
+        id: 'bossName',
+        label: 'Масъул шахс',
+        accessor: 'bossName',
         width: 10,
         sortable: true,
       },
       {
-        id: "building",
-        label: "Объект",
-        accessor: "buildingName",
+        id: 'building',
+        label: 'Объект',
+        accessor: 'buildingName',
         width: 10,
         sortable: false,
         render: (_, row) => (
@@ -73,9 +76,9 @@ export const useWorkColumns = (
         ),
       },
       {
-        id: "unit",
-        label: "Иш бирлиги",
-        accessor: "unit",
+        id: 'unit',
+        label: 'Иш бирлиги',
+        accessor: 'unit',
         width: 10,
         editable: true,
         sortable: false,
@@ -85,15 +88,15 @@ export const useWorkColumns = (
           if (isEditing) {
             return (
               <EditableCombobox
-                value={String(editingData[row.id]?.unitId || row.unitId || "")}
+                value={String(editingData[row.id]?.unitId || row.unitId || '')}
                 options={unitOptions}
                 onChange={(newValue) => {
                   const unit: any = units.find(
                     (u: any) => String(u.id) === newValue
                   );
                   if (unit) {
-                    onCellEdit(row.id, "unitId", unit.id);
-                    onCellEdit(row.id, "unit", unit.name);
+                    onCellEdit(row.id, 'unitId', unit.id);
+                    onCellEdit(row.id, 'unit', unit.name);
                   }
                 }}
                 placeholder="Иш бирлигини танланг"
@@ -102,13 +105,13 @@ export const useWorkColumns = (
             );
           }
 
-          return <span className="px-2 py-1">{row.unit || "-"}</span>;
+          return <span className="px-2 py-1">{row.unit || '-'}</span>;
         },
       },
       {
-        id: "amount",
-        label: "Иш миқдори",
-        accessor: "amount",
+        id: 'amount',
+        label: 'Иш миқдори',
+        accessor: 'amount',
         width: 10,
         sortable: true,
         render: (value) => (
@@ -118,9 +121,9 @@ export const useWorkColumns = (
         ),
       },
       {
-        id: "unitPrice",
-        label: "Бирлик нарх",
-        accessor: "unitPrice",
+        id: 'unitPrice',
+        label: 'Бирлик нарх',
+        accessor: 'unitPrice',
         width: 10,
         sortable: true,
         render: (value) => (
@@ -130,9 +133,9 @@ export const useWorkColumns = (
         ),
       },
       {
-        id: "totalPrice",
-        label: "Умумий нарх",
-        accessor: "amount",
+        id: 'totalPrice',
+        label: 'Умумий нарх',
+        accessor: 'amount',
         width: 10,
         sortable: false,
         render: (_, row) => (
@@ -148,9 +151,9 @@ export const useWorkColumns = (
         ),
       },
       {
-        id: "givenAmount",
-        label: "Берилган сумма",
-        accessor: "amount",
+        id: 'givenAmount',
+        label: 'Берилган сумма',
+        accessor: 'amount',
         width: 10,
         sortable: false,
         render: (_, row) => (
@@ -160,13 +163,14 @@ export const useWorkColumns = (
         ),
       },
       {
-        id: "toGiveAmount",
-        label: "Bериладиган сумма",
-        accessor: "amount",
+        id: 'toGiveAmount',
+        label: 'Bериладиган сумма',
+        accessor: 'amount',
         width: 10,
         sortable: false,
         render: (_, row) => {
-          const restAmount = row.finance?.rest ?? calculateTotalPrice(row.amount, row.unitPrice);
+          const restAmount =
+            row.finance?.rest ?? calculateTotalPrice(row.amount, row.unitPrice);
           return (
             <div
               className="px-2 py-1 text-right"
@@ -178,9 +182,9 @@ export const useWorkColumns = (
         },
       },
       {
-        id: "status",
-        label: "Ҳолати",
-        accessor: "status",
+        id: 'status',
+        label: 'Ҳолати',
+        accessor: 'status',
         width: 10,
         editable: true,
         sortable: true,
@@ -190,10 +194,10 @@ export const useWorkColumns = (
           if (isEditing) {
             return (
               <EditableCombobox
-                value={String(editingData[row.id]?.status || row.status || "")}
+                value={String(editingData[row.id]?.status || row.status || '')}
                 options={statusOptionsForEdit}
                 onChange={(newValue) => {
-                  onCellEdit(row.id, "status", newValue);
+                  onCellEdit(row.id, 'status', newValue);
                 }}
                 placeholder="Ҳолат танланг"
                 searchPlaceholder="Қидириш..."
@@ -205,9 +209,9 @@ export const useWorkColumns = (
         },
       },
       {
-        id: "start",
-        label: "Бошланиш санаси",
-        accessor: "start",
+        id: 'start',
+        label: 'Бошланиш санаси',
+        accessor: 'start',
         width: 8,
         editable: true,
         sortable: true,
@@ -218,8 +222,8 @@ export const useWorkColumns = (
             return (
               <input
                 type="date"
-                value={editingData[row.id]?.start || row.start || ""}
-                onChange={(e) => onCellEdit(row.id, "start", e.target.value)}
+                value={editingData[row.id]?.start || row.start || ''}
+                onChange={(e) => onCellEdit(row.id, 'start', e.target.value)}
                 className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
               />
             );
@@ -229,9 +233,9 @@ export const useWorkColumns = (
         },
       },
       {
-        id: "end",
-        label: "Тугаш санаси",
-        accessor: "end",
+        id: 'end',
+        label: 'Тугаш санаси',
+        accessor: 'end',
         width: 8,
         editable: true,
         sortable: true,
@@ -242,8 +246,8 @@ export const useWorkColumns = (
             return (
               <input
                 type="date"
-                value={editingData[row.id]?.end || row.end || ""}
-                onChange={(e) => onCellEdit(row.id, "end", e.target.value)}
+                value={editingData[row.id]?.end || row.end || ''}
+                onChange={(e) => onCellEdit(row.id, 'end', e.target.value)}
                 className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
               />
             );
@@ -253,7 +257,14 @@ export const useWorkColumns = (
         },
       },
     ],
-    [modifiedRows, editingData, units, unitOptions, statusOptionsForEdit, onCellEdit]
+    [
+      modifiedRows,
+      editingData,
+      units,
+      unitOptions,
+      statusOptionsForEdit,
+      onCellEdit,
+    ]
   );
 };
 
@@ -266,56 +277,67 @@ export const useWorkActions = (
   onViewReport: (work: WorkItem) => void,
   onUploadImage: (work: WorkItem) => void,
   onDelete: (work: WorkItem) => void,
-  isRequestMoney: boolean
+  isRequestMoney: boolean,
+  isChief: boolean
 ): DataTableAction<WorkItem>[] => {
   return useMemo(
     () => [
       {
-        label: "Сақлаш",
+        label: 'Сақлаш',
         icon: <Save size={18} className="text-green-600" />,
         onClick: (row) => onSave(row.id),
         show: (row) => modifiedRows.includes(row.id),
       },
       {
-        label: "Бекор қилиш",
+        label: 'Бекор қилиш',
         icon: <X size={18} className="text-red-600" />,
         onClick: (row) => onCancel(row.id),
         show: (row) => modifiedRows.includes(row.id),
       },
       {
-        label: "Пул сўраш",
+        label: 'Пул сўраш',
         icon: <DollarSign size={18} />,
         onClick: onRequestMoney,
         show: (row) => {
           // Status REJECTED bo'lsa, dialog ochilmaydi
-          const statusUpper = (row.status || "").toUpperCase();
-          return !modifiedRows.includes(row.id) && isRequestMoney && statusUpper !== "REJECTED";
+          const statusUpper = (row.status || '').toUpperCase();
+          return (
+            !modifiedRows.includes(row.id) &&
+            isRequestMoney &&
+            statusUpper !== 'REJECTED'
+          );
         },
       },
       {
-        label: "Ресурс бириктириш",
+        label: 'Ресурс бириктириш',
         icon: <Plus size={18} />,
         onClick: onAttachResource,
         show: (row) => {
+          // Chief bo'lsa ko'rsatilmaydi
+          if (isChief) return false;
           // Status REJECTED bo'lsa, dialog ochilmaydi
-          const statusUpper = (row.status || "").toUpperCase();
-          return !modifiedRows.includes(row.id) && statusUpper !== "REJECTED";
+          const statusUpper = (row.status || '').toUpperCase();
+          return !modifiedRows.includes(row.id) && statusUpper !== 'REJECTED';
         },
       },
       {
-        label: "Иш ҳисоботини кўриш",
+        label: 'Иш ҳисоботини кўриш',
         icon: <Eye size={18} />,
         onClick: onViewReport,
         show: (row) => !modifiedRows.includes(row.id),
       },
       {
-        label: "Расм юклаш",
+        label: 'Расм юклаш',
         icon: <ImageIcon size={18} />,
         onClick: onUploadImage,
-        show: (row) => !modifiedRows.includes(row.id),
+        show: (row) => {
+          // Chief bo'lsa ko'rsatilmaydi
+          if (isChief) return false;
+          return !modifiedRows.includes(row.id);
+        },
       },
       {
-        label: "Ўчириш",
+        label: 'Ўчириш',
         icon: <Trash2 size={18} className="text-red-500" />,
         onClick: onDelete,
         show: (row) => !modifiedRows.includes(row.id),
@@ -331,7 +353,7 @@ export const useWorkActions = (
       onUploadImage,
       onDelete,
       isRequestMoney,
+      isChief,
     ]
   );
 };
-

@@ -51,7 +51,8 @@ const WorkPlan = () => {
   const { units } = useWorkTypeUnits();
 
   // Custom hooks
-  const { isPtoUser, isReadOnly, ensureCanModify } = useWorkPlanRoles();
+  const { isPtoUser, isForemanUser, isReadOnly, ensureCanModify } =
+    useWorkPlanRoles();
   const { categoryOptions, unitOptions } = useWorkPlanOptions({
     categoriesAll,
     units,
@@ -146,18 +147,22 @@ const WorkPlan = () => {
       createWorkPlanTableConfig({
         isReadOnly,
         isPtoUser,
+        isProrab: isForemanUser,
         categoryOptions,
         unitOptions,
         buildingSection,
         onCellEdit: handleCellEdit,
         onStartWork: (row: TableWorkItem) => {
-          if (!ensureCanModify()) return;
-          if (isPtoUser) {
-            toast.warning(
-              'Рухсат берилмаган',
-              'Сизга бу амални бажаришга рухсат йўқ'
-            );
-            return;
+          // Prorab (FOREMAN) uchun ruxsat beriladi
+          if (!isForemanUser) {
+            if (!ensureCanModify()) return;
+            if (isPtoUser) {
+              toast.warning(
+                'Рухсат берилмаган',
+                'Сизга бу амални бажаришга рухсат йўқ'
+              );
+              return;
+            }
           }
           modals.openWorkTypeModalWithData({
             id: row.id,

@@ -94,7 +94,7 @@ export const TagCell = ({
       <span
         className={`px-2 py-0.5 ${color.bg} ${color.text} rounded text-xs font-medium whitespace-nowrap`}
       >
-        {firstTag.name}
+        {firstTag.name.slice(0, 15)}
       </span>
       <span>{currentTags.length > 1 ? `+${currentTags.length - 1}` : ""}</span>
     </div>
