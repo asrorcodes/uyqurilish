@@ -335,7 +335,7 @@ const Materials = () => {
           label: '',
           accessor: 'favorite' as any,
           width: 5,
-          sortable: false,
+          sortable: true,
           render: (_value, row) => (
             <div className="flex items-center justify-center">
               {(row as any).id === ('new' as any) ? null : (

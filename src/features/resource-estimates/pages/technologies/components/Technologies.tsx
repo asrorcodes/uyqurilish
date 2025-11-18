@@ -220,7 +220,7 @@ const Technologies = () => {
         label: '',
         accessor: 'favorite' as keyof ResourceEstimateItem,
         width: 3,
-        sortable: false,
+        sortable: true,
         render: (_value, row) => (
           <div className="flex items-center justify-center">
             <Star
