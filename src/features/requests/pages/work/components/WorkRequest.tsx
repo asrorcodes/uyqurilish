@@ -110,10 +110,10 @@ const WorkRequest = () => {
       try {
         const [workTypesRes, resourceTypesRes, staffsRes, sectionsRes] =
           await Promise.all([
-            getWorkTypes({ size: 1000 }),
-            getResourceTypes({ size: 1000 }),
+            getWorkTypes({ size: 10 }),
+            getResourceTypes({ size: 10 }),
             getChiefStaffs(),
-            getBuildingSections({ size: 1000 }),
+            getBuildingSections({ size: 10 }),
           ]);
         setWorkTypes(workTypesRes.data || []);
         setResourceTypes(resourceTypesRes.data || []);

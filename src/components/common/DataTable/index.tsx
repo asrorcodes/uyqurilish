@@ -6,6 +6,7 @@ import {
   GripVertical,
 } from 'lucide-react';
 import { useState, useRef, useEffect, useMemo, useCallback, startTransition } from 'react';
+// import { useVirtualizer } from '@tanstack/react-virtual'; // Virtualization uchun (keyinroq qo'shiladi)
 import {
   Table,
   TableBody,
@@ -107,7 +108,12 @@ export function DataTable<
     emptyMessage = 'Маълумот топилмади',
     onRowClick,
     onSortChange,
+    // enableVirtualization = false, // Virtualization uchun (keyinroq qo'shiladi)
+    // virtualRowHeight = 50, // Virtualization uchun (keyinroq qo'shiladi)
   } = config;
+
+  // Auto-enable virtualization if data is large and pagination is disabled
+  // const shouldUseVirtualization = enableVirtualization || (!enablePagination && data.length > 100); // Virtualization uchun (keyinroq qo'shiladi)
 
   // Column visibility and order state
   const [internalVisibleColumns, setInternalVisibleColumns] = useState<

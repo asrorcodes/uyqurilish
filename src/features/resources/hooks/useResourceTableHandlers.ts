@@ -17,7 +17,7 @@ interface CreateRequest {
   type?: string;
 }
 
-interface UseResourceTableHandlersProps<T extends ResourceItem, C extends CreateRequest> {
+interface UseResourceTableHandlersProps<C extends CreateRequest> {
   refetch: () => Promise<void>;
   createResource: (data: C) => Promise<{ success: boolean; error?: string }>;
   updateResource: (id: number, data: C) => Promise<{ success: boolean; error?: string }>;
@@ -35,7 +35,7 @@ export const useResourceTableHandlers = <
   updateResource,
   validate,
   getInitialCreateData,
-}: UseResourceTableHandlersProps<T, C>) => {
+}: UseResourceTableHandlersProps<C>) => {
   const [isAddingNew, setIsAddingNew] = useState(false);
   const [newResource, setNewResource] = useState<C>(getInitialCreateData());
   const [editingId, setEditingId] = useState<number | null>(null);

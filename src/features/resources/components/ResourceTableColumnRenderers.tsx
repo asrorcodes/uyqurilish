@@ -16,42 +16,42 @@ interface FilterOption {
   code?: string;
 }
 
-interface ResourceTableColumnRenderersProps {
-  isNew: boolean;
-  isEditing: boolean;
-  editingId: number | null;
-  rowId: number | string;
-  rowResourceTypeId: number;
-  errors: Record<string, string>;
-  // Favorite
-  favorite: boolean;
-  onFavoriteToggle: () => void;
-  // Image
-  imageUrl: string;
-  onImageClick: () => void;
-  onImageUploadClick: () => void;
-  // Code
-  codeValue: string;
-  onCodeChange: (value: string) => void;
-  codePlaceholder?: string;
-  // Name
-  nameValue: string;
-  onNameChange: (value: string) => void;
-  namePlaceholder?: string;
-  // Category
-  categoryValue: number | string;
-  categoryOptions: FilterOption[];
-  onCategoryChange: (value: number) => void;
-  // Unit
-  unitValue: number | string;
-  unitOptions: FilterOption[];
-  onUnitChange: (value: number) => void;
-  // Display values
-  displayCode: string;
-  displayName: string;
-  displayCategory: string;
-  displayUnit: string;
-}
+// interface ResourceTableColumnRenderersProps {
+//   isNew: boolean;
+//   isEditing: boolean;
+//   editingId: number | null;
+//   rowId: number | string;
+//   rowResourceTypeId: number;
+//   errors: Record<string, string>;
+//   // Favorite
+//   favorite: boolean;
+//   onFavoriteToggle: () => void;
+//   // Image
+//   imageUrl: string;
+//   onImageClick: () => void;
+//   onImageUploadClick: () => void;
+//   // Code
+//   codeValue: string;
+//   onCodeChange: (value: string) => void;
+//   codePlaceholder?: string;
+//   // Name
+//   nameValue: string;
+//   onNameChange: (value: string) => void;
+//   namePlaceholder?: string;
+//   // Category
+//   categoryValue: number | string;
+//   categoryOptions: FilterOption[];
+//   onCategoryChange: (value: number) => void;
+//   // Unit
+//   unitValue: number | string;
+//   unitOptions: FilterOption[];
+//   onUnitChange: (value: number) => void;
+//   // Display values
+//   displayCode: string;
+//   displayName: string;
+//   displayCategory: string;
+//   displayUnit: string;
+// }
 
 export const FavoriteColumnRenderer = memo(
   ({

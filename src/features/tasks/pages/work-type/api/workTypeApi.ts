@@ -85,8 +85,8 @@ export const workTypeDelete = async (id: number): Promise<void> => {
 // UNITS API
 // ======================================
 
-export const getUnits = async (): Promise<UnitsResponse> => {
-  const res = await api.get<UnitsResponse>("/resources/units?page=0&size=1000");
+export const getUnits = async (size: number = 10): Promise<UnitsResponse> => {
+  const res = await api.get<UnitsResponse>(`/resources/units?page=0&size=${size}`);
   return res.data;
 };
 
@@ -94,7 +94,7 @@ export const getUnits = async (): Promise<UnitsResponse> => {
 // CATEGORIES API
 // ======================================
 
-export const getCategories = async (): Promise<CategoriesResponse> => {
-  const res = await api.get<CategoriesResponse>("/works/categories?page=0&size=1000");
+export const getCategories = async (size: number = 10): Promise<CategoriesResponse> => {
+  const res = await api.get<CategoriesResponse>(`/works/categories?page=0&size=${size}`);
   return res.data;
 };

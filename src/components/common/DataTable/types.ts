@@ -28,4 +28,6 @@ export type DataTableConfig<T> = {
   emptyMessage?: string;
   onRowClick?: (row: T) => void; // Qatorni bosish
   onSortChange?: (sorts: Array<{ field: string; direction: 'asc' | 'desc' }>) => void; // Sort o'zgarganda
+  enableVirtualization?: boolean; // Virtualization yoqilgan bo'lsa (100+ qator uchun)
+  virtualRowHeight?: number; // Virtualization uchun qator balandligi (default: 50)
 };

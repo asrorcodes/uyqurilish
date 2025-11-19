@@ -18,7 +18,7 @@ export const getWorks = async (params: WorksParams): Promise<WorksResponse> => {
   const query = new URLSearchParams();
 
   query.append("page", String(params.page || 0));
-  query.append("size", String(params.size || 1000));
+  query.append("size", String(params.size || 20)); // Default size optimallashtirildi
 
   if (params.search) {
     query.append("search", params.search);

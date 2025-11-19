@@ -148,7 +148,7 @@ export const ResourceFilterBar = memo(({
               <SelectItem value="all">Бирликлар</SelectItem>
               {unitOptions.map((u) => (
                 <SelectItem key={u.id} value={u.value}>
-                  {u.code}
+                  {u.name}
                 </SelectItem>
               ))}
             </SelectContent>

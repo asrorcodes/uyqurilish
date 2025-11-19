@@ -16,16 +16,48 @@ export default ({ mode }: { mode: string; command?: string }) => {
     },
     build: {
       outDir: isTest ? "dist-test" : "dist-dev",
+      
+      // 🚀 Bundle'ni maksimal optimizatsiya qilish
+      target: "es2017",
+      cssCodeSplit: true,
+      sourcemap: false,
+      minify: "esbuild", // tez va eng yaxshi
+
       rollupOptions: {
         output: {
-          manualChunks: {
-            'react-vendor': ['react', 'react-dom', 'react-router-dom'],
-            'ui-vendor': ['@radix-ui/react-dialog', '@radix-ui/react-select', '@radix-ui/react-alert-dialog'],
-            'utils-vendor': ['axios', 'zustand'],
+          // 🚀 Manual chunk – bundle bo'linishi → yuklanish tezlashadi
+          manualChunks(id) {
+            if (id.includes("node_modules")) {
+              if (id.includes("react") || id.includes("react-dom")) {
+                return "react-vendor";
+              }
+              if (id.includes("@radix-ui")) {
+                return "ui-vendor";
+              }
+              if (id.includes("axios") || id.includes("zustand")) {
+                return "utils-vendor";
+              }
+              return "vendor";
+            }
           },
         },
       },
-      chunkSizeWarningLimit: 1000,
+
+      // 🚀 1000 kb ogohlantirishni pasaytirish
+      chunkSizeWarningLimit: 1200,
+    },
+
+    // 🚀 Dev serverni tezlashtirish
+    server: {
+      hmr: true,
+      open: false,
+    },
+
+    // 🚀 Production uchun extra optimize
+    esbuild: {
+      legalComments: "none",
+      drop: mode === "production" ? ["console", "debugger"] : [],
+      treeShaking: true,
     },
   });
 };
