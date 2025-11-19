@@ -5,26 +5,26 @@ import {
   useRef,
   useLayoutEffect,
   useEffect,
-} from "react";
-import { Package } from "lucide-react";
-import { useUnits } from "@/hooks/common/useUnits";
-import type { ResourceEstimateItem } from "@/features/resource-estimates/types/resourcestimateTypes";
-import { useResourceEstimates } from "@/features/resource-estimates/hooks/useResourcestimate";
-import { ResourceDeleteDialog } from "@/features/resource-estimates/components/Resourcedeletedialog";
-import { DataTable } from "@/components/common/DataTable";
-import { Button } from "@/components/ui/button";
-import { useBuildings } from "@/hooks/common/useBuildings";
-import { useBuildingSection } from "@/hooks/common/useBuildingSection";
-import useResourceImageColumn from "@/features/resource-estimates/hooks/useResourceImageColumn";
-import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
-import { useResourceEstimateMaterialColumns } from "@/features/resource-estimates/hooks/useResourceEstimateMaterialColumns";
-import { ResourceEstimateFilterBar } from "@/features/resource-estimates/components/ResourceEstimateFilterBar";
-import { ResourceEstimateRequestDialog } from "@/features/resource-estimates/components/ResourceEstimateRequestDialog";
-import { useResourceEstimateHandlers } from "@/features/resource-estimates/hooks/useResourceEstimateHandlers";
-import { useResourceEstimateTableConfig } from "@/features/resource-estimates/hooks/useResourceEstimateTableConfig";
-import { useResourceEstimateTableHandlers } from "@/features/resource-estimates/hooks/useResourceEstimateTableHandlers";
-import { useResourceEstimateBuildingSelection } from "@/features/resource-estimates/hooks/useResourceEstimateBuildingSelection";
-import { permissions } from "@/shared/common/permissionApi";
+} from 'react';
+import { Package } from 'lucide-react';
+import { useUnits } from '@/hooks/common/useUnits';
+import type { ResourceEstimateItem } from '@/features/resource-estimates/types/resourcestimateTypes';
+import { useResourceEstimates } from '@/features/resource-estimates/hooks/useResourcestimate';
+import { ResourceDeleteDialog } from '@/features/resource-estimates/components/Resourcedeletedialog';
+import { DataTable } from '@/components/common/DataTable';
+import { Button } from '@/components/ui/button';
+import { useBuildings } from '@/hooks/common/useBuildings';
+import { useBuildingSection } from '@/hooks/common/useBuildingSection';
+import useResourceImageColumn from '@/features/resource-estimates/hooks/useResourceImageColumn';
+import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
+import { useResourceEstimateMaterialColumns } from '@/features/resource-estimates/hooks/useResourceEstimateMaterialColumns';
+import { ResourceEstimateFilterBar } from '@/features/resource-estimates/components/ResourceEstimateFilterBar';
+import { ResourceEstimateRequestDialog } from '@/features/resource-estimates/components/ResourceEstimateRequestDialog';
+import { useResourceEstimateHandlers } from '@/features/resource-estimates/hooks/useResourceEstimateHandlers';
+import { useResourceEstimateTableConfig } from '@/features/resource-estimates/hooks/useResourceEstimateTableConfig';
+import { useResourceEstimateTableHandlers } from '@/features/resource-estimates/hooks/useResourceEstimateTableHandlers';
+import { useResourceEstimateBuildingSelection } from '@/features/resource-estimates/hooks/useResourceEstimateBuildingSelection';
+import { permissions } from '@/shared/common/permissionApi';
 const Materials = () => {
   // Permission state
   const [canCreate, setCanCreate] = useState<boolean>(false);
@@ -32,8 +32,8 @@ const Materials = () => {
   // Filter States (localStorage'da saqlanmaydi)
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const [filterBuildingId, setFilterBuildingId] = useState<string | null>(null);
   const [filterSectionId, setFilterSectionId] = useState<string | null>(null);
 
@@ -49,7 +49,7 @@ const Materials = () => {
 
   // Sort States
   const [sorts, setSorts] = useState<
-    Array<{ field: string; direction: "asc" | "desc" }>
+    Array<{ field: string; direction: 'asc' | 'desc' }>
   >([]);
 
   // Column visibility dialog
@@ -61,7 +61,10 @@ const Materials = () => {
   // Hooks
   const { unit } = useUnits();
   const { buildings } = useBuildings();
-  const { buildingSection: buildingSections } = useBuildingSection();
+  const storageKey = 'resource-estimates-materials-selected-building-id';
+  const { buildingSection: buildingSections } = useBuildingSection(
+    filterBuildingId ? Number(filterBuildingId) : null
+  );
 
   // Load permissions for resourcerequest
   useEffect(() => {
@@ -69,7 +72,7 @@ const Materials = () => {
       try {
         const res = await permissions();
         const list = res?.data || [];
-        const item = list.find((p: any) => p?.name === "resourcerequest");
+        const item = list.find((p: any) => p?.name === 'resourcerequest');
         setCanCreate(Boolean(item?.permission?.isCreate));
       } catch (e) {
         setCanCreate(false);
@@ -78,8 +81,13 @@ const Materials = () => {
     loadPermissions();
   }, []);
 
-  // Default building selection
-  useResourceEstimateBuildingSelection(buildings, filterBuildingId, setFilterBuildingId);
+  // Default building selection - faqat localStorage'dan o'qish
+  useResourceEstimateBuildingSelection(
+    buildings,
+    filterBuildingId,
+    setFilterBuildingId,
+    storageKey
+  );
 
   // Resources hook - type=MATERIAL
   const {
@@ -95,7 +103,7 @@ const Materials = () => {
   } = useResourceEstimates({
     page,
     size,
-    type: "MATERIAL",
+    type: 'MATERIAL',
     search: debouncedSearchQuery, // Use debounced search instead
     buildingId: filterBuildingId ? Number(filterBuildingId) : undefined,
     sectionId: filterSectionId ? Number(filterSectionId) : undefined,
@@ -104,15 +112,13 @@ const Materials = () => {
 
   const filteredSections = useMemo(() => {
     if (!buildingSections) return [];
-    const sections = filterBuildingId
-      ? buildingSections.filter((section) => section.buildingId === Number(filterBuildingId))
-      : buildingSections;
-    return sections.map((section) => ({
+    // useBuildingSection hook'i endi buildingId bo'lsa faqat shu obyektga tegishli bo'limlarni qaytaradi
+    return buildingSections.map((section) => ({
       id: section.id,
       name: section.name,
       buildingId: section.buildingId ?? 0,
     }));
-  }, [buildingSections, filterBuildingId]);
+  }, [buildingSections]);
 
   const { renderCell: renderImageCell, ImageModals } =
     useResourceImageColumn<ResourceEstimateItem>({
@@ -138,8 +144,8 @@ const Materials = () => {
     updateResource,
     deleteResource,
     refetch,
-    validateName: "Материал номи киритилиши шарт",
-    validateCode: "Код киритилиши шарт",
+    validateName: 'Материал номи киритилиши шарт',
+    validateCode: 'Код киритилиши шарт',
   });
 
   // Table Handlers
@@ -153,7 +159,7 @@ const Materials = () => {
 
   // Handle sort change
   const handleSortChange = useCallback(
-    (newSorts: Array<{ field: string; direction: "asc" | "desc" }>) => {
+    (newSorts: Array<{ field: string; direction: 'asc' | 'desc' }>) => {
       setSorts(newSorts);
       setPage(0);
     },
@@ -174,7 +180,7 @@ const Materials = () => {
     handleDeleteClick,
     handleSortChange,
     handleStartEdit,
-    emptyMessage: "Ҳеч қандай материал топилмади",
+    emptyMessage: 'Ҳеч қандай материал топилмади',
   });
 
   // Column visibility and ordering
@@ -187,7 +193,7 @@ const Materials = () => {
 
   // Refs for measuring filter height
   const filtersRef = useRef<HTMLDivElement>(null);
-  const [tableHeight, setTableHeight] = useState<string>("calc(100vh)");
+  const [tableHeight, setTableHeight] = useState<string>('calc(100vh)');
 
   // Calculate table height based on filter height
   useLayoutEffect(() => {
@@ -214,7 +220,7 @@ const Materials = () => {
     }, 0);
 
     // Observe window resize
-    window.addEventListener("resize", calculateHeight);
+    window.addEventListener('resize', calculateHeight);
 
     // Observe filters height changes using ResizeObserver
     const resizeObserver = new ResizeObserver(() => {
@@ -231,7 +237,7 @@ const Materials = () => {
     return () => {
       clearTimeout(timeoutId);
       clearTimeout(observeTimeoutId);
-      window.removeEventListener("resize", calculateHeight);
+      window.removeEventListener('resize', calculateHeight);
       resizeObserver.disconnect();
     };
   }, []);
@@ -248,8 +254,8 @@ const Materials = () => {
       <Button
         className={`flex items-center gap-2 justify-center h-9 ${
           selectedIds.length > 0
-            ? "bg-orange-500 hover:bg-orange-600 text-white"
-            : "bg-gray-200 text-gray-600"
+            ? 'bg-orange-500 hover:bg-orange-600 text-white'
+            : 'bg-gray-200 text-gray-600'
         }`}
         disabled={selectedIds.length === 0}
         onClick={() => {
@@ -278,7 +284,7 @@ const Materials = () => {
           totalAmount={totalAmount}
           usedTotal={usedTotal}
           moneyType={moneyType}
-          summaryLabel="Материаллар жами сумма:"
+          summaryLabel="Жами:"
           onSettingsClick={() => setColumnVisibilityDialogOpen(true)}
           page={page}
           size={size}
@@ -286,15 +292,9 @@ const Materials = () => {
           onPageChange={setPage}
           onSizeChange={setSize}
           requestButton={requestButton}
+          storageKey={storageKey}
         />
       </div>
-
-      {/* Tanlanganlar hisoblagichi */}
-      {selectedIds.length > 0 && (
-        <div className="flex-shrink-0 bg-green-50 border border-green-200 px-3 py-2 rounded-md text-sm text-green-700 mx-4 mt-3">
-          Танланган: {selectedIds.length} та
-        </div>
-      )}
 
       {/* Error messages */}
       {(errors.submit || errors.name || errors.code || errors.unit_id) && (

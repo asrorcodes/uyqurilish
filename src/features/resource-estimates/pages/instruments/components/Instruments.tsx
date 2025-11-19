@@ -62,7 +62,10 @@ const Instruments = () => {
   // Hooks
   const { unit } = useUnits();
   const { buildings } = useBuildings();
-  const { buildingSection: buildingSections } = useBuildingSection();
+  const storageKey = 'resource-estimates-instruments-selected-building-id';
+  const { buildingSection: buildingSections } = useBuildingSection(
+    filterBuildingId ? Number(filterBuildingId) : null
+  );
 
   // Load permissions for resourcerequest
   useEffect(() => {
@@ -79,8 +82,13 @@ const Instruments = () => {
     loadPermissions();
   }, []);
 
-  // Default building selection
-  useResourceEstimateBuildingSelection(buildings, filterBuildingId, setFilterBuildingId);
+  // Default building selection - faqat localStorage'dan o'qish
+  useResourceEstimateBuildingSelection(
+    buildings,
+    filterBuildingId,
+    setFilterBuildingId,
+    storageKey
+  );
 
   // Resources hook - type=INSTRUMENT
   const {
@@ -105,15 +113,13 @@ const Instruments = () => {
 
   const filteredSections = useMemo(() => {
     if (!buildingSections) return [];
-    const sections = filterBuildingId
-      ? buildingSections.filter((section) => section.buildingId === Number(filterBuildingId))
-      : buildingSections;
-    return sections.map((section) => ({
+    // useBuildingSection hook'i endi buildingId bo'lsa faqat shu obyektga tegishli bo'limlarni qaytaradi
+    return buildingSections.map((section) => ({
       id: section.id,
       name: section.name,
       buildingId: section.buildingId ?? 0,
     }));
-  }, [buildingSections, filterBuildingId]);
+  }, [buildingSections]);
 
   const { renderCell: renderImageCell, ImageModals } =
     useResourceImageColumn<ResourceEstimateItem>({
@@ -279,7 +285,7 @@ const Instruments = () => {
           totalAmount={totalAmount}
           usedTotal={usedTotal}
           moneyType={moneyType}
-          summaryLabel="Инструментлар жами сумма:"
+          summaryLabel="Жами:"
           onSettingsClick={() => setColumnVisibilityDialogOpen(true)}
           page={page}
           size={size}
@@ -287,6 +293,7 @@ const Instruments = () => {
           onPageChange={setPage}
           onSizeChange={setSize}
           requestButton={requestButton}
+          storageKey={storageKey}
         />
       </div>
 

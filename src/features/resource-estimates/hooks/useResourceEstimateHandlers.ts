@@ -50,7 +50,7 @@ export const useResourceEstimateHandlers = ({
     async (resource: ResourceEstimateItem) => {
       try {
         await updateFavorite(
-          'RequiredResourceEntity',
+          'ResourceTypeEntity',
           resource.resourceTypeId,
           !resource.favorite
         );

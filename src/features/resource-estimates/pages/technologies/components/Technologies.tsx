@@ -50,14 +50,21 @@ const Technologies = () => {
   const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
     useState(false);
 
-
   // Hooks
   const { unit } = useUnits();
   const { buildings } = useBuildings();
-  const { buildingSection: buildingSections } = useBuildingSection();
+  const storageKey = 'resource-estimates-technologies-selected-building-id';
+  const { buildingSection: buildingSections } = useBuildingSection(
+    filterBuildingId ? Number(filterBuildingId) : null
+  );
 
-  // Default building selection
-  useResourceEstimateBuildingSelection(buildings, filterBuildingId, setFilterBuildingId);
+  // Default building selection - faqat localStorage'dan o'qish
+  useResourceEstimateBuildingSelection(
+    buildings,
+    filterBuildingId,
+    setFilterBuildingId,
+    storageKey
+  );
 
   // Resources hook - type=TECHNIQUE
   const {
@@ -82,15 +89,13 @@ const Technologies = () => {
 
   const filteredSections = useMemo(() => {
     if (!buildingSections) return [];
-    const sections = filterBuildingId
-      ? buildingSections.filter((section) => section.buildingId === Number(filterBuildingId))
-      : buildingSections;
-    return sections.map((section) => ({
+    // useBuildingSection hook'i endi buildingId bo'lsa faqat shu obyektga tegishli bo'limlarni qaytaradi
+    return buildingSections.map((section) => ({
       id: section.id,
       name: section.name,
       buildingId: section.buildingId ?? 0,
     }));
-  }, [buildingSections, filterBuildingId]);
+  }, [buildingSections]);
 
   const { renderCell: renderImageCell, ImageModals } =
     useResourceImageColumn<ResourceEstimateItem>({
@@ -121,12 +126,8 @@ const Technologies = () => {
   });
 
   // Table Handlers
-  const {
-    selectedIds,
-    selectAll,
-    handleSelectRow,
-    handleSelectAll,
-  } = useResourceEstimateTableHandlers(resources);
+  const { selectedIds, selectAll, handleSelectRow, handleSelectAll } =
+    useResourceEstimateTableHandlers(resources);
 
   // Handle sort change
   const handleSortChange = useCallback(
@@ -161,7 +162,6 @@ const Technologies = () => {
     onVisibleColumnsChange,
     onColumnOrderChange,
   } = useResourceEstimateTechniqueColumns(columns);
-
 
   // Refs for measuring filter height
   const filtersRef = useRef<HTMLDivElement>(null);
@@ -230,13 +230,14 @@ const Technologies = () => {
           totalAmount={totalAmount}
           usedTotal={usedTotal}
           moneyType={moneyType}
-          summaryLabel="Технологиялар жами сумма:"
+          summaryLabel="Жами:"
           onSettingsClick={() => setColumnVisibilityDialogOpen(true)}
           page={page}
           size={size}
           total={metadata?.total || 0}
           onPageChange={setPage}
           onSizeChange={setSize}
+          storageKey={storageKey}
         />
       </div>
 

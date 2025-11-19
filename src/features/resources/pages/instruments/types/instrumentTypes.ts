@@ -30,15 +30,17 @@ export interface InstrumentItem {
 export interface InstrumentCreateRequest {
   name: string;
   code: string;
-  category_id: number;
-  unit_id: number;
+  category: string;
+  unit: string;
+  type: 'MATERIAL' | 'INSTRUMENT' | 'TECHNIQUE';
 }
 
 export interface InstrumentUpdateRequest {
   name: string;
   code: string;
-  category_id: number;
-  unit_id: number;
+  category: string;
+  unit: string;
+  type: 'MATERIAL' | 'INSTRUMENT' | 'TECHNIQUE';
 }
 
 // ======================================
@@ -76,7 +78,7 @@ export type DataTableAction<T> = {
   label: string;
   icon?: React.ReactNode;
   onClick: (row: T) => void;
-  variant?: "default" | "destructive" | "outline" | "ghost";
+  variant?: 'default' | 'destructive' | 'outline' | 'ghost';
   show?: (row: T) => boolean;
 };
 
