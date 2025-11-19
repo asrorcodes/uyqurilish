@@ -508,8 +508,8 @@ const ChiefsPage = () => {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Статус</SelectItem>
-                <SelectItem value="ACTIVE">ACTIVE</SelectItem>
-                <SelectItem value="INACTIVE">INACTIVE</SelectItem>
+                <SelectItem value="ACTIVE">Фаол</SelectItem>
+                <SelectItem value="INACTIVE">Нофаол</SelectItem>
               </SelectContent>
             </Select>
 
