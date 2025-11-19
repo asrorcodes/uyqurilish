@@ -32,6 +32,7 @@ interface ResourceEstimateFilterBarProps {
   onPageChange: (page: number) => void;
   onSizeChange: (size: number) => void;
   requestButton?: React.ReactNode;
+  storageKey?: string; // localStorage key for saving selected building
 }
 
 const ALL_BUILDINGS_VALUE = 'all';
@@ -58,6 +59,7 @@ export const ResourceEstimateFilterBar = memo<ResourceEstimateFilterBarProps>(
     onPageChange,
     onSizeChange,
     requestButton,
+    storageKey = 'resource-estimates-selected-building-id',
   }) => {
     const handleBuildingChange = useCallback(
       (val: string) => {
@@ -65,13 +67,13 @@ export const ResourceEstimateFilterBar = memo<ResourceEstimateFilterBarProps>(
         onSectionChange(null);
         if (val === ALL_BUILDINGS_VALUE) {
           onBuildingChange(null);
-          localStorage.removeItem('resource-estimates-selected-building-id');
+          localStorage.removeItem(storageKey);
           return;
         }
         onBuildingChange(val);
-        localStorage.setItem('resource-estimates-selected-building-id', val);
+        localStorage.setItem(storageKey, val);
       },
-      [onBuildingChange, onSectionChange, onPageChange]
+      [onBuildingChange, onSectionChange, onPageChange, storageKey]
     );
 
     const handleSectionChange = useCallback(
@@ -192,4 +194,3 @@ export const ResourceEstimateFilterBar = memo<ResourceEstimateFilterBarProps>(
   }
 );
 ResourceEstimateFilterBar.displayName = 'ResourceEstimateFilterBar';
-

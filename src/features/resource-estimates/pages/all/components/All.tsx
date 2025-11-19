@@ -53,10 +53,18 @@ const All = () => {
   // Hooks
   const { unit } = useUnits();
   const { buildings } = useBuildings();
-  const { buildingSection: buildingSections } = useBuildingSection();
+  const storageKey = 'resource-estimates-all-selected-building-id';
+  const { buildingSection: buildingSections } = useBuildingSection(
+    buildingId ? Number(buildingId) : null
+  );
 
-  // Default building selection
-  useResourceEstimateBuildingSelection(buildings, buildingId, setBuildingId);
+  // Default building selection - faqat localStorage'dan o'qish
+  useResourceEstimateBuildingSelection(
+    buildings,
+    buildingId,
+    setBuildingId,
+    storageKey
+  );
 
   // Resources hook - type berilmaydi, hammasi keladi
   const {
@@ -81,15 +89,13 @@ const All = () => {
 
   const filteredSections = useMemo(() => {
     if (!buildingSections) return [];
-    const sections = buildingId
-      ? buildingSections.filter((section) => section.buildingId === Number(buildingId))
-      : buildingSections;
-    return sections.map((section) => ({
+    // useBuildingSection hook'i endi buildingId bo'lsa faqat shu obyektga tegishli bo'limlarni qaytaradi
+    return buildingSections.map((section) => ({
       id: section.id,
       name: section.name,
       buildingId: section.buildingId ?? 0,
     }));
-  }, [buildingSections, buildingId]);
+  }, [buildingSections]);
 
   const { renderCell: renderImageCell, ImageModals } =
     useResourceImageColumn<ResourceEstimateItem>({
@@ -120,12 +126,8 @@ const All = () => {
   });
 
   // Table Handlers
-  const {
-    selectedIds,
-    selectAll,
-    handleSelectRow,
-    handleSelectAll,
-  } = useResourceEstimateTableHandlers(resources);
+  const { selectedIds, selectAll, handleSelectRow, handleSelectAll } =
+    useResourceEstimateTableHandlers(resources);
 
   // Handle sort change
   const handleSortChange = useCallback(
@@ -285,7 +287,6 @@ const All = () => {
     };
   }, []);
 
-
   return (
     <div className="w-full flex flex-col">
       {/* Filters */}
@@ -308,6 +309,7 @@ const All = () => {
           total={metadata?.total || 0}
           onPageChange={setPage}
           onSizeChange={setSize}
+          storageKey={storageKey}
         />
       </div>
 
