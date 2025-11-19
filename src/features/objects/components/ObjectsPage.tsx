@@ -1,4 +1,13 @@
-import { Plus, Trash2, Save, X, Search, Settings2 } from 'lucide-react';
+import {
+  Plus,
+  Trash2,
+  Save,
+  X,
+  Search,
+  Settings2,
+  LayoutGrid,
+  Table2,
+} from 'lucide-react';
 import { useState, useCallback, useMemo, useRef, useLayoutEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,10 +28,13 @@ import {
   type BuildingSectionCreateRequest,
   type BuildingSectionUpdateRequest,
 } from '@/shared/common/buildingSectionApi';
+import { uploadBuildingImage } from '../api/buildingApi';
 import type { BuildingItem } from '../types/building';
 import type { BuildingSection } from '@/types/buildSection';
 import type { DataTableConfig } from '@/components/common/DataTable/types';
 import FormattedNumberInput from '@/components/common/inputs/FormattedNumberInput';
+import { BuildingCardView } from './BuildingCardView';
+import { BuildingDialog } from './BuildingDialog';
 
 const ObjectsPage = () => {
   const toast = useAppToast();
@@ -60,6 +72,22 @@ const ObjectsPage = () => {
   }>({ open: false });
   const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
     useState(false);
+
+  // View mode: 'table' or 'card'
+  const [viewMode, setViewMode] = useState<'table' | 'card'>('table');
+
+  // Image upload state
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploadingBuildingId, setUploadingBuildingId] = useState<number | null>(
+    null
+  );
+  const uploadTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Dialog state
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingBuilding, setEditingBuilding] = useState<BuildingItem | null>(
+    null
+  );
 
   // Hooks
   const {
@@ -101,31 +129,38 @@ const ObjectsPage = () => {
   // ======================================
 
   const handleAddNew = useCallback(() => {
-    const newId = Math.min(...buildings.map((b) => b.id), 0) - 1;
-    const newBuilding: BuildingItem = {
-      id: newId,
-      name: '',
-      contractNumber: '',
-      startDate: '',
-      endDate: '',
-      totalAmount: 0,
-      totalAmountMoney: 'UZS',
-      status: 'NOT_STARTED',
-      usedAmount: 0,
-      usedAmountMoney: 'UZS',
-      difference: 0,
-      completionPercent: 0,
-      comment: null,
-      imageUrl: null,
-    };
+    if (viewMode === 'card') {
+      // Card view: Dialog ochish
+      setEditingBuilding(null);
+      setDialogOpen(true);
+    } else {
+      // Table view: Inline edit
+      const newId = Math.min(...buildings.map((b) => b.id), 0) - 1;
+      const newBuilding: BuildingItem = {
+        id: newId,
+        name: '',
+        contractNumber: '',
+        startDate: '',
+        endDate: '',
+        totalAmount: 0,
+        totalAmountMoney: 'UZS',
+        status: 'NOT_STARTED',
+        usedAmount: 0,
+        usedAmountMoney: 'UZS',
+        difference: 0,
+        completionPercent: 0,
+        comment: null,
+        imageUrl: null,
+      };
 
-    setEditingData((prev) => ({ ...prev, [newId]: newBuilding }));
-    setModifiedRows((prev) => [...prev, newId]);
-    toast.success(
-      "Yangi qator qo'shildi",
-      "Ma'lumotlarni to'ldiring va saqlang"
-    );
-  }, [buildings, toast]);
+      setEditingData((prev) => ({ ...prev, [newId]: newBuilding }));
+      setModifiedRows((prev) => [...prev, newId]);
+      toast.success(
+        "Yangi qator qo'shildi",
+        "Ma'lumotlarni to'ldiring va saqlang"
+      );
+    }
+  }, [buildings, toast, viewMode]);
 
   const handleCellEdit = useCallback(
     (id: number | string, field: keyof BuildingItem, value: any) => {
@@ -181,7 +216,7 @@ const ObjectsPage = () => {
 
     const mergedData = { ...originalBuilding, ...editedData };
 
-    // Validation
+    // Validation - majburiy maydonlar
     if (!mergedData.name?.trim()) {
       toast.error('Xatolik', 'Obyekt nomi majburiy');
       return;
@@ -192,11 +227,6 @@ const ObjectsPage = () => {
       return;
     }
 
-    if (!mergedData.totalAmount || mergedData.totalAmount <= 0) {
-      toast.error('Xatolik', "Umumiy summa musbat son bo'lishi kerak");
-      return;
-    }
-
     if (!mergedData.startDate) {
       toast.error('Xatolik', 'Boshlanish sanasi majburiy');
       return;
@@ -204,6 +234,14 @@ const ObjectsPage = () => {
 
     if (!mergedData.endDate) {
       toast.error('Xatolik', 'Tugash sanasi majburiy');
+      return;
+    }
+
+    if (!mergedData.totalAmount || mergedData.totalAmount <= 0) {
+      toast.error(
+        'Xatolik',
+        "Umumiy summa majburiy va musbat son bo'lishi kerak"
+      );
       return;
     }
 
@@ -321,6 +359,14 @@ const ObjectsPage = () => {
       return;
     }
 
+    if (viewMode === 'card') {
+      // Card view: Dialog ochish
+      setEditingBuilding(row);
+      setDialogOpen(true);
+      return;
+    }
+
+    // Table view: Inline edit
     // Agar qator allaqachon edit rejimida bo'lsa, hech narsa qilma
     if (modifiedRows.includes(row.id)) {
       return;
@@ -599,6 +645,92 @@ const ObjectsPage = () => {
         error.message ||
         "O'chirishda xatolik";
       toast.error('Xatolik', errorMessage);
+    }
+  };
+
+  // Handle image upload
+  const handleImageUploadClick = (buildingId: number) => {
+    // Oldingi timeout'ni bekor qilish
+    if (uploadTimeoutRef.current) {
+      clearTimeout(uploadTimeoutRef.current);
+    }
+
+    setUploadingBuildingId(buildingId);
+
+    // Timeout - agar 1 soniyadan keyin fayl tanlanmagan bo'lsa, state'ni tozalash
+    // (bu bekor qilingan degani)
+    uploadTimeoutRef.current = setTimeout(() => {
+      if (fileInputRef.current && !fileInputRef.current.files?.length) {
+        setUploadingBuildingId((prev) => {
+          // Faqat agar hali ham shu building uchun yuklanayotgan bo'lsa
+          if (prev === buildingId) {
+            return null;
+          }
+          return prev;
+        });
+      }
+      uploadTimeoutRef.current = null;
+    }, 5000);
+
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    // Timeout'ni bekor qilish - fayl tanlandi
+    if (uploadTimeoutRef.current) {
+      clearTimeout(uploadTimeoutRef.current);
+      uploadTimeoutRef.current = null;
+    }
+
+    const file = event.target.files?.[0];
+    const currentBuildingId = uploadingBuildingId;
+
+    // Reset file input
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+
+    // Agar fayl tanlanmagan bo'lsa (bekor qilingan), state'ni tozalash
+    if (!file) {
+      setUploadingBuildingId(null);
+      return;
+    }
+
+    if (!currentBuildingId) {
+      setUploadingBuildingId(null);
+      return;
+    }
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      toast.error('Xatolik', 'Faqat rasm fayllari yuklash mumkin');
+      setUploadingBuildingId(null);
+      return;
+    }
+
+    // Validate file size (max 10MB)
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error('Xatolik', "Rasm hajmi 10MB dan katta bo'lmasligi kerak");
+      setUploadingBuildingId(null);
+      return;
+    }
+
+    try {
+      await uploadBuildingImage(currentBuildingId, file);
+      toast.success('Muvaffaqiyatli', 'Rasm muvaffaqiyatli yuklandi');
+      // Refresh buildings data
+      refetch();
+    } catch (error: any) {
+      console.error('Image upload error:', error);
+      const errorMessage =
+        error?.response?.data?.message ||
+        error.message ||
+        'Rasm yuklashda xatolik';
+      toast.error('Xatolik', errorMessage);
+    } finally {
+      setUploadingBuildingId(null);
     }
   };
 
@@ -950,7 +1082,7 @@ const ObjectsPage = () => {
           width: 10,
           render: (value, row) => (
             <span className="text-blue-600 font-medium">
-              {value ? value.toLocaleString() : '0'} {row.usedAmountMoney}
+              {value ? value.toLocaleString() : '0'}
             </span>
           ),
         },
@@ -961,7 +1093,7 @@ const ObjectsPage = () => {
           width: 10,
           render: (value, row) => (
             <span className="text-green-600 font-medium">
-              {value ? value.toLocaleString() : '0'} {row.totalAmountMoney}
+              {value ? value.toLocaleString() : '0'}
             </span>
           ),
         },
@@ -1337,17 +1469,39 @@ const ObjectsPage = () => {
             </div>
           </div>
 
-          {/* Right side - Settings + Add Button */}
+          {/* Right side - View Toggle + Settings + Add Button */}
           <div className="flex items-center gap-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setColumnVisibilityDialogOpen(true)}
-              className="h-9 flex items-center gap-2"
-            >
-              <Settings2 size={16} />
-              Устунлар
-            </Button>
+            {/* View Mode Toggle */}
+            <div className="flex items-center gap-1 border rounded-md p-1">
+              <Button
+                variant={viewMode === 'table' ? 'default' : 'ghost'}
+                size="sm"
+                onClick={() => setViewMode('table')}
+                className="h-8 px-3"
+              >
+                <Table2 size={16} />
+              </Button>
+              <Button
+                variant={viewMode === 'card' ? 'default' : 'ghost'}
+                size="sm"
+                onClick={() => setViewMode('card')}
+                className="h-8 px-3"
+              >
+                <LayoutGrid size={16} />
+              </Button>
+            </div>
+
+            {viewMode === 'table' && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setColumnVisibilityDialogOpen(true)}
+                className="h-9 flex items-center gap-2"
+              >
+                <Settings2 size={16} />
+                Устунлар
+              </Button>
+            )}
 
             <Button
               onClick={handleAddNew}
@@ -1360,54 +1514,44 @@ const ObjectsPage = () => {
         </div>
       </div>
 
-      {/* Stats and Actions Bar */}
-      {/* {(selectedRows.length > 0 || modifiedRows.length > 0) && (
-        <div className="bg-white border-b shadow-sm py-3 px-4">
-          <div className="flex justify-between items-center gap-4">
-            <div className="flex gap-3">
-              {selectedRows.length > 0 && (
-                <Button
-                  variant="destructive"
-                  onClick={handleDeleteSelectedClick}
-                  className="flex items-center gap-2"
-                >
-                  <Trash2 size={16} />
-                  O'chirish ({selectedRows.length})
-                </Button>
-              )}
-            </div>
-
-            {modifiedRows.length > 0 && (
-              <div className="flex items-center gap-2 px-3 py-2 bg-yellow-100 text-yellow-800 rounded text-sm font-medium">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" />
-                </svg>
-                {modifiedRows.length} ta o'zgartirilgan
-              </div>
-            )}
-          </div>
-        </div>
-      )} */}
-
-      {/* Table */}
+      {/* Table or Card View */}
       <div
-        className="overflow-y-auto overflow-x-hidden flex-shrink-0"
-        style={{ height: tableHeight }}
+        className={`overflow-y-auto overflow-x-hidden ${
+          viewMode === 'table' ? 'flex-shrink-0' : 'flex-1 min-h-0'
+        }`}
+        style={viewMode === 'table' ? { height: tableHeight } : {}}
       >
-        <DataTree
-          data={allDisplayData}
-          config={tableConfig}
-          onCellEdit={handleUniversalCellEdit}
-          onExpand={handleToggleExpand}
-          modifiedRows={[...modifiedRows, ...modifiedSections]}
-          storageKey="objects-table-widths"
-          visibleColumns={
-            visibleColumns.length > 0 ? visibleColumns : undefined
-          }
-          columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
-          onVisibleColumnsChange={onVisibleColumnsChange}
-          onColumnOrderChange={onColumnOrderChange}
-        />
+        {viewMode === 'table' ? (
+          <DataTree
+            data={allDisplayData}
+            config={tableConfig}
+            onCellEdit={handleUniversalCellEdit}
+            onExpand={handleToggleExpand}
+            modifiedRows={[...modifiedRows, ...modifiedSections]}
+            storageKey="objects-table-widths"
+            visibleColumns={
+              visibleColumns.length > 0 ? visibleColumns : undefined
+            }
+            columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
+            onVisibleColumnsChange={onVisibleColumnsChange}
+            onColumnOrderChange={onColumnOrderChange}
+          />
+        ) : (
+          <BuildingCardView
+            buildings={
+              allDisplayData.filter(
+                (item) => !item.isResource
+              ) as BuildingItem[]
+            }
+            editingData={editingData}
+            modifiedRows={modifiedRows}
+            uploadingBuildingId={uploadingBuildingId}
+            onEdit={handleRowEdit}
+            onDelete={handleDeleteClick}
+            onImageUpload={handleImageUploadClick}
+            onAddNew={handleAddNew}
+          />
+        )}
       </div>
 
       {visibleColumns.length > 0 && columnOrder.length > 0 && (
@@ -1422,6 +1566,35 @@ const ObjectsPage = () => {
           storageKey="objects-table-columns"
         />
       )}
+
+      {/* Hidden file input for image upload */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        onChange={handleFileChange}
+        className="hidden"
+      />
+
+      {/* Building Dialog */}
+      <BuildingDialog
+        open={dialogOpen}
+        onClose={() => {
+          setDialogOpen(false);
+          setEditingBuilding(null);
+        }}
+        onSubmit={async (data) => {
+          if (editingBuilding) {
+            // Update
+            return await updateBuilding(editingBuilding.id, data);
+          } else {
+            // Create
+            return await createBuilding(data);
+          }
+        }}
+        building={editingBuilding}
+        moneyTypes={moneyTypes}
+      />
 
       {/* Delete Confirmation Dialog */}
       <ConfirmDialog
