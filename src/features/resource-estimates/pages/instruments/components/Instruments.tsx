@@ -285,7 +285,7 @@ const Instruments = () => {
           totalAmount={totalAmount}
           usedTotal={usedTotal}
           moneyType={moneyType}
-          summaryLabel="Инструментлар жами сумма:"
+          summaryLabel="Жами:"
           onSettingsClick={() => setColumnVisibilityDialogOpen(true)}
           page={page}
           size={size}

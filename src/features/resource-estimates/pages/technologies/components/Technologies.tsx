@@ -230,7 +230,7 @@ const Technologies = () => {
           totalAmount={totalAmount}
           usedTotal={usedTotal}
           moneyType={moneyType}
-          summaryLabel="Технологиялар жами сумма:"
+          summaryLabel="Жами:"
           onSettingsClick={() => setColumnVisibilityDialogOpen(true)}
           page={page}
           size={size}

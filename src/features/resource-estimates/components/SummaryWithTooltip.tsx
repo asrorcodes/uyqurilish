@@ -16,7 +16,7 @@ export const SummaryWithTooltip = ({
   totalAmount,
   usedTotal,
   moneyType,
-  label = 'Жами сумма:',
+  label = 'Жами:',
 }: SummaryWithTooltipProps) => {
   const difference = totalAmount - usedTotal;
 

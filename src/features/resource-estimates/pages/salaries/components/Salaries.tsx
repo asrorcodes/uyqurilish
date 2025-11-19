@@ -230,7 +230,7 @@ const Salaries = () => {
           totalAmount={totalAmount}
           usedTotal={usedTotal}
           moneyType={moneyType}
-          summaryLabel="Иш ҳақи жами сумма:"
+          summaryLabel="Жами:"
           onSettingsClick={() => setColumnVisibilityDialogOpen(true)}
           page={page}
           size={size}

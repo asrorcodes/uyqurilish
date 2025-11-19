@@ -7,13 +7,7 @@ import {
   useEffect,
 } from 'react';
 import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { EditableCombobox } from '@/components/common/EditableCombobox';
 import {
   Trash2,
   X,
@@ -84,8 +78,9 @@ const Instruments = () => {
   const [newInstrument, setNewInstrument] = useState<InstrumentCreateRequest>({
     name: '',
     code: '',
-    category_id: 0,
-    unit_id: 0,
+    category: '',
+    unit: '',
+    type: 'INSTRUMENT',
   });
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editingData, setEditingData] =
@@ -140,7 +135,8 @@ const Instruments = () => {
     [buildings]
   );
 
-  const categoryOptions = useMemo(
+  // Filter uchun (ResourceFilterBar)
+  const categoryOptionsForFilter = useMemo(
     () =>
       categoriesAll?.map((cat: any) => ({
         id: cat.id,
@@ -150,13 +146,32 @@ const Instruments = () => {
     [categoriesAll]
   );
 
-  const unitOptions = useMemo(
+  const unitOptionsForFilter = useMemo(
     () =>
       unit?.map((u: any) => ({
         id: u.id,
         name: u.code,
         code: u.code,
         value: u.id.toString(),
+      })) || [],
+    [unit]
+  );
+
+  // Table uchun (EditableCombobox)
+  const categoryOptions = useMemo(
+    () =>
+      categoriesAll?.map((cat: any) => ({
+        label: cat.name,
+        value: cat.name,
+      })) || [],
+    [categoriesAll]
+  );
+
+  const unitOptions = useMemo(
+    () =>
+      unit?.map((u: any) => ({
+        label: u.code,
+        value: u.code,
       })) || [],
     [unit]
   );
@@ -269,11 +284,11 @@ const Instruments = () => {
     if (!data.code.trim()) {
       newErrors.code = 'Код киритилиши шарт';
     }
-    if (!data.category_id || data.category_id === 0) {
-      newErrors.category_id = 'Категория танланиши шарт';
+    if (!data.category || !data.category.trim()) {
+      newErrors.category = 'Категория танланиши шарт';
     }
-    if (!data.unit_id || data.unit_id === 0) {
-      newErrors.unit_id = 'Бирлик танланиши шарт';
+    if (!data.unit || !data.unit.trim()) {
+      newErrors.unit = 'Бирлик танланиши шарт';
     }
 
     setErrors(newErrors);
@@ -287,8 +302,9 @@ const Instruments = () => {
     setNewInstrument({
       name: '',
       code: '',
-      category_id: 0,
-      unit_id: 0,
+      category: '',
+      unit: '',
+      type: 'INSTRUMENT',
     });
     setErrors({});
   }, []);
@@ -300,7 +316,7 @@ const Instruments = () => {
     const result = await createInstrument(newInstrument);
     if (result.success) {
       setIsAddingNew(false);
-      setNewInstrument({ name: '', code: '', category_id: 0, unit_id: 0 });
+      setNewInstrument({ name: '', code: '', category: '', unit: '', type: 'INSTRUMENT' });
       setErrors({});
     } else {
       setErrors({ submit: result.error || 'Хатолик юз берди' });
@@ -310,7 +326,7 @@ const Instruments = () => {
   // Yangi instrumentni bekor qilish
   const handleCancelNew = useCallback(() => {
     setIsAddingNew(false);
-    setNewInstrument({ name: '', code: '', category_id: 0, unit_id: 0 });
+    setNewInstrument({ name: '', code: '', category: '', unit: '', type: 'INSTRUMENT' });
     setErrors({});
   }, []);
 
@@ -320,8 +336,9 @@ const Instruments = () => {
     setEditingData({
       name: instrument.materialType,
       code: instrument.code,
-      category_id: instrument.categoryId,
-      unit_id: instrument.unitId,
+      category: instrument.categoryName || '',
+      unit: instrument.unit || '',
+      type: 'INSTRUMENT',
     });
     setIsAddingNew(false);
     setErrors({});
@@ -574,58 +591,34 @@ const Instruments = () => {
             const isEditing = editingId === (row as any).resourceTypeId;
             if (isNew) {
               return (
-                <Select
-                  value={newInstrument.category_id.toString()}
-                  onValueChange={(value) =>
+                <EditableCombobox
+                  value={newInstrument.category || ''}
+                  options={categoryOptions}
+                  onChange={(value) =>
                     setNewInstrument({
                       ...newInstrument,
-                      category_id: Number(value),
+                      category: value,
                     })
                   }
-                >
-                  <SelectTrigger
-                    className={`h-8 ${
-                      errors.category_id ? 'border-red-500' : ''
-                    }`}
-                  >
-                    <SelectValue placeholder="Танланг" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {categoriesAll?.map((cat: any) => (
-                      <SelectItem key={cat.id} value={cat.id.toString()}>
-                        {cat.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  placeholder="Танланг"
+                  allowCustomValue={true}
+                />
               );
             }
             if (isEditing) {
               return (
-                <Select
-                  value={editingData?.category_id.toString() || '0'}
-                  onValueChange={(value) =>
+                <EditableCombobox
+                  value={editingData?.category || ''}
+                  options={categoryOptions}
+                  onChange={(value) =>
                     setEditingData({
                       ...editingData!,
-                      category_id: Number(value),
+                      category: value,
                     })
                   }
-                >
-                  <SelectTrigger
-                    className={`h-8 ${
-                      errors.category_id ? 'border-red-500' : ''
-                    }`}
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {categoriesAll?.map((cat: any) => (
-                      <SelectItem key={cat.id} value={cat.id.toString()}>
-                        {cat.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  placeholder="Танланг"
+                  allowCustomValue={true}
+                />
               );
             }
             return <div className="px-2 py-1">{(row as any).categoryName}</div>;
@@ -642,51 +635,28 @@ const Instruments = () => {
             const isEditing = editingId === (row as any).resourceTypeId;
             if (isNew) {
               return (
-                <Select
-                  value={newInstrument.unit_id.toString()}
-                  onValueChange={(value) =>
-                    setNewInstrument({
-                      ...newInstrument,
-                      unit_id: Number(value),
-                    })
+                <EditableCombobox
+                  value={newInstrument.unit || ''}
+                  options={unitOptions}
+                  onChange={(value) =>
+                    setNewInstrument({ ...newInstrument, unit: value })
                   }
-                >
-                  <SelectTrigger
-                    className={`h-8 ${errors.unit_id ? 'border-red-500' : ''}`}
-                  >
-                    <SelectValue placeholder="Танланг" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {unitOptions.map((u) => (
-                      <SelectItem key={u.id} value={u.value}>
-                        {u.code}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  placeholder="Танланг"
+                  allowCustomValue={true}
+                />
               );
             }
             if (isEditing) {
               return (
-                <Select
-                  value={editingData?.unit_id.toString() || '0'}
-                  onValueChange={(value) =>
-                    setEditingData({ ...editingData!, unit_id: Number(value) })
+                <EditableCombobox
+                  value={editingData?.unit || ''}
+                  options={unitOptions}
+                  onChange={(value) =>
+                    setEditingData({ ...editingData!, unit: value })
                   }
-                >
-                  <SelectTrigger
-                    className={`h-8 ${errors.unit_id ? 'border-red-500' : ''}`}
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {unitOptions.map((u) => (
-                      <SelectItem key={u.id} value={u.value}>
-                        {u.code}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  placeholder="Танланг"
+                  allowCustomValue={true}
+                />
               );
             }
             return <div className="px-2 py-1">{(row as any).unit}</div>;
@@ -808,6 +778,9 @@ const Instruments = () => {
       handleDeleteClick,
       handleStartEdit,
       handleRowClick,
+      categoryOptions,
+      unitOptions,
+      errors,
     ]
   );
 
@@ -1088,8 +1061,8 @@ const Instruments = () => {
           onCategoryChange={handleCategoryChange}
           onUnitChange={handleUnitChange}
           buildingOptions={buildingOptions}
-          categoryOptions={categoryOptions}
-          unitOptions={unitOptions}
+          categoryOptions={categoryOptionsForFilter}
+          unitOptions={unitOptionsForFilter}
           onAddClick={handleStartAddNew}
           isAddingNew={isAddingNew}
           addButtonLabel="Инструмент қўшиш"
