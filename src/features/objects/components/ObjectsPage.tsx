@@ -462,29 +462,9 @@ const ObjectsPage = () => {
 
     const mergedData: BuildingSection = { ...section, ...editedData };
 
-    // Validation
+    // Validation - faqat nomi majburiy
     if (!mergedData.name?.trim()) {
       toast.error('Xatolik', "Bo'lim nomi majburiy");
-      return;
-    }
-
-    if (!mergedData.contractNumber?.trim()) {
-      toast.error('Xatolik', 'Shartnoma raqami majburiy');
-      return;
-    }
-
-    if (!mergedData.totalAmount || mergedData.totalAmount <= 0) {
-      toast.error('Xatolik', "Umumiy summa musbat son bo'lishi kerak");
-      return;
-    }
-
-    if (!mergedData.startDate) {
-      toast.error('Xatolik', 'Boshlanish sanasi majburiy');
-      return;
-    }
-
-    if (!mergedData.endDate) {
-      toast.error('Xatolik', 'Tugash sanasi majburiy');
       return;
     }
 
@@ -494,13 +474,14 @@ const ObjectsPage = () => {
         const createData: BuildingSectionCreateRequest = {
           name: mergedData.name,
           buildingId: mergedData.buildingId!,
-          totalValue: mergedData.totalAmount,
-          moneyTypeId:
-            moneyTypes.find((m) => m.code === mergedData.totalAmountMoney)
-              ?.id || 1,
-          contractNumber: mergedData.contractNumber,
-          startedDate: mergedData.startDate,
-          endedDate: mergedData.endDate,
+          totalValue: mergedData.totalAmount || null,
+          moneyTypeId: mergedData.totalAmountMoney
+            ? moneyTypes.find((m) => m.code === mergedData.totalAmountMoney)
+                ?.id || null
+            : null,
+          contractNumber: mergedData.contractNumber || null,
+          startedDate: mergedData.startDate || null,
+          endedDate: mergedData.endDate || null,
         };
 
         await createBuildingSection(createData);
@@ -523,13 +504,14 @@ const ObjectsPage = () => {
         const updateData: BuildingSectionUpdateRequest = {
           name: mergedData.name,
           buildingId: mergedData.buildingId!,
-          totalValue: mergedData.totalAmount,
-          moneyTypeId:
-            moneyTypes.find((m) => m.code === mergedData.totalAmountMoney)
-              ?.id || 1,
-          contractNumber: mergedData.contractNumber,
-          startedDate: mergedData.startDate,
-          endedDate: mergedData.endDate,
+          totalValue: mergedData.totalAmount || null,
+          moneyTypeId: mergedData.totalAmountMoney
+            ? moneyTypes.find((m) => m.code === mergedData.totalAmountMoney)
+                ?.id || null
+            : null,
+          contractNumber: mergedData.contractNumber || null,
+          startedDate: mergedData.startDate || null,
+          endedDate: mergedData.endDate || null,
         };
 
         await updateBuildingSection(section.id, updateData);

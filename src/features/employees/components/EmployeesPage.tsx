@@ -86,12 +86,13 @@ const EmployeesPage = () => {
 
   // Chief rolini topish va filtrlash
   const chiefRole = useMemo(
-    () =>
-      roles.find(
-        (r) =>
-          r.name?.toLowerCase() === 'chief' ||
-          r.name?.toLowerCase() === 'chiefs'
-      ),
+    () => roles.find((r) => r.name?.toLowerCase() === 'app_chief'),
+    [roles]
+  );
+
+  // Chief rolini olib tashlash (tableConfig uchun)
+  const filteredRoles = useMemo(
+    () => roles.filter((r) => r.name?.toLowerCase() !== 'app_chief'),
     [roles]
   );
 
@@ -341,7 +342,7 @@ const EmployeesPage = () => {
         moneyTypeOptions,
         moneyTypes,
         buildings,
-        roles,
+        roles: filteredRoles,
         onCellEdit: handleCellEdit,
         onCopyPhone: handleCopyPhone,
         onTogglePasswordVisibility: togglePasswordVisibility,
@@ -360,7 +361,7 @@ const EmployeesPage = () => {
       moneyTypeOptions,
       moneyTypes,
       buildings,
-      roles,
+      filteredRoles,
       handleCellEdit,
       handleCopyPhone,
       togglePasswordVisibility,

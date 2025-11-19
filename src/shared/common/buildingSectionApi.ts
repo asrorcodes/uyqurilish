@@ -15,21 +15,21 @@ interface BuildingSectionResponse {
 export interface BuildingSectionCreateRequest {
   name: string;
   buildingId: number;
-  totalValue: number;
-  moneyTypeId: number;
-  contractNumber: string;
-  startedDate: string; // YYYY-MM-DD format
-  endedDate: string;   // YYYY-MM-DD format
+  totalValue: number | null;
+  moneyTypeId: number | null;
+  contractNumber: string | null;
+  startedDate: string | null; // YYYY-MM-DD format
+  endedDate: string | null;   // YYYY-MM-DD format
 }
 
 export interface BuildingSectionUpdateRequest {
   name: string;
   buildingId: number;
-  totalValue: number;
-  moneyTypeId: number;
-  contractNumber: string;
-  startedDate: string;
-  endedDate: string;
+  totalValue: number | null;
+  moneyTypeId: number | null;
+  contractNumber: string | null;
+  startedDate: string | null;
+  endedDate: string | null;
 }
 
 // Barcha bo'limlarni olish
