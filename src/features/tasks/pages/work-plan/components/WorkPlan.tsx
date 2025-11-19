@@ -39,14 +39,22 @@ const WorkPlan = () => {
   const [pageSize, setPageSize] = useState(20);
   const [selectedBuilding, setSelectedBuilding] = useState<string | null>(null);
   const [selectedSection, setSelectedSection] = useState<string | null>(null);
+
+  // Obyekt o'zgarganda, bo'lim tanlovini tozalash
+  const handleBuildingChange = useCallback((value: string | null) => {
+    setSelectedBuilding(value);
+    setSelectedSection(null); // Obyekt o'zgarganda bo'lim tanlovini tozalash
+  }, []);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [selectedStatus, setSelectedStatus] = useState<string | null>(null);
-  const [searchText, setSearchText] = useState<string>('');
+  const [search, setSearch] = useState<string>('');
 
   // Hooks
   const toast = useAppToast();
   const { buildings } = useBuildings();
-  const { buildingSection } = useBuildingSection();
+  const { buildingSection } = useBuildingSection(
+    selectedBuilding ? Number(selectedBuilding) : null
+  );
   const { categoriesAll } = useCategories();
   const { units } = useWorkTypeUnits();
 
@@ -79,7 +87,7 @@ const WorkPlan = () => {
     buildingSectionId: selectedSection ? Number(selectedSection) : null,
     workCategoryId: selectedCategory ? Number(selectedCategory) : null,
     status: selectedStatus || null,
-    searchText,
+    search,
   });
 
   // Data management
@@ -290,10 +298,10 @@ const WorkPlan = () => {
         className="flex-shrink-0 flex items-center w-full px-4 gap-2 py-2"
       >
         <WorkPlanFilters
-          searchText={searchText}
-          onSearchChange={setSearchText}
+          searchText={search}
+          onSearchChange={setSearch}
           selectedBuilding={selectedBuilding}
-          onBuildingChange={setSelectedBuilding}
+          onBuildingChange={handleBuildingChange}
           selectedSection={selectedSection}
           onSectionChange={setSelectedSection}
           selectedCategory={selectedCategory}
