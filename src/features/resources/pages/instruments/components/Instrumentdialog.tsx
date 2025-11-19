@@ -40,8 +40,9 @@ export const InstrumentDialog = ({
   const [formData, setFormData] = useState<InstrumentCreateRequest>({
     name: "",
     code: "",
-    category_id: 0,
-    unit_id: 0,
+    category: "",
+    unit: "",
+    type: "INSTRUMENT",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -51,15 +52,17 @@ export const InstrumentDialog = ({
       setFormData({
         name: instrument.materialType,
         code: instrument.code,
-        category_id: instrument.categoryId,
-        unit_id: instrument.unitId,
+        category: instrument.categoryId.toString(),
+        unit: instrument.unitId.toString(),
+        type: "INSTRUMENT",
       });
     } else {
       setFormData({
         name: "",
         code: "",
-        category_id: 0,
-        unit_id: 0,
+        category: "",
+        unit: "",
+        type: "INSTRUMENT",
       });
     }
     setErrors({});
@@ -75,11 +78,11 @@ export const InstrumentDialog = ({
     if (!formData.code.trim()) {
       newErrors.code = "Kod kiritilishi shart";
     }
-    if (!formData.category_id || formData.category_id === 0) {
-      newErrors.category_id = "Kategoriya tanlanishi shart";
+    if (!formData.category || formData.category === "") {
+      newErrors.category = "Kategoriya tanlanishi shart";
     }
-    if (!formData.unit_id || formData.unit_id === 0) {
-      newErrors.unit_id = "Birlik tanlanishi shart";
+    if (!formData.unit || formData.unit === "") {
+      newErrors.unit = "Birlik tanlanishi shart";
     }
 
     setErrors(newErrors);
@@ -170,10 +173,10 @@ export const InstrumentDialog = ({
               Kategoriya <span className="text-red-500">*</span>
             </Label>
             <Select
-              value={formData.category_id.toString()}
-              onValueChange={(value) => handleChange("category_id", Number(value))}
+              value={formData.category}
+              onValueChange={(value) => handleChange("category", value)}
             >
-              <SelectTrigger className={errors.category_id ? "border-red-500" : ""}>
+              <SelectTrigger className={errors.category ? "border-red-500" : ""}>
                 <SelectValue placeholder="Kategoriya tanlang" />
               </SelectTrigger>
               <SelectContent>
@@ -184,8 +187,8 @@ export const InstrumentDialog = ({
                 ))}
               </SelectContent>
             </Select>
-            {errors.category_id && (
-              <p className="text-sm text-red-500">{errors.category_id}</p>
+            {errors.category && (
+              <p className="text-sm text-red-500">{errors.category}</p>
             )}
           </div>
 
@@ -195,10 +198,10 @@ export const InstrumentDialog = ({
               O'lchov birligi <span className="text-red-500">*</span>
             </Label>
             <Select
-              value={formData.unit_id.toString()}
-              onValueChange={(value) => handleChange("unit_id", Number(value))}
+              value={formData.unit}
+              onValueChange={(value) => handleChange("unit", value)}
             >
-              <SelectTrigger className={errors.unit_id ? "border-red-500" : ""}>
+              <SelectTrigger className={errors.unit ? "border-red-500" : ""}>
                 <SelectValue placeholder="Birlik tanlang" />
               </SelectTrigger>
               <SelectContent>
@@ -209,8 +212,8 @@ export const InstrumentDialog = ({
                 ))}
               </SelectContent>
             </Select>
-            {errors.unit_id && (
-              <p className="text-sm text-red-500">{errors.unit_id}</p>
+            {errors.unit && (
+              <p className="text-sm text-red-500">{errors.unit}</p>
             )}
           </div>
 

@@ -33,8 +33,8 @@ export interface BuildingSectionUpdateRequest {
 }
 
 // Barcha bo'limlarni olish
-export const buildingSectionApi = async (): Promise<BuildingSectionResponse> => {
-  const res = await api.get<BuildingSectionResponse>("/pto/buildings/sections?page=0&size=1000");
+export const buildingSectionApi = async (size: number = 10): Promise<BuildingSectionResponse> => {
+  const res = await api.get<BuildingSectionResponse>(`/pto/buildings/sections?page=0&size=${size}`);
   return res.data;
 };
 
@@ -42,7 +42,7 @@ export const buildingSectionApi = async (): Promise<BuildingSectionResponse> => 
 export const getBuildingSectionsByBuildingId = async (
   buildingId: number,
   page: number = 0,
-  size: number = 1000
+  size: number = 10
 ): Promise<BuildingSectionResponse> => {
   const res = await api.get<BuildingSectionResponse>(
     `/pto/buildings/sections?buildingId=${buildingId}&page=${page}&size=${size}`

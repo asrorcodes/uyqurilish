@@ -1,5 +1,5 @@
 import { Save, X, Search, Plus, Pencil, Settings2, Trash2 } from "lucide-react";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback, memo, startTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { EditableCombobox } from "@/components/common/EditableCombobox";
 import { Input } from "@/components/ui/input";
@@ -58,10 +58,15 @@ const STATUS_CONFIG: Record<string, { color: string; bg: string }> = {
   },
 };
 
-const RequestMoney = () => {
+// Permissions cache key
+const PERMISSIONS_CACHE_KEY = "requests:permissions:moneyrequest";
+const PERMISSIONS_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+
+const RequestMoney = memo(function RequestMoney() {
   const [page, setPage] = useState(0);
   const [size] = useState(20);
   const [searchText, setSearchText] = useState("");
+  const [debouncedSearchText, setDebouncedSearchText] = useState("");
   const [selectedStatus, setSelectedStatus] = useState<string>('');
   const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] = useState(false);
   
@@ -70,15 +75,59 @@ const RequestMoney = () => {
   const [canCreate, setCanCreate] = useState<boolean>(false);
   const [canUpdate, setCanUpdate] = useState<boolean>(false);
   
+  // Debounce search text
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      startTransition(() => {
+        setDebouncedSearchText(searchText);
+      });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchText]);
+  
+  // Load permissions with cache
   useEffect(() => {
     const loadPermissions = async () => {
+      // Check cache first
+      try {
+        const cached = sessionStorage.getItem(PERMISSIONS_CACHE_KEY);
+        if (cached) {
+          const { data, timestamp } = JSON.parse(cached);
+          const now = Date.now();
+          if (now - timestamp < PERMISSIONS_CACHE_TTL) {
+            setCanConfirm(Boolean(data?.isConfirm));
+            setCanCreate(Boolean(data?.isCreate));
+            setCanUpdate(Boolean(data?.isUpdate));
+            return;
+          }
+        }
+      } catch (e) {
+        // Ignore cache errors
+      }
+
+      // Fetch from API
       try {
         const res = await permissions();
         const list = res?.data || [];
         const item = list.find((p: any) => p?.name === "moneyrequest");
-        setCanConfirm(Boolean(item?.permission?.isConfirm));
-        setCanCreate(Boolean(item?.permission?.isCreate));
-        setCanUpdate(Boolean(item?.permission?.isUpdate));
+        const permissionData = {
+          isConfirm: Boolean(item?.permission?.isConfirm),
+          isCreate: Boolean(item?.permission?.isCreate),
+          isUpdate: Boolean(item?.permission?.isUpdate),
+        };
+        setCanConfirm(permissionData.isConfirm);
+        setCanCreate(permissionData.isCreate);
+        setCanUpdate(permissionData.isUpdate);
+        
+        // Cache the result
+        try {
+          sessionStorage.setItem(
+            PERMISSIONS_CACHE_KEY,
+            JSON.stringify({ data: permissionData, timestamp: Date.now() })
+          );
+        } catch (e) {
+          // Ignore cache errors
+        }
       } catch (e) {
         setCanConfirm(false);
         setCanCreate(false);
@@ -109,12 +158,24 @@ const RequestMoney = () => {
     handleUpdateStatusImmediate,
     startStatusEditing,
     refetch,
-  } = useRequestMoney(page, size, searchText, selectedStatus && selectedStatus !== 'all' ? selectedStatus : undefined);
+  } = useRequestMoney(page, size, debouncedSearchText, selectedStatus && selectedStatus !== 'all' ? selectedStatus : undefined);
 
-  const moneyTypeOptions = moneyTypes.map((m) => ({
+  const moneyTypeOptions = useMemo(() => moneyTypes.map((m) => ({
     label: m.code,
     value: String(m.id),
-  }));
+  })), [moneyTypes]);
+
+  // Handlers
+  const handleSearchChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchText(e.target.value);
+  }, []);
+
+  const handleStatusChange = useCallback((value: string) => {
+    startTransition(() => {
+      setSelectedStatus(value);
+      setPage(0); // Reset to first page when filter changes
+    });
+  }, []);
 
  
 
@@ -582,16 +643,13 @@ const RequestMoney = () => {
               <Input
                 placeholder="Қидириш..."
                 value={searchText}
-                onChange={(e) => setSearchText(e.target.value)}
+                onChange={handleSearchChange}
                 className="pl-9 h-9"
               />
             </div>
             <Select
               value={selectedStatus}
-              onValueChange={(value: string) => {
-                setSelectedStatus(value);
-                setPage(0); // Reset to first page when filter changes
-              }}
+              onValueChange={handleStatusChange}
             >
               <SelectTrigger className="w-[180px] h-9">
                 <SelectValue placeholder="Статус" />
@@ -699,6 +757,6 @@ const RequestMoney = () => {
       />
     </div>
   );
-};
+});
 
 export default RequestMoney;

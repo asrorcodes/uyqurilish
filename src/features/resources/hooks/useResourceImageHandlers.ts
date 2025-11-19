@@ -4,13 +4,13 @@ import { useAppToast } from '@/components/common/Toast';
 
 interface UseResourceImageHandlersProps<T> {
   onUploaded?: () => void;
-  resourceType: 'material' | 'instrument' | 'technique';
+  // resourceType: 'material' | 'instrument' | 'technique'; // Keyinroq ishlatiladi
   getResourceTypeId: (row: T) => number;
 }
 
 export const useResourceImageHandlers = <T extends { url?: string }>({
   onUploaded,
-  resourceType,
+  // resourceType, // Keyinroq ishlatiladi
   getResourceTypeId,
 }: UseResourceImageHandlersProps<T>) => {
   const [imageModalOpen, setImageModalOpen] = useState(false);

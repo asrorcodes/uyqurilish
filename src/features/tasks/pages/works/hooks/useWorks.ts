@@ -264,7 +264,7 @@ export const useWorks = (params: WorksParams) => {
   const [error, setError] = useState<string | null>(null);
   const [metadata, setMetadata] = useState({
     page: 0,
-    size: 1000,
+    size: 20, // Default size optimallashtirildi
     total: 0,
   });
 

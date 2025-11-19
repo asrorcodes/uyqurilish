@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback } from 'react';
 import type { ResourceEstimateItem } from '@/features/resource-estimates/types/resourcestimateTypes';
 
 export const useResourceEstimateTableHandlers = (resources: ResourceEstimateItem[]) => {

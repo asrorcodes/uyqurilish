@@ -101,7 +101,7 @@ export const getResourceTypes = async (params?: { page?: number; size?: number; 
   }>("/resources/types", {
     params: {
       page: params?.page ?? 0,
-      size: params?.size ?? 1000,
+      size: params?.size ?? 10,
       search: params?.search,
     },
   });

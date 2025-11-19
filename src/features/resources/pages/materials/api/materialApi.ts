@@ -78,7 +78,7 @@ export const materialDelete = async (id: number): Promise<void> => {
 };
 
 
-export const requestMaterials = async () => {
-  const res = await api.get("/requisitions?page=0&size=1000&type=REQUEST_MATERIAL");
+export const requestMaterials = async (size: number = 10) => {
+  const res = await api.get(`/requisitions?page=0&size=${size}&type=REQUEST_MATERIAL`);
   return res.data;
 }
