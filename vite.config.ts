@@ -28,7 +28,17 @@ export default ({ mode }: { mode: string; command?: string }) => {
           // 🚀 Manual chunk – bundle bo'linishi → yuklanish tezlashadi
           manualChunks(id) {
             if (id.includes("node_modules")) {
-              if (id.includes("react") || id.includes("react-dom")) {
+              // React va barcha React dependency'larini bir chunk'da saqlash (majburiy)
+              // Bu React dependency resolution muammosini hal qiladi
+              // React dependency'larini birinchi tekshirish kerak (priority)
+              if (
+                id.includes("react") || 
+                id.includes("react-dom") || 
+                id.includes("scheduler") ||
+                id.includes("react-router") ||
+                id.includes("react-hook-form") ||
+                id.includes("@hookform")
+              ) {
                 return "react-vendor";
               }
               if (id.includes("@radix-ui")) {
