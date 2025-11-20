@@ -1080,7 +1080,7 @@ const ObjectsPage = () => {
           label: 'Ишлатилган',
           accessor: 'usedAmount',
           width: 10,
-          render: (value, row) => (
+          render: (value) => (
             <span className="text-blue-600 font-medium">
               {value ? value.toLocaleString() : '0'}
             </span>
@@ -1091,7 +1091,7 @@ const ObjectsPage = () => {
           label: 'Қолган',
           accessor: 'difference',
           width: 10,
-          render: (value, row) => (
+          render: (value) => (
             <span className="text-green-600 font-medium">
               {value ? value.toLocaleString() : '0'}
             </span>
