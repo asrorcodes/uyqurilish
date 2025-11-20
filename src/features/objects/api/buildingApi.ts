@@ -1,10 +1,10 @@
-import { api } from "@/shared/lib/axios";
+import { api } from '@/shared/lib/axios';
 import type {
   BuildingResponse,
   BuildingItem,
   BuildingCreateRequest,
   BuildingUpdateRequest,
-} from "../types/building";
+} from '../types/building';
 
 // ======================================
 // BUILDINGS API
@@ -14,7 +14,7 @@ export interface BuildingsParams {
   page?: number;
   size?: number;
   search?: string;
-  status?: "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED" | "SUSPENDED" | null;
+  status?: 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED' | 'SUSPENDED' | null;
   sorts?: Array<{ field: string; direction: 'asc' | 'desc' }>; // Sort parameters
 }
 
@@ -24,17 +24,17 @@ export const buildingsGet = async (
 ): Promise<BuildingResponse> => {
   const query = new URLSearchParams();
 
-  query.append("page", String(params.page || 0));
-  query.append("size", String(params.size || 10));
+  query.append('page', String(params.page || 0));
+  query.append('size', String(params.size || 10));
 
-  if (params.search && params.search.trim() !== "")
-    query.append("search", params.search);
-  if (params.status) query.append("status", params.status);
+  if (params.search && params.search.trim() !== '')
+    query.append('search', params.search);
+  if (params.status) query.append('status', params.status);
 
   // Add sort parameters
   if (params.sorts && params.sorts.length > 0) {
     params.sorts.forEach((sort) => {
-      query.append("sort", `${sort.field},${sort.direction}`);
+      query.append('sort', `${sort.field},${sort.direction}`);
     });
   }
 
@@ -48,7 +48,7 @@ export const buildingsGet = async (
 export const buildingCreate = async (
   data: BuildingCreateRequest
 ): Promise<BuildingItem> => {
-  const res = await api.post<BuildingItem>("/pto/buildings", data);
+  const res = await api.post<BuildingItem>('/pto/buildings', data);
   return res.data;
 };
 
@@ -64,4 +64,19 @@ export const buildingUpdate = async (
 // DELETE - Obyektni o'chirish
 export const buildingDelete = async (id: number): Promise<void> => {
   await api.delete(`/pto/buildings/${id}`);
+};
+
+// POST - Rasm yuklash
+export const uploadBuildingImage = async (
+  id: number,
+  file: File
+): Promise<void> => {
+  const formData = new FormData();
+  formData.append('image', file);
+
+  await api.post(`/files/${id}/images?type=BUILDING`, formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  });
 };
