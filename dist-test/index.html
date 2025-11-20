@@ -5,8 +5,16 @@
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>erp-frontend</title>
-    <script type="module" crossorigin src="/assets/index-CFvF8l-m.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-wtvwtX-O.css">
+    <!-- Preconnect to both API servers for faster requests -->
+    <link rel="preconnect" href="http://84.247.139.7:8081" crossorigin />
+    <link rel="preconnect" href="http://84.247.139.7:8083" crossorigin />
+    <!-- DNS Prefetch for both API servers -->
+    <link rel="dns-prefetch" href="http://84.247.139.7:8081" />
+    <link rel="dns-prefetch" href="http://84.247.139.7:8083" />
+    <script type="module" crossorigin src="/assets/index-BMYD_Ugm.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/utils-vendor-dR2v-eXt.js">
+    <link rel="modulepreload" crossorigin href="/assets/react-vendor-B3cTiuVg.js">
+    <link rel="stylesheet" crossorigin href="/assets/index-hhHgwHsx.css">
   </head>
   <body>
     <div id="root"></div>
