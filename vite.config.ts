@@ -31,18 +31,20 @@ export default ({ mode }: { mode: string; command?: string }) => {
               // React va barcha React dependency'larini bir chunk'da saqlash (majburiy)
               // Bu React dependency resolution muammosini hal qiladi
               // React dependency'larini birinchi tekshirish kerak (priority)
+              // @radix-ui paketlari ham React'ga bog'liq, shuning uchun ularni ham react-vendor ga qo'shamiz
               if (
                 id.includes("react") || 
                 id.includes("react-dom") || 
                 id.includes("scheduler") ||
                 id.includes("react-router") ||
                 id.includes("react-hook-form") ||
-                id.includes("@hookform")
+                id.includes("@hookform") ||
+                id.includes("@radix-ui") ||
+                id.includes("@tanstack/react-virtual") ||
+                id.includes("lucide-react") ||
+                id.includes("recharts")
               ) {
                 return "react-vendor";
-              }
-              if (id.includes("@radix-ui")) {
-                return "ui-vendor";
               }
               if (id.includes("axios") || id.includes("zustand")) {
                 return "utils-vendor";

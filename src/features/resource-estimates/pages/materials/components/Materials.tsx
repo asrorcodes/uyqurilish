@@ -323,21 +323,21 @@ const Materials = () => {
   // Request button
   const requestButton = useMemo(() => {
     if (!canCreate) return null;
-    return (
-      <Button
-        className={`flex items-center gap-2 justify-center h-9 ${
-          selectedIds.length > 0
+  return (
+              <Button
+                className={`flex items-center gap-2 justify-center h-9 ${
+                  selectedIds.length > 0
             ? 'bg-orange-500 hover:bg-orange-600 text-white'
             : 'bg-gray-200 text-gray-600'
-        }`}
-        disabled={selectedIds.length === 0}
-        onClick={() => {
-          (document.activeElement as HTMLElement | null)?.blur();
-          setRequestOpen(true);
-        }}
-      >
+                }`}
+                disabled={selectedIds.length === 0}
+                onClick={() => {
+                  (document.activeElement as HTMLElement | null)?.blur();
+                      setRequestOpen(true);
+                }}
+              >
         <Package className="w-4 h-4" /> Resurs so'rash ({selectedIds.length})
-      </Button>
+              </Button>
     );
   }, [canCreate, selectedIds.length]);
 
@@ -354,15 +354,15 @@ const Materials = () => {
           onSectionChange={setFilterSectionId}
           buildings={buildings}
           filteredSections={filteredSections}
-          totalAmount={totalAmount}
-          usedTotal={usedTotal}
-          moneyType={moneyType}
+              totalAmount={totalAmount}
+              usedTotal={usedTotal}
+              moneyType={moneyType}
           summaryLabel="Жами:"
           onSettingsClick={() => setColumnVisibilityDialogOpen(true)}
-          page={page}
-          size={size}
+                page={page}
+                size={size}
           total={metadata?.total || 0}
-          onPageChange={setPage}
+                onPageChange={setPage}
           onSizeChange={setSize}
           requestButton={requestButton}
           storageKey={storageKey}
