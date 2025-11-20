@@ -155,13 +155,86 @@ const Technologies = () => {
     emptyMessage: 'Ҳеч қандай технология топилмади',
   });
 
+  // Add additional columns for Technologies component
+  const allColumns = useMemo(() => {
+    return [
+      ...columns,
+      {
+        id: 'usedAmount',
+        label: 'Ишлатилган миқдор',
+        accessor: 'usedAmount' as keyof ResourceEstimateItem,
+        width: 12,
+        sortable: true,
+        render: (_value: any, row: ResourceEstimateItem) => {
+          const usedAmount = row.usedAmount || 0;
+          return <div className="px-2 py-1">{usedAmount.toLocaleString()}</div>;
+        },
+      },
+      {
+        id: 'amountDifference',
+        label: 'Миқдор фарқи',
+        accessor: 'amount' as keyof ResourceEstimateItem,
+        width: 10,
+        sortable: false,
+        render: (_value: any, row: ResourceEstimateItem) => {
+          const amount = row.amount || 0;
+          const usedAmount = row.usedAmount || 0;
+          const difference = amount - usedAmount;
+          return (
+            <div className="px-2 py-1 font-semibold">
+              {difference.toLocaleString()}
+            </div>
+          );
+        },
+      },
+      {
+        id: 'totalUsedPrice',
+        label: 'Ишлатилган сумма',
+        accessor: 'totalUsedPrice' as keyof ResourceEstimateItem,
+        width: 15,
+        sortable: true,
+        render: (_value: any, row: ResourceEstimateItem) => {
+          const totalUsedPrice = row.totalUsedPrice || 0;
+          return (
+            <div className="px-2 py-1">{totalUsedPrice.toLocaleString()}</div>
+          );
+        },
+      },
+      {
+        id: 'priceDifference',
+        label: 'Сумма фарқи',
+        accessor: 'amount' as keyof ResourceEstimateItem,
+        width: 15,
+        sortable: false,
+        render: (_value: any, row: ResourceEstimateItem) => {
+          const total = (row.amount || 0) * (row.price || 0);
+          const totalUsedPrice = row.totalUsedPrice || 0;
+          const priceDifference = total - totalUsedPrice;
+          return (
+            <div className="px-2 py-1 font-semibold">
+              {priceDifference.toLocaleString()}
+            </div>
+          );
+        },
+      },
+    ];
+  }, [columns]);
+
+  const allConfig = useMemo(
+    () => ({
+      ...config,
+      columns: allColumns,
+    }),
+    [config, allColumns]
+  );
+
   // Column visibility and ordering
   const {
     visibleColumns,
     columnOrder,
     onVisibleColumnsChange,
     onColumnOrderChange,
-  } = useResourceEstimateTechniqueColumns(columns);
+  } = useResourceEstimateTechniqueColumns(allColumns);
 
   // Refs for measuring filter height
   const filtersRef = useRef<HTMLDivElement>(null);
@@ -275,7 +348,7 @@ const Technologies = () => {
           >
             <DataTable
               data={resources}
-              config={config}
+              config={allConfig}
               selectedRows={selectedIds}
               onSelectRow={handleSelectRow}
               onSelectAll={handleSelectAll}
@@ -297,7 +370,7 @@ const Technologies = () => {
             <ColumnVisibilityDialog
               open={columnVisibilityDialogOpen}
               onOpenChange={setColumnVisibilityDialogOpen}
-              columns={columns}
+              columns={allColumns}
               visibleColumns={visibleColumns}
               columnOrder={columnOrder}
               onVisibleColumnsChange={onVisibleColumnsChange}
