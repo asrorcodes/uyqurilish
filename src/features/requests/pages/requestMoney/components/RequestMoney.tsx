@@ -469,16 +469,16 @@ const RequestMoney = memo(function RequestMoney() {
                 if (!canUpdate || isDisabled || isStatusBlocked) return null;
                 
                 return (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleRowEdit(row);
-                    }}
-                    className="p-1 hover:bg-gray-100 rounded transition-colors"
-                    title="Tahrirlash"
-                  >
-                    <Pencil className="h-3.5 w-3.5 text-gray-500" />
-                  </button>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleRowEdit(row);
+                  }}
+                  className="p-1 hover:bg-gray-100 rounded transition-colors"
+                  title="Tahrirlash"
+                >
+                  <Pencil className="h-3.5 w-3.5 text-gray-500" />
+                </button>
                 );
               })()}
             </div>
@@ -507,7 +507,7 @@ const RequestMoney = memo(function RequestMoney() {
           const isNew = Number(row.id) < 0;
           const isEditing = isNew && modifiedRows.includes(row.id);
           const editValue = editingData[row.id]?.comment || value || "";
-          
+
           // Status REJECTED yoki ACCEPTED bo'lsa, hech qanday o'zgartirish mumkin emas
           const statusUpper = (row.status || "").toUpperCase();
           const isStatusBlocked = statusUpper === "REJECTED" || statusUpper === "ACCEPTED";

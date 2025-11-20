@@ -2,7 +2,7 @@ import { EditableCombobox } from "@/components/common/EditableCombobox";
 import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
 import { Button } from "@/components/ui/button";
 import { permissions } from "@/shared/common/permissionApi";
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, startTransition } from "react";
 import {
   Select,
   SelectContent,
@@ -151,8 +151,8 @@ const InventarRequest = () => {
         delete newState[item.id];
         return newState;
       });
-      // Ma'lumotlarni yangilash - faqat o'sha group uchun (force reload)
-      await loadGroupDetails(groupId, true);
+      // Faqat o'sha item ni state da yangilash, butun group ni qayta yuklamaslik
+      // API dan qaytgan ma'lumotlar allaqachon to'g'ri, shuning uchun faqat touched state ni tozalash kifoya
     }
   };
 
@@ -439,7 +439,7 @@ const InventarRequest = () => {
                     <>
                       {/* Items Table Header */}
                       <div className="flex items-center bg-white border border-gray-300 rounded-lg px-3 py-3 mb-2 font-medium text-xs text-gray-500 w-full">
-                    <div className="flex-[0.5] px-2 border-r border-gray-200 text-center">РАСМ</div>
+                    <div className="flex-[0.5] px-2 border-r border-gray-200 text-center">РАСМ </div>
                     <div className="flex-[1] px-2 border-r border-gray-200">КОДИ</div>
                     <div className="flex-[1.5] px-2 border-r border-gray-200">НОМИ</div>
                     <div className="flex-[0.5] px-2 border-r border-gray-200 text-center">БИРЛИК</div>
@@ -459,7 +459,8 @@ const InventarRequest = () => {
                   ) : (
                     <div className="space-y-2 w-full">
                       {g.items.map((it) => {
-                        const totalRow = it.price * (it.givenQty || 0);
+                        // ЖАМИ ni real-time hisoblash - price yoki givenQty o'zgarganda avtomatik yangilanadi
+                        const totalRow = (it.price || 0) * (it.givenQty || it.requestedQty || 0);
                         const groupCounterparties = counterparties[g.id] || [];
                         const contractorOptions = groupCounterparties.map((cp) => ({
                           label: cp.name,
@@ -509,12 +510,14 @@ const InventarRequest = () => {
                               {it.requestedQty}
                             </div>
                             {/* Given Quantity */}
-                            <div className="flex-[1] px-2 border-r border-gray-200 min-w-0" title={it.givenQty.toString()}>
+                            <div className="flex-[1] px-2 border-r border-gray-200 min-w-0" title={it.givenQty?.toString() || it.requestedQty?.toString()}>
                               <FormattedNumberInput
                                 value={it.givenQty || it.requestedQty}
                                 onChange={(val) => {
                                   markItemTouched(it.id);
-                                  updateItemField(g.id, it.id, "givenQty", val);
+                                  startTransition(() => {
+                                    updateItemField(g.id, it.id, "givenQty", val);
+                                  });
                                 }}
                                 className="h-8 text-sm border-gray-300 focus:border-orange-500 focus:ring-orange-500 w-full"
                                 allowDecimals={true}
@@ -523,12 +526,14 @@ const InventarRequest = () => {
                               />
                             </div>
                             {/* Price */}
-                            <div className="flex-[1] px-2 border-r border-gray-200 min-w-0" title={it.price.toString()}>
+                            <div className="flex-[1] px-2 border-r border-gray-200 min-w-0" title={it.price?.toString()}>
                               <FormattedNumberInput
                                 value={it.price}
                                 onChange={(val) => {
                                   markItemTouched(it.id);
-                                  updateItemField(g.id, it.id, "price", val);
+                                  startTransition(() => {
+                                    updateItemField(g.id, it.id, "price", val);
+                                  });
                                 }}
                                 className="h-8 text-sm border-gray-300 focus:border-orange-500 focus:ring-orange-500 w-full"
                                 allowDecimals={true}
