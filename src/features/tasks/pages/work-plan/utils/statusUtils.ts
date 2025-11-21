@@ -67,7 +67,6 @@ export const getStatusDisplayConfig = (
 };
 
 export const RESOURCE_TYPE_OPTIONS = [
-  { label: 'Иш', value: 'WORK' },
   { label: 'Материал', value: 'MATERIAL' },
   { label: 'Асбоб', value: 'INSTRUMENT' },
   { label: 'Техника', value: 'TECHNIQUE' },
