@@ -1,39 +1,45 @@
-import { Plus, Trash2, Save, X } from "lucide-react";
-import { useState, useMemo, useCallback } from "react";
-import { Button } from "@/components/ui/button";
-import { DataTable } from "@/components/common/DataTable";
-import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
-import { useAppToast } from "@/components/common/Toast";
-import { useTransactions, useTags } from "../hooks/useFinance";
-import { useBuildings } from "@/hooks/common/useBuildings";
-import { useMoneyTypes } from "@/features/employees/hooks/useEmployees";
-import { uploadDocument } from "../api/financeApi";
+import { Plus, Trash2, Save, X } from 'lucide-react';
+import { useState, useMemo, useCallback, useRef, useLayoutEffect } from 'react';
+import { Button } from '@/components/ui/button';
+import { DataTable } from '@/components/common/DataTable';
+import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
+import { useAppToast } from '@/components/common/Toast';
+import { useTransactions, useTags } from '../hooks/useFinance';
+import { useBuildings } from '@/hooks/common/useBuildings';
+import { useMoneyTypes } from '@/features/employees/hooks/useEmployees';
+import { uploadDocument } from '../api/financeApi';
 import type {
   TransactionItem,
   TransactionCreateRequest,
   TransactionUpdateRequest,
-} from "../types/index";
-import { FinanceFilters } from "./FinanceFilters";
-import { TotalsFooter } from "./TotalsFooter";
-import { useFinanceFilters } from "../hooks/useFinanceFilters";
-import { useFinanceTableConfig } from "../config/financeTableConfig";
-import { validateTransaction } from "../utils/transactionValidation";
-import { getDefaultTransactionDate } from "../utils/dateUtils";
-import { processTagChange } from "../utils/tagUtils";
-import type { DataTableAction } from "@/components/common/DataTable/types";
-import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
-import { useFinanceColumns } from "../hooks/useFinanceColumns";
+} from '../types/index';
+import { FinanceFilters } from './FinanceFilters';
+import { TotalsFooter } from './TotalsFooter';
+import { useFinanceFilters } from '../hooks/useFinanceFilters';
+import { useFinanceTableConfig } from '../config/financeTableConfig';
+import { validateTransaction } from '../utils/transactionValidation';
+import { getDefaultTransactionDate } from '../utils/dateUtils';
+import { processTagChange } from '../utils/tagUtils';
+import type { DataTableAction } from '@/components/common/DataTable/types';
+import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
+import { useFinanceColumns } from '../hooks/useFinanceColumns';
 
 const FinancePage = () => {
   const toast = useAppToast();
-  
+
+  // Refs for measuring filter height
+  const filtersRef = useRef<HTMLDivElement>(null);
+  const [tableHeight, setTableHeight] = useState<string>('calc(100vh - 200px)');
+
   // Pagination States
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(20);
-  
+
   // Sort States
-  const [sorts, setSorts] = useState<Array<{ field: string; direction: 'asc' | 'desc' }>>([]);
-  
+  const [sorts, setSorts] = useState<
+    Array<{ field: string; direction: 'asc' | 'desc' }>
+  >([]);
+
   const [modifiedRows, setModifiedRows] = useState<number[]>([]);
   const [editingData, setEditingData] = useState<
     Record<number, Partial<TransactionItem>>
@@ -44,7 +50,8 @@ const FinancePage = () => {
     id?: number;
   }>({ open: false });
 
-  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] = useState(false);
+  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
+    useState(false);
 
   // Filters
   const filters = useFinanceFilters();
@@ -63,10 +70,10 @@ const FinancePage = () => {
     page,
     size,
     search: filters.search.trim() || undefined,
-    type: filters.filterType as "INCOME" | "EXPENSE" | null,
+    type: filters.filterType as 'INCOME' | 'EXPENSE' | null,
     moneyTypeId: filters.filterMoneyTypeId,
     buildingId: filters.filterBuildingId,
-    status: filters.filterStatus as "ACCEPTED" | "PENDING" | "REJECTED" | null,
+    status: filters.filterStatus as 'ACCEPTED' | 'PENDING' | 'REJECTED' | null,
     from: filters.filterFrom || undefined,
     to: filters.filterTo || undefined,
     sorts: sorts.length > 0 ? sorts : undefined,
@@ -81,15 +88,15 @@ const FinancePage = () => {
     async (transactionId: number, file: File) => {
       try {
         await uploadDocument(transactionId, file);
-        toast.success("Муваффақиятли", "Файл юклаб олинди");
+        toast.success('Муваффақиятли', 'Файл юклаб олинди');
         await refetch();
       } catch (error: any) {
-        console.error("File upload error:", error);
+        console.error('File upload error:', error);
         const errorMessage =
           error?.response?.data?.message ||
           error.message ||
-          "Файл юклашда хатолик юз берди";
-        toast.error("Хатолик", errorMessage);
+          'Файл юклашда хатолик юз берди';
+        toast.error('Хатолик', errorMessage);
       }
     },
     [refetch, toast]
@@ -101,14 +108,14 @@ const FinancePage = () => {
     files.forEach((file: any) => {
       const fileUrl = file.url || file.path || file.documentUrl;
       if (fileUrl) {
-        const fullUrl = fileUrl.startsWith("http")
+        const fullUrl = fileUrl.startsWith('http')
           ? fileUrl
           : `http://84.247.139.7:8081/api/v1${fileUrl}`;
-        window.open(fullUrl, "_blank");
+        window.open(fullUrl, '_blank');
       } else if (file.id) {
         const fileUrl = `/files/${file.id}/documents?type=TRANSACTION`;
         const fullUrl = `http://84.247.139.7:8081/api/v1${fileUrl}`;
-        window.open(fullUrl, "_blank");
+        window.open(fullUrl, '_blank');
       }
     });
   }, []);
@@ -119,7 +126,7 @@ const FinancePage = () => {
         editingData[id] || transactions.find((t) => t.id === id) || {};
       const currentTags = currentData.tags || [];
       const newTags = processTagChange(currentTags, tagIds, tags);
-      handleCellEdit(id, "tags", newTags);
+      handleCellEdit(id, 'tags', newTags);
     },
     [editingData, transactions, tags]
   );
@@ -130,33 +137,32 @@ const FinancePage = () => {
 
     const newTransaction: TransactionItem = {
       id: newId,
-      type: "INCOME",
+      type: 'INCOME',
       date: initialIso,
       comment: null,
-      amount: "",
-      moneyType: "UZS",
+      amount: '',
+      moneyType: 'UZS',
       moneyTypeId: 1,
       tags: [],
-      userName: "",
+      userName: '',
       userId: null,
-      buildingName: "",
+      buildingName: '',
       buildingId: null,
-      status: "ACCEPTED",
+      status: 'ACCEPTED',
       files: [],
     };
 
     setEditingData((prev) => ({ ...prev, [newId]: newTransaction }));
     setModifiedRows((prev) => [...prev, newId]);
-    toast.success("Yangi qator qo'shildi", "Ma'lumotlarni to'ldiring va saqlang");
+    toast.success(
+      "Yangi qator qo'shildi",
+      "Ma'lumotlarni to'ldiring va saqlang"
+    );
   }, [transactions, toast]);
 
   const handleCellEdit = useCallback(
-    (
-      id: number | string,
-      field: keyof TransactionItem,
-      value: any
-    ) => {
-      const numId = typeof id === "string" ? parseInt(id) : id;
+    (id: number | string, field: keyof TransactionItem, value: any) => {
+      const numId = typeof id === 'string' ? parseInt(id) : id;
 
       setEditingData((prev) => ({
         ...prev,
@@ -179,7 +185,7 @@ const FinancePage = () => {
       const originalTransaction = transactions.find((t) => t.id === id);
 
       if (!editedData) {
-        toast.error("Хатолик", "Ўзгаришлар топилмади");
+        toast.error('Хатолик', 'Ўзгаришлар топилмади');
         return;
       }
 
@@ -187,7 +193,7 @@ const FinancePage = () => {
       const validation = validateTransaction(mergedData);
 
       if (!validation.isValid) {
-        toast.error("Xatolik", validation.error || "Валидация хатолиги");
+        toast.error('Xatolik', validation.error || 'Валидация хатолиги');
         return;
       }
 
@@ -203,12 +209,12 @@ const FinancePage = () => {
           tags: mergedData.tags || [],
           userId: mergedData.userId || null,
           buildingId: mergedData.buildingId || null,
-          status: mergedData.status || "PENDING",
+          status: mergedData.status || 'PENDING',
         };
 
         const result = await createTransaction(createData);
         if (result.success) {
-          toast.success("Muvaffaqiyatli", "Transaction qo'shildi");
+          toast.success('Muvaffaqiyatli', "Transaction qo'shildi");
           if (refetchTags) {
             refetchTags();
           }
@@ -219,7 +225,7 @@ const FinancePage = () => {
             return newData;
           });
         } else {
-          toast.error("Хатолик", result.error || "Қўшишда хатолик");
+          toast.error('Хатолик', result.error || 'Қўшишда хатолик');
         }
       } else {
         // Update existing transaction
@@ -232,12 +238,12 @@ const FinancePage = () => {
           tags: mergedData.tags || [],
           userId: mergedData.userId || null,
           buildingId: mergedData.buildingId || null,
-          status: mergedData.status || "PENDING",
+          status: mergedData.status || 'PENDING',
         };
 
         const result = await updateTransaction(id, updateData);
         if (result.success) {
-          toast.success("Muvaffaqiyatli", "Transaction yangilandi");
+          toast.success('Muvaffaqiyatli', 'Transaction yangilandi');
           if (refetchTags) {
             refetchTags();
           }
@@ -248,42 +254,55 @@ const FinancePage = () => {
             return newData;
           });
         } else {
-          toast.error("Xatolik", result.error || "Yangilashda xatolik");
+          toast.error('Xatolik', result.error || 'Yangilashda xatolik');
         }
       }
     },
-    [editingData, transactions, createTransaction, updateTransaction, refetchTags, toast]
+    [
+      editingData,
+      transactions,
+      createTransaction,
+      updateTransaction,
+      refetchTags,
+      toast,
+    ]
   );
 
-  const handleCancelEdit = useCallback((id: number) => {
-    setEditingData((prev) => {
-      const newData = { ...prev };
-      delete newData[id];
-      return newData;
-    });
-    setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
+  const handleCancelEdit = useCallback(
+    (id: number) => {
+      setEditingData((prev) => {
+        const newData = { ...prev };
+        delete newData[id];
+        return newData;
+      });
+      setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
 
-    if (id < 0) {
-      refetch();
-    }
-  }, [refetch]);
+      if (id < 0) {
+        refetch();
+      }
+    },
+    [refetch]
+  );
 
-  const handleDeleteClick = useCallback((id: number) => {
-    if (id < 0) {
-      handleCancelEdit(id);
-      toast.success("O'chirildi", "Yangi qator bekor qilindi");
-      return;
-    }
-    setDeleteDialog({ open: true, id });
-  }, [handleCancelEdit, toast]);
+  const handleDeleteClick = useCallback(
+    (id: number) => {
+      if (id < 0) {
+        handleCancelEdit(id);
+        toast.success("O'chirildi", 'Yangi qator bekor qilindi');
+        return;
+      }
+      setDeleteDialog({ open: true, id });
+    },
+    [handleCancelEdit, toast]
+  );
 
   const confirmDelete = useCallback(async () => {
     if (deleteDialog.id) {
       const result = await deleteTransaction(deleteDialog.id);
       if (result.success) {
-        toast.success("Muvaffaqiyatli", `Transaction o'chirildi`);
+        toast.success('Muvaffaqiyatli', `Transaction o'chirildi`);
       } else {
-        toast.error("Хатолик", result.error || "Ўчиришда хатолик");
+        toast.error('Хатолик', result.error || 'Ўчиришда хатолик');
       }
     }
     setDeleteDialog({ open: false });
@@ -360,30 +379,34 @@ const FinancePage = () => {
   });
 
   // Column visibility and ordering
-  const { visibleColumns, columnOrder, onVisibleColumnsChange, onColumnOrderChange } =
-    useFinanceColumns(tableConfig.columns);
+  const {
+    visibleColumns,
+    columnOrder,
+    onVisibleColumnsChange,
+    onColumnOrderChange,
+  } = useFinanceColumns(tableConfig.columns);
 
   // Actions
   const actions: DataTableAction<TransactionItem>[] = useMemo(
     () => [
       {
-        label: "Saqlash",
+        label: 'Saqlash',
         icon: <Save size={16} className="text-green-600" />,
-        variant: "default",
+        variant: 'default',
         onClick: (row) => handleSaveRow(row.id),
         show: (row) => modifiedRows.includes(row.id),
       },
       {
-        label: "Bekor qilish",
+        label: 'Bekor qilish',
         icon: <X size={16} className="text-red-600" />,
-        variant: "outline",
+        variant: 'outline',
         onClick: (row) => handleCancelEdit(row.id),
         show: (row) => modifiedRows.includes(row.id),
       },
       {
         label: "O'chirish",
         icon: <Trash2 size={16} className="text-red-600" />,
-        variant: "destructive",
+        variant: 'destructive',
         onClick: (row) => handleDeleteClick(row.id),
         show: (row) => !modifiedRows.includes(row.id),
       },
@@ -399,6 +422,53 @@ const FinancePage = () => {
     }),
     [tableConfig, actions, handleRowEdit]
   );
+
+  // Calculate table height based on filter height
+  useLayoutEffect(() => {
+    const calculateHeight = () => {
+      if (!filtersRef.current) {
+        // If ref is not ready, use default calculation
+        const defaultHeight = window.innerHeight - 200; // Approximate header + filter heights
+        setTableHeight(`${Math.max(400, defaultHeight)}px`);
+        return;
+      }
+
+      const headerHeight = 56; // MainLayout header height (approximately)
+      const filtersHeight = filtersRef.current.offsetHeight;
+      const padding = 32; // Total padding
+
+      const availableHeight =
+        window.innerHeight - headerHeight - filtersHeight - padding;
+      setTableHeight(`${Math.max(400, availableHeight)}px`);
+    };
+
+    // Calculate after a short delay to ensure ref is ready
+    const timeoutId = setTimeout(() => {
+      calculateHeight();
+    }, 0);
+
+    // Observe window resize
+    window.addEventListener('resize', calculateHeight);
+
+    // Observe filters height changes using ResizeObserver
+    const resizeObserver = new ResizeObserver(() => {
+      calculateHeight();
+    });
+
+    // Use setTimeout to ensure ref is mounted before observing
+    const observeTimeoutId = setTimeout(() => {
+      if (filtersRef.current) {
+        resizeObserver.observe(filtersRef.current);
+      }
+    }, 0);
+
+    return () => {
+      clearTimeout(timeoutId);
+      clearTimeout(observeTimeoutId);
+      window.removeEventListener('resize', calculateHeight);
+      resizeObserver.disconnect();
+    };
+  }, []);
 
   // Render
   if (loading && transactions.length === 0) {
@@ -428,66 +498,74 @@ const FinancePage = () => {
 
   return (
     <div className="w-full h-full flex flex-col bg-gray-50">
-      <FinanceFilters
-        search={filters.search}
-        onSearchChange={(value) => {
-          filters.setSearch(value);
-          handleFilterChange();
-        }}
-        filterType={filters.filterType}
-        onFilterTypeChange={(value) => {
-          filters.setFilterType(value);
-          handleFilterChange();
-        }}
-        filterMoneyTypeId={filters.filterMoneyTypeId}
-        onFilterMoneyTypeIdChange={(value) => {
-          filters.setFilterMoneyTypeId(value);
-          handleFilterChange();
-        }}
-        filterBuildingId={filters.filterBuildingId}
-        onFilterBuildingIdChange={(value) => {
-          filters.setFilterBuildingId(value);
-          handleFilterChange();
-        }}
-        filterStatus={filters.filterStatus}
-        onFilterStatusChange={(value) => {
-          filters.setFilterStatus(value);
-          handleFilterChange();
-        }}
-        filterFrom={filters.filterFrom}
-        onFilterFromChange={(value) => {
-          filters.setFilterFrom(value);
-          handleFilterChange();
-        }}
-        filterTo={filters.filterTo}
-        onFilterToChange={(value) => {
-          filters.setFilterTo(value);
-          handleFilterChange();
-        }}
-        filterTagId={filters.filterTagId}
-        onFilterTagIdChange={(value) => {
-          filters.setFilterTagId(value);
-          handleFilterChange();
-        }}
-        onClearFilters={filters.clearFilters}
-        hasActiveFilters={filters.hasActiveFilters}
-        moneyTypes={moneyTypes}
-        buildings={buildings}
-        tags={tags}
-        onAddNew={handleAddNew}
-        onColumnSettingsClick={() => setColumnVisibilityDialogOpen(true)}
-        page={page}
-        size={size}
-        total={metadata?.total}
-        onPageChange={setPage}
-        onSizeChange={(newSize) => {
-          setSize(newSize);
-          setPage(0);
-        }}
-      />
+      <div
+        ref={filtersRef}
+        className="flex-shrink-0 sticky top-0 z-10 bg-white border-b pt-1"
+      >
+        <FinanceFilters
+          search={filters.search}
+          onSearchChange={(value) => {
+            filters.setSearch(value);
+            handleFilterChange();
+          }}
+          filterType={filters.filterType}
+          onFilterTypeChange={(value) => {
+            filters.setFilterType(value);
+            handleFilterChange();
+          }}
+          filterMoneyTypeId={filters.filterMoneyTypeId}
+          onFilterMoneyTypeIdChange={(value) => {
+            filters.setFilterMoneyTypeId(value);
+            handleFilterChange();
+          }}
+          filterBuildingId={filters.filterBuildingId}
+          onFilterBuildingIdChange={(value) => {
+            filters.setFilterBuildingId(value);
+            handleFilterChange();
+          }}
+          filterStatus={filters.filterStatus}
+          onFilterStatusChange={(value) => {
+            filters.setFilterStatus(value);
+            handleFilterChange();
+          }}
+          filterFrom={filters.filterFrom}
+          onFilterFromChange={(value) => {
+            filters.setFilterFrom(value);
+            handleFilterChange();
+          }}
+          filterTo={filters.filterTo}
+          onFilterToChange={(value) => {
+            filters.setFilterTo(value);
+            handleFilterChange();
+          }}
+          filterTagId={filters.filterTagId}
+          onFilterTagIdChange={(value) => {
+            filters.setFilterTagId(value);
+            handleFilterChange();
+          }}
+          onClearFilters={filters.clearFilters}
+          hasActiveFilters={filters.hasActiveFilters}
+          moneyTypes={moneyTypes}
+          buildings={buildings}
+          tags={tags}
+          onAddNew={handleAddNew}
+          onColumnSettingsClick={() => setColumnVisibilityDialogOpen(true)}
+          page={page}
+          size={size}
+          total={metadata?.total}
+          onPageChange={setPage}
+          onSizeChange={(newSize) => {
+            setSize(newSize);
+            setPage(0);
+          }}
+        />
+      </div>
 
       {/* Table Container */}
-      <div className="flex-1 overflow-hidden bg-white">
+      <div
+        className="flex-1 overflow-y-auto bg-white"
+        style={{ height: tableHeight }}
+      >
         {allDisplayData.length === 0 && !loading ? (
           <div className="flex flex-col items-center justify-center py-16 px-4">
             <div className="text-center">
@@ -511,8 +589,8 @@ const FinancePage = () => {
                 Транзакциялар топилмади
               </h3>
               <p className="mt-2 text-sm text-gray-500 max-w-sm mx-auto">
-                Янги транзакция қўшиш учун юқоридаги "Янги қўшиш" тугмасини босинг
-                ёки филтрларни текширинг
+                Янги транзакция қўшиш учун юқоридаги "Янги қўшиш" тугмасини
+                босинг ёки филтрларни текширинг
               </p>
               <div className="mt-6">
                 <Button
@@ -526,14 +604,16 @@ const FinancePage = () => {
             </div>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="h-full overflow-auto">
             <DataTable
               data={allDisplayData}
               config={finalTableConfig}
               onCellEdit={handleCellEdit}
               modifiedRows={modifiedRows}
               storageKey="finance-table-widths"
-              visibleColumns={visibleColumns.length > 0 ? visibleColumns : undefined}
+              visibleColumns={
+                visibleColumns.length > 0 ? visibleColumns : undefined
+              }
               columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
               onVisibleColumnsChange={onVisibleColumnsChange}
               onColumnOrderChange={onColumnOrderChange}
