@@ -19,12 +19,12 @@ export const STATUS_DISPLAY_MAP: Record<string, StatusDisplayConfig> = {
     border: '1px solid #E5E7EB',
   },
   CHECKING: {
-    label: 'Кутилмоқда',
+    label: 'Якунланди',
     background: '#FF9800',
     color: '#FFFFFF',
   },
   COMPLETED: {
-    label: 'Якунланди',
+    label: 'Тасдиқланди',
     background: '#2196F3',
     color: '#FFFFFF',
   },

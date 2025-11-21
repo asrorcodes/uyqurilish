@@ -121,10 +121,6 @@ export const BuildingDialog = ({
       newErrors.startDate = 'Boshlanish sanasi kiritilishi shart';
     }
 
-    if (!formData.endDate) {
-      newErrors.endDate = 'Tugash sanasi kiritilishi shart';
-    }
-
     if (!formData.totalAmount || formData.totalAmount <= 0) {
       newErrors.totalAmount = "Umumiy summa majburiy va musbat son bo'lishi kerak";
     }
@@ -241,7 +237,7 @@ export const BuildingDialog = ({
             </div>
             <div>
               <Label htmlFor="endDate">
-                Тугаш <span className="text-red-500">*</span>
+                Тугаш
               </Label>
               <Input
                 id="endDate"
@@ -252,9 +248,6 @@ export const BuildingDialog = ({
                 }
                 className={errors.endDate ? 'border-red-500' : ''}
               />
-              {errors.endDate && (
-                <p className="text-sm text-red-500 mt-1">{errors.endDate}</p>
-              )}
             </div>
           </div>
 
@@ -346,7 +339,7 @@ export const BuildingDialog = ({
             <Button type="button" variant="outline" onClick={onClose}>
               Бекор қилиш
             </Button>
-            <Button type="submit" disabled={loading}>
+            <Button type="submit" disabled={loading} className='bg-[#635bff] hover:bg-[#7200e0] text-white'>
               {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {building ? 'Сақлаш' : 'Қўшиш'}
             </Button>
