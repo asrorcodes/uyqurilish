@@ -1116,6 +1116,10 @@ const Instruments = () => {
               onVisibleColumnsChange={onVisibleColumnsChange}
               onColumnOrderChange={onColumnOrderChange}
               currentSorts={sorts}
+              rowClassName={(row: InstrumentItem) => {
+                // Agar red maydoni true bo'lsa, qatorni qizil rangga bo'yash
+                return (row as any).red ? 'bg-red-50 hover:bg-red-100 text-red-900' : '';
+              }}
             />
           </div>
 

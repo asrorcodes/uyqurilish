@@ -5,6 +5,8 @@ import {
   getRequisitionDetails,
   updateRequisitionStatus,
   updateResource,
+  updateAllResources,
+  type UpdateAllResourcesItem,
 } from "../api/inventarRequestApi";
 import type {
   Group,
@@ -38,6 +40,7 @@ export const useInventarRequest = ({ page, size, status }: UseInventarRequestPar
   const [counterparties, setCounterparties] = useState<Record<number, Counterparty[]>>({});
   const [savingItems, setSavingItems] = useState<Record<number, boolean>>({});
   const [savingStatus, setSavingStatus] = useState<Record<number, boolean>>({});
+  const [savingAllItems, setSavingAllItems] = useState<Record<number, boolean>>({});
   const [loadingDetails, setLoadingDetails] = useState<Record<number, boolean>>({});
   const [loadedDetails, setLoadedDetails] = useState<Record<number, boolean>>({});
   const { toast } = useToast();
@@ -120,6 +123,7 @@ export const useInventarRequest = ({ page, size, status }: UseInventarRequestPar
         "Tasdiqlandi": "ACCEPTED",
         "Rad etildi": "REJECTED",
         "Kutilmoqda": "PENDING",
+        "Jo'natildi": "SEND",
       };
 
       await updateRequisitionStatus(groupId, apiStatusMap[newStatus]);
@@ -234,6 +238,103 @@ export const useInventarRequest = ({ page, size, status }: UseInventarRequestPar
     );
   };
 
+  const handleSaveAllItems = async (groupId: number): Promise<boolean> => {
+    try {
+      setSavingAllItems((prev) => ({ ...prev, [groupId]: true }));
+
+      const group = groups.find((g) => g.id === groupId);
+      if (!group || group.items.length === 0) {
+        toast({
+          title: "Хатолик",
+          description: "Жўнатиш учун маълумотлар топилмади",
+          variant: "destructive",
+        });
+        return false;
+      }
+
+      // Faqat to'liq to'ldirilgan items larni filter qilish
+      // БЕРИЛДИ (givenQty > 0), НАРХ (price > 0), КОНТРАГЕНТ (contractor bor)
+      const itemsToSave: UpdateAllResourcesItem[] = group.items
+        .filter((item) => {
+          const hasGivenQty = (item.givenQty || item.requestedQty || 0) > 0;
+          const hasPrice = (item.price || 0) > 0;
+          const hasContractor = item.contractor && item.contractor.trim() !== "";
+          return hasGivenQty && hasPrice && hasContractor;
+        })
+        .map((item) => ({
+          id: item.id,
+          amount: item.givenQty || item.requestedQty || 0,
+          moneyTypeId: 1,
+          price: item.price || 0,
+          sourceId: item.contractorId || 0,
+        }));
+
+      if (itemsToSave.length === 0) {
+        toast({
+          title: "Хатолик",
+          description: "Жўнатиш учун камida бир қатор тўлиқ тўлдирилган бўлиши керак",
+          variant: "destructive",
+        });
+        return false;
+      }
+
+      await updateAllResources(groupId, itemsToSave);
+
+      toast({
+        title: "Муваффақиятли",
+        description: "Маълумотлар жўнатилди",
+      });
+
+      // Ma'lumotlarni qayta yuklash - group details va asosiy list (status o'zgarishi mumkin)
+      await loadGroupDetails(groupId, true);
+      
+      // Asosiy list ni qayta yuklash, chunki status o'zgarishi mumkin
+      // Faqat o'sha group ni yangilash uchun optimallashtirilgan
+      try {
+        const requisitionsRes = await getRequisitions({ page, size, type: "REQUEST_MATERIAL", status });
+        const requisitions = requisitionsRes.data || [];
+        
+        // Faqat o'sha group ni topib yangilash
+        const updatedRequisition = requisitions.find((req) => req.requisitionId === groupId);
+        if (updatedRequisition) {
+          setGroups((prev) =>
+            prev.map((g) => {
+              if (g.id === groupId) {
+                return {
+                  ...g,
+                  status: mapApiStatusToComponentStatus(updatedRequisition.requisitionStatus || "PENDING"),
+                  requisitionStatus: updatedRequisition.requisitionStatus || "PENDING",
+                  note: updatedRequisition.comment || undefined,
+                  total: updatedRequisition.total || [],
+                };
+              }
+              return g;
+            })
+          );
+        }
+      } catch (e) {
+        console.error("Failed to refresh group status", e);
+        // Xatolik bo'lsa ham, group details allaqachon yangilangan
+      }
+
+      return true;
+    } catch (e: any) {
+      console.error("Failed to save all items", e);
+      toast({
+        title: "Хатолик",
+        description: e?.response?.data?.message || e.message || "Маълумотларни сақлашда хатолик",
+        variant: "destructive",
+      });
+      return false;
+    } finally {
+      setSavingAllItems((prev) => {
+        const updated = { ...prev };
+        delete updated[groupId];
+        return updated;
+      });
+    }
+  };
+
   useEffect(() => {
     loadData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -249,8 +350,10 @@ export const useInventarRequest = ({ page, size, status }: UseInventarRequestPar
     counterparties,
     savingItems,
     savingStatus,
+    savingAllItems,
     loadingDetails,
     handleSaveItem,
+    handleSaveAllItems,
     handleStatusUpdate,
     updateItemField,
     loadGroupDetails,

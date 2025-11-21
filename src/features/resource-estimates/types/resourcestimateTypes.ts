@@ -25,6 +25,7 @@ export interface ResourceEstimateItem {
   favorite: boolean;
   usedAmount?: number;
   totalUsedPrice?: number;
+  category?: string; // GET da keladi
 }
 
 // ======================================

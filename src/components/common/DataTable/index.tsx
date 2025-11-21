@@ -46,6 +46,7 @@ type DataTableProps<T extends { id: number | string; isFavorite?: boolean }> = {
   onVisibleColumnsChange?: (visible: string[]) => void;
   onColumnOrderChange?: (order: string[]) => void;
   currentSorts?: Array<{ field: string; direction: 'asc' | 'desc' }>; // Current sort state
+  rowClassName?: (row: T) => string; // Custom row className function
 };
 
 export function DataTable<
@@ -66,6 +67,7 @@ export function DataTable<
   onVisibleColumnsChange: _onVisibleColumnsChange,
   onColumnOrderChange: _onColumnOrderChange,
   currentSorts = [],
+  rowClassName,
 }: DataTableProps<T>) {
   // Sidebar holatini aniqlash (agar SidebarProvider ichida bo'lsa)
   let sidebarState: 'expanded' | 'collapsed' = 'expanded';
@@ -373,7 +375,7 @@ export function DataTable<
       clearTimeout(timeoutId);
       timeoutId = setTimeout(() => {
         startTransition(() => {
-          setWindowWidth(window.innerWidth);
+      setWindowWidth(window.innerWidth);
         });
       }, 150); // Throttle to 150ms
     };
@@ -403,7 +405,7 @@ export function DataTable<
       typeof editable === 'function' ? (row ? editable(row) : false) : editable;
     if (!isEditable || !onCellEdit) return;
     startTransition(() => {
-      setEditingCell({ rowId, field });
+    setEditingCell({ rowId, field });
     });
   }, [onCellEdit]);
 
@@ -414,7 +416,7 @@ export function DataTable<
   ) => {
     if (onCellEdit) {
       startTransition(() => {
-        onCellEdit(rowId, field, value);
+      onCellEdit(rowId, field, value);
       });
     }
   }, [onCellEdit]);
@@ -451,7 +453,7 @@ export function DataTable<
     }
 
     startTransition(() => {
-      onSortChange(newSorts);
+    onSortChange(newSorts);
     });
   }, [columns, currentSorts, onSortChange]);
 
@@ -621,14 +623,16 @@ export function DataTable<
                     // Optimize className calculation
                     const isModified = modifiedRows.includes(row.id);
                     const isSelected = selectedRows.includes(row.id);
-                    const rowClassName = `hover:bg-gray-50 border-b border-gray-200 ${
+                    const baseRowClassName = `hover:bg-gray-50 border-b border-gray-200 ${
                       isModified ? 'bg-yellow-50' : ''
                     } ${isSelected ? 'bg-blue-50' : ''} ${
                       row.isFavorite ? 'bg-amber-50' : ''
                     } ${onRowClick ? 'cursor-pointer' : ''}`.trim();
+                    const customRowClassName = rowClassName ? rowClassName(row) : '';
+                    const finalRowClassName = `${baseRowClassName} ${customRowClassName}`.trim();
 
                     return (
-                      <TableRow
+                    <TableRow
                         key={`${row.id}-${index}`}
                         onClick={() => {
                           if (onRowClick) {
@@ -637,8 +641,8 @@ export function DataTable<
                             });
                           }
                         }}
-                        className={rowClassName}
-                      >
+                        className={finalRowClassName}
+                    >
                       <TableCell className="border border-gray-200 text-center font-medium">
                         {(currentPage - 1) * itemsPerPage + index + 1}
                       </TableCell>
@@ -761,7 +765,7 @@ export function DataTable<
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     startTransition(() => {
-                                      action.onClick(row);
+                                    action.onClick(row);
                                     });
                                   }}
                                   title={action.label}

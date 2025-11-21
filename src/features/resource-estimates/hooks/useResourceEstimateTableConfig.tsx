@@ -179,7 +179,7 @@ export const useResourceEstimateTableConfig = ({
         width: 10,
         sortable: true,
         render: (value) => (
-          <div className="px-2 py-1">{value?.toLocaleString() || 0}</div>
+          <div className="px-2 py-1">{value ?? 0}</div>
         ),
       },
       {
@@ -189,7 +189,7 @@ export const useResourceEstimateTableConfig = ({
         width: 15,
         sortable: true,
         render: (value) => (
-          <div className="px-2 py-1">{value?.toLocaleString() || 0}</div>
+          <div className="px-2 py-1">{value ?? 0}</div>
         ),
       },
       {
@@ -202,7 +202,7 @@ export const useResourceEstimateTableConfig = ({
           const total = (row.amount || 0) * (row.price || 0);
           return (
             <div className="px-2 py-1 font-semibold">
-              {total.toLocaleString()}
+              {total}
             </div>
           );
         },

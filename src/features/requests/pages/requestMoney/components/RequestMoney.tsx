@@ -35,6 +35,7 @@ const formatDate = (iso: string | null | undefined) => {
 
 const STATUS_OPTIONS = [
   { label: "Kutilmoqda", value: "PENDING" },
+  { label: "Jo'natildi", value: "SEND" },
   { label: "Tasdiqlandi", value: "ACCEPTED" },
   { label: "Rad etildi", value: "REJECTED" },
 ];
@@ -43,6 +44,10 @@ const STATUS_CONFIG: Record<string, { color: string; bg: string }> = {
   PENDING: {
     color: "text-amber-700",
     bg: "bg-amber-50",
+  },
+  SEND: {
+    color: "text-blue-700",
+    bg: "bg-blue-50",
   },
   APPROVED: {
     color: "text-green-700",
@@ -657,6 +662,7 @@ const RequestMoney = memo(function RequestMoney() {
               <SelectContent>
                 <SelectItem value="all">Барча статус</SelectItem>
                 <SelectItem value="PENDING">Kutilmoqda</SelectItem>
+                <SelectItem value="SEND">Jo'natildi</SelectItem>
                 <SelectItem value="ACCEPTED">Tasdiqlandi</SelectItem>
                 <SelectItem value="REJECTED">Rad etildi</SelectItem>
               </SelectContent>

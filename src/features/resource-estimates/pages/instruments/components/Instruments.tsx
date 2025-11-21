@@ -196,7 +196,7 @@ const Instruments = () => {
         sortable: true,
         render: (_value: any, row: ResourceEstimateItem) => {
           const usedAmount = row.usedAmount || 0;
-          return <div className="px-2 py-1">{usedAmount.toLocaleString()}</div>;
+          return <div className="px-2 py-1">{usedAmount}</div>;
         },
       },
       {
@@ -211,7 +211,7 @@ const Instruments = () => {
           const difference = amount - usedAmount;
           return (
             <div className="px-2 py-1 font-semibold">
-              {difference.toLocaleString()}
+              {difference}
             </div>
           );
         },
@@ -225,7 +225,7 @@ const Instruments = () => {
         render: (_value: any, row: ResourceEstimateItem) => {
           const totalUsedPrice = row.totalUsedPrice || 0;
           return (
-            <div className="px-2 py-1">{totalUsedPrice.toLocaleString()}</div>
+            <div className="px-2 py-1">{totalUsedPrice}</div>
           );
         },
       },
@@ -241,7 +241,7 @@ const Instruments = () => {
           const priceDifference = total - totalUsedPrice;
           return (
             <div className="px-2 py-1 font-semibold">
-              {priceDifference.toLocaleString()}
+              {priceDifference}
             </div>
           );
         },

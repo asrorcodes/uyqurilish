@@ -170,7 +170,7 @@ export const getWorkOrders = async (params: {
 
 export const createWorkOrder = async (data: WorkOrderCreateRequest) => {
   const response = await api.post<{ data: WorkOrder }>(
-    "/requisitions",
+    "/foreman/works/orders",
     data
   );
   return response.data;

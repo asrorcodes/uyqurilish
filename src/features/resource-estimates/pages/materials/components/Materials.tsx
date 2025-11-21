@@ -195,7 +195,7 @@ const Materials = () => {
         sortable: true,
         render: (_value: any, row: ResourceEstimateItem) => {
           const usedAmount = row.usedAmount || 0;
-          return <div className="px-2 py-1">{usedAmount.toLocaleString()}</div>;
+          return <div className="px-2 py-1">{usedAmount}</div>;
         },
       },
       {
@@ -210,7 +210,7 @@ const Materials = () => {
           const difference = amount - usedAmount;
           return (
             <div className="px-2 py-1 font-semibold">
-              {difference.toLocaleString()}
+              {difference}
             </div>
           );
         },
@@ -224,7 +224,7 @@ const Materials = () => {
         render: (_value: any, row: ResourceEstimateItem) => {
           const totalUsedPrice = row.totalUsedPrice || 0;
           return (
-            <div className="px-2 py-1">{totalUsedPrice.toLocaleString()}</div>
+            <div className="px-2 py-1">{totalUsedPrice}</div>
           );
         },
       },
@@ -240,7 +240,7 @@ const Materials = () => {
           const priceDifference = total - totalUsedPrice;
           return (
             <div className="px-2 py-1 font-semibold">
-              {priceDifference.toLocaleString()}
+              {priceDifference}
             </div>
           );
         },
@@ -410,6 +410,13 @@ const Materials = () => {
               onVisibleColumnsChange={onVisibleColumnsChange}
               onColumnOrderChange={onColumnOrderChange}
               currentSorts={sorts}
+              rowClassName={(row: ResourceEstimateItem) => {
+                // "Миқдор фарқи" 0 dan kichik bo'lsa, qatorni qizil rangga bo'yash
+                const amount = row.amount || 0;
+                const usedAmount = row.usedAmount || 0;
+                const difference = amount - usedAmount;
+                return difference < 0 ? 'bg-red-50 hover:bg-red-100' : '';
+              }}
             />
           </div>
 
