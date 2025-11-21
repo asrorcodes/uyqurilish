@@ -8,6 +8,7 @@ import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
 import { useAppToast } from '@/components/common/Toast';
 import { EditableCombobox } from '@/components/common/EditableCombobox';
 import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
+import { WorkOrderCreateDialog } from './WorkOrderCreateDialog';
 import {
   Select,
   SelectContent,
@@ -78,6 +79,9 @@ const WorkRequest = () => {
   // Column visibility dialog
   const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
     useState(false);
+
+  // Create dialog state
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
 
   // Lookup data states
   const [workTypes, setWorkTypes] = useState<WorkType[]>([]);
@@ -172,36 +176,16 @@ const WorkRequest = () => {
   // ======================================
 
   const handleAddNew = () => {
-    const existingIds =
-      workOrders.length > 0 ? workOrders.map((w) => w.id) : [0];
-    const newId = Math.min(...existingIds, 0) - 1;
-    const newWorkOrder: WorkOrder = {
-      id: newId,
-      workType: '',
-      workTypeId: 0,
-      bossName: '',
-      boosId: 0,
-      unit: '',
-      unitId: 0,
-      amount: 0,
-      moneyType: 'UZS',
-      moneyTypeId: 1,
-      unitPrice: 0,
-      requisitionStatus: 'PENDING',
-      buildingName: '',
-      buildingId: 0,
-      buildingSectionName: null,
-      buildingSectionId: null,
-      requiredWorkId: 0,
-      requiredWorkName: '',
-      start: '',
-      end: '',
-      comment: null,
-    };
+    setCreateDialogOpen(true);
+  };
 
-    setEditingData((prev) => ({ ...prev, [newId]: newWorkOrder }));
-    setModifiedRows((prev) => [...prev, newId]);
-    toast.success('Янги қатор қўшилди', 'Маълумотларни тўлдиринг ва сақланг');
+  const handleCreateSubmit = async (data: WorkOrderCreateRequest) => {
+    const result = await createWorkOrder(data);
+    if (result.success) {
+      toast.success('Муваффақиятли', 'Иш сўрови қўшилди');
+      refetch();
+    }
+    return result;
   };
 
   const handleCellEdit = (
@@ -290,45 +274,8 @@ const WorkRequest = () => {
       return;
     }
 
-    if (!mergedData.requiredWorkId || mergedData.requiredWorkId <= 0) {
-      toast.error('Хатолик', 'Асосий иш мажбурий');
-      return;
-    }
-
-    // Create or Update
-    if (id < 0) {
-      // New work order
-      const createData: WorkOrderCreateRequest = {
-        type: 'WORK',
-        sub: {
-          requiredWorkId: mergedData.requiredWorkId,
-          items: [
-            {
-              bossId: mergedData.boosId,
-              workTypeId: mergedData.workTypeId,
-              startDate: mergedData.start,
-              endDate: mergedData.end,
-              amount: mergedData.amount,
-              moneyTypeId: mergedData.moneyTypeId || 1,
-              unitPrice: mergedData.unitPrice || 0,
-            },
-          ],
-        },
-      };
-
-      const result = await createWorkOrder(createData);
-      if (result.success) {
-        toast.success('Муваффақиятли', 'Иш сўрови қўшилди');
-        setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
-        setEditingData((prev) => {
-          const newData = { ...prev };
-          delete newData[id];
-          return newData;
-        });
-      } else {
-        toast.error('Хатолик', result.error || 'Қўшишда хатолик');
-      }
-    } else {
+    // Update existing work order
+    if (id > 0) {
       // Update existing work order
       // Endpoint: /foreman/works/orders/{id} - id yuborish kerak
       const updateData: WorkOrderUpdateRequest = {
@@ -1117,10 +1064,12 @@ const WorkRequest = () => {
             const isAccepted =
               statusUpper === 'ACCEPTED' || statusUpper === 'APPROVED';
             const isRejected = statusUpper === 'REJECTED';
+            const isSend = statusUpper === 'SEND';
 
             // Status options
             const statusOptions = [
               { value: 'PENDING', label: 'Kutilmoqda' },
+              { value: 'SEND', label: "Jo'natildi" },
               { value: 'ACCEPTED', label: 'Tasdiqlandi' },
               { value: 'REJECTED', label: 'Rad etildi' },
             ];
@@ -1131,6 +1080,8 @@ const WorkRequest = () => {
               currentStatusValue = 'ACCEPTED';
             } else if (isRejected) {
               currentStatusValue = 'REJECTED';
+            } else if (isSend) {
+              currentStatusValue = 'SEND';
             }
 
             const requisitionId = row.requisitionId || row.id;
@@ -1150,10 +1101,13 @@ const WorkRequest = () => {
             } else if (isRejected) {
               statusClass = 'bg-red-50 text-red-700 border border-red-200';
               statusLabel = 'Rad etildi';
+            } else if (isSend) {
+              statusClass = 'bg-blue-50 text-blue-700 border border-blue-200';
+              statusLabel = "Jo'natildi";
             }
 
-            // Agar ACCEPTED yoki REJECTED bo'lsa, oddiy badge ko'rsatamiz
-            if (isAccepted || isRejected) {
+            // Agar ACCEPTED, REJECTED yoki SEND bo'lsa, oddiy badge ko'rsatamiz
+            if (isAccepted || isRejected || isSend) {
               return (
                 <div onClick={(e) => e.stopPropagation()}>
                   <span
@@ -1599,6 +1553,7 @@ const WorkRequest = () => {
               <SelectContent>
                 <SelectItem value="all">Барча статус</SelectItem>
                 <SelectItem value="PENDING">Kutilmoqda</SelectItem>
+                <SelectItem value="SEND">Jo'natildi</SelectItem>
                 <SelectItem value="ACCEPTED">Tasdiqlandi</SelectItem>
                 <SelectItem value="REJECTED">Rad etildi</SelectItem>
               </SelectContent>
@@ -1701,6 +1656,13 @@ const WorkRequest = () => {
         confirmText="Ўчириш"
         cancelText="Бекор қилиш"
         variant="destructive"
+      />
+
+      {/* Create Dialog */}
+      <WorkOrderCreateDialog
+        open={createDialogOpen}
+        onOpenChange={setCreateDialogOpen}
+        onSubmit={handleCreateSubmit}
       />
     </div>
   );

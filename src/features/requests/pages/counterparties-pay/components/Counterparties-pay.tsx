@@ -194,7 +194,7 @@ const CounterpartiesPay = () => {
               showSizeSelector={false}
             />
           )}
-            <Select
+            {/* <Select
               value={selectedStatus}
               onValueChange={(value) => {
                 setSelectedStatus(value);
@@ -207,10 +207,11 @@ const CounterpartiesPay = () => {
               <SelectContent>
                 <SelectItem value="all">Барча статус</SelectItem>
                 <SelectItem value="PENDING">Kutilmoqda</SelectItem>
+                <SelectItem value="SEND">Jo'natildi</SelectItem>
                 <SelectItem value="ACCEPTED">Tasdiqlandi</SelectItem>
                 <SelectItem value="REJECTED">Rad etildi</SelectItem>
               </SelectContent>
-            </Select>
+            </Select> */}
 
            
           </div>

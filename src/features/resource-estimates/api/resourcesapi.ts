@@ -40,7 +40,7 @@ export const resourceEstimatesGet = async (
   const query = new URLSearchParams();
 
   query.append("page", String(params.page || 0));
-  query.append("size", "10"); // Doim 10
+  query.append("size", String(params.size || 10));
 
   // Agar type berilsa qo'shamiz, yo'qsa All uchun hammasi keladi
   if (params.type) {
@@ -79,13 +79,19 @@ export const resourceEstimateCreate = async (
   return res.data;
 };
 
-// PUT - Resursni tahrirlash (yangi API)
+// PUT - Resursni tahrirlash
 export const resourceEstimateUpdate = async (
   id: number,
-  data: RequiredResourceUpdateRequest
+  data: {
+    name: string;
+    code: string;
+    category: string;
+    unit: string;
+    type: ResourceType;
+  }
 ): Promise<ResourceEstimateItem> => {
   const res = await api.put<ResourceEstimateItem>(
-    `/api/v1/pto/works/required/resources/${id}`,
+    `/resources/types/${id}`,
     data
   );
   return res.data;

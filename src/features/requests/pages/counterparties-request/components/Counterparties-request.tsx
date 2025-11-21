@@ -34,7 +34,7 @@ const formatDate = (iso: string | null | undefined) => {
 };
 
 const STATUS_CONFIG: Record<
-  'Tasdiqlandi' | 'Rad etildi' | 'Kutilmoqda',
+  'Tasdiqlandi' | 'Rad etildi' | 'Kutilmoqda' | "Jo'natildi",
   { color: string; bg: string; border: string }
 > = {
   Tasdiqlandi: {
@@ -51,6 +51,11 @@ const STATUS_CONFIG: Record<
     color: 'text-amber-700',
     bg: 'bg-amber-50',
     border: 'border-amber-200',
+  },
+  "Jo'natildi": {
+    color: 'text-blue-700',
+    bg: 'bg-blue-50',
+    border: 'border-blue-200',
   },
 };
 
@@ -231,6 +236,7 @@ const CounterpartiesRequest = () => {
               <SelectContent>
                 <SelectItem value="all">Барча статус</SelectItem>
                 <SelectItem value="PENDING">Kutilmoqda</SelectItem>
+                <SelectItem value="SEND">Jo'natildi</SelectItem>
                 <SelectItem value="ACCEPTED">Tasdiqlandi</SelectItem>
                 <SelectItem value="REJECTED">Rad etildi</SelectItem>
               </SelectContent>
@@ -571,6 +577,9 @@ const CounterpartiesRequest = () => {
                                         <SelectContent>
                                           <SelectItem value="PENDING">
                                             Кутилмоқда
+                                          </SelectItem>
+                                          <SelectItem value="SEND">
+                                            Жўнатилди
                                           </SelectItem>
                                           <SelectItem value="ACCEPTED">
                                             Тасдиқланди

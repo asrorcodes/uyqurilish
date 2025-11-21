@@ -112,16 +112,13 @@ export const useResourceEstimates = (params: ResourceEstimatesParams) => {
         return { success: false, error: 'Resurs topilmadi' };
       }
 
-      // Build RequiredResourceUpdateRequest
-      const updateRequest: RequiredResourceUpdateRequest = {
-        type: params.type || 'WORK',
-        resourceCode: editingData.code,
-        resourceName: editingData.name,
+      // Build update request for new API endpoint
+      const updateRequest = {
+        name: editingData.name,
+        code: editingData.code,
+        category: originalRow.category || '', // GET da keladi
         unit: originalRow.unit,
-        amount: originalRow.amount,
-        unitPrice: originalRow.price,
-        moneyTypeId: 1, // TODO: get from backend
-        requiredWorkId: 1, // TODO: get from backend
+        type: params.type || 'WORK',
       };
 
       await resourceEstimateUpdate(id, updateRequest);

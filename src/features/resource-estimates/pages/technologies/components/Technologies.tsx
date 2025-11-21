@@ -167,7 +167,7 @@ const Technologies = () => {
         sortable: true,
         render: (_value: any, row: ResourceEstimateItem) => {
           const usedAmount = row.usedAmount || 0;
-          return <div className="px-2 py-1">{usedAmount.toLocaleString()}</div>;
+          return <div className="px-2 py-1">{usedAmount}</div>;
         },
       },
       {
@@ -182,7 +182,7 @@ const Technologies = () => {
           const difference = amount - usedAmount;
           return (
             <div className="px-2 py-1 font-semibold">
-              {difference.toLocaleString()}
+              {difference}
             </div>
           );
         },
@@ -196,7 +196,7 @@ const Technologies = () => {
         render: (_value: any, row: ResourceEstimateItem) => {
           const totalUsedPrice = row.totalUsedPrice || 0;
           return (
-            <div className="px-2 py-1">{totalUsedPrice.toLocaleString()}</div>
+            <div className="px-2 py-1">{totalUsedPrice}</div>
           );
         },
       },
@@ -212,7 +212,7 @@ const Technologies = () => {
           const priceDifference = total - totalUsedPrice;
           return (
             <div className="px-2 py-1 font-semibold">
-              {priceDifference.toLocaleString()}
+              {priceDifference}
             </div>
           );
         },
@@ -300,18 +300,18 @@ const Technologies = () => {
           onSectionChange={setFilterSectionId}
           buildings={buildings}
           filteredSections={filteredSections}
-          totalAmount={totalAmount}
-          usedTotal={usedTotal}
-          moneyType={moneyType}
+              totalAmount={totalAmount}
+              usedTotal={usedTotal}
+              moneyType={moneyType}
           summaryLabel="Жами:"
           onSettingsClick={() => setColumnVisibilityDialogOpen(true)}
-          page={page}
-          size={size}
+                page={page}
+                size={size}
           total={metadata?.total || 0}
-          onPageChange={setPage}
+                onPageChange={setPage}
           onSizeChange={setSize}
           storageKey={storageKey}
-        />
+              />
       </div>
 
       {/* Tanlanganlar hisoblagichi */}

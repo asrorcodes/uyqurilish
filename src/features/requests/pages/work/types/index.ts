@@ -46,25 +46,24 @@ export interface WorkResource {
 
 // API Request/Response types
 export interface WorkOrderCreateRequest {
-  type: "WORK";
-  sub: {
-    requiredWorkId: number;
-    items: Array<{
-      bossId: number;
-      workTypeId: number;
-      startDate: string;
-      endDate: string;
-      amount: number;
-      moneyTypeId: number;
-      unitPrice: number;
-      resources?: Array<{
-        resourceTypeId: number;
-        amount: number;
-        price: number;
-        moneyTypeId: number;
-      }>;
-    }>;
-  };
+  buildingSectionId: number;
+  categoryName: string;
+  workTypeName: string;
+  workCode: string;
+  unit: string;
+  boosId: number;
+  amount: number;
+  unitPrice: number;
+  moneyTypeId: number;
+  start: string;
+  end: string;
+  comment?: string;
+  resources: Array<{
+    resourceTypeId: number;
+    unitPrice: number | null;
+    amount: number;
+    moneyTypeId: number;
+  }>;
 }
 
 export interface WorkOrderUpdateRequest {
