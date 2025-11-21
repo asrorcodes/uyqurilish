@@ -1,27 +1,24 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { 
-  Settings, 
   DollarSign, 
   Ruler, 
   Tag, 
   Warehouse, 
-  Shield 
-} from "lucide-react";
+} from 'lucide-react';
 
-import { Currency, Measurements, Privacy, Tags, Warehouses } from "./index";
+import { Currency, Measurements, Tags, Warehouses } from "./index";
 
 const tabs = [
   { id: "currency", label: "Пул турлари", icon: <DollarSign className="w-4 h-4" /> },
   { id: "measurements", label: "Бирликлар", icon: <Ruler className="w-4 h-4" /> },
   { id: "tags", label: "Теглар", icon: <Tag className="w-4 h-4" /> },
-  { id: "warehouses", label: "Омборхоналар", icon: <Warehouse className="w-4 h-4" /> },
-  { id: "privacy", label: "Махфийлик", icon: <Shield className="w-4 h-4" /> },
+  { id: "warehouses", label: "Омборхоналар", icon: <Warehouse className="w-4 h-4" /> }
 ];
 
 const SettingsPage = () => {
   const [activeTab, setActiveTab] = useState<
-    "currency" | "measurements" | "privacy" | "tags" | "warehouses"
+    "currency" | "measurements" | "tags" | "warehouses"
   >("currency");
 
   return (
@@ -48,7 +45,6 @@ const SettingsPage = () => {
       <div className="rounded-lg shadow-sm">
         {activeTab === "currency" && <Currency />}
         {activeTab === "measurements" && <Measurements />}
-        {activeTab === "privacy" && <Privacy />}
         {activeTab === "tags" && <Tags />}
         {activeTab === "warehouses" && <Warehouses />}
       </div>

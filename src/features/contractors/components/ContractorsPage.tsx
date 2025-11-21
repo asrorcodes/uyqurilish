@@ -693,9 +693,6 @@ const ContractorsPage = () => {
                                                 <th className="px-3 py-2 text-right">Сўров миқдори</th>
                                                 <th className="px-3 py-2 text-right">Бэрилган</th>
                                                 <th className="px-3 py-2 text-right">Бирлик нарх</th>
-                                                <th className="px-3 py-2 text-left">Валюта</th>
-                                                <th className="px-3 py-2 text-left">Манба (дан)</th>
-                                                <th className="px-3 py-2 text-left">Манба (га)</th>
                                               </tr>
                                             </thead>
                                             <tbody>
@@ -707,9 +704,6 @@ const ContractorsPage = () => {
                                                   <td className="px-3 py-2 text-right">{resource.requestAmount.toLocaleString()}</td>
                                                   <td className="px-3 py-2 text-right">{resource.madeAmount.toLocaleString()}</td>
                                                   <td className="px-3 py-2 text-right">{resource.unitPrice.toLocaleString()}</td>
-                                                  <td className="px-3 py-2">{resource.moneyType}</td>
-                                                  <td className="px-3 py-2">{resource.sourceFromName || "-"}</td>
-                                                  <td className="px-3 py-2">{resource.sourceToName || "-"}</td>
                                                 </tr>
                                               ))}
                                             </tbody>
