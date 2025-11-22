@@ -751,7 +751,8 @@ const Materials = () => {
           onClick: (row) => handleDeleteClick(row as any),
           show: (row) =>
             editingId !== (row as any).resourceTypeId &&
-            (row as any).id !== ('new' as any),
+            (row as any).id !== ('new' as any) &&
+            ((row as any).amount || 0) === 0,
           variant: 'destructive',
         },
       ],

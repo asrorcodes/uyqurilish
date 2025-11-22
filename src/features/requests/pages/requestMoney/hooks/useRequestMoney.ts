@@ -32,7 +32,8 @@ export const useRequestMoney = (page: number, size: number, searchText: string, 
   const [statusEditingIds, setStatusEditingIds] = useState<number[]>([]);
   const [deleteDialog, setDeleteDialog] = useState<{
     open: boolean;
-    id?: number;
+    requisitionId?: number;
+    requestMoneyId?: number;
   }>({ open: false });
 
   const fetchData = async () => {
@@ -267,12 +268,16 @@ export const useRequestMoney = (page: number, size: number, searchText: string, 
       toast.success("O'chirildi", "Yangi qator bekor qilindi");
       return;
     }
-    setDeleteDialog({ open: true, id: row.requisitionId });
+    setDeleteDialog({ 
+      open: true, 
+      requisitionId: row.requisitionId,
+      requestMoneyId: row.id
+    });
   };
 
   const confirmDelete = async () => {
-    if (deleteDialog.id) {
-      const result = await handleDelete(deleteDialog.id);
+    if (deleteDialog.requisitionId && deleteDialog.requestMoneyId) {
+      const result = await handleDelete(deleteDialog.requisitionId, deleteDialog.requestMoneyId);
       if (result.success) {
         toast.success("Muvaffaqiyatli", `Pul sо'rovi o'chirildi`);
       } else {
@@ -330,9 +335,9 @@ export const useRequestMoney = (page: number, size: number, searchText: string, 
     }
   };
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = async (requisitionId: number, requestMoneyId: number) => {
     try {
-      await deleteMoneyRequest(id);
+      await deleteMoneyRequest(requisitionId, requestMoneyId);
       await fetchData();
       return { success: true };
     } catch (err: any) {

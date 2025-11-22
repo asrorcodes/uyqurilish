@@ -79,7 +79,7 @@ const InventarRequest = () => {
   // Pagination states
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(20);
-  const [selectedStatus, setSelectedStatus] = useState<string>("");
+  const selectedStatus = undefined; // Status filter is disabled
 
   const {
     groups,
@@ -249,7 +249,7 @@ const InventarRequest = () => {
                 <SelectItem value="100">100</SelectItem>
               </SelectContent>
             </Select>
-            <Select
+            {/* <Select
               value={selectedStatus}
               onValueChange={(value) => {
                 setSelectedStatus(value);
@@ -266,7 +266,7 @@ const InventarRequest = () => {
                 <SelectItem value="ACCEPTED">Tasdiqlandi</SelectItem>
                 <SelectItem value="REJECTED">Rad etildi</SelectItem>
               </SelectContent>
-            </Select>
+            </Select> */}
 
             {/* Pagination */}
             {metadata.total > 0 && (
@@ -650,7 +650,9 @@ const InventarRequest = () => {
                                           >
                                             <FormattedNumberInput
                                               value={
-                                                it.givenQty || it.requestedQty
+                                                it.givenQty !== undefined && it.givenQty !== null
+                                                  ? it.givenQty
+                                                  : undefined
                                               }
                                               onChange={(val) => {
                                                 startTransition(() => {
@@ -666,6 +668,7 @@ const InventarRequest = () => {
                                               allowDecimals={true}
                                               emptyWhenZero={true}
                                               disabled={!isItemsEditable}
+                                              placeholder={it.requestedQty?.toString() || "0"}
                                             />
                                           </div>
                                           {/* Price */}

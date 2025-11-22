@@ -6,7 +6,6 @@ import {
   resourceEstimateDelete,
   type ResourceEstimatesParams,
   type ResourceEstimateCreateRequest,
-  type RequiredResourceUpdateRequest,
 } from '../api/resourcesapi';
 import type { ResourceEstimateItem } from '../types/resourcestimateTypes';
 

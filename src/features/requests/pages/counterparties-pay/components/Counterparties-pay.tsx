@@ -37,7 +37,7 @@ const CounterpartiesPay = () => {
   // Pagination states
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(20);
-  const [selectedStatus, setSelectedStatus] = useState<string>('');
+  const selectedStatus = undefined; // Status filter is disabled
 
   // Column visibility dialog
   const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =

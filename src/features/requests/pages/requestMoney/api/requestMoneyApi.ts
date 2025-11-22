@@ -63,8 +63,8 @@ export const updateMoneyRequest = async (
 };
 
 // DELETE - Money request o'chirish
-export const deleteMoneyRequest = async (id: number) => {
-  const res = await api.delete(`/requisitions/${id}`);
+export const deleteMoneyRequest = async (requisitionId: number, requestMoneyId: number) => {
+  const res = await api.delete(`/requisitions/${requisitionId}?requestMoneyId=${requestMoneyId}`);
   return res.data;
 };
 

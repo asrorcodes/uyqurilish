@@ -63,7 +63,7 @@ const CounterpartiesRequest = () => {
   // Pagination states
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(20);
-  const [selectedStatus, setSelectedStatus] = useState<string>('');
+  const selectedStatus = undefined; // Status filter is disabled
 
   // Column visibility dialog
   const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
@@ -223,7 +223,7 @@ const CounterpartiesRequest = () => {
               showSizeSelector={false}
             />
           )}
-            <Select
+            {/* <Select
               value={selectedStatus}
               onValueChange={(value) => {
                 setSelectedStatus(value);
@@ -240,7 +240,7 @@ const CounterpartiesRequest = () => {
                 <SelectItem value="ACCEPTED">Tasdiqlandi</SelectItem>
                 <SelectItem value="REJECTED">Rad etildi</SelectItem>
               </SelectContent>
-            </Select>
+            </Select> */}
           </div>
 
          

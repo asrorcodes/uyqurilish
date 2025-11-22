@@ -22,6 +22,9 @@ const mapApiStatusToComponentStatus = (apiStatus: string): Group["status"] => {
   if (upper === "REJECTED" || upper === "RAD ETILDI" || upper === "CANCELLED") {
     return "Rad etildi";
   }
+  if (upper === "SEND") {
+    return "Jo'natildi";
+  }
   return "Kutilmoqda";
 };
 

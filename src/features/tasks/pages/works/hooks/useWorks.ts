@@ -117,16 +117,18 @@ export const useWorkOrderResourcePooling = ({
         
         const res = await api.get<{
           data: {
-            items: WorkOrderResourceItem[];
-            moneyType: string;
-            total: number;
+            items?: WorkOrderResourceItem[];
+            moneyType?: string;
+            total?: number;
             usedTotal?: number;
-          };
-          metadata: { page: number; size: number; total: number };
+          } | WorkOrderResourceItem[];
+          metadata?: { page: number; size: number; total: number };
         }>(`/resources/required?${query.toString()}`);
         
-        // Response structure: { data: { items: [...] }, metadata: {...} }
-        const items = res.data?.data?.items || res.data?.items || [];
+        // Response structure: { data: { items: [...] }, metadata: {...} } yoki { data: [...], metadata: {...} }
+        const items = (Array.isArray(res.data?.data) 
+          ? res.data.data 
+          : (res.data?.data as any)?.items || res.data?.data || []) as WorkOrderResourceItem[];
         const itemsArray = Array.isArray(items) ? items : [];
         
         response = {

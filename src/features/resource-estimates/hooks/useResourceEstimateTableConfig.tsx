@@ -240,7 +240,12 @@ export const useResourceEstimateTableConfig = ({
         icon: <Trash2 className="w-4 h-4 text-red-600" />,
         onClick: (row) => handleDeleteClick(row),
         variant: 'destructive',
-        show: (row) => editingId !== row.resourceTypeId,
+        show: (row) => {
+          // Har safar role'ni localStorage'dan o'qish va tekshirish
+          const role = localStorage.getItem('role');
+          const isAdmin = role?.toUpperCase() === 'ADMIN';
+          return editingId !== row.resourceTypeId && isAdmin;
+        },
       },
     ],
     [editingId, handleSaveEdit, handleCancelEdit, handleDeleteClick]

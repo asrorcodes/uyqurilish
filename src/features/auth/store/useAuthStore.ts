@@ -79,9 +79,11 @@ export const useAuthStore = create<AuthState>()(
       },
 
       logout: () => {
-        localStorage.removeItem("token");
-        localStorage.removeItem("role");
-        localStorage.removeItem("auth-storage");
+        // localStorage ni to'liq tozalash
+        localStorage.clear();
+        // sessionStorage ni ham to'liq tozalash
+        sessionStorage.clear();
+        // Zustand store'ni tozalash
         set({
           user: null,
           accessToken: null,
