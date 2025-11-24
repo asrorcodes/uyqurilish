@@ -66,7 +66,7 @@ export const buildingDelete = async (id: number): Promise<void> => {
   await api.delete(`/pto/buildings/${id}`);
 };
 
-// POST - Rasm yuklash
+// PUT - Rasm yuklash
 export const uploadBuildingImage = async (
   id: number,
   file: File
@@ -74,7 +74,7 @@ export const uploadBuildingImage = async (
   const formData = new FormData();
   formData.append('image', file);
 
-  await api.post(`/files/${id}/images?type=BUILDING`, formData, {
+  await api.put(`/images?type=BuildingEntity&id=${id}`, formData, {
     headers: {
       'Content-Type': 'multipart/form-data',
     },
