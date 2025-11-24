@@ -269,7 +269,9 @@ export const useResourceTableConfig = <
           width: 10,
           sortable: true,
           render: (v) => (
-            <div className="px-2 py-1">{v ? v.toLocaleString() : 0}</div>
+            <div className="px-2 py-1">
+              {v != null ? Number(v).toLocaleString() : '0'}
+            </div>
           ),
         },
         {
@@ -279,7 +281,9 @@ export const useResourceTableConfig = <
           width: 10,
           sortable: true,
           render: (v) => (
-            <div className="px-2 py-1">{v ? v.toLocaleString() : 0}</div>
+            <div className="px-2 py-1">
+              {v != null ? Number(v).toLocaleString() : '0'}
+            </div>
           ),
         },
         {
@@ -288,11 +292,16 @@ export const useResourceTableConfig = <
           accessor: 'amount' as any,
           width: 12,
           sortable: false,
-          render: (_v, r) => (
-            <div className="px-2 py-1">
-              {(((r as any).amount || 0) * ((r as any).price || 0)).toLocaleString()}
-            </div>
-          ),
+          render: (_v, r) => {
+            const amount = (r as any).amount != null ? Number((r as any).amount) : 0;
+            const price = (r as any).price != null ? Number((r as any).price) : 0;
+            const total = amount * price;
+            return (
+              <div className="px-2 py-1">
+                {total.toLocaleString()}
+              </div>
+            );
+          },
         },
         {
           id: 'sourceName',

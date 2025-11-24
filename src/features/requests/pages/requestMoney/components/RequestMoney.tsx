@@ -12,13 +12,6 @@ import { useRequestMoneyColumns } from "../hooks/useRequestMoneyColumns";
 import { permissions } from "@/shared/common/permissionApi";
 import type { DataTableConfig } from "@/components/common/DataTable/types";
 import type { MoneyRequestItem } from "../types";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat("uz-UZ").format(value);
@@ -35,6 +28,7 @@ const formatDate = (iso: string | null | undefined) => {
 
 const STATUS_OPTIONS = [
   { label: "Kutilmoqda", value: "PENDING" },
+  { label: "Jo'natildi", value: "SEND" },
   { label: "Tasdiqlandi", value: "ACCEPTED" },
   { label: "Rad etildi", value: "REJECTED" },
 ];
@@ -43,6 +37,10 @@ const STATUS_CONFIG: Record<string, { color: string; bg: string }> = {
   PENDING: {
     color: "text-amber-700",
     bg: "bg-amber-50",
+  },
+  SEND: {
+    color: "text-blue-700",
+    bg: "bg-blue-50",
   },
   APPROVED: {
     color: "text-green-700",
@@ -67,7 +65,7 @@ const RequestMoney = memo(function RequestMoney() {
   const [size] = useState(20);
   const [searchText, setSearchText] = useState("");
   const [debouncedSearchText, setDebouncedSearchText] = useState("");
-  const [selectedStatus, setSelectedStatus] = useState<string>('');
+  const selectedStatus = undefined; // Status filter is disabled
   const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] = useState(false);
   
   // Permissions for moneyrequest
@@ -170,12 +168,6 @@ const RequestMoney = memo(function RequestMoney() {
     setSearchText(e.target.value);
   }, []);
 
-  const handleStatusChange = useCallback((value: string) => {
-    startTransition(() => {
-      setSelectedStatus(value);
-      setPage(0); // Reset to first page when filter changes
-    });
-  }, []);
 
  
 
@@ -230,27 +222,48 @@ const RequestMoney = memo(function RequestMoney() {
         accessor: "status",
         width: 12,
         render: (value, row) => {
-          const isStatusEditing = statusEditingIds.includes(row.id);
-          const isRowEditing = modifiedRows.includes(row.id);
+          // API endpoint'da oddiy id ishlatilishi kerak, requisitionId emas
+          const rowId = row.id;
+          const isStatusEditing = statusEditingIds.includes(rowId);
+          const isRowEditing = modifiedRows.includes(rowId);
           const statusValue = value || "PENDING";
+          const statusUpper = statusValue.toUpperCase();
           
-          // Status o'zgartirish faqat PENDING holatida mumkin
-          const canEditStatus = canConfirm && statusValue === "PENDING";
+          // Status o'zgartirish: canConfirm true bo'lsa va faqat status SEND bo'lsa
+          // SEND holatida faqat ACCEPTED yoki REJECTED ga o'zgartirish mumkin
+          const canEditStatus = canConfirm && statusUpper === "SEND";
 
           // Status editing holatida select ko'rsatish (lekin edit rejimi ochilmaydi)
           if (isStatusEditing) {
+            // Agar SEND bo'lsa, faqat ACCEPTED va REJECTED ko'rsatish
+            const availableOptions = statusUpper === "SEND"
+              ? STATUS_OPTIONS.filter(opt => opt.value === "ACCEPTED" || opt.value === "REJECTED")
+              : STATUS_OPTIONS;
+            
+            // Select value: agar status "SEND" bo'lsa va availableOptions'da statusValue yo'q bo'lsa, undefined
+            // Aks holda statusValue'ni ishlat (agar u availableOptions'da bo'lsa)
+            const selectValue = availableOptions.find(opt => opt.value === statusValue)
+              ? statusValue
+              : "";
+            
             return (
               <select
-                value={statusValue}
+                value={selectValue}
                 onChange={(e) => {
                   const next = e.target.value;
-                  // Faqat status update qilish, edit rejimini ochmaslik
-                  handleUpdateStatusImmediate(next, row.id);
+                  if (next && next !== statusValue) {
+                    // Faqat status update qilish, edit rejimini ochmaslik
+                    // row.id yuborish kerak (API endpoint'da oddiy id ishlatiladi)
+                    handleUpdateStatusImmediate(next, rowId);
+                  }
                 }}
                 className="w-full border rounded px-2 py-1 text-xs"
                 onClick={(e) => e.stopPropagation()}
               >
-                {STATUS_OPTIONS.map((opt) => (
+                <option value="" disabled>
+                  Tanlang...
+                </option>
+                {availableOptions.map((opt) => (
                   <option key={opt.value} value={opt.value}>
                     {opt.label}
                   </option>
@@ -277,7 +290,8 @@ const RequestMoney = memo(function RequestMoney() {
                     // Faqat status editing holatini ochish (select ko'rsatish uchun)
                     // Backendga so'rov yuborilmaydi, faqat select ko'rsatiladi
                     // Status o'zgarganda handleUpdateStatusImmediate chaqiriladi
-                    startStatusEditing(row.id);
+                    // row.id yuborish kerak
+                    startStatusEditing(rowId);
                   }}
                   className="p-1 hover:bg-gray-100 rounded transition-colors"
                   title="Statusni tahrirlash"
@@ -647,7 +661,7 @@ const RequestMoney = memo(function RequestMoney() {
                 className="pl-9 h-9"
               />
             </div>
-            <Select
+            {/* <Select
               value={selectedStatus}
               onValueChange={handleStatusChange}
             >
@@ -657,10 +671,11 @@ const RequestMoney = memo(function RequestMoney() {
               <SelectContent>
                 <SelectItem value="all">Барча статус</SelectItem>
                 <SelectItem value="PENDING">Kutilmoqda</SelectItem>
+                <SelectItem value="SEND">Jo'natildi</SelectItem>
                 <SelectItem value="ACCEPTED">Tasdiqlandi</SelectItem>
                 <SelectItem value="REJECTED">Rad etildi</SelectItem>
               </SelectContent>
-            </Select>
+            </Select> */}
           </div>
 
           {/* Right side - Settings + Add Button */}

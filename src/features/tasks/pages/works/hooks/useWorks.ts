@@ -12,6 +12,7 @@ import type {
   WorkOrderResourceItem,
   WorkOrderResourceTab,
 } from "../types/works";
+import { api } from "@/shared/lib/axios";
 
 // ======================================
 // WORKS HOOK
@@ -86,7 +87,7 @@ export const useWorkOrderResourcePooling = ({
   }, [open]);
 
   const fetchResources = useCallback(async () => {
-    if (!open || !requiredWorkId) {
+    if (!open) {
       return;
     }
 
@@ -94,12 +95,47 @@ export const useWorkOrderResourcePooling = ({
     setError(null);
 
     try {
-      const response = await getWorkOrderResources(requiredWorkId, {
-        type: tab,
-        page,
-        size,
-        search: search.trim() || undefined,
-      });
+      let response;
+      
+      if (requiredWorkId) {
+        // Agar requiredWorkId bo'lsa, ma'lum bir ishga tegishli resurslarni olish
+        response = await getWorkOrderResources(requiredWorkId, {
+          type: tab,
+          page,
+          size,
+          search: search.trim() || undefined,
+        });
+      } else {
+        // Agar requiredWorkId bo'lmasa, barcha resurslarni olish
+        const query = new URLSearchParams();
+        query.append("type", tab);
+        query.append("page", String(page));
+        query.append("size", String(size));
+        if (search.trim()) {
+          query.append("search", search.trim());
+        }
+        
+        const res = await api.get<{
+          data: {
+            items?: WorkOrderResourceItem[];
+            moneyType?: string;
+            total?: number;
+            usedTotal?: number;
+          } | WorkOrderResourceItem[];
+          metadata?: { page: number; size: number; total: number };
+        }>(`/resources/required?${query.toString()}`);
+        
+        // Response structure: { data: { items: [...] }, metadata: {...} } yoki { data: [...], metadata: {...} }
+        const items = (Array.isArray(res.data?.data) 
+          ? res.data.data 
+          : (res.data?.data as any)?.items || res.data?.data || []) as WorkOrderResourceItem[];
+        const itemsArray = Array.isArray(items) ? items : [];
+        
+        response = {
+          data: itemsArray,
+          metadata: res.data?.metadata || { page, size, total: itemsArray.length },
+        };
+      }
 
       setItems(response.data || []);
       setMetadata(
@@ -128,9 +164,9 @@ export const useWorkOrderResourcePooling = ({
 
   // Fetch resources
   useEffect(() => {
-    if (!open || !requiredWorkId) return;
+    if (!open) return;
     fetchResources();
-  }, [open, requiredWorkId, fetchResources]);
+  }, [open, fetchResources]);
 
   const allSelected = useMemo(
     () => items.length > 0 && items.every((i) => selectedIds.includes(i.resourceTypeId)),

@@ -61,7 +61,7 @@ const RequestsPage = memo(function RequestsPage() {
 
     // Fetch from API
     try {
-      const res = await permissions();
+    const res = await permissions();
       const data = res?.data || [];
       setPermissionsData(data);
       
@@ -90,11 +90,11 @@ const RequestsPage = memo(function RequestsPage() {
     const saved = (typeof window !== "undefined" && localStorage.getItem(storageKey)) as TabId | null;
     if (tParam) {
       startTransition(() => {
-        setActiveTab(tParam);
+      setActiveTab(tParam);
       });
     } else if (saved) {
       startTransition(() => {
-        setActiveTab(saved);
+      setActiveTab(saved);
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -129,9 +129,9 @@ const RequestsPage = memo(function RequestsPage() {
     const current = searchParams.get("t");
     if (current !== activeTab) {
       startTransition(() => {
-        const next = new URLSearchParams(searchParams);
-        next.set("t", activeTab);
-        setSearchParams(next, { replace: true });
+      const next = new URLSearchParams(searchParams);
+      next.set("t", activeTab);
+      setSearchParams(next, { replace: true });
       });
     }
     // Persist
@@ -163,15 +163,15 @@ const RequestsPage = memo(function RequestsPage() {
         {allowedTabs.map(({ id, label, icon: Icon }) => {
           const isActive = activeTab === id;
           return (
-            <Button
-              key={id}
+          <Button
+            key={id}
               onClick={() => handleTabChange(id)}
               variant={isActive ? "default" : "outline"}
               className={getTabClassName(isActive)}
-            >
-              <Icon className="w-4 h-4" />
-              {label}
-            </Button>
+          >
+            <Icon className="w-4 h-4" />
+            {label}
+          </Button>
           );
         })}
       </div>

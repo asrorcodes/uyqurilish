@@ -170,7 +170,7 @@ export const getWorkOrders = async (params: {
 
 export const createWorkOrder = async (data: WorkOrderCreateRequest) => {
   const response = await api.post<{ data: WorkOrder }>(
-    "/requisitions",
+    "/foreman/works/orders",
     data
   );
   return response.data;
@@ -214,41 +214,37 @@ export const getWorkResources = async (requisitionId: number) => {
   const response = await api.get<{ 
     data: Array<{
       id: number;
-      name: string;
+      type: string;
+      code: string;
+      resourceTypeName: string;
       resourceTypeId: number;
       unit: string;
       unitId: number;
-      madeAmount: number;
-      unitPrice: number;
-      moneyType: string;
-      requestAmount: number;
-      sourceFromName: string | null;
-      sourceFromId: number;
-      sourceToName: string | null;
-      sourceToId: number;
-      url?: string;
-      code?: string;
+      amount: number;
+      price: number;
+      moneyTypeName: string;
+      moneyTypeId: number;
     }> 
   }>(
     `/requisitions/${requisitionId}/sub`
   );
   
   // Map API response to WorkResource format
-  const resources: WorkResource[] = (response.data.data || []).map((item) => ({
+  const resources: WorkResource[] = (response.data?.data || []).map((item) => ({
     id: item.id,
     resourceTypeId: item.resourceTypeId,
-    resourceTypeName: item.name,
-    unit: item.unit || "", // Иш бирлиги
+    resourceTypeName: item.resourceTypeName || "",
+    unit: item.unit || "",
     unitId: item.unitId || 0,
-    unitPrice: item.unitPrice || 0,
-    amount: item.madeAmount || item.requestAmount || 0,
-    moneyTypeId: item.moneyType === "UZS" ? 1 : 1, // Default to 1 for UZS
-    moneyType: item.moneyType || "UZS",
-    workOrderId: requisitionId, // Use requisitionId as workOrderId
+    unitPrice: item.price || 0,
+    amount: item.amount || 0,
+    moneyTypeId: item.moneyTypeId || 1,
+    moneyType: item.moneyTypeName || "UZS",
+    workOrderId: requisitionId,
     isResource: true,
-    code: item.code || "", // Resource code
-    sourceFromName: item.sourceFromName || null, // Source name
-    sourceFromId: item.sourceFromId || 0, // Source ID
+    code: item.code || "",
+    sourceFromName: null,
+    sourceFromId: 0,
   }));
   
   return { data: resources };

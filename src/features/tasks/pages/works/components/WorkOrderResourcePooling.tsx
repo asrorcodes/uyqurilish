@@ -202,7 +202,7 @@ const WorkOrderResourcePooling = ({
 
             {!loading &&
               !error &&
-              items.map((item) => {
+              items.map((item, index) => {
                 const checked = selectedIds.includes(item.resourceTypeId);
                 const qty = quantities[item.resourceTypeId] ?? 0;
                 // TECHNIQUE tabida omborda tekshirilmaydi, faqat birlik narx bo'ladi
@@ -210,7 +210,7 @@ const WorkOrderResourcePooling = ({
 
                 return (
                   <div
-                    key={`${item.resourceTypeId}-${item.code}`}
+                    key={`${item.resourceTypeId}-${item.code}-${index}`}
                     className={`px-4 py-3 rounded-md transition ${
                       checked
                         ? "bg-blue-50/40"
@@ -465,13 +465,13 @@ const WorkOrderResourcePooling = ({
               Танланган ресурслар:
             </div>
             <div className="space-y-2 max-h-[120px] overflow-y-auto">
-              {summaryItems.map((item) => {
+              {summaryItems.map((item, index) => {
                 const qty = quantities[item.resourceTypeId] ?? 0;
                 const price = item.price || 0;
                 const totalPrice = qty * price;
                 return (
                   <div
-                    key={item.resourceTypeId}
+                    key={`${item.resourceTypeId}-${index}`}
                     className="flex items-center justify-between text-sm bg-white px-3 py-2 rounded border group"
                   >
                     <div className="flex items-center gap-2 flex-1">

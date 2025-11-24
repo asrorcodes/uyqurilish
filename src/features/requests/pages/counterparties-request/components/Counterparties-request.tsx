@@ -34,7 +34,7 @@ const formatDate = (iso: string | null | undefined) => {
 };
 
 const STATUS_CONFIG: Record<
-  'Tasdiqlandi' | 'Rad etildi' | 'Kutilmoqda',
+  'Tasdiqlandi' | 'Rad etildi' | 'Kutilmoqda' | "Jo'natildi",
   { color: string; bg: string; border: string }
 > = {
   Tasdiqlandi: {
@@ -52,13 +52,18 @@ const STATUS_CONFIG: Record<
     bg: 'bg-amber-50',
     border: 'border-amber-200',
   },
+  "Jo'natildi": {
+    color: 'text-blue-700',
+    bg: 'bg-blue-50',
+    border: 'border-blue-200',
+  },
 };
 
 const CounterpartiesRequest = () => {
   // Pagination states
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(20);
-  const [selectedStatus, setSelectedStatus] = useState<string>('');
+  const selectedStatus = undefined; // Status filter is disabled
 
   // Column visibility dialog
   const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
@@ -218,7 +223,7 @@ const CounterpartiesRequest = () => {
               showSizeSelector={false}
             />
           )}
-            <Select
+            {/* <Select
               value={selectedStatus}
               onValueChange={(value) => {
                 setSelectedStatus(value);
@@ -231,10 +236,11 @@ const CounterpartiesRequest = () => {
               <SelectContent>
                 <SelectItem value="all">Барча статус</SelectItem>
                 <SelectItem value="PENDING">Kutilmoqda</SelectItem>
+                <SelectItem value="SEND">Jo'natildi</SelectItem>
                 <SelectItem value="ACCEPTED">Tasdiqlandi</SelectItem>
                 <SelectItem value="REJECTED">Rad etildi</SelectItem>
               </SelectContent>
-            </Select>
+            </Select> */}
           </div>
 
          
@@ -571,6 +577,9 @@ const CounterpartiesRequest = () => {
                                         <SelectContent>
                                           <SelectItem value="PENDING">
                                             Кутилмоқда
+                                          </SelectItem>
+                                          <SelectItem value="SEND">
+                                            Жўнатилди
                                           </SelectItem>
                                           <SelectItem value="ACCEPTED">
                                             Тасдиқланди

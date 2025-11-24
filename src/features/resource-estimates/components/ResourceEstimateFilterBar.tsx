@@ -181,10 +181,7 @@ export const ResourceEstimateFilterBar = memo<ResourceEstimateFilterBarProps>(
                 size={size}
                 total={total}
                 onPageChange={onPageChange}
-                onSizeChange={(newSize) => {
-                  onSizeChange(newSize);
-                  onPageChange(0);
-                }}
+                onSizeChange={onSizeChange}
               />
             )}
           </div>

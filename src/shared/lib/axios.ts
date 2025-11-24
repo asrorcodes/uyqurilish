@@ -117,10 +117,9 @@ api.interceptors.response.use(
 				isRefreshing = false;
 				processQueue(refreshError as AxiosError, null);
 				
-				// Refresh ham ishlamasa, logout qilish
-				localStorage.removeItem("token");
-				localStorage.removeItem("role");
-				localStorage.removeItem("auth-storage");
+				// Refresh ham ishlamasa, logout qilish - localStorage va sessionStorage ni to'liq tozalash
+				localStorage.clear();
+				sessionStorage.clear();
 				window.location.href = '/auth';
 				
 				return Promise.reject(refreshError);

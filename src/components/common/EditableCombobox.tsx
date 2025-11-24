@@ -77,10 +77,13 @@ export function EditableCombobox({
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-full p-0" align="start">
-        <div className="flex flex-col">
+      <PopoverContent 
+        className="w-[400px] p-0" 
+        align="start"
+      >
+        <div className="flex flex-col max-h-[300px]">
           {/* Search Input */}
-          <div className="p-2 border-b">
+          <div className="p-2 border-b flex-shrink-0 bg-white z-10">
             <Input
               ref={searchInputRef}
               placeholder={searchPlaceholder}
@@ -90,8 +93,15 @@ export function EditableCombobox({
             />
           </div>
 
-          {/* Options List */}
-          <div className="max-h-64 overflow-auto">
+          {/* Options List - Scrollable */}
+          <div 
+            className="overflow-y-auto overflow-x-hidden"
+            style={{ 
+              maxHeight: '256px',
+              minHeight: 0,
+              WebkitOverflowScrolling: 'touch'
+            }}
+          >
             {filteredOptions.length === 0 ? (
               <div className="p-4 text-sm text-center text-gray-500">
                 <div>{emptyMessage}</div>
@@ -122,7 +132,7 @@ export function EditableCombobox({
                   >
                     <Check
                       className={cn(
-                        "mr-2 h-4 w-4 text-blue-600",
+                        "mr-2 h-4 w-4 text-blue-600 shrink-0",
                         value === option.value ? "opacity-100" : "opacity-0"
                       )}
                     />

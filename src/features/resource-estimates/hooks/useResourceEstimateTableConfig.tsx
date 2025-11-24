@@ -179,7 +179,7 @@ export const useResourceEstimateTableConfig = ({
         width: 10,
         sortable: true,
         render: (value) => (
-          <div className="px-2 py-1">{value?.toLocaleString() || 0}</div>
+          <div className="px-2 py-1">{value ?? 0}</div>
         ),
       },
       {
@@ -189,7 +189,7 @@ export const useResourceEstimateTableConfig = ({
         width: 15,
         sortable: true,
         render: (value) => (
-          <div className="px-2 py-1">{value?.toLocaleString() || 0}</div>
+          <div className="px-2 py-1">{value ?? 0}</div>
         ),
       },
       {
@@ -202,7 +202,7 @@ export const useResourceEstimateTableConfig = ({
           const total = (row.amount || 0) * (row.price || 0);
           return (
             <div className="px-2 py-1 font-semibold">
-              {total.toLocaleString()}
+              {total}
             </div>
           );
         },
@@ -240,7 +240,12 @@ export const useResourceEstimateTableConfig = ({
         icon: <Trash2 className="w-4 h-4 text-red-600" />,
         onClick: (row) => handleDeleteClick(row),
         variant: 'destructive',
-        show: (row) => editingId !== row.resourceTypeId,
+        show: (row) => {
+          // Har safar role'ni localStorage'dan o'qish va tekshirish
+          const role = localStorage.getItem('role');
+          const isAdmin = role?.toUpperCase() === 'ADMIN';
+          return editingId !== row.resourceTypeId && isAdmin;
+        },
       },
     ],
     [editingId, handleSaveEdit, handleCancelEdit, handleDeleteClick]

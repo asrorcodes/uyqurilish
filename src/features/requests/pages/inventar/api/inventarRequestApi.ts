@@ -70,3 +70,20 @@ export const updateResource = async (params: {
   return res.data;
 };
 
+// PUT - Barcha resources larni yangilash
+export interface UpdateAllResourcesItem {
+  id: number;
+  amount: number;
+  moneyTypeId: number;
+  price: number;
+  sourceId: number;
+}
+
+export const updateAllResources = async (requisitionId: number, items: UpdateAllResourcesItem[]) => {
+  const res = await api.put(
+    `/requisitions/resources/all?requisitionId=${requisitionId}`,
+    items
+  );
+  return res.data;
+};
+

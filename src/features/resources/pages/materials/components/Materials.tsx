@@ -666,7 +666,9 @@ const Materials = () => {
           width: 10,
           sortable: true,
           render: (v) => (
-            <div className="px-2 py-1">{v.toLocaleString() || 0}</div>
+            <div className="px-2 py-1">
+              {v != null ? Number(v).toLocaleString() : '0'}
+            </div>
           ),
         },
         {
@@ -676,7 +678,9 @@ const Materials = () => {
           width: 10,
           sortable: true,
           render: (v) => (
-            <div className="px-2 py-1">{v.toLocaleString() || 0}</div>
+            <div className="px-2 py-1">
+              {v != null ? Number(v).toLocaleString() : '0'}
+            </div>
           ),
         },
         {
@@ -685,13 +689,16 @@ const Materials = () => {
           accessor: 'amount',
           width: 12,
           sortable: false,
-          render: (_v, r) => (
-            <div className="px-2 py-1">
-              {(
-                ((r as any).amount || 0) * ((r as any).price || 0)
-              ).toLocaleString()}
-            </div>
-          ),
+          render: (_v, r) => {
+            const amount = (r as any).amount != null ? Number((r as any).amount) : 0;
+            const price = (r as any).price != null ? Number((r as any).price) : 0;
+            const total = amount * price;
+            return (
+              <div className="px-2 py-1">
+                {total.toLocaleString()}
+              </div>
+            );
+          },
         },
         {
           id: 'sourceName',
@@ -751,7 +758,8 @@ const Materials = () => {
           onClick: (row) => handleDeleteClick(row as any),
           show: (row) =>
             editingId !== (row as any).resourceTypeId &&
-            (row as any).id !== ('new' as any),
+            (row as any).id !== ('new' as any) &&
+            ((row as any).amount || 0) === 0,
           variant: 'destructive',
         },
       ],
@@ -865,8 +873,8 @@ const Materials = () => {
     if (!ids.length) {
       setRequestDate(getTodayDate());
       setRequestOpen(true);
-      return;
-    }
+        return;
+      }
     // Fetch selection details
     (async () => {
       try {
@@ -885,7 +893,7 @@ const Materials = () => {
         setRequestLoading(false);
         setRequestDate(getTodayDate());
         setRequestOpen(true);
-      }
+    }
     })();
   }, [selectedIds, materials]);
 
@@ -1064,12 +1072,12 @@ const Materials = () => {
           selectedCount={selectedIds.length}
           onRequestClick={handleRequestButtonClick}
           onSettingsClick={() => setColumnVisibilityDialogOpen(true)}
-          page={page}
-          size={size}
+                page={page}
+                size={size}
           total={metadata?.total || 0}
-          onPageChange={setPage}
+                onPageChange={setPage}
           onSizeChange={setSize}
-        />
+              />
       </div>
 
       {/* Error message */}
@@ -1110,6 +1118,10 @@ const Materials = () => {
               onVisibleColumnsChange={onVisibleColumnsChange}
               onColumnOrderChange={onColumnOrderChange}
               currentSorts={sorts}
+              rowClassName={(row: MaterialItem) => {
+                // Agar red maydoni true bo'lsa, qatorni qizil rangga bo'yash
+                return (row as any).red ? 'bg-red-50 hover:bg-red-100 text-red-900' : '';
+              }}
             />
           </div>
 
@@ -1143,7 +1155,7 @@ const Materials = () => {
         requestQty={requestQty}
         onQtyChange={(key, value) => {
           setRequestQty((prev) => ({ ...prev, [key]: value }));
-        }}
+                              }}
         requestLoading={requestLoading}
         requestError={requestError}
         requestNote={requestNote}
@@ -1168,8 +1180,8 @@ const Materials = () => {
         open={imageModalOpen}
         onOpenChange={setImageModalOpen}
         imageUrl={imagePreviewUrl}
-        alt="Material"
-      />
+              alt="Material"
+            />
 
       {/* Image Upload Dialog */}
       <ImageUploadDialog
@@ -1177,8 +1189,8 @@ const Materials = () => {
         onOpenChange={(open) => {
           setImageUploadDialogOpen(open);
           if (!open) {
-            setImageFile(null);
-            setSelectedImageRow(null);
+                  setImageFile(null);
+                  setSelectedImageRow(null);
           }
         }}
         imageFile={imageFile}

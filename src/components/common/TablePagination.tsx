@@ -75,9 +75,8 @@ export const TablePagination = memo(({
       >
         <ChevronLeft className="h-4 w-4" />
       </Button>
-
-      <span className="text-sm text-gray-600 mx-2 text-center">
-        {currentPage}/{totalPages} ({total.toLocaleString()})
+      <span className="text-sm text-gray-600 min-w-[120px] text-center">
+        {currentPage}/{totalPages} (Жами: {total.toLocaleString()})
       </span>
 
       <Button

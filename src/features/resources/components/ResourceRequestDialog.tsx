@@ -111,6 +111,35 @@ export const ResourceRequestDialog = memo(({
     [onOpenChange]
   );
 
+  // Get today's date in YYYY-MM-DD format
+  const getTodayDate = useCallback(() => {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const day = String(today.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }, []);
+
+  // Validation: Check if all required fields are filled
+  const isFormValid = useMemo(() => {
+    // Check if source is selected
+    if (!requestSource) return false;
+
+    // Check if there are any items
+    if (requestItems.length === 0) return false;
+
+    // Check if ALL items have quantity > 0
+    const allItemsHaveQuantity = requestItems.every((item) => {
+      const key = Number(
+        item.id ?? item.resourceTypeId ?? item.resourceId ?? 0
+      );
+      const qty = requestQty[key] || 0;
+      return qty > 0;
+    });
+
+    return allItemsHaveQuantity;
+  }, [requestSource, requestItems, requestQty]);
+
   const renderTableRows = useMemo(() => {
     if (requestLoading) {
       return (
@@ -164,10 +193,15 @@ export const ResourceRequestDialog = memo(({
       const code = item.code || item.resourceCode || "";
       const available = item.available ?? item.amount ?? 0;
 
+      // Slice name if too long (max 40 characters)
+      const displayName = name.length > 40 ? `${name.slice(0, 40)}...` : name;
+
       return (
         <tr key={`${key}-${code}`} className="border-t">
           <td className="px-4 py-3">
-            <div className="font-medium">{name}</div>
+            <div className="font-medium" title={name}>
+              {displayName}
+            </div>
             <div className="text-xs text-gray-500">{code}</div>
           </td>
           <td className="px-4 py-3 text-center">{unit}</td>
@@ -254,6 +288,7 @@ export const ResourceRequestDialog = memo(({
             type="date"
             value={requestDate}
             onChange={(e) => onDateChange(e.target.value)}
+            min={getTodayDate()}
             className="mt-2 w-60"
           />
         </div>
@@ -262,7 +297,7 @@ export const ResourceRequestDialog = memo(({
           <AlertDialogCancel>Бекор қилиш</AlertDialogCancel>
           <Button
             onClick={handleSubmit}
-            disabled={selectedCount === 0 || submitLoading || !requestSource}
+            disabled={!isFormValid || submitLoading || selectedCount === 0}
             className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white"
           >
             {submitLoading ? "Юкланмоқда..." : "Юбориш"}
