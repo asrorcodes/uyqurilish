@@ -20,76 +20,81 @@ interface TablePaginationProps {
   className?: string;
 }
 
-export const TablePagination = memo(({
-  page,
-  size,
-  total,
-  onPageChange,
-  onSizeChange,
-  sizeOptions = [10, 20, 50, 100],
-  showSizeSelector = true,
-  className = '',
-}: TablePaginationProps) => {
-  const totalPages = useMemo(() => Math.max(1, Math.ceil(total / size)), [total, size]);
-  const currentPage = useMemo(() => page + 1, [page]);
+export const TablePagination = memo(
+  ({
+    page,
+    size,
+    total,
+    onPageChange,
+    onSizeChange,
+    sizeOptions = [10, 20, 50, 100],
+    showSizeSelector = true,
+    className = '',
+  }: TablePaginationProps) => {
+    const totalPages = useMemo(
+      () => Math.max(1, Math.ceil(total / size)),
+      [total, size]
+    );
+    const currentPage = useMemo(() => page + 1, [page]);
 
-  const handleSizeChange = useCallback(
-    (value: string) => {
-      onSizeChange(Number(value));
-      onPageChange(0); // Reset to first page when size changes
-    },
-    [onSizeChange, onPageChange]
-  );
+    const handleSizeChange = useCallback(
+      (value: string) => {
+        onSizeChange(Number(value));
+        onPageChange(0); // Reset to first page when size changes
+      },
+      [onSizeChange, onPageChange]
+    );
 
-  const handlePrevPage = useCallback(() => {
-    onPageChange(Math.max(0, page - 1));
-  }, [onPageChange, page]);
+    const handlePrevPage = useCallback(() => {
+      onPageChange(Math.max(0, page - 1));
+    }, [onPageChange, page]);
 
-  const handleNextPage = useCallback(() => {
-    onPageChange(page + 1);
-  }, [onPageChange, page]);
+    const handleNextPage = useCallback(() => {
+      onPageChange(page + 1);
+    }, [onPageChange, page]);
 
-  return (
-    <div className={`flex items-center gap-1 ${className}`}>
-      {showSizeSelector && (
-        <Select value={String(size)} onValueChange={handleSizeChange}>
-          <SelectTrigger className="w-[70px] h-9">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {sizeOptions.map((option) => (
-              <SelectItem key={option} value={String(option)}>
-                {option}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      )}
+    return (
+      <div className={`flex items-center gap-1 ${className}`}>
+        {showSizeSelector && (
+          <Select value={String(size)} onValueChange={handleSizeChange}>
+            <SelectTrigger className="w-[70px] h-9">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {sizeOptions.map((option) => (
+                <SelectItem key={option} value={String(option)}>
+                  {option}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
 
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={handlePrevPage}
-        disabled={page === 0}
-        className="h-9 w-9 p-0"
-      >
-        <ChevronLeft className="h-4 w-4" />
-      </Button>
-      <span className="text-sm text-gray-600 min-w-[120px] text-center">
-        {currentPage}/{totalPages} (Жами: {total.toLocaleString()})
-      </span>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handlePrevPage}
+          disabled={page === 0}
+          className="h-9 w-9 p-0"
+        >
+          <ChevronLeft className="h-4 w-4" />
+        </Button>
+        <span className="text-sm text-gray-600 min-w-[120px] text-center">
+          {currentPage}/{totalPages} (Жами: {total.toLocaleString()})
+        </span>
 
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={handleNextPage}
-        disabled={currentPage >= totalPages}
-        className="h-9 w-9 p-0"
-      >
-        <ChevronRight className="h-4 w-4" />
-      </Button>
-    </div>
-  );
-});
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleNextPage}
+          disabled={currentPage >= totalPages}
+          className="h-9 w-9 p-0"
+        >
+          <ChevronRight className="h-4 w-4" />
+        </Button>
+      </div>
+    );
+  }
+);
 
 TablePagination.displayName = 'TablePagination';
