@@ -19,12 +19,12 @@ export const STATUS_DISPLAY_MAP: Record<string, StatusDisplayConfig> = {
     border: '1px solid #E5E7EB',
   },
   CHECKING: {
-    label: 'Кутилмоқда',
+    label: 'Якунланди',
     background: '#FF9800',
     color: '#FFFFFF',
   },
   COMPLETED: {
-    label: 'Якунланди',
+    label: 'Тасдиқланди',
     background: '#2196F3',
     color: '#FFFFFF',
   },
@@ -67,7 +67,6 @@ export const getStatusDisplayConfig = (
 };
 
 export const RESOURCE_TYPE_OPTIONS = [
-  { label: 'Иш', value: 'WORK' },
   { label: 'Материал', value: 'MATERIAL' },
   { label: 'Асбоб', value: 'INSTRUMENT' },
   { label: 'Техника', value: 'TECHNIQUE' },

@@ -17,7 +17,7 @@ export interface ChiefItem {
   createdAt: string;
   comment: string | null;
   files: any[];
-  status: "ACTIVE" | "INACTIVE";
+  status: 'ACTIVE' | 'INACTIVE';
 }
 
 export interface RoleItem {
@@ -63,6 +63,7 @@ export interface ChiefUpdateRequest {
   jobTitle: string;
   roles: RoleItem[];
   comment?: string | null;
+  status?: 'ACTIVE' | 'INACTIVE';
 }
 
 // ======================================
@@ -81,4 +82,3 @@ export interface ChiefResponse {
   statusCode: number;
   metadata: Metadata | null;
 }
-

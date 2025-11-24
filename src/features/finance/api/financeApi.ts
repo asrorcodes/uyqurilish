@@ -142,3 +142,22 @@ export const uploadDocument = async (
     }
   );
 };
+
+// ======================================
+// CURRENCY EXCHANGE API
+// ======================================
+
+export interface CurrencyExchangeRequest {
+  fromMoneyTypeId: number;
+  toMoneyTypeId: number;
+  amount: number;
+  exchangeAmount: number;
+  buildingId: number;
+}
+
+// POST - Valyuta konvertatsiyasi
+export const currencyExchange = async (
+  data: CurrencyExchangeRequest
+): Promise<void> => {
+  await api.post("/accountant/transactions/exchanges", data);
+};

@@ -6,6 +6,8 @@ export interface WorkItem {
   id: number;
   workType: string;
   workTypeId: number;
+  workCode?: string;
+  categoryName: string;
   bossName: string;
   boosId: number;
   unit: string;
@@ -14,8 +16,14 @@ export interface WorkItem {
   moneyType: string;
   moneyTypeId: number;
   unitPrice: number;
-  requisitionStatus: "PENDING" | "APPROVED" | "REJECTED" | "COMPLETED" | "CREATED" | "IN_PROGRESS";
-  status: "CREATED" | "CHECKING" | "COMPLETED" | "REJECTED" | "IN_PROGRESS";
+  requisitionStatus:
+    | 'PENDING'
+    | 'APPROVED'
+    | 'REJECTED'
+    | 'COMPLETED'
+    | 'CREATED'
+    | 'IN_PROGRESS';
+  status: 'CREATED' | 'CHECKING' | 'COMPLETED' | 'REJECTED' | 'IN_PROGRESS';
   buildingName: string;
   buildingId: number;
   buildingSectionName: string;
@@ -44,6 +52,7 @@ export interface WorksParams {
   search?: string;
   bossId?: number;
   buildingId?: number;
+  workCategoryId?: number;
   status?: string;
   sorts?: Array<{ field: string; direction: 'asc' | 'desc' }>; // Sort parameters
 }
@@ -55,7 +64,13 @@ export interface WorkUpdateRequest {
   unitId: number;
   amount: number;
   unitPrice: number;
-  status: "CREATED" | "IN_PROGRESS" | "CHECKING" | "COMPLETED" | "APPROVED" | "REJECTED";
+  status:
+    | 'CREATED'
+    | 'IN_PROGRESS'
+    | 'CHECKING'
+    | 'COMPLETED'
+    | 'APPROVED'
+    | 'REJECTED';
   moneyTypeId: number;
   requiredWorkId: number;
   requisitionId: number;
@@ -68,7 +83,7 @@ export interface WorkUpdateRequest {
 // RESOURCE POOLING TYPES
 // ======================================
 
-export type WorkOrderResourceTab = "MATERIAL" | "INSTRUMENT" | "TECHNIQUE";
+export type WorkOrderResourceTab = 'MATERIAL' | 'INSTRUMENT' | 'TECHNIQUE';
 
 export interface WorkOrderResourceItem {
   materialType: string;
@@ -141,4 +156,3 @@ export interface StatusItem {
   value: string;
   label: string;
 }
-

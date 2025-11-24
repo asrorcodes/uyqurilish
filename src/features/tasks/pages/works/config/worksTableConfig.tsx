@@ -57,6 +57,20 @@ export const useWorkColumns = (
         sortable: true,
       },
       {
+        id: 'workCode',
+        label: 'Иш коди',
+        accessor: 'workCode',
+        width: 10,
+        sortable: true,
+      },
+      {
+        id: 'categoryName',
+        label: 'Категория',
+        accessor: 'categoryName',
+        width: 10,
+        sortable: true,
+      },
+      {
         id: 'bossName',
         label: 'Масъул шахс',
         accessor: 'bossName',
@@ -278,7 +292,8 @@ export const useWorkActions = (
   onUploadImage: (work: WorkItem) => void,
   onDelete: (work: WorkItem) => void,
   isRequestMoney: boolean,
-  isChief: boolean
+  isChief: boolean,
+  isAdmin: boolean
 ): DataTableAction<WorkItem>[] => {
   return useMemo(
     () => [
@@ -301,10 +316,13 @@ export const useWorkActions = (
         show: (row) => {
           // Status REJECTED bo'lsa, dialog ochilmaydi
           const statusUpper = (row.status || '').toUpperCase();
+          // Agar beriladigan summa (finance.rest) 0 bo'lsa, ko'rsatilmaydi
+          const restAmount = row.finance?.rest ?? 0;
           return (
             !modifiedRows.includes(row.id) &&
             isRequestMoney &&
-            statusUpper !== 'REJECTED'
+            statusUpper !== 'REJECTED' &&
+            restAmount > 0
           );
         },
       },
@@ -315,9 +333,13 @@ export const useWorkActions = (
         show: (row) => {
           // Chief bo'lsa ko'rsatilmaydi
           if (isChief) return false;
-          // Status REJECTED bo'lsa, dialog ochilmaydi
+          // Status REJECTED yoki COMPLETED bo'lsa, ko'rsatilmaydi
           const statusUpper = (row.status || '').toUpperCase();
-          return !modifiedRows.includes(row.id) && statusUpper !== 'REJECTED';
+          return (
+            !modifiedRows.includes(row.id) &&
+            statusUpper !== 'REJECTED' &&
+            statusUpper !== 'COMPLETED'
+          );
         },
       },
       {
@@ -340,7 +362,7 @@ export const useWorkActions = (
         label: 'Ўчириш',
         icon: <Trash2 size={18} className="text-red-500" />,
         onClick: onDelete,
-        show: (row) => !modifiedRows.includes(row.id),
+        show: (row) => isAdmin && !modifiedRows.includes(row.id),
       },
     ],
     [
@@ -354,6 +376,7 @@ export const useWorkActions = (
       onDelete,
       isRequestMoney,
       isChief,
+      isAdmin,
     ]
   );
 };

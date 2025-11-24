@@ -28,6 +28,7 @@ import { ImportStep1Dialog } from './ImportStep1Dialog';
 import { ImportStep2Dialog } from './ImportStep2Dialog';
 import { ExportDialog } from './ExportDialog';
 import { WorkTypeModal } from './WorkTypeModal';
+import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
 import type { TableWorkItem } from '../utils/workPlanUtils';
 
 const WorkPlan = () => {
@@ -35,6 +36,10 @@ const WorkPlan = () => {
   const [file, setFile] = useState<File | null>(null);
   const [tempIdCounter, setTempIdCounter] = useState<number>(-1);
   const [modifiedRows, setModifiedRows] = useState<Set<number>>(new Set());
+  const [deleteDialog, setDeleteDialog] = useState<{
+    open: boolean;
+    row: TableWorkItem | null;
+  }>({ open: false, row: null });
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(20);
   const [selectedBuilding, setSelectedBuilding] = useState<string | null>(null);
@@ -49,12 +54,22 @@ const WorkPlan = () => {
   const [selectedStatus, setSelectedStatus] = useState<string | null>(null);
   const [search, setSearch] = useState<string>('');
 
+  // Dialog uchun alohida state'lar (sahifadagi filterlarga ta'sir qilmasligi uchun)
+  const [dialogSelectedBuilding, setDialogSelectedBuilding] = useState<
+    string | null
+  >(null);
+  const [dialogSelectedSection, setDialogSelectedSection] = useState<
+    string | null
+  >(null);
+
   // Hooks
   const toast = useAppToast();
   const { buildings } = useBuildings();
   const { buildingSection } = useBuildingSection(
     selectedBuilding ? Number(selectedBuilding) : null
   );
+  // Dialog uchun barcha bo'limlarni olish
+  const { buildingSection: allBuildingSections } = useBuildingSection(null);
   const { categoriesAll } = useCategories();
   const { units } = useWorkTypeUnits();
 
@@ -101,6 +116,7 @@ const WorkPlan = () => {
     handleCellEdit,
     handleSaveRow,
     handleDelete,
+    confirmDelete,
     handleAddNew,
     handleAddNewResource,
   } = useWorkPlanHandlers({
@@ -130,7 +146,7 @@ const WorkPlan = () => {
     handleFileChange,
     handleConfirmExcel,
   } = useWorkPlanExcel({
-    selectedSection,
+    selectedSection: dialogSelectedSection, // Dialog'dan tanlangan bo'limni ishlatish
     ensureCanModify,
     onImportStep1Close: () => modals.setOpenImportStep1(false),
     onImportStep2Open: () => modals.setOpenImportStep2(true),
@@ -182,7 +198,10 @@ const WorkPlan = () => {
         },
         onAddResource: (row: TableWorkItem) => handleAddNewResource(row.id),
         onSaveRow: handleSaveRow,
-        onDelete: handleDelete,
+        onDelete: (row: TableWorkItem) => {
+          handleDelete(row);
+          setDeleteDialog({ open: true, row });
+        },
         modifiedRows,
       }),
     [
@@ -380,11 +399,23 @@ const WorkPlan = () => {
         onOpenChange={(open) => {
           if (open && !ensureCanModify()) return;
           modals.setOpenImportStep1(open);
+          // Dialog yopilganda state'larni tozalash
+          if (!open) {
+            setDialogSelectedBuilding(null);
+            setDialogSelectedSection(null);
+          }
         }}
-        selectedSection={selectedSection}
-        onSectionChange={setSelectedSection}
+        selectedBuilding={dialogSelectedBuilding}
+        onBuildingChange={(value) => {
+          setDialogSelectedBuilding(value);
+          // Obyekt o'zgarganda bo'lim tanlovini tozalash
+          setDialogSelectedSection(null);
+        }}
+        selectedSection={dialogSelectedSection}
+        onSectionChange={setDialogSelectedSection}
         onContinue={handleContinueStep1}
-        buildingSection={buildingSection}
+        buildings={buildings}
+        buildingSection={allBuildingSections}
       />
 
       <ImportStep2Dialog
@@ -392,15 +423,20 @@ const WorkPlan = () => {
         onOpenChange={(open) => {
           if (open && !ensureCanModify()) return;
           modals.setOpenImportStep2(open);
+          // Dialog yopilganda state'larni tozalash
+          if (!open) {
+            setDialogSelectedBuilding(null);
+            setDialogSelectedSection(null);
+          }
         }}
-        selectedSection={selectedSection}
+        selectedSection={dialogSelectedSection}
         file={file}
         onFileChange={handleFileChange}
         cells={excelCells}
         loading={excelReadLoading}
         error={excelReadError}
         onUpload={handleConfirmExcel}
-        buildingSection={buildingSection}
+        buildingSection={allBuildingSections}
         buildings={buildings}
       />
 
@@ -409,6 +445,28 @@ const WorkPlan = () => {
         onOpenChange={modals.setOpenExport}
         buildingSection={buildingSection}
         selectedSection={selectedSection}
+      />
+
+      <ConfirmDialog
+        open={deleteDialog.open}
+        onOpenChange={(open) => setDeleteDialog({ open, row: null })}
+        onConfirm={async () => {
+          if (deleteDialog.row) {
+            await confirmDelete(deleteDialog.row);
+            setDeleteDialog({ open: false, row: null });
+          }
+        }}
+        title="Ishonchingiz komilmi?"
+        description={
+          deleteDialog.row
+            ? `"${
+                deleteDialog.row.workTypeName || 'Bu element'
+              }" ni o'chirmoqchimisiz? Bu amalni qaytarib bo'lmaydi.`
+            : "Bu amalni qaytarib bo'lmaydi."
+        }
+        confirmText="O'chirish"
+        cancelText="Bekor qilish"
+        variant="destructive"
       />
 
       <WorkTypeModal

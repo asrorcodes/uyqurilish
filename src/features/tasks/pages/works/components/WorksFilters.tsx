@@ -1,15 +1,15 @@
-import { Search, Filter, Settings2 } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { Search, Filter, Settings2 } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { STATUS_OPTIONS_LIST } from "./WorkStatusBadge";
-import { TablePagination } from "@/components/common/TablePagination";
+} from '@/components/ui/select';
+import { STATUS_OPTIONS_LIST } from './WorkStatusBadge';
+import { TablePagination } from '@/components/common/TablePagination';
 
 interface BossItem {
   id: number;
@@ -21,6 +21,11 @@ interface BuildingItem {
   name: string;
 }
 
+interface CategoryItem {
+  id: number;
+  name: string;
+}
+
 interface WorksFiltersProps {
   search: string;
   onSearchChange: (value: string) => void;
@@ -28,10 +33,13 @@ interface WorksFiltersProps {
   onBossChange: (value: string) => void;
   selectedBuilding: string;
   onBuildingChange: (value: string) => void;
+  selectedCategory: string;
+  onCategoryChange: (value: string) => void;
   selectedStatus: string;
   onStatusChange: (value: string) => void;
   bosses: BossItem[];
   buildings: BuildingItem[];
+  categories: CategoryItem[];
   onColumnSettingsClick?: () => void;
   // Pagination props
   page?: number;
@@ -48,10 +56,13 @@ export const WorksFilters = ({
   onBossChange,
   selectedBuilding,
   onBuildingChange,
+  selectedCategory,
+  onCategoryChange,
   selectedStatus,
   onStatusChange,
   bosses,
   buildings,
+  categories,
   onColumnSettingsClick,
   page,
   size,
@@ -125,6 +136,29 @@ export const WorksFilters = ({
               </SelectContent>
             </Select>
 
+            <Select value={selectedCategory} onValueChange={onCategoryChange}>
+              <SelectTrigger className="w-[160px] h-9">
+                <div className="flex items-center gap-1.5">
+                  <Filter size={14} />
+                  <SelectValue placeholder="Категория" />
+                </div>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Барчаси</SelectItem>
+                {categories.length > 0 ? (
+                  categories.map((category) => (
+                    <SelectItem key={category.id} value={String(category.id)}>
+                      {category.name}
+                    </SelectItem>
+                  ))
+                ) : (
+                  <div className="px-2 py-1.5 text-sm text-gray-500">
+                    Маълумот йўқ
+                  </div>
+                )}
+              </SelectContent>
+            </Select>
+
             <Select value={selectedStatus} onValueChange={onStatusChange}>
               <SelectTrigger className="w-[160px] h-9">
                 <div className="flex items-center gap-1.5">
@@ -165,18 +199,22 @@ export const WorksFilters = ({
           )}
 
           {/* Pagination */}
-          {page !== undefined && size !== undefined && total !== undefined && total > 0 && onPageChange && onSizeChange && (
-            <TablePagination
-              page={page}
-              size={size}
-              total={total}
-              onPageChange={onPageChange}
-              onSizeChange={onSizeChange}
-            />
-          )}
+          {page !== undefined &&
+            size !== undefined &&
+            total !== undefined &&
+            total > 0 &&
+            onPageChange &&
+            onSizeChange && (
+              <TablePagination
+                page={page}
+                size={size}
+                total={total}
+                onPageChange={onPageChange}
+                onSizeChange={onSizeChange}
+              />
+            )}
         </div>
       </div>
     </div>
   );
 };
-

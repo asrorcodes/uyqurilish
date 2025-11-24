@@ -32,6 +32,10 @@ export const getWorks = async (params: WorksParams): Promise<WorksResponse> => {
     query.append("buildingId", String(params.buildingId));
   }
 
+  if (params.workCategoryId) {
+    query.append("workCategoryId", String(params.workCategoryId));
+  }
+
   if (params.status) {
     query.append("status", params.status);
   }

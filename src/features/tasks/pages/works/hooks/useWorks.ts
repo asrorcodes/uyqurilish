@@ -329,6 +329,7 @@ export const useWorks = (params: WorksParams) => {
     params.search,
     params.bossId,
     params.buildingId,
+    params.workCategoryId,
     params.status,
     params.sorts,
   ]);
