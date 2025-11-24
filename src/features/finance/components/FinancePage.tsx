@@ -15,6 +15,7 @@ import type {
 } from '../types/index';
 import { FinanceFilters } from './FinanceFilters';
 import { TotalsFooter } from './TotalsFooter';
+import { CurrencyConversionDialog } from './CurrencyConversionDialog';
 import { useFinanceFilters } from '../hooks/useFinanceFilters';
 import { useFinanceTableConfig } from '../config/financeTableConfig';
 import { validateTransaction } from '../utils/transactionValidation';
@@ -51,6 +52,8 @@ const FinancePage = () => {
   }>({ open: false });
 
   const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
+    useState(false);
+  const [currencyConversionDialogOpen, setCurrencyConversionDialogOpen] =
     useState(false);
 
   // Filters
@@ -550,6 +553,7 @@ const FinancePage = () => {
           tags={tags}
           onAddNew={handleAddNew}
           onColumnSettingsClick={() => setColumnVisibilityDialogOpen(true)}
+          onCurrencyConversion={() => setCurrencyConversionDialogOpen(true)}
           page={page}
           size={size}
           total={metadata?.total}
@@ -653,6 +657,15 @@ const FinancePage = () => {
       {metadata?.other && metadata.other.length > 0 && (
         <TotalsFooter totals={metadata.other} />
       )}
+
+      {/* Currency Conversion Dialog */}
+      <CurrencyConversionDialog
+        open={currencyConversionDialogOpen}
+        onOpenChange={setCurrencyConversionDialogOpen}
+        moneyTypes={moneyTypes}
+        buildings={buildings}
+        onSuccess={refetch}
+      />
     </div>
   );
 };
