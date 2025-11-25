@@ -12,20 +12,22 @@ variables:
   # Image tag - commit SHA va branch nomi
   IMAGE_TAG: "${CI_COMMIT_SHORT_SHA}-${CI_COMMIT_REF_SLUG}"
 
-# Common before_script for all jobs
-before_script:
-  - docker info
-  - echo "Building for branch: $CI_COMMIT_REF_NAME"
-  - echo "Commit SHA: $CI_COMMIT_SHORT_SHA"
-
-# Common after_script for cleanup
-after_script:
-  - docker system prune -f || true
+# Default template for all jobs
+.default:
+  before_script:
+    - docker info
+    - echo "Building for branch: $CI_COMMIT_REF_NAME"
+    - echo "Commit SHA: $CI_COMMIT_SHORT_SHA"
+  after_script:
+    - docker system prune -f || true
+  tags:
+    - docker
 
 # ============================================
 # 1) DEV branch
 # ============================================
 build_dev:
+  extends: .default
   stage: build
   variables:
     BUILD_MODE: "development"
@@ -36,10 +38,9 @@ build_dev:
     - docker images | grep $IMAGE_NAME-dev
   only:
     - dev
-  tags:
-    - docker
 
 deploy_dev:
+  extends: .default
   stage: deploy
   variables:
     ENV_NAME: "dev"
@@ -55,8 +56,6 @@ deploy_dev:
     - echo "Deployment successful! Container is running on port $DEV_PORT"
   only:
     - dev
-  tags:
-    - docker
   dependencies:
     - build_dev
 
@@ -64,6 +63,7 @@ deploy_dev:
 # 2) TEST branch
 # ============================================
 build_test:
+  extends: .default
   stage: build
   variables:
     BUILD_MODE: "test"
@@ -74,10 +74,9 @@ build_test:
     - docker images | grep $IMAGE_NAME-test
   only:
     - test
-  tags:
-    - docker
 
 deploy_test:
+  extends: .default
   stage: deploy
   variables:
     ENV_NAME: "test"
@@ -93,8 +92,6 @@ deploy_test:
     - echo "Deployment successful! Container is running on port $TEST_PORT"
   only:
     - test
-  tags:
-    - docker
   dependencies:
     - build_test
 
@@ -102,6 +99,7 @@ deploy_test:
 # 3) PROD branch (main/master)
 # ============================================
 build_prod:
+  extends: .default
   stage: build
   variables:
     BUILD_MODE: "production"
@@ -113,10 +111,9 @@ build_prod:
   only:
     - main
     - master
-  tags:
-    - docker
 
 deploy_prod:
+  extends: .default
   stage: deploy
   variables:
     ENV_NAME: "prod"
@@ -133,8 +130,6 @@ deploy_prod:
   only:
     - main
     - master
-  tags:
-    - docker
   dependencies:
     - build_prod
   when: manual  # Production deploy manual bo'lishi kerak (xavfsizlik uchun)
