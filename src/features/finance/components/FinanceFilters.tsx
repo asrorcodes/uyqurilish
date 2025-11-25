@@ -1,4 +1,11 @@
-import { Search, X, Plus, Settings2, Calendar } from 'lucide-react';
+import {
+  Search,
+  X,
+  Plus,
+  Settings2,
+  Calendar,
+  ArrowUpDown,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -41,6 +48,7 @@ interface FinanceFiltersProps {
   tags: TagItem[];
   onAddNew?: () => void;
   onColumnSettingsClick?: () => void;
+  onCurrencyConversion?: () => void;
   // Pagination props
   page?: number;
   size?: number;
@@ -73,6 +81,7 @@ export const FinanceFilters = ({
   tags,
   onAddNew,
   onColumnSettingsClick,
+  onCurrencyConversion,
   page,
   size,
   total,
@@ -299,6 +308,19 @@ export const FinanceFilters = ({
               className="h-9 flex items-center gap-2 flex-shrink-0"
             >
               <Settings2 size={16} />
+            </Button>
+          )}
+
+          {/* Currency Conversion Button */}
+          {onCurrencyConversion && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onCurrencyConversion}
+              className="h-9 flex items-center gap-2 flex-shrink-0 bg-orange-600 hover:bg-orange-700 text-white"
+            >
+              <ArrowUpDown size={16} />
+              <span className="hidden sm:inline">Конвертация</span>
             </Button>
           )}
 

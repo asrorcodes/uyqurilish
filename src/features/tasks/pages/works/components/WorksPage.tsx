@@ -9,6 +9,7 @@ import {
 import { useWorks } from '../hooks/useWorks';
 import { useBuildings } from '@/hooks/common/useBuildings';
 import { useUnits } from '@/hooks/common/useUnits';
+import { useCategories } from '@/hooks/common/useCategories';
 import { useAppToast } from '@/components/common/Toast';
 import { useAuthStore } from '@/features/auth/store/useAuthStore';
 import { DataTable } from '@/components/common/DataTable';
@@ -42,6 +43,14 @@ const WorksPage = () => {
     return normalizedRoles.includes('CHIEF');
   }, [user?.roles]);
 
+  // Check if user is admin
+  const isAdmin = useMemo(() => {
+    const normalizedRoles = (user?.roles ?? []).map((role) =>
+      typeof role === 'string' ? role.toUpperCase() : String(role ?? '')
+    );
+    return normalizedRoles.includes('ADMIN');
+  }, [user?.roles]);
+
   // Permission state
   const [isRequestMoney, setIsRequestMoney] = useState<boolean>(false);
   // Pagination States
@@ -52,6 +61,7 @@ const WorksPage = () => {
   const [search, setSearch] = useState('');
   const [selectedBoss, setSelectedBoss] = useState<string>('');
   const [selectedBuilding, setSelectedBuilding] = useState<string>('');
+  const [selectedCategory, setSelectedCategory] = useState<string>('');
   const [selectedStatus, setSelectedStatus] = useState<string>('');
 
   // Sort States
@@ -120,6 +130,10 @@ const WorksPage = () => {
       selectedBuilding && selectedBuilding !== 'all'
         ? parseInt(selectedBuilding)
         : undefined,
+    workCategoryId:
+      selectedCategory && selectedCategory !== 'all'
+        ? parseInt(selectedCategory)
+        : undefined,
     status:
       selectedStatus && selectedStatus !== 'all' ? selectedStatus : undefined,
     sorts: sorts.length > 0 ? sorts : undefined,
@@ -127,6 +141,7 @@ const WorksPage = () => {
 
   const { buildings } = useBuildings();
   const { unit: units } = useUnits();
+  const { categoriesAll: categories } = useCategories();
 
   const uniqueBosses = useMemo(
     () =>
@@ -415,6 +430,11 @@ const WorksPage = () => {
     setPage(0); // Reset to first page when filter changes
   }, []);
 
+  const handleCategoryChange = useCallback((value: string) => {
+    setSelectedCategory(value);
+    setPage(0); // Reset to first page when filter changes
+  }, []);
+
   const handleStatusChange = useCallback((value: string) => {
     setSelectedStatus(value);
     setPage(0); // Reset to first page when filter changes
@@ -445,7 +465,8 @@ const WorksPage = () => {
     handleUploadImage,
     handleDelete,
     isRequestMoney,
-    isChief
+    isChief,
+    isAdmin
   );
 
   // Column visibility and order
@@ -542,10 +563,13 @@ const WorksPage = () => {
             onBossChange={handleBossChange}
             selectedBuilding={selectedBuilding}
             onBuildingChange={handleBuildingChange}
+            selectedCategory={selectedCategory}
+            onCategoryChange={handleCategoryChange}
             selectedStatus={selectedStatus}
             onStatusChange={handleStatusChange}
             bosses={uniqueBosses}
             buildings={buildings}
+            categories={categories}
             onColumnSettingsClick={() => setColumnVisibilityDialogOpen(true)}
             page={page}
             size={size}

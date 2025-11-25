@@ -328,8 +328,7 @@ export const useFinanceTableConfig = ({
       ],
       actions: [],
       enableSelection: false,
-      enablePagination: true,
-      itemsPerPage: 20,
+      enablePagination: false, // Yuqoridagi pagination ishlatiladi
       onSortChange,
     }),
     [

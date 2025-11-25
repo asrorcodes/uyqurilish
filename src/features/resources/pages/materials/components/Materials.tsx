@@ -690,8 +690,8 @@ const Materials = () => {
           width: 12,
           sortable: false,
           render: (_v, r) => {
-            const amount = (r as any).amount || 0;
-            const price = (r as any).price || 0;
+            const amount = (r as any).amount != null ? Number((r as any).amount) : 0;
+            const price = (r as any).price != null ? Number((r as any).price) : 0;
             const total = amount * price;
             return (
               <div className="px-2 py-1">

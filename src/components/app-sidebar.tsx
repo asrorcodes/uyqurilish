@@ -31,6 +31,7 @@ import { useAuthStore } from '@/features/auth/store/useAuthStore';
 import { filterMenuItemsByRole } from '@/shared/config/routePermissions';
 import { useMemo, useState, useCallback, memo } from 'react';
 import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
+import { ChangePasswordDialog } from '@/features/auth/components/ChangePasswordDialog';
 
 // Rol nomlarini o'zbek tiliga tarjima qilish
 const getRoleNameUz = (role: string): string => {
@@ -66,9 +67,12 @@ const allMenuItems = [
   { title: 'Созламалар', url: '/settings', icon: Settings },
 ];
 
-export const AppSidebar = memo(function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+export const AppSidebar = memo(function AppSidebar({
+  ...props
+}: React.ComponentProps<typeof Sidebar>) {
   const { logout, user } = useAuthStore();
   const [showLogoutDialog, setShowLogoutDialog] = useState(false);
+  const [showPasswordDialog, setShowPasswordDialog] = useState(false);
 
   // Role'ga qarab menu item'larni filtrlash
   const navMain = useMemo(() => {
@@ -143,11 +147,15 @@ export const AppSidebar = memo(function AppSidebar({ ...props }: React.Component
                 {/* Bitta qatorda: chapda ma'lumotlar, o'ngda chiqish tugmasi */}
                 <div className="flex items-center gap-3">
                   {/* Avatar - rolning birinchi harfi */}
-                  <div className="flex aspect-square size-10 items-center justify-center rounded-full bg-blue-600 text-white font-semibold flex-shrink-0">
+                  <button
+                    onClick={() => setShowPasswordDialog(true)}
+                    className="flex aspect-square size-10 items-center justify-center rounded-full bg-blue-600 text-white font-semibold flex-shrink-0 hover:bg-blue-700 transition-colors cursor-pointer"
+                    title="Parolni o'zgartirish"
+                  >
                     {user.roles && user.roles.length > 0
                       ? user.roles[0].charAt(0).toUpperCase()
                       : 'U'}
-                  </div>
+                  </button>
                   {/* Foydalanuvchi ma'lumotlari */}
                   <div className="flex flex-col flex-1 min-w-0">
                     <span className="font-semibold text-sm truncate">
@@ -187,6 +195,12 @@ export const AppSidebar = memo(function AppSidebar({ ...props }: React.Component
         confirmText="Тасдиқлаш"
         cancelText="Бекор қилиш"
         variant="destructive"
+      />
+
+      {/* Parol o'zgartirish dialogi */}
+      <ChangePasswordDialog
+        open={showPasswordDialog}
+        onOpenChange={setShowPasswordDialog}
       />
     </Sidebar>
   );

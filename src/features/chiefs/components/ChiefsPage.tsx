@@ -259,6 +259,7 @@ const ChiefsPage = () => {
         jobTitle: row.jobTitle,
         buildingIds: row.buildingIds || [],
         comment: row.comment || null,
+        status: row.status,
       });
       setShowPasswordEdit(false);
     },
@@ -289,6 +290,10 @@ const ChiefsPage = () => {
         editingData.comment !== undefined
           ? editingData.comment
           : originalData.comment,
+      status:
+        editingData.status !== undefined
+          ? editingData.status
+          : originalData.status,
     };
 
     const result = await updateChief(editingRowId, updateData);

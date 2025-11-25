@@ -82,6 +82,7 @@ const ObjectsPage = () => {
     null
   );
   const uploadTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const currentUploadingBuildingIdRef = useRef<number | null>(null);
 
   // Dialog state
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -656,18 +657,23 @@ const ObjectsPage = () => {
     }
 
     setUploadingBuildingId(buildingId);
+    currentUploadingBuildingIdRef.current = buildingId;
 
-    // Timeout - agar 1 soniyadan keyin fayl tanlanmagan bo'lsa, state'ni tozalash
-    // (bu bekor qilingan degani)
+    // Timeout - agar 5 soniyadan keyin fayl tanlanmagan bo'lsa, faqat state'ni tozalash
+    // Ref'ni tozalamaslik, chunki fayl tanlangan bo'lsa handleFileChange chaqiriladi
     uploadTimeoutRef.current = setTimeout(() => {
-      if (fileInputRef.current && !fileInputRef.current.files?.length) {
-        setUploadingBuildingId((prev) => {
-          // Faqat agar hali ham shu building uchun yuklanayotgan bo'lsa
-          if (prev === buildingId) {
-            return null;
-          }
-          return prev;
-        });
+      // Faqat agar hali ham shu building uchun yuklanayotgan bo'lsa va fayl tanlanmagan bo'lsa
+      if (currentUploadingBuildingIdRef.current === buildingId) {
+        // Fayl tanlanganligini tekshirish
+        if (fileInputRef.current && !fileInputRef.current.files?.length) {
+          setUploadingBuildingId((prev) => {
+            if (prev === buildingId) {
+              return null;
+            }
+            return prev;
+          });
+          // Ref'ni tozalamaslik - fayl tanlangan bo'lsa handleFileChange tozalaydi
+        }
       }
       uploadTimeoutRef.current = null;
     }, 5000);
@@ -685,7 +691,8 @@ const ObjectsPage = () => {
     }
 
     const file = event.target.files?.[0];
-    const currentBuildingId = uploadingBuildingId;
+    // Ref'dan buildingId ni olish - timeout ishlagan bo'lsa ham ishlaydi
+    const currentBuildingId = currentUploadingBuildingIdRef.current;
 
     // Reset file input
     if (fileInputRef.current) {
@@ -695,11 +702,13 @@ const ObjectsPage = () => {
     // Agar fayl tanlanmagan bo'lsa (bekor qilingan), state'ni tozalash
     if (!file) {
       setUploadingBuildingId(null);
+      currentUploadingBuildingIdRef.current = null;
       return;
     }
 
     if (!currentBuildingId) {
       setUploadingBuildingId(null);
+      currentUploadingBuildingIdRef.current = null;
       return;
     }
 
@@ -731,6 +740,7 @@ const ObjectsPage = () => {
       toast.error('Xatolik', errorMessage);
     } finally {
       setUploadingBuildingId(null);
+      currentUploadingBuildingIdRef.current = null;
     }
   };
 
