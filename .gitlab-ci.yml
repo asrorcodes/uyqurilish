@@ -12,23 +12,17 @@ variables:
   # Image tag - commit SHA va branch nomi
   IMAGE_TAG: "${CI_COMMIT_SHORT_SHA}-${CI_COMMIT_REF_SLUG}"
 
-# Default template for all jobs
-.default:
-  before_script:
-    - docker info
-    - echo "Building for branch: $CI_COMMIT_REF_NAME"
-    - echo "Commit SHA: $CI_COMMIT_SHORT_SHA"
-  after_script:
-    - docker system prune -f || true
-  tags:
-    - docker
-
 # ============================================
 # 1) DEV branch
 # ============================================
 build_dev:
-  extends: .default
   stage: build
+  tags:
+    - docker
+  before_script:
+    - docker info
+    - echo "Building for branch: $CI_COMMIT_REF_NAME"
+    - echo "Commit SHA: $CI_COMMIT_SHORT_SHA"
   variables:
     BUILD_MODE: "development"
     ENV_NAME: "dev"
@@ -36,12 +30,18 @@ build_dev:
     - echo "Building Docker image for development..."
     - docker build --build-arg BUILD_MODE=$BUILD_MODE -t $IMAGE_NAME-dev:$IMAGE_TAG -t $IMAGE_NAME-dev:latest .
     - docker images | grep $IMAGE_NAME-dev
+  after_script:
+    - docker system prune -f || true
   only:
     - dev
 
 deploy_dev:
-  extends: .default
   stage: deploy
+  tags:
+    - docker
+  before_script:
+    - docker info
+    - echo "Deploying for branch: $CI_COMMIT_REF_NAME"
   variables:
     ENV_NAME: "dev"
     CONTAINER_NAME: "erp-frontend-dev"
@@ -54,6 +54,8 @@ deploy_dev:
     - sleep 5
     - docker ps | grep $CONTAINER_NAME || (echo "Container failed to start!" && exit 1)
     - echo "Deployment successful! Container is running on port $DEV_PORT"
+  after_script:
+    - docker system prune -f || true
   only:
     - dev
   dependencies:
@@ -63,8 +65,13 @@ deploy_dev:
 # 2) TEST branch
 # ============================================
 build_test:
-  extends: .default
   stage: build
+  tags:
+    - docker
+  before_script:
+    - docker info
+    - echo "Building for branch: $CI_COMMIT_REF_NAME"
+    - echo "Commit SHA: $CI_COMMIT_SHORT_SHA"
   variables:
     BUILD_MODE: "test"
     ENV_NAME: "test"
@@ -72,12 +79,18 @@ build_test:
     - echo "Building Docker image for test..."
     - docker build --build-arg BUILD_MODE=$BUILD_MODE -t $IMAGE_NAME-test:$IMAGE_TAG -t $IMAGE_NAME-test:latest .
     - docker images | grep $IMAGE_NAME-test
+  after_script:
+    - docker system prune -f || true
   only:
     - test
 
 deploy_test:
-  extends: .default
   stage: deploy
+  tags:
+    - docker
+  before_script:
+    - docker info
+    - echo "Deploying for branch: $CI_COMMIT_REF_NAME"
   variables:
     ENV_NAME: "test"
     CONTAINER_NAME: "erp-frontend-test"
@@ -90,6 +103,8 @@ deploy_test:
     - sleep 5
     - docker ps | grep $CONTAINER_NAME || (echo "Container failed to start!" && exit 1)
     - echo "Deployment successful! Container is running on port $TEST_PORT"
+  after_script:
+    - docker system prune -f || true
   only:
     - test
   dependencies:
@@ -99,8 +114,13 @@ deploy_test:
 # 3) PROD branch (main/master)
 # ============================================
 build_prod:
-  extends: .default
   stage: build
+  tags:
+    - docker
+  before_script:
+    - docker info
+    - echo "Building for branch: $CI_COMMIT_REF_NAME"
+    - echo "Commit SHA: $CI_COMMIT_SHORT_SHA"
   variables:
     BUILD_MODE: "production"
     ENV_NAME: "prod"
@@ -108,13 +128,19 @@ build_prod:
     - echo "Building Docker image for production..."
     - docker build --build-arg BUILD_MODE=$BUILD_MODE -t $IMAGE_NAME-prod:$IMAGE_TAG -t $IMAGE_NAME-prod:latest .
     - docker images | grep $IMAGE_NAME-prod
+  after_script:
+    - docker system prune -f || true
   only:
     - main
     - master
 
 deploy_prod:
-  extends: .default
   stage: deploy
+  tags:
+    - docker
+  before_script:
+    - docker info
+    - echo "Deploying for branch: $CI_COMMIT_REF_NAME"
   variables:
     ENV_NAME: "prod"
     CONTAINER_NAME: "erp-frontend-prod"
@@ -127,6 +153,8 @@ deploy_prod:
     - sleep 5
     - docker ps | grep $CONTAINER_NAME || (echo "Container failed to start!" && exit 1)
     - echo "Deployment successful! Container is running on port $PROD_PORT"
+  after_script:
+    - docker system prune -f || true
   only:
     - main
     - master
