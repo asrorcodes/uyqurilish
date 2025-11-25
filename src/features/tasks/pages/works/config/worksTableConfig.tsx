@@ -23,6 +23,11 @@ const calculateTotalPrice = (amount: number, unitPrice: number) => {
   return amount * unitPrice;
 };
 
+// Get today's date in YYYY-MM-DD format
+const getTodayDate = () => {
+  return new Date().toISOString().split('T')[0];
+};
+
 export const useWorkColumns = (
   modifiedRows: number[],
   editingData: Record<number, Partial<WorkItem>>,
@@ -224,6 +229,7 @@ export const useWorkColumns = (
                 type="date"
                 value={editingData[row.id]?.start || row.start || ''}
                 onChange={(e) => onCellEdit(row.id, 'start', e.target.value)}
+                min={getTodayDate()}
                 className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
               />
             );
@@ -248,6 +254,7 @@ export const useWorkColumns = (
                 type="date"
                 value={editingData[row.id]?.end || row.end || ''}
                 onChange={(e) => onCellEdit(row.id, 'end', e.target.value)}
+                min={getTodayDate()}
                 className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
               />
             );

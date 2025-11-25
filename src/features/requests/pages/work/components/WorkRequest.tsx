@@ -56,7 +56,7 @@ const WorkRequest = () => {
 
   // Filter States
   const [searchText, setSearchText] = useState('');
-  const selectedStatus = undefined; // Status filter is disabled
+  const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [canCreate, setCanCreate] = useState<boolean>(false);
   const [canConfirm, setCanConfirm] = useState<boolean>(false);
 
@@ -1543,7 +1543,7 @@ const WorkRequest = () => {
                 className="pl-9 h-9"
               />
             </div>
-            {/* <Select
+            <Select
               value={selectedStatus}
               onValueChange={(value) => {
                 setSelectedStatus(value);
@@ -1560,7 +1560,7 @@ const WorkRequest = () => {
                 <SelectItem value="ACCEPTED">Tasdiqlandi</SelectItem>
                 <SelectItem value="REJECTED">Rad etildi</SelectItem>
               </SelectContent>
-            </Select> */}
+            </Select>
           </div>
 
           {/* Right side - Settings + Add Button */}

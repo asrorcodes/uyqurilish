@@ -366,7 +366,7 @@ const Materials = () => {
           onSizeChange={setSize}
           requestButton={requestButton}
           storageKey={storageKey}
-        />
+              />
       </div>
 
       {/* Error messages */}

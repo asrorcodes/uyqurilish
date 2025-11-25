@@ -12,6 +12,13 @@ import { useRequestMoneyColumns } from "../hooks/useRequestMoneyColumns";
 import { permissions } from "@/shared/common/permissionApi";
 import type { DataTableConfig } from "@/components/common/DataTable/types";
 import type { MoneyRequestItem } from "../types";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat("uz-UZ").format(value);
@@ -65,7 +72,7 @@ const RequestMoney = memo(function RequestMoney() {
   const [size] = useState(20);
   const [searchText, setSearchText] = useState("");
   const [debouncedSearchText, setDebouncedSearchText] = useState("");
-  const selectedStatus = undefined; // Status filter is disabled
+  const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] = useState(false);
   
   // Permissions for moneyrequest
@@ -661,9 +668,14 @@ const RequestMoney = memo(function RequestMoney() {
                 className="pl-9 h-9"
               />
             </div>
-            {/* <Select
+            <Select
               value={selectedStatus}
-              onValueChange={handleStatusChange}
+              onValueChange={(value) => {
+                startTransition(() => {
+                  setSelectedStatus(value);
+                  setPage(0); // Reset to first page when filter changes
+                });
+              }}
             >
               <SelectTrigger className="w-[180px] h-9">
                 <SelectValue placeholder="Статус" />
@@ -675,7 +687,7 @@ const RequestMoney = memo(function RequestMoney() {
                 <SelectItem value="ACCEPTED">Tasdiqlandi</SelectItem>
                 <SelectItem value="REJECTED">Rad etildi</SelectItem>
               </SelectContent>
-            </Select> */}
+            </Select>
           </div>
 
           {/* Right side - Settings + Add Button */}

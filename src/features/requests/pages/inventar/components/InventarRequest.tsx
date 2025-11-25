@@ -79,7 +79,7 @@ const InventarRequest = () => {
   // Pagination states
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(20);
-  const selectedStatus = undefined; // Status filter is disabled
+  const [selectedStatus, setSelectedStatus] = useState<string>('all');
 
   const {
     groups,
@@ -249,7 +249,7 @@ const InventarRequest = () => {
                 <SelectItem value="100">100</SelectItem>
               </SelectContent>
             </Select>
-            {/* <Select
+            <Select
               value={selectedStatus}
               onValueChange={(value) => {
                 setSelectedStatus(value);
@@ -266,7 +266,8 @@ const InventarRequest = () => {
                 <SelectItem value="ACCEPTED">Tasdiqlandi</SelectItem>
                 <SelectItem value="REJECTED">Rad etildi</SelectItem>
               </SelectContent>
-            </Select> */}
+            </Select>
+            
 
             {/* Pagination */}
             {metadata.total > 0 && (
@@ -577,9 +578,17 @@ const InventarRequest = () => {
                                   <div className="space-y-2 w-full">
                                     {g.items.map((it) => {
                                       // ЖАМИ ni real-time hisoblash - price yoki givenQty o'zgarganda avtomatik yangilanadi
-                                      const totalRow =
-                                        (it.price || 0) *
-                                        (it.givenQty || it.requestedQty || 0);
+                                      // Status "Kutilmoqda" bo'lsa va givenQty 0 yoki bo'sh bo'lsa, requestedQty ni default qilib qo'yamiz
+                                      const requisitionStatusUpper =
+                                        g.requisitionStatus?.toUpperCase() || "";
+                                      const isPending = requisitionStatusUpper === "PENDING";
+                                      // Agar status "Kutilmoqda" bo'lsa va givenQty null, undefined yoki 0 bo'lsa, requestedQty ni ishlatamiz
+                                      const effectiveGivenQty = isPending && 
+                                        (it.givenQty === null || it.givenQty === undefined || it.givenQty === 0)
+                                        ? it.requestedQty
+                                        : (it.givenQty ?? it.requestedQty ?? 0);
+                                      
+                                      const totalRow = (it.price || 0) * effectiveGivenQty;
                                       const groupCounterparties =
                                         counterparties[g.id] || [];
                                       const contractorOptions =
@@ -643,17 +652,10 @@ const InventarRequest = () => {
                                           {/* Given Quantity */}
                                           <div
                                             className="flex-[1] px-2 border-r border-gray-200 min-w-0"
-                                            title={
-                                              it.givenQty?.toString() ||
-                                              it.requestedQty?.toString()
-                                            }
+                                            title={effectiveGivenQty?.toString() || "0"}
                                           >
                                             <FormattedNumberInput
-                                              value={
-                                                it.givenQty !== undefined && it.givenQty !== null
-                                                  ? it.givenQty
-                                                  : undefined
-                                              }
+                                              value={effectiveGivenQty}
                                               onChange={(val) => {
                                                 startTransition(() => {
                                                   updateItemField(
@@ -666,9 +668,8 @@ const InventarRequest = () => {
                                               }}
                                               className="h-8 text-sm border-gray-300 focus:border-orange-500 focus:ring-orange-500 w-full"
                                               allowDecimals={true}
-                                              emptyWhenZero={true}
+                                              emptyWhenZero={false}
                                               disabled={!isItemsEditable}
-                                              placeholder={it.requestedQty?.toString() || "0"}
                                             />
                                           </div>
                                           {/* Price */}

@@ -465,6 +465,7 @@ export const WorkTypeModal = ({
                         type="date"
                         value={startDate}
                         onChange={(e) => setStartDate(e.target.value)}
+                        min={getTodayDate()}
                         className="h-9"
                       />
                       <p className="text-[11px] text-gray-400">Мажбурий</p>
@@ -476,6 +477,7 @@ export const WorkTypeModal = ({
                         type="date"
                         value={endDate}
                         onChange={(e) => setEndDate(e.target.value)}
+                        min={getTodayDate()}
                         className="h-9"
                       />
                       <p className="text-[11px] text-gray-400">Мажбурий</p>

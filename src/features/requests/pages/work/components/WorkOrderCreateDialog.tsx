@@ -11,7 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { EditableCombobox } from "@/components/common/EditableCombobox";
-// import WorkOrderResourcePooling from "@/features/tasks/pages/works/components/WorkOrderResourcePooling";
+import WorkOrderResourcePooling from "@/features/tasks/pages/works/components/WorkOrderResourcePooling";
 import {
   getWorkTypes,
   getChiefStaffs,
@@ -32,12 +32,12 @@ interface WorkOrderCreateDialogProps {
   ) => Promise<{ success: boolean; error?: string }>;
 }
 
-// interface ResourceItem {
-//   resourceTypeId: number;
-//   unitPrice: number;
-//   amount: number;
-//   moneyTypeId: number;
-// }
+interface ResourceItem {
+  resourceTypeId: number;
+  unitPrice: number;
+  amount: number;
+  moneyTypeId: number;
+}
 
 export const WorkOrderCreateDialog = ({
   open,
@@ -56,8 +56,13 @@ export const WorkOrderCreateDialog = ({
   const [start, setStart] = useState<string>("");
   const [end, setEnd] = useState<string>("");
   const [comment, setComment] = useState<string>("");
-  // const [resourcePoolingOpen, setResourcePoolingOpen] = useState(false);
-  // const [selectedResources, setSelectedResources] = useState<ResourceItem[]>([]);
+  const [resourcePoolingOpen, setResourcePoolingOpen] = useState(false);
+  const [selectedResources, setSelectedResources] = useState<Array<{
+    resourceTypeId: number;
+    unitPrice: number;
+    amount: number;
+    moneyTypeId: number;
+  }>>([]);
 
   // Refs for number inputs
   const amountInputRef = useRef<HTMLInputElement>(null);
@@ -135,7 +140,7 @@ export const WorkOrderCreateDialog = ({
       setStart(getTodayDate());
       setEnd("");
       setComment("");
-      // setSelectedResources([]);
+      setSelectedResources([]);
       setErrors({});
     }
   }, [open, getTodayDate]);
@@ -233,52 +238,52 @@ export const WorkOrderCreateDialog = ({
   };
 
   // Handle resource pooling save
-  // const handleResourcePoolingSave = useCallback(
-  //   (payload: {
-  //     materials: Array<{
-  //       resourceTypeId: number;
-  //       unitPrice?: number;
-  //       amount?: number;
-  //       moneyTypeId?: number;
-  //     }>;
-  //     instruments: Array<{
-  //       resourceTypeId: number;
-  //       unitPrice?: number;
-  //       amount?: number;
-  //       moneyTypeId?: number;
-  //     }>;
-  //     techniques: Array<{
-  //       resourceTypeId: number;
-  //       unitPrice?: number;
-  //       amount?: number;
-  //       moneyTypeId?: number;
-  //     }>;
-  //   }) => {
-  //     const allResources: ResourceItem[] = [
-  //       ...payload.materials.map((r) => ({
-  //         resourceTypeId: r.resourceTypeId,
-  //         unitPrice: (r.unitPrice && r.unitPrice > 0) ? r.unitPrice : 0,
-  //         amount: r.amount || 0,
-  //         moneyTypeId: r.moneyTypeId || 1,
-  //       })),
-  //       ...payload.instruments.map((r) => ({
-  //         resourceTypeId: r.resourceTypeId,
-  //         unitPrice: (r.unitPrice && r.unitPrice > 0) ? r.unitPrice : 0,
-  //         amount: r.amount || 0,
-  //         moneyTypeId: r.moneyTypeId || 1,
-  //       })),
-  //       ...payload.techniques.map((r) => ({
-  //         resourceTypeId: r.resourceTypeId,
-  //         unitPrice: (r.unitPrice && r.unitPrice > 0) ? r.unitPrice : 0,
-  //         amount: r.amount || 0,
-  //         moneyTypeId: r.moneyTypeId || 1,
-  //       })),
-  //     ];
-  //     setSelectedResources(allResources);
-  //     setResourcePoolingOpen(false);
-  //   },
-  //   []
-  // );
+  const handleResourcePoolingSave = useCallback(
+    (payload: {
+      materials: Array<{
+        resourceTypeId: number;
+        unitPrice?: number;
+        amount?: number;
+        moneyTypeId?: number;
+      }>;
+      instruments: Array<{
+        resourceTypeId: number;
+        unitPrice?: number;
+        amount?: number;
+        moneyTypeId?: number;
+      }>;
+      techniques: Array<{
+        resourceTypeId: number;
+        unitPrice?: number;
+        amount?: number;
+        moneyTypeId?: number;
+      }>;
+    }) => {
+      const allResources: ResourceItem[] = [
+        ...payload.materials.map((r) => ({
+          resourceTypeId: r.resourceTypeId,
+          unitPrice: (r.unitPrice && r.unitPrice > 0) ? r.unitPrice : 0,
+          amount: r.amount || 0,
+          moneyTypeId: r.moneyTypeId || 1,
+        })),
+        ...payload.instruments.map((r) => ({
+          resourceTypeId: r.resourceTypeId,
+          unitPrice: (r.unitPrice && r.unitPrice > 0) ? r.unitPrice : 0,
+          amount: r.amount || 0,
+          moneyTypeId: r.moneyTypeId || 1,
+        })),
+        ...payload.techniques.map((r) => ({
+          resourceTypeId: r.resourceTypeId,
+          unitPrice: (r.unitPrice && r.unitPrice > 0) ? r.unitPrice : 0,
+          amount: r.amount || 0,
+          moneyTypeId: r.moneyTypeId || 1,
+        })),
+      ];
+      setSelectedResources(allResources);
+      setResourcePoolingOpen(false);
+    },
+    []
+  );
 
   // Validation
   const validate = useCallback((): boolean => {
@@ -351,7 +356,12 @@ export const WorkOrderCreateDialog = ({
         start,
         end,
         comment: comment || undefined,
-        resources: [], // Keyinroq ishlatiladi
+        resources: selectedResources.map((r) => ({
+          resourceTypeId: r.resourceTypeId,
+          unitPrice: r.unitPrice > 0 ? r.unitPrice : null,
+          amount: r.amount,
+          moneyTypeId: r.moneyTypeId,
+        })),
       };
 
       const result = await onSubmit(createData);
@@ -381,7 +391,7 @@ export const WorkOrderCreateDialog = ({
     start,
     end,
     comment,
-    // selectedResources,
+    selectedResources,
     onSubmit,
     onOpenChange,
   ]);
@@ -660,7 +670,7 @@ export const WorkOrderCreateDialog = ({
               </div>
 
               {/* Resources - Full width */}
-              {/* <div className="space-y-2">
+              <div className="space-y-2">
                 <label className="text-sm font-medium block">Ресурслар</label>
                 <div className="flex items-center gap-3">
                   <Button
@@ -677,7 +687,7 @@ export const WorkOrderCreateDialog = ({
                     </span>
                   )}
                 </div>
-              </div> */}
+              </div>
             </div>
           )}
 
@@ -695,13 +705,13 @@ export const WorkOrderCreateDialog = ({
       </AlertDialog>
 
       {/* Resource Pooling Dialog */}
-      {/* <WorkOrderResourcePooling
+      <WorkOrderResourcePooling
         open={resourcePoolingOpen}
         onOpenChange={setResourcePoolingOpen}
         onSave={handleResourcePoolingSave}
         requiredWorkId={undefined}
         workName={workTypeName}
-      /> */}
+      />
     </>
   );
 };

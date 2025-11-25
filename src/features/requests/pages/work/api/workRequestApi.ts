@@ -153,6 +153,7 @@ export const getWorkOrders = async (params: {
   page: number;
   size: number;
   search?: string;
+  status?: string;
 }) => {
   const response = await api.get<{
     data: WorkOrder[];
@@ -163,6 +164,7 @@ export const getWorkOrders = async (params: {
       size: params.size,
       search: params.search,
       type: "WORK",
+      ...(params.status && { status: params.status }),
     },
   });
   return response.data;

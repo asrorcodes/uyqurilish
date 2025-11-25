@@ -168,29 +168,48 @@ export const useInventarRequest = ({ page, size, status }: UseInventarRequestPar
       // New API response: flat array of items (not grouped)
       const itemsData = detailsRes.data || [];
 
-      const items = itemsData.map((item: any): Item => ({
-        id: item.id,
-        imageUrl: item.url || null,
-        code: item.code || "",
-        name: item.name,
-        unit: item.unit || "-",
-        requestedQty: item.requestAmount || 0,
-        givenQty: item.madeAmount || 0,
-        price: item.unitPrice || 0,
-        contractor: item.sourceFromName || undefined,
-        contractorId: item.sourceFromId > 0 ? item.sourceFromId : null,
-        note: undefined,
-      }));
+      setGroups((prev) => {
+        // Group'ning statusini topish (closure muammosini oldini olish uchun prev dan olamiz)
+        const currentGroup = prev.find((g) => g.id === groupId);
+        const isPending = currentGroup?.requisitionStatus?.toUpperCase() === "PENDING";
 
-      setGroups((prev) =>
-        prev.map((group) => {
+        const items = itemsData.map((item: any): Item => {
+          const requestedQty = item.requestAmount || 0;
+          // madeAmount ni to'g'ridan-to'g'ri o'qiyapmiz, || 0 qilmasdan
+          const madeAmount = item.madeAmount;
+          // Agar status "Kutilmoqda" bo'lsa va madeAmount null, undefined yoki 0 bo'lsa, requestedQty ni default qilib qo'yamiz
+          const givenQty = isPending && (madeAmount === null || madeAmount === undefined || madeAmount === 0) 
+            ? requestedQty 
+            : (madeAmount ?? 0);
+          
+          // Debug: console.log qo'shish (keyinroq olib tashlash mumkin)
+          if (isPending && (madeAmount === null || madeAmount === undefined || madeAmount === 0)) {
+            console.log(`[InventarRequest] Item ${item.id}: madeAmount=${madeAmount}, requestedQty=${requestedQty}, givenQty=${givenQty}`);
+          }
+
+          return {
+            id: item.id,
+            imageUrl: item.url || null,
+            code: item.code || "",
+            name: item.name,
+            unit: item.unit || "-",
+            requestedQty,
+            givenQty,
+            price: item.unitPrice || 0,
+            contractor: item.sourceFromName || undefined,
+            contractorId: item.sourceFromId > 0 ? item.sourceFromId : null,
+            note: undefined,
+          };
+        });
+
+        return prev.map((group) => {
           if (group.id === groupId) {
             // requisitionStatus ni saqlab qolamiz
             return { ...group, items };
           }
           return group;
-        })
-      );
+        });
+      });
 
       setLoadedDetails((prev) => ({ ...prev, [groupId]: true }));
     } catch (e: any) {
@@ -341,7 +360,7 @@ export const useInventarRequest = ({ page, size, status }: UseInventarRequestPar
   useEffect(() => {
     loadData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, size]);
+  }, [page, size, status]);
 
   return {
     groups,
