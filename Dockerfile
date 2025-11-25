@@ -1,5 +1,5 @@
 # Build stage
-FROM node:18-alpine AS builder
+FROM node:20-alpine AS builder
 WORKDIR /app
 
 # Copy package files
@@ -12,11 +12,20 @@ RUN npm ci --only=production=false
 COPY . .
 
 # Build argument for mode (production, development, test)
+# CI/CD'da VITE_ENV yuboriladi, lekin biz BUILD_MODE ni qabul qilamiz
 ARG BUILD_MODE=production
-ENV BUILD_MODE=$BUILD_MODE
+ARG VITE_ENV=production
+ENV BUILD_MODE=${VITE_ENV:-$BUILD_MODE}
 
 # Build the application
-RUN npm run build -- --mode $BUILD_MODE
+# Vite mode'ga qarab build qilish
+RUN if [ "$BUILD_MODE" = "test" ]; then \
+      npm run build:test; \
+    elif [ "$BUILD_MODE" = "development" ]; then \
+      npm run build:dev; \
+    else \
+      npm run build; \
+    fi
 
 # Copy built files to a common dist folder based on build mode
 RUN if [ "$BUILD_MODE" = "test" ]; then \
@@ -32,29 +41,8 @@ FROM nginx:alpine
 COPY --from=builder /app/dist /usr/share/nginx/html
 
 # Copy nginx configuration for SPA routing
-RUN echo 'server { \
-    listen 80; \
-    server_name localhost; \
-    root /usr/share/nginx/html; \
-    index index.html; \
-    \
-    # Gzip compression \
-    gzip on; \
-    gzip_vary on; \
-    gzip_min_length 1024; \
-    gzip_types text/plain text/css text/xml text/javascript application/x-javascript application/xml+rss application/json application/javascript; \
-    \
-    # SPA routing - all routes should serve index.html \
-    location / { \
-        try_files $uri $uri/ /index.html; \
-    } \
-    \
-    # Cache static assets \
-    location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$ { \
-        expires 1y; \
-        add_header Cache-Control "public, immutable"; \
-    } \
-}' > /etc/nginx/conf.d/default.conf
+# nginx.conf faylini ishlatish (agar mavjud bo'lsa)
+COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 EXPOSE 80
 

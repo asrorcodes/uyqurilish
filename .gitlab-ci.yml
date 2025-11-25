@@ -3,102 +3,147 @@ stages:
   - deploy
 
 variables:
-  DEV_PORT: "5174"
-  TEST_PORT: "5175"
-  PROD_PORT: "80"
   IMAGE_NAME: "erp-frontend"
-  IMAGE_TAG: "${CI_COMMIT_SHORT_SHA}-${CI_COMMIT_REF_SLUG}"
+  IMAGE_TAG: "${CI_COMMIT_SHORT_SHA}"
+  DOCKER_DRIVER: overlay2
+  DOCKER_TLS_CERTDIR: "/certs"
 
 # ===========================
-# DEV — branch "dev"
+# DEVELOPMENT — dev branch
 # ===========================
 build_dev:
   stage: build
-  tags: ["frontend"]
+  image: docker:27-dind
+  services:
+    - docker:27-dind
+  tags:
+    - frontend
   variables:
-    BUILD_MODE: "development"
+    DOCKER_DRIVER: overlay2
   script:
-    - echo "Building DEV image..."
-    - docker build --build-arg BUILD_MODE=$BUILD_MODE -t $IMAGE_NAME-dev:$IMAGE_TAG -t $IMAGE_NAME-dev:latest .
-    - docker images | grep $IMAGE_NAME-dev
+    - echo "Building DEV Docker image..."
+    - docker build --build-arg BUILD_MODE=development --build-arg VITE_ENV=development -t $IMAGE_NAME:dev-$IMAGE_TAG -t $IMAGE_NAME:dev-latest .
+    - docker images | grep $IMAGE_NAME
   only:
     - dev
 
 deploy_dev:
   stage: deploy
-  tags: ["frontend"]
+  image: docker:27-dind
+  services:
+    - docker:27-dind
+  tags:
+    - frontend
   variables:
+    DOCKER_DRIVER: overlay2
     CONTAINER_NAME: "erp-frontend-dev"
   script:
-    - echo "Deploying DEV..."
+    - echo "Deploying DEV container..."
     - docker stop $CONTAINER_NAME || true
     - docker rm $CONTAINER_NAME || true
-    - docker run -d --name $CONTAINER_NAME --restart unless-stopped -p $DEV_PORT:80 $IMAGE_NAME-dev:latest
-    - docker ps | grep $CONTAINER_NAME
+    - docker run -d --name $CONTAINER_NAME --restart unless-stopped -p 5174:80 $IMAGE_NAME:dev-latest
+    - echo "Waiting for container to start..."
+    - sleep 5
+    - docker ps | grep $CONTAINER_NAME || (echo "Container failed to start!" && exit 1)
+    - echo "DEV deployed successfully → http://your-server-ip:5174"
   only:
     - dev
   dependencies:
     - build_dev
+  environment:
+    name: development
+    url: http://your-server-ip:5174
 
 # ===========================
-# TEST — branch "test"
+# TEST — test branch
 # ===========================
 build_test:
   stage: build
-  tags: ["frontend"]
+  image: docker:27-dind
+  services:
+    - docker:27-dind
+  tags:
+    - frontend
   variables:
-    BUILD_MODE: "test"
+    DOCKER_DRIVER: overlay2
   script:
-    - echo "Building TEST image..."
-    - docker build --build-arg BUILD_MODE=$BUILD_MODE -t $IMAGE_NAME-test:$IMAGE_TAG -t $IMAGE_NAME-test:latest .
-    - docker images | grep $IMAGE_NAME-test
+    - echo "Building TEST Docker image..."
+    - docker build --build-arg BUILD_MODE=test --build-arg VITE_ENV=test -t $IMAGE_NAME:test-$IMAGE_TAG -t $IMAGE_NAME:test-latest .
+    - docker images | grep $IMAGE_NAME
   only:
     - test
 
 deploy_test:
   stage: deploy
-  tags: ["frontend"]
+  image: docker:27-dind
+  services:
+    - docker:27-dind
+  tags:
+    - frontend
   variables:
+    DOCKER_DRIVER: overlay2
     CONTAINER_NAME: "erp-frontend-test"
   script:
-    - echo "Deploying TEST..."
+    - echo "Deploying TEST container..."
     - docker stop $CONTAINER_NAME || true
     - docker rm $CONTAINER_NAME || true
-    - docker run -d --name $CONTAINER_NAME --restart unless-stopped -p $TEST_PORT:80 $IMAGE_NAME-test:latest
-    - docker ps | grep $CONTAINER_NAME
+    - docker run -d --name $CONTAINER_NAME --restart unless-stopped -p 5175:80 $IMAGE_NAME:test-latest
+    - echo "Waiting for container to start..."
+    - sleep 5
+    - docker ps | grep $CONTAINER_NAME || (echo "Container failed to start!" && exit 1)
+    - echo "TEST deployed successfully → http://your-server-ip:5175"
   only:
     - test
   dependencies:
     - build_test
+  environment:
+    name: test
+    url: http://your-server-ip:5175
 
 # ===========================
-# PROD — branch "main"
+# PRODUCTION — main branch
 # ===========================
 build_prod:
   stage: build
-  tags: ["frontend"]
+  image: docker:27-dind
+  services:
+    - docker:27-dind
+  tags:
+    - frontend
   variables:
-    BUILD_MODE: "production"
+    DOCKER_DRIVER: overlay2
   script:
-    - echo "Building PROD image..."
-    - docker build --build-arg BUILD_MODE=$BUILD_MODE -t $IMAGE_NAME-prod:$IMAGE_TAG -t $IMAGE_NAME-prod:latest .
-    - docker images | grep $IMAGE_NAME-prod
+    - echo "Building PRODUCTION Docker image..."
+    - docker build --build-arg BUILD_MODE=production --build-arg VITE_ENV=production -t $IMAGE_NAME:prod-$IMAGE_TAG -t $IMAGE_NAME:prod-latest .
+    - docker images | grep $IMAGE_NAME
   only:
     - main
 
 deploy_prod:
   stage: deploy
-  tags: ["frontend"]
+  image: docker:27-dind
+  services:
+    - docker:27-dind
+  tags:
+    - frontend
   variables:
+    DOCKER_DRIVER: overlay2
     CONTAINER_NAME: "erp-frontend-prod"
   script:
-    - echo "Deploying PROD..."
+    - echo "Deploying PRODUCTION container..."
     - docker stop $CONTAINER_NAME || true
     - docker rm $CONTAINER_NAME || true
-    - docker run -d --name $CONTAINER_NAME --restart unless-stopped -p $PROD_PORT:80 $IMAGE_NAME-prod:latest
-    - docker ps | grep $CONTAINER_NAME
+    - docker run -d --name $CONTAINER_NAME --restart unless-stopped -p 80:80 $IMAGE_NAME:prod-latest
+    - echo "Waiting for container to start..."
+    - sleep 5
+    - docker ps | grep $CONTAINER_NAME || (echo "Container failed to start!" && exit 1)
+    - echo "PRODUCTION deployed successfully → https://your-domain.com"
+    - docker image prune -f
   only:
     - main
   dependencies:
     - build_prod
   when: manual
+  environment:
+    name: production
+    url: https://your-domain.com
