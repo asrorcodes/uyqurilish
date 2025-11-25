@@ -1,31 +1,61 @@
-# 1. Build stage
-FROM node:20-alpine AS build
-
+# Build stage
+FROM node:18-alpine AS builder
 WORKDIR /app
 
-# Dependencies o'rnatish
+# Copy package files
 COPY package*.json ./
-RUN npm install
 
-# Qolgan fayllarni nusxalash
+# Install dependencies
+RUN npm ci --only=production=false
+
+# Copy source code
 COPY . .
 
-# React build
-RUN npm run build
+# Build argument for mode (production, development, test)
+ARG BUILD_MODE=production
+ENV BUILD_MODE=$BUILD_MODE
 
-# 2. Run stage (nginx o‘rniga Node + vite preview)
-FROM node:20-alpine
+# Build the application
+RUN npm run build -- --mode $BUILD_MODE
 
-WORKDIR /app
+# Copy built files to a common dist folder based on build mode
+RUN if [ "$BUILD_MODE" = "test" ]; then \
+      cp -r /app/dist-test /app/dist; \
+    else \
+      cp -r /app/dist-dev /app/dist; \
+    fi
 
-# build fayllar va package.json ni nusxalash
-COPY package*.json ./
-RUN npm install --global serve vite
-COPY --from=build /app/dist-dev ./dist
+# Run stage
+FROM nginx:alpine
 
-# PORT environment
-ENV PORT=3000
-EXPOSE 3000
+# Copy built files from builder (always from /app/dist)
+COPY --from=builder /app/dist /usr/share/nginx/html
 
-# Run vite preview
-CMD ["vite", "preview", "--port", "3000", "--host"]
+# Copy nginx configuration for SPA routing
+RUN echo 'server { \
+    listen 80; \
+    server_name localhost; \
+    root /usr/share/nginx/html; \
+    index index.html; \
+    \
+    # Gzip compression \
+    gzip on; \
+    gzip_vary on; \
+    gzip_min_length 1024; \
+    gzip_types text/plain text/css text/xml text/javascript application/x-javascript application/xml+rss application/json application/javascript; \
+    \
+    # SPA routing - all routes should serve index.html \
+    location / { \
+        try_files $uri $uri/ /index.html; \
+    } \
+    \
+    # Cache static assets \
+    location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$ { \
+        expires 1y; \
+        add_header Cache-Control "public, immutable"; \
+    } \
+}' > /etc/nginx/conf.d/default.conf
+
+EXPOSE 80
+
+CMD ["nginx", "-g", "daemon off;"]
