@@ -1,3 +1,4 @@
+# .gitlab-ci.yml ← YANGI VERSIYA (ishlaydi!)
 stages:
   - build
   - deploy
@@ -5,8 +6,6 @@ stages:
 variables:
   IMAGE_NAME: "erp-frontend"
   IMAGE_TAG: "${CI_COMMIT_SHORT_SHA}"
-  DOCKER_DRIVER: overlay2
-  DOCKER_TLS_CERTDIR: "/certs"
 
 # ===========================
 # DEVELOPMENT — dev branch
@@ -21,7 +20,7 @@ build_dev:
   variables:
     DOCKER_DRIVER: overlay2
   script:
-    - echo "Building DEV Docker image..."
+    - echo "Building DEV image..."
     - docker build --build-arg BUILD_MODE=development --build-arg VITE_ENV=development -t $IMAGE_NAME:dev-$IMAGE_TAG -t $IMAGE_NAME:dev-latest .
     - docker images | grep $IMAGE_NAME
   only:
@@ -39,8 +38,8 @@ deploy_dev:
     CONTAINER_NAME: "erp-frontend-dev"
   script:
     - echo "Deploying DEV container..."
-    - docker stop $CONTAINER_NAME || true
-    - docker rm $CONTAINER_NAME || true
+    - docker stop $CONTAINER_NAME 2>/dev/null || true
+    - docker rm $CONTAINER_NAME 2>/dev/null || true
     - docker run -d --name $CONTAINER_NAME --restart unless-stopped -p 5174:80 $IMAGE_NAME:dev-latest
     - echo "Waiting for container to start..."
     - sleep 5
@@ -67,7 +66,7 @@ build_test:
   variables:
     DOCKER_DRIVER: overlay2
   script:
-    - echo "Building TEST Docker image..."
+    - echo "Building TEST image..."
     - docker build --build-arg BUILD_MODE=test --build-arg VITE_ENV=test -t $IMAGE_NAME:test-$IMAGE_TAG -t $IMAGE_NAME:test-latest .
     - docker images | grep $IMAGE_NAME
   only:
@@ -85,8 +84,8 @@ deploy_test:
     CONTAINER_NAME: "erp-frontend-test"
   script:
     - echo "Deploying TEST container..."
-    - docker stop $CONTAINER_NAME || true
-    - docker rm $CONTAINER_NAME || true
+    - docker stop $CONTAINER_NAME 2>/dev/null || true
+    - docker rm $CONTAINER_NAME 2>/dev/null || true
     - docker run -d --name $CONTAINER_NAME --restart unless-stopped -p 5175:80 $IMAGE_NAME:test-latest
     - echo "Waiting for container to start..."
     - sleep 5
@@ -113,7 +112,7 @@ build_prod:
   variables:
     DOCKER_DRIVER: overlay2
   script:
-    - echo "Building PRODUCTION Docker image..."
+    - echo "Building PRODUCTION image..."
     - docker build --build-arg BUILD_MODE=production --build-arg VITE_ENV=production -t $IMAGE_NAME:prod-$IMAGE_TAG -t $IMAGE_NAME:prod-latest .
     - docker images | grep $IMAGE_NAME
   only:
@@ -131,14 +130,14 @@ deploy_prod:
     CONTAINER_NAME: "erp-frontend-prod"
   script:
     - echo "Deploying PRODUCTION container..."
-    - docker stop $CONTAINER_NAME || true
-    - docker rm $CONTAINER_NAME || true
+    - docker stop $CONTAINER_NAME 2>/dev/null || true
+    - docker rm $CONTAINER_NAME 2>/dev/null || true
     - docker run -d --name $CONTAINER_NAME --restart unless-stopped -p 80:80 $IMAGE_NAME:prod-latest
     - echo "Waiting for container to start..."
     - sleep 5
     - docker ps | grep $CONTAINER_NAME || (echo "Container failed to start!" && exit 1)
-    - echo "PRODUCTION deployed successfully → https://your-domain.com"
     - docker image prune -f
+    - echo "PRODUCTION deployed successfully → https://your-domain.com"
   only:
     - main
   dependencies:

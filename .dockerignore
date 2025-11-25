@@ -33,8 +33,7 @@ Thumbs.db
 .gitattributes
 
 # Docker
-Dockerfile
-.dockerignore
+# Dockerfile va .dockerignore ignore qilinmasligi kerak (build uchun kerak)
 docker-compose.yml
 
 # Documentation
@@ -43,7 +42,7 @@ README.md
 
 # CI/CD
 .github
-.gitlab-ci.yml
+# .gitlab-ci.yml ignore qilinmasligi kerak (agar CI/CD ichida kerak bo'lsa)
 
 # Logs
 logs

@@ -1,49 +1,67 @@
-# Build stage
+# ========================
+# 1-BOSQICH: Build (Node.js)
+# ========================
 FROM node:20-alpine AS builder
+
+# Ishchi papka
 WORKDIR /app
 
-# Copy package files
+# package.json va package-lock.json ni nusxalash (cache uchun)
 COPY package*.json ./
 
-# Install dependencies
-RUN npm ci --only=production=false
+# Barcha dependency’larni o‘rnatish (devDependencies ham kerak, chunki build qilamiz)
+RUN npm ci
 
-# Copy source code
+# Butun loyihani nusxalash
 COPY . .
 
-# Build argument for mode (production, development, test)
-# CI/CD'da VITE_ENV yuboriladi, lekin biz BUILD_MODE ni qabul qilamiz
+# CI/CD orqali keladigan argumentlar
 ARG BUILD_MODE=production
 ARG VITE_ENV=production
-ENV BUILD_MODE=${VITE_ENV:-$BUILD_MODE}
 
-# Build the application
-# Vite mode'ga qarab build qilish
-RUN if [ "$BUILD_MODE" = "test" ]; then \
-      npm run build:test; \
-    elif [ "$BUILD_MODE" = "development" ]; then \
-      npm run build:dev; \
+# Muhit o‘zgaruvchilari (Vite .env fayllarini to‘g‘ri o‘qishi uchun)
+ENV VITE_ENV=${VITE_ENV}
+ENV NODE_ENV=production
+
+# To'g'ri build komandasini tanlash
+RUN echo "Building in mode: $BUILD_MODE" && \
+    if [ "$BUILD_MODE" = "development" ]; then \
+      npm run build:dev && \
+      ls -la /app/dist-dev || (echo "Build failed! dist-dev not found!" && exit 1); \
+    elif [ "$BUILD_MODE" = "test" ]; then \
+      npm run build:test && \
+      ls -la /app/dist-test || (echo "Build failed! dist-test not found!" && exit 1); \
     else \
-      npm run build; \
+      npm run build && \
+      ls -la /app/dist || (echo "Build failed! dist not found!" && exit 1); \
     fi
 
-# Copy built files to a common dist folder based on build mode
-RUN if [ "$BUILD_MODE" = "test" ]; then \
-      cp -r /app/dist-test /app/dist; \
+# Build output papkasini umumiy /app/dist ga ko'chirish
+RUN if [ "$BUILD_MODE" = "development" ]; then \
+      cp -r /app/dist-dev /app/dist && \
+      echo "Copied dist-dev to dist"; \
+    elif [ "$BUILD_MODE" = "test" ]; then \
+      cp -r /app/dist-test /app/dist && \
+      echo "Copied dist-test to dist"; \
     else \
-      cp -r /app/dist-dev /app/dist; \
-    fi
+      echo "Production build already in /app/dist"; \
+    fi && \
+    ls -la /app/dist || (echo "Final dist directory not found!" && exit 1)
 
-# Run stage
+# ========================
+# 2-BOSQICH: Production (Nginx – juda kichik image: ~25-35 MB)
+# ========================
 FROM nginx:alpine
 
-# Copy built files from builder (always from /app/dist)
+# Build natijasini nginx papkasiga ko'chirish
+# Har qanday holatda ham /app/dist dan nusxalanadi
 COPY --from=builder /app/dist /usr/share/nginx/html
 
-# Copy nginx configuration for SPA routing
-# nginx.conf faylini ishlatish (agar mavjud bo'lsa)
+# SPA routing uchun custom nginx config (React Router ishlaydi!)
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
+# Port
 EXPOSE 80
 
+# Nginx’ni foreground’da ishga tushirish
 CMD ["nginx", "-g", "daemon off;"]
