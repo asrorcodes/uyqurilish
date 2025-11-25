@@ -6,26 +6,20 @@ variables:
   DEV_PORT: "5174"
   TEST_PORT: "5175"
   PROD_PORT: "80"
-  DOCKER_DRIVER: overlay2
-  DOCKER_TLS_CERTDIR: "/certs"
   IMAGE_NAME: "erp-frontend"
   IMAGE_TAG: "${CI_COMMIT_SHORT_SHA}-${CI_COMMIT_REF_SLUG}"
 
-# ============================================
-# 1) DEV branch
-# ============================================
+# ===========================
+# DEV — branch "dev"
+# ===========================
 build_dev:
   stage: build
-  tags:
-    - docker
+  tags: [docker]
   variables:
     BUILD_MODE: "development"
-    ENV_NAME: "dev"
   script:
     - docker info
-    - echo "Building for branch: $CI_COMMIT_REF_NAME"
-    - echo "Commit SHA: $CI_COMMIT_SHORT_SHA"
-    - echo "Building Docker image for development..."
+    - echo "Building development image..."
     - docker build --build-arg BUILD_MODE=$BUILD_MODE -t $IMAGE_NAME-dev:$IMAGE_TAG -t $IMAGE_NAME-dev:latest .
     - docker images | grep $IMAGE_NAME-dev
     - docker system prune -f
@@ -34,45 +28,34 @@ build_dev:
 
 deploy_dev:
   stage: deploy
-  tags:
-    - docker
+  tags: [docker]
   variables:
-    ENV_NAME: "dev"
     CONTAINER_NAME: "erp-frontend-dev"
   script:
     - docker info
-    - echo "Deploying for branch: $CI_COMMIT_REF_NAME"
-    - echo "Deploying to development environment..."
-    - set +e
-    - docker stop $CONTAINER_NAME 2>/dev/null
-    - docker rm $CONTAINER_NAME 2>/dev/null
-    - set -e
+    - echo "Deploying DEV..."
+    - docker stop $CONTAINER_NAME || true
+    - docker rm $CONTAINER_NAME || true
     - docker run -d --name $CONTAINER_NAME --restart unless-stopped -p $DEV_PORT:80 $IMAGE_NAME-dev:latest
-    - echo "Waiting for container to start..."
     - sleep 5
     - docker ps | grep $CONTAINER_NAME
-    - echo "Deployment successful! Container is running on port $DEV_PORT"
     - docker system prune -f
   only:
     - dev
   dependencies:
     - build_dev
 
-# ============================================
-# 2) TEST branch
-# ============================================
+# ===========================
+# TEST — branch "test"
+# ===========================
 build_test:
   stage: build
-  tags:
-    - docker
+  tags: [docker]
   variables:
     BUILD_MODE: "test"
-    ENV_NAME: "test"
   script:
     - docker info
-    - echo "Building for branch: $CI_COMMIT_REF_NAME"
-    - echo "Commit SHA: $CI_COMMIT_SHORT_SHA"
-    - echo "Building Docker image for test..."
+    - echo "Building TEST image..."
     - docker build --build-arg BUILD_MODE=$BUILD_MODE -t $IMAGE_NAME-test:$IMAGE_TAG -t $IMAGE_NAME-test:latest .
     - docker images | grep $IMAGE_NAME-test
     - docker system prune -f
@@ -81,76 +64,56 @@ build_test:
 
 deploy_test:
   stage: deploy
-  tags:
-    - docker
+  tags: [docker]
   variables:
-    ENV_NAME: "test"
     CONTAINER_NAME: "erp-frontend-test"
   script:
     - docker info
-    - echo "Deploying for branch: $CI_COMMIT_REF_NAME"
-    - echo "Deploying to test environment..."
-    - set +e
-    - docker stop $CONTAINER_NAME 2>/dev/null
-    - docker rm $CONTAINER_NAME 2>/dev/null
-    - set -e
+    - echo "Deploying TEST..."
+    - docker stop $CONTAINER_NAME || true
+    - docker rm $CONTAINER_NAME || true
     - docker run -d --name $CONTAINER_NAME --restart unless-stopped -p $TEST_PORT:80 $IMAGE_NAME-test:latest
-    - echo "Waiting for container to start..."
     - sleep 5
     - docker ps | grep $CONTAINER_NAME
-    - echo "Deployment successful! Container is running on port $TEST_PORT"
     - docker system prune -f
   only:
     - test
   dependencies:
     - build_test
 
-# ============================================
-# 3) PROD branch (main/master)
-# ============================================
+# ===========================
+# PROD — branch "main"
+# ===========================
 build_prod:
   stage: build
-  tags:
-    - docker
+  tags: [docker]
   variables:
     BUILD_MODE: "production"
-    ENV_NAME: "prod"
   script:
     - docker info
-    - echo "Building for branch: $CI_COMMIT_REF_NAME"
-    - echo "Commit SHA: $CI_COMMIT_SHORT_SHA"
-    - echo "Building Docker image for production..."
+    - echo "Building PROD image..."
     - docker build --build-arg BUILD_MODE=$BUILD_MODE -t $IMAGE_NAME-prod:$IMAGE_TAG -t $IMAGE_NAME-prod:latest .
     - docker images | grep $IMAGE_NAME-prod
     - docker system prune -f
   only:
     - main
-    - master
 
 deploy_prod:
   stage: deploy
-  tags:
-    - docker
+  tags: [docker]
   variables:
-    ENV_NAME: "prod"
     CONTAINER_NAME: "erp-frontend-prod"
   script:
     - docker info
-    - echo "Deploying for branch: $CI_COMMIT_REF_NAME"
-    - echo "Deploying to production environment..."
-    - set +e
-    - docker stop $CONTAINER_NAME 2>/dev/null
-    - docker rm $CONTAINER_NAME 2>/dev/null
-    - set -e
+    - echo "Deploying PROD..."
+    - docker stop $CONTAINER_NAME || true
+    - docker rm $CONTAINER_NAME || true
     - docker run -d --name $CONTAINER_NAME --restart unless-stopped -p $PROD_PORT:80 $IMAGE_NAME-prod:latest
-    - echo "Waiting for container to start..."
     - sleep 5
     - docker ps | grep $CONTAINER_NAME
-    - echo "Deployment successful! Container is running on port $PROD_PORT"
     - docker system prune -f
   only:
     - main
-    - master
   dependencies:
     - build_prod
   when: manual
