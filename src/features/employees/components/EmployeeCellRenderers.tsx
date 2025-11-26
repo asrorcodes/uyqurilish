@@ -198,11 +198,15 @@ export const BuildingCell = ({ value, row, isEditing, onCellEdit, buildings }: B
 
   let buildingNames: string[] = [];
   if (row.buildings && row.buildings.length > 0) {
-    buildingNames = row.buildings;
+    buildingNames = row.buildings.map((b: any) => 
+      typeof b === 'string' ? b : (typeof b === 'object' && b?.name ? String(b.name) : String(b || ''))
+    );
   } else if (currentBuildingIds.length > 0) {
-            buildingNames = currentBuildingIds.map(
-              (id: number) => buildings.find((b) => b.id === id)?.name || `Bino #${id}`
-            );
+    buildingNames = currentBuildingIds.map((id: number) => {
+      const building = buildings.find((b) => b.id === id);
+      const name = building?.name;
+      return typeof name === 'string' ? name : (typeof name === 'object' && name ? String(name) : `Bino #${id}`);
+    });
   }
 
   return (
@@ -275,13 +279,27 @@ export const RoleCell = ({ value, row, isEditing, roles, onRoleChange }: RoleCel
   return (
     <div
       className="flex gap-1 w-[150px] truncate"
-      title={currentRoles.map((r: RoleItem) => getRoleNameCyrillic(r)).join(", ")}
+      title={currentRoles.map((r: RoleItem) => {
+        try {
+          return getRoleNameCyrillic(r);
+        } catch {
+          return typeof r === 'object' && r?.name ? String(r.name) : String(r || '');
+        }
+      }).join(", ")}
     >
-      {currentRoles.slice(0, 1).map((role: RoleItem, idx: number) => (
-        <span key={idx} className="px-2 py-0.5 bg-purple-100 text-purple-700 rounded text-xs">
-          {getRoleNameCyrillic(role)}
-        </span>
-      ))}
+      {currentRoles.slice(0, 1).map((role: RoleItem, idx: number) => {
+        let roleName: string;
+        try {
+          roleName = getRoleNameCyrillic(role);
+        } catch {
+          roleName = typeof role === 'object' && role?.name ? String(role.name) : String(role || '');
+        }
+        return (
+          <span key={idx} className="px-2 py-0.5 bg-purple-100 text-purple-700 rounded text-xs">
+            {roleName}
+          </span>
+        );
+      })}
       {currentRoles.length > 2 && (
         <span className="px-2 py-0.5 bg-gray-100 text-gray-600 rounded text-xs">
           +{currentRoles.length - 2}
