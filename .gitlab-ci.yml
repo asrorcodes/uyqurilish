@@ -33,8 +33,6 @@ build_dev:
 deploy_dev:
   stage: deploy
   image: docker:27-dind
-  tags:
-    - frontend
   services:
     - name: docker:27-dind
       alias: docker
@@ -102,8 +100,6 @@ build_test:
 deploy_test:
   stage: deploy
   image: docker:27-dind
-  tags:
-    - frontend
   services:
     - name: docker:27-dind
       alias: docker
@@ -171,8 +167,6 @@ build_prod:
 deploy_prod:
   stage: deploy
   image: docker:27-dind
-  tags:
-    - frontend
   services:
     - name: docker:27-dind
       alias: docker
