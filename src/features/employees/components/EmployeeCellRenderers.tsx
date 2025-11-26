@@ -1,18 +1,21 @@
-import { Copy, Check, Eye, EyeOff } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { PhoneNumberInput } from "@/components/common/inputs/PhoneNumberInput";
-import FormattedNumberInput from "@/components/common/inputs/FormattedNumberInput";
-import { EditableCombobox } from "@/components/common/EditableCombobox";
-import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
+import { Copy, Check, Eye, EyeOff } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { PhoneNumberInput } from '@/components/common/inputs/PhoneNumberInput';
+import FormattedNumberInput from '@/components/common/inputs/FormattedNumberInput';
+import { EditableCombobox } from '@/components/common/EditableCombobox';
+import { MultiSelectEditableCombobox } from '@/components/common/MultiSelectEditableCombobox';
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover";
-import { ChevronDown } from "lucide-react";
-import type { EmployeeItem, RoleItem } from "../types/index";
-import { formatPhoneDisplay, getRoleNameCyrillic } from "../utils/employeeUtils";
+} from '@/components/ui/popover';
+import { ChevronDown } from 'lucide-react';
+import type { EmployeeItem, RoleItem } from '../types/index';
+import {
+  formatPhoneDisplay,
+  getRoleNameCyrillic,
+} from '../utils/employeeUtils';
 
 interface CellRendererProps {
   value: any;
@@ -47,12 +50,18 @@ interface RoleCellProps extends CellRendererProps {
   onRoleChange: (id: number, roleId: string | number) => void;
 }
 
-export const FullNameCell = ({ value, row, isEditing, editingData, onCellEdit }: CellRendererProps) => {
+export const FullNameCell = ({
+  value,
+  row,
+  isEditing,
+  editingData,
+  onCellEdit,
+}: CellRendererProps) => {
   if (isEditing) {
     return (
       <Input
-        value={editingData[row.id]?.fullName ?? value ?? ""}
-        onChange={(e) => onCellEdit(row.id, "fullName", e.target.value)}
+        value={editingData[row.id]?.fullName ?? value ?? ''}
+        onChange={(e) => onCellEdit(row.id, 'fullName', e.target.value)}
         placeholder="F.I.O kiriting"
         className="w-full h-8 text-xs"
         onClick={(e) => e.stopPropagation()}
@@ -61,18 +70,26 @@ export const FullNameCell = ({ value, row, isEditing, editingData, onCellEdit }:
   }
 
   return (
-    <span className="max-w-[25ch] block truncate text-sm" title={value || ""}>
+    <span className="max-w-[25ch] block truncate text-sm" title={value || ''}>
       {value || <span className="text-gray-400 italic">Bo'sh</span>}
     </span>
   );
 };
 
-export const PhoneCell = ({ value, row, isEditing, editingData, onCellEdit, copiedPhone, onCopyPhone }: PhoneCellProps) => {
+export const PhoneCell = ({
+  value,
+  row,
+  isEditing,
+  editingData,
+  onCellEdit,
+  copiedPhone,
+  onCopyPhone,
+}: PhoneCellProps) => {
   if (isEditing) {
     return (
       <PhoneNumberInput
-        value={editingData[row.id]?.phoneNumber ?? value ?? ""}
-        onChange={(val) => onCellEdit(row.id, "phoneNumber", val)}
+        value={editingData[row.id]?.phoneNumber ?? value ?? ''}
+        onChange={(val) => onCellEdit(row.id, 'phoneNumber', val)}
         placeholder="+998 (XX) XXX-XX-XX"
         className="w-full h-8 text-xs"
         inputProps={{ onClick: (e: any) => e.stopPropagation() }}
@@ -101,14 +118,23 @@ export const PhoneCell = ({ value, row, isEditing, editingData, onCellEdit, copi
   );
 };
 
-export const PasswordCell = ({ value, row, isEditing, editingData, onCellEdit, isNew, isVisible, onToggleVisibility }: PasswordCellProps) => {
+export const PasswordCell = ({
+  value,
+  row,
+  isEditing,
+  editingData,
+  onCellEdit,
+  isNew,
+  isVisible,
+  onToggleVisibility,
+}: PasswordCellProps) => {
   if (isEditing || isNew) {
     return (
       <Input
         type="text"
-        value={editingData[row.id]?.password ?? value ?? ""}
-        onChange={(e) => onCellEdit(row.id, "password", e.target.value)}
-        placeholder={isNew ? "Parol kiriting" : "Yangi parol (ixtiyoriy)"}
+        value={editingData[row.id]?.password ?? value ?? ''}
+        onChange={(e) => onCellEdit(row.id, 'password', e.target.value)}
+        placeholder={isNew ? 'Parol kiriting' : 'Yangi parol (ixtiyoriy)'}
         className="w-full h-8 text-xs"
         onClick={(e) => e.stopPropagation()}
       />
@@ -117,14 +143,16 @@ export const PasswordCell = ({ value, row, isEditing, editingData, onCellEdit, i
 
   return (
     <div className="flex items-center justify-between gap-2 group">
-      <span className="text-sm">{isVisible ? value || "••••••••" : "••••••••"}</span>
+      <span className="text-sm">
+        {isVisible ? value || '••••••••' : '••••••••'}
+      </span>
       <button
         onClick={(e) => {
           e.stopPropagation();
           onToggleVisibility(row.id);
         }}
         className="transition-opacity p-1 hover:bg-[#8300ff]/20 rounded"
-        title={isVisible ? "Yashirish" : "Ko'rsatish"}
+        title={isVisible ? 'Yashirish' : "Ko'rsatish"}
       >
         {isVisible ? (
           <EyeOff size={14} className="text-gray-500" />
@@ -136,12 +164,18 @@ export const PasswordCell = ({ value, row, isEditing, editingData, onCellEdit, i
   );
 };
 
-export const SalaryCell = ({ value, row, isEditing, editingData, onCellEdit }: CellRendererProps) => {
+export const SalaryCell = ({
+  value,
+  row,
+  isEditing,
+  editingData,
+  onCellEdit,
+}: CellRendererProps) => {
   if (isEditing) {
     return (
       <FormattedNumberInput
         value={editingData[row.id]?.salary ?? value ?? 0}
-        onChange={(num) => onCellEdit(row.id, "salary", num)}
+        onChange={(num) => onCellEdit(row.id, 'salary', num)}
         placeholder="Маош"
         className="w-[150px] h-8 text-xs"
         inputProps={{ onClick: (e: any) => e.stopPropagation() }}
@@ -150,21 +184,28 @@ export const SalaryCell = ({ value, row, isEditing, editingData, onCellEdit }: C
   }
 
   return (
-    <span className="font-medium">{value ? value.toLocaleString() : "0"}</span>
+    <span className="font-medium">{value ? value.toLocaleString() : '0'}</span>
   );
 };
 
-export const MoneyTypeCell = ({ value, row, isEditing, onCellEdit, moneyTypeOptions, moneyTypes }: MoneyTypeCellProps) => {
+export const MoneyTypeCell = ({
+  value,
+  row,
+  isEditing,
+  onCellEdit,
+  moneyTypeOptions,
+  moneyTypes,
+}: MoneyTypeCellProps) => {
   if (isEditing) {
     return (
       <EditableCombobox
         value={String(value || 1)}
         options={moneyTypeOptions}
         onChange={(newValue) => {
-          onCellEdit(row.id, "moneyTypeId", Number(newValue));
+          onCellEdit(row.id, 'moneyTypeId', Number(newValue));
           const money = moneyTypes.find((m) => m.id === Number(newValue));
           if (money) {
-            onCellEdit(row.id, "moneyType", money.code);
+            onCellEdit(row.id, 'moneyType', money.code);
           }
         }}
         placeholder="Valyuta"
@@ -173,21 +214,44 @@ export const MoneyTypeCell = ({ value, row, isEditing, onCellEdit, moneyTypeOpti
     );
   }
 
-  return <span>{row.moneyType || "UZS"}</span>;
+  return <span>{row.moneyType || 'UZS'}</span>;
 };
 
-export const BuildingCell = ({ value, row, isEditing, onCellEdit, buildings }: BuildingCellProps) => {
-  const currentBuildingIds = value || [];
+export const BuildingCell = ({
+  value,
+  row,
+  isEditing,
+  editingData,
+  onCellEdit,
+  buildings,
+}: BuildingCellProps) => {
+  // Agar editingData bo'lsa, undan olish, aks holda value yoki row.buildings dan
+  const currentBuildingIds =
+    (isEditing && editingData[row.id]?.buildingIds) ||
+    value ||
+    (row.buildings && row.buildings.length > 0
+      ? row.buildings.map((b) => b.id)
+      : []) ||
+    [];
 
   if (isEditing) {
-    const options = buildings.map((b) => ({ label: b.name, value: String(b.id) }));
+    const options = buildings.map((b) => ({
+      label: b.name,
+      value: String(b.id),
+    }));
     const values = currentBuildingIds.map((id: number) => String(id));
     return (
       <div onClick={(e) => e.stopPropagation()}>
         <MultiSelectEditableCombobox
           values={values}
           options={options}
-          onChange={(vals) => onCellEdit(row.id, "buildingIds", vals.map((v: string) => Number(v)))}
+          onChange={(vals) =>
+            onCellEdit(
+              row.id,
+              'buildingIds',
+              vals.map((v: string) => Number(v))
+            )
+          }
           placeholder="Объектларни танланг"
           searchPlaceholder="Қидириш..."
           allowCustomValue={false}
@@ -198,17 +262,23 @@ export const BuildingCell = ({ value, row, isEditing, onCellEdit, buildings }: B
 
   let buildingNames: string[] = [];
   if (row.buildings && row.buildings.length > 0) {
-    buildingNames = row.buildings;
+    buildingNames = row.buildings.map((b) => b.name);
   } else if (currentBuildingIds.length > 0) {
-            buildingNames = currentBuildingIds.map(
-              (id: number) => buildings.find((b) => b.id === id)?.name || `Bino #${id}`
-            );
+    buildingNames = currentBuildingIds.map(
+      (id: number) => buildings.find((b) => b.id === id)?.name || `Bino #${id}`
+    );
   }
 
   return (
-    <div className="flex flex-wrap gap-1 w-[150px] truncate" title={buildingNames.join(", ")}>
+    <div
+      className="flex flex-wrap gap-1 w-[150px] truncate"
+      title={buildingNames.join(', ')}
+    >
       {buildingNames.slice(0, 1).map((name: string, idx: number) => (
-        <span key={idx} className="px-2 py-0.5 bg-blue-100 text-blue-700 rounded text-xs">
+        <span
+          key={idx}
+          className="px-2 py-0.5 bg-blue-100 text-blue-700 rounded text-xs"
+        >
           {name}
         </span>
       ))}
@@ -221,7 +291,13 @@ export const BuildingCell = ({ value, row, isEditing, onCellEdit, buildings }: B
   );
 };
 
-export const RoleCell = ({ value, row, isEditing, roles, onRoleChange }: RoleCellProps) => {
+export const RoleCell = ({
+  value,
+  row,
+  isEditing,
+  roles,
+  onRoleChange,
+}: RoleCellProps) => {
   const currentRoles = value || [];
 
   if (isEditing) {
@@ -235,7 +311,7 @@ export const RoleCell = ({ value, row, isEditing, roles, onRoleChange }: RoleCel
           >
             <span className="truncate">
               {currentRoles.length === 0
-                ? "Rol tanlang..."
+                ? 'Rol tanlang...'
                 : `${currentRoles.length} ta tanlangan`}
             </span>
             <ChevronDown className="h-4 w-4 opacity-50" />
@@ -275,10 +351,15 @@ export const RoleCell = ({ value, row, isEditing, roles, onRoleChange }: RoleCel
   return (
     <div
       className="flex gap-1 w-[150px] truncate"
-      title={currentRoles.map((r: RoleItem) => getRoleNameCyrillic(r)).join(", ")}
+      title={currentRoles
+        .map((r: RoleItem) => getRoleNameCyrillic(r))
+        .join(', ')}
     >
       {currentRoles.slice(0, 1).map((role: RoleItem, idx: number) => (
-        <span key={idx} className="px-2 py-0.5 bg-purple-100 text-purple-700 rounded text-xs">
+        <span
+          key={idx}
+          className="px-2 py-0.5 bg-purple-100 text-purple-700 rounded text-xs"
+        >
           {getRoleNameCyrillic(role)}
         </span>
       ))}
@@ -291,7 +372,12 @@ export const RoleCell = ({ value, row, isEditing, roles, onRoleChange }: RoleCel
   );
 };
 
-export const StatusCell = ({ value, row, isEditing, onCellEdit }: CellRendererProps) => {
+export const StatusCell = ({
+  value,
+  row,
+  isEditing,
+  onCellEdit,
+}: CellRendererProps) => {
   const statusLabels = {
     ACTIVE: 'Фаол',
     DISABLED: 'Нофаол',
@@ -301,8 +387,8 @@ export const StatusCell = ({ value, row, isEditing, onCellEdit }: CellRendererPr
   if (isEditing) {
     return (
       <select
-        value={value || "ACTIVE"}
-        onChange={(e) => onCellEdit(row.id, "status", e.target.value)}
+        value={value || 'ACTIVE'}
+        onChange={(e) => onCellEdit(row.id, 'status', e.target.value)}
         className="w-full border rounded px-2 py-1 text-xs"
         onClick={(e) => e.stopPropagation()}
       >
@@ -313,9 +399,9 @@ export const StatusCell = ({ value, row, isEditing, onCellEdit }: CellRendererPr
   }
 
   const statusColors = {
-    ACTIVE: "bg-green-100 text-green-700",
-    DELETED: "bg-red-100 text-red-700",
-    DISABLED: "bg-gray-100 text-gray-700",
+    ACTIVE: 'bg-green-100 text-green-700',
+    DELETED: 'bg-red-100 text-red-700',
+    DISABLED: 'bg-gray-100 text-gray-700',
   };
   return (
     <span
@@ -328,12 +414,18 @@ export const StatusCell = ({ value, row, isEditing, onCellEdit }: CellRendererPr
   );
 };
 
-export const CommentCell = ({ value, row, isEditing, editingData, onCellEdit }: CellRendererProps) => {
+export const CommentCell = ({
+  value,
+  row,
+  isEditing,
+  editingData,
+  onCellEdit,
+}: CellRendererProps) => {
   if (isEditing) {
     return (
       <Input
-        value={editingData[row.id]?.comment ?? value ?? ""}
-        onChange={(e) => onCellEdit(row.id, "comment", e.target.value)}
+        value={editingData[row.id]?.comment ?? value ?? ''}
+        onChange={(e) => onCellEdit(row.id, 'comment', e.target.value)}
         placeholder="Изоҳ"
         className="w-full h-8 text-xs"
         onClick={(e) => e.stopPropagation()}
@@ -342,7 +434,10 @@ export const CommentCell = ({ value, row, isEditing, editingData, onCellEdit }: 
   }
 
   return (
-    <span className="max-w-[25ch] block truncate text-sm" title={value || "Изоҳ йўқ"}>
+    <span
+      className="max-w-[25ch] block truncate text-sm"
+      title={value || 'Изоҳ йўқ'}
+    >
       {value || <span className="text-gray-400 italic">Изоҳ йўқ</span>}
     </span>
   );
@@ -351,11 +446,10 @@ export const CommentCell = ({ value, row, isEditing, editingData, onCellEdit }: 
 export const CreatedAtCell = ({ value }: { value: string }) => {
   if (!value) return <span className="text-gray-400">-</span>;
   const date = new Date(value);
-  const day = String(date.getDate()).padStart(2, "0");
-  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
   const year = date.getFullYear();
   return (
     <span className="text-sm text-gray-600">{`${day}.${month}.${year}`}</span>
   );
 };
-

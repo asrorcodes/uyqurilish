@@ -7,7 +7,7 @@ export interface EmployeeItem {
   fullName: string;
   phoneNumber: string;
   password?: string;
-  buildings: string[];
+  buildings: Array<{ id: number; name: string }>;
   buildingIds: number[];
   jobTitle: string;
   salary: number;
@@ -17,7 +17,7 @@ export interface EmployeeItem {
   createdAt: string;
   comment: string | null;
   files: any[];
-  status: "ACTIVE" | "DISABLED" | "DELETED";
+  status: 'ACTIVE' | 'DISABLED' | 'DELETED';
 }
 
 export interface RoleItem {
@@ -63,7 +63,7 @@ export interface EmployeeUpdateRequest {
   jobTitle: string;
   roles: RoleItem[];
   comment?: string | null;
-  status?: "ACTIVE" | "DISABLED" | "DELETED";
+  status?: 'ACTIVE' | 'DISABLED' | 'DELETED';
 }
 
 // ======================================
@@ -101,7 +101,7 @@ export type DataTableAction<T> = {
   label: string;
   icon?: React.ReactNode;
   onClick: (row: T) => void;
-  variant?: "default" | "destructive" | "outline" | "ghost";
+  variant?: 'default' | 'destructive' | 'outline' | 'ghost';
   show?: (row: T) => boolean;
 };
 

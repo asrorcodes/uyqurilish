@@ -42,10 +42,10 @@ export function useWorkPlanRoles() {
   const isReadOnly = isForemanUser || isChiefUser || isAccountantUser || isSupplierUser;
 
   const ensureCanModify = useCallback(() => {
-    if (isReadOnly) {
-      toast.warning("Рухсат берилмаган", "Сизга бу амални бажаришга рухсат йўқ");
-      return false;
-    }
+    // if (isReadOnly) {
+    //   toast.warning("Рухсат берилмаган", "Сизга бу амални бажаришга рухсат йўқ");
+    //   return false;
+    // } 
     return true;
   }, [isReadOnly, toast]);
 
@@ -59,4 +59,3 @@ export function useWorkPlanRoles() {
     ensureCanModify,
   };
 }
-
