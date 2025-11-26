@@ -32,30 +32,15 @@ build_dev:
 
 deploy_dev:
   stage: deploy
-  image: docker:27-dind
+  image: docker:27
   tags:
     - frontend-runner
-  services:
-    - name: docker:27-dind
-      alias: docker
   variables:
     DOCKER_DRIVER: overlay2
-    DOCKER_HOST: tcp://docker:2375
-    DOCKER_TLS_CERTDIR: "/certs"
+    DOCKER_HOST: unix:///var/run/docker.sock
     CONTAINER_NAME: "erp-frontend-dev"
   before_script:
-    - echo "Waiting for Docker daemon..."
-    - |
-      counter=0
-      while ! docker info >/dev/null 2>&1; do
-        if [ $counter -ge 60 ]; then
-          echo "Docker daemon timeout after 60 seconds!"
-          exit 1
-        fi
-        sleep 2
-        counter=$((counter + 2))
-      done
-    - echo "Docker daemon is ready!"
+    - echo "Checking Docker connection..."
     - docker info
   script:
     - echo "Building DEV Docker image..."
@@ -102,30 +87,15 @@ build_test:
 
 deploy_test:
   stage: deploy
-  image: docker:27-dind
+  image: docker:27
   tags:
     - frontend-runner
-  services:
-    - name: docker:27-dind
-      alias: docker
   variables:
     DOCKER_DRIVER: overlay2
-    DOCKER_HOST: tcp://docker:2375
-    DOCKER_TLS_CERTDIR: "/certs"
+    DOCKER_HOST: unix:///var/run/docker.sock
     CONTAINER_NAME: "erp-frontend-test"
   before_script:
-    - echo "Waiting for Docker daemon..."
-    - |
-      counter=0
-      while ! docker info >/dev/null 2>&1; do
-        if [ $counter -ge 60 ]; then
-          echo "Docker daemon timeout after 60 seconds!"
-          exit 1
-        fi
-        sleep 2
-        counter=$((counter + 2))
-      done
-    - echo "Docker daemon is ready!"
+    - echo "Checking Docker connection..."
     - docker info
   script:
     - echo "Building TEST Docker image..."
@@ -172,30 +142,15 @@ build_prod:
 
 deploy_prod:
   stage: deploy
-  image: docker:27-dind
+  image: docker:27
   tags:
     - frontend-runner
-  services:
-    - name: docker:27-dind
-      alias: docker
   variables:
     DOCKER_DRIVER: overlay2
-    DOCKER_HOST: tcp://docker:2375
-    DOCKER_TLS_CERTDIR: "/certs"
+    DOCKER_HOST: unix:///var/run/docker.sock
     CONTAINER_NAME: "erp-frontend-prod"
   before_script:
-    - echo "Waiting for Docker daemon..."
-    - |
-      counter=0
-      while ! docker info >/dev/null 2>&1; do
-        if [ $counter -ge 60 ]; then
-          echo "Docker daemon timeout after 60 seconds!"
-          exit 1
-        fi
-        sleep 2
-        counter=$((counter + 2))
-      done
-    - echo "Docker daemon is ready!"
+    - echo "Checking Docker connection..."
     - docker info
   script:
     - echo "Building PRODUCTION Docker image..."
