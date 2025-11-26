@@ -1,7 +1,6 @@
 # .gitlab-ci.yml ← YANGI VERSIYA (ishlaydi!)
 stages:
   - build
-  - deploy
 
 variables:
   IMAGE_NAME: "erp-frontend"
@@ -10,31 +9,18 @@ variables:
 # ===========================
 # DEVELOPMENT — dev branch
 # ===========================
-build_dev:
+build_and_deploy_dev:
   stage: build
   image: docker:27-dind
   services:
     - docker:27-dind
-  # tags o'chirildi - run_untagged = true bo'lsa ishlaydi
-  variables:
-    DOCKER_DRIVER: overlay2
-  script:
-    - echo "Building DEV image..."
-    - docker build --build-arg BUILD_MODE=development --build-arg VITE_ENV=development -t $IMAGE_NAME:dev-$IMAGE_TAG -t $IMAGE_NAME:dev-latest .
-    - docker images | grep $IMAGE_NAME
-  only:
-    - dev
-
-deploy_dev:
-  stage: deploy
-  image: docker:27-dind
-  services:
-    - docker:27-dind
-  # tags o'chirildi - run_untagged = true bo'lsa ishlaydi
   variables:
     DOCKER_DRIVER: overlay2
     CONTAINER_NAME: "erp-frontend-dev"
   script:
+    - echo "Building DEV image..."
+    - docker build --build-arg BUILD_MODE=development --build-arg VITE_ENV=development -t $IMAGE_NAME:dev-$IMAGE_TAG -t $IMAGE_NAME:dev-latest .
+    - docker images | grep $IMAGE_NAME
     - echo "Deploying DEV container..."
     - docker stop $CONTAINER_NAME 2>/dev/null || true
     - docker rm $CONTAINER_NAME 2>/dev/null || true
@@ -45,8 +31,6 @@ deploy_dev:
     - echo "DEV deployed successfully → http://your-server-ip:5174"
   only:
     - dev
-  dependencies:
-    - build_dev
   environment:
     name: development
     url: http://your-server-ip:5174
@@ -54,31 +38,18 @@ deploy_dev:
 # ===========================
 # TEST — test branch
 # ===========================
-build_test:
+build_and_deploy_test:
   stage: build
   image: docker:27-dind
   services:
     - docker:27-dind
-  # tags o'chirildi - run_untagged = true bo'lsa ishlaydi
-  variables:
-    DOCKER_DRIVER: overlay2
-  script:
-    - echo "Building TEST image..."
-    - docker build --build-arg BUILD_MODE=test --build-arg VITE_ENV=test -t $IMAGE_NAME:test-$IMAGE_TAG -t $IMAGE_NAME:test-latest .
-    - docker images | grep $IMAGE_NAME
-  only:
-    - test
-
-deploy_test:
-  stage: deploy
-  image: docker:27-dind
-  services:
-    - docker:27-dind
-  # tags o'chirildi - run_untagged = true bo'lsa ishlaydi
   variables:
     DOCKER_DRIVER: overlay2
     CONTAINER_NAME: "erp-frontend-test"
   script:
+    - echo "Building TEST image..."
+    - docker build --build-arg BUILD_MODE=test --build-arg VITE_ENV=test -t $IMAGE_NAME:test-$IMAGE_TAG -t $IMAGE_NAME:test-latest .
+    - docker images | grep $IMAGE_NAME
     - echo "Deploying TEST container..."
     - docker stop $CONTAINER_NAME 2>/dev/null || true
     - docker rm $CONTAINER_NAME 2>/dev/null || true
@@ -89,8 +60,6 @@ deploy_test:
     - echo "TEST deployed successfully → http://your-server-ip:5175"
   only:
     - test
-  dependencies:
-    - build_test
   environment:
     name: test
     url: http://your-server-ip:5175
@@ -98,31 +67,18 @@ deploy_test:
 # ===========================
 # PRODUCTION — main branch
 # ===========================
-build_prod:
+build_and_deploy_prod:
   stage: build
   image: docker:27-dind
   services:
     - docker:27-dind
-  # tags o'chirildi - run_untagged = true bo'lsa ishlaydi
-  variables:
-    DOCKER_DRIVER: overlay2
-  script:
-    - echo "Building PRODUCTION image..."
-    - docker build --build-arg BUILD_MODE=production --build-arg VITE_ENV=production -t $IMAGE_NAME:prod-$IMAGE_TAG -t $IMAGE_NAME:prod-latest .
-    - docker images | grep $IMAGE_NAME
-  only:
-    - main
-
-deploy_prod:
-  stage: deploy
-  image: docker:27-dind
-  services:
-    - docker:27-dind
-  # tags o'chirildi - run_untagged = true bo'lsa ishlaydi
   variables:
     DOCKER_DRIVER: overlay2
     CONTAINER_NAME: "erp-frontend-prod"
   script:
+    - echo "Building PRODUCTION image..."
+    - docker build --build-arg BUILD_MODE=production --build-arg VITE_ENV=production -t $IMAGE_NAME:prod-$IMAGE_TAG -t $IMAGE_NAME:prod-latest .
+    - docker images | grep $IMAGE_NAME
     - echo "Deploying PRODUCTION container..."
     - docker stop $CONTAINER_NAME 2>/dev/null || true
     - docker rm $CONTAINER_NAME 2>/dev/null || true
@@ -134,8 +90,6 @@ deploy_prod:
     - echo "PRODUCTION deployed successfully → https://your-domain.com"
   only:
     - main
-  dependencies:
-    - build_prod
   when: manual
   environment:
     name: production
