@@ -1,0 +1,96 @@
+# .gitlab-ci.yml ← YANGI VERSIYA (ishlaydi!)
+stages:
+  - build
+
+variables:
+  IMAGE_NAME: "erp-frontend"
+  IMAGE_TAG: "${CI_COMMIT_SHORT_SHA}"
+
+# ===========================
+# DEVELOPMENT — dev branch
+# ===========================
+build_and_deploy_dev:
+  stage: build
+  image: docker:27-dind
+  services:
+    - docker:27-dind
+  variables:
+    DOCKER_DRIVER: overlay2
+    CONTAINER_NAME: "erp-frontend-dev"
+  script:
+    - echo "Building DEV image..."
+    - docker build --build-arg BUILD_MODE=development --build-arg VITE_ENV=development -t $IMAGE_NAME:dev-$IMAGE_TAG -t $IMAGE_NAME:dev-latest .
+    - docker images | grep $IMAGE_NAME
+    - echo "Deploying DEV container..."
+    - docker stop $CONTAINER_NAME 2>/dev/null || true
+    - docker rm $CONTAINER_NAME 2>/dev/null || true
+    - docker run -d --name $CONTAINER_NAME --restart unless-stopped -p 5174:80 $IMAGE_NAME:dev-latest
+    - echo "Waiting for container to start..."
+    - sleep 5
+    - docker ps | grep $CONTAINER_NAME || (echo "Container failed to start!" && exit 1)
+    - echo "DEV deployed successfully → http://your-server-ip:5174"
+  only:
+    - dev
+  environment:
+    name: development
+    url: http://your-server-ip:5174
+
+# ===========================
+# TEST — test branch
+# ===========================
+build_and_deploy_test:
+  stage: build
+  image: docker:27-dind
+  services:
+    - docker:27-dind
+  variables:
+    DOCKER_DRIVER: overlay2
+    CONTAINER_NAME: "erp-frontend-test"
+  script:
+    - echo "Building TEST image..."
+    - docker build --build-arg BUILD_MODE=test --build-arg VITE_ENV=test -t $IMAGE_NAME:test-$IMAGE_TAG -t $IMAGE_NAME:test-latest .
+    - docker images | grep $IMAGE_NAME
+    - echo "Deploying TEST container..."
+    - docker stop $CONTAINER_NAME 2>/dev/null || true
+    - docker rm $CONTAINER_NAME 2>/dev/null || true
+    - docker run -d --name $CONTAINER_NAME --restart unless-stopped -p 5175:80 $IMAGE_NAME:test-latest
+    - echo "Waiting for container to start..."
+    - sleep 5
+    - docker ps | grep $CONTAINER_NAME || (echo "Container failed to start!" && exit 1)
+    - echo "TEST deployed successfully → http://your-server-ip:5175"
+  only:
+    - test
+  environment:
+    name: test
+    url: http://your-server-ip:5175
+
+# ===========================
+# PRODUCTION — main branch
+# ===========================
+build_and_deploy_prod:
+  stage: build
+  image: docker:27-dind
+  services:
+    - docker:27-dind
+  variables:
+    DOCKER_DRIVER: overlay2
+    CONTAINER_NAME: "erp-frontend-prod"
+  script:
+    - echo "Building PRODUCTION image..."
+    - docker build --build-arg BUILD_MODE=production --build-arg VITE_ENV=production -t $IMAGE_NAME:prod-$IMAGE_TAG -t $IMAGE_NAME:prod-latest .
+    - docker images | grep $IMAGE_NAME
+    - echo "Deploying PRODUCTION container..."
+    - docker stop $CONTAINER_NAME 2>/dev/null || true
+    - docker rm $CONTAINER_NAME 2>/dev/null || true
+    - docker run -d --name $CONTAINER_NAME --restart unless-stopped -p 80:80 $IMAGE_NAME:prod-latest
+    - echo "Waiting for container to start..."
+    - sleep 5
+    - docker ps | grep $CONTAINER_NAME || (echo "Container failed to start!" && exit 1)
+    - docker image prune -f
+    - echo "PRODUCTION deployed successfully → https://your-domain.com"
+  only:
+    - main
+  when: manual
+  environment:
+    name: production
+    url: https://your-domain.com
