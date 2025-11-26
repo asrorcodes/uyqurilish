@@ -3,7 +3,12 @@ import react from "@vitejs/plugin-react";
 import path from "path";
 
 export default ({ mode }: { mode: string; command?: string }) => {
-  const isTest = mode === "test";
+  // Build output papkasini mode'ga qarab tanlash
+  const getOutDir = () => {
+    if (mode === "test") return "dist-test";
+    if (mode === "development") return "dist-dev";
+    return "dist"; // production yoki default
+  };
 
   return defineConfig({
     // Har doim "/" ishlatiladi, shunda PM2 bilan serve qilishda MIME type xatosi bo'lmaydi
@@ -15,7 +20,7 @@ export default ({ mode }: { mode: string; command?: string }) => {
       },
     },
     build: {
-      outDir: isTest ? "dist-test" : "dist-dev",
+      outDir: getOutDir(),
       
       // 🚀 Bundle'ni maksimal optimizatsiya qilish
       target: "es2017",

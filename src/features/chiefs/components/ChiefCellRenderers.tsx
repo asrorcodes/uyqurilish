@@ -190,7 +190,24 @@ export const BuildingCell = ({
   onCellEdit,
   buildingOptions,
 }: BuildingCellProps) => {
-  const buildingNames = value || [];
+  // Building names'ni string array'ga aylantirish
+  const buildingNames: string[] = (() => {
+    if (!value || !Array.isArray(value)) return [];
+    
+    return value.map((item: any) => {
+      // Agar string bo'lsa, to'g'ridan-to'g'ri qaytarish
+      if (typeof item === 'string') return item;
+      
+      // Agar object bo'lsa, name property'sini olish
+      if (typeof item === 'object' && item !== null) {
+        const name = item.name;
+        return typeof name === 'string' ? name : (typeof name === 'object' ? String(name || '') : String(item?.id || ''));
+      }
+      
+      // Boshqa holatda string'ga aylantirish
+      return String(item || '');
+    });
+  })();
 
   if (isEditing) {
     return (

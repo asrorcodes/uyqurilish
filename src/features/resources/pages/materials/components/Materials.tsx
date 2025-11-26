@@ -122,7 +122,7 @@ const Materials = () => {
     () =>
       buildings?.map((item: any) => ({
         id: item.id,
-        name: item.name,
+        name: typeof item.name === 'string' ? item.name : String(item.name || item.id || ''),
         value: item.id.toString(),
       })) || [],
     [buildings]
@@ -694,9 +694,9 @@ const Materials = () => {
             const price = (r as any).price != null ? Number((r as any).price) : 0;
             const total = amount * price;
             return (
-              <div className="px-2 py-1">
+            <div className="px-2 py-1">
                 {total != null ? Number(total).toLocaleString() : 0}
-              </div>
+            </div>
             );
           },
         },

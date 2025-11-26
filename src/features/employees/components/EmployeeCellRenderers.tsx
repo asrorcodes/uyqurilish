@@ -180,7 +180,10 @@ export const BuildingCell = ({ value, row, isEditing, onCellEdit, buildings }: B
   const currentBuildingIds = value || [];
 
   if (isEditing) {
-    const options = buildings.map((b) => ({ label: b.name, value: String(b.id) }));
+    const options = buildings.map((b) => ({ 
+      label: typeof b.name === 'string' ? b.name : String(b.name || b.id || ''), 
+      value: String(b.id) 
+    }));
     const values = currentBuildingIds.map((id: number) => String(id));
     return (
       <div onClick={(e) => e.stopPropagation()}>
@@ -197,12 +200,32 @@ export const BuildingCell = ({ value, row, isEditing, onCellEdit, buildings }: B
   }
 
   let buildingNames: string[] = [];
-  if (row.buildings && row.buildings.length > 0) {
-    buildingNames = row.buildings;
-  } else if (currentBuildingIds.length > 0) {
-            buildingNames = currentBuildingIds.map(
-              (id: number) => buildings.find((b) => b.id === id)?.name || `Bino #${id}`
-            );
+  if (row.buildings && Array.isArray(row.buildings) && row.buildings.length > 0) {
+    buildingNames = row.buildings.map((b: any) => {
+      if (typeof b === 'string') return b;
+      if (typeof b === 'object' && b !== null) {
+        const name = b.name;
+        if (typeof name === 'string') return name;
+        if (typeof name === 'object' && name !== null) {
+          // Nested object bo'lsa
+          return String(name?.name || name?.id || b.id || '');
+        }
+        return String(b.id || '');
+      }
+      return String(b || '');
+    }).filter((name: string) => name.length > 0);
+  } else if (Array.isArray(currentBuildingIds) && currentBuildingIds.length > 0) {
+    buildingNames = currentBuildingIds.map((id: number) => {
+      const building = buildings.find((b) => b.id === id);
+      if (!building) return `Bino #${id}`;
+      const name = building.name;
+      if (typeof name === 'string') return name;
+      if (typeof name === 'object' && name !== null) {
+        const nameObj = name as any;
+        return String(nameObj?.name || nameObj?.id || building.id || '');
+      }
+      return String(building.id || '');
+    }).filter((name: string) => name.length > 0);
   }
 
   return (
@@ -222,7 +245,21 @@ export const BuildingCell = ({ value, row, isEditing, onCellEdit, buildings }: B
 };
 
 export const RoleCell = ({ value, row, isEditing, roles, onRoleChange }: RoleCellProps) => {
-  const currentRoles = value || [];
+  // currentRoles'ni xavfsiz array'ga aylantirish
+  const currentRoles: RoleItem[] = (() => {
+    if (!value || !Array.isArray(value)) return [];
+    return value.map((r: any) => {
+      // Agar allaqachon RoleItem format'ida bo'lsa
+      if (typeof r === 'object' && r !== null && (r.id !== undefined || r.name !== undefined)) {
+        return {
+          id: typeof r.id === 'string' || typeof r.id === 'number' ? r.id : String(r.id || ''),
+          name: typeof r.name === 'string' ? r.name : (typeof r.name === 'object' ? String(r.name?.name || r.name?.id || '') : String(r.id || ''))
+        } as RoleItem;
+      }
+      // Agar string yoki number bo'lsa
+      return { id: String(r), name: String(r) } as RoleItem;
+    });
+  })();
 
   if (isEditing) {
     return (
@@ -249,7 +286,7 @@ export const RoleCell = ({ value, row, isEditing, roles, onRoleChange }: RoleCel
           <div className="max-h-64 overflow-y-auto space-y-1">
             {roles.map((role) => {
               const isSelected = currentRoles.find(
-                (r: RoleItem) => r.id === String(role.id)
+                (r: RoleItem) => String(r.id) === String(role.id)
               );
               return (
                 <label
@@ -272,19 +309,38 @@ export const RoleCell = ({ value, row, isEditing, roles, onRoleChange }: RoleCel
     );
   }
 
+  // Role name'larni xavfsiz string'ga aylantirish
+  const roleNames = currentRoles.map((r: RoleItem) => {
+    try {
+      return getRoleNameCyrillic(r);
+    } catch {
+      if (typeof r === 'object' && r !== null) {
+        const roleObj = r as any;
+        const name = roleObj.name;
+        if (typeof name === 'string') return name;
+        if (typeof name === 'object' && name !== null) {
+          const nameObj = name as any;
+          return String(nameObj?.name || nameObj?.id || roleObj.id || '');
+        }
+        return String(roleObj.id || '');
+      }
+      return String(r || '');
+    }
+  }).filter((name: string) => name.length > 0);
+
   return (
     <div
       className="flex gap-1 w-[150px] truncate"
-      title={currentRoles.map((r: RoleItem) => getRoleNameCyrillic(r)).join(", ")}
+      title={roleNames.join(", ")}
     >
-      {currentRoles.slice(0, 1).map((role: RoleItem, idx: number) => (
+      {roleNames.slice(0, 1).map((roleName: string, idx: number) => (
         <span key={idx} className="px-2 py-0.5 bg-purple-100 text-purple-700 rounded text-xs">
-          {getRoleNameCyrillic(role)}
+          {roleName}
         </span>
       ))}
-      {currentRoles.length > 2 && (
+      {roleNames.length > 1 && (
         <span className="px-2 py-0.5 bg-gray-100 text-gray-600 rounded text-xs">
-          +{currentRoles.length - 2}
+          +{roleNames.length - 1}
         </span>
       )}
     </div>
