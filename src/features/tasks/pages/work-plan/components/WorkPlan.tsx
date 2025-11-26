@@ -76,7 +76,7 @@ const WorkPlan = () => {
   const { units } = useWorkTypeUnits();
 
   // Custom hooks
-  const { isPtoUser, isForemanUser, isReadOnly, ensureCanModify } =
+  const { isPtoUser, isForemanUser, isAdmin, isReadOnly, ensureCanModify } =
     useWorkPlanRoles();
   const { categoryOptions, unitOptions } = useWorkPlanOptions({
     categoriesAll,
@@ -191,6 +191,7 @@ const WorkPlan = () => {
         isReadOnly,
         isPtoUser,
         isProrab: isForemanUser,
+        isAdmin,
         categoryOptions,
         unitOptions,
         buildingSection,
@@ -228,6 +229,7 @@ const WorkPlan = () => {
       isReadOnly,
       isPtoUser,
       isForemanUser,
+      isAdmin,
       categoryOptions,
       unitOptions,
       buildingSection,

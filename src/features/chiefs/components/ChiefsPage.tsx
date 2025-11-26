@@ -252,12 +252,19 @@ const ChiefsPage = () => {
       if (editingRowId === row.id) return;
       setEditingRowId(row.id);
       setOriginalData(row);
+      // Agar buildingIds bo'sh bo'lsa, buildings dan id larni olish
+      const buildingIds = 
+        row.buildingIds && row.buildingIds.length > 0
+          ? row.buildingIds
+          : (row.buildings && row.buildings.length > 0 
+              ? row.buildings.map((b) => b.id) 
+              : []);
       setEditingData({
         fullName: row.fullName,
         phoneNumber: row.phoneNumber,
         password: row.password || '',
         jobTitle: row.jobTitle,
-        buildingIds: row.buildingIds || [],
+        buildingIds,
         comment: row.comment || null,
         status: row.status,
       });
@@ -277,11 +284,21 @@ const ChiefsPage = () => {
   const handleSaveEdit = useCallback(async () => {
     if (!editingRowId || !originalData) return;
 
+    // Agar buildingIds bo'sh bo'lsa, buildings dan id larni olish
+    const buildingIds = 
+      editingData.buildingIds && editingData.buildingIds.length > 0
+        ? editingData.buildingIds
+        : (originalData.buildingIds && originalData.buildingIds.length > 0
+            ? originalData.buildingIds
+            : (originalData.buildings && originalData.buildings.length > 0
+                ? originalData.buildings.map((b) => b.id)
+                : []));
+
     const updateData: ChiefUpdateRequest = {
       fullName: editingData.fullName || originalData.fullName,
       phoneNumber: editingData.phoneNumber || originalData.phoneNumber,
       password: editingData.password || originalData.password || '',
-      buildingIds: editingData.buildingIds || originalData.buildingIds || [],
+      buildingIds,
       salary: originalData.salary,
       moneyTypeId: originalData.moneyTypeId,
       jobTitle: editingData.jobTitle || originalData.jobTitle,

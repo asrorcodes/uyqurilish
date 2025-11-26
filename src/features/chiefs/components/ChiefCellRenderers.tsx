@@ -190,14 +190,28 @@ export const BuildingCell = ({
   onCellEdit,
   buildingOptions,
 }: BuildingCellProps) => {
-  const buildingNames = value || [];
+  // Agar editingData bo'lsa, undan olish, aks holda value yoki row.buildings dan
+  const currentBuildingIds =
+    (isEditing && editingData.buildingIds) ||
+    row.buildingIds ||
+    (row.buildings && row.buildings.length > 0
+      ? row.buildings.map((b) => b.id)
+      : []) ||
+    [];
+
+  // Building names for display
+  let buildingNames: string[] = [];
+  if (row.buildings && row.buildings.length > 0) {
+    buildingNames = row.buildings.map((b) => b.name);
+  } else if (value && Array.isArray(value) && value.length > 0) {
+    // Fallback: agar value string[] bo'lsa
+    buildingNames = value;
+  }
 
   if (isEditing) {
     return (
       <MultiSelectEditableCombobox
-        values={(editingData.buildingIds || row.buildingIds || []).map(
-          (id: number) => String(id)
-        )}
+        values={currentBuildingIds.map((id: number) => String(id))}
         options={buildingOptions}
         onChange={(vals: string[]) => {
           onCellEdit(

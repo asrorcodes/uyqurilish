@@ -104,6 +104,7 @@ export const WorkTypeModal = ({
   // State: selected resources from ResourcePooling
   const [materials, setMaterials] = useState<any[]>([]);
   const [instruments, setInstruments] = useState<any[]>([]);
+  const [techniques, setTechniques] = useState<any[]>([]);
 
   // Locale helpers for numeric inputs
   const numberLocale = "uz-UZ";
@@ -196,7 +197,7 @@ export const WorkTypeModal = ({
       return;
     }
 
-    const resources = [...materials, ...instruments].map((r) => ({
+    const resources = [...materials, ...instruments, ...techniques].map((r) => ({
       resourceTypeId: r.resourceTypeId,
       amount: Number(r.amount) || 0,
       price: Number(r.price) || 0,
@@ -235,6 +236,7 @@ export const WorkTypeModal = ({
       setEndDate("");
       setMaterials([]);
       setInstruments([]);
+      setTechniques([]);
       
       // Call onSuccess callback to refresh data
       onSuccess?.();
@@ -515,9 +517,10 @@ export const WorkTypeModal = ({
         onOpenChange={setOpenResourseModal}
         requiredWorkId={requiredWorkId}
         workName={additionalTitle}
-        onSave={({ materials, instruments }) => {
+        onSave={({ materials, instruments, techniques }) => {
           setMaterials(materials || []);
           setInstruments(instruments || []);
+          setTechniques(techniques || []);
         }}
       />
 
