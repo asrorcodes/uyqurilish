@@ -15,8 +15,7 @@ build_dev:
   image: docker:27-dind
   services:
     - docker:27-dind
-  tags:
-    - asror
+  # tags o'chirildi - run_untagged = true bo'lsa ishlaydi
   variables:
     DOCKER_DRIVER: overlay2
   script:
@@ -31,8 +30,7 @@ deploy_dev:
   image: docker:27-dind
   services:
     - docker:27-dind
-  tags:
-    - asror
+  # tags o'chirildi - run_untagged = true bo'lsa ishlaydi
   variables:
     DOCKER_DRIVER: overlay2
     CONTAINER_NAME: "erp-frontend-dev"
@@ -61,8 +59,7 @@ build_test:
   image: docker:27-dind
   services:
     - docker:27-dind
-  tags:
-    - asror
+  # tags o'chirildi - run_untagged = true bo'lsa ishlaydi
   variables:
     DOCKER_DRIVER: overlay2
   script:
@@ -77,8 +74,7 @@ deploy_test:
   image: docker:27-dind
   services:
     - docker:27-dind
-  tags:
-    - asror
+  # tags o'chirildi - run_untagged = true bo'lsa ishlaydi
   variables:
     DOCKER_DRIVER: overlay2
     CONTAINER_NAME: "erp-frontend-test"
@@ -107,8 +103,7 @@ build_prod:
   image: docker:27-dind
   services:
     - docker:27-dind
-  tags:
-    - asror
+  # tags o'chirildi - run_untagged = true bo'lsa ishlaydi
   variables:
     DOCKER_DRIVER: overlay2
   script:
@@ -123,8 +118,7 @@ deploy_prod:
   image: docker:27-dind
   services:
     - docker:27-dind
-  tags:
-    - asror
+  # tags o'chirildi - run_untagged = true bo'lsa ishlaydi
   variables:
     DOCKER_DRIVER: overlay2
     CONTAINER_NAME: "erp-frontend-prod"
