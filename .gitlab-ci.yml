@@ -32,31 +32,16 @@ build_dev:
 
 deploy_dev:
   stage: deploy
-  image: docker:27-dind
+  image: docker:27
   tags:
     - frontend-runner
-  services:
-    - name: docker:27-dind
-      alias: docker
-      command: ["--tls=false", "--host=0.0.0.0:2375"]
   variables:
     DOCKER_DRIVER: overlay2
-    DOCKER_HOST: tcp://docker:2375
-    DOCKER_TLS_CERTDIR: ""
+    DOCKER_HOST: unix:///var/run/docker.sock
     CONTAINER_NAME: "erp-frontend-dev"
   before_script:
-    - echo "Waiting for Docker daemon..."
-    - |
-      for i in {1..30}; do
-        if docker info >/dev/null 2>&1; then
-          echo "Docker daemon is ready!"
-          docker info
-          break
-        fi
-        echo "Waiting... ($i/30)"
-        sleep 2
-      done
-    - docker info || (echo "Docker daemon failed to start!" && exit 1)
+    - echo "Checking Docker connection..."
+    - docker info
   script:
     - echo "Building DEV Docker image..."
     - docker build --build-arg BUILD_MODE=development --build-arg VITE_ENV=development -t $IMAGE_NAME:dev-$IMAGE_TAG -t $IMAGE_NAME:dev-latest .
@@ -102,31 +87,16 @@ build_test:
 
 deploy_test:
   stage: deploy
-  image: docker:27-dind
+  image: docker:27
   tags:
     - frontend-runner
-  services:
-    - name: docker:27-dind
-      alias: docker
-      command: ["--tls=false", "--host=0.0.0.0:2375"]
   variables:
     DOCKER_DRIVER: overlay2
-    DOCKER_HOST: tcp://docker:2375
-    DOCKER_TLS_CERTDIR: ""
+    DOCKER_HOST: unix:///var/run/docker.sock
     CONTAINER_NAME: "erp-frontend-test"
   before_script:
-    - echo "Waiting for Docker daemon..."
-    - |
-      for i in {1..30}; do
-        if docker info >/dev/null 2>&1; then
-          echo "Docker daemon is ready!"
-          docker info
-          break
-        fi
-        echo "Waiting... ($i/30)"
-        sleep 2
-      done
-    - docker info || (echo "Docker daemon failed to start!" && exit 1)
+    - echo "Checking Docker connection..."
+    - docker info
   script:
     - echo "Building TEST Docker image..."
     - docker build --build-arg BUILD_MODE=test --build-arg VITE_ENV=test -t $IMAGE_NAME:test-$IMAGE_TAG -t $IMAGE_NAME:test-latest .
@@ -172,31 +142,16 @@ build_prod:
 
 deploy_prod:
   stage: deploy
-  image: docker:27-dind
+  image: docker:27
   tags:
     - frontend-runner
-  services:
-    - name: docker:27-dind
-      alias: docker
-      command: ["--tls=false", "--host=0.0.0.0:2375"]
   variables:
     DOCKER_DRIVER: overlay2
-    DOCKER_HOST: tcp://docker:2375
-    DOCKER_TLS_CERTDIR: ""
+    DOCKER_HOST: unix:///var/run/docker.sock
     CONTAINER_NAME: "erp-frontend-prod"
   before_script:
-    - echo "Waiting for Docker daemon..."
-    - |
-      for i in {1..30}; do
-        if docker info >/dev/null 2>&1; then
-          echo "Docker daemon is ready!"
-          docker info
-          break
-        fi
-        echo "Waiting... ($i/30)"
-        sleep 2
-      done
-    - docker info || (echo "Docker daemon failed to start!" && exit 1)
+    - echo "Checking Docker connection..."
+    - docker info
   script:
     - echo "Building PRODUCTION Docker image..."
     - docker build --build-arg BUILD_MODE=production --build-arg VITE_ENV=production -t $IMAGE_NAME:prod-$IMAGE_TAG -t $IMAGE_NAME:prod-latest .
