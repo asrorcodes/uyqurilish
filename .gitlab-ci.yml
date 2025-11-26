@@ -34,7 +34,7 @@ deploy_dev:
   stage: deploy
   image: docker:27-dind
   tags:
-    - asror
+    - frontend
   services:
     - name: docker:27-dind
       alias: docker
@@ -103,7 +103,7 @@ deploy_test:
   stage: deploy
   image: docker:27-dind
   tags:
-    - asror
+    - frontend
   services:
     - name: docker:27-dind
       alias: docker
@@ -172,7 +172,7 @@ deploy_prod:
   stage: deploy
   image: docker:27-dind
   tags:
-    - asror
+    - frontend
   services:
     - name: docker:27-dind
       alias: docker
