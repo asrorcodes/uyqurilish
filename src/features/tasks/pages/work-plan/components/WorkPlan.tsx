@@ -30,6 +30,7 @@ import { ExportDialog } from './ExportDialog';
 import { WorkTypeModal } from './WorkTypeModal';
 import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
 import type { TableWorkItem } from '../utils/workPlanUtils';
+import { permissions } from '@/shared/common/permissionApi';
 
 const WorkPlan = () => {
   // Basic state
@@ -53,6 +54,7 @@ const WorkPlan = () => {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [selectedStatus, setSelectedStatus] = useState<string | null>(null);
   const [search, setSearch] = useState<string>('');
+  const [canCreate, setCanCreate] = useState<boolean>(false);
 
   // Dialog uchun alohida state'lar (sahifadagi filterlarga ta'sir qilmasligi uchun)
   const [dialogSelectedBuilding, setDialogSelectedBuilding] = useState<
@@ -74,7 +76,7 @@ const WorkPlan = () => {
   const { units } = useWorkTypeUnits();
 
   // Custom hooks
-  const { isPtoUser, isForemanUser, isReadOnly, ensureCanModify } =
+  const { isPtoUser, isForemanUser, isAdmin, isReadOnly, ensureCanModify } =
     useWorkPlanRoles();
   const { categoryOptions, unitOptions } = useWorkPlanOptions({
     categoriesAll,
@@ -165,6 +167,23 @@ const WorkPlan = () => {
     }
   }, [excelReadError, toast]);
 
+  // Fetch permissions for workrequest (controls "Ишни бошлаш" action visibility)
+  useEffect(() => {
+    const loadPermissions = async () => {
+      try {
+        const res = await permissions();
+        const list = res?.data || [];
+        const item = list.find((p: any) => p?.name === 'workrequest');
+        const isCreate = Boolean(item?.permission?.isCreate);
+        setCanCreate(isCreate);
+      } catch (e) {
+        console.error('Error loading permissions:', e);
+        setCanCreate(false);
+      }
+    };
+    loadPermissions();
+  }, []);
+
   // Table config
   const tableConfig = useMemo(
     () =>
@@ -172,6 +191,7 @@ const WorkPlan = () => {
         isReadOnly,
         isPtoUser,
         isProrab: isForemanUser,
+        isAdmin,
         categoryOptions,
         unitOptions,
         buildingSection,
@@ -203,10 +223,13 @@ const WorkPlan = () => {
           setDeleteDialog({ open: true, row });
         },
         modifiedRows,
+        canCreate,
       }),
     [
       isReadOnly,
       isPtoUser,
+      isForemanUser,
+      isAdmin,
       categoryOptions,
       unitOptions,
       buildingSection,
@@ -218,6 +241,7 @@ const WorkPlan = () => {
       handleSaveRow,
       handleDelete,
       modifiedRows,
+      canCreate,
     ]
   );
 

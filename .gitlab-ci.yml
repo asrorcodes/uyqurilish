@@ -1,6 +1,7 @@
 # .gitlab-ci.yml ← YANGI VERSIYA (ishlaydi!)
 stages:
   - build
+  - deploy
 
 variables:
   IMAGE_NAME: "erp-frontend"
@@ -9,16 +10,40 @@ variables:
 # ===========================
 # DEVELOPMENT — dev branch
 # ===========================
-build_and_deploy_dev:
+build_dev:
   stage: build
-  image: docker:27-dind
-  services:
-    - docker:27-dind
+  image: node:20-alpine
   variables:
-    DOCKER_DRIVER: overlay2
     CONTAINER_NAME: "erp-frontend-dev"
   script:
-    - echo "Building DEV image..."
+    - echo "Installing dependencies..."
+    - apk add --no-cache docker-cli
+    - echo "Building DEV application..."
+    - npm ci
+    - npm run build:dev
+    - echo "Build completed successfully!"
+    - ls -la dist-dev || echo "dist-dev not found"
+  artifacts:
+    paths:
+      - dist-dev/
+    expire_in: 1 hour
+  only:
+    - dev
+
+deploy_dev:
+  stage: deploy
+  image: docker:27
+  tags:
+    - frontend-runner
+  variables:
+    DOCKER_DRIVER: overlay2
+    DOCKER_HOST: unix:///var/run/docker.sock
+    CONTAINER_NAME: "erp-frontend-dev"
+  before_script:
+    - echo "Checking Docker connection..."
+    - docker info
+  script:
+    - echo "Building DEV Docker image..."
     - docker build --build-arg BUILD_MODE=development --build-arg VITE_ENV=development -t $IMAGE_NAME:dev-$IMAGE_TAG -t $IMAGE_NAME:dev-latest .
     - docker images | grep $IMAGE_NAME
     - echo "Deploying DEV container..."
@@ -31,6 +56,8 @@ build_and_deploy_dev:
     - echo "DEV deployed successfully → http://your-server-ip:5174"
   only:
     - dev
+  dependencies:
+    - build_dev
   environment:
     name: development
     url: http://your-server-ip:5174
@@ -38,16 +65,40 @@ build_and_deploy_dev:
 # ===========================
 # TEST — test branch
 # ===========================
-build_and_deploy_test:
+build_test:
   stage: build
-  image: docker:27-dind
-  services:
-    - docker:27-dind
+  image: node:20-alpine
   variables:
-    DOCKER_DRIVER: overlay2
     CONTAINER_NAME: "erp-frontend-test"
   script:
-    - echo "Building TEST image..."
+    - echo "Installing dependencies..."
+    - apk add --no-cache docker-cli
+    - echo "Building TEST application..."
+    - npm ci
+    - npm run build:test
+    - echo "Build completed successfully!"
+    - ls -la dist-test || echo "dist-test not found"
+  artifacts:
+    paths:
+      - dist-test/
+    expire_in: 1 hour
+  only:
+    - test
+
+deploy_test:
+  stage: deploy
+  image: docker:27
+  tags:
+    - frontend-runner
+  variables:
+    DOCKER_DRIVER: overlay2
+    DOCKER_HOST: unix:///var/run/docker.sock
+    CONTAINER_NAME: "erp-frontend-test"
+  before_script:
+    - echo "Checking Docker connection..."
+    - docker info
+  script:
+    - echo "Building TEST Docker image..."
     - docker build --build-arg BUILD_MODE=test --build-arg VITE_ENV=test -t $IMAGE_NAME:test-$IMAGE_TAG -t $IMAGE_NAME:test-latest .
     - docker images | grep $IMAGE_NAME
     - echo "Deploying TEST container..."
@@ -60,6 +111,8 @@ build_and_deploy_test:
     - echo "TEST deployed successfully → http://your-server-ip:5175"
   only:
     - test
+  dependencies:
+    - build_test
   environment:
     name: test
     url: http://your-server-ip:5175
@@ -67,16 +120,40 @@ build_and_deploy_test:
 # ===========================
 # PRODUCTION — main branch
 # ===========================
-build_and_deploy_prod:
+build_prod:
   stage: build
-  image: docker:27-dind
-  services:
-    - docker:27-dind
+  image: node:20-alpine
   variables:
-    DOCKER_DRIVER: overlay2
     CONTAINER_NAME: "erp-frontend-prod"
   script:
-    - echo "Building PRODUCTION image..."
+    - echo "Installing dependencies..."
+    - apk add --no-cache docker-cli
+    - echo "Building PRODUCTION application..."
+    - npm ci
+    - npm run build
+    - echo "Build completed successfully!"
+    - ls -la dist || echo "dist not found"
+  artifacts:
+    paths:
+      - dist/
+    expire_in: 1 hour
+  only:
+    - main
+
+deploy_prod:
+  stage: deploy
+  image: docker:27
+  tags:
+    - frontend-runner
+  variables:
+    DOCKER_DRIVER: overlay2
+    DOCKER_HOST: unix:///var/run/docker.sock
+    CONTAINER_NAME: "erp-frontend-prod"
+  before_script:
+    - echo "Checking Docker connection..."
+    - docker info
+  script:
+    - echo "Building PRODUCTION Docker image..."
     - docker build --build-arg BUILD_MODE=production --build-arg VITE_ENV=production -t $IMAGE_NAME:prod-$IMAGE_TAG -t $IMAGE_NAME:prod-latest .
     - docker images | grep $IMAGE_NAME
     - echo "Deploying PRODUCTION container..."
@@ -90,6 +167,8 @@ build_and_deploy_prod:
     - echo "PRODUCTION deployed successfully → https://your-domain.com"
   only:
     - main
+  dependencies:
+    - build_prod
   when: manual
   environment:
     name: production

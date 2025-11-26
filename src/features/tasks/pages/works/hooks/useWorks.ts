@@ -22,13 +22,17 @@ export type { WorkOrderResourceItem } from "../types/works";
 
 type UseWorkOrderResourcePoolingProps = {
   open: boolean;
+  /** Ma'lum bir ishga tegishli resurslar uchun (ixtiyoriy) */
   requiredWorkId?: number;
+  /** Tanlangan obyekt ID (resources/required uchun filter) */
+  buildingId?: number;
   initialTab?: WorkOrderResourceTab;
 };
 
 export const useWorkOrderResourcePooling = ({
   open,
   requiredWorkId,
+  buildingId,
   initialTab = "MATERIAL",
 }: UseWorkOrderResourcePoolingProps) => {
   const DEFAULT_PAGE_SIZE = 10;
@@ -106,13 +110,17 @@ export const useWorkOrderResourcePooling = ({
           search: search.trim() || undefined,
         });
       } else {
-        // Agar requiredWorkId bo'lmasa, barcha resurslarni olish
+        // Agar requiredWorkId bo'lmasa, tanlangan obyekt bo'yicha barcha resurslarni olish
         const query = new URLSearchParams();
         query.append("type", tab);
         query.append("page", String(page));
         query.append("size", String(size));
         if (search.trim()) {
           query.append("search", search.trim());
+        }
+        // ✅ Tanlangan obyekt bo'yicha filter
+        if (buildingId) {
+          query.append("buildingId", String(buildingId));
         }
         
         const res = await api.get<{
@@ -160,7 +168,7 @@ export const useWorkOrderResourcePooling = ({
     } finally {
       setLoading(false);
     }
-  }, [open, requiredWorkId, tab, page, size, search]);
+  }, [open, requiredWorkId, buildingId, tab, page, size, search]);
 
   // Fetch resources
   useEffect(() => {
