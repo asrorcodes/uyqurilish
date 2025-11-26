@@ -32,7 +32,7 @@ interface CreateWorkPlanTableConfigParams {
 export const createWorkPlanTableConfig = ({
   isReadOnly,
   isPtoUser: _isPtoUser,
-  isProrab,
+  isProrab: _isProrab,
   isAdmin,
   categoryOptions,
   unitOptions,

@@ -4,7 +4,12 @@ import type { RoleItem } from "../types/index";
  * Role nomini Cyrillic formatga o'giradi
  */
 export const getRoleNameCyrillic = (role: RoleItem): string => {
-  const roleKey = role.name?.toLowerCase() || String(role.id).toLowerCase();
+  // Agar role object bo'lsa, name'ni olish
+  const roleName = typeof role === 'object' && role?.name 
+    ? (typeof role.name === 'string' ? role.name : String(role.name))
+    : (typeof role === 'string' ? role : String(role || ''));
+  
+  const roleKey = roleName?.toLowerCase() || String(role?.id || '').toLowerCase();
   
   const roleMap: Record<string, string> = {
     app_admin: "Админ",
@@ -16,7 +21,7 @@ export const getRoleNameCyrillic = (role: RoleItem): string => {
     app_warehouseman: "Омборчи",
   };
 
-  return roleMap[roleKey] || role.name || String(role.id);
+  return roleMap[roleKey] || roleName || String(role?.id || '');
 };
 
 /**

@@ -246,7 +246,7 @@ export const ResourceRequestDialog = memo(({
             <SelectContent>
               {buildingOptions.map((item) => (
                 <SelectItem key={item.id} value={item.value}>
-                  {item.name}
+                  {item.name || String(item.id)}
                 </SelectItem>
               ))}
             </SelectContent>

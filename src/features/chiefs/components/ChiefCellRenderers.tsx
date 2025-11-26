@@ -199,13 +199,29 @@ export const BuildingCell = ({
       : []) ||
     [];
 
-  // Building names for display
+  // Building names for display - first try row.buildings, then fallback to value
   let buildingNames: string[] = [];
   if (row.buildings && row.buildings.length > 0) {
     buildingNames = row.buildings.map((b) => b.name);
   } else if (value && Array.isArray(value) && value.length > 0) {
-    // Fallback: agar value string[] bo'lsa
-    buildingNames = value;
+    // Fallback: value dan building names'ni string array'ga aylantirish
+    buildingNames = value.map((item: any) => {
+      // Agar string bo'lsa, to'g'ridan-to'g'ri qaytarish
+      if (typeof item === 'string') return item;
+
+      // Agar object bo'lsa, name property'sini olish
+      if (typeof item === 'object' && item !== null) {
+        const name = item.name;
+        return typeof name === 'string'
+          ? name
+          : typeof name === 'object'
+          ? String(name || '')
+          : String(item?.id || '');
+      }
+
+      // Boshqa holatda string'ga aylantirish
+      return String(item || '');
+    });
   }
 
   if (isEditing) {
