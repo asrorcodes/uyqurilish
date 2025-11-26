@@ -7,7 +7,7 @@ export interface ChiefItem {
   fullName: string;
   phoneNumber: string;
   password?: string;
-  buildings: string[];
+  buildings: Array<{ id: number; name: string }>;
   buildingIds: number[];
   jobTitle: string;
   salary: number | null;

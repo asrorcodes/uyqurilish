@@ -12,6 +12,7 @@ interface CreateWorkPlanTableConfigParams {
   isReadOnly: boolean;
   isPtoUser: boolean;
   isProrab: boolean;
+  isAdmin: boolean;
   categoryOptions: Array<{ label: string; value: string }>;
   unitOptions: Array<{ label: string; value: string }>;
   buildingSection: any[];
@@ -32,6 +33,7 @@ export const createWorkPlanTableConfig = ({
   isReadOnly,
   isPtoUser: _isPtoUser,
   isProrab: _isProrab,
+  isAdmin,
   categoryOptions,
   unitOptions,
   buildingSection,
@@ -50,7 +52,7 @@ export const createWorkPlanTableConfig = ({
         label: 'Категория номи',
         accessor: 'categoryName' as keyof TableWorkItem,
         width: 150,
-        editable: !isReadOnly,
+        editable: isAdmin || !isReadOnly,
         maxLength: 50,
         render: (value: string, row: TableWorkItem) => {
           if (row.isResource) {
@@ -63,7 +65,7 @@ export const createWorkPlanTableConfig = ({
                 }
                 placeholder="Тур"
                 allowCustomValue={false}
-                disabled={isReadOnly}
+                disabled={!isAdmin && isReadOnly}
               />
             );
           } else {
@@ -76,7 +78,7 @@ export const createWorkPlanTableConfig = ({
                 }
                 placeholder="Категория"
                 allowCustomValue={true}
-                disabled={isReadOnly}
+                disabled={!isAdmin && isReadOnly}
               />
             );
           }
@@ -87,7 +89,7 @@ export const createWorkPlanTableConfig = ({
         label: 'Ресурс коди',
         accessor: 'workCode' as keyof TableWorkItem,
         width: 120,
-        editable: !isReadOnly,
+        editable: isAdmin || !isReadOnly,
         maxLength: 20,
       },
       {
@@ -95,7 +97,7 @@ export const createWorkPlanTableConfig = ({
         label: 'Иш тури номи',
         accessor: 'workTypeName' as keyof TableWorkItem,
         width: 180,
-        editable: !isReadOnly,
+        editable: isAdmin || !isReadOnly,
         maxLength: 20,
       },
       {
@@ -103,7 +105,7 @@ export const createWorkPlanTableConfig = ({
         label: 'Иш бирлиги',
         accessor: 'workTypeUnit' as keyof TableWorkItem,
         width: 120,
-        editable: !isReadOnly,
+        editable: isAdmin || !isReadOnly,
         maxLength: 15,
         render: (value: string, row: TableWorkItem) => (
           <div className="w-[120px]">
@@ -125,7 +127,7 @@ export const createWorkPlanTableConfig = ({
         label: 'Миқдори',
         accessor: 'amount' as keyof TableWorkItem,
         width: 100,
-        editable: !isReadOnly,
+        editable: isAdmin || !isReadOnly,
         maxLength: 10,
       },
       {
@@ -133,7 +135,7 @@ export const createWorkPlanTableConfig = ({
         label: 'Бирлик нарх',
         accessor: 'unitPrice' as keyof TableWorkItem,
         width: 120,
-        editable: !isReadOnly,
+        editable: isAdmin || !isReadOnly,
         maxLength: 15,
       },
       {
@@ -184,7 +186,8 @@ export const createWorkPlanTableConfig = ({
         label: 'Объект бўлими',
         accessor: 'buildingSectionName' as keyof TableWorkItem,
         width: 150,
-        editable: (row: TableWorkItem) => !isReadOnly && !row.isResource,
+        editable: (row: TableWorkItem) =>
+          (isAdmin || !isReadOnly) && !row.isResource,
         maxLength: 50,
         render: (value: string, row: TableWorkItem) => {
           if (row.isResource) {
@@ -223,7 +226,8 @@ export const createWorkPlanTableConfig = ({
         label: 'Бошланиш',
         accessor: 'start' as keyof TableWorkItem,
         width: 120,
-        editable: (row: TableWorkItem) => !isReadOnly && !row.isResource,
+        editable: (row: TableWorkItem) =>
+          (isAdmin || !isReadOnly) && !row.isResource,
         maxLength: 10,
       },
       {
@@ -231,7 +235,8 @@ export const createWorkPlanTableConfig = ({
         label: 'Тугаш',
         accessor: 'end' as keyof TableWorkItem,
         width: 120,
-        editable: (row: TableWorkItem) => !isReadOnly && !row.isResource,
+        editable: (row: TableWorkItem) =>
+          (isAdmin || !isReadOnly) && !row.isResource,
         maxLength: 10,
       },
       {
@@ -239,7 +244,7 @@ export const createWorkPlanTableConfig = ({
         label: 'Изоҳ',
         accessor: 'comment' as keyof TableWorkItem,
         width: 150,
-        editable: !isReadOnly,
+        editable: isAdmin || !isReadOnly,
         maxLength: 100,
       },
     ],
@@ -249,6 +254,10 @@ export const createWorkPlanTableConfig = ({
         icon: <UserPlus size={16} />,
         onClick: onStartWork,
         show: (row: TableWorkItem) => {
+          // Admin uchun har doim ko'rinadi (agar shartlar bajarilsa)
+          if (isAdmin) {
+            return !row.isResource && row.id >= 0;
+          }
           // Yangi qator (id < 0) uchun "Ишни бошлаш" action'i ko'rinmaydi
           // Prorab (FOREMAN) uchun ham ko'rsatiladi, lekin faqat mavjud qatorlar uchun
           // Permission'dan kelgan isCreate maydoni ham tekshiriladi
@@ -261,6 +270,10 @@ export const createWorkPlanTableConfig = ({
         icon: <Plus size={16} />,
         onClick: onAddResource,
         show: (row: TableWorkItem) => {
+          // Admin uchun har doim ko'rinadi (agar shartlar bajarilsa)
+          if (isAdmin) {
+            return !row.isResource && row.id >= 0;
+          }
           // Yangi qator (id < 0) uchun "Ресурс қўшиш" action'i ko'rinmaydi
           return !row.isResource && !isReadOnly && row.id >= 0;
         },
@@ -270,14 +283,15 @@ export const createWorkPlanTableConfig = ({
         label: 'Сақлаш',
         icon: <Save size={16} className="text-green-600" />,
         onClick: onSaveRow,
-        show: (row: TableWorkItem) => !isReadOnly && modifiedRows.has(row.id),
+        show: (row: TableWorkItem) =>
+          (isAdmin || !isReadOnly) && modifiedRows.has(row.id),
         variant: 'ghost' as const,
       },
       {
         label: 'Ўчириш',
         icon: <Trash2 size={16} className="text-red-600" />,
         onClick: onDelete,
-        show: () => !isReadOnly,
+        show: () => isAdmin || !isReadOnly,
         variant: 'ghost' as const,
       },
     ],
