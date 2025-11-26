@@ -129,7 +129,7 @@ const Instruments = () => {
     () =>
       buildings?.map((item: any) => ({
         id: item.id,
-        name: item.name,
+        name: typeof item.name === 'string' ? item.name : String(item.name || item.id || ''),
         value: item.id.toString(),
       })) || [],
     [buildings]
