@@ -24,21 +24,38 @@ export function useWorkPlanRoles() {
     [normalizedRoles]
   );
 
-  const isReadOnly = isForemanUser;
+  const isChiefUser = useMemo(
+    () => normalizedRoles.includes("CHIEF"),
+    [normalizedRoles]
+  );
+
+  const isAccountantUser = useMemo(
+    () => normalizedRoles.includes("ACCOUNTANT"),
+    [normalizedRoles]
+  );
+
+  const isSupplierUser = useMemo(
+    () => normalizedRoles.includes("SUPPLIER"),
+    [normalizedRoles]
+  );
+
+  const isReadOnly = isForemanUser || isChiefUser || isAccountantUser || isSupplierUser;
 
   const ensureCanModify = useCallback(() => {
-    if (isReadOnly) {
-      toast.warning("Рухсат берилмаган", "Сизга бу амални бажаришга рухсат йўқ");
-      return false;
-    }
+    // if (isReadOnly) {
+    //   toast.warning("Рухсат берилмаган", "Сизга бу амални бажаришга рухсат йўқ");
+    //   return false;
+    // } 
     return true;
   }, [isReadOnly, toast]);
 
   return {
     isPtoUser,
     isForemanUser,
+    isChiefUser,
+    isAccountantUser,
+    isSupplierUser,
     isReadOnly,
     ensureCanModify,
   };
 }
-

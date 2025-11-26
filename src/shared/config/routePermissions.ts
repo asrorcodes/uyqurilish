@@ -31,15 +31,15 @@ export const routePermissions: Record<string, RoleType[]> = {
   
   // Ишлар
   "/tasks/works": ["ADMIN", "PTO", "FOREMAN", "CHIEF"],
-  "/tasks/work-plan": ["ADMIN", "PTO", "FOREMAN"],
-  "/tasks/work-types": ["ADMIN", "PTO", "FOREMAN"],
-  "/tasks/work-categories": ["ADMIN", "PTO", "FOREMAN"],
+  "/tasks/work-plan": ["ADMIN", "PTO", "FOREMAN", "CHIEF"],
+  "/tasks/work-types": ["ADMIN", "PTO", "FOREMAN", "CHIEF"],
+  "/tasks/work-categories": ["ADMIN", "PTO", "FOREMAN", "CHIEF"],
   
   // Ресурслар
   "/resources": ["ADMIN", "WAREHOUSEMAN", "CHIEF", "FOREMAN", "SUPPLIER"],
   
   // Ресурслар сметаси
-  "/resource-estimates": ["ADMIN", "PTO", "ACCOUNTANT", "FOREMAN", "SUPPLIER"],
+  "/resource-estimates": ["ADMIN", "PTO", "ACCOUNTANT", "FOREMAN", "SUPPLIER", "CHIEF"],
   
   // Кирим-чиқим
   "/finance": ["ADMIN", "PTO", "ACCOUNTANT", "FOREMAN", "SUPPLIER", "CHIEF"],

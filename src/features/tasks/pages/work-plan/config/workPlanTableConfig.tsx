@@ -25,6 +25,7 @@ interface CreateWorkPlanTableConfigParams {
   onSaveRow: (row: TableWorkItem) => void;
   onDelete: (row: TableWorkItem) => void;
   modifiedRows: Set<number>;
+  canCreate?: boolean;
 }
 
 export const createWorkPlanTableConfig = ({
@@ -40,6 +41,7 @@ export const createWorkPlanTableConfig = ({
   onSaveRow,
   onDelete,
   modifiedRows,
+  canCreate = false,
 }: CreateWorkPlanTableConfigParams): DataTableConfig<TableWorkItem> => {
   return {
     columns: [
@@ -249,7 +251,8 @@ export const createWorkPlanTableConfig = ({
         show: (row: TableWorkItem) => {
           // Yangi qator (id < 0) uchun "Ишни бошлаш" action'i ko'rinmaydi
           // Prorab (FOREMAN) uchun ham ko'rsatiladi, lekin faqat mavjud qatorlar uchun
-          return !row.isResource && row.id >= 0 && (isProrab || !isReadOnly);
+          // Permission'dan kelgan isCreate maydoni ham tekshiriladi
+          return !row.isResource && row.id >= 0 && isReadOnly && canCreate;
         },
         variant: 'ghost' as const,
       },
