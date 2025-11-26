@@ -5,6 +5,9 @@ stages:
 variables:
   IMAGE_NAME: "erp-frontend"
   IMAGE_TAG: "${CI_COMMIT_SHORT_SHA}"
+  DOCKER_HOST: tcp://docker:2375
+  DOCKER_TLS_CERTDIR: "/certs"
+  DOCKER_DRIVER: overlay2
 
 # ===========================
 # DEVELOPMENT — dev branch
@@ -13,10 +16,15 @@ build_and_deploy_dev:
   stage: build
   image: docker:27-dind
   services:
-    - docker:27-dind
+    - name: docker:27-dind
+      alias: docker
   variables:
     DOCKER_DRIVER: overlay2
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: "/certs"
     CONTAINER_NAME: "erp-frontend-dev"
+  before_script:
+    - until docker info; do sleep 1; done
   script:
     - echo "Building DEV image..."
     - docker build --build-arg BUILD_MODE=development --build-arg VITE_ENV=development -t $IMAGE_NAME:dev-$IMAGE_TAG -t $IMAGE_NAME:dev-latest .
@@ -42,10 +50,15 @@ build_and_deploy_test:
   stage: build
   image: docker:27-dind
   services:
-    - docker:27-dind
+    - name: docker:27-dind
+      alias: docker
   variables:
     DOCKER_DRIVER: overlay2
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: "/certs"
     CONTAINER_NAME: "erp-frontend-test"
+  before_script:
+    - until docker info; do sleep 1; done
   script:
     - echo "Building TEST image..."
     - docker build --build-arg BUILD_MODE=test --build-arg VITE_ENV=test -t $IMAGE_NAME:test-$IMAGE_TAG -t $IMAGE_NAME:test-latest .
@@ -71,10 +84,15 @@ build_and_deploy_prod:
   stage: build
   image: docker:27-dind
   services:
-    - docker:27-dind
+    - name: docker:27-dind
+      alias: docker
   variables:
     DOCKER_DRIVER: overlay2
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: "/certs"
     CONTAINER_NAME: "erp-frontend-prod"
+  before_script:
+    - until docker info; do sleep 1; done
   script:
     - echo "Building PRODUCTION image..."
     - docker build --build-arg BUILD_MODE=production --build-arg VITE_ENV=production -t $IMAGE_NAME:prod-$IMAGE_TAG -t $IMAGE_NAME:prod-latest .
