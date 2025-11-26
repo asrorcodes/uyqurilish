@@ -24,7 +24,19 @@ build_and_deploy_dev:
     DOCKER_TLS_CERTDIR: "/certs"
     CONTAINER_NAME: "erp-frontend-dev"
   before_script:
-    - until docker info; do sleep 1; done
+    - echo "Waiting for Docker daemon..."
+    - |
+      counter=0
+      while ! docker info >/dev/null 2>&1; do
+        if [ $counter -ge 30 ]; then
+          echo "Docker daemon timeout after 30 seconds!"
+          exit 1
+        fi
+        sleep 1
+        counter=$((counter + 1))
+      done
+    - echo "Docker daemon is ready!"
+    - docker info
   script:
     - echo "Building DEV image..."
     - docker build --build-arg BUILD_MODE=development --build-arg VITE_ENV=development -t $IMAGE_NAME:dev-$IMAGE_TAG -t $IMAGE_NAME:dev-latest .
@@ -58,7 +70,19 @@ build_and_deploy_test:
     DOCKER_TLS_CERTDIR: "/certs"
     CONTAINER_NAME: "erp-frontend-test"
   before_script:
-    - until docker info; do sleep 1; done
+    - echo "Waiting for Docker daemon..."
+    - |
+      counter=0
+      while ! docker info >/dev/null 2>&1; do
+        if [ $counter -ge 30 ]; then
+          echo "Docker daemon timeout after 30 seconds!"
+          exit 1
+        fi
+        sleep 1
+        counter=$((counter + 1))
+      done
+    - echo "Docker daemon is ready!"
+    - docker info
   script:
     - echo "Building TEST image..."
     - docker build --build-arg BUILD_MODE=test --build-arg VITE_ENV=test -t $IMAGE_NAME:test-$IMAGE_TAG -t $IMAGE_NAME:test-latest .
@@ -92,7 +116,19 @@ build_and_deploy_prod:
     DOCKER_TLS_CERTDIR: "/certs"
     CONTAINER_NAME: "erp-frontend-prod"
   before_script:
-    - until docker info; do sleep 1; done
+    - echo "Waiting for Docker daemon..."
+    - |
+      counter=0
+      while ! docker info >/dev/null 2>&1; do
+        if [ $counter -ge 30 ]; then
+          echo "Docker daemon timeout after 30 seconds!"
+          exit 1
+        fi
+        sleep 1
+        counter=$((counter + 1))
+      done
+    - echo "Docker daemon is ready!"
+    - docker info
   script:
     - echo "Building PRODUCTION image..."
     - docker build --build-arg BUILD_MODE=production --build-arg VITE_ENV=production -t $IMAGE_NAME:prod-$IMAGE_TAG -t $IMAGE_NAME:prod-latest .
