@@ -7,10 +7,17 @@ FROM node:20-alpine AS builder
 WORKDIR /app
 
 # package.json va package-lock.json ni nusxalash (cache uchun)
-COPY package*.json ./
+# package-lock.json aniq ko'rsatilgan, chunki npm ci uchun kerak
+COPY package.json package-lock.json* ./
 
-# Barcha dependency’larni o‘rnatish (devDependencies ham kerak, chunki build qilamiz)
-RUN npm ci
+# Barcha dependency'larni o'rnatish (devDependencies ham kerak, chunki build qilamiz)
+# package-lock.json mavjud bo'lsa npm ci, aks holda npm install
+RUN if [ -f package-lock.json ]; then \
+      npm ci; \
+    else \
+      echo "Warning: package-lock.json not found, using npm install"; \
+      npm install; \
+    fi
 
 # Butun loyihani nusxalash
 COPY . .
