@@ -87,6 +87,8 @@ export type WorkOrderResourceTab = 'MATERIAL' | 'INSTRUMENT' | 'TECHNIQUE';
 
 export interface WorkOrderResourceItem {
   materialType: string;
+  /** Backenddan keladigan resurs nomi (masalan: "СТАЛЬ УГЛОВАЯ 90Х90Х6 ММ") */
+  name?: string;
   code: string;
   amount: number;
   price: number;

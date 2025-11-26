@@ -18,11 +18,13 @@ import {
   type WorkType,
   type Staff,
 } from "../api/workRequestApi";
-import { buildingSectionApi } from "@/shared/common/buildingSectionApi";
+import { getBuildingSectionsByBuildingId } from "@/shared/common/buildingSectionApi";
 import { workCategories } from "@/shared/common/work-categories";
 import { useUnits } from "@/hooks/common/useUnits";
+import { useBuildings } from "@/hooks/common/useBuildings";
 import type { WorkOrderCreateRequest } from "../types";
 import type { BuildingSection } from "@/types/buildSection";
+import type { WorkOrderResourceItem } from "@/features/tasks/pages/works/types/works";
 
 interface WorkOrderCreateDialogProps {
   open: boolean;
@@ -34,9 +36,10 @@ interface WorkOrderCreateDialogProps {
 
 interface ResourceItem {
   resourceTypeId: number;
-  unitPrice: number;
+  unitPrice: number | null;
   amount: number;
   moneyTypeId: number;
+  tab?: 'MATERIAL' | 'INSTRUMENT' | 'TECHNIQUE'; // Resource type for unitPrice logic
 }
 
 export const WorkOrderCreateDialog = ({
@@ -45,6 +48,7 @@ export const WorkOrderCreateDialog = ({
   onSubmit,
 }: WorkOrderCreateDialogProps) => {
   // Form states
+  const [buildingId, setBuildingId] = useState<string>("");
   const [buildingSectionId, setBuildingSectionId] = useState<string>("");
   const [categoryName, setCategoryName] = useState<string>("");
   const [workTypeName, setWorkTypeName] = useState<string>("");
@@ -57,12 +61,7 @@ export const WorkOrderCreateDialog = ({
   const [end, setEnd] = useState<string>("");
   const [comment, setComment] = useState<string>("");
   const [resourcePoolingOpen, setResourcePoolingOpen] = useState(false);
-  const [selectedResources, setSelectedResources] = useState<Array<{
-    resourceTypeId: number;
-    unitPrice: number;
-    amount: number;
-    moneyTypeId: number;
-  }>>([]);
+  const [selectedResources, setSelectedResources] = useState<ResourceItem[]>([]);
 
   // Refs for number inputs
   const amountInputRef = useRef<HTMLInputElement>(null);
@@ -83,6 +82,8 @@ export const WorkOrderCreateDialog = ({
 
   // Get units from hook
   const { unit: units } = useUnits();
+  // Get buildings from hook
+  const { buildings, loading: buildingsLoading } = useBuildings();
 
   // Get today's date in YYYY-MM-DD format
   const getTodayDate = useCallback(() => {
@@ -99,15 +100,13 @@ export const WorkOrderCreateDialog = ({
       const fetchLookupData = async () => {
         setLoading(true);
         try {
-          const [sectionsRes, categoriesRes, workTypesRes, staffsRes] =
+          const [categoriesRes, workTypesRes, staffsRes] =
             await Promise.all([
-              buildingSectionApi(1000),
               workCategories(1000),
               getWorkTypes({ size: 1000 }),
               getChiefStaffs(),
             ]);
 
-          setBuildingSections(sectionsRes.data || []);
           // workCategories returns { data: WorkCategoryItem[] }
           setCategories(categoriesRes.data || []);
           setWorkTypes(workTypesRes.data || []);
@@ -126,9 +125,34 @@ export const WorkOrderCreateDialog = ({
     }
   }, [open, getTodayDate]);
 
+  // Fetch building sections when buildingId changes
+  useEffect(() => {
+    if (open && buildingId) {
+      const fetchBuildingSections = async () => {
+        try {
+          const sectionsRes = await getBuildingSectionsByBuildingId(
+            Number(buildingId),
+            0,
+            1000
+          );
+          setBuildingSections(sectionsRes.data || []);
+        } catch (err) {
+          console.error("Error fetching building sections:", err);
+          setBuildingSections([]);
+        }
+      };
+
+      fetchBuildingSections();
+    } else {
+      setBuildingSections([]);
+      setBuildingSectionId(""); // Reset building section when building changes
+    }
+  }, [open, buildingId]);
+
   // Reset form when dialog closes
   useEffect(() => {
     if (!open) {
+      setBuildingId("");
       setBuildingSectionId("");
       setCategoryName("");
       setWorkTypeName("");
@@ -146,6 +170,15 @@ export const WorkOrderCreateDialog = ({
   }, [open, getTodayDate]);
 
   // Options for EditableCombobox
+  const buildingOptions = useMemo(
+    () =>
+      buildings.map((building) => ({
+        label: building.name,
+        value: String(building.id),
+      })),
+    [buildings]
+  );
+
   const buildingSectionOptions = useMemo(
     () =>
       buildingSections.map((section) => ({
@@ -240,44 +273,58 @@ export const WorkOrderCreateDialog = ({
   // Handle resource pooling save
   const handleResourcePoolingSave = useCallback(
     (payload: {
-      materials: Array<{
-        resourceTypeId: number;
-        unitPrice?: number;
-        amount?: number;
-        moneyTypeId?: number;
-      }>;
-      instruments: Array<{
-        resourceTypeId: number;
-        unitPrice?: number;
-        amount?: number;
-        moneyTypeId?: number;
-      }>;
-      techniques: Array<{
-        resourceTypeId: number;
-        unitPrice?: number;
-        amount?: number;
-        moneyTypeId?: number;
-      }>;
+      materials: WorkOrderResourceItem[];
+      instruments: WorkOrderResourceItem[];
+      techniques: WorkOrderResourceItem[];
     }) => {
       const allResources: ResourceItem[] = [
-        ...payload.materials.map((r) => ({
-          resourceTypeId: r.resourceTypeId,
-          unitPrice: (r.unitPrice && r.unitPrice > 0) ? r.unitPrice : 0,
-          amount: r.amount || 0,
-          moneyTypeId: r.moneyTypeId || 1,
-        })),
-        ...payload.instruments.map((r) => ({
-          resourceTypeId: r.resourceTypeId,
-          unitPrice: (r.unitPrice && r.unitPrice > 0) ? r.unitPrice : 0,
-          amount: r.amount || 0,
-          moneyTypeId: r.moneyTypeId || 1,
-        })),
-        ...payload.techniques.map((r) => ({
-          resourceTypeId: r.resourceTypeId,
-          unitPrice: (r.unitPrice && r.unitPrice > 0) ? r.unitPrice : 0,
-          amount: r.amount || 0,
-          moneyTypeId: r.moneyTypeId || 1,
-        })),
+        // Material va Instrument uchun unitPrice null bo'lishi kerak
+        ...payload.materials.map((r) => {
+          // getAllSelectedItems funksiyasida amount: quantities[item.resourceTypeId] ?? 0
+          // Demak, r.amount mavjud bo'lishi kerak
+          const amount = typeof r.amount === 'number' ? r.amount : 0;
+          return {
+            resourceTypeId: r.resourceTypeId,
+            unitPrice: null, // Material uchun unitPrice null
+            amount: amount,
+            moneyTypeId: r.moneyTypeId || 1,
+            tab: 'MATERIAL' as const,
+          };
+        }),
+        ...payload.instruments.map((r) => {
+          // getAllSelectedItems funksiyasida amount: quantities[item.resourceTypeId] ?? 0
+          // Demak, r.amount mavjud bo'lishi kerak
+          const amount = typeof r.amount === 'number' ? r.amount : 0;
+          return {
+            resourceTypeId: r.resourceTypeId,
+            unitPrice: null, // Instrument uchun unitPrice null
+            amount: amount,
+            moneyTypeId: r.moneyTypeId || 1,
+            tab: 'INSTRUMENT' as const,
+          };
+        }),
+        // Technique uchun unitPrice bo'lishi kerak (price dan)
+        ...payload.techniques.map((r) => {
+          // getAllSelectedItems funksiyasida:
+          // price: tab === "TECHNIQUE" ? (unitPrices[item.resourceTypeId] ?? item.price ?? 0) : (item.price ?? 0)
+          // handleSave funksiyasida tab olib tashlanmoqda, lekin price saqlanmoqda
+          // Demak, r.price mavjud bo'lishi kerak va har doim number bo'lishi kerak
+          const amount = typeof r.amount === 'number' ? r.amount : 0;
+          // r.price har doim number bo'lishi kerak (getAllSelectedItems funksiyasida qaytarilmoqda)
+          // Agar r.price undefined/null bo'lsa, 0 ga teng bo'ladi
+          const price = typeof r.price === 'number' ? r.price : 0;
+          // Debug: console.log qo'shamiz
+          if (price === 0) {
+            console.warn('Technique resource price is 0:', { resourceTypeId: r.resourceTypeId, fullItem: r });
+          }
+          return {
+            resourceTypeId: r.resourceTypeId,
+            unitPrice: price > 0 ? price : null, // Technique uchun unitPrice bo'lishi kerak
+            amount: amount,
+            moneyTypeId: r.moneyTypeId || 1,
+            tab: 'TECHNIQUE' as const,
+          };
+        }),
       ];
       setSelectedResources(allResources);
       setResourcePoolingOpen(false);
@@ -289,6 +336,9 @@ export const WorkOrderCreateDialog = ({
   const validate = useCallback((): boolean => {
     const newErrors: Record<string, string> = {};
 
+    if (!buildingId) {
+      newErrors.buildingId = "Объект номи мажбурий";
+    }
     if (!buildingSectionId) {
       newErrors.buildingSectionId = "Объект бўлими мажбурий";
     }
@@ -326,6 +376,7 @@ export const WorkOrderCreateDialog = ({
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   }, [
+    buildingId,
     buildingSectionId,
     categoryName,
     workTypeName,
@@ -358,7 +409,10 @@ export const WorkOrderCreateDialog = ({
         comment: comment || undefined,
         resources: selectedResources.map((r) => ({
           resourceTypeId: r.resourceTypeId,
-          unitPrice: r.unitPrice > 0 ? r.unitPrice : null,
+          // TECHNIQUE uchun unitPrice bo'lishi kerak, Material va Instrument uchun null
+          unitPrice: r.tab === 'TECHNIQUE' 
+            ? (r.unitPrice && r.unitPrice > 0 ? r.unitPrice : null)
+            : null, // Material va Instrument uchun har doim null
           amount: r.amount,
           moneyTypeId: r.moneyTypeId,
         })),
@@ -399,6 +453,7 @@ export const WorkOrderCreateDialog = ({
   // Check if form is valid
   const isFormValid = useMemo(() => {
     return (
+      buildingId &&
       buildingSectionId &&
       categoryName &&
       categoryName.trim() &&
@@ -416,6 +471,7 @@ export const WorkOrderCreateDialog = ({
       new Date(start) <= new Date(end)
     );
   }, [
+    buildingId,
     buildingSectionId,
     categoryName,
     workTypeName,
@@ -452,6 +508,28 @@ export const WorkOrderCreateDialog = ({
               )}
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Building Name */}
+                <div className="space-y-2">
+                  <label className="text-sm font-medium block">
+                    Объект номи <span className="text-red-500">*</span>
+                  </label>
+                  <EditableCombobox
+                    value={buildingId}
+                    options={buildingOptions}
+                    onChange={setBuildingId}
+                    placeholder="Объект номини танланг"
+                    searchPlaceholder="Қидириш..."
+                    emptyMessage="Топилмади"
+                    allowCustomValue={false}
+                    disabled={buildingsLoading}
+                  />
+                  {errors.buildingId && (
+                    <p className="text-sm text-red-500 mt-1">
+                      {errors.buildingId}
+                    </p>
+                  )}
+                </div>
+
                 {/* Building Section */}
                 <div className="space-y-2">
                   <label className="text-sm font-medium block">
@@ -461,10 +539,11 @@ export const WorkOrderCreateDialog = ({
                     value={buildingSectionId}
                     options={buildingSectionOptions}
                     onChange={setBuildingSectionId}
-                    placeholder="Объект бўлимини танланг"
+                    placeholder={buildingId ? "Объект бўлимини танланг" : "Аввал объект номини танланг"}
                     searchPlaceholder="Қидириш..."
-                    emptyMessage="Топилмади"
+                    emptyMessage={buildingId ? "Топилмади" : "Аввал объект номини танланг"}
                     allowCustomValue={true}
+                    disabled={!buildingId || buildingsLoading}
                   />
                   {errors.buildingSectionId && (
                     <p className="text-sm text-red-500 mt-1">
@@ -677,7 +756,12 @@ export const WorkOrderCreateDialog = ({
                     type="button"
                     variant="outline"
                     onClick={() => setResourcePoolingOpen(true)}
-                    className="flex items-center gap-2 border-[#635bff] text-[#635bff] hover:bg-[#635bff] hover:text-white"
+                    disabled={!buildingId}
+                    className={`flex items-center gap-2 ${
+                      buildingId
+                        ? "bg-[#635bff] hover:bg-[#1f1c5c] hover:text-white text-white"
+                        : "bg-gray-200 text-gray-500 cursor-not-allowed"
+                    }`}
                   >
                     Ресурсларни бириктириш
                   </Button>
@@ -710,6 +794,7 @@ export const WorkOrderCreateDialog = ({
         onOpenChange={setResourcePoolingOpen}
         onSave={handleResourcePoolingSave}
         requiredWorkId={undefined}
+        buildingId={buildingId ? Number(buildingId) : undefined}
         workName={workTypeName}
       />
     </>

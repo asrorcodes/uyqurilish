@@ -26,6 +26,8 @@ type WorkOrderResourcePoolingProps = {
   }) => void;
   requiredWorkId?: number;
   workName?: string;
+  /** Tanlangan obyekt ID (resources/required uchun filter) */
+  buildingId?: number;
 };
 
 const WorkOrderResourcePooling = ({
@@ -34,6 +36,7 @@ const WorkOrderResourcePooling = ({
   onSave,
   requiredWorkId,
   workName,
+  buildingId,
 }: WorkOrderResourcePoolingProps) => {
   const {
     tab,
@@ -57,7 +60,7 @@ const WorkOrderResourcePooling = ({
     updateQuantity,
     updateUnitPrice,
     getAllSelectedItems,
-  } = useWorkOrderResourcePooling({ open, requiredWorkId });
+  } = useWorkOrderResourcePooling({ open, requiredWorkId, buildingId });
 
   // Format number with all decimal places
   const formatNumberWithDecimals = (value: number) => {
@@ -235,7 +238,7 @@ const WorkOrderResourcePooling = ({
                       {item.url ? (
                         <img
                           src={item.url}
-                          alt={item.materialType}
+                          alt={item.name || item.materialType}
                           className="w-12 h-12 rounded-md object-cover border"
                           onError={(e) => {
                             // @ts-ignore
@@ -244,7 +247,7 @@ const WorkOrderResourcePooling = ({
                         />
                       ) : (
                         <div className="w-12 h-12 rounded-md bg-gray-100 border flex items-center justify-center text-xs text-gray-400">
-                          {item.materialType?.[0] || "—"}
+                          {(item.name || item.materialType || "—").toString().charAt(0) || "—"}
                         </div>
                       )}
 
@@ -252,9 +255,9 @@ const WorkOrderResourcePooling = ({
                         <div className="flex items-center gap-2">
                           <div
                             className="font-semibold truncate"
-                            title={item.materialType}
+                            title={item.name || item.materialType}
                           >
-                            {getDisplayName(item.materialType)}
+                            {getDisplayName(item.name || item.materialType || "-")}
                           </div>
                           <span className="text-xs bg-gray-100 border rounded px-2 py-0.5">
                             {item.unit || "-"}
