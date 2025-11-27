@@ -488,24 +488,24 @@ export function DataTable<
       minWidth,
       Math.min(availableWidth, 3000)
     );
-    return `${maxCalculatedWidth - 40}px`;
+    return `${maxCalculatedWidth}px`;
   };
 
   return (
     <>
       <div
-        className="space-y-4 w-full"
-        style={{ maxWidth: windowWidth >= 1024 ? calculateMaxWidth() : '100%' }}
+        className="space-y-4 w-full "
+        style={{ maxWidth: windowWidth >= 1600 ? calculateMaxWidth() : '100%' }}
       >
-        <div className="border border-gray-200 rounded-md w-full overflow-x-auto px-4 py-3 max-w-full">
+        <div className="w-full  rounded-md  overflow-x-auto px-4 py-3 max-w-full">
           <div className="inline-block align-middle min-w-full">
             <Table
               ref={tableRef}
               className="border-collapse"
-              style={{ tableLayout: 'fixed', minWidth: '100%' }}
+              style={{ tableLayout: 'fixed' }}
             >
               <colgroup>
-                <col style={{ width: '60px' }} />
+                <col style={{ width: '20px' }} />
                 {(enableSelection || enableFavorite) && (
                   <col style={{ width: '80px' }} />
                 )}
