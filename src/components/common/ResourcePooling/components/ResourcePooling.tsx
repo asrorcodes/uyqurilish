@@ -395,14 +395,6 @@ const ResourcePooling = ({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setPage(0)}
-                disabled={page === 0}
-              >
-                ««
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
                 disabled={page === 0}
               >
@@ -446,14 +438,6 @@ const ResourcePooling = ({
                 disabled={(page + 1) * size >= total}
               >
                 »
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setPage(Math.ceil(total / size) - 1)}
-                disabled={(page + 1) * size >= total}
-              >
-                »»
               </Button>
             </div>
           </div>
