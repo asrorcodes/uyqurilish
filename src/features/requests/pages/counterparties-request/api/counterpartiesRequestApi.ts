@@ -62,7 +62,7 @@ export const requestMoney = async (
 // PATCH - Request statusni o'zgartirish
 export const updateRequestStatus = async (
   id: number,
-  status: 'ACCEPTED' | 'REJECTED' | 'PENDING'
+  status: 'ACCEPTED' | 'REJECTED'
 ) => {
   const res = await api.patch(
     `/requisitions/moneys/requests/${id}/status?status=${status}`

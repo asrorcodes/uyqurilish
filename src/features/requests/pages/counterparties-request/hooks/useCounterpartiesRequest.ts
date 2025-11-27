@@ -277,7 +277,7 @@ export const useCounterpartiesRequest = ({
 
   const handleUpdateStatus = async (
     requestId: number,
-    status: 'ACCEPTED' | 'REJECTED' | 'PENDING',
+    status: 'ACCEPTED' | 'REJECTED',
     sourceId: number,
     contractorId: number
   ) => {

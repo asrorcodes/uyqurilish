@@ -454,8 +454,8 @@ const CounterpartiesRequest = () => {
                               className="border-t border-gray-200"
                             >
                               {/* Contractor Header (Level 2) */}
-                              <button
-                                className="grid grid-cols-7 w-full text-left items-center p-3 hover:bg-green-50/30 transition-colors border-b border-gray-100 bg-white"
+                              <div
+                                className="grid grid-cols-7 w-full text-left items-center p-3 hover:bg-green-50/30 transition-colors border-b border-gray-100 bg-white cursor-pointer"
                                 onClick={() => toggleContractor(contractor.id)}
                               >
                                 <div className="flex items-center gap-3 border-r border-gray-200 pr-4 min-w-0">
@@ -543,17 +543,17 @@ const CounterpartiesRequest = () => {
                                     };
 
                                     // Request ID bor bo'lsa, Select ko'rsatamiz
+                                    // Faqat ACCEPTED yoki REJECTED bo'lsa value ko'rsatamiz
+                                    const selectValue = isAccepted ? 'ACCEPTED' : isRejected ? 'REJECTED' : '';
+                                    
                                     return (
                                       <Select
-                                        value={statusUpper}
+                                        value={selectValue}
                                         onValueChange={(value) => {
                                           if (contractor.requestId) {
                                             handleUpdateStatus(
                                               contractor.requestId,
-                                              value as
-                                                | 'ACCEPTED'
-                                                | 'REJECTED'
-                                                | 'PENDING',
+                                              value as 'ACCEPTED' | 'REJECTED',
                                               source.id,
                                               contractor.id
                                             );
@@ -571,16 +571,10 @@ const CounterpartiesRequest = () => {
                                               ? 'Tasdiqlandi'
                                               : isRejected
                                               ? 'Rad etildi'
-                                              : 'Kutilmoqda'}
+                                              : 'Tanlang'}
                                           </SelectValue>
                                         </SelectTrigger>
                                         <SelectContent>
-                                          <SelectItem value="PENDING">
-                                            Кутилмоқда
-                                          </SelectItem>
-                                          <SelectItem value="SEND">
-                                            Жўнатилди
-                                          </SelectItem>
                                           <SelectItem value="ACCEPTED">
                                             Тасдиқланди
                                           </SelectItem>
@@ -633,7 +627,7 @@ const CounterpartiesRequest = () => {
                                     </Button>
                                   </div>
                                 </div>
-                              </button>
+                              </div>
 
                               {/* Materials (Level 3) */}
                               {isContractorOpen && (

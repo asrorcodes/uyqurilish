@@ -475,14 +475,6 @@ const CounterpartiesPay = () => {
                                   }`}
                                 >
                                   {(() => {
-                                    // Debug: statusni console'ga chiqaramiz
-                                    console.log(
-                                      'Rendering status for contractor (pay):',
-                                      contractor.contractorName,
-                                      'status:',
-                                      contractor.status
-                                    );
-
                                     // Status mavjud bo'lsa va null/undefined bo'lmasa
                                     if (
                                       contractor.status !== null &&
@@ -494,9 +486,15 @@ const CounterpartiesPay = () => {
                                       ).toUpperCase();
                                       const isAccepted =
                                         statusUpper === 'ACCEPTED' ||
-                                        statusUpper === 'APPROVED';
+                                        statusUpper === 'APPROVED' ||
+                                        statusUpper === 'TASDIQLANDI';
                                       const isRejected =
-                                        statusUpper === 'REJECTED';
+                                        statusUpper === 'REJECTED' ||
+                                        statusUpper === 'RAD ETILDI' ||
+                                        statusUpper === 'CANCELLED';
+                                      const isSent =
+                                        statusUpper === 'SEND' ||
+                                        statusUpper === "JO'NATILDI";
 
                                       return (
                                         <span
@@ -505,6 +503,8 @@ const CounterpartiesPay = () => {
                                               ? 'bg-green-50 text-green-700 border border-green-200'
                                               : isRejected
                                               ? 'bg-red-50 text-red-700 border border-red-200'
+                                              : isSent
+                                              ? 'bg-blue-50 text-blue-700 border border-blue-200'
                                               : 'bg-amber-50 text-amber-700 border border-amber-200'
                                           }`}
                                         >
@@ -512,14 +512,14 @@ const CounterpartiesPay = () => {
                                             ? 'Tasdiqlandi'
                                             : isRejected
                                             ? 'Rad etildi'
+                                            : isSent
+                                            ? "Jo'natildi"
                                             : 'Kutilmoqda'}
                                         </span>
                                       );
                                     }
                                     // Status null, undefined yoki bo'sh bo'lsa
-                                    return (
-                                      <></>
-                                    );
+                                    return null;
                                   })()}
                                 </div>
                                 <div

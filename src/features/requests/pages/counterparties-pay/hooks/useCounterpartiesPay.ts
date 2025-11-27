@@ -173,19 +173,11 @@ export const useCounterpartiesPay = ({
               ? group.lastRequest.id
               : undefined;
 
-          // Status - status (null bo'lsa ham saqlaymiz)
-          const status = group.status !== undefined ? group.status : null;
-
-          // Debug: statusni console'ga chiqaramiz
-          console.log(
-            'Contractor status (pay):',
-            group.id,
-            group.name,
-            'status:',
-            status,
-            'group:',
-            group
-          );
+          // Status - lastRequest -> status (null bo'lsa ham saqlaymiz)
+          const status =
+            group.lastRequest && group.lastRequest.status !== undefined
+              ? group.lastRequest.status
+              : null;
 
           const materials: Material[] = items.map((item: any) => ({
             id: item.id,
