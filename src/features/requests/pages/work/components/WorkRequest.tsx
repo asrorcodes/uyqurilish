@@ -106,7 +106,8 @@ const WorkRequest = () => {
     page,
     size,
     search: searchText.trim() || undefined,
-    status: selectedStatus && selectedStatus !== 'all' ? selectedStatus : undefined,
+    status:
+      selectedStatus && selectedStatus !== 'all' ? selectedStatus : undefined,
   });
 
   // Fetch lookup data on mount
@@ -144,11 +145,11 @@ const WorkRequest = () => {
         setCanCreate(isCreate);
         setCanConfirm(isConfirm);
         // Debug: permission holatini tekshirish
-        console.log('WorkRequest permissions:', { 
-          item, 
-          isCreate, 
+        console.log('WorkRequest permissions:', {
+          item,
+          isCreate,
           isConfirm,
-          permission: item?.permission 
+          permission: item?.permission,
         });
       } catch (e) {
         console.error('Error loading permissions:', e);
@@ -299,10 +300,15 @@ const WorkRequest = () => {
         unitPrice: mergedData.unitPrice || 0,
         moneyTypeId: mergedData.moneyTypeId || 1,
         requiredWorkId: mergedData.requiredWorkId || 0,
-        requisitionId: originalWorkOrder?.requisitionId || originalWorkOrder?.id || id,
+        requisitionId:
+          originalWorkOrder?.requisitionId || originalWorkOrder?.id || id,
         start: mergedData.start,
         end: mergedData.end,
-        status: mergedData.status || mergedData.requisitionStatus || originalWorkOrder?.status || originalWorkOrder?.requisitionStatus,
+        status:
+          mergedData.status ||
+          mergedData.requisitionStatus ||
+          originalWorkOrder?.status ||
+          originalWorkOrder?.requisitionStatus,
         comment: mergedData.comment || originalWorkOrder?.comment || null,
       };
 
@@ -1437,17 +1443,18 @@ const WorkRequest = () => {
             if (row.isResource) {
               return !modifiedResources.includes(row.id);
             }
-            
+
             // Agar status ACCEPTED yoki REJECTED bo'lsa, o'chirish icon'ini ko'rsatma
             const status = row.requisitionStatus || row.status || '';
             const statusUpper = String(status).toUpperCase();
-            const isAccepted = statusUpper === 'ACCEPTED' || statusUpper === 'APPROVED';
+            const isAccepted =
+              statusUpper === 'ACCEPTED' || statusUpper === 'APPROVED';
             const isRejected = statusUpper === 'REJECTED';
-            
+
             if (isAccepted || isRejected) {
               return false;
             }
-            
+
             return !modifiedRows.includes(row.id);
           },
         },
@@ -1527,7 +1534,7 @@ const WorkRequest = () => {
   return (
     <div className="w-full">
       {/* Navbar */}
-      <div className="bg-white border-b shadow-sm py-3 px-4">
+      <div className="bg-white border-b shadow-sm p-1">
         <div className="flex justify-between items-center gap-3">
           {/* Left side - Search + Status Filter */}
           <div className="flex gap-2 items-center flex-1">

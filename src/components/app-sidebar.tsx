@@ -29,9 +29,10 @@ import {
 import { NavLink } from 'react-router-dom';
 import { useAuthStore } from '@/features/auth/store/useAuthStore';
 import { filterMenuItemsByRole } from '@/shared/config/routePermissions';
-import { useMemo, useState, useCallback, memo } from 'react';
+import { useMemo, useState, useCallback, memo, useEffect } from 'react';
 import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
 import { ChangePasswordDialog } from '@/features/auth/components/ChangePasswordDialog';
+import { getRequisitionsCounts } from '@/features/requests/api/requisitionsApi';
 
 // Rol nomlarini o'zbek tiliga tarjima qilish
 const getRoleNameUz = (role: string): string => {
@@ -73,6 +74,35 @@ export const AppSidebar = memo(function AppSidebar({
   const { logout, user } = useAuthStore();
   const [showLogoutDialog, setShowLogoutDialog] = useState(false);
   const [showPasswordDialog, setShowPasswordDialog] = useState(false);
+  const [requisitionsCount, setRequisitionsCount] = useState<number>(0);
+
+  // Requisitions counts ni olish
+  useEffect(() => {
+    const fetchCounts = async () => {
+      try {
+        const response = await getRequisitionsCounts();
+        // Faqat SEND va PENDING statuslaridagi countlarni yig'ish
+        const totalCount = response.data.reduce((sum, item) => {
+          const statusUpper = item.status.toUpperCase();
+          if (statusUpper === 'SEND' || statusUpper === 'PENDING') {
+            return sum + item.count;
+          }
+          return sum;
+        }, 0);
+        setRequisitionsCount(totalCount);
+      } catch (error) {
+        console.error('Requisitions counts olishda xatolik:', error);
+        setRequisitionsCount(0);
+      }
+    };
+
+    if (user) {
+      fetchCounts();
+      // Har 30 soniyada yangilash
+      const interval = setInterval(fetchCounts, 30000);
+      return () => clearInterval(interval);
+    }
+  }, [user]);
 
   // Role'ga qarab menu item'larni filtrlash
   const navMain = useMemo(() => {
@@ -116,23 +146,31 @@ export const AppSidebar = memo(function AppSidebar({
       <SidebarContent>
         <SidebarGroup>
           <SidebarMenu>
-            {navMain.map((item) => (
-              <SidebarMenuItem key={item.title}>
-                <NavLink
-                  to={item.url}
-                  className={({ isActive }) =>
-                    `flex items-center gap-2 rounded-md px-3 py-3 text-base font-medium transition-colors ${
-                      isActive
-                        ? 'bg-sidebar-primary/10 text-sidebar-primary'
-                        : 'text-muted-foreground hover:text-foreground hover:bg-accent'
-                    }`
-                  }
-                >
-                  <item.icon className="size-5" />
-                  <span>{item.title}</span>
-                </NavLink>
-              </SidebarMenuItem>
-            ))}
+            {navMain.map((item) => {
+              const isRequisitions = item.title === 'Заявкалар';
+              return (
+                <SidebarMenuItem key={item.title}>
+                  <NavLink
+                    to={item.url}
+                    className={({ isActive }) =>
+                      `flex items-center gap-2 rounded-md px-3 py-3 text-base font-medium transition-colors ${
+                        isActive
+                          ? 'bg-sidebar-primary/10 text-sidebar-primary'
+                          : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+                      }`
+                    }
+                  >
+                    <item.icon className="size-5" />
+                    <span className="flex-1">{item.title}</span>
+                    {isRequisitions && requisitionsCount > 0 && (
+                      <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold text-white bg-red-500 rounded-full">
+                        {requisitionsCount}
+                      </span>
+                    )}
+                  </NavLink>
+                </SidebarMenuItem>
+              );
+            })}
           </SidebarMenu>
         </SidebarGroup>
       </SidebarContent>
