@@ -36,7 +36,7 @@ const MainLayout = memo(function MainLayout() {
 
   return (
     <SidebarProvider>
-     <div className="flex min-h-screen w-full">
+      <div className=" w-full  min-h-screen flex overflow-x-hidden">
         {/* Sidebar */}
         <AppSidebar />
 

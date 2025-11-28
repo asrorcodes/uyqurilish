@@ -58,7 +58,7 @@ export const EmployeeFilters = forwardRef<HTMLDivElement, EmployeeFiltersProps>(
 }, ref) => {
   return (
     <div ref={ref} className="flex-shrink-0 bg-white ">
-      <div className="px-4 py-1">
+      <div className="px-4">
         <div className="flex flex-wrap items-center gap-2">
           {/* Search */}
           <div className="relative flex-1 min-w-[100px]">
