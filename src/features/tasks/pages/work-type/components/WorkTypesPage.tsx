@@ -4,14 +4,9 @@ import {
   Save,
   X,
   Search,
-  ClipboardList,
-  CalendarCheck,
-  ListChecks,
-  Building2,
   Settings2,
 } from 'lucide-react';
 import { useState, useMemo, useCallback, useRef, useLayoutEffect } from 'react';
-import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -524,14 +519,13 @@ const WorkTypesPage = () => {
   } = useWorkTypeColumns(tableConfig.columns);
 
   // Refs for measuring filter height
-  const navigationRef = useRef<HTMLDivElement>(null);
   const filtersRef = useRef<HTMLDivElement>(null);
   const [tableHeight, setTableHeight] = useState<string>('calc(100vh - 250px)');
 
   // Calculate table height based on filter height
   useLayoutEffect(() => {
     const calculateHeight = () => {
-      if (!navigationRef.current || !filtersRef.current) {
+      if (!filtersRef.current) {
         // If refs are not ready, use default calculation
         const defaultHeight = window.innerHeight - 250; // Approximate header + filter heights
         setTableHeight(`${Math.max(400, defaultHeight)}px`);
@@ -539,14 +533,12 @@ const WorkTypesPage = () => {
       }
 
       const headerHeight = 56; // MainLayout header height (approximately)
-      const navigationHeight = navigationRef.current.offsetHeight;
       const filtersHeight = filtersRef.current.offsetHeight;
       const padding = 32; // Total padding
 
       const availableHeight =
         window.innerHeight -
         headerHeight -
-        navigationHeight -
         filtersHeight -
         padding;
       setTableHeight(`${Math.max(400, availableHeight)}px`);
@@ -567,9 +559,6 @@ const WorkTypesPage = () => {
 
     // Use setTimeout to ensure refs are mounted before observing
     const observeTimeoutId = setTimeout(() => {
-      if (navigationRef.current) {
-        resizeObserver.observe(navigationRef.current);
-      }
       if (filtersRef.current) {
         resizeObserver.observe(filtersRef.current);
       }
@@ -614,45 +603,6 @@ const WorkTypesPage = () => {
 
   return (
     <div className="w-full flex flex-col">
-      <div
-        ref={navigationRef}
-        className="flex-shrink-0 w-fit ms-4 mt-4 bg-white rounded-lg shadow-sm border p-2"
-      >
-        <div className="flex space-x-4 bg-white rounded-md w-fit">
-          <button className="gap-2 py-1 px-5 text-gray-700 hover:bg-gray-100 rounded-md">
-            <Link to={'/tasks/works'} className="flex items-center font-bold">
-              <ClipboardList size={18} />
-              Ишлар
-            </Link>
-          </button>
-
-          <button className="gap-2 py-1 px-5 text-gray-700 hover:bg-gray-100 rounded-md">
-            <Link
-              to={'/tasks/work-plan'}
-              className="flex items-center font-bold"
-            >
-              <CalendarCheck size={18} />
-              Ишлар режаси
-            </Link>
-          </button>
-
-          <button className="flex items-center gap-2 py-1 px-5 text-white font-bold bg-blue-600 rounded-md">
-            <ListChecks size={18} />
-            Иш турлари рўйхати
-          </button>
-
-          <button className="gap-2 py-1 px-5 text-gray-700 hover:bg-gray-100 rounded-md">
-            <Link
-              to={'/tasks/work-categories'}
-              className="flex items-center font-bold"
-            >
-              <Building2 size={18} />
-              Иш бўлимлари
-            </Link>
-          </button>
-        </div>
-      </div>
-
       {/* Navbar */}
       <div
         ref={filtersRef}

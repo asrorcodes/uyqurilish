@@ -21,7 +21,6 @@ import { useWorkPlanOptions } from '../hooks/useWorkPlanOptions';
 import { useWorkPlanData } from '../hooks/useWorkPlanData';
 import { useWorkPlanModals } from '../hooks/useWorkPlanModals';
 import { createWorkPlanTableConfig } from '../config/workPlanTableConfig';
-import { WorkPlanNavigation } from './WorkPlanNavigation';
 import { WorkPlanFilters } from './WorkPlanFilters';
 import { WorkPlanPagination } from './WorkPlanPagination';
 import { ImportStep1Dialog } from './ImportStep1Dialog';
@@ -271,14 +270,13 @@ const WorkPlan = () => {
   }, []);
 
   // Refs for measuring header heights
-  const navigationRef = useRef<HTMLDivElement>(null);
   const filtersRef = useRef<HTMLDivElement>(null);
   const [tableHeight, setTableHeight] = useState<string>('calc(100vh - 200px)');
 
   // Calculate table height based on header heights
   useLayoutEffect(() => {
     const calculateHeight = () => {
-      if (!navigationRef.current || !filtersRef.current) {
+      if (!filtersRef.current) {
         // If refs are not ready, use default calculation
         const defaultHeight = window.innerHeight - 200; // Approximate header heights
         setTableHeight(`${Math.max(400, defaultHeight)}px`);
@@ -286,14 +284,12 @@ const WorkPlan = () => {
       }
 
       const headerHeight = 56; // MainLayout header height (approximately)
-      const navigationHeight = navigationRef.current.offsetHeight;
       const filtersHeight = filtersRef.current.offsetHeight;
       const padding = 32; // Total padding
 
       const availableHeight =
         window.innerHeight -
         headerHeight -
-        navigationHeight -
         filtersHeight -
         padding;
       setTableHeight(`${Math.max(400, availableHeight)}px`);
@@ -314,9 +310,6 @@ const WorkPlan = () => {
 
     // Use setTimeout to ensure refs are mounted before observing
     const observeTimeoutId = setTimeout(() => {
-      if (navigationRef.current) {
-        resizeObserver.observe(navigationRef.current);
-      }
       if (filtersRef.current) {
         resizeObserver.observe(filtersRef.current);
       }
@@ -332,10 +325,6 @@ const WorkPlan = () => {
 
   return (
     <div className="w-full flex flex-col">
-      <div ref={navigationRef} className="flex-shrink-0">
-        <WorkPlanNavigation />
-      </div>
-
       <div
         ref={filtersRef}
         className="flex-shrink-0 flex items-center w-full px-4 gap-2 py-2"

@@ -13,6 +13,21 @@ import {
   Handshake,
   Settings,
   LogOut,
+  ChevronDown,
+  ChevronRight,
+  CalendarCheck,
+  ListChecks,
+  Boxes,
+  Wrench,
+  Cpu,
+  Banknote,
+  Layers,
+  PackageSearch,
+  Package,
+  DollarSign,
+  Ruler,
+  Tag,
+  Warehouse,
 } from 'lucide-react';
 
 import {
@@ -25,8 +40,12 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
+  SidebarMenuSub,
+  SidebarMenuSubItem,
+  SidebarMenuSubButton,
+  useSidebar,
 } from '@/components/ui/sidebar';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation, useSearchParams, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/features/auth/store/useAuthStore';
 import { filterMenuItemsByRole } from '@/shared/config/routePermissions';
 import { useMemo, useState, useCallback, memo, useEffect } from 'react';
@@ -72,16 +91,45 @@ export const AppSidebar = memo(function AppSidebar({
   ...props
 }: React.ComponentProps<typeof Sidebar>) {
   const { logout, user } = useAuthStore();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { state, toggleSidebar } = useSidebar();
   const [showLogoutDialog, setShowLogoutDialog] = useState(false);
   const [showPasswordDialog, setShowPasswordDialog] = useState(false);
   const [requisitionsCount, setRequisitionsCount] = useState<number>(0);
+  const [requestsTabCounts, setRequestsTabCounts] = useState<Record<string, number>>({});
+  const [isTasksDropdownOpen, setIsTasksDropdownOpen] = useState(true);
+  const [isResourcesDropdownOpen, setIsResourcesDropdownOpen] = useState(true);
+  const [isResourceEstimatesDropdownOpen, setIsResourceEstimatesDropdownOpen] = useState(true);
+  const [isRequestsDropdownOpen, setIsRequestsDropdownOpen] = useState(true);
+  const [isSettingsDropdownOpen, setIsSettingsDropdownOpen] = useState(true);
 
-  // Requisitions counts ni olish
+  // Tasks dropdown'ni avtomatik ochish agar tasks sahifasida bo'lsa
+  useEffect(() => {
+    if (location.pathname.startsWith('/tasks/')) {
+      setIsTasksDropdownOpen(true);
+    }
+    if (location.pathname === '/resources') {
+      setIsResourcesDropdownOpen(true);
+    }
+    if (location.pathname === '/resource-estimates') {
+      setIsResourceEstimatesDropdownOpen(true);
+    }
+    if (location.pathname === '/requests') {
+      setIsRequestsDropdownOpen(true);
+    }
+    if (location.pathname === '/settings') {
+      setIsSettingsDropdownOpen(true);
+    }
+  }, [location.pathname]);
+
+  // Requisitions counts ni olish (umumiy va har bir tab uchun)
   useEffect(() => {
     const fetchCounts = async () => {
       try {
+        // Umumiy count
         const response = await getRequisitionsCounts();
-        // Faqat SEND va PENDING statuslaridagi countlarni yig'ish
         const totalCount = response.data.reduce((sum, item) => {
           const statusUpper = item.status.toUpperCase();
           if (statusUpper === 'SEND' || statusUpper === 'PENDING') {
@@ -90,9 +138,44 @@ export const AppSidebar = memo(function AppSidebar({
           return sum;
         }, 0);
         setRequisitionsCount(totalCount);
+
+        // Har bir tab type uchun count'lar
+        const tabCounts: Record<string, number> = {};
+        const types = ['WORK', 'REQUEST_MATERIAL', 'REQUEST_MONEY'] as const;
+        
+        await Promise.all(
+          types.map(async (type) => {
+            try {
+              const typeResponse = await getRequisitionsCounts(type);
+              const typeTotal = typeResponse.data.reduce((sum, item) => {
+                const statusUpper = item.status.toUpperCase();
+                if (statusUpper === 'SEND' || statusUpper === 'PENDING') {
+                  return sum + item.count;
+                }
+                return sum;
+              }, 0);
+              
+              // Har bir type'ga tegishli tab'lar uchun count'ni saqlash
+              if (type === 'WORK') {
+                tabCounts['workrequest'] = typeTotal;
+              } else if (type === 'REQUEST_MATERIAL') {
+                tabCounts['resourcerequest'] = typeTotal;
+                tabCounts['requestmoneyfromcounterparties'] = typeTotal;
+                tabCounts['paymoneytocounterparties'] = typeTotal;
+              } else if (type === 'REQUEST_MONEY') {
+                tabCounts['moneyrequest'] = typeTotal;
+              }
+            } catch (error) {
+              console.error(`Requisitions counts olishda xatolik (${type}):`, error);
+            }
+          })
+        );
+        
+        setRequestsTabCounts(tabCounts);
       } catch (error) {
         console.error('Requisitions counts olishda xatolik:', error);
         setRequisitionsCount(0);
+        setRequestsTabCounts({});
       }
     };
 
@@ -122,21 +205,23 @@ export const AppSidebar = memo(function AppSidebar({
   }, [logout]);
 
   return (
-    <Sidebar {...props}>
+    <Sidebar {...props} collapsible="icon">
       {/* Yuqori qism */}
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" asChild>
-              <span className="flex items-center gap-2">
-                <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                  <Building2 className="size-4" />
-                </div>
-                <div className="flex flex-col leading-tight">
-                  <span className="font-semibold">ERP Тизими</span>
-                  <span className="text-xs text-muted-foreground">v1.0.0</span>
-                </div>
-              </span>
+            <SidebarMenuButton 
+              size="lg" 
+              onClick={toggleSidebar}
+              className="w-full flex items-center gap-2 hover:bg-sidebar-accent"
+            >
+              <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground flex-shrink-0">
+                <Building2 className="size-4" />
+              </div>
+              <div className="flex flex-col leading-tight flex-1 min-w-0">
+                <span className="font-semibold truncate">BuildPro ERP</span>
+                <span className="text-xs text-muted-foreground">v1.0.0</span>
+              </div>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
@@ -148,26 +233,542 @@ export const AppSidebar = memo(function AppSidebar({
           <SidebarMenu>
             {navMain.map((item) => {
               const isRequisitions = item.title === 'Заявкалар';
+              const isTasks = item.title === 'Ишлар';
+              const isResources = item.title === 'Ресурслар';
+              const isResourceEstimates = item.title === 'Ресурслар сметаси';
+              const isRequests = item.title === 'Заявкалар';
+              const isSettings = item.title === 'Созламалар';
+
+              // Ишлар dropdown
+              if (isTasks) {
+                return (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton
+                      onClick={() => {
+                        // Agar sidebar collapsed bo'lsa, to'g'ridan-to'g'ri /tasks/works ga o't
+                        if (state === 'collapsed') {
+                          navigate('/tasks/works');
+                        } else {
+                          setIsTasksDropdownOpen(!isTasksDropdownOpen);
+                        }
+                      }}
+                      tooltip={item.title}
+                      className="w-full flex items-center gap-2 rounded-md px-3 py-3 text-base font-medium transition-colors text-muted-foreground hover:text-foreground hover:bg-accent"
+                    >
+                      <ClipboardList className="size-5" />
+                      <span className="flex-1 text-left">{item.title}</span>
+                      {isTasksDropdownOpen ? (
+                        <ChevronDown className="size-4" />
+                      ) : (
+                        <ChevronRight className="size-4" />
+                      )}
+                    </SidebarMenuButton>
+                    {isTasksDropdownOpen && (
+                      <SidebarMenuSub>
+                        <SidebarMenuSubItem>
+                          <NavLink to="/tasks/works">
+                            {({ isActive }) => (
+                              <SidebarMenuSubButton
+                                asChild
+                                isActive={isActive}
+                              >
+                                <span className="flex items-center gap-2">
+                                  <ClipboardList className="size-4" />
+                                  <span>Ишлар</span>
+                                </span>
+                              </SidebarMenuSubButton>
+                            )}
+                          </NavLink>
+                        </SidebarMenuSubItem>
+                        <SidebarMenuSubItem>
+                          <NavLink to="/tasks/work-plan">
+                            {({ isActive }) => (
+                              <SidebarMenuSubButton
+                                asChild
+                                isActive={isActive}
+                              >
+                                <span className="flex items-center gap-2">
+                                  <CalendarCheck className="size-4" />
+                                  <span>Ишлар режаси</span>
+                                </span>
+                              </SidebarMenuSubButton>
+                            )}
+                          </NavLink>
+                        </SidebarMenuSubItem>
+                        <SidebarMenuSubItem>
+                          <NavLink to="/tasks/work-types">
+                            {({ isActive }) => (
+                              <SidebarMenuSubButton
+                                asChild
+                                isActive={isActive}
+                              >
+                                <span className="flex items-center gap-2">
+                                  <ListChecks className="size-4" />
+                                  <span>Иш турлари рўйхати</span>
+                                </span>
+                              </SidebarMenuSubButton>
+                            )}
+                          </NavLink>
+                        </SidebarMenuSubItem>
+                        <SidebarMenuSubItem>
+                          <NavLink to="/tasks/work-categories">
+                            {({ isActive }) => (
+                              <SidebarMenuSubButton
+                                asChild
+                                isActive={isActive}
+                              >
+                                <span className="flex items-center gap-2">
+                                  <Building2 className="size-4" />
+                                  <span>Иш бўлимлари</span>
+                                </span>
+                              </SidebarMenuSubButton>
+                            )}
+                          </NavLink>
+                        </SidebarMenuSubItem>
+                      </SidebarMenuSub>
+                    )}
+                  </SidebarMenuItem>
+                );
+              }
+
+              // Ресурслар dropdown
+              if (isResources) {
+                return (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton
+                      onClick={() => {
+                        // Agar sidebar collapsed bo'lsa, to'g'ridan-to'g'ri /resources?tab=material ga o't
+                        if (state === 'collapsed') {
+                          navigate('/resources?tab=material');
+                        } else {
+                          setIsResourcesDropdownOpen(!isResourcesDropdownOpen);
+                        }
+                      }}
+                      tooltip={item.title}
+                      className="w-full flex items-center gap-2 rounded-md px-3 py-3 text-base font-medium transition-colors text-muted-foreground hover:text-foreground hover:bg-accent"
+                    >
+                      <Database className="size-5" />
+                      <span className="flex-1 text-left">{item.title}</span>
+                      {isResourcesDropdownOpen ? (
+                        <ChevronDown className="size-4" />
+                      ) : (
+                        <ChevronRight className="size-4" />
+                      )}
+                    </SidebarMenuButton>
+                    {isResourcesDropdownOpen && (
+                      <SidebarMenuSub>
+                        <SidebarMenuSubItem>
+                          <NavLink to="/resources?tab=material">
+                            {({ isActive }) => (
+                              <SidebarMenuSubButton
+                                asChild
+                                isActive={isActive}
+                              >
+                                <span className="flex items-center gap-2">
+                                  <Boxes className="size-4" />
+                                  <span>Материаллар</span>
+                                </span>
+                              </SidebarMenuSubButton>
+                            )}
+                          </NavLink>
+                        </SidebarMenuSubItem>
+                        <SidebarMenuSubItem>
+                          <NavLink to="/resources?tab=instrument">
+                            {({ isActive }) => (
+                              <SidebarMenuSubButton
+                                asChild
+                                isActive={isActive}
+                              >
+                                <span className="flex items-center gap-2">
+                                  <Wrench className="size-4" />
+                                  <span>Инструментлар</span>
+                                </span>
+                              </SidebarMenuSubButton>
+                            )}
+                          </NavLink>
+                        </SidebarMenuSubItem>
+                        <SidebarMenuSubItem>
+                          <NavLink to="/resources?tab=technique">
+                            {({ isActive }) => (
+                              <SidebarMenuSubButton
+                                asChild
+                                isActive={isActive}
+                              >
+                                <span className="flex items-center gap-2">
+                                  <Cpu className="size-4" />
+                                  <span>Техникалар</span>
+                                </span>
+                              </SidebarMenuSubButton>
+                            )}
+                          </NavLink>
+                        </SidebarMenuSubItem>
+                      </SidebarMenuSub>
+                    )}
+                  </SidebarMenuItem>
+                );
+              }
+
+              // Ресурслар сметаси dropdown
+              if (isResourceEstimates) {
+                return (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton
+                      onClick={() => {
+                        // Agar sidebar collapsed bo'lsa, to'g'ridan-to'g'ri /resource-estimates?tab=all ga o't
+                        if (state === 'collapsed') {
+                          navigate('/resource-estimates?tab=all');
+                        } else {
+                          setIsResourceEstimatesDropdownOpen(!isResourceEstimatesDropdownOpen);
+                        }
+                      }}
+                      tooltip={item.title}
+                      className="w-full flex items-center gap-2 rounded-md px-3 py-3 text-base font-medium transition-colors text-muted-foreground hover:text-foreground hover:bg-accent"
+                    >
+                      <FileSpreadsheet className="size-5" />
+                      <span className="flex-1 text-left">{item.title}</span>
+                      {isResourceEstimatesDropdownOpen ? (
+                        <ChevronDown className="size-4" />
+                      ) : (
+                        <ChevronRight className="size-4" />
+                      )}
+                    </SidebarMenuButton>
+                    {isResourceEstimatesDropdownOpen && (
+                      <SidebarMenuSub>
+                        <SidebarMenuSubItem>
+                          <NavLink to="/resource-estimates?tab=all">
+                            {({ isActive }) => (
+                              <SidebarMenuSubButton
+                                asChild
+                                isActive={isActive}
+                              >
+                                <span className="flex items-center gap-2">
+                                  <PackageSearch className="size-4" />
+                                  <span>Барчаси</span>
+                                </span>
+                              </SidebarMenuSubButton>
+                            )}
+                          </NavLink>
+                        </SidebarMenuSubItem>
+                        <SidebarMenuSubItem>
+                          <NavLink to="/resource-estimates?tab=material">
+                            {({ isActive }) => (
+                              <SidebarMenuSubButton
+                                asChild
+                                isActive={isActive}
+                              >
+                                <span className="flex items-center gap-2">
+                                  <Boxes className="size-4" />
+                                  <span>Материаллар</span>
+                                </span>
+                              </SidebarMenuSubButton>
+                            )}
+                          </NavLink>
+                        </SidebarMenuSubItem>
+                        <SidebarMenuSubItem>
+                          <NavLink to="/resource-estimates?tab=instrument">
+                            {({ isActive }) => (
+                              <SidebarMenuSubButton
+                                asChild
+                                isActive={isActive}
+                              >
+                                <span className="flex items-center gap-2">
+                                  <Wrench className="size-4" />
+                                  <span>Инструментлар</span>
+                                </span>
+                              </SidebarMenuSubButton>
+                            )}
+                          </NavLink>
+                        </SidebarMenuSubItem>
+                        <SidebarMenuSubItem>
+                          <NavLink to="/resource-estimates?tab=technology">
+                            {({ isActive }) => (
+                              <SidebarMenuSubButton
+                                asChild
+                                isActive={isActive}
+                              >
+                                <span className="flex items-center gap-2">
+                                  <Cpu className="size-4" />
+                                  <span>Техникалар</span>
+                                </span>
+                              </SidebarMenuSubButton>
+                            )}
+                          </NavLink>
+                        </SidebarMenuSubItem>
+                        <SidebarMenuSubItem>
+                          <NavLink to="/resource-estimates?tab=salary">
+                            {({ isActive }) => (
+                              <SidebarMenuSubButton
+                                asChild
+                                isActive={isActive}
+                              >
+                                <span className="flex items-center gap-2">
+                                  <Banknote className="size-4" />
+                                  <span>Маош</span>
+                                </span>
+                              </SidebarMenuSubButton>
+                            )}
+                          </NavLink>
+                        </SidebarMenuSubItem>
+                        <SidebarMenuSubItem>
+                          <NavLink to="/resource-estimates?tab=other">
+                            {({ isActive }) => (
+                              <SidebarMenuSubButton
+                                asChild
+                                isActive={isActive}
+                              >
+                                <span className="flex items-center gap-2">
+                                  <Layers className="size-4" />
+                                  <span>Бошқалар</span>
+                                </span>
+                              </SidebarMenuSubButton>
+                            )}
+                          </NavLink>
+                        </SidebarMenuSubItem>
+                      </SidebarMenuSub>
+                    )}
+                  </SidebarMenuItem>
+                );
+              }
+
+              // Заявкалар dropdown
+              if (isRequests) {
+                return (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton
+                      onClick={() => {
+                        // Agar sidebar collapsed bo'lsa, to'g'ridan-to'g'ri /requests?t=workrequest ga o't
+                        if (state === 'collapsed') {
+                          navigate('/requests?t=workrequest');
+                        } else {
+                          setIsRequestsDropdownOpen(!isRequestsDropdownOpen);
+                        }
+                      }}
+                      tooltip={item.title}
+                      className="w-full flex items-center gap-2 rounded-md px-3 py-3 text-base font-medium transition-colors text-muted-foreground hover:text-foreground hover:bg-accent"
+                    >
+                      <FileText className="size-5" />
+                      <span className="flex-1 text-left">{item.title}</span>
+                      {isRequestsDropdownOpen ? (
+                        <ChevronDown className="size-4" />
+                      ) : (
+                        <ChevronRight className="size-4" />
+                      )}
+                      {requisitionsCount > 0 && (
+                        <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold text-white bg-red-500 rounded-full">
+                          {requisitionsCount}
+                        </span>
+                      )}
+                    </SidebarMenuButton>
+                    {isRequestsDropdownOpen && (
+                      <SidebarMenuSub >
+                        <SidebarMenuSubItem >
+                          <SidebarMenuSubButton
+                            asChild
+                            isActive={location.pathname === '/requests' && (searchParams.get('t') === 'workrequest' || (!searchParams.get('t') && location.pathname === '/requests'))}
+                          >
+                            <NavLink to="/requests?t=workrequest" className="flex items-center gap-2">
+                              <ClipboardList className="size-4" />
+                              <span className="flex-1">Иш сўровлари</span>
+                              {requestsTabCounts['workrequest'] > 0 && (
+                                <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold text-white bg-red-500 rounded-full">
+                                  {requestsTabCounts['workrequest']}
+                                </span>
+                              )}
+                            </NavLink>
+                          </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                        <SidebarMenuSubItem >
+                          <SidebarMenuSubButton
+                            asChild
+                            className='h-10'
+                            isActive={location.pathname === '/requests' && searchParams.get('t') === 'resourcerequest'}
+                          >
+                            <NavLink to="/requests?t=resourcerequest" className="flex items-center gap-2">
+                              <Package className="size-4" />
+                              <span className="flex-1">Ресурслар сўрови</span>
+                              {requestsTabCounts['resourcerequest'] > 0 && (
+                                <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold text-white bg-red-500 rounded-full">
+                                  {requestsTabCounts['resourcerequest']}
+                                </span>
+                              )}
+                            </NavLink>
+                          </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                        <SidebarMenuSubItem  >
+                          <SidebarMenuSubButton
+                            asChild
+                            isActive={location.pathname === '/requests' && searchParams.get('t') === 'moneyrequest'}
+                          >
+                            <NavLink to="/requests?t=moneyrequest" className="flex items-center gap-2">
+                              <DollarSign className="size-4" />
+                              <span className="flex-1">Пул сўровлари</span>
+                              {requestsTabCounts['moneyrequest'] > 0 && (
+                                <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold text-white bg-red-500 rounded-full">
+                                  {requestsTabCounts['moneyrequest']}
+                                </span>
+                              )}
+                            </NavLink>
+                          </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                        <SidebarMenuSubItem  >
+                          <SidebarMenuSubButton
+                            asChild
+                            className='h-10'
+                            isActive={location.pathname === '/requests' && searchParams.get('t') === 'requestmoneyfromcounterparties'}
+                          >
+                            <NavLink to="/requests?t=requestmoneyfromcounterparties" className="flex items-center gap-2">
+                              <Layers className="size-4" />
+                              <span className="flex-1">Контрагентларга пул сўрови</span>
+                              {requestsTabCounts['requestmoneyfromcounterparties'] > 0 && (
+                                <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold text-white bg-red-500 rounded-full">
+                                  {requestsTabCounts['requestmoneyfromcounterparties']}
+                                </span>
+                              )}
+                            </NavLink>
+                          </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                        <SidebarMenuSubItem  >
+                          <SidebarMenuSubButton
+                            asChild
+                            isActive={location.pathname === '/requests' && searchParams.get('t') === 'paymoneytocounterparties'}
+                            className='h-10'
+                          >
+                            <NavLink to="/requests?t=paymoneytocounterparties" className="flex items-center gap-2 ">
+                              <Layers className="size-4" />
+                              <span className="flex-1">Контрагентларга пул бериш</span>
+                              {requestsTabCounts['paymoneytocounterparties'] > 0 && (
+                                <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold text-white bg-red-500 rounded-full">
+                                  {requestsTabCounts['paymoneytocounterparties']}
+                                </span>
+                              )}
+                            </NavLink>
+                          </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                      </SidebarMenuSub>
+                    )}
+                  </SidebarMenuItem>
+                );
+              }
+
+              // Созламалар dropdown
+              if (isSettings) {
+                return (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton
+                      onClick={() => {
+                        // Agar sidebar collapsed bo'lsa, to'g'ridan-to'g'ri /settings?tab=currency ga o't
+                        if (state === 'collapsed') {
+                          navigate('/settings?tab=currency');
+                        } else {
+                          setIsSettingsDropdownOpen(!isSettingsDropdownOpen);
+                        }
+                      }}
+                      tooltip={item.title}
+                      className="w-full flex items-center gap-2 rounded-md px-3 py-3 text-base font-medium transition-colors text-muted-foreground hover:text-foreground hover:bg-accent"
+                    >
+                      <Settings className="size-5" />
+                      <span className="flex-1 text-left">{item.title}</span>
+                      {isSettingsDropdownOpen ? (
+                        <ChevronDown className="size-4" />
+                      ) : (
+                        <ChevronRight className="size-4" />
+                      )}
+                    </SidebarMenuButton>
+                    {isSettingsDropdownOpen && (
+                      <SidebarMenuSub>
+                        <SidebarMenuSubItem>
+                          <NavLink to="/settings?tab=currency">
+                            {({ isActive }) => (
+                              <SidebarMenuSubButton
+                                asChild
+                                isActive={isActive}
+                              >
+                                <span className="flex items-center gap-2">
+                                  <DollarSign className="size-4" />
+                                  <span>Пул турлари</span>
+                                </span>
+                              </SidebarMenuSubButton>
+                            )}
+                          </NavLink>
+                        </SidebarMenuSubItem>
+                        <SidebarMenuSubItem>
+                          <NavLink to="/settings?tab=measurements">
+                            {({ isActive }) => (
+                              <SidebarMenuSubButton
+                                asChild
+                                isActive={isActive}
+                              >
+                                <span className="flex items-center gap-2">
+                                  <Ruler className="size-4" />
+                                  <span>Бирликлар</span>
+                                </span>
+                              </SidebarMenuSubButton>
+                            )}
+                          </NavLink>
+                        </SidebarMenuSubItem>
+                        <SidebarMenuSubItem>
+                          <NavLink to="/settings?tab=tags">
+                            {({ isActive }) => (
+                              <SidebarMenuSubButton
+                                asChild
+                                isActive={isActive}
+                              >
+                                <span className="flex items-center gap-2">
+                                  <Tag className="size-4" />
+                                  <span>Теглар</span>
+                                </span>
+                              </SidebarMenuSubButton>
+                            )}
+                          </NavLink>
+                        </SidebarMenuSubItem>
+                        <SidebarMenuSubItem>
+                          <NavLink to="/settings?tab=warehouses">
+                            {({ isActive }) => (
+                              <SidebarMenuSubButton
+                                asChild
+                                isActive={isActive}
+                              >
+                                <span className="flex items-center gap-2">
+                                  <Warehouse className="size-4" />
+                                  <span>Омборхоналар</span>
+                                </span>
+                              </SidebarMenuSubButton>
+                            )}
+                          </NavLink>
+                        </SidebarMenuSubItem>
+                      </SidebarMenuSub>
+                    )}
+                  </SidebarMenuItem>
+                );
+              }
+
+              // Oddiy menu item'lar
               return (
                 <SidebarMenuItem key={item.title}>
-                  <NavLink
-                    to={item.url}
-                    className={({ isActive }) =>
-                      `flex items-center gap-2 rounded-md px-3 py-3 text-base font-medium transition-colors ${
-                        isActive
-                          ? 'bg-sidebar-primary/10 text-sidebar-primary'
-                          : 'text-muted-foreground hover:text-foreground hover:bg-accent'
-                      }`
-                    }
+                  <SidebarMenuButton
+                    asChild
+                    tooltip={item.title}
+                    isActive={location.pathname === item.url}
                   >
-                    <item.icon className="size-5" />
-                    <span className="flex-1">{item.title}</span>
-                    {isRequisitions && requisitionsCount > 0 && (
-                      <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold text-white bg-red-500 rounded-full">
-                        {requisitionsCount}
-                      </span>
-                    )}
-                  </NavLink>
+                    <NavLink
+                      to={item.url}
+                      className={({ isActive }) =>
+                        `flex items-center gap-2 rounded-md px-3 py-3 text-base font-medium transition-colors ${
+                          isActive
+                            ? 'bg-sidebar-primary/10 text-sidebar-primary'
+                            : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+                        }`
+                      }
+                    >
+                      <item.icon className="size-5" />
+                      <span className="flex-1">{item.title}</span>
+                      {isRequisitions && requisitionsCount > 0 && (
+                        <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold text-white bg-red-500 rounded-full">
+                          {requisitionsCount}
+                        </span>
+                      )}
+                    </NavLink>
+                  </SidebarMenuButton>
                 </SidebarMenuItem>
               );
             })}

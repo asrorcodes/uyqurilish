@@ -20,7 +20,6 @@ import WorkOrderResourcePooling from './WorkOrderResourcePooling';
 import type { WorkOrderResourceItem } from '../types/works';
 import { api } from '@/shared/lib/axios';
 import { validateWorkItem } from '../utils/workValidation';
-import { WorksNavigation } from './WorksNavigation';
 import { WorksFilters } from './WorksFilters';
 import { ErrorDisplay } from './ErrorDisplay';
 import { MoneyRequestDialog } from './MoneyRequestDialog';
@@ -490,14 +489,13 @@ const WorksPage = () => {
   );
 
   // Refs for measuring filter height
-  const navigationRef = useRef<HTMLDivElement>(null);
   const filtersRef = useRef<HTMLDivElement>(null);
   const [tableHeight, setTableHeight] = useState<string>('calc(100vh - 250px)');
 
   // Calculate table height based on filter height
   useLayoutEffect(() => {
     const calculateHeight = () => {
-      if (!navigationRef.current || !filtersRef.current) {
+      if (!filtersRef.current) {
         // If refs are not ready, use default calculation
         const defaultHeight = window.innerHeight - 250; // Approximate header + filter heights
         setTableHeight(`${Math.max(400, defaultHeight)}px`);
@@ -505,14 +503,12 @@ const WorksPage = () => {
       }
 
       const headerHeight = 56; // MainLayout header height (approximately)
-      const navigationHeight = navigationRef.current.offsetHeight;
       const filtersHeight = filtersRef.current.offsetHeight;
       const padding = 32; // Total padding
 
       const availableHeight =
         window.innerHeight -
         headerHeight -
-        navigationHeight -
         filtersHeight -
         padding;
       setTableHeight(`${Math.max(400, availableHeight)}px`);
@@ -533,9 +529,6 @@ const WorksPage = () => {
 
     // Use setTimeout to ensure refs are mounted before observing
     const observeTimeoutId = setTimeout(() => {
-      if (navigationRef.current) {
-        resizeObserver.observe(navigationRef.current);
-      }
       if (filtersRef.current) {
         resizeObserver.observe(filtersRef.current);
       }
@@ -552,9 +545,6 @@ const WorksPage = () => {
   return (
     <div className="w-full flex flex-col">
       <div className="bg-white rounded-lg shadow-sm flex flex-col">
-        <div ref={navigationRef} className="flex-shrink-0">
-          <WorksNavigation />
-        </div>
         <div ref={filtersRef} className="flex-shrink-0">
           <WorksFilters
             search={search}

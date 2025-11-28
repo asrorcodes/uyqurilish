@@ -494,10 +494,10 @@ export function DataTable<
   return (
     <>
       <div
-        className="space-y-4 w-full "
+        className="space-y-4 w-full"
         style={{ maxWidth: windowWidth >= 1600 ? calculateMaxWidth() : '100%' }}
       >
-        <div className="w-full  rounded-md  overflow-x-auto px-4 py-3 max-w-full">
+        <div className="w-full  rounded-md  px-4 py-3 ">
           <div className="inline-block align-middle min-w-full">
             <Table
               ref={tableRef}

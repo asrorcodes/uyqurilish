@@ -1,13 +1,5 @@
-import { useState, lazy, Suspense, useMemo, useCallback, memo } from "react";
-import { Button } from "@/components/ui/button";
-import {
-  Wrench,
-  Cpu,
-  Banknote,
-  Boxes,
-  Layers,
-  PackageSearch,
-} from "lucide-react";
+import { useState, lazy, Suspense, useMemo, memo, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 
 // Lazy load komponentlar - faqat kerak bo'lganda yuklanadi
 const All = lazy(() => import("../pages/all/components/All"));
@@ -28,54 +20,20 @@ const ComponentLoader = memo(() => (
 ));
 ComponentLoader.displayName = "ComponentLoader";
 
-// Tab button komponenti - memoized
-const TabButton = memo<{
-  id: string;
-  label: string;
-  icon: React.ReactNode;
-  isActive: boolean;
-  onClick: (id: string) => void;
-}>(({ id, label, icon, isActive, onClick }) => {
-  const buttonClass = useMemo(
-    () =>
-      `flex items-center gap-2 transition-all duration-200 ${
-        isActive
-          ? "bg-blue-600 text-white shadow-md hover:bg-blue-700"
-          : "bg-white text-gray-700 border hover:bg-gray-100"
-      }`,
-    [isActive]
-  );
-
-  const handleClick = useCallback(() => {
-    onClick(id);
-  }, [id, onClick]);
-
-  return (
-    <Button onClick={handleClick} className={buttonClass}>
-      {icon}
-      {label}
-    </Button>
-  );
-});
-TabButton.displayName = "TabButton";
-
-const tabs = [
-  { id: "all", label: "Барчаси", icon: <PackageSearch className="w-4 h-4" /> },
-  { id: "material", label: "Материаллар", icon: <Boxes className="w-4 h-4" /> },
-  { id: "instrument", label: "Инструментлар", icon: <Wrench className="w-4 h-4" /> },
-  { id: "technology", label: "Техникалар", icon: <Cpu className="w-4 h-4" /> },
-  { id: "salary", label: "Маош", icon: <Banknote className="w-4 h-4" /> },
-  { id: "other", label: "Бошқалар", icon: <Layers className="w-4 h-4" /> },
-] as const;
-
-type TabId = typeof tabs[number]["id"];
+type TabId = "all" | "material" | "instrument" | "technology" | "salary" | "other";
 
 const ResourceEstimatesPage = () => {
-  const [activeTab, setActiveTab] = useState<TabId>("all");
+  const [searchParams] = useSearchParams();
+  const tabFromUrl = searchParams.get('tab') as TabId | null;
+  const [activeTab, setActiveTab] = useState<TabId>(tabFromUrl || "all");
 
-  const handleTabChange = useCallback((id: string) => {
-    setActiveTab(id as TabId);
-  }, []);
+  // URL o'zgarganda state'ni yangilash
+  useEffect(() => {
+    if (tabFromUrl && ['all', 'material', 'instrument', 'technology', 'salary', 'other'].includes(tabFromUrl)) {
+      setActiveTab(tabFromUrl);
+    }
+  }, [tabFromUrl]);
+
 
   // Render content ni memoize qilish
   const renderContent = useMemo(() => {
@@ -123,20 +81,6 @@ const ResourceEstimatesPage = () => {
 
   return (
     <div className="px-4 bg-white h-full">
-      {/* Tabs */}
-      <div className="w-fit flex flex-wrap gap-2 bg-gray-100 p-2 rounded-lg border">
-        {tabs.map((tab) => (
-          <TabButton
-            key={tab.id}
-            id={tab.id}
-            label={tab.label}
-            icon={tab.icon}
-            isActive={activeTab === tab.id}
-            onClick={handleTabChange}
-          />
-        ))}
-      </div>
-
       {/* Dynamic content */}
       <div className="rounded-lg pt-4 shadow-sm">{renderContent}</div>
     </div>

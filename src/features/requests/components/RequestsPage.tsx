@@ -8,7 +8,6 @@ import {
   memo,
   startTransition,
 } from 'react';
-import { Button } from '@/components/ui/button';
 import { ClipboardList, Package, DollarSign, Layers } from 'lucide-react';
 
 import { useSearchParams } from 'react-router-dom';
@@ -73,11 +72,11 @@ const PERMISSIONS_CACHE_KEY = 'requests:permissions:cache';
 const PERMISSIONS_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
 const RequestsPage = memo(function RequestsPage() {
-  const [activeTab, setActiveTab] = useState<TabId>('workrequest');
-  const [permissionsData, setPermissionsData] = useState<any[]>([]);
   const [searchParams, setSearchParams] = useSearchParams();
+  const tabFromUrl = searchParams.get('t') as TabId | null;
+  const [activeTab, setActiveTab] = useState<TabId>(tabFromUrl || 'workrequest');
+  const [permissionsData, setPermissionsData] = useState<any[]>([]);
   const { user } = useAuthStore();
-  const [tabCounts, setTabCounts] = useState<Record<string, number>>({});
   const [activeTabStatusCounts, setActiveTabStatusCounts] = useState<
     Array<{ status: string; count: number }>
   >([]);
@@ -128,75 +127,6 @@ const RequestsPage = memo(function RequestsPage() {
     fetchPermissions();
   }, [fetchPermissions]);
 
-  // Tab counts ni olish
-  useEffect(() => {
-    const fetchCounts = async () => {
-      const counts: Record<string, number> = {};
-
-      // Har bir unique type uchun count olish
-      const uniqueTypes = Array.from(new Set(tabs.map((tab) => tab.type)));
-
-      await Promise.all(
-        uniqueTypes.map(async (type) => {
-          try {
-            const response = await getRequisitionsCounts(type);
-            // Faqat SEND va PENDING statuslaridagi countlarni yig'ish
-            const totalCount = response.data.reduce((sum, item) => {
-              const statusUpper = item.status.toUpperCase();
-              if (statusUpper === 'SEND' || statusUpper === 'PENDING') {
-                return sum + item.count;
-              }
-              return sum;
-            }, 0);
-
-            // Bu type'ga tegishli barcha tablar uchun count'ni saqlash
-            tabs.forEach((tab) => {
-              if (tab.type === type) {
-                counts[tab.id] = totalCount;
-              }
-            });
-          } catch (error) {
-            console.error(
-              `Requisitions counts olishda xatolik (${type}):`,
-              error
-            );
-            // Xatolik bo'lsa, 0 qo'yish
-            tabs.forEach((tab) => {
-              if (tab.type === type) {
-                counts[tab.id] = 0;
-              }
-            });
-          }
-        })
-      );
-
-      setTabCounts(counts);
-    };
-
-    if (user) {
-      fetchCounts();
-      // Har 30 soniyada yangilash
-      const interval = setInterval(fetchCounts, 30000);
-      return () => clearInterval(interval);
-    }
-  }, [user]);
-
-  // Initial tab from URL (?t=tabId) or localStorage
-  useEffect(() => {
-    const tParam = searchParams.get('t') as TabId | null;
-    const saved = (typeof window !== 'undefined' &&
-      localStorage.getItem(storageKey)) as TabId | null;
-    if (tParam) {
-      startTransition(() => {
-        setActiveTab(tParam);
-      });
-    } else if (saved) {
-      startTransition(() => {
-        setActiveTab(saved);
-      });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [storageKey]);
 
   // Memoize allowedNameSet and allowedTabs
   const allowedNameSet = useMemo(() => {
@@ -207,6 +137,37 @@ const RequestsPage = memo(function RequestsPage() {
     return tabs.filter((tab) => allowedNameSet.has(tab.id));
   }, [allowedNameSet]);
 
+  // Initial tab from URL (?t=tabId) or localStorage - faqat bir marta
+  useEffect(() => {
+    const tParam = searchParams.get('t') as TabId | null;
+    const saved = (typeof window !== 'undefined' &&
+      localStorage.getItem(storageKey)) as TabId | null;
+    
+    if (tParam && ['workrequest', 'resourcerequest', 'moneyrequest', 'requestmoneyfromcounterparties', 'paymoneytocounterparties'].includes(tParam)) {
+      startTransition(() => {
+        setActiveTab(tParam);
+      });
+    } else if (saved && ['workrequest', 'resourcerequest', 'moneyrequest', 'requestmoneyfromcounterparties', 'paymoneytocounterparties'].includes(saved)) {
+      startTransition(() => {
+        setActiveTab(saved);
+        // localStorage'dan o'qilganda URL'ni yangilash
+        const next = new URLSearchParams(searchParams);
+        next.set('t', saved);
+        setSearchParams(next, { replace: true });
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Faqat bir marta ishlaydi
+
+  // URL o'zgarganda state'ni yangilash (sidebar'dan kelgan o'zgarishlar uchun)
+  useEffect(() => {
+    if (tabFromUrl && ['workrequest', 'resourcerequest', 'moneyrequest', 'requestmoneyfromcounterparties', 'paymoneytocounterparties'].includes(tabFromUrl) && tabFromUrl !== activeTab) {
+      startTransition(() => {
+        setActiveTab(tabFromUrl);
+      });
+    }
+  }, [tabFromUrl, activeTab]);
+
   // permissionsData kelgach, faqat name bor bo'limlardan birinchisini tanlash
   useEffect(() => {
     if (!permissionsData || permissionsData.length === 0) return;
@@ -216,27 +177,21 @@ const RequestsPage = memo(function RequestsPage() {
       if (!isCurrentAllowed) {
         startTransition(() => {
           setActiveTab(allowedTabs[0].id);
+          // URL'ni yangilash
+          const next = new URLSearchParams(searchParams);
+          next.set('t', allowedTabs[0].id);
+          setSearchParams(next, { replace: true });
         });
       }
     }
-  }, [permissionsData, activeTab, allowedNameSet, allowedTabs]);
+  }, [permissionsData, activeTab, allowedNameSet, allowedTabs, searchParams, setSearchParams]);
 
-  // Keep URL and localStorage in sync with activeTab
+  // localStorage'ni yangilash (URL'ni yangilash emas, chunki bu infinite loop yaratadi)
   useEffect(() => {
-    // URL update
-    const current = searchParams.get('t');
-    if (current !== activeTab) {
-      startTransition(() => {
-        const next = new URLSearchParams(searchParams);
-        next.set('t', activeTab);
-        setSearchParams(next, { replace: true });
-      });
-    }
-    // Persist
     if (typeof window !== 'undefined') {
       localStorage.setItem(storageKey, activeTab);
     }
-  }, [activeTab, searchParams, setSearchParams, storageKey]);
+  }, [activeTab, storageKey]);
 
   // Active tab uchun status counts ni olish
   useEffect(() => {
@@ -262,12 +217,6 @@ const RequestsPage = memo(function RequestsPage() {
     return () => clearInterval(interval);
   }, [activeTab, user]);
 
-  // Tab change handler
-  const handleTabChange = useCallback((tabId: TabId) => {
-    startTransition(() => {
-      setActiveTab(tabId);
-    });
-  }, []);
 
   // Status nomlarini o'zbek tiliga tarjima qilish
   const getStatusLabel = (status: string): string => {
@@ -290,47 +239,9 @@ const RequestsPage = memo(function RequestsPage() {
     return 'text-gray-500';
   };
 
-  // Memoize tab button className
-  const getTabClassName = useCallback((isActive: boolean) => {
-    return `flex items-center gap-2 ${
-      isActive
-        ? 'bg-blue-600 text-white shadow-md hover:bg-blue-700'
-        : 'text-gray-700 hover:bg-gray-100'
-    }`;
-  }, []);
 
   return (
     <div className="space-y-1">
-      {/* Tabs */}
-      <div className="flex flex-wrap gap-2 bg-gray-50 p-2 rounded-lg border">
-        {allowedTabs.map(({ id, label, icon: Icon }) => {
-          const isActive = activeTab === id;
-          const count = tabCounts[id] || 0;
-          return (
-            <Button
-              key={id}
-              onClick={() => handleTabChange(id)}
-              variant={isActive ? 'default' : 'outline'}
-              className={getTabClassName(isActive)}
-            >
-              <Icon className="w-4 h-4" />
-              <span>{label}</span>
-              {count > 0 && (
-                <span
-                  className={`ml-1.5 flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold rounded-full ${
-                    isActive
-                      ? 'bg-white/20 text-white'
-                      : 'bg-red-500 text-white'
-                  }`}
-                >
-                  {count}
-                </span>
-              )}
-            </Button>
-          );
-        })}
-      </div>
-
       {/* Status Counts - Active tab uchun */}
       {activeTabStatusCounts.length > 0 && (
         <div className="flex flex-wrap gap-2 px-2">
