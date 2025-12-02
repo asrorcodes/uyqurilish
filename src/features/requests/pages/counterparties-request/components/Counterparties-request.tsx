@@ -188,7 +188,7 @@ const CounterpartiesRequest = () => {
   return (
     <div className="w-full">
       {/* Top Bar: Page Size, Pagination, Settings */}
-      <div className="bg-white border-b shadow-sm py-3 px-4 mb-4">
+      <div className="bg-white border-b shadow-sm py-3 px-4 mb-4 sticky top-0 z-10">
         <div className="flex justify-between items-center">
           {/* Left: Page Size Selector + Status Filter */}
           <div className="flex items-center gap-2">

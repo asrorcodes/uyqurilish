@@ -226,6 +226,7 @@ export const getWorkResources = async (requisitionId: number) => {
       price: number;
       moneyTypeName: string;
       moneyTypeId: number;
+      requisitionStatus: string;
     }> 
   }>(
     `/requisitions/${requisitionId}/sub`
@@ -247,6 +248,7 @@ export const getWorkResources = async (requisitionId: number) => {
     code: item.code || "",
     sourceFromName: null,
     sourceFromId: 0,
+    requisitionStatus: item.requisitionStatus as "PENDING" | "APPROVED" | "REJECTED" | "COMPLETED",
   }));
   
   return { data: resources };

@@ -227,28 +227,11 @@ const InventarRequest = () => {
   return (
     <div className="w-full">
       {/* Top Bar: Page Size, Pagination, Settings */}
-      <div className="bg-white border-b shadow-sm py-3 px-4 mb-4">
+      <div className="bg-white border-b shadow-sm py-3 px-4 mb-4 sticky top-0 z-10">
         <div className="flex justify-between items-center">
           {/* Left: Page Size Selector + Status Filter */}
           <div className="flex items-center gap-2">
             <span className="text-sm text-gray-600">Саҳифа ҳажми:</span>
-            <Select
-              value={String(size)}
-              onValueChange={(val) => {
-                setSize(Number(val));
-                setPage(0); // Reset to first page when size changes
-              }}
-            >
-              <SelectTrigger className="h-9 w-24">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="10">10</SelectItem>
-                <SelectItem value="20">20</SelectItem>
-                <SelectItem value="50">50</SelectItem>
-                <SelectItem value="100">100</SelectItem>
-              </SelectContent>
-            </Select>
             <Select
               value={selectedStatus}
               onValueChange={(value) => {
@@ -267,7 +250,24 @@ const InventarRequest = () => {
                 <SelectItem value="REJECTED">Rad etildi</SelectItem>
               </SelectContent>
             </Select>
-            
+
+            <Select
+              value={String(size)}
+              onValueChange={(val) => {
+                setSize(Number(val));
+                setPage(0); // Reset to first page when size changes
+              }}
+            >
+              <SelectTrigger className="h-9 w-24">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="10">10</SelectItem>
+                <SelectItem value="20">20</SelectItem>
+                <SelectItem value="50">50</SelectItem>
+                <SelectItem value="100">100</SelectItem>
+              </SelectContent>
+            </Select>
 
             {/* Pagination */}
             {metadata.total > 0 && (
