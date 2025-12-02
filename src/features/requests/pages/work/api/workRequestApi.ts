@@ -248,7 +248,7 @@ export const getWorkResources = async (requisitionId: number) => {
     code: item.code || "",
     sourceFromName: null,
     sourceFromId: 0,
-    requisitionStatus: item.requisitionStatus as "PENDING" | "APPROVED" | "REJECTED" | "COMPLETED",
+    requisitionStatus: item.requisitionStatus as "PENDING" | "SEND" | "REJECTED" | "ACCEPTED",
   }));
   
   return { data: resources };
