@@ -28,6 +28,7 @@ import {
   Ruler,
   Tag,
   Warehouse,
+  LayoutDashboard,
 } from 'lucide-react';
 
 import {
@@ -69,6 +70,7 @@ const getRoleNameUz = (role: string): string => {
 
 // ERP тизими учун меню маълумотлари
 const allMenuItems = [
+  { title: 'Ишлар доскаси', url: '/tasks/board', icon: LayoutDashboard },
   { title: 'Ходимлар', url: '/employees', icon: Users },
   { title: 'Бригадирлар', url: '/chiefs', icon: Users },
   { title: 'Объектлар', url: '/objects', icon: MapPin },

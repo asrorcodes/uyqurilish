@@ -12,6 +12,7 @@ export { default as EmployeesPage } from "@/features/employees/components/Employ
 export { default as ChiefsPage } from "@/features/chiefs/components/ChiefsPage";
 export { default as LoginPage } from "@/features/auth/components/LoginPage";
 export { default as ProtectedRoute } from "@/components/common/ProtectedRoute";
+export { default as TasksBoardPage } from "@/features/tasks/pages/board/components/TasksBoardPage";
 export { default as WorkPlan } from "@/features/tasks/pages/work-plan/components/WorkPlan";
 export { default as WorkTypesPage } from "@/features/tasks/pages/work-type/components/WorkTypesPage";
 export { default as WorkCategoriesPage } from "@/features/tasks/pages/work-categories/components/WorkCategoriesPage";

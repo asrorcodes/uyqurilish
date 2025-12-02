@@ -5,7 +5,7 @@ import { SidebarProvider } from "@/components/ui/sidebar";
 import { useMemo, memo } from "react";
 import { Toaster } from "@/components/ui/toaster";
 
-// Sahifa nomlarini URL bilan bog‘lab olamiz
+// Sahifa nomlarini URL bilan bog'lab olamiz
 const pageTitles: Record<string, string> = {
   "/": "Бош саҳифа",
   "/dashboard": "Бош саҳифа",
@@ -13,6 +13,7 @@ const pageTitles: Record<string, string> = {
   "/employees": "Ходимлар",
   "/chiefs": "Бригадирлар",
   "/objects": "Объектлар",
+  "/tasks/board": "Ишлар доскаси",
   "/tasks/work-plan": "Ишлар режаси",
   "/tasks/work-types": "Иш турлари рўйхати",
   "/tasks/works": "Ишлар",
