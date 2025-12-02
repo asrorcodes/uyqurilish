@@ -1,11 +1,4 @@
-import {
-  Plus,
-  Trash2,
-  Save,
-  X,
-  Search,
-  Settings2,
-} from 'lucide-react';
+import { Plus, Trash2, Save, X, Search, Settings2 } from 'lucide-react';
 import { useState, useMemo, useCallback, useRef, useLayoutEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -204,27 +197,35 @@ const WorkCategoriesPage = () => {
     setDeleteDialog({ open: false });
   }, [deleteDialog.id, deleteWorkCategory, toast]);
 
-  const handleRowClick = useCallback(
-    (row: WorkCategoryItem) => {
-      // Agar row allaqachon edit mode'da bo'lsa, hech narsa qilma
-      if (modifiedRows.includes(row.id)) {
-        return;
-      }
+  //   const handleRowClick = useCallback(
+  //     (row: WorkCategoryItem) => {
+  //       // Agar row allaqachon edit mode'da bo'lsa, hech narsa qilma
+  //       if (modifiedRows.includes(row.id)) {
+  //         return;
+  //       }
 
-      // Agar yangi qator bo'lsa (id < 0), hech narsa qilma
-      if (row.id < 0) {
-        return;
-      }
+  //       // Agar yangi qator bo'lsa (id < 0), hech narsa qilma
+  //       if (row.id < 0) {
+  //         return;
+  //       }
 
-      // Qatorni edit mode'ga o'tkazish
-      setEditingData((prev) => ({
-        ...prev,
-        [row.id]: { ...row },
-      }));
-      setModifiedRows((prev) => [...prev, row.id]);
-    },
-    [modifiedRows]
-  );
+  //       // Qatorni edit mode'ga o'tkazish
+  //       setEditingData((prev) => ({
+  //         ...prev,
+  //         [row.id]: { ...row },
+  //       }));
+  //       setModifiedRows((prev) => [...prev, row.id]);
+  //     },
+  //     [modifiedRows]
+  //   );
+
+  const handleRowClick = useCallback((row: WorkCategoryItem) => {
+    setEditingData({
+      [row.id]: { ...row }, // faqat oxirgi row
+    });
+
+    setModifiedRows([row.id]); // faqat oxirgi id
+  }, []);
 
   const handleSortChange = useCallback(
     (newSorts: Array<{ field: string; direction: 'asc' | 'desc' }>) => {
@@ -370,10 +371,7 @@ const WorkCategoriesPage = () => {
       const padding = 32; // Total padding
 
       const availableHeight =
-        window.innerHeight -
-        headerHeight -
-        filtersHeight -
-        padding;
+        window.innerHeight - headerHeight - filtersHeight - padding;
       setTableHeight(`${Math.max(400, availableHeight)}px`);
     };
 
@@ -439,10 +437,10 @@ const WorkCategoriesPage = () => {
       {/* Navbar */}
       <div
         ref={filtersRef}
-        className="flex-shrink-0 bg-white border-b shadow-sm py-3 px-4"
+        className="flex-shrink-0 bg-white border-b shadow-sm py-3 px-4 sticky top-0 z-10"
       >
         {/* Filters Row */}
-        <div className="flex items-center justify-between gap-3 mb-3">
+        <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             {/* Search Input */}
             <div className="relative w-[300px]">

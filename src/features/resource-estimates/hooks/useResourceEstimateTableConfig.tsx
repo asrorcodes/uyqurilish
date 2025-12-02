@@ -29,7 +29,9 @@ interface UseResourceEstimateTableConfigProps {
   handleSaveEdit: (id: number) => Promise<void>;
   handleCancelEdit: () => void;
   handleDeleteClick: (resource: ResourceEstimateItem) => void;
-  handleSortChange: (sorts: Array<{ field: string; direction: 'asc' | 'desc' }>) => void;
+  handleSortChange: (
+    sorts: Array<{ field: string; direction: 'asc' | 'desc' }>
+  ) => void;
   handleStartEdit: (resource: ResourceEstimateItem) => void;
   emptyMessage: string;
 }
@@ -58,7 +60,13 @@ export const useResourceEstimateTableConfig = ({
         width: 3,
         sortable: true,
         render: (_value, row) => (
-          <div className="flex items-center justify-center">
+          <div
+            onClick={(e) => {
+              e.stopPropagation();
+              handleFavoriteToggle(row);
+            }}
+            className="flex items-center justify-center"
+          >
             <Star
               className={`w-4 h-4 cursor-pointer ${
                 row.favorite
@@ -178,9 +186,7 @@ export const useResourceEstimateTableConfig = ({
         accessor: 'amount',
         width: 10,
         sortable: true,
-        render: (value) => (
-          <div className="px-2 py-1">{value ?? 0}</div>
-        ),
+        render: (value) => <div className="px-2 py-1">{value ?? 0}</div>,
       },
       {
         id: 'price',
@@ -188,9 +194,7 @@ export const useResourceEstimateTableConfig = ({
         accessor: 'price',
         width: 15,
         sortable: true,
-        render: (value) => (
-          <div className="px-2 py-1">{value ?? 0}</div>
-        ),
+        render: (value) => <div className="px-2 py-1">{value ?? 0}</div>,
       },
       {
         id: 'total',
@@ -200,11 +204,7 @@ export const useResourceEstimateTableConfig = ({
         sortable: false,
         render: (_value, row) => {
           const total = (row.amount || 0) * (row.price || 0);
-          return (
-            <div className="px-2 py-1 font-semibold">
-              {total}
-            </div>
-          );
+          return <div className="px-2 py-1 font-semibold">{total}</div>;
         },
       },
     ],
@@ -253,9 +253,10 @@ export const useResourceEstimateTableConfig = ({
 
   const handleRowClick = useCallback(
     (row: ResourceEstimateItem) => {
-      if (editingId !== row.resourceTypeId && editingId === null) {
-        handleStartEdit(row);
-      }
+      //   if (editingId !== row.resourceTypeId && editingId === null) {
+
+      //   }
+      handleStartEdit(row);
     },
     [editingId, handleStartEdit]
   );
@@ -275,4 +276,3 @@ export const useResourceEstimateTableConfig = ({
 
   return { config, columns, actions };
 };
-

@@ -1445,13 +1445,13 @@ const ObjectsPage = () => {
       {/* Navbar */}
       <div
         ref={filtersRef}
-        className="flex-shrink-0 bg-white border-b shadow-sm py-3 px-4"
+        className="flex-shrink-0 bg-white border-b shadow-sm py-3 px-4 sticky top-0 z-10"
       >
-        <div className="flex justify-between items-center gap-3">
+        <div className="grid grid-cols-2 gap-3 items-center">
           {/* Left side - Search + Pagination */}
-          <div className="flex gap-3 items-center flex-1">
+          <div className="flex gap-3 items-center">
             {/* Search */}
-            <div className="relative w-[400px]">
+            <div className="relative min-w-[250px]">
               <Search
                 className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
                 size={16}
@@ -1472,7 +1472,6 @@ const ObjectsPage = () => {
                 total={metadata.total}
                 onPageChange={setPage}
                 onSizeChange={(_newSize: number) => {
-                  // size is constant, so we don't change it
                   setPage(0);
                 }}
               />
@@ -1480,7 +1479,7 @@ const ObjectsPage = () => {
           </div>
 
           {/* Right side - View Toggle + Settings + Add Button */}
-          <div className="flex items-center gap-3">
+          <div className="flex justify-end items-center gap-3">
             {/* View Mode Toggle */}
             <div className="flex items-center gap-1 border rounded-md p-1">
               <Button

@@ -247,7 +247,7 @@ const ChiefsPage = () => {
 
   return (
     <div className="w-full flex flex-col">
-      <div ref={filtersRef}>
+      <div ref={filtersRef} className="sticky top-0 z-10 pb-4 bg-white">
         <ChiefFilters
           searchText={searchText}
           onSearchChange={setSearchText}
@@ -269,7 +269,7 @@ const ChiefsPage = () => {
       </div>
 
       <div
-        className="overflow-y-auto overflow-x-hidden flex-shrink-0"
+        className="overflow-y-auto overflow-x-auto flex-shrink-0"
         style={{ height: tableHeight }}
       >
         <DataTable

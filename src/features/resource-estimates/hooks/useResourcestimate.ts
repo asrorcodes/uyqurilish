@@ -28,15 +28,15 @@ export const useResourceEstimates = (params: ResourceEstimatesParams) => {
 
   const fetchResources = async () => {
     // Agar buildingId bo'lmasa, so'rov yubormaslik
-    if (!params.buildingId) {
-      setResources([]);
-      setMetadata({ page: 0, size: 10, total: 0 });
-      setTotalAmount(0);
-      setUsedTotal(0);
-      setMoneyType('UZS');
-      setLoading(false);
-      return;
-    }
+    // if (!params.buildingId) {
+    //   setResources([]);
+    //   setMetadata({ page: 0, size: 10, total: 0 });
+    //   setTotalAmount(0);
+    //   setUsedTotal(0);
+    //   setMoneyType('UZS');
+    //   setLoading(false);
+    //   return;
+    // }
 
     setLoading(true);
     setError(null);

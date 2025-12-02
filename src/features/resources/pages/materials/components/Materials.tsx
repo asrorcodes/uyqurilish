@@ -1,11 +1,4 @@
-import {
-  useState,
-  useMemo,
-  useCallback,
-  useRef,
-  useLayoutEffect,
-  useEffect,
-} from 'react';
+import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
 import { EditableCombobox } from '@/components/common/EditableCombobox';
 import { Trash2, X, Check, Star, Eye, Upload } from 'lucide-react';
@@ -122,7 +115,10 @@ const Materials = () => {
     () =>
       buildings?.map((item: any) => ({
         id: item.id,
-        name: typeof item.name === 'string' ? item.name : String(item.name || item.id || ''),
+        name:
+          typeof item.name === 'string'
+            ? item.name
+            : String(item.name || item.id || ''),
         value: item.id.toString(),
       })) || [],
     [buildings]
@@ -389,15 +385,15 @@ const Materials = () => {
   const handleRowClick = useCallback(
     (row: MaterialItem) => {
       if ((row as any).id === ('new' as any)) return;
-      const isEditing = editingId === (row as any).resourceTypeId;
-      if (!isEditing && editingId === null) {
-        handleStartEdit(row as any);
-      }
+    //   const isEditing = editingId === (row as any).resourceTypeId;
+    //   if (!isEditing && editingId === null) {
+    //   }
+      handleStartEdit(row as any);
     },
     [editingId, handleStartEdit]
   );
 
-  // Memoize select handlers
+  //   Memoize select handlers
   const handleSelectRow = useCallback(
     (id: number | string) => {
       if (id === ('new' as any)) return;
@@ -437,7 +433,13 @@ const Materials = () => {
           width: 5,
           sortable: true,
           render: (_value, row) => (
-            <div className="flex items-center justify-center">
+            <div
+              onClick={(e) => {
+                e.stopPropagation();
+                handleFavoriteToggle(row as any);
+              }}
+              className="flex items-center justify-center p-7"
+            >
               {(row as any).id === ('new' as any) ? null : (
                 <Star
                   className={`w-4 h-4 cursor-pointer ${
@@ -690,13 +692,15 @@ const Materials = () => {
           width: 12,
           sortable: false,
           render: (_v, r) => {
-            const amount = (r as any).amount != null ? Number((r as any).amount) : 0;
-            const price = (r as any).price != null ? Number((r as any).price) : 0;
+            const amount =
+              (r as any).amount != null ? Number((r as any).amount) : 0;
+            const price =
+              (r as any).price != null ? Number((r as any).price) : 0;
             const total = amount * price;
             return (
-            <div className="px-2 py-1">
+              <div className="px-2 py-1">
                 {total != null ? Number(total).toLocaleString() : 0}
-            </div>
+              </div>
             );
           },
         },
@@ -803,54 +807,54 @@ const Materials = () => {
 
   // Refs for measuring filter height
   const filtersRef = useRef<HTMLDivElement>(null);
-  const [tableHeight, setTableHeight] = useState<string>('calc(100vh)');
+  //   const [tableHeight, setTableHeight] = useState<string>('calc(100vh)');
 
   // Calculate table height based on filter height
-  useLayoutEffect(() => {
-    const calculateHeight = () => {
-      if (!filtersRef.current) {
-        // If ref is not ready, use default calculation
-        const defaultHeight = window.innerHeight - 250; // Approximate header + filter heights
-        setTableHeight(`${Math.max(400, defaultHeight)}px`);
-        return;
-      }
+  //   useLayoutEffect(() => {
+  //     const calculateHeight = () => {
+  //       if (!filtersRef.current) {
+  //         // If ref is not ready, use default calculation
+  //         const defaultHeight = window.innerHeight - 250; // Approximate header + filter heights
+  //         setTableHeight(`${Math.max(400, defaultHeight)}px`);
+  //         return;
+  //       }
 
-      const headerHeight = 56; // MainLayout header height (approximately)
-      const filtersHeight = filtersRef.current.offsetHeight;
-      const padding = 32; // Total padding
+  //       const headerHeight = 56; // MainLayout header height (approximately)
+  //       const filtersHeight = filtersRef.current.offsetHeight;
+  //       const padding = 32; // Total padding
 
-      const availableHeight =
-        window.innerHeight - headerHeight - filtersHeight - padding;
-      setTableHeight(`${Math.max(400, availableHeight)}px`);
-    };
+  //       const availableHeight =
+  //         window.innerHeight - headerHeight - filtersHeight - padding;
+  //       setTableHeight(`${Math.max(400, availableHeight)}px`);
+  //     };
 
-    // Calculate after a short delay to ensure ref is ready
-    const timeoutId = setTimeout(() => {
-      calculateHeight();
-    }, 0);
+  //     // Calculate after a short delay to ensure ref is ready
+  //     const timeoutId = setTimeout(() => {
+  //       calculateHeight();
+  //     }, 0);
 
-    // Observe window resize
-    window.addEventListener('resize', calculateHeight);
+  //     // Observe window resize
+  //     window.addEventListener('resize', calculateHeight);
 
-    // Observe filters height changes using ResizeObserver
-    const resizeObserver = new ResizeObserver(() => {
-      calculateHeight();
-    });
+  //     // Observe filters height changes using ResizeObserver
+  //     const resizeObserver = new ResizeObserver(() => {
+  //       calculateHeight();
+  //     });
 
-    // Use setTimeout to ensure ref is mounted before observing
-    const observeTimeoutId = setTimeout(() => {
-      if (filtersRef.current) {
-        resizeObserver.observe(filtersRef.current);
-      }
-    }, 0);
+  //     // Use setTimeout to ensure ref is mounted before observing
+  //     const observeTimeoutId = setTimeout(() => {
+  //       if (filtersRef.current) {
+  //         resizeObserver.observe(filtersRef.current);
+  //       }
+  //     }, 0);
 
-    return () => {
-      clearTimeout(timeoutId);
-      clearTimeout(observeTimeoutId);
-      window.removeEventListener('resize', calculateHeight);
-      resizeObserver.disconnect();
-    };
-  }, []);
+  //     return () => {
+  //       clearTimeout(timeoutId);
+  //       clearTimeout(observeTimeoutId);
+  //       window.removeEventListener('resize', calculateHeight);
+  //       resizeObserver.disconnect();
+  //     };
+  //   }, []);
 
   const handleDeleteConfirm = async () => {
     if (!selectedMaterial) return { success: false };
@@ -873,8 +877,8 @@ const Materials = () => {
     if (!ids.length) {
       setRequestDate(getTodayDate());
       setRequestOpen(true);
-        return;
-      }
+      return;
+    }
     // Fetch selection details
     (async () => {
       try {
@@ -893,7 +897,7 @@ const Materials = () => {
         setRequestLoading(false);
         setRequestDate(getTodayDate());
         setRequestOpen(true);
-    }
+      }
     })();
   }, [selectedIds, materials]);
 
@@ -1051,7 +1055,7 @@ const Materials = () => {
   return (
     <div className="w-full flex flex-col">
       {/* Filters */}
-      <div ref={filtersRef}>
+      <div ref={filtersRef} className="sticky top-0 z-10 bg-white">
         <ResourceFilterBar
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
@@ -1072,12 +1076,12 @@ const Materials = () => {
           selectedCount={selectedIds.length}
           onRequestClick={handleRequestButtonClick}
           onSettingsClick={() => setColumnVisibilityDialogOpen(true)}
-                page={page}
-                size={size}
+          page={page}
+          size={size}
           total={metadata?.total || 0}
-                onPageChange={setPage}
+          onPageChange={setPage}
           onSizeChange={setSize}
-              />
+        />
       </div>
 
       {/* Error message */}
@@ -1098,10 +1102,7 @@ const Materials = () => {
       ) : (
         <>
           {/* DataTable */}
-          <div
-            className="overflow-y-auto overflow-x-hidden flex-shrink-0"
-            style={{ height: tableHeight }}
-          >
+          <div className="overflow-y-auto overflow-x-auto flex-shrink-0">
             <DataTable
               data={tableData}
               config={config}
@@ -1120,7 +1121,9 @@ const Materials = () => {
               currentSorts={sorts}
               rowClassName={(row: MaterialItem) => {
                 // Agar red maydoni true bo'lsa, qatorni qizil rangga bo'yash
-                return (row as any).red ? 'bg-red-50 hover:bg-red-100 text-red-900' : '';
+                return (row as any).red
+                  ? 'bg-red-50 hover:bg-red-100 text-red-900'
+                  : '';
               }}
             />
           </div>
@@ -1155,7 +1158,7 @@ const Materials = () => {
         requestQty={requestQty}
         onQtyChange={(key, value) => {
           setRequestQty((prev) => ({ ...prev, [key]: value }));
-                              }}
+        }}
         requestLoading={requestLoading}
         requestError={requestError}
         requestNote={requestNote}
@@ -1180,8 +1183,8 @@ const Materials = () => {
         open={imageModalOpen}
         onOpenChange={setImageModalOpen}
         imageUrl={imagePreviewUrl}
-              alt="Material"
-            />
+        alt="Material"
+      />
 
       {/* Image Upload Dialog */}
       <ImageUploadDialog
@@ -1189,8 +1192,8 @@ const Materials = () => {
         onOpenChange={(open) => {
           setImageUploadDialogOpen(open);
           if (!open) {
-                  setImageFile(null);
-                  setSelectedImageRow(null);
+            setImageFile(null);
+            setSelectedImageRow(null);
           }
         }}
         imageFile={imageFile}
