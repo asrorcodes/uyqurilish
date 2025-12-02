@@ -117,7 +117,7 @@ const EmployeesPage = () => {
   });
 
   // Table height hook
-  const { filtersRef, tableHeight } = useTableHeight();
+  const { filtersRef } = useTableHeight();
 
   // Handle sort change
   const handleSortChange = useCallback(

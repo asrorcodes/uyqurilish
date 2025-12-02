@@ -9,10 +9,22 @@ export const useResourceEstimateTableHandlers = (
 
   const handleSelectRow = useCallback(
     (id: number | string) => {
-      const numId = Number(id);
-      setSelectedIds([numId]); // faqat eng oxirgi tanlangan
-      setSelectAll(numId !== undefined && resources.length === 1); // agar kerak bo‘lsa selectAll yangilash
+      setSelectedIds((prev) => {
+        const exists = prev.includes(Number(id));
+        const next = exists
+          ? prev.filter((x) => x !== Number(id))
+          : [...prev, Number(id)];
+        setSelectAll(
+          next.length > 0 && next.length === resources.length
+        );
+        return next;
+      });
     },
+    // (id: number | string) => {
+    //   const numId = Number(id);
+    //   setSelectedIds([numId]); // faqat eng oxirgi tanlangan
+    //   setSelectAll(numId !== undefined && resources.length === 1); // agar kerak bo‘lsa selectAll yangilash
+    // },
     [resources.length]
   );
 
