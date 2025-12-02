@@ -271,63 +271,12 @@ const WorkPlan = () => {
 
   // Refs for measuring header heights
   const filtersRef = useRef<HTMLDivElement>(null);
-  const [tableHeight, setTableHeight] = useState<string>('calc(100vh - 200px)');
-
-  // Calculate table height based on header heights
-  useLayoutEffect(() => {
-    const calculateHeight = () => {
-      if (!filtersRef.current) {
-        // If refs are not ready, use default calculation
-        const defaultHeight = window.innerHeight - 200; // Approximate header heights
-        setTableHeight(`${Math.max(400, defaultHeight)}px`);
-        return;
-      }
-
-      const headerHeight = 56; // MainLayout header height (approximately)
-      const filtersHeight = filtersRef.current.offsetHeight;
-      const padding = 32; // Total padding
-
-      const availableHeight =
-        window.innerHeight -
-        headerHeight -
-        filtersHeight -
-        padding;
-      setTableHeight(`${Math.max(400, availableHeight)}px`);
-    };
-
-    // Calculate after a short delay to ensure refs are ready
-    const timeoutId = setTimeout(() => {
-      calculateHeight();
-    }, 0);
-
-    // Observe window resize
-    window.addEventListener('resize', calculateHeight);
-
-    // Observe navigation and filters height changes using ResizeObserver
-    const resizeObserver = new ResizeObserver(() => {
-      calculateHeight();
-    });
-
-    // Use setTimeout to ensure refs are mounted before observing
-    const observeTimeoutId = setTimeout(() => {
-      if (filtersRef.current) {
-        resizeObserver.observe(filtersRef.current);
-      }
-    }, 0);
-
-    return () => {
-      clearTimeout(timeoutId);
-      clearTimeout(observeTimeoutId);
-      window.removeEventListener('resize', calculateHeight);
-      resizeObserver.disconnect();
-    };
-  }, []);
 
   return (
     <div className="w-full flex flex-col">
       <div
         ref={filtersRef}
-        className="flex-shrink-0 flex items-center w-full px-4 gap-2 py-2"
+        className="flex-shrink-0 flex items-center w-full gap-2 py-2 sticky top-0 z-10 bg-white"
       >
         <WorkPlanFilters
           searchText={search}
@@ -366,7 +315,6 @@ const WorkPlan = () => {
 
       <div
         className="overflow-y-auto overflow-x-hidden flex-shrink-0"
-        style={{ height: tableHeight }}
       >
         {loading ? (
           <div className="w-full h-full flex items-center justify-center">

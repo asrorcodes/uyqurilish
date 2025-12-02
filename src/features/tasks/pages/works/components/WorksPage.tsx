@@ -174,20 +174,13 @@ const WorksPage = () => {
     [modifiedRows]
   );
 
-  const handleRowClick = useCallback(
-    (row: WorkItem) => {
-      if (modifiedRows.includes(row.id)) {
-        return;
-      }
+  const handleRowClick = useCallback((row: WorkItem) => {
+    setEditingData({
+      [row.id]: { ...row }, // faqat oxirgi row
+    });
 
-      setEditingData((prev) => ({
-        ...prev,
-        [row.id]: { ...row },
-      }));
-      setModifiedRows((prev) => [...prev, row.id]);
-    },
-    [modifiedRows]
-  );
+    setModifiedRows([row.id]); // faqat oxirgi id
+  }, []);
 
   const handleSaveRow = useCallback(
     async (id: number) => {
@@ -507,10 +500,7 @@ const WorksPage = () => {
       const padding = 32; // Total padding
 
       const availableHeight =
-        window.innerHeight -
-        headerHeight -
-        filtersHeight -
-        padding;
+        window.innerHeight - headerHeight - filtersHeight - padding;
       setTableHeight(`${Math.max(400, availableHeight)}px`);
     };
 
@@ -545,7 +535,10 @@ const WorksPage = () => {
   return (
     <div className="w-full flex flex-col">
       <div className="bg-white rounded-lg shadow-sm flex flex-col">
-        <div ref={filtersRef} className="flex-shrink-0">
+        <div
+          ref={filtersRef}
+          className="w-full sticky top-0 z-10 pb-4 bg-white"
+        >
           <WorksFilters
             search={search}
             onSearchChange={handleSearchChange}
@@ -573,7 +566,7 @@ const WorksPage = () => {
         </div>
 
         <div
-          className="overflow-y-auto overflow-x-hidden flex-shrink-0 p-4"
+          className="overflow-y-auto overflow-x-auto flex-shrink-0 px-2"
           style={{ height: tableHeight }}
         >
           {loading ? (

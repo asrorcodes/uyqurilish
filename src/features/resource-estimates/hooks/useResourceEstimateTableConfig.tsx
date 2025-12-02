@@ -253,12 +253,15 @@ export const useResourceEstimateTableConfig = ({
 
   const handleRowClick = useCallback(
     (row: ResourceEstimateItem) => {
-      if (editingId !== row.resourceTypeId && editingId === null) {
-        handleStartEdit(row);
-      }
+    //   if (editingId !== row.resourceTypeId && editingId === null) {
+        
+    //   }
+      handleStartEdit(row);
     },
     [editingId, handleStartEdit]
   );
+
+  
 
   const config: DataTableConfig<ResourceEstimateItem> = useMemo(
     () => ({

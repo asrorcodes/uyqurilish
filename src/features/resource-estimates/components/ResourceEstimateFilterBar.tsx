@@ -95,13 +95,23 @@ export const ResourceEstimateFilterBar = memo<ResourceEstimateFilterBarProps>(
       },
       [onSearchChange, onPageChange]
     );
+    const gridCols =
+      requestButton && total > 0
+        ? 'grid-cols-7'
+        : requestButton
+        ? 'grid-cols-6'
+        : total > 0
+        ? 'grid-cols-6'
+        : 'grid-cols-5';
 
     return (
       <div className="flex-shrink-0 bg-white border-b shadow-sm">
-        <div className="px-4 pb-1">
-          <div className="flex items-center gap-2">
+        <div className="px-2 pb-1">
+          <div
+            className={`grid items-center gap-2 ${gridCols}`}
+          >
             {/* Search Input */}
-            <div className="relative flex-1 min-w-[200px]">
+            <div className="relative flex-1">
               <Search
                 className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
                 size={18}
@@ -120,7 +130,7 @@ export const ResourceEstimateFilterBar = memo<ResourceEstimateFilterBarProps>(
               value={buildingId ?? ALL_BUILDINGS_VALUE}
               onValueChange={handleBuildingChange}
             >
-              <SelectTrigger className="w-[140px] h-9">
+              <SelectTrigger className="h-9">
                 <SelectValue placeholder="Обект" />
               </SelectTrigger>
               <SelectContent>
@@ -139,7 +149,7 @@ export const ResourceEstimateFilterBar = memo<ResourceEstimateFilterBarProps>(
               onValueChange={handleSectionChange}
               disabled={!filteredSections.length}
             >
-              <SelectTrigger className="w-[140px] h-9">
+              <SelectTrigger className="h-9">
                 <SelectValue placeholder="Бўлим" />
               </SelectTrigger>
               <SelectContent>

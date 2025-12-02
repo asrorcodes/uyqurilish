@@ -345,7 +345,7 @@ const Instruments = () => {
   return (
     <div className="w-full flex flex-col">
       {/* Filters */}
-      <div ref={filtersRef}>
+      <div ref={filtersRef} className='sticky top-0 z-10 bg-white'>
         <ResourceEstimateFilterBar
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
@@ -399,7 +399,7 @@ const Instruments = () => {
         <>
           {/* DataTable with Inline Editing */}
           <div
-            className="overflow-y-auto overflow-x-hidden flex-shrink-0"
+            className="overflow-y-auto overflow-x-auto flex-shrink-0"
             style={{ height: tableHeight }}
           >
             <DataTable

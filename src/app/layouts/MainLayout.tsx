@@ -1,8 +1,8 @@
 // src/app/layouts/MainLayout.tsx
 import { Outlet, useLocation } from "react-router-dom";
 import { AppSidebar } from "@/components/app-sidebar";
-import { SidebarProvider } from "@/components/ui/sidebar";
-import { useMemo, memo } from "react";
+import { SidebarProvider, useSidebar } from "@/components/ui/sidebar";
+import { useMemo, memo, useState, useRef, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 
 // Sahifa nomlarini URL bilan bog‘lab olamiz
@@ -47,6 +47,9 @@ const pageTitles: Record<string, string> = {
 
 const MainLayout = memo(function MainLayout() {
   const location = useLocation();
+  const { state } = useSidebar();
+  const sidebarRef = useRef<HTMLDivElement>(null);
+  const [sidebarWidth, setSidebarWidth] = useState(0);
 
   // URL bo'yicha title aniqlaymiz (pathname + search params)
   const pageTitle = useMemo(() => {
@@ -59,14 +62,31 @@ const MainLayout = memo(function MainLayout() {
     return pageTitles[location.pathname] || "BuildPro ERP";
   }, [location.pathname, location.search]);
 
+  useEffect(() => {
+    if (!sidebarRef.current) return;
+
+    const updateWidth = () => {
+      setSidebarWidth(sidebarRef.current!.offsetWidth);
+    };
+    
+    // Birinchi mount
+    updateWidth();
+
+    // Agar collapsable bo‘lsa va o‘zgarishlar bo‘lsa
+    const observer = new ResizeObserver(updateWidth);
+    observer.observe(sidebarRef.current);
+
+    return () => observer.disconnect();
+  }, [state]); 
+
   return (
     <SidebarProvider>
       <div className=" w-full  min-h-screen flex">
         {/* Sidebar */}
-        <AppSidebar />
+        <AppSidebar ref={sidebarRef}/>
 
         {/* Asosiy kontent qismi */}
-        <div className="flex flex-1 flex-col">
+        <div className="flex flex-1 flex-col" style={{ width: `calc(100% - ${sidebarWidth}px)` }}>
           {/* Header */}
           <header className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-gray-950">
             
@@ -84,4 +104,10 @@ const MainLayout = memo(function MainLayout() {
   );
 });
 
-export default MainLayout;
+export default function MainLayoutWrapper() {
+  return (
+    <SidebarProvider>
+      <MainLayout />
+    </SidebarProvider>
+  );
+}

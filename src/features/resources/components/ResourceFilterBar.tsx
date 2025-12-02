@@ -1,15 +1,15 @@
-import { memo, useCallback } from "react";
-import { Input } from "@/components/ui/input";
+import { memo, useCallback } from 'react';
+import { Input } from '@/components/ui/input';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Button } from "@/components/ui/button";
-import { Search, Plus, Package, Settings2 } from "lucide-react";
-import { TablePagination } from "@/components/common/TablePagination";
+} from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
+import { Search, Plus, Package, Settings2 } from 'lucide-react';
+import { TablePagination } from '@/components/common/TablePagination';
 
 interface FilterOption {
   id: number;
@@ -57,45 +57,45 @@ interface ResourceFilterBarProps {
   onSizeChange: (size: number) => void;
 }
 
-export const ResourceFilterBar = memo(({
-  searchQuery,
-  onSearchChange,
-  searchPlaceholder = "Қидириш...",
-  selectedBuilding,
-  selectedCategory,
-  selectedUnit,
-  onBuildingChange,
-  onCategoryChange,
-  onUnitChange,
-  buildingOptions,
-  categoryOptions,
-  unitOptions,
-  onAddClick,
-  isAddingNew,
-  addButtonLabel,
-  canCreate = false,
-  selectedCount,
-  onRequestClick,
-  onSettingsClick,
-  page,
-  size,
-  total,
-  onPageChange,
-  onSizeChange,
-}: ResourceFilterBarProps) => {
-  const handleSearchInputChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      onSearchChange(e.target.value);
-    },
-    [onSearchChange]
-  );
+export const ResourceFilterBar = memo(
+  ({
+    searchQuery,
+    onSearchChange,
+    searchPlaceholder = 'Қидириш...',
+    selectedBuilding,
+    selectedCategory,
+    selectedUnit,
+    onBuildingChange,
+    onCategoryChange,
+    onUnitChange,
+    buildingOptions,
+    categoryOptions,
+    unitOptions,
+    onAddClick,
+    isAddingNew,
+    addButtonLabel,
+    canCreate = false,
+    selectedCount,
+    onRequestClick,
+    onSettingsClick,
+    page,
+    size,
+    total,
+    onPageChange,
+    onSizeChange,
+  }: ResourceFilterBarProps) => {
+    const handleSearchInputChange = useCallback(
+      (e: React.ChangeEvent<HTMLInputElement>) => {
+        onSearchChange(e.target.value);
+      },
+      [onSearchChange]
+    );
 
-  return (
-    <div className="flex-shrink-0 bg-white border-b shadow-sm">
-      <div className="px-4 py-4">
-        <div className="flex items-center gap-2">
+    return (
+      <div className="flex-shrink-0 bg-white border-b shadow-sm">
+        <div className="grid grid-cols-9 items-center gap-2 p-2 bg-white">
           {/* Search */}
-          <div className="relative flex-1 min-w-[200px]">
+          <div className="relative flex-1">
             <Search
               className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
               size={18}
@@ -111,7 +111,7 @@ export const ResourceFilterBar = memo(({
 
           {/* Building select */}
           <Select value={selectedBuilding} onValueChange={onBuildingChange}>
-            <SelectTrigger className="w-[140px] h-9">
+            <SelectTrigger className="h-9">
               <SelectValue placeholder="Объект танланг" />
             </SelectTrigger>
             <SelectContent>
@@ -126,7 +126,7 @@ export const ResourceFilterBar = memo(({
 
           {/* Category select */}
           <Select value={selectedCategory} onValueChange={onCategoryChange}>
-            <SelectTrigger className="w-[140px] h-9">
+            <SelectTrigger className="h-9">
               <SelectValue placeholder="Категория танланг" />
             </SelectTrigger>
             <SelectContent>
@@ -141,7 +141,7 @@ export const ResourceFilterBar = memo(({
 
           {/* Unit select */}
           <Select value={selectedUnit} onValueChange={onUnitChange}>
-            <SelectTrigger className="w-[140px] h-9">
+            <SelectTrigger className="h-9">
               <SelectValue placeholder="Бирлик танланг" />
             </SelectTrigger>
             <SelectContent>
@@ -156,11 +156,11 @@ export const ResourceFilterBar = memo(({
 
           {/* Add button */}
           <Button
-            className="flex items-center gap-2 bg-[#635bff] text-white h-9"
+            className="flex items-center gap-1 bg-[#635bff] text-white h-9 text-xs"
             onClick={onAddClick}
             disabled={isAddingNew}
           >
-            <Plus className="w-4 h-4" /> {addButtonLabel}
+            <Plus className="w-2 h-2" /> {addButtonLabel}
           </Button>
 
           {/* Request button */}
@@ -168,9 +168,9 @@ export const ResourceFilterBar = memo(({
             <Button
               className={`flex items-center gap-2 justify-center h-9 ${
                 selectedCount > 0
-                  ? "bg-orange-500 hover:bg-orange-600 text-white"
-                  : "bg-gray-200 text-gray-600"
-              }`}
+                  ? 'bg-orange-500 hover:bg-orange-600 text-white'
+                  : 'bg-gray-200 text-gray-600'
+              } text-xs`}
               disabled={selectedCount === 0}
               onClick={onRequestClick}
             >
@@ -183,7 +183,7 @@ export const ResourceFilterBar = memo(({
             variant="outline"
             size="sm"
             onClick={onSettingsClick}
-            className="h-9 flex items-center gap-2 ml-auto"
+            className="h-9 flex items-center gap-2"
           >
             <Settings2 size={16} />
             Устунлар
@@ -192,6 +192,7 @@ export const ResourceFilterBar = memo(({
           {/* Pagination */}
           {total > 0 && (
             <TablePagination
+            className='col-span-2'
               page={page}
               size={size}
               total={total}
@@ -204,9 +205,8 @@ export const ResourceFilterBar = memo(({
           )}
         </div>
       </div>
-    </div>
-  );
-});
+    );
+  }
+);
 
-ResourceFilterBar.displayName = "ResourceFilterBar";
-
+ResourceFilterBar.displayName = 'ResourceFilterBar';
