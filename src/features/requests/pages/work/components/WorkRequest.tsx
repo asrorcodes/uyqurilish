@@ -41,13 +41,14 @@ import type {
   WorkOrderUpdateRequest,
 } from '../types';
 import type { DataTableConfig } from '@/components/common/DataTable/types';
+import { TablePagination } from '@/components/common/TablePagination';
 
 const WorkRequest = () => {
   const toast = useAppToast();
 
   // States
   const [page, setPage] = useState(0);
-  const [size] = useState(20);
+  const [size, setSize] = useState(20);
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
   const [modifiedRows, setModifiedRows] = useState<number[]>([]);
   const [editingData, setEditingData] = useState<
@@ -405,6 +406,14 @@ const WorkRequest = () => {
   };
 
   const handleRowEdit = (row: WorkOrder) => {
+    console.log('row', row);
+    
+    if (
+      row.requisitionStatus === 'REJECTED' ||
+      row.requisitionStatus === 'ACCEPTED'
+    ) {
+      return;
+    }
     // @ts-ignore - Check if resource
     if (row.isResource) {
       handleResourceRowEdit(row as unknown as WorkResource);
@@ -419,14 +428,24 @@ const WorkRequest = () => {
       return;
     }
 
-    setModifiedRows((prev) => [...prev, row.id]);
-    setEditingData((prev) => ({
-      ...prev,
+    setModifiedRows(() => [row.id]);
+    setEditingData(() => ({
       [row.id]: { ...row },
     }));
   };
 
   const handleResourceRowEdit = (resource: WorkResource) => {
+    console.log('row', resource);
+    
+    if (
+      resource.requisitionStatus === 'REJECTED' ||
+      resource.requisitionStatus === 'ACCEPTED'
+    ) {
+        console.log('ishladi');
+        
+      return;
+    }
+
     if (modifiedResources.includes(resource.id)) {
       return;
     }
@@ -435,9 +454,8 @@ const WorkRequest = () => {
       return;
     }
 
-    setModifiedResources((prev) => [...prev, resource.id]);
-    setEditingResources((prev) => ({
-      ...prev,
+    setModifiedResources(() => [resource.id]);
+    setEditingResources(() => ({
       [resource.id]: { ...resource },
     }));
   };
@@ -488,6 +506,7 @@ const WorkRequest = () => {
       moneyType: 'UZS',
       workOrderId: workOrderId,
       isResource: true,
+      requisitionStatus: 'PENDING',
     };
 
     setWorkResources((prev) => ({
@@ -794,6 +813,7 @@ const WorkRequest = () => {
                           (rt) => rt.id === Number(newValue)
                         );
                         if (resourceType) {
+                        
                           handleUniversalCellEdit(
                             row.id,
                             'resourceTypeId',
@@ -881,7 +901,6 @@ const WorkRequest = () => {
                   e.stopPropagation();
                   // @ts-ignore
                   if (isResource) {
-                    handleResourceRowEdit(row as unknown as WorkResource);
                   } else {
                     handleRowEdit(row);
                   }
@@ -1531,67 +1550,82 @@ const WorkRequest = () => {
     );
   }
 
+  const gridCols =
+    canCreate && metadata.total > 0
+      ? 'grid-cols-7'
+      : canCreate
+      ? 'grid-cols-5'
+      : metadata.total > 0
+      ? 'grid-cols-6'
+      : 'grid-cols-4';
   return (
     <div className="w-full">
       {/* Navbar */}
-      <div className="bg-white border-b shadow-sm p-1">
-        <div className="flex justify-between items-center gap-3">
-          {/* Left side - Search + Status Filter */}
-          <div className="flex gap-2 items-center flex-1">
-            <div className="relative w-[400px]">
-              <Search
-                className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
-                size={16}
-              />
-              <Input
-                placeholder="Қидириш..."
-                value={searchText}
-                onChange={(e) => setSearchText(e.target.value)}
-                className="pl-9 h-9"
-              />
-            </div>
-            <Select
-              value={selectedStatus}
-              onValueChange={(value) => {
-                setSelectedStatus(value);
-                setPage(0); // Reset to first page when filter changes
-              }}
-            >
-              <SelectTrigger className="w-[180px] h-9">
-                <SelectValue placeholder="Статус" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Барча статус</SelectItem>
-                <SelectItem value="PENDING">Kutilmoqda</SelectItem>
-                <SelectItem value="SEND">Jo'natildi</SelectItem>
-                <SelectItem value="ACCEPTED">Tasdiqlandi</SelectItem>
-                <SelectItem value="REJECTED">Rad etildi</SelectItem>
-              </SelectContent>
-            </Select>
+      <div className="bg-white border-b shadow-sm py-1 sticky top-0 z-10">
+        <div className={`grid items-center gap-2 ${gridCols}`}>
+          <div className="relative col-span-2">
+            <Search
+              className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
+              size={16}
+            />
+            <Input
+              placeholder="Қидириш..."
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              className="pl-9 h-9"
+            />
           </div>
 
-          {/* Right side - Settings + Add Button */}
-          <div className="flex items-center gap-3">
+          <Select
+            value={selectedStatus}
+            onValueChange={(value) => {
+              setSelectedStatus(value);
+              setPage(0); // Reset to first page when filter changes
+            }}
+          >
+            <SelectTrigger className="h-9">
+              <SelectValue placeholder="Статус" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Барча статус</SelectItem>
+              <SelectItem value="PENDING">Kutilmoqda</SelectItem>
+              <SelectItem value="SEND">Jo'natildi</SelectItem>
+              <SelectItem value="ACCEPTED">Tasdiqlandi</SelectItem>
+              <SelectItem value="REJECTED">Rad etildi</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setColumnVisibilityDialogOpen(true)}
+            className="h-9 flex items-center gap-2"
+          >
+            <Settings2 size={16} />
+            Устунлар
+          </Button>
+
+          {/* Pagination */}
+          {metadata.total > 0 && (
+            <TablePagination
+              className="col-span-2"
+              page={page}
+              size={size}
+              total={metadata.total}
+              onPageChange={setPage}
+              onSizeChange={setSize}
+            />
+          )}
+
+          {canCreate && (
             <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setColumnVisibilityDialogOpen(true)}
-              className="h-9 flex items-center gap-2"
+              onClick={handleAddNew}
+              className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-9"
             >
-              <Settings2 size={16} />
-              Устунлар
+              <Plus size={16} />
+              Янги қўшиш
             </Button>
-
-            {canCreate && (
-              <Button
-                onClick={handleAddNew}
-                className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-9"
-              >
-                <Plus size={16} />
-                Янги қўшиш
-              </Button>
-            )}
-          </div>
+          )}
         </div>
       </div>
 
@@ -1610,7 +1644,7 @@ const WorkRequest = () => {
         onColumnOrderChange={onColumnOrderChange}
       />
 
-      {/* Pagination */}
+      {/* Pagination
       {metadata.total > size && (
         <div className="bg-white border-t px-4 py-3 flex items-center justify-between">
           <div className="text-sm text-gray-600">
@@ -1636,7 +1670,7 @@ const WorkRequest = () => {
             </Button>
           </div>
         </div>
-      )}
+      )} */}
 
       {/* Column Visibility Dialog */}
       {visibleColumns.length > 0 && columnOrder.length > 0 && (

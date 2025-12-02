@@ -65,10 +65,10 @@ export const useResourceEstimateTableConfig = ({
               e.stopPropagation();
               handleFavoriteToggle(row);
             }}
-            className="flex items-center justify-center"
+            className="flex items-center justify-center py-6"
           >
             <Star
-              className={`w-4 h-4 cursor-pointer ${
+              className={`size-5 cursor-pointer ${
                 row.favorite
                   ? 'text-yellow-500 fill-yellow-500'
                   : 'text-gray-400'

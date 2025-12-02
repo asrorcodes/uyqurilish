@@ -335,9 +335,8 @@ const FinancePage = () => {
         return;
       }
 
-      setModifiedRows((prev) => [...prev, row.id]);
-      setEditingData((prev) => ({
-        ...prev,
+      setModifiedRows(() => [ row.id]);
+      setEditingData(() => ({
         [row.id]: { ...row },
       }));
     },

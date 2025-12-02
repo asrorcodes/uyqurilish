@@ -12,7 +12,7 @@ export interface WorkOrder {
   moneyType: string;
   moneyTypeId: number;
   unitPrice: number;
-  requisitionStatus: "PENDING" | "APPROVED" | "REJECTED" | "COMPLETED";
+  requisitionStatus: "PENDING" | "SEND" | "REJECTED" | "ACCEPTED";
   status?: string; // Status field from API (COMPLETED, etc.)
   buildingName: string;
   buildingId: number;
@@ -42,6 +42,7 @@ export interface WorkResource {
   code?: string; // Resource code
   sourceFromName?: string | null; // Source name
   sourceFromId?: number; // Source ID
+  requisitionStatus: "PENDING" | "SEND" | "REJECTED" | "ACCEPTED";
 }
 
 // API Request/Response types

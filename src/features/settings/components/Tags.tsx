@@ -89,8 +89,8 @@ const Tags = () => {
 
   const handleRowEdit = (row: TagItem) => {
     if (!modifiedRows.includes(row.id)) {
-      setModifiedRows([...modifiedRows, row.id]);
-      setEditingData({ ...editingData, [row.id]: { ...row } });
+      setModifiedRows([row.id]);
+      setEditingData({[row.id]: { ...row } });
     }
   };
 

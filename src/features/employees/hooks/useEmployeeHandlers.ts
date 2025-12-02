@@ -253,14 +253,23 @@ export const useEmployeeHandlers = ({
     setDeleteDialog({ open: false });
   }, [deleteDialog, deleteEmployee, toast]);
 
+  //   const handleRowEdit = useCallback(
+  //     (row: EmployeeItem) => {
+  //       if (modifiedRows.includes(row.id) || row.id < 0) return;
+  //       setModifiedRows((prev) => [...prev, row.id]);
+  //       setEditingData((prev) => ({
+  //         ...prev,
+  //         [row.id]: { ...row },
+  //       }));
+  //     },
+  //     [modifiedRows, setModifiedRows, setEditingData]
+  //   );
+
   const handleRowEdit = useCallback(
     (row: EmployeeItem) => {
       if (modifiedRows.includes(row.id) || row.id < 0) return;
-      setModifiedRows((prev) => [...prev, row.id]);
-      setEditingData((prev) => ({
-        ...prev,
-        [row.id]: { ...row },
-      }));
+      setModifiedRows(() => [row.id]);
+      setEditingData(() => ({ [row.id]: { ...row } }));
     },
     [modifiedRows, setModifiedRows, setEditingData]
   );
@@ -282,4 +291,3 @@ export const useEmployeeHandlers = ({
     setDeleteDialog,
   };
 };
-

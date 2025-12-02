@@ -438,11 +438,11 @@ const Materials = () => {
                 e.stopPropagation();
                 handleFavoriteToggle(row as any);
               }}
-              className="flex items-center justify-center p-7"
+              className="flex items-center justify-center py-6"
             >
               {(row as any).id === ('new' as any) ? null : (
                 <Star
-                  className={`w-4 h-4 cursor-pointer ${
+                  className={`size-5 cursor-pointer ${
                     row.favorite
                       ? 'text-yellow-500 fill-yellow-500'
                       : 'text-gray-400'

@@ -379,11 +379,10 @@ const ObjectsPage = () => {
     }
 
     // Qatorni edit rejimiga o'tkazish
-    setModifiedRows((prev) => [...prev, row.id]);
+    setModifiedRows(() => [ row.id]);
 
     // Original ma'lumotlarni editingData'ga qo'shish
-    setEditingData((prev) => ({
-      ...prev,
+    setEditingData(() => ({
       [row.id]: { ...row },
     }));
   };
@@ -400,11 +399,10 @@ const ObjectsPage = () => {
     }
 
     // Section ni edit rejimiga o'tkazish
-    setModifiedSections((prev) => [...prev, section.id]);
+    setModifiedSections(() => [section.id]);
 
     // Original ma'lumotlarni editingSections ga qo'shish
-    setEditingSections((prev) => ({
-      ...prev,
+    setEditingSections(() => ({
       [section.id]: { ...section },
     }));
   };

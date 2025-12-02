@@ -16,10 +16,10 @@ import type {
 
 const mapApiStatusToComponentStatus = (apiStatus: string): Group["status"] => {
   const upper = apiStatus.toUpperCase();
-  if (upper === "ACCEPTED" || upper === "APPROVED" || upper === "TASDIQLANDI" || upper === "COMPLETED") {
+  if (upper === "ACCEPTED") {
     return "Tasdiqlandi";
   }
-  if (upper === "REJECTED" || upper === "RAD ETILDI" || upper === "CANCELLED") {
+  if (upper === "REJECTED") {
     return "Rad etildi";
   }
   if (upper === "SEND") {
