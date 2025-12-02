@@ -243,7 +243,7 @@ const EmployeesPage = () => {
 
   return (
     <div className="w-full flex flex-col">
-      <div ref={filtersRef}>
+      <div ref={filtersRef} className="sticky top-0 z-10 pb-4 bg-white">
         <EmployeeFilters
         searchText={searchText}
         onSearchChange={setSearchText}
@@ -268,8 +268,7 @@ const EmployeesPage = () => {
       </div>
 
       <div
-        className="overflow-y-auto overflow-x-hidden flex-shrink-0"
-        style={{ height: tableHeight }}
+        className="h-full overflow-y-auto overflow-x-auto flex-shrink-0"
       >
         <DataTable
           data={allDisplayData}

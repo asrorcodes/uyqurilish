@@ -1,11 +1,4 @@
-import {
-  Plus,
-  Trash2,
-  Save,
-  X,
-  Search,
-  Settings2,
-} from 'lucide-react';
+import { Plus, Trash2, Save, X, Search, Settings2 } from 'lucide-react';
 import { useState, useMemo, useCallback, useRef, useLayoutEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -268,27 +261,35 @@ const WorkTypesPage = () => {
     setDeleteDialog({ open: false });
   }, [deleteDialog.id, deleteWorkType, toast]);
 
-  const handleRowClick = useCallback(
-    (row: WorkTypeItem) => {
-      // Agar row allaqachon edit mode'da bo'lsa, hech narsa qilma
-      if (modifiedRows.includes(row.id)) {
-        return;
-      }
+//   const handleRowClick = useCallback(
+//     (row: WorkTypeItem) => {
+//       // Agar row allaqachon edit mode'da bo'lsa, hech narsa qilma
+//       if (modifiedRows.includes(row.id)) {
+//         return;
+//       }
 
-      // Agar yangi qator bo'lsa (id < 0), hech narsa qilma
-      if (row.id < 0) {
-        return;
-      }
+//       // Agar yangi qator bo'lsa (id < 0), hech narsa qilma
+//       if (row.id < 0) {
+//         return;
+//       }
 
-      // Qatorni edit mode'ga o'tkazish
-      setEditingData((prev) => ({
-        ...prev,
-        [row.id]: { ...row },
-      }));
-      setModifiedRows((prev) => [...prev, row.id]);
-    },
-    [modifiedRows]
-  );
+//       // Qatorni edit mode'ga o'tkazish
+//       setEditingData((prev) => ({
+//         ...prev,
+//         [row.id]: { ...row },
+//       }));
+//       setModifiedRows((prev) => [...prev, row.id]);
+//     },
+//     [modifiedRows]
+//   );
+
+  const handleRowClick = useCallback((row: WorkTypeItem) => {
+      setEditingData({
+        [row.id]: { ...row }, // faqat oxirgi row
+      });
+  
+      setModifiedRows([row.id]); // faqat oxirgi id
+    }, []);
 
   const handleSortChange = useCallback(
     (newSorts: Array<{ field: string; direction: 'asc' | 'desc' }>) => {
@@ -537,10 +538,7 @@ const WorkTypesPage = () => {
       const padding = 32; // Total padding
 
       const availableHeight =
-        window.innerHeight -
-        headerHeight -
-        filtersHeight -
-        padding;
+        window.innerHeight - headerHeight - filtersHeight - padding;
       setTableHeight(`${Math.max(400, availableHeight)}px`);
     };
 
@@ -606,104 +604,98 @@ const WorkTypesPage = () => {
       {/* Navbar */}
       <div
         ref={filtersRef}
-        className="flex-shrink-0 bg-white border-b shadow-sm py-3 px-4"
+        className="flex-shrink-0 sticky top-0 z-10 bg-white border-b shadow-sm py-3 px-4"
       >
         {/* Filters Row */}
-        <div className="flex items-center justify-between gap-3 mb-3">
-          <div className="flex items-center gap-3">
-            {/* Search Input */}
-            <div className="relative w-[300px]">
-              <Search
-                className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
-                size={18}
-              />
-              <Input
-                type="text"
-                placeholder="Иш тури ёки булим буйича қидириш..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10 w-full"
-              />
-            </div>
-
-            {/* Category Filter */}
-            <Select
-              value={filterCategoryId ? String(filterCategoryId) : 'all'}
-              onValueChange={(value) => {
-                setFilterCategoryId(
-                  value === 'all' ? undefined : Number(value)
-                );
-                setPage(0);
-              }}
-            >
-              <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Барча бўлимлар" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Барча бўлимлар</SelectItem>
-                {categories.map((category) => (
-                  <SelectItem key={category.id} value={String(category.id)}>
-                    {category.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            {/* Unit Filter */}
-            <Select
-              value={filterUnitId ? String(filterUnitId) : 'all'}
-              onValueChange={(value) => {
-                setFilterUnitId(value === 'all' ? undefined : Number(value));
-                setPage(0);
-              }}
-            >
-              <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Барча бирлик" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Барча бирлик</SelectItem>
-                {units.map((unit) => (
-                  <SelectItem key={unit.id} value={String(unit.id)}>
-                    {unit.code}
-                    {unit.name ? ` - ${unit.name}` : ''}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            {/* Add Button */}
-            <Button
-              onClick={handleAddNew}
-              className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white"
-            >
-              <Plus size={16} />
-              Янги иш тури
-            </Button>
-          </div>
-
-          {/* Right side - Settings + Pagination */}
-          <div className="flex items-center gap-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setColumnVisibilityDialogOpen(true)}
-              className="h-9 flex items-center gap-2"
-            >
-              <Settings2 size={16} />
-              Устунлар
-            </Button>
-
-            <TablePagination
-              page={page}
-              size={size}
-              total={metadata.total}
-              onPageChange={setPage}
-              onSizeChange={(newSize) => {
-                setSize(newSize);
-                setPage(0);
-              }}
+        <div className="grid grid-cols-7 items-center gap-2">
+          {/* Search Input */}
+          <div className="relative">
+            <Search
+              className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
+              size={18}
+            />
+            <Input
+              type="text"
+              placeholder="Иш тури ёки булим буйича қидириш..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10 w-full"
             />
           </div>
+
+          {/* Category Filter */}
+          <Select
+            value={filterCategoryId ? String(filterCategoryId) : 'all'}
+            onValueChange={(value) => {
+              setFilterCategoryId(value === 'all' ? undefined : Number(value));
+              setPage(0);
+            }}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Барча бўлимлар" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Барча бўлимлар</SelectItem>
+              {categories.map((category) => (
+                <SelectItem key={category.id} value={String(category.id)}>
+                  {category.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          {/* Unit Filter */}
+          <Select
+            value={filterUnitId ? String(filterUnitId) : 'all'}
+            onValueChange={(value) => {
+              setFilterUnitId(value === 'all' ? undefined : Number(value));
+              setPage(0);
+            }}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Барча бирлик" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Барча бирлик</SelectItem>
+              {units.map((unit) => (
+                <SelectItem key={unit.id} value={String(unit.id)}>
+                  {unit.code}
+                  {unit.name ? ` - ${unit.name}` : ''}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          {/* Add Button */}
+          <Button
+            onClick={handleAddNew}
+            className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white"
+          >
+            <Plus size={16} />
+            Янги иш тури
+          </Button>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setColumnVisibilityDialogOpen(true)}
+            className="h-9 flex items-center gap-2"
+          >
+            <Settings2 size={16} />
+            Устунлар
+          </Button>
+
+          <TablePagination
+            className="col-span-2"
+            page={page}
+            size={size}
+            total={metadata.total}
+            onPageChange={setPage}
+            onSizeChange={(newSize) => {
+              setSize(newSize);
+              setPage(0);
+            }}
+          />
         </div>
       </div>
 

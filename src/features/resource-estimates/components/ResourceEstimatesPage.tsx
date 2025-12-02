@@ -80,9 +80,9 @@ const ResourceEstimatesPage = () => {
   }, [activeTab]);
 
   return (
-    <div className="px-4 bg-white h-full">
+    <div className="bg-white h-full">
       {/* Dynamic content */}
-      <div className="rounded-lg pt-4 shadow-sm">{renderContent}</div>
+      <div className="rounded-lg shadow-sm">{renderContent}</div>
     </div>
   );
 };

@@ -52,12 +52,11 @@ export const WorkPlanFilters = ({
   canModify,
 }: WorkPlanFiltersProps) => {
   return (
-    <div className="flex items-center w-full px-4 gap-2">
+    <div className="grid grid-cols-9 items-center w-full px-2 gap-2">
       <Input
         placeholder="Қидириш..."
         value={searchText}
         onChange={(e) => onSearchChange(e.target.value)}
-        className="w-[250px]"
       />
 
       <Select
@@ -66,7 +65,7 @@ export const WorkPlanFilters = ({
           onBuildingChange(value === 'all' ? null : value)
         }
       >
-        <SelectTrigger className="w-[100px]">
+        <SelectTrigger>
           <SelectValue placeholder="Объект" />
         </SelectTrigger>
         <SelectContent>
@@ -85,7 +84,7 @@ export const WorkPlanFilters = ({
           onSectionChange(value === 'all' ? null : value)
         }
       >
-        <SelectTrigger className="w-[100px]">
+        <SelectTrigger>
           <SelectValue placeholder="Бўлим" />
         </SelectTrigger>
         <SelectContent>
@@ -104,7 +103,7 @@ export const WorkPlanFilters = ({
           onCategoryChange(value === 'all' ? null : value)
         }
       >
-        <SelectTrigger className="w-[100px]">
+        <SelectTrigger>
           <SelectValue placeholder="Категория" />
         </SelectTrigger>
         <SelectContent>
@@ -123,7 +122,7 @@ export const WorkPlanFilters = ({
           onStatusChange(value === 'all' ? null : value)
         }
       >
-        <SelectTrigger className="w-[100px]">
+        <SelectTrigger>
           <SelectValue placeholder="Ҳолат" />
         </SelectTrigger>
         <SelectContent>
@@ -144,9 +143,11 @@ export const WorkPlanFilters = ({
       >
         <Upload className="mr-2 h-4 w-4" />
       </Button>
+
       <Button variant="outline" size="sm" onClick={onExportClick}>
         <Download className="mr-2 h-4 w-4" />
       </Button>
+
       <Button
         variant="outline"
         size="sm"
@@ -156,6 +157,7 @@ export const WorkPlanFilters = ({
         <Settings2 size={16} />
         Устунлар
       </Button>
+
       <Button
         size="sm"
         onClick={onAddNewClick}

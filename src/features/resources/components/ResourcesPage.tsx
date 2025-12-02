@@ -58,7 +58,7 @@ const ResourcesPage = () => {
   }, [inventar]);
 
   return (
-    <div className="p-1">
+    <div>
       {renderContent}
     </div>
   );

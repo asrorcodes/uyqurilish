@@ -205,7 +205,7 @@ export const AppSidebar = memo(function AppSidebar({
   }, [logout]);
 
   return (
-    <Sidebar {...props} collapsible="icon">
+    <Sidebar {...props} collapsible="icon" className='z-50' ref={props.ref}>
       {/* Yuqori qism */}
       <SidebarHeader>
         <SidebarMenu>

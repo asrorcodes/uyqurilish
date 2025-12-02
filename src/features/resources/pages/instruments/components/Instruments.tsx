@@ -1050,7 +1050,7 @@ const Instruments = () => {
   return (
     <div className="w-full flex flex-col">
       {/* Filters */}
-      <div ref={filtersRef}>
+      <div ref={filtersRef} className='sticky top-0 z-10 bg-white'>
         <ResourceFilterBar
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
