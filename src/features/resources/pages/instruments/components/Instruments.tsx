@@ -450,11 +450,11 @@ const Instruments = () => {
                   e.stopPropagation();
                   handleFavoriteToggle(row as any);
                 }}
-                className="flex items-center justify-center"
+                className="flex items-center justify-center py-6"
               >
                 {isNew ? null : (
                   <Star
-                    className={`w-4 h-4 cursor-pointer ${
+                    className={`size-5 cursor-pointer ${
                       row.favorite
                         ? 'text-yellow-500 fill-yellow-500'
                         : 'text-gray-400'

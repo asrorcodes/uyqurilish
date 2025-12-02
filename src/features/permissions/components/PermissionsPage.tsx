@@ -201,7 +201,7 @@ const PermissionsPage = () => {
     });
   };
 
-  const handleStartEdit = (row: UIPermissionItem) => {
+  const handleStartEdit = (row: UIPermissionItem) => {    
     setEditingId(row.id);
     setEditingData({ ...row });
     setErrors({});
@@ -354,6 +354,8 @@ const PermissionsPage = () => {
   };
 
   const handleSelectRow = (id: number | string) => {
+    console.log('id', id);
+    
     const numId = typeof id === 'string' ? parseInt(id) : id;
     if (numId === ('new' as any)) return;
 
@@ -362,6 +364,8 @@ const PermissionsPage = () => {
         ? prev.filter((rowId) => rowId !== numId)
         : [...prev, numId]
     );
+    console.log('selectedRows', selectedRows);
+    
   };
 
   const handleSelectAll = (select: boolean) => {
@@ -1001,7 +1005,7 @@ const PermissionsPage = () => {
       emptyMessage: 'Ҳеч қандай рухсат топилмади',
       onRowClick: (row) => {
         if ((row as any).id === ('new' as any)) return;
-        if (editingId === null && !isAddingNew) {
+        if (!isAddingNew) {
           handleStartEdit(row);
         }
       },

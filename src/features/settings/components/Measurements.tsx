@@ -81,8 +81,8 @@ const Measurements = () => {
       if (row.id < 0) {
         return;
       }
-      setModifiedRows([...modifiedRows, row.id]);
-      setEditingData({ ...editingData, [row.id]: { ...row } });
+      setModifiedRows([row.id]);
+      setEditingData({[row.id]: { ...row } });
     },
     [modifiedRows, editingData]
   );

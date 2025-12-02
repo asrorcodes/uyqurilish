@@ -419,9 +419,8 @@ const WorkRequest = () => {
       return;
     }
 
-    setModifiedRows((prev) => [...prev, row.id]);
-    setEditingData((prev) => ({
-      ...prev,
+    setModifiedRows(() => [row.id]);
+    setEditingData(() => ({
       [row.id]: { ...row },
     }));
   };
@@ -435,9 +434,8 @@ const WorkRequest = () => {
       return;
     }
 
-    setModifiedResources((prev) => [...prev, resource.id]);
-    setEditingResources((prev) => ({
-      ...prev,
+    setModifiedResources(() => [resource.id]);
+    setEditingResources(() => ({
       [resource.id]: { ...resource },
     }));
   };
