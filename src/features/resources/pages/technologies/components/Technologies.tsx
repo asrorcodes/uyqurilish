@@ -1,13 +1,13 @@
-import { useState, useMemo, useCallback, useRef, useLayoutEffect, useEffect } from 'react';
-import { Input } from '@/components/ui/input';
 import {
-  Trash2,
-  X,
-  Check,
-  Star,
-  Eye,
-  Upload,
-} from 'lucide-react';
+  useState,
+  useMemo,
+  useCallback,
+  useRef,
+  useLayoutEffect,
+  useEffect,
+} from 'react';
+import { Input } from '@/components/ui/input';
+import { Trash2, X, Check, Star, Eye, Upload } from 'lucide-react';
 import { updateFavorite } from '@/features/resource-estimates/api/resourcesapi';
 import { useCategories } from '@/hooks/common/useCategories';
 import { useBuildings } from '@/hooks/common/useBuildings';
@@ -342,9 +342,7 @@ const Technologies = () => {
         const next = exists
           ? prev.filter((x) => x !== Number(id))
           : [...prev, Number(id)];
-        setSelectAll(
-          next.length > 0 && next.length === techniques.length
-        );
+        setSelectAll(next.length > 0 && next.length === techniques.length);
         return next;
       });
     },
@@ -375,7 +373,13 @@ const Technologies = () => {
           width: 5,
           sortable: true,
           render: (_v, row) => (
-            <div className="flex items-center justify-center">
+            <div
+              onClick={(e) => {
+                e.stopPropagation();
+                handleFavoriteToggle(row as any);
+              }}
+              className="flex items-center justify-center"
+            >
               {(row as any).id === ('new' as any) ? null : (
                 <Star
                   className={`w-4 h-4 cursor-pointer ${
@@ -799,17 +803,20 @@ const Technologies = () => {
   }, [selectedImageRow, imageFile, toast, refetch]);
 
   // Handle image file select with validation
-  const handleImageFileSelect = useCallback((file: File | null) => {
-    if (file) {
-      if (file.size > 1024 * 1024) {
-        toast.error('Xatolik', "Rasm hajmi 1MB dan katta bo'lmasligi kerak");
-        return;
+  const handleImageFileSelect = useCallback(
+    (file: File | null) => {
+      if (file) {
+        if (file.size > 1024 * 1024) {
+          toast.error('Xatolik', "Rasm hajmi 1MB dan katta bo'lmasligi kerak");
+          return;
+        }
+        setImageFile(file);
+      } else {
+        setImageFile(null);
       }
-      setImageFile(file);
-    } else {
-      setImageFile(null);
-    }
-  }, [toast]);
+    },
+    [toast]
+  );
 
   // Filter handlers
   const handleBuildingChange = useCallback((value: string) => {
@@ -830,7 +837,7 @@ const Technologies = () => {
   return (
     <div className="w-full flex flex-col">
       {/* Filters */}
-      <div ref={filtersRef} className='sticky top-0 z-10 bg-white'>
+      <div ref={filtersRef} className="sticky top-0 z-10 bg-white">
         <ResourceFilterBar
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
@@ -878,7 +885,7 @@ const Technologies = () => {
         <>
           {/* DataTable */}
           <div
-            className="overflow-y-auto overflow-x-hidden flex-shrink-0"
+            className="overflow-y-auto overflow-x-auto flex-shrink-0"
             style={{ height: tableHeight }}
           >
             <DataTable
@@ -899,7 +906,9 @@ const Technologies = () => {
               currentSorts={sorts}
               rowClassName={(row: TechniqueItem) => {
                 // Agar red maydoni true bo'lsa, qatorni qizil rangga bo'yash
-                return (row as any).red ? 'bg-red-50 hover:bg-red-100 text-red-900' : '';
+                return (row as any).red
+                  ? 'bg-red-50 hover:bg-red-100 text-red-900'
+                  : '';
               }}
             />
           </div>
