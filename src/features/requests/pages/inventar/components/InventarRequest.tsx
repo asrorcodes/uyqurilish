@@ -1,78 +1,78 @@
-import { EditableCombobox } from "@/components/common/EditableCombobox";
-import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
-import { Button } from "@/components/ui/button";
-import { permissions } from "@/shared/common/permissionApi";
-import { useEffect, useState, useMemo, startTransition } from "react";
+import { EditableCombobox } from '@/components/common/EditableCombobox';
+import { FormattedNumberInput } from '@/components/common/inputs/FormattedNumberInput';
+import { Button } from '@/components/ui/button';
+import { permissions } from '@/shared/common/permissionApi';
+import { useEffect, useState, useMemo, startTransition, useRef } from 'react';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from '@/components/ui/select';
 
 import {
   ChevronDown,
   ChevronRight,
-  Circle,
   Image,
   Save,
   Settings2,
-} from "lucide-react";
-import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
-import { TablePagination } from "@/components/common/TablePagination";
-import { useInventarRequest } from "../hooks/useInventarRequest";
-import { useInventarRequestColumns } from "../hooks/useInventarRequestColumns";
+} from 'lucide-react';
+import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
+import { TablePagination } from '@/components/common/TablePagination';
+import { useInventarRequest } from '../hooks/useInventarRequest';
+import { useInventarRequestColumns } from '../hooks/useInventarRequestColumns';
+import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 
 const formatCurrency = (value: number) =>
-  new Intl.NumberFormat("uz-UZ").format(value);
+  new Intl.NumberFormat('uz-UZ').format(value);
 
 const formatDate = (iso: string | null | undefined) => {
-  if (!iso) return "-";
+  if (!iso) return '-';
   const d = new Date(iso);
-  if (isNaN(d.getTime())) return "-";
-  const dd = String(d.getDate()).padStart(2, "0");
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  if (isNaN(d.getTime())) return '-';
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
   const yyyy = d.getFullYear();
   return `${dd}.${mm}.${yyyy}`;
 };
 
 const STATUS_CONFIG: Record<
-  "Tasdiqlandi" | "Rad etildi" | "Kutilmoqda" | "Jo'natildi",
+  'Tasdiqlandi' | 'Rad etildi' | 'Kutilmoqda' | "Jo'natildi",
   { color: string; bg: string; border: string }
 > = {
   Tasdiqlandi: {
-    color: "text-green-700",
-    bg: "bg-green-50",
-    border: "border-green-200",
+    color: 'text-green-700',
+    bg: 'bg-green-50',
+    border: 'border-green-200',
   },
-  "Rad etildi": {
-    color: "text-red-700",
-    bg: "bg-red-50",
-    border: "border-red-200",
+  'Rad etildi': {
+    color: 'text-red-700',
+    bg: 'bg-red-50',
+    border: 'border-red-200',
   },
   Kutilmoqda: {
-    color: "text-amber-700",
-    bg: "bg-amber-50",
-    border: "border-amber-200",
+    color: 'text-amber-700',
+    bg: 'bg-amber-50',
+    border: 'border-amber-200',
   },
   "Jo'natildi": {
-    color: "text-blue-700",
-    bg: "bg-blue-50",
-    border: "border-blue-200",
+    color: 'text-blue-700',
+    bg: 'bg-blue-50',
+    border: 'border-blue-200',
   },
 };
 
 // Map requisitionStatus to display status
 const mapRequisitionStatusToDisplayStatus = (
   requisitionStatus: string | null | undefined
-): "Tasdiqlandi" | "Rad etildi" | "Kutilmoqda" | "Jo'natildi" => {
-  if (!requisitionStatus) return "Kutilmoqda";
+): 'Tasdiqlandi' | 'Rad etildi' | 'Kutilmoqda' | "Jo'natildi" => {
+  if (!requisitionStatus) return 'Kutilmoqda';
   const upper = requisitionStatus.toUpperCase();
-  if (upper === "ACCEPTED" || upper === "APPROVED") return "Tasdiqlandi";
-  if (upper === "REJECTED") return "Rad etildi";
-  if (upper === "SEND") return "Jo'natildi";
-  return "Kutilmoqda";
+  if (upper === 'ACCEPTED' || upper === 'APPROVED') return 'Tasdiqlandi';
+  if (upper === 'REJECTED') return 'Rad etildi';
+  if (upper === 'SEND') return "Jo'natildi";
+  return 'Kutilmoqda';
 };
 
 const InventarRequest = () => {
@@ -100,7 +100,7 @@ const InventarRequest = () => {
     page,
     size,
     status:
-      selectedStatus && selectedStatus !== "all" ? selectedStatus : undefined,
+      selectedStatus && selectedStatus !== 'all' ? selectedStatus : undefined,
   });
 
   // Permission-based editing (resourcerequest)
@@ -117,9 +117,7 @@ const InventarRequest = () => {
         const res = await permissions();
         const list = res?.data || [];
         // resourcerequest permission ni topish
-        const item = list.find(
-          (p: any) => p?.name === "resourcerequest"
-        );
+        const item = list.find((p: any) => p?.name === 'resourcerequest');
         // resourcerequest->permission->isConfirm
         const isConfirm = Boolean(item?.permission?.isConfirm);
         // resourcerequest->permission->isUpdate
@@ -154,22 +152,22 @@ const InventarRequest = () => {
   // Header columns configuration
   const headerColumns = useMemo(
     () => [
-      { id: "number", label: "НОМЕР", accessor: "id" as any },
-      { id: "source", label: "МАНБА", accessor: "sourceName" as any },
+      { id: 'number', label: 'НОМЕР', accessor: 'id' as any },
+      { id: 'source', label: 'МАНБА', accessor: 'sourceName' as any },
       {
-        id: "requestedDate",
-        label: "СЎРАЛГАН САНА",
-        accessor: "requestedDate" as any,
+        id: 'requestedDate',
+        label: 'СЎРАЛГАН САНА',
+        accessor: 'requestedDate' as any,
       },
       {
-        id: "deliveryDate",
-        label: "ЕТКАЗИБ БЕРИШ",
-        accessor: "deliveryDate" as any,
+        id: 'deliveryDate',
+        label: 'ЕТКАЗИБ БЕРИШ',
+        accessor: 'deliveryDate' as any,
       },
-      { id: "givenDate", label: "БЕРИЛГАН САНА", accessor: "givenDate" as any },
-      { id: "status", label: "СТАТУС", accessor: "status" as any },
-      { id: "comment", label: "ИЗОҲ", accessor: "note" as any },
-      { id: "total", label: "ЖАМИ", accessor: "total" as any },
+      { id: 'givenDate', label: 'БЕРИЛГАН САНА', accessor: 'givenDate' as any },
+      { id: 'status', label: 'СТАТУС', accessor: 'status' as any },
+      { id: 'comment', label: 'ИЗОҲ', accessor: 'note' as any },
+      { id: 'total', label: 'ЖАМИ', accessor: 'total' as any },
     ],
     []
   );
@@ -181,6 +179,15 @@ const InventarRequest = () => {
     onVisibleColumnsChange,
     onColumnOrderChange,
   } = useInventarRequestColumns(headerColumns);
+
+  const filtersRef = useRef<HTMLDivElement>(null);
+  const tableHeight = useDynamicHeight(
+    filtersRef as React.RefObject<HTMLElement>,
+    {
+      minHeight: 400,
+      topOffset: 40,
+    }
+  );
 
   // Display columns in correct order
   const displayColumns = useMemo(() => {
@@ -227,7 +234,10 @@ const InventarRequest = () => {
   return (
     <div className="w-full">
       {/* Top Bar: Page Size, Pagination, Settings */}
-      <div className="bg-white border-b shadow-sm py-3 px-4 mb-4 sticky top-0 z-10">
+      <div
+        ref={filtersRef}
+        className="bg-white border-b shadow-sm py-3 px-4 mb-4 sticky top-0 z-10"
+      >
         <div className="flex justify-between items-center">
           {/* Left: Page Size Selector + Status Filter */}
           <div className="flex items-center gap-2">
@@ -298,21 +308,26 @@ const InventarRequest = () => {
         </div>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden w-full">
+      <div
+        className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-y-auto w-full"
+        style={{ height: tableHeight }}
+      >
         {/* Header */}
         <div className="flex bg-gradient-to-r from-orange-500 to-orange-600 text-white text-sm font-semibold w-full">
           {displayColumns.map((col) => {
             const colSpan =
-              col.id === "source"
-                ? "flex-[2]"
-                : col.id === "total"
-                ? "flex-[2]"
-                : "flex-1";
-            const textAlign = col.id === "total" ? "text-right" : "text-left";
+              col.id === 'source'
+                ? 'flex-[2]'
+                : col.id === 'total'
+                ? 'flex-[2]'
+                : 'flex-1';
+            const textAlign = col.id === 'total' ? 'text-right' : 'text-left';
             return (
               <div
                 key={col.id}
-                className={`${colSpan} px-4 py-4 border-r border-orange-400 min-w-0 last:border-r-0 ${textAlign}`}
+                className={`${
+                  col.id === 'number' ? 'w-[60px]' : colSpan
+                } px-1 py-1 border-r border-orange-400 min-w-0 last:border-r-0 ${textAlign}`}
               >
                 {col.label}
               </div>
@@ -326,9 +341,10 @@ const InventarRequest = () => {
             const isOpen = !!expanded[g.id];
             const total = groupTotal(g);
             // GET dan kelgan requisitionStatus ning default qiymatini ko'rsatish
-            const requisitionStatus = g.requisitionStatus || "";
+            const requisitionStatus = g.requisitionStatus || '';
             const requisitionStatusUpper = requisitionStatus.toUpperCase();
-            const displayStatus = mapRequisitionStatusToDisplayStatus(requisitionStatus);
+            const displayStatus =
+              mapRequisitionStatusToDisplayStatus(requisitionStatus);
             const statusConfig = STATUS_CONFIG[displayStatus];
 
             return (
@@ -338,29 +354,29 @@ const InventarRequest = () => {
               >
                 {/* Group Header */}
                 <div
-                  className="flex w-full text-left items-center p-4 hover:bg-orange-50/50 transition-colors border-b border-gray-100 cursor-pointer"
+                  className="flex w-full text-left items-center hover:bg-orange-50/50 transition-colors border-b border-gray-100 cursor-pointer"
                   onClick={() => toggle(g.id)}
                 >
                   {displayColumns.map((col) => {
                     const colSpan =
-                      col.id === "source"
-                        ? "flex-[2]"
-                        : col.id === "total"
-                        ? "flex-[2]"
-                        : "flex-1";
+                      col.id === 'source'
+                        ? 'flex-[2]'
+                        : col.id === 'total'
+                        ? 'flex-[2]'
+                        : 'flex-1';
 
-                    if (col.id === "number") {
+                    if (col.id === 'number') {
                       return (
                         <div
                           key={col.id}
-                          className={`${colSpan} text-sm text-gray-700 border-r border-gray-200 px-4 truncate min-w-0 font-medium`}
+                          className={`w-[60px] text-sm text-gray-700 border-r border-gray-200 px-1 truncate min-w-0 font-medium`}
                         >
                           {g.id}
                         </div>
                       );
                     }
 
-                    if (col.id === "source") {
+                    if (col.id === 'source') {
                       return (
                         <div
                           key={col.id}
@@ -368,12 +384,11 @@ const InventarRequest = () => {
                         >
                           <div className="text-orange-500 flex items-center flex-shrink-0">
                             {isOpen ? (
-                              <ChevronDown className="h-4 w-4" />
+                              <ChevronDown className="size-5" />
                             ) : (
-                              <ChevronRight className="h-4 w-4" />
+                              <ChevronRight className="size-5" />
                             )}
                           </div>
-                          <Circle className="h-2 w-2 text-orange-500 fill-current flex-shrink-0" />
                           <span
                             className="font-medium text-gray-900 truncate min-w-0"
                             title={g.sourceName}
@@ -384,7 +399,7 @@ const InventarRequest = () => {
                       );
                     }
 
-                    if (col.id === "requestedDate") {
+                    if (col.id === 'requestedDate') {
                       return (
                         <div
                           key={col.id}
@@ -395,7 +410,7 @@ const InventarRequest = () => {
                       );
                     }
 
-                    if (col.id === "deliveryDate") {
+                    if (col.id === 'deliveryDate') {
                       return (
                         <div
                           key={col.id}
@@ -406,7 +421,7 @@ const InventarRequest = () => {
                       );
                     }
 
-                    if (col.id === "givenDate") {
+                    if (col.id === 'givenDate') {
                       return (
                         <div
                           key={col.id}
@@ -417,7 +432,7 @@ const InventarRequest = () => {
                       );
                     }
 
-                    if (col.id === "status") {
+                    if (col.id === 'status') {
                       return (
                         <div
                           key={col.id}
@@ -428,8 +443,9 @@ const InventarRequest = () => {
                             // Agar requisitionStatus === "SEND" bo'lsa va canConfirmStatus true bo'lsa, o'zgartirish mumkin
                             // Faqat "ACCEPTED" va "REJECTED" ga o'zgartirish mumkin
                             const statusEditable =
-                              canConfirmStatus && requisitionStatusUpper === "SEND";
-                            
+                              canConfirmStatus &&
+                              requisitionStatusUpper === 'SEND';
+
                             if (statusEditable) {
                               return (
                                 <Select
@@ -471,19 +487,19 @@ const InventarRequest = () => {
                       );
                     }
 
-                    if (col.id === "comment") {
+                    if (col.id === 'comment') {
                       return (
                         <div
                           key={col.id}
                           className={`${colSpan} text-xs text-gray-600 border-r border-gray-200 px-4 truncate min-w-0`}
-                          title={g.note || ""}
+                          title={g.note || ''}
                         >
-                          {g.note || "-"}
+                          {g.note || '-'}
                         </div>
                       );
                     }
 
-                    if (col.id === "total") {
+                    if (col.id === 'total') {
                       return (
                         <div
                           key={col.id}
@@ -515,7 +531,7 @@ const InventarRequest = () => {
                         {/* Items Table Header */}
                         <div className="flex items-center bg-white border border-gray-300 rounded-lg px-3 py-3 mb-2 font-medium text-xs text-gray-500 w-full">
                           <div className="flex-[0.5] px-2 border-r border-gray-200 text-center">
-                            РАСМ{" "}
+                            РАСМ{' '}
                           </div>
                           <div className="flex-[1] px-2 border-r border-gray-200">
                             КОДИ
@@ -553,10 +569,10 @@ const InventarRequest = () => {
                             {/* Permission + Status: items faqat resourcerequest->permission->isUpdate true va requisitionStatus PENDING bo'lsa editable */}
                             {(() => {
                               const requisitionStatusUpper =
-                                g.requisitionStatus?.toUpperCase() || "";
+                                g.requisitionStatus?.toUpperCase() || '';
                               const isItemsEditable =
                                 canUpdateItems &&
-                                requisitionStatusUpper === "PENDING";
+                                requisitionStatusUpper === 'PENDING';
 
                               // Validation: kamida 1 ta item uchun БЕРИЛДИ, НАРХ va КОНТРАГЕНТ to'ldirilgan bo'lishi kerak
                               const hasAtLeastOneValidItem = g.items.some(
@@ -566,7 +582,7 @@ const InventarRequest = () => {
                                   const hasPrice = (it.price || 0) > 0;
                                   const hasContractor =
                                     it.contractor &&
-                                    it.contractor.trim() !== "";
+                                    it.contractor.trim() !== '';
                                   return (
                                     hasGivenQty && hasPrice && hasContractor
                                   );
@@ -580,15 +596,21 @@ const InventarRequest = () => {
                                       // ЖАМИ ni real-time hisoblash - price yoki givenQty o'zgarganda avtomatik yangilanadi
                                       // Status "Kutilmoqda" bo'lsa va givenQty 0 yoki bo'sh bo'lsa, requestedQty ni default qilib qo'yamiz
                                       const requisitionStatusUpper =
-                                        g.requisitionStatus?.toUpperCase() || "";
-                                      const isPending = requisitionStatusUpper === "PENDING";
+                                        g.requisitionStatus?.toUpperCase() ||
+                                        '';
+                                      const isPending =
+                                        requisitionStatusUpper === 'PENDING';
                                       // Agar status "Kutilmoqda" bo'lsa va givenQty null, undefined yoki 0 bo'lsa, requestedQty ni ishlatamiz
-                                      const effectiveGivenQty = isPending && 
-                                        (it.givenQty === null || it.givenQty === undefined || it.givenQty === 0)
-                                        ? it.requestedQty
-                                        : (it.givenQty ?? it.requestedQty ?? 0);
-                                      
-                                      const totalRow = (it.price || 0) * effectiveGivenQty;
+                                      const effectiveGivenQty =
+                                        isPending &&
+                                        (it.givenQty === null ||
+                                          it.givenQty === undefined ||
+                                          it.givenQty === 0)
+                                          ? it.requestedQty
+                                          : it.givenQty ?? it.requestedQty ?? 0;
+
+                                      const totalRow =
+                                        (it.price || 0) * effectiveGivenQty;
                                       const groupCounterparties =
                                         counterparties[g.id] || [];
                                       const contractorOptions =
@@ -600,7 +622,7 @@ const InventarRequest = () => {
                                       const selectedContractorValue =
                                         it.contractorId && it.contractorId > 0
                                           ? String(it.contractorId)
-                                          : it.contractor || "";
+                                          : it.contractor || '';
 
                                       return (
                                         <div
@@ -652,7 +674,10 @@ const InventarRequest = () => {
                                           {/* Given Quantity */}
                                           <div
                                             className="flex-[1] px-2 border-r border-gray-200 min-w-0"
-                                            title={effectiveGivenQty?.toString() || "0"}
+                                            title={
+                                              effectiveGivenQty?.toString() ||
+                                              '0'
+                                            }
                                           >
                                             <FormattedNumberInput
                                               value={effectiveGivenQty}
@@ -661,7 +686,7 @@ const InventarRequest = () => {
                                                   updateItemField(
                                                     g.id,
                                                     it.id,
-                                                    "givenQty",
+                                                    'givenQty',
                                                     val
                                                   );
                                                 });
@@ -684,7 +709,7 @@ const InventarRequest = () => {
                                                   updateItemField(
                                                     g.id,
                                                     it.id,
-                                                    "price",
+                                                    'price',
                                                     val
                                                   );
                                                 });
@@ -731,26 +756,26 @@ const InventarRequest = () => {
                                                   updateItemField(
                                                     g.id,
                                                     it.id,
-                                                    "contractor",
+                                                    'contractor',
                                                     selectedCp.name
                                                   );
                                                   updateItemField(
                                                     g.id,
                                                     it.id,
-                                                    "contractorId",
+                                                    'contractorId',
                                                     selectedCp.id
                                                   );
                                                 } else {
                                                   updateItemField(
                                                     g.id,
                                                     it.id,
-                                                    "contractor",
+                                                    'contractor',
                                                     val
                                                   );
                                                   updateItemField(
                                                     g.id,
                                                     it.id,
-                                                    "contractorId",
+                                                    'contractorId',
                                                     null
                                                   );
                                                 }
@@ -765,9 +790,9 @@ const InventarRequest = () => {
                                           {/* Note */}
                                           <div
                                             className="flex-[1] px-2 text-xs text-gray-600 truncate min-w-0"
-                                            title={it.note || "-"}
+                                            title={it.note || '-'}
                                           >
-                                            {it.note || "-"}
+                                            {it.note || '-'}
                                           </div>
                                         </div>
                                       );

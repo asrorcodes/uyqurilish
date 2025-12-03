@@ -37,7 +37,7 @@ export const useWorkColumns = (
   const unitOptions = useMemo(
     () =>
       units.map((u: any) => ({
-        label: `${u.code}${u.name ? ` - ${u.name}` : ''}`,
+        label: `${u.code}`,
         value: String(u.id),
       })),
     [units]
@@ -99,33 +99,33 @@ export const useWorkColumns = (
         label: 'Иш бирлиги',
         accessor: 'unit',
         width: 10,
-        editable: true,
+        editable: false,
         sortable: false,
-        render: (_, row) => {
-          const isEditing = modifiedRows.includes(row.id);
+        // render: (_, row) => {
+        //   const isEditing = modifiedRows.includes(row.id);
 
-          if (isEditing) {
-            return (
-              <EditableCombobox
-                value={String(editingData[row.id]?.unitId || row.unitId || '')}
-                options={unitOptions}
-                onChange={(newValue) => {
-                  const unit: any = units.find(
-                    (u: any) => String(u.id) === newValue
-                  );
-                  if (unit) {
-                    onCellEdit(row.id, 'unitId', unit.id);
-                    onCellEdit(row.id, 'unit', unit.name);
-                  }
-                }}
-                placeholder="Иш бирлигини танланг"
-                searchPlaceholder="Қидириш..."
-              />
-            );
-          }
+        //   if (isEditing) {
+        //     return (
+        //       <EditableCombobox
+        //         value={String(editingData[row.id]?.unitId || row.unitId || '')}
+        //         options={unitOptions}
+        //         onChange={(newValue) => {
+        //           const unit: any = units.find(
+        //             (u: any) => String(u.id) === newValue
+        //           );
+        //           if (unit) {
+        //             onCellEdit(row.id, 'unitId', unit.id);
+        //             onCellEdit(row.id, 'unit', unit.name);
+        //           }
+        //         }}
+        //         placeholder="Иш бирлигини танланг"
+        //         searchPlaceholder="Қидириш..."
+        //       />
+        //     );
+        //   }
 
-          return <span className="px-2 py-1">{row.unit || '-'}</span>;
-        },
+        //   return <span className="px-2 py-1">{row.unit || '-'}</span>;
+        // },
       },
       {
         id: 'amount',

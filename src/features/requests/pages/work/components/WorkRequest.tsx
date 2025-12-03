@@ -1,5 +1,5 @@
 import { Plus, Trash2, Save, X, Search, Settings2 } from 'lucide-react';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { permissions } from '@/shared/common/permissionApi';
 import { Input } from '@/components/ui/input';
@@ -42,6 +42,7 @@ import type {
 } from '../types';
 import type { DataTableConfig } from '@/components/common/DataTable/types';
 import { TablePagination } from '@/components/common/TablePagination';
+import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 
 const WorkRequest = () => {
   const toast = useAppToast();
@@ -407,7 +408,7 @@ const WorkRequest = () => {
 
   const handleRowEdit = (row: WorkOrder) => {
     console.log('row', row);
-    
+
     if (
       row.requisitionStatus === 'REJECTED' ||
       row.requisitionStatus === 'ACCEPTED'
@@ -436,13 +437,13 @@ const WorkRequest = () => {
 
   const handleResourceRowEdit = (resource: WorkResource) => {
     console.log('row', resource);
-    
+
     if (
       resource.requisitionStatus === 'REJECTED' ||
       resource.requisitionStatus === 'ACCEPTED'
     ) {
-        console.log('ishladi');
-        
+      console.log('ishladi');
+
       return;
     }
 
@@ -813,7 +814,6 @@ const WorkRequest = () => {
                           (rt) => rt.id === Number(newValue)
                         );
                         if (resourceType) {
-                        
                           handleUniversalCellEdit(
                             row.id,
                             'resourceTypeId',
@@ -1521,6 +1521,15 @@ const WorkRequest = () => {
     onColumnOrderChange,
   } = useWorkRequestColumns(tableConfig.columns);
 
+  const filtersRef = useRef<HTMLDivElement>(null);
+  const tableHeight = useDynamicHeight(
+    filtersRef as React.RefObject<HTMLElement>,
+    {
+      minHeight: 400,
+      topOffset: 40,
+    }
+  );
+
   // ======================================
   // RENDER
   // ======================================
@@ -1561,7 +1570,10 @@ const WorkRequest = () => {
   return (
     <div className="w-full">
       {/* Navbar */}
-      <div className="bg-white border-b shadow-sm py-1 sticky top-0 z-10">
+      <div
+        ref={filtersRef}
+        className="bg-white border-b shadow-sm py-1 sticky top-0 z-10"
+      >
         <div className={`grid items-center gap-2 ${gridCols}`}>
           <div className="relative col-span-2">
             <Search
@@ -1630,47 +1642,23 @@ const WorkRequest = () => {
       </div>
 
       {/* Table */}
-      <DataTree
-        data={allDisplayData}
-        config={tableConfig}
-        selectedRows={selectedRows}
-        onCellEdit={handleUniversalCellEdit}
-        onExpand={handleToggleExpand}
-        modifiedRows={[...modifiedRows, ...modifiedResources]}
-        storageKey="work-request-table-widths"
-        visibleColumns={visibleColumns.length > 0 ? visibleColumns : undefined}
-        columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
-        onVisibleColumnsChange={onVisibleColumnsChange}
-        onColumnOrderChange={onColumnOrderChange}
-      />
-
-      {/* Pagination
-      {metadata.total > size && (
-        <div className="bg-white border-t px-4 py-3 flex items-center justify-between">
-          <div className="text-sm text-gray-600">
-            {page * size + 1}-{Math.min((page + 1) * size, metadata.total)} /{' '}
-            {metadata.total}
-          </div>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage((p) => Math.max(0, p - 1))}
-              disabled={page === 0}
-            >
-              Олдинги
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage((p) => p + 1)}
-              disabled={(page + 1) * size >= metadata.total}
-            >
-              Кейинги
-            </Button>
-          </div>
-        </div>
-      )} */}
+      <div className="flex-1 overflow-auto" style={{ height: tableHeight }}>
+        <DataTree
+          data={allDisplayData}
+          config={tableConfig}
+          selectedRows={selectedRows}
+          onCellEdit={handleUniversalCellEdit}
+          onExpand={handleToggleExpand}
+          modifiedRows={[...modifiedRows, ...modifiedResources]}
+          storageKey="work-request-table-widths"
+          visibleColumns={
+            visibleColumns.length > 0 ? visibleColumns : undefined
+          }
+          columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
+          onVisibleColumnsChange={onVisibleColumnsChange}
+          onColumnOrderChange={onColumnOrderChange}
+        />
+      </div>
 
       {/* Column Visibility Dialog */}
       {visibleColumns.length > 0 && columnOrder.length > 0 && (

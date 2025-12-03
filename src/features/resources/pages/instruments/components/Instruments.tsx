@@ -1,11 +1,4 @@
-import {
-  useState,
-  useMemo,
-  useCallback,
-  useRef,
-  useLayoutEffect,
-  useEffect,
-} from 'react';
+import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
 import { EditableCombobox } from '@/components/common/EditableCombobox';
 import { Trash2, X, Check, Star, Eye, Upload } from 'lucide-react';
@@ -30,6 +23,7 @@ import { ResourceFilterBar } from '@/features/resources/components/ResourceFilte
 import { ResourceRequestDialog } from '@/features/resources/components/ResourceRequestDialog';
 import { ImageUploadDialog } from '@/features/resources/components/ImageUploadDialog';
 import { ImagePreviewDialog } from '@/features/resources/components/ImagePreviewDialog';
+import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 
 const Instruments = () => {
   // ======================================
@@ -807,54 +801,13 @@ const Instruments = () => {
 
   // Refs for measuring filter height
   const filtersRef = useRef<HTMLDivElement>(null);
-  const [tableHeight, setTableHeight] = useState<string>('calc(100vh)');
-
-  // Calculate table height based on filter height
-  useLayoutEffect(() => {
-    const calculateHeight = () => {
-      if (!filtersRef.current) {
-        // If ref is not ready, use default calculation
-        const defaultHeight = window.innerHeight - 250; // Approximate header + filter heights
-        setTableHeight(`${Math.max(400, defaultHeight)}px`);
-        return;
-      }
-
-      const headerHeight = 56; // MainLayout header height (approximately)
-      const filtersHeight = filtersRef.current.offsetHeight;
-      const padding = 32; // Total padding
-
-      const availableHeight =
-        window.innerHeight - headerHeight - filtersHeight - padding;
-      setTableHeight(`${Math.max(400, availableHeight)}px`);
-    };
-
-    // Calculate after a short delay to ensure ref is ready
-    const timeoutId = setTimeout(() => {
-      calculateHeight();
-    }, 0);
-
-    // Observe window resize
-    window.addEventListener('resize', calculateHeight);
-
-    // Observe filters height changes using ResizeObserver
-    const resizeObserver = new ResizeObserver(() => {
-      calculateHeight();
-    });
-
-    // Use setTimeout to ensure ref is mounted before observing
-    const observeTimeoutId = setTimeout(() => {
-      if (filtersRef.current) {
-        resizeObserver.observe(filtersRef.current);
-      }
-    }, 0);
-
-    return () => {
-      clearTimeout(timeoutId);
-      clearTimeout(observeTimeoutId);
-      window.removeEventListener('resize', calculateHeight);
-      resizeObserver.disconnect();
-    };
-  }, []);
+  const tableHeight = useDynamicHeight(
+    filtersRef as React.RefObject<HTMLElement>,
+    {
+      minHeight: 400,
+      topOffset: 40,
+    }
+  );
 
   const handleDeleteConfirm = async () => {
     if (!selectedInstrument) return { success: false };

@@ -1,5 +1,12 @@
 import { Plus, Trash2, Save, X } from 'lucide-react';
-import { useState, useMemo, useCallback, useRef, useLayoutEffect } from 'react';
+import {
+  useState,
+  useMemo,
+  useCallback,
+  useRef,
+  useLayoutEffect,
+  useEffect,
+} from 'react';
 import { Button } from '@/components/ui/button';
 import { DataTable } from '@/components/common/DataTable';
 import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
@@ -24,13 +31,17 @@ import { processTagChange } from '../utils/tagUtils';
 import type { DataTableAction } from '@/components/common/DataTable/types';
 import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
 import { useFinanceColumns } from '../hooks/useFinanceColumns';
+import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 
 const FinancePage = () => {
   const toast = useAppToast();
 
   // Refs for measuring filter height
   const filtersRef = useRef<HTMLDivElement>(null);
-  const [tableHeight, setTableHeight] = useState<string>('calc(100vh - 200px)');
+  const tableHeight = useDynamicHeight(filtersRef as React.RefObject<HTMLElement>, {
+    minHeight: 400,
+    topOffset: 40,
+  });
 
   // Pagination States
   const [page, setPage] = useState(0);
@@ -335,7 +346,7 @@ const FinancePage = () => {
         return;
       }
 
-      setModifiedRows(() => [ row.id]);
+      setModifiedRows(() => [row.id]);
       setEditingData(() => ({
         [row.id]: { ...row },
       }));
@@ -425,53 +436,6 @@ const FinancePage = () => {
     [tableConfig, actions, handleRowEdit]
   );
 
-  // Calculate table height based on filter height
-  useLayoutEffect(() => {
-    const calculateHeight = () => {
-      if (!filtersRef.current) {
-        // If ref is not ready, use default calculation
-        const defaultHeight = window.innerHeight - 200; // Approximate header + filter heights
-        setTableHeight(`${Math.max(400, defaultHeight)}px`);
-        return;
-      }
-
-      const headerHeight = 56; // MainLayout header height (approximately)
-      const filtersHeight = filtersRef.current.offsetHeight;
-      const padding = 32; // Total padding
-
-      const availableHeight =
-        window.innerHeight - headerHeight - filtersHeight - padding;
-      setTableHeight(`${Math.max(400, availableHeight)}px`);
-    };
-
-    // Calculate after a short delay to ensure ref is ready
-    const timeoutId = setTimeout(() => {
-      calculateHeight();
-    }, 0);
-
-    // Observe window resize
-    window.addEventListener('resize', calculateHeight);
-
-    // Observe filters height changes using ResizeObserver
-    const resizeObserver = new ResizeObserver(() => {
-      calculateHeight();
-    });
-
-    // Use setTimeout to ensure ref is mounted before observing
-    const observeTimeoutId = setTimeout(() => {
-      if (filtersRef.current) {
-        resizeObserver.observe(filtersRef.current);
-      }
-    }, 0);
-
-    return () => {
-      clearTimeout(timeoutId);
-      clearTimeout(observeTimeoutId);
-      window.removeEventListener('resize', calculateHeight);
-      resizeObserver.disconnect();
-    };
-  }, []);
-
   // Render
   if (loading && transactions.length === 0) {
     return (
@@ -499,10 +463,10 @@ const FinancePage = () => {
   }
 
   return (
-    <div className="w-full h-full flex flex-col bg-gray-50">
+    <div className="w-full flex flex-col bg-gray-50">
       <div
         ref={filtersRef}
-        className="flex-shrink-0 sticky top-0 z-10 bg-white border-b pt-1"
+        className="flex-shrink-0 flex items-center w-full gap-2 py-2 sticky top-0 z-10 bg-white border-b-2 border-gray-400"
       >
         <FinanceFilters
           search={filters.search}
@@ -565,10 +529,7 @@ const FinancePage = () => {
       </div>
 
       {/* Table Container */}
-      <div
-        className="flex-1 overflow-y-auto bg-white"
-        style={{ height: tableHeight }}
-      >
+      <div className="flex-1 overflow-y-auto bg-white">
         {allDisplayData.length === 0 && !loading ? (
           <div className="flex flex-col items-center justify-center py-16 px-4">
             <div className="text-center">
@@ -607,7 +568,7 @@ const FinancePage = () => {
             </div>
           </div>
         ) : (
-          <div className="h-full overflow-auto">
+          <div className="overflow-auto" style={{ height: tableHeight }}>
             <DataTable
               data={allDisplayData}
               config={finalTableConfig}
@@ -654,7 +615,7 @@ const FinancePage = () => {
 
       {/* Totals Footer */}
       {metadata?.other && metadata.other.length > 0 && (
-        <TotalsFooter totals={metadata.other} />
+        <TotalsFooter totals={metadata.other} className="sticky bottom-0" />
       )}
 
       {/* Currency Conversion Dialog */}

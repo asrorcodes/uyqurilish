@@ -1,5 +1,5 @@
 import { Plus, X, Check, Trash2, Settings2 } from 'lucide-react';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { DataTable } from '@/components/common/DataTable';
 import type { DataTableConfig } from '@/components/common/DataTable/types';
@@ -21,6 +21,7 @@ import type {
 } from '../types/index';
 import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
 import { useToast } from '@/hooks/use-toast';
+import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 
 // Type mapping: UI -> API
 const mapUITypeToAPI = (
@@ -201,7 +202,7 @@ const PermissionsPage = () => {
     });
   };
 
-  const handleStartEdit = (row: UIPermissionItem) => {    
+  const handleStartEdit = (row: UIPermissionItem) => {
     setEditingId(row.id);
     setEditingData({ ...row });
     setErrors({});
@@ -355,7 +356,7 @@ const PermissionsPage = () => {
 
   const handleSelectRow = (id: number | string) => {
     console.log('id', id);
-    
+
     const numId = typeof id === 'string' ? parseInt(id) : id;
     if (numId === ('new' as any)) return;
 
@@ -365,7 +366,6 @@ const PermissionsPage = () => {
         : [...prev, numId]
     );
     console.log('selectedRows', selectedRows);
-    
   };
 
   const handleSelectAll = (select: boolean) => {
@@ -749,6 +749,15 @@ const PermissionsPage = () => {
     onColumnOrderChange,
   } = usePermissionsColumns(tableConfig.columns);
 
+  const filtersRef = useRef<HTMLDivElement>(null);
+  const tableHeight = useDynamicHeight(
+    filtersRef as React.RefObject<HTMLElement>,
+    {
+      minHeight: 400,
+      topOffset: 40,
+    }
+  );
+
   if (loading) {
     return (
       <div className="w-full h-full flex items-center justify-center">
@@ -768,7 +777,10 @@ const PermissionsPage = () => {
   return (
     <div className="w-full h-full flex flex-col">
       {/* Header with Buttons */}
-      <div className="bg-white border-b shadow-sm py-3 px-4 flex-shrink-0">
+      <div
+        ref={filtersRef}
+        className="bg-white border-b shadow-sm py-3 px-4 flex-shrink-0"
+      >
         <div className="flex justify-end items-center gap-3 flex-wrap">
           <Button
             variant="outline"
@@ -791,7 +803,7 @@ const PermissionsPage = () => {
       </div>
 
       {/* Table - Full Height */}
-      <div className="flex-1 overflow-auto">
+      <div className="flex-1 overflow-auto" style={{ height: tableHeight }}>
         <DataTable
           data={tableData}
           config={tableConfig}

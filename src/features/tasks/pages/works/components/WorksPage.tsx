@@ -29,6 +29,7 @@ import { useWorkActions } from '../config/worksTableConfig';
 import { useWorkColumns as useWorkColumnVisibility } from '../hooks/useWorkColumns';
 import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
 import { permissions } from '@/shared/common/permissionApi';
+import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 
 const WorksPage = () => {
   const toast = useAppToast();
@@ -483,62 +484,18 @@ const WorksPage = () => {
 
   // Refs for measuring filter height
   const filtersRef = useRef<HTMLDivElement>(null);
-  const [tableHeight, setTableHeight] = useState<string>('calc(100vh - 250px)');
-
-  // Calculate table height based on filter height
-  useLayoutEffect(() => {
-    const calculateHeight = () => {
-      if (!filtersRef.current) {
-        // If refs are not ready, use default calculation
-        const defaultHeight = window.innerHeight - 250; // Approximate header + filter heights
-        setTableHeight(`${Math.max(400, defaultHeight)}px`);
-        return;
-      }
-
-      const headerHeight = 56; // MainLayout header height (approximately)
-      const filtersHeight = filtersRef.current.offsetHeight;
-      const padding = 32; // Total padding
-
-      const availableHeight =
-        window.innerHeight - headerHeight - filtersHeight - padding;
-      setTableHeight(`${Math.max(400, availableHeight)}px`);
-    };
-
-    // Calculate after a short delay to ensure ref is ready
-    const timeoutId = setTimeout(() => {
-      calculateHeight();
-    }, 0);
-
-    // Observe window resize
-    window.addEventListener('resize', calculateHeight);
-
-    // Observe filters height changes using ResizeObserver
-    const resizeObserver = new ResizeObserver(() => {
-      calculateHeight();
-    });
-
-    // Use setTimeout to ensure refs are mounted before observing
-    const observeTimeoutId = setTimeout(() => {
-      if (filtersRef.current) {
-        resizeObserver.observe(filtersRef.current);
-      }
-    }, 0);
-
-    return () => {
-      clearTimeout(timeoutId);
-      clearTimeout(observeTimeoutId);
-      window.removeEventListener('resize', calculateHeight);
-      resizeObserver.disconnect();
-    };
-  }, []);
+  const tableHeight = useDynamicHeight(
+    filtersRef as React.RefObject<HTMLElement>,
+    {
+      minHeight: 400,
+      topOffset: 40,
+    }
+  );
 
   return (
     <div className="w-full flex flex-col">
       <div className="bg-white rounded-lg shadow-sm flex flex-col">
-        <div
-          ref={filtersRef}
-          className="w-full sticky top-0 z-10 pb-4 bg-white"
-        >
+        <div ref={filtersRef} className="w-full sticky top-0 z-10 bg-white">
           <WorksFilters
             search={search}
             onSearchChange={handleSearchChange}
@@ -566,7 +523,7 @@ const WorksPage = () => {
         </div>
 
         <div
-          className="overflow-y-auto overflow-x-auto flex-shrink-0 px-2"
+          className="overflow-y-auto overflow-x-auto flex-shrink-0"
           style={{ height: tableHeight }}
         >
           {loading ? (

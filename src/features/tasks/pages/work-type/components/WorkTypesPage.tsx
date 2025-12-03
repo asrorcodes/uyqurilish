@@ -19,6 +19,7 @@ import type { WorkTypeItem } from '../types/workType';
 import type { DataTableConfig } from '@/components/common/DataTable/types';
 import { TablePagination } from '@/components/common/TablePagination';
 import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
+import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 
 const WorkTypesPage = () => {
   const toast = useAppToast();
@@ -261,35 +262,35 @@ const WorkTypesPage = () => {
     setDeleteDialog({ open: false });
   }, [deleteDialog.id, deleteWorkType, toast]);
 
-//   const handleRowClick = useCallback(
-//     (row: WorkTypeItem) => {
-//       // Agar row allaqachon edit mode'da bo'lsa, hech narsa qilma
-//       if (modifiedRows.includes(row.id)) {
-//         return;
-//       }
+  //   const handleRowClick = useCallback(
+  //     (row: WorkTypeItem) => {
+  //       // Agar row allaqachon edit mode'da bo'lsa, hech narsa qilma
+  //       if (modifiedRows.includes(row.id)) {
+  //         return;
+  //       }
 
-//       // Agar yangi qator bo'lsa (id < 0), hech narsa qilma
-//       if (row.id < 0) {
-//         return;
-//       }
+  //       // Agar yangi qator bo'lsa (id < 0), hech narsa qilma
+  //       if (row.id < 0) {
+  //         return;
+  //       }
 
-//       // Qatorni edit mode'ga o'tkazish
-//       setEditingData((prev) => ({
-//         ...prev,
-//         [row.id]: { ...row },
-//       }));
-//       setModifiedRows((prev) => [...prev, row.id]);
-//     },
-//     [modifiedRows]
-//   );
+  //       // Qatorni edit mode'ga o'tkazish
+  //       setEditingData((prev) => ({
+  //         ...prev,
+  //         [row.id]: { ...row },
+  //       }));
+  //       setModifiedRows((prev) => [...prev, row.id]);
+  //     },
+  //     [modifiedRows]
+  //   );
 
   const handleRowClick = useCallback((row: WorkTypeItem) => {
-      setEditingData({
-        [row.id]: { ...row }, // faqat oxirgi row
-      });
-  
-      setModifiedRows([row.id]); // faqat oxirgi id
-    }, []);
+    setEditingData({
+      [row.id]: { ...row }, // faqat oxirgi row
+    });
+
+    setModifiedRows([row.id]); // faqat oxirgi id
+  }, []);
 
   const handleSortChange = useCallback(
     (newSorts: Array<{ field: string; direction: 'asc' | 'desc' }>) => {
@@ -521,54 +522,13 @@ const WorkTypesPage = () => {
 
   // Refs for measuring filter height
   const filtersRef = useRef<HTMLDivElement>(null);
-  const [tableHeight, setTableHeight] = useState<string>('calc(100vh - 250px)');
-
-  // Calculate table height based on filter height
-  useLayoutEffect(() => {
-    const calculateHeight = () => {
-      if (!filtersRef.current) {
-        // If refs are not ready, use default calculation
-        const defaultHeight = window.innerHeight - 250; // Approximate header + filter heights
-        setTableHeight(`${Math.max(400, defaultHeight)}px`);
-        return;
-      }
-
-      const headerHeight = 56; // MainLayout header height (approximately)
-      const filtersHeight = filtersRef.current.offsetHeight;
-      const padding = 32; // Total padding
-
-      const availableHeight =
-        window.innerHeight - headerHeight - filtersHeight - padding;
-      setTableHeight(`${Math.max(400, availableHeight)}px`);
-    };
-
-    // Calculate after a short delay to ensure refs are ready
-    const timeoutId = setTimeout(() => {
-      calculateHeight();
-    }, 0);
-
-    // Observe window resize
-    window.addEventListener('resize', calculateHeight);
-
-    // Observe navigation and filters height changes using ResizeObserver
-    const resizeObserver = new ResizeObserver(() => {
-      calculateHeight();
-    });
-
-    // Use setTimeout to ensure refs are mounted before observing
-    const observeTimeoutId = setTimeout(() => {
-      if (filtersRef.current) {
-        resizeObserver.observe(filtersRef.current);
-      }
-    }, 0);
-
-    return () => {
-      clearTimeout(timeoutId);
-      clearTimeout(observeTimeoutId);
-      window.removeEventListener('resize', calculateHeight);
-      resizeObserver.disconnect();
-    };
-  }, []);
+  const tableHeight = useDynamicHeight(
+    filtersRef as React.RefObject<HTMLElement>,
+    {
+      minHeight: 400,
+      topOffset: 40,
+    }
+  );
 
   // ======================================
   // RENDER

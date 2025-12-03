@@ -71,10 +71,10 @@ export const WorksFilters = ({
   onSizeChange,
 }: WorksFiltersProps) => {
   return (
-    <div className="px-2 py-4 border-b">
-      <div className="grid grid-cols-8 gap-3 items-center overflow-x-auto">
+    <div className="px-2 py-1 border-b">
+      <div className="grid grid-cols-10 gap-3 items-center overflow-x-auto">
         {/* Search Input */}
-        <div className="relative w-full">
+        <div className="relative w-full col-span-2">
           <Search
             className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
             size={18}
@@ -204,6 +204,7 @@ export const WorksFilters = ({
           onPageChange &&
           onSizeChange && (
             <TablePagination
+            className='col-span-2'
               page={page}
               size={size}
               total={total}
