@@ -1,3 +1,4 @@
+import { memo, useCallback, useRef } from 'react';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { KanbanCard } from './KanbanCard';
@@ -14,7 +15,7 @@ interface KanbanColumnProps {
   canDrop?: boolean;
 }
 
-export const KanbanColumn = ({
+export const KanbanColumn = memo(({
   status,
   title,
   works,
@@ -24,18 +25,20 @@ export const KanbanColumn = ({
   onDrop,
   canDrop = false,
 }: KanbanColumnProps) => {
-  const handleDragOver = (e: React.DragEvent) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const handleDragOver = useCallback((e: React.DragEvent) => {
     if (canDrop) {
       e.preventDefault();
       e.currentTarget.classList.add('bg-gray-50');
     }
-  };
+  }, [canDrop]);
 
-  const handleDragLeave = (e: React.DragEvent) => {
+  const handleDragLeave = useCallback((e: React.DragEvent) => {
     e.currentTarget.classList.remove('bg-gray-50');
-  };
+  }, []);
 
-  const handleDrop = (e: React.DragEvent) => {
+  const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
     e.currentTarget.classList.remove('bg-gray-50');
     
@@ -46,7 +49,14 @@ export const KanbanColumn = ({
         onDrop(work, status);
       }
     }
-  };
+  }, [canDrop, onDrop, works, status]);
+
+  const handleDragStart = useCallback((e: React.DragEvent, work: BoardWorkItem) => {
+    if (canDrop && status !== 'CREATED') {
+      e.dataTransfer.setData('workId', String(work.id));
+      e.dataTransfer.effectAllowed = 'move';
+    }
+  }, [canDrop, status]);
 
   return (
     <div className="flex-1 min-w-[320px] flex flex-col">
@@ -64,6 +74,7 @@ export const KanbanColumn = ({
 
       {/* Cards container (drop zone) */}
       <div
+        ref={containerRef}
         className="flex-1 rounded-2xl bg-gray-50 border border-dashed border-gray-200 px-2.5 py-3 space-y-2 overflow-y-auto transition-colors"
         onDragOver={canDrop ? handleDragOver : undefined}
         onDragLeave={canDrop ? handleDragLeave : undefined}
@@ -73,12 +84,7 @@ export const KanbanColumn = ({
           <div
             key={work.id}
             draggable={canDrop && status !== 'CREATED'}
-            onDragStart={(e) => {
-              if (canDrop && status !== 'CREATED') {
-                e.dataTransfer.setData('workId', String(work.id));
-                e.dataTransfer.effectAllowed = 'move';
-              }
-            }}
+            onDragStart={(e) => handleDragStart(e, work)}
           >
             <KanbanCard
               work={work}
@@ -102,5 +108,7 @@ export const KanbanColumn = ({
       )}
     </div>
   );
-};
+});
+
+KanbanColumn.displayName = 'KanbanColumn';
 

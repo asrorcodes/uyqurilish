@@ -43,7 +43,7 @@ export const router = createBrowserRouter([
         children: [
           { 
             index: true, 
-            element: <Navigate to="/employees" replace /> 
+            element: <Navigate to="/tasks/board" replace /> 
           },
           { path: "objects", element: <ObjectsPage /> },
           { path: "employees", element: <EmployeesPage /> },

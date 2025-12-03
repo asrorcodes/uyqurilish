@@ -1,14 +1,14 @@
+import { memo, useCallback } from 'react';
 import { Search, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
+import { BoardFilterSelect } from './BoardFilterSelect';
 import type { BoardFilters as BoardFiltersType } from '../types';
+import {
+  MOCK_BUILDINGS,
+  MOCK_SECTIONS,
+  MOCK_CATEGORIES,
+} from '../utils/constants';
 
 interface BoardFiltersProps {
   filters: BoardFiltersType;
@@ -17,32 +17,35 @@ interface BoardFiltersProps {
   hasActiveFilters: boolean;
 }
 
-export const BoardFilters = ({
+export const BoardFilters = memo(({
   filters,
   onFiltersChange,
   onClearFilters,
   hasActiveFilters,
 }: BoardFiltersProps) => {
-  const updateFilter = (key: keyof BoardFiltersType, value: any) => {
+  const updateFilter = useCallback((key: keyof BoardFiltersType, value: any) => {
     onFiltersChange({ ...filters, [key]: value });
-  };
+  }, [filters, onFiltersChange]);
 
-  // Oddiy UI uchun static ma'lumotlar (hech qanday API chaqiruvsiz)
-  const mockBuildings = [
-    { id: 1, name: 'Объект 1' },
-    { id: 2, name: 'Объект 2' },
-  ];
+  const handleSearchChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    updateFilter('search', e.target.value || undefined);
+  }, [updateFilter]);
 
-  const mockSections = [
-    { id: 1, name: '1-бўлим' },
-    { id: 2, name: '2-бўлим' },
-  ];
+  const handleStartDateChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    updateFilter('startDate', e.target.value || null);
+  }, [updateFilter]);
 
-  const mockCategories = [
-    { id: 1, name: 'Пол' },
-    { id: 2, name: 'Отделка' },
-    { id: 3, name: 'Перегорoдка' },
-  ];
+  const handleEndDateChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    updateFilter('endDate', e.target.value || null);
+  }, [updateFilter]);
+
+  const handleBuildingChange = useCallback((value: number | null) => {
+    updateFilter('buildingId', value);
+    // Reset section when building changes
+    if (value === null) {
+      updateFilter('buildingSectionId', null);
+    }
+  }, [updateFilter]);
 
   return (
     <div className="bg-white border-b border-gray-200 px-4 py-3">
@@ -53,85 +56,44 @@ export const BoardFilters = ({
           <Input
             placeholder="Қидириш..."
             value={filters.search || ''}
-            onChange={(e) => updateFilter('search', e.target.value || undefined)}
+            onChange={handleSearchChange}
             className="pl-10 h-9 border-gray-300 focus:border-[#635bff] focus:ring-[#635bff] text-sm"
           />
         </div>
 
         {/* Building */}
-        <Select
-          value={filters.buildingId?.toString() || 'all'}
-          onValueChange={(value) =>
-            updateFilter('buildingId', value === 'all' ? null : Number(value))
-          }
-        >
-          <SelectTrigger className="w-[180px] h-9 text-sm">
-            <SelectValue placeholder="Объект" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Барча объектлар</SelectItem>
-            {mockBuildings.map((building) => (
-              <SelectItem key={building.id} value={String(building.id)}>
-                {building.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <BoardFilterSelect
+          value={filters.buildingId}
+          onChange={handleBuildingChange}
+          options={MOCK_BUILDINGS}
+          placeholder="Объект"
+          allLabel="Барча объектлар"
+        />
 
         {/* Building Section */}
-        <Select
-          value={filters.buildingSectionId?.toString() || 'all'}
-          onValueChange={(value) =>
-            updateFilter(
-              'buildingSectionId',
-              value === 'all' ? null : Number(value)
-            )
-          }
+        <BoardFilterSelect
+          value={filters.buildingSectionId}
+          onChange={(value) => updateFilter('buildingSectionId', value)}
+          options={MOCK_SECTIONS}
+          placeholder="Бўлим"
+          allLabel="Барча бўлимлар"
           disabled={!filters.buildingId}
-        >
-          <SelectTrigger className="w-[180px] h-9 text-sm">
-            <SelectValue placeholder="Бўлим" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Барча бўлимлар</SelectItem>
-              {mockSections.map((section) => (
-              <SelectItem key={section.id} value={String(section.id)}>
-                {section.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        />
 
         {/* Category */}
-        <Select
-          value={filters.workCategoryId?.toString() || 'all'}
-          onValueChange={(value) =>
-            updateFilter(
-              'workCategoryId',
-              value === 'all' ? null : Number(value)
-            )
-          }
-        >
-          <SelectTrigger className="w-[180px] h-9 text-sm">
-            <SelectValue placeholder="Категория" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Барча категориялар</SelectItem>
-              {mockCategories.map((category) => (
-              <SelectItem key={category.id} value={String(category.id)}>
-                {category.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <BoardFilterSelect
+          value={filters.workCategoryId}
+          onChange={(value) => updateFilter('workCategoryId', value)}
+          options={MOCK_CATEGORIES}
+          placeholder="Категория"
+          allLabel="Барча категориялар"
+        />
 
         {/* Start Date */}
         <Input
           type="date"
           value={filters.startDate || ''}
-          onChange={(e) =>
-            updateFilter('startDate', e.target.value || null)
-          }
+          onChange={handleStartDateChange}
           className="w-[150px] h-9 text-sm"
           placeholder="dd/mm/yyyy"
         />
@@ -140,7 +102,7 @@ export const BoardFilters = ({
         <Input
           type="date"
           value={filters.endDate || ''}
-          onChange={(e) => updateFilter('endDate', e.target.value || null)}
+          onChange={handleEndDateChange}
           className="w-[150px] h-9 text-sm"
           placeholder="dd/mm/yyyy"
         />
@@ -160,5 +122,7 @@ export const BoardFilters = ({
       </div>
     </div>
   );
-};
+});
+
+BoardFilters.displayName = 'BoardFilters';
 
