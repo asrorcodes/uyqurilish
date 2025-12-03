@@ -1,11 +1,4 @@
-import {
-  useState,
-  useMemo,
-  useCallback,
-  useRef,
-  useLayoutEffect,
-  useEffect,
-} from 'react';
+import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { useUnits } from '@/hooks/common/useUnits';
 import { useBuildings } from '@/hooks/common/useBuildings';
 import { useBuildingSection } from '@/hooks/common/useBuildingSection';

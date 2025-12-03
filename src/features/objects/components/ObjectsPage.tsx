@@ -8,7 +8,7 @@ import {
   LayoutGrid,
   Table2,
 } from 'lucide-react';
-import { useState, useCallback, useMemo, useRef, useLayoutEffect } from 'react';
+import { useState, useCallback, useMemo, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DataTree } from '@/components/common/TreeTable';

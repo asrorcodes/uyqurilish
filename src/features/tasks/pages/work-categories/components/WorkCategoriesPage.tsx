@@ -1,5 +1,5 @@
 import { Plus, Trash2, Save, X, Search, Settings2 } from 'lucide-react';
-import { useState, useMemo, useCallback, useRef, useLayoutEffect } from 'react';
+import { useState, useMemo, useCallback, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DataTable } from '@/components/common/DataTable';

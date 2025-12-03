@@ -1,12 +1,5 @@
 import { Plus, Trash2, Save, X } from 'lucide-react';
-import {
-  useState,
-  useMemo,
-  useCallback,
-  useRef,
-  useLayoutEffect,
-  useEffect,
-} from 'react';
+import { useState, useMemo, useCallback, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { DataTable } from '@/components/common/DataTable';
 import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
@@ -38,10 +31,13 @@ const FinancePage = () => {
 
   // Refs for measuring filter height
   const filtersRef = useRef<HTMLDivElement>(null);
-  const tableHeight = useDynamicHeight(filtersRef as React.RefObject<HTMLElement>, {
-    minHeight: 400,
-    topOffset: 40,
-  });
+  const tableHeight = useDynamicHeight(
+    filtersRef as React.RefObject<HTMLElement>,
+    {
+      minHeight: 400,
+      topOffset: 40,
+    }
+  );
 
   // Pagination States
   const [page, setPage] = useState(0);
