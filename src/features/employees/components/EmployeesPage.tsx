@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { DataTable } from '@/components/common/DataTable';
 import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
@@ -7,11 +7,11 @@ import { useBuildings } from '@/hooks/common/useBuildings';
 import { useRoles } from '@/hooks/common/useRoles';
 import { useEmployeeColumns } from '../hooks/useEmployeeColumns';
 import { useEmployeeHandlers } from '../hooks/useEmployeeHandlers';
-import { useTableHeight } from '../hooks/useTableHeight';
 import type { EmployeeItem } from '../types/index';
 import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
 import { createEmployeesTableConfig } from '../config/employeesTableConfig';
 import { EmployeeFilters } from './EmployeeFilters';
+import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 
 const EmployeesPage = () => {
   // States
@@ -34,6 +34,13 @@ const EmployeesPage = () => {
   const [sorts, setSorts] = useState<
     Array<{ field: string; direction: 'asc' | 'desc' }>
   >([]);
+
+
+  const filtersRef = useRef<HTMLDivElement>(null);
+    const tableHeight = useDynamicHeight(filtersRef as React.RefObject<HTMLElement>, {
+      minHeight: 400,
+      topOffset: 40,
+    });
 
   // Hooks
   const {
@@ -115,9 +122,6 @@ const EmployeesPage = () => {
     deleteEmployee,
     refetch,
   });
-
-  // Table height hook
-  const { filtersRef } = useTableHeight();
 
   // Handle sort change
   const handleSortChange = useCallback(
@@ -243,32 +247,36 @@ const EmployeesPage = () => {
 
   return (
     <div className="w-full flex flex-col">
-      <div ref={filtersRef} className="sticky top-0 z-10 pb-4 bg-white">
+      <div
+        ref={filtersRef}
+        className="flex-shrink-0 flex items-center w-full sticky top-0 z-10 pb-4 bg-white"
+      >
         <EmployeeFilters
-        searchText={searchText}
-        onSearchChange={setSearchText}
-        filterStatus={filterStatus}
-        onStatusChange={setFilterStatus}
-        filterBuildingId={filterBuildingId}
-        onBuildingChange={setFilterBuildingId}
-        filterRoleId={filterRoleId}
-        onRoleChange={setFilterRoleId}
-        buildings={buildings}
-        roles={roles}
-              page={page}
-              size={size}
-              total={metadata.total}
-              onPageChange={setPage}
-        onSizeChange={setSize}
-        onAddNew={handleAddNew}
-        onColumnSettingsClick={() => setColumnVisibilityDialogOpen(true)}
-        onClearFilters={handleClearFilters}
-        hasActiveFilters={hasActiveFilters}
+          searchText={searchText}
+          onSearchChange={setSearchText}
+          filterStatus={filterStatus}
+          onStatusChange={setFilterStatus}
+          filterBuildingId={filterBuildingId}
+          onBuildingChange={setFilterBuildingId}
+          filterRoleId={filterRoleId}
+          onRoleChange={setFilterRoleId}
+          buildings={buildings}
+          roles={roles}
+          page={page}
+          size={size}
+          total={metadata.total}
+          onPageChange={setPage}
+          onSizeChange={setSize}
+          onAddNew={handleAddNew}
+          onColumnSettingsClick={() => setColumnVisibilityDialogOpen(true)}
+          onClearFilters={handleClearFilters}
+          hasActiveFilters={hasActiveFilters}
         />
       </div>
 
       <div
-        className="h-full overflow-y-auto overflow-x-auto flex-shrink-0"
+        className="overflow-y-auto overflow-x-auto flex-shrink-0"
+        style={{ height: tableHeight }}
       >
         <DataTable
           data={allDisplayData}

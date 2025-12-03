@@ -95,21 +95,22 @@ export const ResourceEstimateFilterBar = memo<ResourceEstimateFilterBarProps>(
       },
       [onSearchChange, onPageChange]
     );
+    const hasRequest = !!requestButton;
+    const hasPagination = total > 0;
+
     const gridCols =
-      requestButton && total > 0
+      hasRequest && hasPagination
+        ? 'grid-cols-9'
+        : hasRequest
         ? 'grid-cols-7'
-        : requestButton
-        ? 'grid-cols-6'
-        : total > 0
-        ? 'grid-cols-6'
-        : 'grid-cols-5';
+        : hasPagination
+        ? 'grid-cols-8'
+        : 'grid-cols-6';
 
     return (
       <div className="flex-shrink-0 bg-white border-b shadow-sm">
         <div className="px-2 pb-1">
-          <div
-            className={`grid items-center gap-2 ${gridCols}`}
-          >
+          <div className={`grid items-center gap-2 ${gridCols}`}>
             {/* Search Input */}
             <div className="relative flex-1">
               <Search
@@ -166,12 +167,14 @@ export const ResourceEstimateFilterBar = memo<ResourceEstimateFilterBarProps>(
             {requestButton}
 
             {/* Summary */}
-            <SummaryWithTooltip
-              totalAmount={totalAmount}
-              usedTotal={usedTotal}
-              moneyType={moneyType}
-              label={summaryLabel}
-            />
+            <div className="col-span-2">
+              <SummaryWithTooltip
+                totalAmount={totalAmount}
+                usedTotal={usedTotal}
+                moneyType={moneyType}
+                label={summaryLabel}
+              />
+            </div>
 
             {/* Settings button */}
             <Button
@@ -187,6 +190,7 @@ export const ResourceEstimateFilterBar = memo<ResourceEstimateFilterBarProps>(
             {/* Pagination */}
             {total > 0 && (
               <TablePagination
+                className="col-span-2"
                 page={page}
                 size={size}
                 total={total}

@@ -89,7 +89,7 @@ const MainLayout = memo(function MainLayout() {
         {/* Asosiy kontent qismi */}
         <div className="flex flex-1 flex-col" style={{ width: `calc(100% - ${sidebarWidth}px)` }}>
           {/* Header */}
-          <header className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-gray-950">
+          <header className="flex items-center gap-2 px-4 py-1 bg-white dark:bg-gray-950">
             
             <h1 className="text-xl font-semibold">{pageTitle}</h1>
           </header>

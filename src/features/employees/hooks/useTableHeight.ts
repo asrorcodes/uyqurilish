@@ -19,6 +19,8 @@ export const useTableHeight = () => {
       const availableHeight =
         window.innerHeight - headerHeight - filtersHeight - padding;
       setTableHeight(`${Math.max(400, availableHeight)}px`);
+      console.log('availableHeight', availableHeight);
+      
     };
 
     const timeoutId = setTimeout(() => {
