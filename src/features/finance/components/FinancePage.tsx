@@ -25,6 +25,7 @@ import type { DataTableAction } from '@/components/common/DataTable/types';
 import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
 import { useFinanceColumns } from '../hooks/useFinanceColumns';
 import { useDynamicHeight } from '@/hooks/useDynamicHeight';
+import { useEmployees } from "@/features/employees/hooks/useEmployees";
 
 const FinancePage = () => {
   const toast = useAppToast();
@@ -42,6 +43,8 @@ const FinancePage = () => {
   // Pagination States
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(20);
+
+  const { employees } = useEmployees({ page: 0, size: 1000 });
 
   // Sort States
   const [sorts, setSorts] = useState<
@@ -385,6 +388,7 @@ const FinancePage = () => {
     onViewFiles: handleViewFiles,
     onTagChange: handleTagChange,
     onSortChange: handleSortChange,
+    employees: employees,
   });
 
   // Column visibility and ordering

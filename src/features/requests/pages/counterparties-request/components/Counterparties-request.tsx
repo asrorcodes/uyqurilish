@@ -195,7 +195,7 @@ const CounterpartiesRequest = () => {
       {/* Top Bar: Page Size, Pagination, Settings */}
       <div
         ref={filtersRef}
-        className="bg-white border-b shadow-sm py-3 px-4 mb-4 sticky top-0 z-10"
+        className="bg-white border-b shadow-sm py-1 px-2 sticky top-0 z-10"
       >
         <div className="flex justify-between items-center">
           {/* Left: Page Size Selector + Status Filter */}
@@ -525,8 +525,7 @@ const CounterpartiesRequest = () => {
                                     const statusUpper =
                                       String(currentStatus).toUpperCase();
                                     const isAccepted =
-                                      statusUpper === 'ACCEPTED' ||
-                                      statusUpper === 'APPROVED';
+                                      statusUpper === 'ACCEPTED'
                                     const isRejected =
                                       statusUpper === 'REJECTED';
 

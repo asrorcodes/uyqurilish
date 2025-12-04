@@ -14,7 +14,6 @@ const mapApiStatusToComponentStatus = (
   const upper = apiStatus.toUpperCase();
   if (
     upper === 'ACCEPTED' ||
-    upper === 'APPROVED' ||
     upper === 'TASDIQLANDI' ||
     upper === 'COMPLETED'
   ) {

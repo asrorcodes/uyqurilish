@@ -6,7 +6,7 @@ export interface MoneyRequestItem {
   id: number;
   requisitionId: number;
   date: string;
-  status: "PENDING" | "APPROVED" | "REJECTED";
+  status: "PENDING" | "ACCEPTED" | "REJECTED";
   userName: string;
   type: string;
   sourceId: number;

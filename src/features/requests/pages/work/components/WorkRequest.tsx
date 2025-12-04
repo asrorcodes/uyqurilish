@@ -146,13 +146,6 @@ const WorkRequest = () => {
         const isConfirm = Boolean(item?.permission?.isConfirm);
         setCanCreate(isCreate);
         setCanConfirm(isConfirm);
-        // Debug: permission holatini tekshirish
-        console.log('WorkRequest permissions:', {
-          item,
-          isCreate,
-          isConfirm,
-          permission: item?.permission,
-        });
       } catch (e) {
         console.error('Error loading permissions:', e);
         setCanCreate(false);
@@ -407,8 +400,6 @@ const WorkRequest = () => {
   };
 
   const handleRowEdit = (row: WorkOrder) => {
-    console.log('row', row);
-
     if (
       row.requisitionStatus === 'REJECTED' ||
       row.requisitionStatus === 'ACCEPTED'
@@ -436,14 +427,10 @@ const WorkRequest = () => {
   };
 
   const handleResourceRowEdit = (resource: WorkResource) => {
-    console.log('row', resource);
-
     if (
       resource.requisitionStatus === 'REJECTED' ||
       resource.requisitionStatus === 'ACCEPTED'
     ) {
-      console.log('ishladi');
-
       return;
     }
 
@@ -1098,8 +1085,7 @@ const WorkRequest = () => {
             const statusUpper = String(status).toUpperCase();
 
             const isCompleted = statusUpper === 'COMPLETED';
-            const isAccepted =
-              statusUpper === 'ACCEPTED' || statusUpper === 'APPROVED';
+            const isAccepted = statusUpper === 'ACCEPTED';
             const isRejected = statusUpper === 'REJECTED';
             const isSend = statusUpper === 'SEND';
 
@@ -1196,6 +1182,9 @@ const WorkRequest = () => {
               : modifiedRows.includes(row.id);
 
             if (isEditing) {
+              if (isResource) {
+                return <span className="text-xs text-gray-400">{value}</span>;
+              }
               const editBoosId = isResource
                 ? (editingResources[row.id] as any)?.boosId ?? row.boosId
                 : editingData[row.id]?.boosId ?? row.boosId;
@@ -1466,8 +1455,7 @@ const WorkRequest = () => {
             // Agar status ACCEPTED yoki REJECTED bo'lsa, o'chirish icon'ini ko'rsatma
             const status = row.requisitionStatus || row.status || '';
             const statusUpper = String(status).toUpperCase();
-            const isAccepted =
-              statusUpper === 'ACCEPTED' || statusUpper === 'APPROVED';
+            const isAccepted = statusUpper === 'ACCEPTED';
             const isRejected = statusUpper === 'REJECTED';
 
             if (isAccepted || isRejected) {

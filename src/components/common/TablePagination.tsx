@@ -27,7 +27,7 @@ export const TablePagination = memo(
     total,
     onPageChange,
     onSizeChange,
-    sizeOptions = [10, 20, 50, 100, 200, 500],
+    sizeOptions = [10, 20, 50, 100],
     showSizeSelector = true,
     className = '',
   }: TablePaginationProps) => {
@@ -53,7 +53,7 @@ export const TablePagination = memo(
     }, [onPageChange, page]);
 
     return (
-      <div className={`flex items-center justify-center gap-2 ${className}`}>
+      <div className={`flex items-center justify-center gap-1 ${className}`}>
         {showSizeSelector && (
           <Select value={String(size)} onValueChange={handleSizeChange}>
             <SelectTrigger className="w-[65px] h-9">
@@ -68,6 +68,7 @@ export const TablePagination = memo(
             </SelectContent>
           </Select>
         )}
+
         <Button
           variant="outline"
           size="icon"
@@ -78,7 +79,7 @@ export const TablePagination = memo(
           <ChevronLeft className="h-4 w-4" />
         </Button>
 
-        <div className="px-3 h-8 rounded-full bg-gray-100 flex items-center justify-center text-sm flex-wrap">
+        <div className="min-w-[90px] px-3 h-8 rounded-full bg-gray-100 flex items-center justify-center text-sm flex-nowrap">
           {page + 1} / {totalPages} ({total.toLocaleString()})
         </div>
 

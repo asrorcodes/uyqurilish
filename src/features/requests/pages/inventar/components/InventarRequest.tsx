@@ -69,7 +69,7 @@ const mapRequisitionStatusToDisplayStatus = (
 ): 'Tasdiqlandi' | 'Rad etildi' | 'Kutilmoqda' | "Jo'natildi" => {
   if (!requisitionStatus) return 'Kutilmoqda';
   const upper = requisitionStatus.toUpperCase();
-  if (upper === 'ACCEPTED' || upper === 'APPROVED') return 'Tasdiqlandi';
+  if (upper === 'ACCEPTED') return 'Tasdiqlandi';
   if (upper === 'REJECTED') return 'Rad etildi';
   if (upper === 'SEND') return "Jo'natildi";
   return 'Kutilmoqda';
@@ -236,7 +236,7 @@ const InventarRequest = () => {
       {/* Top Bar: Page Size, Pagination, Settings */}
       <div
         ref={filtersRef}
-        className="bg-white border-b shadow-sm py-3 px-4 mb-4 sticky top-0 z-10"
+        className="bg-white border-b shadow-sm py-1 px-2 sticky top-0 z-10"
       >
         <div className="flex justify-between items-center">
           {/* Left: Page Size Selector + Status Filter */}
@@ -309,7 +309,7 @@ const InventarRequest = () => {
       </div>
 
       <div
-        className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-y-auto w-full"
+        className="rounded-xl shadow-sm border border-gray-200 overflow-y-auto w-full"
         style={{ height: tableHeight }}
       >
         {/* Header */}
