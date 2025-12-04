@@ -10,7 +10,7 @@ interface KanbanBoardProps {
   onCardClick?: (work: BoardWorkItem) => void;
   onCardMenuClick?: (work: BoardWorkItem) => void;
   onMoveToProgress?: (work: BoardWorkItem) => void;
-  onStatusChange?: (work: BoardWorkItem, newStatus: BoardStatus) => void;
+  onStatusChange?: (work: BoardWorkItem, newStatus: BoardStatus, insertIndex?: number) => void;
   onAddNew?: (status: BoardStatus) => void;
 }
 
@@ -32,9 +32,9 @@ export const KanbanBoard = memo(({
     }
   }, [onMoveToProgress, onCardClick]);
 
-  const handleDrop = useCallback((work: BoardWorkItem, newStatus: BoardStatus) => {
-    if (work.status !== newStatus && onStatusChange) {
-      onStatusChange(work, newStatus);
+  const handleDrop = useCallback((work: BoardWorkItem, newStatus: BoardStatus, insertIndex?: number) => {
+    if (onStatusChange) {
+      onStatusChange(work, newStatus, insertIndex);
     }
   }, [onStatusChange]);
 
@@ -59,9 +59,9 @@ export const KanbanBoard = memo(({
             works={works}
             onCardClick={isCreated ? handleCardClick : onCardClick}
             onCardMenuClick={onCardMenuClick}
-            onDrop={!isCreated ? handleDrop : undefined}
+            onDrop={handleDrop} // All columns can accept drops (including reordering within same column)
             onAddNew={onAddNew ? () => onAddNew(status) : undefined}
-            canDrop={!isCreated}
+            canDrop={true} // All columns can accept drops for reordering
           />
         );
       })}
