@@ -45,7 +45,7 @@ export const EmployeeCreateModal = ({
   onClose,
 }: EmployeeCreateModalProps) => {
   const [showPassword, setShowPassword] = useState(false);
-  
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -223,12 +223,14 @@ export const EmployeeCreateModal = ({
                 <MultiSelectEditableCombobox
                   values={modalData.roles.map((role) => String(role.id))}
                   options={roleOptions}
-                  onChange={(vals) => {                    
+                  onChange={(vals) => {
                     onModalDataChange({
                       ...modalData,
                       roles: vals.map((v) => ({
-                        id: Number(v),
-                        name: '',
+                        id: v,
+                        name:
+                          roleOptions.find((role) => role.value === v)?.label ||
+                          '',
                       })),
                     });
                   }}

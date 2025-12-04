@@ -223,6 +223,8 @@ const EmployeesPage = () => {
     const success = await createEmployee(modalData);
     if (success) {
       handleCloseModal();
+      toast.success('Muvaffaqiyatli', 'Yangi xodim yaratildi');
+      refetch();
     }
   }, [modalData, createEmployee, handleCloseModal]);
 
