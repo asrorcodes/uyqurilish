@@ -20,6 +20,7 @@ import { ResourceFilterBar } from '@/features/resources/components/ResourceFilte
 import { ResourceRequestDialog } from '@/features/resources/components/ResourceRequestDialog';
 import { ImageUploadDialog } from '@/features/resources/components/ImageUploadDialog';
 import { ImagePreviewDialog } from '@/features/resources/components/ImagePreviewDialog';
+import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 
 const Materials = () => {
   // ======================================
@@ -36,6 +37,14 @@ const Materials = () => {
   const [selectedUnit, setSelectedUnit] = useState<string>('all');
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);
+  const filtersRef = useRef<HTMLDivElement>(null);
+  const tableHeight = useDynamicHeight(
+    filtersRef as React.RefObject<HTMLElement>,
+    {
+      minHeight: 400,
+      topOffset: 40,
+    }
+  );
 
   // Debounce search query - API so'rovlarni kamaytirish uchun
   useEffect(() => {
@@ -385,9 +394,9 @@ const Materials = () => {
   const handleRowClick = useCallback(
     (row: MaterialItem) => {
       if ((row as any).id === ('new' as any)) return;
-    //   const isEditing = editingId === (row as any).resourceTypeId;
-    //   if (!isEditing && editingId === null) {
-    //   }
+      //   const isEditing = editingId === (row as any).resourceTypeId;
+      //   if (!isEditing && editingId === null) {
+      //   }
       handleStartEdit(row as any);
     },
     [editingId, handleStartEdit]
@@ -805,57 +814,6 @@ const Materials = () => {
     onColumnOrderChange,
   } = useMaterialColumns(config.columns);
 
-  // Refs for measuring filter height
-  const filtersRef = useRef<HTMLDivElement>(null);
-  //   const [tableHeight, setTableHeight] = useState<string>('calc(100vh)');
-
-  // Calculate table height based on filter height
-  //   useLayoutEffect(() => {
-  //     const calculateHeight = () => {
-  //       if (!filtersRef.current) {
-  //         // If ref is not ready, use default calculation
-  //         const defaultHeight = window.innerHeight - 250; // Approximate header + filter heights
-  //         setTableHeight(`${Math.max(400, defaultHeight)}px`);
-  //         return;
-  //       }
-
-  //       const headerHeight = 56; // MainLayout header height (approximately)
-  //       const filtersHeight = filtersRef.current.offsetHeight;
-  //       const padding = 32; // Total padding
-
-  //       const availableHeight =
-  //         window.innerHeight - headerHeight - filtersHeight - padding;
-  //       setTableHeight(`${Math.max(400, availableHeight)}px`);
-  //     };
-
-  //     // Calculate after a short delay to ensure ref is ready
-  //     const timeoutId = setTimeout(() => {
-  //       calculateHeight();
-  //     }, 0);
-
-  //     // Observe window resize
-  //     window.addEventListener('resize', calculateHeight);
-
-  //     // Observe filters height changes using ResizeObserver
-  //     const resizeObserver = new ResizeObserver(() => {
-  //       calculateHeight();
-  //     });
-
-  //     // Use setTimeout to ensure ref is mounted before observing
-  //     const observeTimeoutId = setTimeout(() => {
-  //       if (filtersRef.current) {
-  //         resizeObserver.observe(filtersRef.current);
-  //       }
-  //     }, 0);
-
-  //     return () => {
-  //       clearTimeout(timeoutId);
-  //       clearTimeout(observeTimeoutId);
-  //       window.removeEventListener('resize', calculateHeight);
-  //       resizeObserver.disconnect();
-  //     };
-  //   }, []);
-
   const handleDeleteConfirm = async () => {
     if (!selectedMaterial) return { success: false };
     return await deleteMaterial(selectedMaterial.resourceTypeId);
@@ -1102,7 +1060,10 @@ const Materials = () => {
       ) : (
         <>
           {/* DataTable */}
-          <div className="overflow-y-auto overflow-x-auto flex-shrink-0">
+          <div
+            className="overflow-y-auto overflow-x-auto flex-shrink-0"
+            style={{ height: tableHeight }}
+          >
             <DataTable
               data={tableData}
               config={config}

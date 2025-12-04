@@ -7,18 +7,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  ChevronDown,
-  ChevronRight,
-  Circle,
-  Image,
-  Settings2,
-} from 'lucide-react';
+import { ChevronDown, ChevronRight, Image, Settings2 } from 'lucide-react';
 import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
 import { TablePagination } from '@/components/common/TablePagination';
 import { useCounterpartiesPay } from '../hooks/useCounterpartiesPay';
 import { useCounterpartiesPayColumns } from '../hooks/useCounterpartiesPayColumns';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef } from 'react';
+import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat('uz-UZ').format(value);
@@ -58,10 +53,11 @@ const CounterpartiesPay = () => {
     loadingDetails,
     handlePay,
     loadSourceDetails,
-  } = useCounterpartiesPay({ 
-    page, 
-    size, 
-    status: selectedStatus && selectedStatus !== 'all' ? selectedStatus : undefined 
+  } = useCounterpartiesPay({
+    page,
+    size,
+    status:
+      selectedStatus && selectedStatus !== 'all' ? selectedStatus : undefined,
   });
 
   const toggleSource = (id: number) => {
@@ -114,6 +110,15 @@ const CounterpartiesPay = () => {
     onColumnOrderChange,
   } = useCounterpartiesPayColumns(headerColumns);
 
+  const filtersRef = useRef<HTMLDivElement>(null);
+  const tableHeight = useDynamicHeight(
+    filtersRef as React.RefObject<HTMLElement>,
+    {
+      minHeight: 400,
+      topOffset: 40,
+    }
+  );
+
   // Display columns in correct order
   const displayColumns = useMemo(() => {
     return columnOrder
@@ -159,7 +164,10 @@ const CounterpartiesPay = () => {
   return (
     <div className="w-full">
       {/* Top Bar: Page Size, Pagination, Settings */}
-      <div className="bg-white border-b shadow-sm py-3 px-4 mb-4 sticky top-0 z-10">
+      <div
+        ref={filtersRef}
+        className="bg-white border-b shadow-sm py-1 px-2 sticky top-0 z-10"
+      >
         <div className="flex justify-between items-center">
           {/* Left: Page Size Selector + Status Filter */}
           <div className="flex items-center gap-2">
@@ -182,18 +190,18 @@ const CounterpartiesPay = () => {
               </SelectContent>
             </Select>
             {metadata.total > 0 && (
-            <TablePagination
-              page={page}
-              size={size}
-              total={metadata.total}
-              onPageChange={setPage}
-              onSizeChange={(newSize) => {
-                setSize(newSize);
-                setPage(0);
-              }}
-              showSizeSelector={false}
-            />
-          )}
+              <TablePagination
+                page={page}
+                size={size}
+                total={metadata.total}
+                onPageChange={setPage}
+                onSizeChange={(newSize) => {
+                  setSize(newSize);
+                  setPage(0);
+                }}
+                showSizeSelector={false}
+              />
+            )}
             <Select
               value={selectedStatus}
               onValueChange={(value) => {
@@ -214,9 +222,6 @@ const CounterpartiesPay = () => {
             </Select>
           </div>
 
-        
-        
-
           {/* Right: Settings Button */}
           <Button
             variant="outline"
@@ -230,7 +235,10 @@ const CounterpartiesPay = () => {
         </div>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden w-full">
+      <div
+        className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-y-auto w-full"
+        style={{ height: tableHeight }}
+      >
         {/* Header */}
         <div className="grid grid-cols-12 bg-gradient-to-r from-green-500 to-green-600 text-white text-sm font-semibold w-full">
           {displayColumns.map((col) => {
@@ -248,7 +256,9 @@ const CounterpartiesPay = () => {
             return (
               <div
                 key={col.id}
-                className={`${colSpan} px-4 py-4 ${borderRight} min-w-0 ${textAlign}`}
+                className={`${
+                  col.id === 'number' ? 'w-[60px]' : colSpan
+                } px-1 py-1 ${borderRight} min-w-0 ${textAlign}`}
               >
                 {col.label}
               </div>
@@ -267,7 +277,7 @@ const CounterpartiesPay = () => {
                 className="bg-white hover:bg-gray-50 transition-colors w-full"
               >
                 <button
-                  className="grid grid-cols-12 w-full text-left items-center p-4 hover:bg-green-50/50 transition-colors border-b border-gray-100"
+                  className="grid grid-cols-12 w-full text-left items-center hover:bg-green-50/50 transition-colors border-b border-gray-100"
                   onClick={() => toggleSource(source.id)}
                 >
                   {displayColumns.map((col, index) => {
@@ -288,7 +298,7 @@ const CounterpartiesPay = () => {
                       return (
                         <div
                           key={col.id}
-                          className={`${colSpan} text-sm text-gray-700 ${borderRight} px-4 truncate min-w-0 font-medium`}
+                          className={`w-[60px] text-sm text-gray-700 ${borderRight} px-1 truncate min-w-0 font-medium`}
                         >
                           {source.id}
                         </div>
@@ -301,14 +311,13 @@ const CounterpartiesPay = () => {
                           key={col.id}
                           className={`${colSpan} flex items-center gap-3 ${borderRight} pr-4 min-w-0`}
                         >
-                          <div className="text-green-500 flex items-center flex-shrink-0">
+                          <div className="text-green-500 flex items-start justify-start flex-shrink-0">
                             {isSourceOpen ? (
                               <ChevronDown className="h-4 w-4" />
                             ) : (
                               <ChevronRight className="h-4 w-4" />
                             )}
                           </div>
-                          <Circle className="h-2 w-2 text-green-500 fill-current flex-shrink-0" />
                           <span
                             className="font-medium text-gray-900 truncate min-w-0"
                             title={source.sourceName}
@@ -486,7 +495,6 @@ const CounterpartiesPay = () => {
                                       ).toUpperCase();
                                       const isAccepted =
                                         statusUpper === 'ACCEPTED' ||
-                                        statusUpper === 'APPROVED' ||
                                         statusUpper === 'TASDIQLANDI';
                                       const isRejected =
                                         statusUpper === 'REJECTED' ||

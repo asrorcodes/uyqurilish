@@ -7,18 +7,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  ChevronDown,
-  ChevronRight,
-  Circle,
-  Image,
-  Settings2,
-} from 'lucide-react';
+import { ChevronDown, ChevronRight, Image, Settings2 } from 'lucide-react';
 import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
 import { TablePagination } from '@/components/common/TablePagination';
 import { useCounterpartiesRequest } from '../hooks/useCounterpartiesRequest';
 import { useCounterpartiesRequestColumns } from '../hooks/useCounterpartiesRequestColumns';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef } from 'react';
+import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat('uz-UZ').format(value);
@@ -86,10 +81,11 @@ const CounterpartiesRequest = () => {
     loadSourceDetails,
     handleUpdateStatus,
     updatingStatus,
-  } = useCounterpartiesRequest({ 
-    page, 
-    size, 
-    status: selectedStatus && selectedStatus !== 'all' ? selectedStatus : undefined 
+  } = useCounterpartiesRequest({
+    page,
+    size,
+    status:
+      selectedStatus && selectedStatus !== 'all' ? selectedStatus : undefined,
   });
 
   const toggleSource = (id: number) => {
@@ -143,6 +139,15 @@ const CounterpartiesRequest = () => {
     onColumnOrderChange,
   } = useCounterpartiesRequestColumns(headerColumns);
 
+  const filtersRef = useRef<HTMLDivElement>(null);
+  const tableHeight = useDynamicHeight(
+    filtersRef as React.RefObject<HTMLElement>,
+    {
+      minHeight: 400,
+      topOffset: 40,
+    }
+  );
+
   // Display columns in correct order
   const displayColumns = useMemo(() => {
     return columnOrder
@@ -188,7 +193,10 @@ const CounterpartiesRequest = () => {
   return (
     <div className="w-full">
       {/* Top Bar: Page Size, Pagination, Settings */}
-      <div className="bg-white border-b shadow-sm py-3 px-4 mb-4 sticky top-0 z-10">
+      <div
+        ref={filtersRef}
+        className="bg-white border-b shadow-sm py-1 px-2 sticky top-0 z-10"
+      >
         <div className="flex justify-between items-center">
           {/* Left: Page Size Selector + Status Filter */}
           <div className="flex items-center gap-2">
@@ -210,19 +218,19 @@ const CounterpartiesRequest = () => {
                 <SelectItem value="100">100</SelectItem>
               </SelectContent>
             </Select>
-          {metadata.total > 0 && (
-            <TablePagination
-              page={page}
-              size={size}
-              total={metadata.total}
-              onPageChange={setPage}
-              onSizeChange={(newSize) => {
-                setSize(newSize);
-                setPage(0);
-              }}
-              showSizeSelector={false}
-            />
-          )}
+            {metadata.total > 0 && (
+              <TablePagination
+                page={page}
+                size={size}
+                total={metadata.total}
+                onPageChange={setPage}
+                onSizeChange={(newSize) => {
+                  setSize(newSize);
+                  setPage(0);
+                }}
+                showSizeSelector={false}
+              />
+            )}
             <Select
               value={selectedStatus}
               onValueChange={(value) => {
@@ -243,8 +251,6 @@ const CounterpartiesRequest = () => {
             </Select>
           </div>
 
-         
-
           {/* Right: Settings Button */}
           <Button
             variant="outline"
@@ -258,7 +264,10 @@ const CounterpartiesRequest = () => {
         </div>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden w-full">
+      <div
+        className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-y-auto w-full"
+        style={{ height: tableHeight }}
+      >
         {/* Header */}
         <div className="grid grid-cols-12 bg-gradient-to-r from-green-500 to-green-600 text-white text-sm font-semibold w-full">
           {displayColumns.map((col) => {
@@ -275,7 +284,9 @@ const CounterpartiesRequest = () => {
             return (
               <div
                 key={col.id}
-                className={`${colSpan} px-4 py-4 ${borderRight} min-w-0 ${textAlign}`}
+                className={`${
+                  col.id === 'number' ? 'w-[60px]' : colSpan
+                } px-1 py-1 ${borderRight} min-w-0 ${textAlign}`}
               >
                 {col.label}
               </div>
@@ -297,7 +308,7 @@ const CounterpartiesRequest = () => {
               >
                 {/* Source Header (Level 1) */}
                 <button
-                  className="grid grid-cols-12 w-full text-left items-center p-4 hover:bg-green-50/50 transition-colors border-b border-gray-100"
+                  className="grid grid-cols-12 w-full text-left items-center hover:bg-green-50/50 transition-colors border-b border-gray-100"
                   onClick={() => toggleSource(source.id)}
                 >
                   {displayColumns.map((col, index) => {
@@ -317,7 +328,7 @@ const CounterpartiesRequest = () => {
                       return (
                         <div
                           key={col.id}
-                          className={`${colSpan} text-sm text-gray-700 ${borderRight} px-4 truncate min-w-0 font-medium`}
+                          className={`w-[60px] col-span-1 text-sm text-gray-700 ${borderRight} px-4 truncate min-w-0 font-medium`}
                         >
                           {source.id}
                         </div>
@@ -328,16 +339,15 @@ const CounterpartiesRequest = () => {
                       return (
                         <div
                           key={col.id}
-                          className={`${colSpan} flex items-center gap-3 ${borderRight} pr-4 min-w-0`}
+                          className={`${colSpan} flex items-center gap-3 ${borderRight} min-w-0`}
                         >
                           <div className="text-green-500 flex items-center flex-shrink-0">
                             {isSourceOpen ? (
-                              <ChevronDown className="h-4 w-4" />
+                              <ChevronDown className="size-5" />
                             ) : (
-                              <ChevronRight className="h-4 w-4" />
+                              <ChevronRight className="size-5" />
                             )}
                           </div>
-                          <Circle className="h-2 w-2 text-green-500 fill-current flex-shrink-0" />
                           <span
                             className="font-medium text-gray-900 truncate min-w-0"
                             title={source.sourceName}
@@ -515,8 +525,7 @@ const CounterpartiesRequest = () => {
                                     const statusUpper =
                                       String(currentStatus).toUpperCase();
                                     const isAccepted =
-                                      statusUpper === 'ACCEPTED' ||
-                                      statusUpper === 'APPROVED';
+                                      statusUpper === 'ACCEPTED'
                                     const isRejected =
                                       statusUpper === 'REJECTED';
 
@@ -544,8 +553,12 @@ const CounterpartiesRequest = () => {
 
                                     // Request ID bor bo'lsa, Select ko'rsatamiz
                                     // Faqat ACCEPTED yoki REJECTED bo'lsa value ko'rsatamiz
-                                    const selectValue = isAccepted ? 'ACCEPTED' : isRejected ? 'REJECTED' : '';
-                                    
+                                    const selectValue = isAccepted
+                                      ? 'ACCEPTED'
+                                      : isRejected
+                                      ? 'REJECTED'
+                                      : '';
+
                                     return (
                                       <Select
                                         value={selectValue}

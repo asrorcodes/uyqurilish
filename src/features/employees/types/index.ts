@@ -51,6 +51,7 @@ export interface EmployeeCreateRequest {
   jobTitle: string;
   roles: RoleItem[];
   comment?: string | null;
+  status?: 'ACTIVE' | 'DISABLED';
 }
 
 export interface EmployeeUpdateRequest {

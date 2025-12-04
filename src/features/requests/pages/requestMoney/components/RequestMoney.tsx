@@ -6,6 +6,7 @@ import {
   useCallback,
   memo,
   startTransition,
+  useRef,
 } from 'react';
 import { Button } from '@/components/ui/button';
 import { EditableCombobox } from '@/components/common/EditableCombobox';
@@ -27,6 +28,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { TablePagination } from '@/components/common/TablePagination';
+import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat('uz-UZ').format(value);
@@ -56,10 +58,6 @@ const STATUS_CONFIG: Record<string, { color: string; bg: string }> = {
   SEND: {
     color: 'text-blue-700',
     bg: 'bg-blue-50',
-  },
-  APPROVED: {
-    color: 'text-green-700',
-    bg: 'bg-green-50',
   },
   ACCEPTED: {
     color: 'text-green-700',
@@ -676,6 +674,15 @@ const RequestMoney = memo(function RequestMoney() {
     onColumnOrderChange,
   } = useRequestMoneyColumns(tableConfig.columns);
 
+  const filtersRef = useRef<HTMLDivElement>(null);
+  const tableHeight = useDynamicHeight(
+    filtersRef as React.RefObject<HTMLElement>,
+    {
+      minHeight: 400,
+      topOffset: 40,
+    }
+  );
+
   // ======================================
   // RENDER
   // ======================================
@@ -708,7 +715,10 @@ const RequestMoney = memo(function RequestMoney() {
   return (
     <div className="w-full">
       {/* Navbar */}
-      <div className="bg-white border-b shadow-sm py-3 px-4 sticky top-0 z-10">
+      <div
+        ref={filtersRef}
+        className="bg-white border-b shadow-sm py-3 px-4 sticky top-0 z-10"
+      >
         <div className="flex justify-between items-center gap-3">
           {/* Left side - Search + Status Filter */}
           <div className="flex gap-2 items-center">
@@ -784,17 +794,21 @@ const RequestMoney = memo(function RequestMoney() {
       </div>
 
       {/* Table */}
-      <DataTable
-        data={allDisplayData}
-        config={tableConfig}
-        onCellEdit={handleCellEdit}
-        modifiedRows={modifiedRows}
-        storageKey="request-money-table-widths"
-        visibleColumns={visibleColumns.length > 0 ? visibleColumns : undefined}
-        columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
-        onVisibleColumnsChange={onVisibleColumnsChange}
-        onColumnOrderChange={onColumnOrderChange}
-      />
+      <div className="flex-1 overflow-auto" style={{ height: tableHeight }}>
+        <DataTable
+          data={allDisplayData}
+          config={tableConfig}
+          onCellEdit={handleCellEdit}
+          modifiedRows={modifiedRows}
+          storageKey="request-money-table-widths"
+          visibleColumns={
+            visibleColumns.length > 0 ? visibleColumns : undefined
+          }
+          columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
+          onVisibleColumnsChange={onVisibleColumnsChange}
+          onColumnOrderChange={onColumnOrderChange}
+        />
+      </div>
 
       {/* Column Visibility Dialog */}
       {visibleColumns.length > 0 && columnOrder.length > 0 && (

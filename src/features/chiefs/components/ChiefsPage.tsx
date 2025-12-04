@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { DataTable } from '@/components/common/DataTable';
 import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
@@ -6,12 +6,12 @@ import { useChiefs, useRoles } from '../hooks/useChiefs';
 import { useBuildings } from '@/hooks/common/useBuildings';
 import { useChiefColumns } from '../hooks/useChiefColumns';
 import { useChiefHandlers } from '../hooks/useChiefHandlers';
-import { useTableHeight } from '@/features/employees/hooks/useTableHeight';
 import type { ChiefItem, ChiefCreateRequest } from '../types/index';
 import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
 import { createChiefsTableConfig } from '../config/chiefsTableConfig';
 import { ChiefFilters } from './ChiefFilters';
 import { ChiefCreateModal } from './ChiefCreateModal';
+import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 
 const ChiefsPage = () => {
   // States
@@ -23,6 +23,14 @@ const ChiefsPage = () => {
   const [showPasswordEdit, setShowPasswordEdit] = useState(false);
   const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
     useState(false);
+  const filtersRef = useRef<HTMLDivElement>(null);
+  const tableHeight = useDynamicHeight(
+    filtersRef as React.RefObject<HTMLElement>,
+    {
+      minHeight: 400,
+      topOffset: 40,
+    }
+  );
 
   // Filter States
   const [searchText, setSearchText] = useState('');
@@ -106,7 +114,7 @@ const ChiefsPage = () => {
   });
 
   // Table height hook
-  const { filtersRef, tableHeight } = useTableHeight();
+  //   const { filtersRef, tableHeight } = useTableHeight();
 
   // Handle sort change
   const handleSortChange = useCallback(
@@ -256,10 +264,10 @@ const ChiefsPage = () => {
           filterBuildingId={filterBuildingId}
           onBuildingChange={setFilterBuildingId}
           buildings={buildings}
-              page={page}
-              size={size}
-              total={metadata.total}
-              onPageChange={setPage}
+          page={page}
+          size={size}
+          total={metadata.total}
+          onPageChange={setPage}
           onSizeChange={setSize}
           onAddNew={handleOpenModal}
           onColumnSettingsClick={() => setColumnVisibilityDialogOpen(true)}
@@ -269,7 +277,7 @@ const ChiefsPage = () => {
       </div>
 
       <div
-        className="overflow-y-auto overflow-x-auto flex-shrink-0"
+        className="h-[90vh] overflow-y-auto overflow-x-auto flex-shrink-0"
         style={{ height: tableHeight }}
       >
         <DataTable

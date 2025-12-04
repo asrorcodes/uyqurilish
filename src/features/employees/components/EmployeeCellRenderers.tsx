@@ -349,7 +349,7 @@ export const RoleCell = ({ value, row, isEditing, roles, onRoleChange }: RoleCel
           </Button>
         </PopoverTrigger>
         <PopoverContent
-          className="w-[250px] p-2"
+          className="w-[150px] p-2"
           onClick={(e) => e.stopPropagation()}
           align="start"
         >

@@ -530,7 +530,7 @@ export function DataTable<
         className="space-y-4 w-full"
         style={{ maxWidth: windowWidth >= 1600 ? calculateMaxWidth() : '100%' }}
       >
-        <div className="w-full  rounded-md  px-4 py-3 ">
+        <div className="w-full rounded-md">
           <div className="inline-block align-middle min-w-full">
             <Table
               ref={tableRef}

@@ -3,7 +3,7 @@ import {
   useEffect,
   useMemo,
   useState,
-  useRef,
+  useRef
 } from 'react';
 import { DataTree } from '@/components/common/TreeTable';
 import { useBuildings } from '@/hooks/common/useBuildings';
@@ -21,7 +21,6 @@ import { useWorkPlanData } from '../hooks/useWorkPlanData';
 import { useWorkPlanModals } from '../hooks/useWorkPlanModals';
 import { createWorkPlanTableConfig } from '../config/workPlanTableConfig';
 import { WorkPlanFilters } from './WorkPlanFilters';
-import { WorkPlanPagination } from './WorkPlanPagination';
 import { ImportStep1Dialog } from './ImportStep1Dialog';
 import { ImportStep2Dialog } from './ImportStep2Dialog';
 import { ExportDialog } from './ExportDialog';
@@ -29,6 +28,7 @@ import { WorkTypeModal } from './WorkTypeModal';
 import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
 import type { TableWorkItem } from '../utils/workPlanUtils';
 import { permissions } from '@/shared/common/permissionApi';
+import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 
 const WorkPlan = () => {
   // Basic state
@@ -43,6 +43,14 @@ const WorkPlan = () => {
   const [pageSize, setPageSize] = useState(20);
   const [selectedBuilding, setSelectedBuilding] = useState<string | null>(null);
   const [selectedSection, setSelectedSection] = useState<string | null>(null);
+  const filtersRef = useRef<HTMLDivElement>(null);
+  const tableHeight = useDynamicHeight(
+    filtersRef as React.RefObject<HTMLElement>,
+    {
+      minHeight: 400,
+      topOffset: 40,
+    }
+  );
 
   // Obyekt o'zgarganda, bo'lim tanlovini tozalash
   const handleBuildingChange = useCallback((value: string | null) => {
@@ -268,14 +276,11 @@ const WorkPlan = () => {
     setPage(0);
   }, []);
 
-  // Refs for measuring header heights
-  const filtersRef = useRef<HTMLDivElement>(null);
-
   return (
     <div className="w-full flex flex-col">
       <div
         ref={filtersRef}
-        className="flex-shrink-0 flex items-center w-full gap-2 py-2 sticky top-0 z-10 bg-white"
+        className="flex-shrink-0 flex items-center w-full gap-2 py-2 sticky top-0 z-10 bg-white border-b-2 border-gray-400"
       >
         <WorkPlanFilters
           searchText={search}
@@ -301,19 +306,17 @@ const WorkPlan = () => {
             modals.setColumnVisibilityDialogOpen(true)
           }
           canModify={!isReadOnly}
-        />
-
-        <WorkPlanPagination
           page={page}
           pageSize={pageSize}
           total={metadata?.total || 0}
-          onPageChange={handlePageChange}
-          onPageSizeChange={handlePageSizeChange}
+          handlePageChange={handlePageChange}
+          handlePageSizeChange={handlePageSizeChange}
         />
       </div>
 
       <div
         className="overflow-y-auto overflow-x-hidden flex-shrink-0"
+        style={{ height: tableHeight }}
       >
         {loading ? (
           <div className="w-full h-full flex items-center justify-center">

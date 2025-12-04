@@ -641,7 +641,7 @@ export function DataTree<
         className="space-y-4 w-full"
         style={{ maxWidth: windowWidth >= 1024 ? calculateMaxWidth() : '100%' }}
       >
-      <div className="border border-gray-200 rounded-md w-full overflow-x-auto px-4 py-3 ">
+      <div className="border border-gray-200 rounded-md w-full overflow-x-auto ">
         <div className="min-w-full inline-block align-middle overflow-x-auto">
           <Table
             ref={tableRef}
@@ -769,7 +769,7 @@ export function DataTree<
                           return (
                             <TableCell
                               key={col.id}
-                              className="border border-gray-200 p-1"
+                              className="border border-gray-200"
                             >
                               {col.render ? (
                                 col.render(row[col.accessor], row)

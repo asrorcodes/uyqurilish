@@ -18,7 +18,7 @@ export interface WorkItem {
   unitPrice: number;
   requisitionStatus:
     | 'PENDING'
-    | 'APPROVED'
+    | 'ACCEPTED'
     | 'REJECTED'
     | 'COMPLETED'
     | 'CREATED'
@@ -69,7 +69,7 @@ export interface WorkUpdateRequest {
     | 'IN_PROGRESS'
     | 'CHECKING'
     | 'COMPLETED'
-    | 'APPROVED'
+    | 'ACCEPTED'
     | 'REJECTED';
   moneyTypeId: number;
   requiredWorkId: number;
