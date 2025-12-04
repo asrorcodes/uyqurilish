@@ -1,9 +1,9 @@
+import type { RoleItem } from "@/features/employees/types";
 import { roles } from "@/shared/common/rolesApi";
-import type { Categories } from "@/types/categories";
 import { useEffect, useState } from "react";
 
 export const useRoles = () => {
-  const [rolesAll, setRolesAll] = useState<Categories[]>([]);
+  const [rolesAll, setRolesAll] = useState<RoleItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
