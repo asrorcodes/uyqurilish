@@ -7,11 +7,13 @@ import { useBuildings } from '@/hooks/common/useBuildings';
 import { useRoles } from '@/hooks/common/useRoles';
 import { useEmployeeColumns } from '../hooks/useEmployeeColumns';
 import { useEmployeeHandlers } from '../hooks/useEmployeeHandlers';
-import type { EmployeeItem } from '../types/index';
+import type { EmployeeCreateRequest, EmployeeItem } from '../types/index';
 import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
 import { createEmployeesTableConfig } from '../config/employeesTableConfig';
 import { EmployeeFilters } from './EmployeeFilters';
 import { useDynamicHeight } from '@/hooks/useDynamicHeight';
+import { EmployeeCreateModal } from './EmployeeCreateModal';
+import { useAppToast } from '@/components/common/Toast';
 
 const EmployeesPage = () => {
   // States
@@ -30,17 +32,36 @@ const EmployeesPage = () => {
   const [filterBuildingId, setFilterBuildingId] = useState<number | null>(null);
   const [filterRoleId, setFilterRoleId] = useState<string | null>(null);
 
+  const toast = useAppToast();
+
+  // Modal States
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalData, setModalData] = useState<EmployeeCreateRequest>({
+    fullName: '',
+    phoneNumber: '',
+    password: '',
+    buildingIds: [],
+    salary: 0,
+    moneyTypeId: 1,
+    jobTitle: '',
+    roles: [],
+    comment: '',
+    status: 'ACTIVE',
+  });
+
   // Sort States
   const [sorts, setSorts] = useState<
     Array<{ field: string; direction: 'asc' | 'desc' }>
   >([]);
 
-
   const filtersRef = useRef<HTMLDivElement>(null);
-    const tableHeight = useDynamicHeight(filtersRef as React.RefObject<HTMLElement>, {
+  const tableHeight = useDynamicHeight(
+    filtersRef as React.RefObject<HTMLElement>,
+    {
       minHeight: 400,
       topOffset: 40,
-    });
+    }
+  );
 
   // Hooks
   const {
@@ -94,13 +115,26 @@ const EmployeesPage = () => {
     [moneyTypes]
   );
 
+  const buildingOptions = useMemo(
+    () => buildings.map((b) => ({ label: b.name, value: String(b.id) })),
+    [buildings]
+  );
+
+  const roleOptions = useMemo(
+    () =>
+      roles.map((r) => ({
+        label: r.name,
+        value: String(r.id),
+      })),
+    [roles]
+  );
+
   // Handlers hook
   const {
     handleCellEdit,
     handleRoleChange,
     handleCopyPhone,
     togglePasswordVisibility,
-    handleAddNew,
     handleSaveRow,
     handleCancelEdit,
     handleDeleteClick,
@@ -122,6 +156,75 @@ const EmployeesPage = () => {
     deleteEmployee,
     refetch,
   });
+
+  // Modal handlers
+  const handleOpenModal = useCallback(() => {
+    setModalData({
+      fullName: '',
+      phoneNumber: '',
+      password: '',
+      buildingIds: [],
+      salary: 0,
+      moneyTypeId: 1,
+      jobTitle: '',
+      roles: [],
+      comment: '',
+      status: 'ACTIVE',
+    });
+    setIsModalOpen(true);
+  }, [roles]);
+
+  const handleCloseModal = useCallback(() => {
+    setIsModalOpen(false);
+    setModalData({
+      fullName: '',
+      phoneNumber: '',
+      password: '',
+      buildingIds: [],
+      salary: 0,
+      moneyTypeId: 1,
+      jobTitle: '',
+      roles: filteredRoles,
+      comment: '',
+      status: 'ACTIVE',
+    });
+  }, []);
+
+  const handleCreateSubmit = useCallback(async () => {
+    if (!modalData.fullName?.trim()) {
+      toast.error('Xatolik', 'F.I.SH majburiy');
+      return;
+    }
+
+    if (!modalData.phoneNumber?.trim()) {
+      toast.error('Xatolik', 'Telefon raqam majburiy');
+      return;
+    }
+
+    if (!/^\+998\d{9}$/.test(modalData.phoneNumber)) {
+      toast.error('Xatolik', 'Telefon raqam formati: +998XXXXXXXXX');
+      return;
+    }
+
+    if (!modalData.jobTitle?.trim()) {
+      toast.error('Xatolik', 'Kasbi majburiy');
+      return;
+    }
+
+    if (!modalData.password?.trim()) {
+      toast.error('Xatolik', 'Parol majburiy');
+      return;
+    }
+
+    if (!modalData.roles || modalData.roles.length === 0) {
+      toast.error('Xatolik', 'Kamida bitta rol majburiy');
+      return;
+    }
+    const success = await createEmployee(modalData);
+    if (success) {
+      handleCloseModal();
+    }
+  }, [modalData, createEmployee, handleCloseModal]);
 
   // Handle sort change
   const handleSortChange = useCallback(
@@ -267,7 +370,7 @@ const EmployeesPage = () => {
           total={metadata.total}
           onPageChange={setPage}
           onSizeChange={setSize}
-          onAddNew={handleAddNew}
+          onAddNew={handleOpenModal}
           onColumnSettingsClick={() => setColumnVisibilityDialogOpen(true)}
           onClearFilters={handleClearFilters}
           hasActiveFilters={hasActiveFilters}
@@ -306,6 +409,17 @@ const EmployeesPage = () => {
           storageKey="employees-table-columns"
         />
       )}
+
+      <EmployeeCreateModal
+        open={isModalOpen}
+        onOpenChange={setIsModalOpen}
+        modalData={modalData}
+        onModalDataChange={setModalData}
+        buildingOptions={buildingOptions}
+        roleOptions={roleOptions}
+        onCreate={handleCreateSubmit}
+        onClose={handleCloseModal}
+      />
 
       <ConfirmDialog
         open={deleteDialog.open}
