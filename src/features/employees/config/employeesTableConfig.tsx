@@ -129,24 +129,24 @@ export const createEmployeesTableConfig = ({
           />
         ),
       },
-      {
-        id: "moneyTypeId",
-        label: "Валюта",
-        accessor: "moneyTypeId",
-        width: 8,
-        editable: true,
-        render: (value, row) => (
-          <MoneyTypeCell
-            value={value}
-            row={row}
-            isEditing={modifiedRows.includes(row.id)}
-            editingData={editingData}
-            onCellEdit={onCellEdit}
-            moneyTypeOptions={moneyTypeOptions}
-            moneyTypes={moneyTypes}
-          />
-        ),
-      },
+    //   {
+    //     id: "moneyTypeId",
+    //     label: "Валюта",
+    //     accessor: "moneyTypeId",
+    //     width: 8,
+    //     editable: true,
+    //     render: (value, row) => (
+    //       <MoneyTypeCell
+    //         value={value}
+    //         row={row}
+    //         isEditing={modifiedRows.includes(row.id)}
+    //         editingData={editingData}
+    //         onCellEdit={onCellEdit}
+    //         moneyTypeOptions={moneyTypeOptions}
+    //         moneyTypes={moneyTypes}
+    //       />
+    //     ),
+    //   },
       {
         id: "buildingIds",
         label: "Объектлар",
