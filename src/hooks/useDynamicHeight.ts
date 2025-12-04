@@ -22,7 +22,7 @@ export function useDynamicHeight<T extends HTMLElement>(
       const filtersHeight = el.offsetHeight;
       const available = window.innerHeight - topOffset - filtersHeight;
 
-      setHeight(`${Math.max(minHeight, available)}px`);
+      setHeight(`${Math.max(minHeight, available - 50)}px`);
     };
 
     const waitForRef = () => {

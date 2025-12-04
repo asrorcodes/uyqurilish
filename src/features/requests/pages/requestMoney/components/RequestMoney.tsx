@@ -59,10 +59,6 @@ const STATUS_CONFIG: Record<string, { color: string; bg: string }> = {
     color: 'text-blue-700',
     bg: 'bg-blue-50',
   },
-  APPROVED: {
-    color: 'text-green-700',
-    bg: 'bg-green-50',
-  },
   ACCEPTED: {
     color: 'text-green-700',
     bg: 'bg-green-50',
