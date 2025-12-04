@@ -47,7 +47,7 @@ const ChiefsPage = () => {
   const [modalData, setModalData] = useState<ChiefCreateRequest>({
     fullName: '',
     phoneNumber: '',
-    password: '',
+    password: 'default123@',
     buildingIds: [],
     salary: null,
     moneyTypeId: 1,
@@ -130,7 +130,7 @@ const ChiefsPage = () => {
     setModalData({
       fullName: '',
       phoneNumber: '',
-      password: '',
+      password: 'default123@',
       buildingIds: [],
       salary: null,
       moneyTypeId: 1,
@@ -146,7 +146,7 @@ const ChiefsPage = () => {
     setModalData({
       fullName: '',
       phoneNumber: '',
-      password: '',
+      password: 'default123@',
       buildingIds: [],
       salary: null,
       moneyTypeId: 1,
