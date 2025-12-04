@@ -23,13 +23,20 @@ export const useBoardData = (filters: BoardFilters) => {
           buildingSectionId: filters.buildingSectionId || undefined,
           workCategoryId: filters.workCategoryId || undefined,
           search: filters.search || undefined,
+          startDate: filters.startDate || undefined,
+          endDate: filters.endDate || undefined,
         });
 
         // Fetch IN_PROGRESS and FINISHED items
         const activeData = await getActiveWorks({
           buildingId: filters.buildingId || undefined,
+          buildingSectionId: filters.buildingSectionId || undefined,
           workCategoryId: filters.workCategoryId || undefined,
           search: filters.search || undefined,
+          startDate: filters.startDate || undefined,
+          endDate: filters.endDate || undefined,
+          page: 0,
+          size: 20,
         });
 
         setCreated(createdData);
@@ -57,8 +64,10 @@ export const useBoardData = (filters: BoardFilters) => {
     filters.endDate,
   ]);
 
-  const refetch = useCallback(async () => {
-    setLoading(true);
+  const refetch = useCallback(async (showLoading = true) => {
+    if (showLoading) {
+      setLoading(true);
+    }
     setError(null);
 
     try {
@@ -68,13 +77,20 @@ export const useBoardData = (filters: BoardFilters) => {
         buildingSectionId: filters.buildingSectionId || undefined,
         workCategoryId: filters.workCategoryId || undefined,
         search: filters.search || undefined,
+        startDate: filters.startDate || undefined,
+        endDate: filters.endDate || undefined,
       });
 
       // Fetch IN_PROGRESS and FINISHED items
       const activeData = await getActiveWorks({
         buildingId: filters.buildingId || undefined,
+        buildingSectionId: filters.buildingSectionId || undefined,
         workCategoryId: filters.workCategoryId || undefined,
         search: filters.search || undefined,
+        startDate: filters.startDate || undefined,
+        endDate: filters.endDate || undefined,
+        page: 0,
+        size: 20,
       });
 
       setCreated(createdData);
@@ -85,15 +101,21 @@ export const useBoardData = (filters: BoardFilters) => {
       const errorMessage =
         err?.response?.data?.message || err.message || 'Ma\'lumot yuklashda xatolik';
       setError(errorMessage);
-      toast.error('Xatolik', errorMessage);
+      if (showLoading) {
+        toast.error('Xatolik', errorMessage);
+      }
     } finally {
-      setLoading(false);
+      if (showLoading) {
+        setLoading(false);
+      }
     }
   }, [
     filters.buildingId,
     filters.buildingSectionId,
     filters.workCategoryId,
     filters.search,
+    filters.startDate,
+    filters.endDate,
     toast,
   ]);
 
@@ -118,36 +140,126 @@ export const useBoardData = (filters: BoardFilters) => {
   );
 
   const handleStatusChange = useCallback(
-    async (work: BoardWorkItem, newStatus: BoardStatus) => {
-      try {
-        const updatedWork = await updateWorkStatus(
-          work.id,
-          newStatus === 'FINISHED' ? 'COMPLETED' : 'IN_PROGRESS'
-        );
+    async (work: BoardWorkItem, newStatus: BoardStatus, insertIndex?: number) => {
+      // Optimistic update - avval UI'ni yangilaymiz
+      const oldInProgress = [...inProgress];
+      const oldFinished = [...finished];
+      
+      // Remove from old status
+      if (work.status === 'IN_PROGRESS') {
+        setInProgress((prev) => prev.filter((w) => w.id !== work.id));
+      } else if (work.status === 'FINISHED') {
+        setFinished((prev) => prev.filter((w) => w.id !== work.id));
+      }
 
-        // Remove from old status
-        if (work.status === 'IN_PROGRESS') {
-          setInProgress((prev) => prev.filter((w) => w.id !== work.id));
-        } else if (work.status === 'FINISHED') {
-          setFinished((prev) => prev.filter((w) => w.id !== work.id));
-        }
-
-        // Add to new status
+      // Add to new status with updated status
+      const updatedWork = { ...work, status: newStatus };
+      
+      // If same status (reordering within column), use insertIndex
+      if (work.status === newStatus && insertIndex !== undefined) {
         if (newStatus === 'IN_PROGRESS') {
-          setInProgress((prev) => [...prev, updatedWork]);
+          setInProgress((prev) => {
+            const filtered = prev.filter((w) => w.id !== work.id);
+            const newArray = [...filtered];
+            newArray.splice(insertIndex, 0, updatedWork);
+            return newArray;
+          });
         } else if (newStatus === 'FINISHED') {
-          setFinished((prev) => [...prev, updatedWork]);
+          setFinished((prev) => {
+            const filtered = prev.filter((w) => w.id !== work.id);
+            const newArray = [...filtered];
+            newArray.splice(insertIndex, 0, updatedWork);
+            return newArray;
+          });
+        }
+      } else {
+        // Different status - add to end or at specific index
+        if (newStatus === 'IN_PROGRESS') {
+          if (insertIndex !== undefined) {
+            setInProgress((prev) => {
+              const newArray = [...prev];
+              newArray.splice(insertIndex, 0, updatedWork);
+              return newArray;
+            });
+          } else {
+            setInProgress((prev) => [...prev, updatedWork]);
+          }
+        } else if (newStatus === 'FINISHED') {
+          if (insertIndex !== undefined) {
+            setFinished((prev) => {
+              const newArray = [...prev];
+              newArray.splice(insertIndex, 0, updatedWork);
+              return newArray;
+            });
+          } else {
+            setFinished((prev) => [...prev, updatedWork]);
+          }
+        }
+      }
+
+      try {
+        // API chaqiramiz (faqat status o'zgarganda)
+        if (work.status !== newStatus) {
+          await updateWorkStatus(
+            work.id,
+            newStatus === 'FINISHED' ? 'COMPLETED' : 'IN_PROGRESS'
+          );
         }
 
-        toast.success('Muvaffaqiyatli', 'Статус янгиланди');
+        // Background'da yangi ma'lumotlarni yuklaymiz (loading ko'rsatmasdan)
+        refetch(false).catch((err) => {
+          console.error('Background refetch error:', err);
+        });
+
+        if (work.status !== newStatus) {
+          toast.success('Muvaffaqiyatli', 'Статус янгиланди');
+        }
       } catch (err: any) {
+        // Xatolik bo'lsa, eski holatga qaytaramiz
+        setInProgress(oldInProgress);
+        setFinished(oldFinished);
+        
         console.error('Status change error:', err);
         const errorMessage =
           err?.response?.data?.message || err.message || 'Статусни ўзгартиришда хатолик';
         toast.error('Xatolik', errorMessage);
       }
     },
-    [toast]
+    [toast, refetch, inProgress, finished]
+  );
+
+  const handleReorder = useCallback(
+    (status: BoardStatus, workId: number, insertIndex: number) => {
+      if (status === 'CREATED') {
+        setCreated((prev) => {
+          const work = prev.find((w) => w.id === workId);
+          if (!work) return prev;
+          const filtered = prev.filter((w) => w.id !== workId);
+          const newArray = [...filtered];
+          newArray.splice(insertIndex, 0, work);
+          return newArray;
+        });
+      } else if (status === 'IN_PROGRESS') {
+        setInProgress((prev) => {
+          const work = prev.find((w) => w.id === workId);
+          if (!work) return prev;
+          const filtered = prev.filter((w) => w.id !== workId);
+          const newArray = [...filtered];
+          newArray.splice(insertIndex, 0, work);
+          return newArray;
+        });
+      } else if (status === 'FINISHED') {
+        setFinished((prev) => {
+          const work = prev.find((w) => w.id === workId);
+          if (!work) return prev;
+          const filtered = prev.filter((w) => w.id !== workId);
+          const newArray = [...filtered];
+          newArray.splice(insertIndex, 0, work);
+          return newArray;
+        });
+      }
+    },
+    []
   );
 
   return {
@@ -159,6 +271,7 @@ export const useBoardData = (filters: BoardFilters) => {
     refetch,
     handleMoveToProgress,
     handleStatusChange,
+    handleReorder,
   };
 };
 

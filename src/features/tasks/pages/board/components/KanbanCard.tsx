@@ -37,8 +37,9 @@ export const KanbanCard = memo(({ work, onCardClick, onMenuClick }: KanbanCardPr
 
   return (
     <div
-      className="group relative bg-white rounded-xl border border-transparent shadow-sm p-3 mb-3 cursor-pointer transition-all hover:shadow-md hover:border-blue-300 hover:-translate-y-0.5"
+      className="group relative bg-white rounded-xl border border-transparent shadow-sm p-3 mb-3 cursor-pointer transition-all hover:shadow-md hover:border-blue-300 hover:-translate-y-0.5 data-[dragging=true]:opacity-70 data-[dragging=true]:shadow-lg data-[dragging=true]:-translate-y-0.5"
       onClick={handleCardClick}
+      data-dragging={false}
     >
       {/* Top meta row: issue key + priority + avatar badge */}
       <div className="flex items-center justify-between mb-2">
