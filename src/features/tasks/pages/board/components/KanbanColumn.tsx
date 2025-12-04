@@ -28,6 +28,7 @@ export const KanbanColumn = memo(({
   const containerRef = useRef<HTMLDivElement>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const [draggedWorkId, setDraggedWorkId] = useState<number | null>(null);
+  const [ghostHeight, setGhostHeight] = useState<number | null>(null);
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
     if (!canDrop) return;
@@ -89,6 +90,18 @@ export const KanbanColumn = memo(({
       }
     }
 
+    // Ghost-card balandligini haqiqiy kartadan o'lchaymiz
+    if (cards.length > 0) {
+      const refCardEl =
+        insertIndex < cards.length
+          ? (cards[insertIndex] as HTMLElement)
+          : (cards[cards.length - 1] as HTMLElement);
+      const rect = refCardEl.getBoundingClientRect();
+      setGhostHeight(rect.height);
+    } else {
+      setGhostHeight(null);
+    }
+
     setDragOverIndex(insertIndex);
   }, [canDrop, status, works]);
 
@@ -104,6 +117,7 @@ export const KanbanColumn = memo(({
     if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) {
       setDragOverIndex(null);
       setDraggedWorkId(null);
+      setGhostHeight(null);
     }
   }, []);
 
@@ -113,6 +127,7 @@ export const KanbanColumn = memo(({
     
     setDragOverIndex(null);
     setDraggedWorkId(null);
+    setGhostHeight(null);
     
     if (!canDrop || !onDrop) return;
 
@@ -202,7 +217,10 @@ export const KanbanColumn = memo(({
           <div key={work.id} className="relative">
             {/* Drop indicator - ghost card (before card) */}
             {dragOverIndex === index && draggedWorkId !== work.id && (
-              <div className="mb-2 mx-1 rounded-xl border border-blue-300 bg-blue-50/60 p-3 animate-pulse h-[96px] flex flex-col justify-between">
+              <div
+                className="mb-2 mx-1 rounded-xl border border-blue-300 bg-blue-50/60 p-3 animate-pulse flex flex-col justify-between"
+                style={{ height: ghostHeight ?? 96 }}
+              >
                 <div className="h-3 w-32 bg-blue-200 rounded" />
                 <div className="h-2 w-40 bg-blue-100 rounded" />
                 <div className="h-2 w-24 bg-blue-100 rounded" />
@@ -225,7 +243,10 @@ export const KanbanColumn = memo(({
             </div>
             {/* Drop indicator - ghost card after last card */}
             {dragOverIndex === works.length && index === works.length - 1 && (
-              <div className="mt-2 mx-1 rounded-xl border border-blue-300 bg-blue-50/60 p-3 animate-pulse h-[96px] flex flex-col justify-between">
+              <div
+                className="mt-2 mx-1 rounded-xl border border-blue-300 bg-blue-50/60 p-3 animate-pulse flex flex-col justify-between"
+                style={{ height: ghostHeight ?? 96 }}
+              >
                 <div className="h-3 w-32 bg-blue-200 rounded" />
                 <div className="h-2 w-40 bg-blue-100 rounded" />
                 <div className="h-2 w-24 bg-blue-100 rounded" />
@@ -236,7 +257,10 @@ export const KanbanColumn = memo(({
         
         {/* Drop indicator - ghost card when column is empty */}
         {works.length === 0 && dragOverIndex === 0 && (
-          <div className="mx-1 rounded-xl border border-blue-300 bg-blue-50/60 p-3 animate-pulse h-[96px] flex flex-col justify-between">
+          <div
+            className="mx-1 rounded-xl border border-blue-300 bg-blue-50/60 p-3 animate-pulse flex flex-col justify-between"
+            style={{ height: ghostHeight ?? 96 }}
+          >
             <div className="h-3 w-32 bg-blue-200 rounded" />
             <div className="h-2 w-40 bg-blue-100 rounded" />
             <div className="h-2 w-24 bg-blue-100 rounded" />
