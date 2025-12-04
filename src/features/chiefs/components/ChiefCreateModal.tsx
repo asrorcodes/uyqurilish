@@ -1,5 +1,4 @@
-import { Eye, EyeOff, Upload } from 'lucide-react';
-import { useState } from 'react';
+import { Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -41,8 +40,6 @@ export const ChiefCreateModal = ({
   onCreate,
   onClose,
 }: ChiefCreateModalProps) => {
-  const [showPassword, setShowPassword] = useState(false);
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -137,7 +134,6 @@ export const ChiefCreateModal = ({
 
           {/* Row 3: Статус va Объектлар */}
           <div className="grid grid-cols-1 gap-4">
-            
             {/* Объектлар */}
             <div>
               <Label htmlFor="buildings">Объектлар</Label>
@@ -190,4 +186,3 @@ export const ChiefCreateModal = ({
     </Dialog>
   );
 };
-
