@@ -1,14 +1,15 @@
-import { memo, useCallback } from 'react';
+import { memo, useCallback, useEffect, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { BoardFilterSelect } from './BoardFilterSelect';
 import type { BoardFilters as BoardFiltersType } from '../types';
-import {
-  MOCK_BUILDINGS,
-  MOCK_SECTIONS,
-  MOCK_CATEGORIES,
-} from '../utils/constants';
+import { buildingsGet } from '@/features/objects/api/buildingApi';
+import { getBuildingSectionsByBuildingId } from '@/shared/common/buildingSectionApi';
+import { workCategoriesGet } from '@/features/tasks/pages/work-categories/api/workCategoryApi';
+import type { BuildingItem } from '@/features/objects/types/building';
+import type { BuildingSection } from '@/types/buildSection';
+import type { WorkCategoryItem } from '@/features/tasks/pages/work-categories/types/workCategory';
 
 interface BoardFiltersProps {
   filters: BoardFiltersType;
@@ -23,6 +24,67 @@ export const BoardFilters = memo(({
   onClearFilters,
   hasActiveFilters,
 }: BoardFiltersProps) => {
+  // State for filter options
+  const [buildings, setBuildings] = useState<BuildingItem[]>([]);
+  const [sections, setSections] = useState<BuildingSection[]>([]);
+  const [categories, setCategories] = useState<WorkCategoryItem[]>([]);
+  const [buildingsLoading, setBuildingsLoading] = useState(false);
+  const [sectionsLoading, setSectionsLoading] = useState(false);
+  const [categoriesLoading, setCategoriesLoading] = useState(false);
+
+  // Fetch buildings
+  useEffect(() => {
+    const fetchBuildings = async () => {
+      setBuildingsLoading(true);
+      try {
+        const response = await buildingsGet({ page: 0, size: 1000 });
+        setBuildings(response.data);
+      } catch (error) {
+        console.error('Error fetching buildings:', error);
+      } finally {
+        setBuildingsLoading(false);
+      }
+    };
+    fetchBuildings();
+  }, []);
+
+  // Fetch sections when buildingId changes
+  useEffect(() => {
+    const fetchSections = async () => {
+      if (!filters.buildingId) {
+        setSections([]);
+        return;
+      }
+      setSectionsLoading(true);
+      try {
+        const response = await getBuildingSectionsByBuildingId(filters.buildingId, 0, 1000);
+        setSections(response.data);
+      } catch (error) {
+        console.error('Error fetching sections:', error);
+        setSections([]);
+      } finally {
+        setSectionsLoading(false);
+      }
+    };
+    fetchSections();
+  }, [filters.buildingId]);
+
+  // Fetch categories
+  useEffect(() => {
+    const fetchCategories = async () => {
+      setCategoriesLoading(true);
+      try {
+        const response = await workCategoriesGet({ page: 0, size: 1000 });
+        setCategories(response.data);
+      } catch (error) {
+        console.error('Error fetching categories:', error);
+      } finally {
+        setCategoriesLoading(false);
+      }
+    };
+    fetchCategories();
+  }, []);
+
   const updateFilter = useCallback((key: keyof BoardFiltersType, value: any) => {
     onFiltersChange({ ...filters, [key]: value });
   }, [filters, onFiltersChange]);
@@ -47,6 +109,11 @@ export const BoardFilters = memo(({
     }
   }, [updateFilter]);
 
+  // Transform API data to filter options format
+  const buildingOptions = buildings.map(b => ({ id: b.id, name: b.name }));
+  const sectionOptions = sections.map(s => ({ id: s.id, name: s.name }));
+  const categoryOptions = categories.map(c => ({ id: c.id, name: c.name }));
+
   return (
     <div className="bg-white border-b border-gray-200 px-4 py-3">
       <div className="flex flex-wrap items-center gap-3">
@@ -65,28 +132,30 @@ export const BoardFilters = memo(({
         <BoardFilterSelect
           value={filters.buildingId}
           onChange={handleBuildingChange}
-          options={MOCK_BUILDINGS}
-          placeholder="Объект"
+          options={buildingOptions}
+          placeholder={buildingsLoading ? "Юкланмоқда..." : "Объект"}
           allLabel="Барча объектлар"
+          disabled={buildingsLoading}
         />
 
         {/* Building Section */}
         <BoardFilterSelect
           value={filters.buildingSectionId}
           onChange={(value) => updateFilter('buildingSectionId', value)}
-          options={MOCK_SECTIONS}
-          placeholder="Бўлим"
+          options={sectionOptions}
+          placeholder={sectionsLoading ? "Юкланмоқда..." : "Бўлим"}
           allLabel="Барча бўлимлар"
-          disabled={!filters.buildingId}
+          disabled={!filters.buildingId || sectionsLoading}
         />
 
         {/* Category */}
         <BoardFilterSelect
           value={filters.workCategoryId}
           onChange={(value) => updateFilter('workCategoryId', value)}
-          options={MOCK_CATEGORIES}
-          placeholder="Категория"
+          options={categoryOptions}
+          placeholder={categoriesLoading ? "Юкланмоқда..." : "Категория"}
           allLabel="Барча категориялар"
+          disabled={categoriesLoading}
         />
 
         {/* Start Date */}
