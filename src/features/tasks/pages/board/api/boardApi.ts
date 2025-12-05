@@ -19,6 +19,31 @@ interface CreatedBoardApiItem {
   buildingSectionName?: string;
   unitPrice?: number;
   moneyTypeId?: number;
+  startDate?: string | null;
+  endDate?: string | null;
+  comment?: string | null;
+}
+
+// Created work detail response
+export interface CreatedWorkDetail {
+  id: number;
+  workType: string;
+  workCode?: string;
+  unit: string;
+  completePercent: number;
+  amount: number;
+  completeAmount: number;
+  username: string;
+  workCategory: string;
+  createdAt: string;
+  status: 'CREATED' | 'IN_PROGRESS';
+  buildingName?: string;
+  buildingSectionName?: string;
+  unitPrice?: number;
+  moneyTypeId?: number;
+  startDate?: string | null;
+  endDate?: string | null;
+  comment?: string | null;
 }
 
 // API'dan keladigan IN_PROGRESS va FINISHED (Жараёнда va Якунланди) ustunlari uchun board item tipi
@@ -162,7 +187,7 @@ export const getCreatedWorks = async (
 ): Promise<BoardWorkItem[]> => {
   const {
     page = 0,
-    size = 20,
+    size = 100, // Default size increased to 100 to match API example
     buildingId,
     buildingSectionId,
     workCategoryId,
@@ -171,27 +196,111 @@ export const getCreatedWorks = async (
     endDate,
   } = params;
 
+  // Build params object, only including defined values
+  const queryParams: Record<string, string | number> = {
+    status: 'CREATED',
+    page,
+    size,
+  };
+
+  if (buildingId !== undefined) {
+    queryParams.buildingId = buildingId;
+  }
+  if (buildingSectionId !== undefined) {
+    queryParams.sectionId = buildingSectionId;
+  }
+  if (workCategoryId !== undefined) {
+    queryParams.categoryId = workCategoryId;
+  }
+  if (search !== undefined && search.trim()) {
+    queryParams.search = search.trim();
+  }
+  if (startDate !== undefined && startDate) {
+    queryParams.start = startDate;
+  }
+  if (endDate !== undefined && endDate) {
+    queryParams.end = endDate;
+  }
+
   const response = await api.get<{
     data: CreatedBoardApiItem[];
     statusCode: number;
     message: string | null;
     metadata?: { page: number; size: number; total: number };
   }>('/works/boards/requires', {
-    params: {
-      status: 'CREATED',
-      page,
-      size,
-      buildingId,
-      sectionId: buildingSectionId,
-      search,
-      categoryId: workCategoryId,
-      start: startDate || undefined,
-      end: endDate || undefined,
-     
-    },
+    params: queryParams,
   });
 
   return (response.data.data || []).map(transformCreatedBoardItem);
+};
+
+// Get CREATED work detail by ID
+// Note: Individual endpoint doesn't exist, so we fetch from list and filter by ID
+export const getCreatedWorkDetail = async (id: number): Promise<CreatedWorkDetail> => {
+  // Try to find by ID in the list endpoint
+  // First, try with a reasonable page size
+  let page = 0;
+  let size = 100;
+  let found = false;
+  let item: CreatedBoardApiItem | null = null;
+  
+  while (!found) {
+    const response = await api.get<{
+      data: CreatedBoardApiItem[];
+      statusCode: number;
+      message: string | null;
+      metadata?: { page: number; size: number; total: number };
+    }>('/works/boards/requires', {
+      params: {
+        status: 'CREATED',
+        page,
+        size,
+      },
+    });
+    
+    const items = response.data.data || [];
+    const foundItem = items.find((i) => i.id === id);
+    
+    if (foundItem) {
+      item = foundItem;
+      found = true;
+      break;
+    }
+    
+    // Check if we've reached the end
+    const metadata = response.data.metadata;
+    if (!metadata || (page + 1) * size >= metadata.total) {
+      break;
+    }
+    
+    page++;
+  }
+  
+  if (!item) {
+    throw new Error(`Work with id ${id} not found`);
+  }
+  
+  // Map CreatedBoardApiItem to CreatedWorkDetail
+  return {
+    id: item.id,
+    workType: item.workType,
+    workCode: item.workCode,
+    unit: item.unit,
+    completePercent: item.completePercent,
+    amount: item.amount,
+    completeAmount: item.completeAmount,
+    username: item.username,
+    workCategory: item.workCategory,
+    createdAt: item.createdAt,
+    status: item.status,
+    buildingName: item.buildingName,
+    buildingSectionName: item.buildingSectionName,
+    unitPrice: item.unitPrice,
+    moneyTypeId: item.moneyTypeId,
+    startDate: (item as any).startDate || null,
+    endDate: (item as any).endDate || null,
+    comment: (item as any).comment || null,
+  };
 };
 
 // "Жараёнда" va "Якунланди" ustunlari uchun query parametrlari
@@ -347,6 +456,26 @@ export interface WorkOrderResourceHistoryItem {
   requisitionStatus: string | null;
 }
 
+// Pre-payment (avans) item
+export interface PrePaymentItem {
+  createdAt: string;
+  comment: string | null;
+  amount: number;
+}
+
+// Pre-payments response
+export interface PrePaymentsResponse {
+  data: PrePaymentItem[];
+  message: string | null;
+  statusCode: number;
+  metadata?: {
+    other?: {
+      sum: number;
+      rest: number;
+    };
+  };
+}
+
 export const createWorkOrder = async (
   data: CreateWorkOrderRequest
 ): Promise<any> => {
@@ -385,6 +514,17 @@ export const getWorkOrderResources = async (
   return res.data.data || [];
 };
 
+// Get pre-payments (avanslar) for a work order
+export const getWorkOrderPrePayments = async (
+  workOrderId: number
+): Promise<PrePaymentsResponse> => {
+  const res = await api.get<PrePaymentsResponse>(
+    `/works/boards/orders/${workOrderId}/pre-payments`
+  );
+
+  return res.data;
+};
+
 // Move CREATED to IN_PROGRESS (POST request) - legacy
 export const moveToProgress = async (
   data: MoveToProgressRequest
@@ -403,11 +543,11 @@ export const moveToProgress = async (
   return transformWorksItem(res.data);
 };
 
-// Update work status (for moving between IN_PROGRESS and FINISHED)
-// Uses PATCH /works/boards/orders/{id}?status=COMPLETED
+// Update work status (for moving between IN_PROGRESS, FINISHED, and ARCHIVED)
+// Uses PATCH /works/boards/orders/{id}?status=COMPLETED or ARCHIVED
 export const updateWorkStatus = async (
   id: number,
-  status: 'IN_PROGRESS' | 'COMPLETED'
+  status: 'IN_PROGRESS' | 'COMPLETED' | 'ARCHIVED'
 ): Promise<BoardWorkItem> => {
   // PATCH request to update status
   const response = await api.patch<ActiveBoardApiItem>(

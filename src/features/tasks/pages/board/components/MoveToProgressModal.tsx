@@ -87,8 +87,6 @@ export const MoveToProgressModal = ({
   const {
     tab,
     search,
-    page,
-    size,
     loading: resourcesLoading,
     error: resourcesError,
     items,
@@ -99,8 +97,6 @@ export const MoveToProgressModal = ({
     allSelected,
     setTab,
     setSearch,
-    setPage,
-    setSize,
     toggleSelect,
     toggleSelectAll,
     updateQuantity,
@@ -575,83 +571,6 @@ export const MoveToProgressModal = ({
                         );
                       })}
                   </div>
-
-                  {/* Pagination */}
-                  <div className="flex items-center justify-between px-4 py-2 bg-gray-50 border-t">
-                    <div className="flex items-center gap-3">
-                      <div className="text-sm text-gray-600">
-                        {page * size + 1}-{Math.min((page + 1) * size, total)} /{' '}
-                        {total}
-                      </div>
-                      <select
-                        value={size}
-                        onChange={(e) => {
-                          setSize(Number(e.target.value));
-                          setPage(0);
-                        }}
-                        className="h-8 px-2 border rounded text-sm"
-                      >
-                        <option value={10}>10</option>
-                        <option value={20}>20</option>
-                        <option value={50}>50</option>
-                        <option value={100}>100</option>
-                      </select>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setPage((p) => Math.max(0, p - 1))}
-                        disabled={page === 0}
-                      >
-                        «
-                      </Button>
-                      {Array.from({ length: Math.ceil(total / size) })
-                        .map((_, i) => i)
-                        .filter((i) => {
-                          const totalPages = Math.ceil(total / size);
-                          if (totalPages <= 7) return true;
-                          if (i === 0 || i === totalPages - 1) return true;
-                          if (i >= page - 1 && i <= page + 1) return true;
-                          return false;
-                        })
-                        .map((i, idx, arr) => {
-                          const prevIndex = idx > 0 ? arr[idx - 1] : -1;
-                          const showEllipsis =
-                            prevIndex !== -1 && i - prevIndex > 1;
-
-                          return (
-                            <div key={i} className="flex items-center">
-                              {showEllipsis && (
-                                <span className="px-2 text-gray-400">...</span>
-                              )}
-                              <Button
-                                variant={page === i ? 'default' : 'outline'}
-                                size="sm"
-                                onClick={() => setPage(i)}
-                                className={
-                                  page === i ? 'bg-blue-600 text-white' : ''
-                                }
-                              >
-                                {i + 1}
-                              </Button>
-                            </div>
-                          );
-                        })}
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() =>
-                          setPage((p) =>
-                            (p + 1) * size < total ? p + 1 : p
-                          )
-                        }
-                        disabled={(page + 1) * size >= total}
-                      >
-                        »
-                      </Button>
-                    </div>
-                  </div>
                 </div>
 
                 {/* Selected Items Summary */}
@@ -874,25 +793,6 @@ export const MoveToProgressModal = ({
 
               <div>
                 <label className="block text-xs text-gray-600 mb-1">
-                  Пул тури <span className="text-red-500">*</span>
-                </label>
-                <Select
-                  value={moneyTypeId?.toString() || '1'}
-                  onValueChange={(value) => setMoneyTypeId(Number(value))}
-                  disabled
-                >
-                  <SelectTrigger className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed">
-                    <SelectValue placeholder="Танланг" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="1">UZS</SelectItem>
-                    <SelectItem value="2">USD</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div>
-                <label className="block text-xs text-gray-600 mb-1">
                   Биргадир <span className="text-red-500">*</span>
                 </label>
                 <Popover open={brigadirOpen} onOpenChange={setBrigadirOpen}>
@@ -1045,6 +945,17 @@ export const MoveToProgressModal = ({
                   onChange={(e) => setComment(e.target.value)}
                   placeholder="1-2 қаторли маълумот..."
                   className="min-h-[80px] text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs text-gray-600 mb-1">
+                  Умумий сумма
+                </label>
+                <Input
+                  value={`${formatNumberWithDecimals((amount || 0) * (unitPrice || 0))} UZS`}
+                  readOnly
+                  className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed font-semibold"
                 />
               </div>
             </div>

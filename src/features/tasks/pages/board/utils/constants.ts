@@ -94,9 +94,13 @@ export const MOCK_SECTIONS = [
 ] as const;
 
 export const MOCK_CATEGORIES = [
-  { id: 1, name: 'Пол' },
-  { id: 2, name: 'Отделка' },
-  { id: 3, name: 'Перегорoдка' },
+  { id: 1, name: 'Пол', color: 'yellow' },
+  { id: 2, name: 'Отделка', color: 'blue' },
+  { id: 3, name: 'Перегорoдка', color: 'purple' },
+  { id: 4, name: 'Фасад', color: 'green' },
+  { id: 5, name: 'Кровля', color: 'orange' },
+  { id: 6, name: 'Сантехника', color: 'light-blue' },
+  { id: 7, name: 'Электрика', color: 'red' },
 ] as const;
 
 // Column configuration

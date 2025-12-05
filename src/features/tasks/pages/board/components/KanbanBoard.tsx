@@ -8,10 +8,14 @@ interface KanbanBoardProps {
   inProgress: BoardWorkItem[];
   finished: BoardWorkItem[];
   onCardClick?: (work: BoardWorkItem) => void;
-  onCardMenuClick?: (work: BoardWorkItem) => void;
   onMoveToProgress?: (work: BoardWorkItem) => void;
   onStatusChange?: (work: BoardWorkItem, newStatus: BoardStatus, insertIndex?: number) => void;
   onAddNew?: (status: BoardStatus) => void;
+  selectedCategoryIds?: number[];
+  onCategoryFilterChange?: (categoryIds: number[]) => void;
+  onDuplicate?: (work: BoardWorkItem) => void;
+  onArchive?: (work: BoardWorkItem) => void;
+  onDelete?: (work: BoardWorkItem) => void;
 }
 
 export const KanbanBoard = memo(({
@@ -19,10 +23,14 @@ export const KanbanBoard = memo(({
   inProgress,
   finished,
   onCardClick,
-  onCardMenuClick,
   onMoveToProgress,
   onStatusChange,
   onAddNew,
+  selectedCategoryIds = [],
+  onCategoryFilterChange,
+  onDuplicate,
+  onArchive,
+  onDelete,
 }: KanbanBoardProps) => {
   const handleCardClick = useCallback((work: BoardWorkItem) => {
     if (work.status === 'CREATED' && onMoveToProgress) {
@@ -58,10 +66,14 @@ export const KanbanBoard = memo(({
             title={title}
             works={works}
             onCardClick={isCreated ? handleCardClick : onCardClick}
-            onCardMenuClick={onCardMenuClick}
             onDrop={handleDrop} // All columns can accept drops (including reordering within same column)
             onAddNew={onAddNew ? () => onAddNew(status) : undefined}
             canDrop={true} // All columns can accept drops for reordering
+            selectedCategoryIds={isCreated ? selectedCategoryIds : undefined}
+            onCategoryFilterChange={isCreated ? onCategoryFilterChange : undefined}
+            onDuplicate={onDuplicate}
+            onArchive={onArchive}
+            onDelete={onDelete}
           />
         );
       })}

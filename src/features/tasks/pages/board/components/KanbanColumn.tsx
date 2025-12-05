@@ -1,18 +1,24 @@
 import { memo, useCallback, useRef, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, MoreVertical } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { KanbanCard } from './KanbanCard';
 import type { BoardWorkItem, BoardStatus } from '../types';
+import { MOCK_CATEGORIES } from '../utils/constants';
 
 interface KanbanColumnProps {
   status: BoardStatus;
   title: string;
   works: BoardWorkItem[];
   onCardClick?: (work: BoardWorkItem) => void;
-  onCardMenuClick?: (work: BoardWorkItem) => void;
   onAddNew?: () => void;
   onDrop?: (work: BoardWorkItem, newStatus: BoardStatus, insertIndex?: number) => void;
   canDrop?: boolean;
+  selectedCategoryIds?: number[];
+  onCategoryFilterChange?: (categoryIds: number[]) => void;
+  onDuplicate?: (work: BoardWorkItem) => void;
+  onArchive?: (work: BoardWorkItem) => void;
+  onDelete?: (work: BoardWorkItem) => void;
 }
 
 export const KanbanColumn = memo(({
@@ -20,15 +26,20 @@ export const KanbanColumn = memo(({
   title,
   works,
   onCardClick,
-  onCardMenuClick,
   onAddNew,
   onDrop,
   canDrop = false,
+  selectedCategoryIds = [],
+  onCategoryFilterChange,
+  onDuplicate,
+  onArchive,
+  onDelete,
 }: KanbanColumnProps) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const [draggedWorkId, setDraggedWorkId] = useState<number | null>(null);
   const [ghostHeight, setGhostHeight] = useState<number | null>(null);
+  const [filterOpen, setFilterOpen] = useState(false);
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
     if (!canDrop) return;
@@ -196,6 +207,81 @@ export const KanbanColumn = memo(({
             {works.length}
           </span>
         </div>
+        {status === 'CREATED' && onCategoryFilterChange && (
+          <Popover open={filterOpen} onOpenChange={setFilterOpen}>
+            <PopoverTrigger asChild>
+              <button
+                className="p-1.5 rounded hover:bg-gray-100 transition-colors text-gray-500 hover:text-gray-700"
+                onClick={(e) => {
+                  e.stopPropagation();
+                }}
+              >
+                <MoreVertical className="h-4 w-4" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent className="w-64 p-0" align="end">
+              <div className="p-3 border-b">
+                <h3 className="text-sm font-semibold text-gray-900">
+                  Бўлимлар филтри
+                </h3>
+              </div>
+              <div className="max-h-[300px] overflow-y-auto">
+                {MOCK_CATEGORIES.map((category) => {
+                  const isSelected = selectedCategoryIds.includes(category.id);
+                  const colorMap: Record<string, string> = {
+                    blue: 'bg-blue-500',
+                    yellow: 'bg-yellow-500',
+                    purple: 'bg-purple-500',
+                    green: 'bg-green-500',
+                    orange: 'bg-orange-500',
+                    'light-blue': 'bg-cyan-500',
+                    red: 'bg-red-500',
+                  };
+                  const dotColor = colorMap[category.color] || 'bg-gray-500';
+                  
+                  return (
+                    <button
+                      key={category.id}
+                      onClick={() => {
+                        const newIds = isSelected
+                          ? selectedCategoryIds.filter(id => id !== category.id)
+                          : [...selectedCategoryIds, category.id];
+                        onCategoryFilterChange(newIds);
+                      }}
+                      className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-gray-50 transition-colors text-left"
+                    >
+                      <div className="flex items-center gap-2 flex-1">
+                        {isSelected ? (
+                          <div className="w-4 h-4 bg-blue-600 rounded flex items-center justify-center flex-shrink-0">
+                            <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                            </svg>
+                          </div>
+                        ) : (
+                          <div className="w-4 h-4 border-2 border-gray-300 rounded flex-shrink-0" />
+                        )}
+                        <div className={`w-2 h-2 rounded-full ${dotColor} flex-shrink-0`} />
+                        <span className="text-sm text-gray-700">{category.name}</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+              {selectedCategoryIds.length > 0 && (
+                <div className="p-3 border-t">
+                  <button
+                    onClick={() => {
+                      onCategoryFilterChange([]);
+                    }}
+                    className="w-full text-sm text-blue-600 hover:text-blue-700 font-medium"
+                  >
+                    Тозалаш
+                  </button>
+                </div>
+              )}
+            </PopoverContent>
+          </Popover>
+        )}
       </div>
 
       {/* Cards container (drop zone) */}
@@ -238,7 +324,9 @@ export const KanbanColumn = memo(({
               <KanbanCard
                 work={work}
                 onCardClick={onCardClick}
-                onMenuClick={onCardMenuClick}
+                onDuplicate={onDuplicate}
+                onArchive={onArchive}
+                onDelete={onDelete}
               />
             </div>
             {/* Drop indicator - ghost card after last card */}

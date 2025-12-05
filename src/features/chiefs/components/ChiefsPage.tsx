@@ -264,10 +264,10 @@ const ChiefsPage = () => {
           filterBuildingId={filterBuildingId}
           onBuildingChange={setFilterBuildingId}
           buildings={buildings}
-          page={page}
-          size={size}
-          total={metadata.total}
-          onPageChange={setPage}
+              page={page}
+              size={size}
+              total={metadata.total}
+              onPageChange={setPage}
           onSizeChange={setSize}
           onAddNew={handleOpenModal}
           onColumnSettingsClick={() => setColumnVisibilityDialogOpen(true)}

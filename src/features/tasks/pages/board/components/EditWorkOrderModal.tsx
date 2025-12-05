@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -28,19 +28,27 @@ import {
   FileText,
   Upload,
   Trash2,
+  Check,
+  ChevronsUpDown,
+  Wallet,
 } from 'lucide-react';
 import { FormattedNumberInput } from '@/components/common/inputs/FormattedNumberInput';
 import { useBrigadirs } from '../../work-plan/hooks/useWorkPlan';
 import { useEstimateResources } from '../hooks/useEstimateResources';
 import { useBuildings } from '@/hooks/common/useBuildings';
 import { useBuildingSection } from '@/hooks/common/useBuildingSection';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { cn } from '@/lib/utils';
 import {
   getWorkOrder,
   updateWorkOrder,
   getWorkOrderResources,
+  getWorkOrderPrePayments,
+  updateWorkStatus,
   type UpdateWorkOrderRequest,
   type WorkOrderDetail,
   type WorkOrderResourceHistoryItem,
+  type PrePaymentItem,
 } from '../api/boardApi';
 import type { BoardWorkItem } from '../types';
 import { useAppToast } from '@/components/common/Toast';
@@ -76,6 +84,8 @@ export const EditWorkOrderModal = ({
   const [fetching, setFetching] = useState(false);
   const [workOrderDetail, setWorkOrderDetail] = useState<WorkOrderDetail | null>(null);
   const [requiredWorkId, setRequiredWorkId] = useState<number | null>(null);
+  const [currentStatus, setCurrentStatus] = useState<'IN_PROGRESS' | 'FINISHED' | 'ARCHIVED' | null>(null);
+  const [statusChanging, setStatusChanging] = useState(false);
   
   const toast = useAppToast();
   
@@ -86,7 +96,10 @@ export const EditWorkOrderModal = ({
   // Dropdown states
   const [resourcesOpen, setResourcesOpen] = useState(true);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [prePaymentsOpen, setPrePaymentsOpen] = useState(false);
   const [filesOpen, setFilesOpen] = useState(false);
+  const [brigadirOpen, setBrigadirOpen] = useState(false);
+  const [brigadirSearch, setBrigadirSearch] = useState('');
   
   // Files state
   const [files, setFiles] = useState<Array<{ id: number; name: string; size: number; file: File }>>([]);
@@ -97,15 +110,27 @@ export const EditWorkOrderModal = ({
   const [historyItems, setHistoryItems] = useState<WorkOrderResourceHistoryItem[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState<string | null>(null);
+  
+  // Pre-payments state
+  const [prePayments, setPrePayments] = useState<PrePaymentItem[]>([]);
+  const [prePaymentsLoading, setPrePaymentsLoading] = useState(false);
+  const [prePaymentsError, setPrePaymentsError] = useState<string | null>(null);
+  const [prePaymentsSum, setPrePaymentsSum] = useState<number>(0);
+  const [prePaymentsRest, setPrePaymentsRest] = useState<number>(0);
+  
+  const [moneyRequestOpen, setMoneyRequestOpen] = useState(false);
+  const [moneyAmount, setMoneyAmount] = useState<string>("");
+  const [isSubmittingMoney, setIsSubmittingMoney] = useState(false);
 
   const { brigadirs } = useBrigadirs(requiredWorkId || undefined);
+  
+  // Get selected brigadir for display
+  const selectedBrigadir = brigadirs.find((chief: any) => chief.id === bossId);
 
   // Estimate Resources hook (yangi API endpoint)
   const {
     tab,
     search,
-    page,
-    size,
     loading: resourcesLoading,
     error: resourcesError,
     items,
@@ -116,8 +141,6 @@ export const EditWorkOrderModal = ({
     allSelected,
     setTab,
     setSearch,
-    setPage,
-    setSize,
     toggleSelect,
     toggleSelectAll,
     updateQuantity,
@@ -156,11 +179,16 @@ export const EditWorkOrderModal = ({
           setUnit(detail.unit || '');
           setAmount(detail.amount || 0);
           setUnitPrice(detail.unitPrice || 0);
+          // Пул тури - agar null bo'lsa, avtomatik 1 qiymatni olsin
           setMoneyTypeId(1); // Default UZS, API response'da yo'q
           setBossId(detail.bossId || null);
           setStartDate(detail.start || '');
           setEndDate(detail.end || '');
           setRequiredWorkId(work.requiredWorkId || null);
+          // Set current status
+          if (work.status === 'IN_PROGRESS' || work.status === 'FINISHED' || (work.status as any) === 'ARCHIVED') {
+            setCurrentStatus(work.status as 'IN_PROGRESS' | 'FINISHED' | 'ARCHIVED');
+          }
         } catch (error: any) {
           console.error('Error fetching work order:', error);
           toast.error('Xatolik', error?.response?.data?.message || 'Ma\'lumot yuklashda xatolik');
@@ -213,6 +241,7 @@ export const EditWorkOrderModal = ({
       setComment('');
       setFiles([]);
       setRequiredWorkId(null);
+      setCurrentStatus(null);
     }
   }, [open]);
 
@@ -233,15 +262,15 @@ export const EditWorkOrderModal = ({
 
   // Get all selected items for summary
   const summaryItems = getAllSelectedItems();
-  const totalAmount = summaryItems.reduce((sum, item) => {
+  const resourcesTotalAmount = summaryItems.reduce((sum, item) => {
     const qty = quantities[item.resourceTypeId] ?? 0;
     const price = item.price || 0;
     return sum + qty * price;
   }, 0);
 
   const handleSubmit = async () => {
-    if (!work || !work.id || !buildingId || !buildingSectionId || !categoryName || !workTypeName || 
-        !workCode || !unit || !amount || !unitPrice || !moneyTypeId || !bossId || 
+    if (!work || !work.id || !buildingId || !buildingSectionId || !categoryName || 
+        !unit || !amount || !unitPrice || !moneyTypeId || !bossId || 
         !startDate || !endDate) {
       return;
     }
@@ -324,6 +353,35 @@ export const EditWorkOrderModal = ({
     fetchHistory();
   }, [historyOpen, work?.id]);
 
+  // Fetch pre-payments for "Olingan avanslar"
+  // Dropdown ochilganda (prePaymentsOpen === true) so'rov yuboriladi
+  useEffect(() => {
+    if (!prePaymentsOpen || !work?.id) return;
+
+    const fetchPrePayments = async () => {
+      try {
+        setPrePaymentsLoading(true);
+        setPrePaymentsError(null);
+        const response = await getWorkOrderPrePayments(work.id);
+        setPrePayments(response.data || []);
+        setPrePaymentsSum(response.metadata?.other?.sum || 0);
+        setPrePaymentsRest(response.metadata?.other?.rest || 0);
+      } catch (error: any) {
+        console.error('Error fetching pre-payments:', error);
+        setPrePayments([]);
+        setPrePaymentsError(
+          error?.response?.data?.message ||
+            error?.message ||
+            "Аванслар юклашда хатолик"
+        );
+      } finally {
+        setPrePaymentsLoading(false);
+      }
+    };
+
+    fetchPrePayments();
+  }, [prePaymentsOpen, work?.id]);
+
   // File upload handlers
   const formatFileSize = (bytes: number): string => {
     if (bytes === 0) return '0 Bytes';
@@ -371,6 +429,120 @@ export const EditWorkOrderModal = ({
     setFiles((prev) => prev.filter((f) => f.id !== id));
   };
 
+  // Money request handlers
+  const remainingAmount = useMemo(() => {
+    if (!workOrderDetail) return 0;
+    return workOrderDetail.remainAmount || 0;
+  }, [workOrderDetail]);
+
+  const workOrderTotalAmount = useMemo(() => {
+    if (!workOrderDetail) return 0;
+    return (workOrderDetail.amount || 0) * (workOrderDetail.unitPrice || 0);
+  }, [workOrderDetail]);
+
+  const validateMoneyAmount = (amount: string): { isValid: boolean; error?: string } => {
+    const amountNum = Number(amount);
+    if (!amountNum || amountNum <= 0) {
+      return {
+        isValid: false,
+        error: "Сумма киритинг",
+      };
+    }
+    if (amountNum > remainingAmount) {
+      return {
+        isValid: false,
+        error: "Сумма қолдиқ суммадан ошмаслиги керак",
+      };
+    }
+    return { isValid: true };
+  };
+
+  const handleMoneyRequestSubmit = async () => {
+    if (!workOrderDetail) return;
+
+    const validation = validateMoneyAmount(moneyAmount);
+    if (!validation.isValid) {
+      toast.error("Хатолик", validation.error || "Сумма киритинг");
+      return;
+    }
+
+    setIsSubmittingMoney(true);
+    try {
+      // TODO: API endpoint qo'shish kerak
+      // await requestMoneyForWorkOrder(workOrderDetail.id, Number(moneyAmount));
+      toast.success("Muvaffaqiyatli", "Пул сўрови юборилди");
+      setMoneyAmount("");
+      setMoneyRequestOpen(false);
+    } catch (error: any) {
+      console.error('Error requesting money:', error);
+      toast.error('Xatolik', error?.response?.data?.message || 'Пул сўравида хатолик');
+    } finally {
+      setIsSubmittingMoney(false);
+    }
+  };
+
+  // Handle spend resources
+  const handleSpendResources = async () => {
+    if (!work?.id) return;
+    
+    const selectedResources = getAllSelectedItems();
+    if (selectedResources.length === 0) {
+      toast.error('Xatolik', 'Ресурслар танланмаган');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      // TODO: API endpoint qo'shish kerak
+      // await spendResources(work.id, selectedResources.map(item => ({
+      //   resourceTypeId: item.resourceTypeId,
+      //   amount: quantities[item.resourceTypeId] || 0,
+      //   unitPrice: unitPrices[item.resourceTypeId] || item.price || 0,
+      //   moneyTypeId: moneyTypeId || 1,
+      // })));
+      
+      toast.success('Muvaffaqiyatli', 'Ресурслар сарфланди');
+      
+      // Tanlangan resurslarni tozalash
+      selectedResources.forEach((item) => {
+        toggleSelect(item.resourceTypeId, item);
+      });
+      
+      if (onSuccess) {
+        onSuccess();
+      }
+    } catch (error: any) {
+      console.error('Error spending resources:', error);
+      toast.error('Xatolik', error?.response?.data?.message || 'Ресурсларни сарфлашда хатолик');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Handle status change
+  const handleStatusChange = async (newStatus: 'IN_PROGRESS' | 'COMPLETED' | 'ARCHIVED') => {
+    if (!work?.id || statusChanging) return;
+    
+    setStatusChanging(true);
+    try {
+      await updateWorkStatus(work.id, newStatus);
+      // Map API status to local status
+      const mappedStatus = newStatus === 'COMPLETED' ? 'FINISHED' : 
+                           newStatus === 'ARCHIVED' ? 'ARCHIVED' : 
+                           'IN_PROGRESS';
+      setCurrentStatus(mappedStatus);
+      toast.success('Muvaffaqiyatli', 'Статус ўзгартирилди');
+      if (onSuccess) {
+        onSuccess();
+      }
+    } catch (error: any) {
+      console.error('Error updating status:', error);
+      toast.error('Xatolik', error?.response?.data?.message || 'Статусни ўзгартиришда хатолик');
+    } finally {
+      setStatusChanging(false);
+    }
+  };
+
   if (!work) return null;
 
   return (
@@ -379,7 +551,70 @@ export const EditWorkOrderModal = ({
         <DialogContent className="max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
           <DialogHeader>
             <DialogTitle className="text-xl">
-              {workOrderDetail?.workType || work.workType} ({workOrderDetail?.unit || work.unit})
+              <div className="flex items-center gap-4 ">
+                {/* Left side: Unit and Work name */}
+                <div className="flex items-center gap-2  ">
+                  {unit && (
+                    <span className="text-gray-500 font-medium">{unit}</span>
+                  )}
+                  {workTypeName && (
+                    <span className="text-gray-900 font-semibold">{workTypeName}</span>
+                  )}
+                  {unit && (
+                    <span className="text-gray-500">({unit})</span>
+                  )}
+                </div>
+
+                {/* Right side: Status, Money Request button, and Details */}
+                <div className="flex items-center gap-2 flex-shrink-0 ">
+                  {(currentStatus || work.status) && (
+                    <Select
+                      value={
+                        (currentStatus || work.status) === 'FINISHED' ? 'COMPLETED' : 
+                        (currentStatus || work.status) === 'ARCHIVED' ? 'ARCHIVED' : 
+                        (currentStatus || work.status) || ''
+                      }
+                      onValueChange={(value) => {
+                        if (value === 'IN_PROGRESS' || value === 'COMPLETED' || value === 'ARCHIVED') {
+                          handleStatusChange(value);
+                        }
+                      }}
+                      disabled={statusChanging}
+                    >
+                      <SelectTrigger className={cn(
+                        "h-8 px-3 text-sm font-medium rounded-md border",
+                        (currentStatus || work.status) === 'IN_PROGRESS' && "bg-blue-100 text-blue-700 hover:bg-blue-200 border-blue-200",
+                        (currentStatus || work.status) === 'FINISHED' && "bg-green-100 text-green-700 hover:bg-green-200 border-green-200",
+                        (currentStatus || work.status) === 'ARCHIVED' && "bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-200"
+                      )}>
+                        <SelectValue>
+                          {(currentStatus || work.status) === 'IN_PROGRESS' && 'Жараёнда'}
+                          {(currentStatus || work.status) === 'FINISHED' && 'Якунланди'}
+                          {(currentStatus || work.status) === 'ARCHIVED' && 'Архив'}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="IN_PROGRESS">Жараёнда</SelectItem>
+                        <SelectItem value="COMPLETED">Якунланди</SelectItem>
+                        <SelectItem value="ARCHIVED">Архив</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
+                  {workOrderDetail && workOrderDetail.remainAmount > 0 && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setMoneyRequestOpen(true)}
+                      className="bg-[#635bff] text-white hover:bg-[#5548e6] hover:text-white border-[#635bff] h-8 px-3 text-sm font-medium rounded-md flex items-center gap-2"
+                    >
+                      <Wallet className="w-4 h-4" />
+                      Пул сўраш
+                    </Button>
+                  )}
+                  <div className="h-6 w-px bg-gray-300 mx-1"></div>
+                 
+                </div>
+              </div>
             </DialogTitle>
           </DialogHeader>
 
@@ -598,6 +833,14 @@ export const EditWorkOrderModal = ({
                                             item.resourceTypeId,
                                             value
                                           );
+                                          // Miqdor kiritilganda avtomatik tanlash
+                                          if (value > 0 && !selectedIds.includes(item.resourceTypeId)) {
+                                            toggleSelect(item.resourceTypeId, item);
+                                          }
+                                          // Miqdor 0 bo'lsa, tanlashdan olib tashlash
+                                          if (value === 0 && selectedIds.includes(item.resourceTypeId)) {
+                                            toggleSelect(item.resourceTypeId, item);
+                                          }
                                         }
                                       }}
                                       onKeyDown={(e: React.KeyboardEvent) => {
@@ -667,6 +910,14 @@ export const EditWorkOrderModal = ({
                                           item.resourceTypeId,
                                           value
                                         );
+                                        // Miqdor kiritilganda avtomatik tanlash
+                                        if (value > 0 && !selectedIds.includes(item.resourceTypeId)) {
+                                          toggleSelect(item.resourceTypeId, item);
+                                        }
+                                        // Miqdor 0 bo'lsa, tanlashdan olib tashlash
+                                        if (value === 0 && selectedIds.includes(item.resourceTypeId)) {
+                                          toggleSelect(item.resourceTypeId, item);
+                                        }
                                       }
                                     }}
                                     onKeyDown={(e: React.KeyboardEvent) => {
@@ -700,90 +951,20 @@ export const EditWorkOrderModal = ({
                         );
                       })}
                   </div>
-
-                  {/* Pagination */}
-                  <div className="flex items-center justify-between px-4 py-2 bg-gray-50 border-t">
-                    <div className="flex items-center gap-3">
-                      <div className="text-sm text-gray-600">
-                        {page * size + 1}-{Math.min((page + 1) * size, total)} /{' '}
-                        {total}
-                      </div>
-                      <select
-                        value={size}
-                        onChange={(e) => {
-                          setSize(Number(e.target.value));
-                          setPage(0);
-                        }}
-                        className="h-8 px-2 border rounded text-sm"
-                      >
-                        <option value={10}>10</option>
-                        <option value={20}>20</option>
-                        <option value={50}>50</option>
-                        <option value={100}>100</option>
-                      </select>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setPage((p) => Math.max(0, p - 1))}
-                        disabled={page === 0}
-                      >
-                        «
-                      </Button>
-                      {Array.from({ length: Math.ceil(total / size) })
-                        .map((_, i) => i)
-                        .filter((i) => {
-                          const totalPages = Math.ceil(total / size);
-                          if (totalPages <= 7) return true;
-                          if (i === 0 || i === totalPages - 1) return true;
-                          if (i >= page - 1 && i <= page + 1) return true;
-                          return false;
-                        })
-                        .map((i, idx, arr) => {
-                          const prevIndex = idx > 0 ? arr[idx - 1] : -1;
-                          const showEllipsis =
-                            prevIndex !== -1 && i - prevIndex > 1;
-
-                          return (
-                            <div key={i} className="flex items-center">
-                              {showEllipsis && (
-                                <span className="px-2 text-gray-400">...</span>
-                              )}
-                              <Button
-                                variant={page === i ? 'default' : 'outline'}
-                                size="sm"
-                                onClick={() => setPage(i)}
-                                className={
-                                  page === i ? 'bg-blue-600 text-white' : ''
-                                }
-                              >
-                                {i + 1}
-                              </Button>
-                            </div>
-                          );
-                        })}
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() =>
-                          setPage((p) =>
-                            (p + 1) * size < total ? p + 1 : p
-                          )
-                        }
-                        disabled={(page + 1) * size >= total}
-                      >
-                        »
-                      </Button>
-                    </div>
-                  </div>
                 </div>
 
                 {/* Selected Items Summary */}
                 {summaryItems.length > 0 && (
                   <div className="border rounded-xl bg-gray-50 p-4 mt-4">
-                    <div className="text-sm font-semibold mb-3 text-gray-700">
-                      Танланган ресурслар:
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-semibold text-gray-700">
+                          Танланган ресурслар
+                        </span>
+                        <span className="text-xs text-gray-500">
+                          {summaryItems.length} та
+                        </span>
+                      </div>
                     </div>
                     <div className="space-y-2 max-h-[120px] overflow-y-auto">
                       {summaryItems.map((item) => {
@@ -800,28 +981,30 @@ export const EditWorkOrderModal = ({
                                 {getDisplayName(item.materialType, 30)}
                               </span>
                               <span className="text-gray-500">
-                                {formatNumberWithDecimals(qty)}{' '}
                                 {item.unit || 'дона'}
+                              </span>
+                              <span className="text-gray-400">|</span>
+                              <span className="text-gray-500">
+                                {formatNumberWithDecimals(qty)}
                               </span>
                               <span className="text-gray-400">×</span>
                               <span className="text-gray-500">
                                 {formatNumberWithDecimals(price)}
                               </span>
-                            </div>
-                            <div className="flex items-center gap-3">
+                              <span className="text-gray-400">=</span>
                               <span className="font-semibold text-blue-600">
-                                = {formatNumberWithDecimals(totalPrice)}{' '}
+                                {formatNumberWithDecimals(totalPrice)}
                               </span>
-                              <button
-                                onClick={() =>
-                                  toggleSelect(item.resourceTypeId, item)
-                                }
-                                className="opacity-0 group-hover:opacity-100 transition-opacity text-red-500 hover:text-red-700"
-                                title="Ўчириш"
-                              >
-                                <X size={16} />
-                              </button>
                             </div>
+                            <button
+                              onClick={() =>
+                                toggleSelect(item.resourceTypeId, item)
+                              }
+                              className="opacity-0 group-hover:opacity-100 transition-opacity text-red-500 hover:text-red-700"
+                              title="Ўчириш"
+                            >
+                              <X size={16} />
+                            </button>
                           </div>
                         );
                       })}
@@ -831,11 +1014,137 @@ export const EditWorkOrderModal = ({
                         Жами:
                       </span>
                       <span className="text-lg font-bold text-blue-600">
-                        {formatNumberWithDecimals(totalAmount)} сўм
+                        {formatNumberWithDecimals(resourcesTotalAmount)} сўм
                       </span>
+                    </div>
+                    <div className="mt-4 flex items-center justify-end gap-2">
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          // Barcha tanlangan resurslarni olib tashlash
+                          summaryItems.forEach((item) => {
+                            toggleSelect(item.resourceTypeId, item);
+                          });
+                        }}
+                        className="h-9 px-4"
+                      >
+                        Бекор қилиш
+                      </Button>
+                      <Button
+                        onClick={handleSpendResources}
+                        className="bg-[#635bff] text-white hover:bg-[#5548e6] h-9 px-4"
+                        disabled={loading}
+                      >
+                        Ресурсни сарфлаш
+                      </Button>
                     </div>
                   </div>
                 )}
+                  </div>
+                )}
+              </div>
+
+              {/* Pre-payments (Olingan avanslar) Dropdown */}
+              <div className="border rounded-lg overflow-hidden">
+                <button
+                  onClick={() => setPrePaymentsOpen(!prePaymentsOpen)}
+                  className="w-full flex items-center justify-between px-4 py-3 bg-gray-50 hover:bg-gray-100 transition-colors shadow-sm"
+                >
+                  <div className="flex items-center gap-2 flex-1">
+                    <Wallet size={18} className="text-gray-600" />
+                    <span className="font-medium text-gray-900">
+                      Олинган аванслар
+                    </span>
+                    {prePaymentsOpen && prePaymentsSum > 0 && (
+                      <>
+                        <span className="text-green-600 font-medium ml-4">
+                          Олинган аванслр: {formatNumberWithDecimals(prePaymentsSum)} сўм
+                        </span>
+                        <span className="text-blue-600 font-medium ml-4">
+                          Қолган сумма: {formatNumberWithDecimals(prePaymentsRest)} сўм
+                        </span>
+                      </>
+                    )}
+                  </div>
+                  {prePaymentsOpen ? (
+                    <ChevronUp size={20} className="text-gray-500" />
+                  ) : (
+                    <ChevronDown size={20} className="text-gray-500" />
+                  )}
+                </button>
+
+                {prePaymentsOpen && (
+                  <div className="p-4">
+                    {prePaymentsLoading && (
+                      <div className="p-10 text-center text-gray-500">
+                        Маълумот юкланмоқда...
+                      </div>
+                    )}
+                    {prePaymentsError && !prePaymentsLoading && (
+                      <div className="p-10 text-center text-red-600">
+                        {prePaymentsError}
+                      </div>
+                    )}
+                    {!prePaymentsLoading &&
+                      !prePaymentsError &&
+                      prePayments.length === 0 && (
+                        <div className="p-10 text-center text-gray-500">
+                          Аванслар топилмади
+                        </div>
+                      )}
+                    {!prePaymentsLoading &&
+                      !prePaymentsError &&
+                      prePayments.length > 0 && (
+                        <div className="border rounded-lg overflow-hidden">
+                          <table className="w-full">
+                            <thead className="bg-gray-50">
+                              <tr>
+                                <th className="px-4 py-2 text-left text-xs font-medium text-gray-600">
+                                  Сўралган сана
+                                </th>
+                                <th className="px-4 py-2 text-left text-xs font-medium text-gray-600">
+                                  Берилган сана
+                                </th>
+                                <th className="px-4 py-2 text-right text-xs font-medium text-gray-600">
+                                  Пул миқдори (UZS)
+                                </th>
+                                <th className="px-4 py-2 text-left text-xs font-medium text-gray-600">
+                                  Изоҳ
+                                </th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y">
+                              {prePayments.map((payment, index) => {
+                                // API'dan kelgan createdAt - bu berilgan sana
+                                // Soralgan sana - hozircha mavjud emas, shuning uchun bo'sh qoldiramiz
+                                const givenDate = payment.createdAt
+                                  ? new Date(payment.createdAt).toISOString().split('T')[0]
+                                  : '—';
+                                
+                                return (
+                                  <tr
+                                    key={index}
+                                    className="hover:bg-gray-50 transition-colors"
+                                  >
+                                    <td className="px-4 py-3 text-sm text-gray-700">
+                                      — {/* API'dan soralgan sana kelmaydi */}
+                                    </td>
+                                    <td className="px-4 py-3 text-sm text-gray-700">
+                                      {givenDate}
+                                    </td>
+                                    <td className="px-4 py-3 text-sm text-gray-700 text-right">
+                                      {formatNumberWithDecimals(payment.amount)}
+                                    </td>
+                                    <td className="px-4 py-3 text-sm text-gray-700">
+                                      {payment.comment || '—'}
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
                   </div>
                 )}
               </div>
@@ -1187,8 +1496,9 @@ export const EditWorkOrderModal = ({
                     setBuildingId(Number(value));
                     setBuildingSectionId(null); // Reset section when building changes
                   }}
+                  disabled
                 >
-                  <SelectTrigger className="h-9 text-sm">
+                  <SelectTrigger className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed">
                     <SelectValue placeholder="Танланг" />
                   </SelectTrigger>
                   <SelectContent>
@@ -1208,9 +1518,9 @@ export const EditWorkOrderModal = ({
                 <Select
                   value={buildingSectionId?.toString() || ''}
                   onValueChange={(value) => setBuildingSectionId(Number(value))}
-                  disabled={!buildingId}
+                  disabled
                 >
-                  <SelectTrigger className="h-9 text-sm">
+                  <SelectTrigger className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed">
                     <SelectValue placeholder="Танланг" />
                   </SelectTrigger>
                   <SelectContent>
@@ -1231,31 +1541,8 @@ export const EditWorkOrderModal = ({
                   value={categoryName}
                   onChange={(e) => setCategoryName(e.target.value)}
                   placeholder="Иш категорияси"
-                  className="h-9 text-sm"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs text-gray-600 mb-1">
-                  Иш номи <span className="text-red-500">*</span>
-                </label>
-                <Input
-                  value={workTypeName}
-                  onChange={(e) => setWorkTypeName(e.target.value)}
-                  placeholder="Иш номи"
-                  className="h-9 text-sm"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs text-gray-600 mb-1">
-                  Иш коди <span className="text-red-500">*</span>
-                </label>
-                <Input
-                  value={workCode}
-                  onChange={(e) => setWorkCode(e.target.value)}
-                  placeholder="Иш коди"
-                  className="h-9 text-sm"
+                  className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
+                  readOnly
                 />
               </div>
 
@@ -1267,7 +1554,8 @@ export const EditWorkOrderModal = ({
                   value={unit}
                   onChange={(e) => setUnit(e.target.value)}
                   placeholder="Иш бирлиги"
-                  className="h-9 text-sm"
+                  className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
+                  readOnly
                 />
               </div>
 
@@ -1299,44 +1587,123 @@ export const EditWorkOrderModal = ({
 
               <div>
                 <label className="block text-xs text-gray-600 mb-1">
-                  Пул тури <span className="text-red-500">*</span>
-                </label>
-                <Select
-                  value={moneyTypeId?.toString() || ''}
-                  onValueChange={(value) => setMoneyTypeId(Number(value))}
-                >
-                  <SelectTrigger className="h-9 text-sm">
-                    <SelectValue placeholder="Танланг" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="1">UZS</SelectItem>
-                    <SelectItem value="2">USD</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div>
-                <label className="block text-xs text-gray-600 mb-1">
                   Биргадир <span className="text-red-500">*</span>
                 </label>
-                <Select
-                  value={bossId?.toString() || ''}
-                  onValueChange={(value) => setBossId(Number(value))}
-                >
-                  <SelectTrigger className="h-9 text-sm">
-                    <SelectValue placeholder="Танланг" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {brigadirs.map((chief: any) => (
-                      <SelectItem
+                <Popover open={brigadirOpen} onOpenChange={setBrigadirOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={brigadirOpen}
+                      className="w-full justify-between h-9 text-sm"
+                    >
+                      {selectedBrigadir ? (
+                        <span className="truncate">
+                          {(selectedBrigadir as any).fullName || (selectedBrigadir as any).name}
+                        </span>
+                      ) : (
+                        <span className="text-gray-500">Танланг</span>
+                      )}
+                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-[400px] p-0 flex flex-col" style={{ maxHeight: '400px' }} align="start">
+                    <div className="flex flex-col" style={{ height: '400px' }}>
+                      <div className="px-3 py-2 border-b flex-shrink-0">
+                        <h3 className="font-semibold text-gray-900 mb-2">
+                          Биргадирни танланг
+                        </h3>
+                        <div className="relative">
+                          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                          <Input
+                            placeholder="Қидириш..."
+                            value={brigadirSearch}
+                            onChange={(e) => setBrigadirSearch(e.target.value)}
+                            className="pl-9 h-9"
+                          />
+                        </div>
+                      </div>
+                      <div className="overflow-y-auto flex-1 min-h-0">
+                        {brigadirs
+                          .filter((chief: any) => {
+                            if (!brigadirSearch.trim()) return true;
+                            const searchLower = brigadirSearch.toLowerCase();
+                            const name = (chief.fullName || chief.name || '').toLowerCase();
+                            const jobTitle = (chief.jobTitle || '').toLowerCase();
+                            const phone = (chief.phoneNumber || '').toLowerCase();
+                            return (
+                              name.includes(searchLower) ||
+                              jobTitle.includes(searchLower) ||
+                              phone.includes(searchLower)
+                            );
+                          })
+                          .map((chief: any) => {
+                            const name = chief.fullName || chief.name || '';
+                            const jobTitle = chief.jobTitle || '';
+                            const phone = chief.phoneNumber || '';
+                            const firstLetter = name.charAt(0).toUpperCase();
+                            const isSelected = bossId === chief.id;
+
+                            return (
+                              <button
                         key={chief.id}
-                        value={String(chief.id)}
-                      >
-                        {chief.name || chief.fullName}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                                type="button"
+                                onClick={() => {
+                                  setBossId(chief.id);
+                                  setBrigadirOpen(false);
+                                  setBrigadirSearch('');
+                                }}
+                                className={cn(
+                                  'w-full flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-gray-100 transition-colors text-left',
+                                  isSelected && 'bg-blue-50'
+                                )}
+                              >
+                                <div className="flex-shrink-0 w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white font-semibold">
+                                  {firstLetter}
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-semibold text-gray-900 truncate">
+                                      {name}
+                                    </span>
+                                    {jobTitle && (
+                                      <span className="text-gray-500 text-sm whitespace-nowrap">
+                                        ({jobTitle})
+                                      </span>
+                                    )}
+                                  </div>
+                                  {phone && (
+                                    <div className="text-gray-500 text-sm mt-0.5">
+                                      {phone}
+                                    </div>
+                                  )}
+                                </div>
+                                {isSelected && (
+                                  <Check className="h-4 w-4 text-blue-600 flex-shrink-0" />
+                                )}
+                              </button>
+                            );
+                          })}
+                        {brigadirs.filter((chief: any) => {
+                          if (!brigadirSearch.trim()) return true;
+                          const searchLower = brigadirSearch.toLowerCase();
+                          const name = (chief.fullName || chief.name || '').toLowerCase();
+                          const jobTitle = (chief.jobTitle || '').toLowerCase();
+                          const phone = (chief.phoneNumber || '').toLowerCase();
+                          return (
+                            name.includes(searchLower) ||
+                            jobTitle.includes(searchLower) ||
+                            phone.includes(searchLower)
+                          );
+                        }).length === 0 && (
+                          <div className="p-4 text-center text-sm text-gray-500">
+                            Натижа топилмади
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </PopoverContent>
+                </Popover>
               </div>
 
               <div>
@@ -1374,42 +1741,122 @@ export const EditWorkOrderModal = ({
                   className="min-h-[80px] text-sm"
                 />
               </div>
+
+              <div>
+                <label className="block text-xs text-gray-600 mb-1">
+                  Умумий сумма
+                </label>
+                <Input
+                  value={`${formatNumberWithDecimals((amount || 0) * (unitPrice || 0))} UZS`}
+                  readOnly
+                  className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed font-semibold"
+                />
+              </div>
             </div>
           </div>
 
           {/* Footer */}
-          <div className="flex justify-end gap-2 pt-4 border-t">
-            <Button
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-              disabled={loading}
-            >
-              Ёпиш
-            </Button>
-            <Button
-              onClick={handleSubmit}
-              disabled={
-                loading ||
-                !buildingId ||
-                !buildingSectionId ||
-                !categoryName ||
-                !workTypeName ||
-                !workCode ||
-                !unit ||
-                !amount ||
-                !unitPrice ||
-                !moneyTypeId ||
-                !bossId ||
-                !startDate ||
-                !endDate
-              }
-              className="bg-[#635bff] text-white"
-            >
-              {loading ? 'Сакланилмоқда...' : 'Саклаш'}
-            </Button>
+          <div className="flex justify-end items-center pt-4 border-t">
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                onClick={() => onOpenChange(false)}
+                disabled={loading}
+              >
+                Ёпиш
+              </Button>
+              <Button
+                onClick={handleSubmit}
+                disabled={
+                  loading ||
+                  !buildingId ||
+                  !buildingSectionId ||
+                  !categoryName ||
+                  !unit ||
+                  !amount ||
+                  !unitPrice ||
+                  !moneyTypeId ||
+                  !bossId ||
+                  !startDate ||
+                  !endDate
+                }
+                className="bg-[#635bff] text-white"
+              >
+                {loading ? 'Сакланилмоқда...' : 'Саклаш'}
+              </Button>
+            </div>
           </div>
             </>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Money Request Dialog */}
+      <Dialog open={moneyRequestOpen} onOpenChange={setMoneyRequestOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Пул сўраш</DialogTitle>
+          </DialogHeader>
+          {workOrderDetail && (
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-2 text-sm">
+                <div className="text-gray-600">Объект:</div>
+                <div className="text-right font-medium">{workOrderDetail.buildingName}</div>
+                <div className="text-gray-600">Умумий нарх:</div>
+                <div className="text-right">
+                  {workOrderTotalAmount.toLocaleString()} {moneyTypeId === 1 ? 'UZS' : 'USD'}
+                </div>
+                <div className="text-gray-600">Берилган сумма:</div>
+                <div className="text-right text-green-600">
+                  {(workOrderDetail.prePaymentAmount || 0).toLocaleString()} {moneyTypeId === 1 ? 'UZS' : 'USD'}
+                </div>
+                <div className="text-gray-600">Бериладиган сумма:</div>
+                <div className="text-right text-blue-600 font-semibold">
+                  {remainingAmount.toLocaleString()} {moneyTypeId === 1 ? 'UZS' : 'USD'}
+                </div>
+              </div>
+              <div className="space-y-1">
+                <label className="text-sm text-gray-700">
+                  Пул миқдори ({moneyTypeId === 1 ? 'UZS' : 'USD'})
+                </label>
+                <input
+                  value={moneyAmount ? Number(moneyAmount).toLocaleString('uz-UZ') : ''}
+                  onChange={(e) => {
+                    const value = e.target.value.replace(/[^\d]/g, '');
+                    setMoneyAmount(value);
+                  }}
+                  placeholder="Сумма киритинг"
+                  className="w-full h-10 border rounded px-3"
+                  type="text"
+                />
+              </div>
+              <div className="flex items-center gap-2">
+                {[25, 50, 100].map((p) => (
+                  <button
+                    key={p}
+                    onClick={() =>
+                      setMoneyAmount(String(Math.floor((remainingAmount * p) / 100)))
+                    }
+                    className="flex-1 h-9 border rounded text-sm hover:bg-gray-50"
+                  >
+                    {p}%
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <div className="flex justify-end gap-2 pt-4 border-t">
+            <Button variant="outline" onClick={() => setMoneyRequestOpen(false)}>
+              Бекор қилиш
+            </Button>
+            <Button
+              onClick={handleMoneyRequestSubmit}
+              className="bg-[#635bff] text-white"
+              disabled={isSubmittingMoney}
+            >
+              {isSubmittingMoney ? "Юкланмоқда..." : "Сақлаш"}
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
     </>
