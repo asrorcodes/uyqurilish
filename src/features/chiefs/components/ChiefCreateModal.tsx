@@ -1,5 +1,4 @@
-import { Eye, EyeOff, Upload } from 'lucide-react';
-import { useState } from 'react';
+import { Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -41,8 +40,6 @@ export const ChiefCreateModal = ({
   onCreate,
   onClose,
 }: ChiefCreateModalProps) => {
-  const [showPassword, setShowPassword] = useState(false);
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -120,34 +117,6 @@ export const ChiefCreateModal = ({
               />
             </div>
 
-            {/* Парол */}
-            <div>
-              <Label htmlFor="password">
-                Парол <span className="text-red-500">*</span>
-              </Label>
-              <div className="relative mt-1">
-                <Input
-                  id="password"
-                  type={showPassword ? 'text' : 'password'}
-                  value={modalData.password}
-                  onChange={(e) =>
-                    onModalDataChange({ ...modalData, password: e.target.value })
-                  }
-                  placeholder="Парол"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
-                >
-                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Row 3: Статус va Объектлар */}
-          <div className="grid grid-cols-2 gap-4">
             {/* Статус */}
             <div>
               <Label htmlFor="status">Статус</Label>
@@ -161,7 +130,10 @@ export const ChiefCreateModal = ({
                 </SelectContent>
               </Select>
             </div>
+          </div>
 
+          {/* Row 3: Статус va Объектлар */}
+          <div className="grid grid-cols-1 gap-4">
             {/* Объектлар */}
             <div>
               <Label htmlFor="buildings">Объектлар</Label>
@@ -175,7 +147,7 @@ export const ChiefCreateModal = ({
                       buildingIds: vals.map((v) => Number(v)),
                     })
                   }
-                  placeholder="Объектлар (вергул билан ажра"
+                  placeholder="Объектлар"
                   searchPlaceholder="Қидириш..."
                   allowCustomValue={false}
                 />
@@ -205,7 +177,7 @@ export const ChiefCreateModal = ({
           </Button>
           <Button
             onClick={onCreate}
-            className="bg-[#635bff] hover:bg-[#7200e0]"
+            className="bg-[#635bff] hover:bg-[#7200e0] text-white"
           >
             Қўшиш
           </Button>
@@ -214,4 +186,3 @@ export const ChiefCreateModal = ({
     </Dialog>
   );
 };
-

@@ -1,9 +1,9 @@
-import { useState, useEffect, useRef } from "react";
-import { Check, ChevronsUpDown } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
-import { Input } from "@/components/ui/input";
+import { useState, useEffect, useRef } from 'react';
+import { Check, ChevronsUpDown } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { Input } from '@/components/ui/input';
 
 interface MultiSelectEditableComboboxProps {
   values: string[];
@@ -20,19 +20,19 @@ export function MultiSelectEditableCombobox({
   values = [],
   options,
   onChange,
-  placeholder = "Танланг...",
-  searchPlaceholder = "Қидириш...",
-  emptyMessage = "Натижа топилмади",
+  placeholder = 'Танланг...',
+  searchPlaceholder = 'Қидириш...',
+  emptyMessage = 'Натижа топилмади',
   allowCustomValue = true,
 }: MultiSelectEditableComboboxProps) {
   const [open, setOpen] = useState(false);
-  const [searchValue, setSearchValue] = useState("");
+  const [searchValue, setSearchValue] = useState('');
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   // Reset search when closing
   useEffect(() => {
     if (!open) {
-      setSearchValue("");
+      setSearchValue('');
     } else if (searchInputRef.current) {
       // Focus search input when opening
       setTimeout(() => searchInputRef.current?.focus(), 0);
@@ -43,7 +43,7 @@ export function MultiSelectEditableCombobox({
     const isSelected = values.includes(selectedValue);
     if (isSelected) {
       // Remove value
-      onChange(values.filter(v => v !== selectedValue));
+      onChange(values.filter((v) => v !== selectedValue));
     } else {
       // Add value
       onChange([...values, selectedValue]);
@@ -54,7 +54,7 @@ export function MultiSelectEditableCombobox({
   const handleAddCustom = () => {
     if (searchValue.trim() && !values.includes(searchValue.trim())) {
       onChange([...values, searchValue.trim()]);
-      setSearchValue("");
+      setSearchValue('');
     }
   };
 
@@ -64,7 +64,9 @@ export function MultiSelectEditableCombobox({
       ? placeholder
       : values.length === 1
       ? options.find((opt) => opt.value === values[0])?.label || values[0]
-      : `${values.length} ta tanlangan`;
+      : values
+          .map((val) => options.find((opt) => opt.value === val)?.label || val)
+          .join(', ');
 
   // Filtered options (exclude already selected ones from suggestions, but keep them in list)
   const filteredOptions = options.filter((option) =>
@@ -96,7 +98,11 @@ export function MultiSelectEditableCombobox({
                 onChange={(e) => setSearchValue(e.target.value)}
                 className="h-8"
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" && allowCustomValue && searchValue.trim()) {
+                  if (
+                    e.key === 'Enter' &&
+                    allowCustomValue &&
+                    searchValue.trim()
+                  ) {
                     e.preventDefault();
                     handleAddCustom();
                   }
@@ -109,16 +115,18 @@ export function MultiSelectEditableCombobox({
               {filteredOptions.length === 0 ? (
                 <div className="p-4 text-sm text-center text-gray-500">
                   <div>{emptyMessage}</div>
-                  {allowCustomValue && searchValue.trim() && !values.includes(searchValue.trim()) && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="w-full mt-2 text-blue-600"
-                      onClick={handleAddCustom}
-                    >
-                      + "{searchValue}" ni qo'shish
-                    </Button>
-                  )}
+                  {allowCustomValue &&
+                    searchValue.trim() &&
+                    !values.includes(searchValue.trim()) && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="w-full mt-2 text-blue-600"
+                        onClick={handleAddCustom}
+                      >
+                        + "{searchValue}" ni qo'shish
+                      </Button>
+                    )}
                 </div>
               ) : (
                 <div className="p-1">
@@ -131,34 +139,39 @@ export function MultiSelectEditableCombobox({
                           handleToggle(option.value);
                         }}
                         className={cn(
-                          "flex items-center px-2 py-1.5 cursor-pointer rounded-sm text-sm",
-                          "hover:bg-gray-100 transition-colors",
-                          isSelected && "bg-blue-50"
+                          'flex items-center px-2 py-1.5 cursor-pointer rounded-sm text-sm',
+                          'hover:bg-gray-100 transition-colors',
+                          isSelected && 'bg-blue-50'
                         )}
                       >
                         <Check
                           className={cn(
-                            "mr-2 h-4 w-4 text-blue-600",
-                            isSelected ? "opacity-100" : "opacity-0"
+                            'mr-2 h-4 w-4 text-blue-600',
+                            isSelected ? 'opacity-100' : 'opacity-0'
                           )}
                         />
                         <span className="truncate">{option.label}</span>
                       </div>
                     );
                   })}
-                  {allowCustomValue && searchValue.trim() && !filteredOptions.some(opt => opt.value === searchValue.trim()) && !values.includes(searchValue.trim()) && (
-                    <div className="p-1 border-t">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="w-full text-blue-600 justify-start"
-                        onClick={handleAddCustom}
-                      >
-                        <span className="mr-2">+</span>
-                        "{searchValue}" ni qo'shish
-                      </Button>
-                    </div>
-                  )}
+                  {allowCustomValue &&
+                    searchValue.trim() &&
+                    !filteredOptions.some(
+                      (opt) => opt.value === searchValue.trim()
+                    ) &&
+                    !values.includes(searchValue.trim()) && (
+                      <div className="p-1 border-t">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="w-full text-blue-600 justify-start"
+                          onClick={handleAddCustom}
+                        >
+                          <span className="mr-2">+</span>"{searchValue}" ni
+                          qo'shish
+                        </Button>
+                      </div>
+                    )}
                 </div>
               )}
             </div>
@@ -168,4 +181,3 @@ export function MultiSelectEditableCombobox({
     </div>
   );
 }
-
