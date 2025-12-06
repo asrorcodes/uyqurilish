@@ -248,144 +248,160 @@ export const ViewCreatedWorkModal = ({
               </div>
 
               {/* Details Sidebar */}
-              <div className="w-80 border-l pl-4 space-y-4">
-                <h3 className="font-semibold text-gray-900">Детали</h3>
+              <div className="w-80 border-l pl-4">
+                <h3 className="font-semibold text-gray-900 mb-4">Детали</h3>
 
-                <div>
-                  <label className="block text-xs text-gray-600 mb-1">
-                    Объект номи
-                  </label>
-                  <Select
-                    value={buildingId?.toString() || ''}
-                    disabled
-                  >
-                    <SelectTrigger className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed">
-                      <SelectValue>
-                        {workDetail.buildingName || 'Танланмаган'}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      {buildings.map((building) => (
-                        <SelectItem key={building.id} value={String(building.id)}>
-                          {building.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                <div className="space-y-4">
+                  {/* Row 1: Объект номи, Объект бўлими */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs text-gray-600 mb-1">
+                        Объект номи
+                      </label>
+                      <Select
+                        value={buildingId?.toString() || ''}
+                        disabled
+                      >
+                        <SelectTrigger className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed">
+                          <SelectValue>
+                            {workDetail.buildingName || 'Танланмаган'}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          {buildings.map((building) => (
+                            <SelectItem key={building.id} value={String(building.id)}>
+                              {building.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
 
-                <div>
-                  <label className="block text-xs text-gray-600 mb-1">
-                    Объект бўлими
-                  </label>
-                  <Select
-                    value={buildingSectionId?.toString() || ''}
-                    disabled
-                  >
-                    <SelectTrigger className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed">
-                      <SelectValue>
-                        {workDetail.buildingSectionName || 'Танланмаган'}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      {buildingSection.map((section) => (
-                        <SelectItem key={section.id} value={String(section.id)}>
-                          {section.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                    <div>
+                      <label className="block text-xs text-gray-600 mb-1">
+                        Объект бўлими
+                      </label>
+                      <Select
+                        value={buildingSectionId?.toString() || ''}
+                        disabled
+                      >
+                        <SelectTrigger className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed">
+                          <SelectValue>
+                            {workDetail.buildingSectionName || 'Танланмаган'}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          {buildingSection.map((section) => (
+                            <SelectItem key={section.id} value={String(section.id)}>
+                              {section.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
 
-                <div>
-                  <label className="block text-xs text-gray-600 mb-1">
-                    Иш категорияси
-                  </label>
-                  <Input
-                    value={workDetail.workCategory || ''}
-                    readOnly
-                    className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
-                  />
-                </div>
+                  {/* Row 2: Иш категорияси, Иш бирлиги */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs text-gray-600 mb-1">
+                        Иш категорияси
+                      </label>
+                      <Input
+                        value={workDetail.workCategory || ''}
+                        readOnly
+                        className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
+                      />
+                    </div>
 
-                <div>
-                  <label className="block text-xs text-gray-600 mb-1">
-                    Иш бирлиги
-                  </label>
-                  <Input
-                    value={workDetail.unit || ''}
-                    readOnly
-                    className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
-                  />
-                </div>
+                    <div>
+                      <label className="block text-xs text-gray-600 mb-1">
+                        Иш бирлиги
+                      </label>
+                      <Input
+                        value={workDetail.unit || ''}
+                        readOnly
+                        className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
+                      />
+                    </div>
+                  </div>
 
-                <div>
-                  <label className="block text-xs text-gray-600 mb-1">
-                    Иш миқдори
-                  </label>
-                  <Input
-                    value={formatNumber(workDetail.amount)}
-                    readOnly
-                    className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
-                  />
-                </div>
+                  {/* Row 3: Иш миқдори, Бирлик нархи */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs text-gray-600 mb-1">
+                        Иш миқдори
+                      </label>
+                      <Input
+                        value={formatNumber(workDetail.amount)}
+                        readOnly
+                        className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
+                      />
+                    </div>
 
-                <div>
-                  <label className="block text-xs text-gray-600 mb-1">
-                    Бирлик нархи
-                  </label>
-                  <Input
-                    value={formatNumber(workDetail.unitPrice)}
-                    readOnly
-                    className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
-                  />
-                </div>
+                    <div>
+                      <label className="block text-xs text-gray-600 mb-1">
+                        Бирлик нархи
+                      </label>
+                      <Input
+                        value={formatNumber(workDetail.unitPrice)}
+                        readOnly
+                        className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
+                      />
+                    </div>
+                  </div>
 
-                <div>
-                  <label className="block text-xs text-gray-600 mb-1">
-                    Бошланиш сана
-                  </label>
-                  <Input
-                    type="date"
-                    value={formatDate(workDetail.startDate)}
-                    readOnly
-                    className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
-                  />
-                </div>
+                  {/* Row 4: Бошланиш сана, Тугаш сана */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs text-gray-600 mb-1">
+                        Бошланиш сана
+                      </label>
+                      <Input
+                        type="date"
+                        value={formatDate(workDetail.startDate)}
+                        readOnly
+                        className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
+                      />
+                    </div>
 
-                <div>
-                  <label className="block text-xs text-gray-600 mb-1">
-                    Тугаш сана
-                  </label>
-                  <Input
-                    type="date"
-                    value={formatDate(workDetail.endDate)}
-                    readOnly
-                    className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
-                  />
-                </div>
+                    <div>
+                      <label className="block text-xs text-gray-600 mb-1">
+                        Тугаш сана
+                      </label>
+                      <Input
+                        type="date"
+                        value={formatDate(workDetail.endDate)}
+                        readOnly
+                        className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
+                      />
+                    </div>
+                  </div>
 
-                <div>
-                  <label className="block text-xs text-gray-600 mb-1">
-                    Изоҳ
-                  </label>
-                  <Textarea
-                    value={workDetail.comment || ''}
-                    readOnly
-                    placeholder="Изоҳ мавжуд эмас"
-                    className="min-h-[80px] text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
-                  />
-                </div>
+                  {/* Row 5: Изоҳ (full width) */}
+                  <div>
+                    <label className="block text-xs text-gray-600 mb-1">
+                      Изоҳ
+                    </label>
+                    <Textarea
+                      value={workDetail.comment || ''}
+                      readOnly
+                      placeholder="Изоҳ мавжуд эмас"
+                      className="min-h-[80px] text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
+                    />
+                  </div>
 
-                <div>
-                  <label className="block text-xs text-gray-600 mb-1">
-                    Умумий сумма
-                  </label>
-                  <Input
-                    value={`${formatNumber((workDetail.amount || 0) * (workDetail.unitPrice || 0))} UZS`}
-                    readOnly
-                    className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed font-semibold"
-                  />
+                  {/* Row 6: Умумий сумма (full width) */}
+                  <div>
+                    <label className="block text-xs text-gray-600 mb-1">
+                      Умумий сумма
+                    </label>
+                    <Input
+                      value={`${formatNumber((workDetail.amount || 0) * (workDetail.unitPrice || 0))} UZS`}
+                      readOnly
+                      className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed font-semibold"
+                    />
+                  </div>
                 </div>
               </div>
             </div>

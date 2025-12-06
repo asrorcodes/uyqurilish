@@ -31,7 +31,9 @@ export const KanbanCard = memo(({
   const completedAmount = useMemo(() => work.completedAmount || 0, [work.completedAmount]);
   const totalAmount = useMemo(() => work.totalAmount || work.amount || 0, [work.totalAmount, work.amount]);
   
-  const formattedDate = useMemo(() => formatDate(work.end), [work.end]);
+  // Use createdAt for IN_PROGRESS and FINISHED, end for CREATED
+  const dateToFormat = work.status === 'CREATED' ? work.end : work.createdAt;
+  const formattedDate = useMemo(() => formatDate(dateToFormat || ''), [dateToFormat]);
   const progressColor = useMemo(() => getProgressColor(progress), [progress]);
   const categoryColor = useMemo(() => getCategoryColor(work.categoryName), [work.categoryName]);
   const userInitial = useMemo(() => getUserInitial(work.bossName), [work.bossName]);
@@ -82,12 +84,11 @@ export const KanbanCard = memo(({
         <div className="flex items-center gap-2 text-xs text-gray-500">
           {work.workCode && (
             <span className="font-medium tracking-tight text-gray-700">
-              {work.workCode}
+              {work.workCode} 
             </span>
           )}
         </div>
       </div>
-
       {/* Title row */}
       <div className="flex items-start justify-between mb-2 flex-shrink-0">
         <div className="flex-1 min-w-0 pr-4">
@@ -103,7 +104,7 @@ export const KanbanCard = memo(({
               {work.progress !== undefined && work.progress !== null && (
                 <>
                   {' | '}
-                  {work.status === 'IN_PROGRESS' ? '💰' : '📦'}
+                  {work.status === 'IN_PROGRESS' ? '💰' : '💰'}
                   {' '}
                   {work.progress.toFixed(0)}%
                 </>

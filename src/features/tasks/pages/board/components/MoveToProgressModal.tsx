@@ -50,6 +50,7 @@ export const MoveToProgressModal = ({
   work,
   onConfirm,
 }: MoveToProgressModalProps) => {
+  
   // Form states - barcha maydonlar bo'sh
   const [buildingId, setBuildingId] = useState<number | null>(null);
   const [buildingSectionId, setBuildingSectionId] = useState<number | null>(null);
@@ -94,11 +95,9 @@ export const MoveToProgressModal = ({
     selectedIds,
     quantities,
     unitPrices,
-    allSelected,
     setTab,
     setSearch,
     toggleSelect,
-    toggleSelectAll,
     updateQuantity,
     updateUnitPrice,
     getAllSelectedItems,
@@ -177,11 +176,6 @@ export const MoveToProgressModal = ({
 
   // Get all selected items for summary
   const summaryItems = getAllSelectedItems();
-  const totalAmount = summaryItems.reduce((sum, item) => {
-    const qty = quantities[item.resourceTypeId] ?? 0;
-    const price = item.price || 0;
-    return sum + qty * price;
-  }, 0);
 
   const handleSubmit = async () => {
     if (!work || !buildingId || !buildingSectionId || !categoryName || !workTypeName || 
@@ -195,7 +189,7 @@ export const MoveToProgressModal = ({
       // Get selected resources
       const selectedResources = getAllSelectedItems();
       const resources = selectedResources.map((item) => {
-        // MATERIAL va INSTRUMENT uchun unitPrice null, TECHNIQUE uchun qiymat
+        // Material va Instrument uchun unitPrice null, Technique uchun qiymat
         const isTechnique = item.tab === 'TECHNIQUE';
         const unitPriceValue = isTechnique 
           ? (unitPrices[item.resourceTypeId] || item.price || 0)
@@ -335,17 +329,7 @@ export const MoveToProgressModal = ({
 
                 {/* List */}
                 <div className="border rounded-xl overflow-hidden">
-                  <div className="flex items-center justify-between px-4 py-2 bg-gray-50 border-b">
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={allSelected}
-                        onChange={toggleSelectAll}
-                      />
-                      <span className="text-sm text-gray-600">
-                        Саҳифадаги ҳаммасини танлаш
-                      </span>
-                    </div>
+                  <div className="flex items-center justify-end px-4 py-2 bg-gray-50 border-b">
                     <div className="text-sm text-gray-600">Жами: {total}</div>
                   </div>
 
@@ -390,17 +374,6 @@ export const MoveToProgressModal = ({
                             }`}
                           >
                             <div className="flex items-center gap-3">
-                              <input
-                                className="mt-1"
-                                type="checkbox"
-                                checked={checked}
-                                disabled={isDisabled}
-                                onChange={() =>
-                                  !isDisabled &&
-                                  toggleSelect(item.resourceTypeId, item)
-                                }
-                              />
-
                               {item.url ? (
                                 <img
                                   src={item.url}
@@ -459,16 +432,26 @@ export const MoveToProgressModal = ({
                                 <div className="flex items-end gap-3">
                                   <div className="w-[120px]">
                                     <div className="text-xs text-gray-500 mb-1">
-                                      Миқдор
+                                      Миқдор 
                                     </div>
                                     <FormattedNumberInput
-                                      value={qty}
+                                      value={qty || item.estimateAmount || 0}
                                       onChange={(value) => {
                                         if (!isDisabled) {
+                                          // Format value to 2 decimal places before saving
+                                          const formattedValue = typeof value === 'number' ? Number(value.toFixed(2)) : value;
                                           updateQuantity(
                                             item.resourceTypeId,
-                                            value
+                                            formattedValue
                                           );
+                                          // Miqdor kiritilganda avtomatik tanlash (checkbox o'rniga)
+                                          if (formattedValue > 0 && !selectedIds.includes(item.resourceTypeId)) {
+                                            toggleSelect(item.resourceTypeId, item);
+                                          }
+                                          // Miqdor 0 bo'lsa, tanlashdan olib tashlash
+                                          if (formattedValue === 0 && selectedIds.includes(item.resourceTypeId)) {
+                                            toggleSelect(item.resourceTypeId, item);
+                                          }
                                         }
                                       }}
                                       onKeyDown={(e: React.KeyboardEvent) => {
@@ -531,13 +514,23 @@ export const MoveToProgressModal = ({
                                     Миқдор
                                   </div>
                                   <FormattedNumberInput
-                                    value={qty}
+                                    value={qty || item.estimateAmount || 0}
                                     onChange={(value) => {
                                       if (!isDisabled) {
+                                        // Format value to 2 decimal places before saving
+                                        const formattedValue = typeof value === 'number' ? Number(value.toFixed(2)) : value;
                                         updateQuantity(
                                           item.resourceTypeId,
-                                          value
+                                          formattedValue
                                         );
+                                        // Miqdor kiritilganda avtomatik tanlash (checkbox o'rniga)
+                                        if (formattedValue > 0 && !selectedIds.includes(item.resourceTypeId)) {
+                                          toggleSelect(item.resourceTypeId, item);
+                                        }
+                                        // Miqdor 0 bo'lsa, tanlashdan olib tashlash
+                                        if (formattedValue === 0 && selectedIds.includes(item.resourceTypeId)) {
+                                          toggleSelect(item.resourceTypeId, item);
+                                        }
                                       }
                                     }}
                                     onKeyDown={(e: React.KeyboardEvent) => {
@@ -620,14 +613,6 @@ export const MoveToProgressModal = ({
                         );
                       })}
                     </div>
-                    <div className="mt-3 pt-3 border-t flex items-center justify-between">
-                      <span className="text-sm font-medium text-gray-700">
-                        Жами:
-                      </span>
-                      <span className="text-lg font-bold text-blue-600">
-                        {formatNumberWithDecimals(totalAmount)} сўм
-                      </span>
-                    </div>
                   </div>
                 )}
                   </div>
@@ -640,198 +625,271 @@ export const MoveToProgressModal = ({
             </div>
 
             {/* Details Sidebar */}
-            <div className="w-80 border-l pl-4 space-y-4">
-              <h3 className="font-semibold text-gray-900">Детали</h3>
+            <div className="w-80 border-l pl-4">
+              <h3 className="font-semibold text-gray-900 mb-4">Детали</h3>
 
-              <div>
-                <label className="block text-xs text-gray-600 mb-1">
-                  Объект номи <span className="text-red-500">*</span>
-                </label>
-                <Select
-                  value={buildingId?.toString() || ''}
-                  onValueChange={(value) => {
-                    setBuildingId(Number(value));
-                    setBuildingSectionId(null); // Reset section when building changes
-                  }}
-                  disabled
-                >
-                  <SelectTrigger className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed">
-                    <SelectValue placeholder="Танланг" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {buildings.map((building) => (
-                      <SelectItem key={building.id} value={String(building.id)}>
-                        {building.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div>
-                <label className="block text-xs text-gray-600 mb-1">
-                  Объект бўлими <span className="text-red-500">*</span>
-                </label>
-                <Select
-                  value={buildingSectionId?.toString() || ''}
-                  onValueChange={(value) => setBuildingSectionId(Number(value))}
-                  disabled
-                >
-                  <SelectTrigger className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed">
-                    <SelectValue placeholder="Танланг" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {buildingSection.map((section) => (
-                      <SelectItem key={section.id} value={String(section.id)}>
-                        {section.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div>
-                <label className="block text-xs text-gray-600 mb-1">
-                  Иш категорияси <span className="text-red-500">*</span>
-                </label>
-                <Input
-                  value={categoryName}
-                  onChange={(e) => setCategoryName(e.target.value)}
-                  placeholder="Иш категорияси"
-                  className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
-                  readOnly
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs text-gray-600 mb-1">
-                  Иш номи <span className="text-red-500">*</span>
-                </label>
-                <Input
-                  value={workTypeName}
-                  onChange={(e) => setWorkTypeName(e.target.value)}
-                  placeholder="Иш номи"
-                  className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
-                  readOnly
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs text-gray-600 mb-1">
-                  Иш коди <span className="text-red-500">*</span>
-                </label>
-                <Input
-                  value={workCode}
-                  onChange={(e) => setWorkCode(e.target.value)}
-                  placeholder="Иш коди"
-                  className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
-                  readOnly
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs text-gray-600 mb-1">
-                  Иш бирлиги <span className="text-red-500">*</span>
-                </label>
-                <Input
-                  value={unit}
-                  onChange={(e) => setUnit(e.target.value)}
-                  placeholder="Иш бирлиги"
-                  className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
-                  readOnly
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs text-gray-600 mb-1">
-                  Иш миқдори <span className="text-red-500">*</span>
-                </label>
-                <div className="relative">
-                  <FormattedNumberInput
-                    value={amount}
-                    onChange={(value) => {
-                      setAmount(value);
-                      setHasAmountChanged(true);
-                    }}
-                    placeholder="0"
-                    className="h-9 text-sm pr-10"
-                    allowDecimals={true}
-                  />
-                  {hasAmountChanged && (
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        // Refetch resources with new workAmount first
-                        if (refetchResources) {
-                          await refetchResources(amount);
-                        }
-                        // Then update workAmount state
-                        setWorkAmount(amount);
-                        setHasAmountChanged(false);
+              <div className="space-y-4">
+                {/* Row 1: Объект номи, Объект бўлими */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs text-gray-600 mb-1">
+                      Объект номи <span className="text-red-500">*</span>
+                    </label>
+                    <Select
+                      value={buildingId?.toString() || ''}
+                      onValueChange={(value) => {
+                        setBuildingId(Number(value));
+                        setBuildingSectionId(null); // Reset section when building changes
                       }}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded hover:bg-gray-100 transition-colors"
-                      title="Saqlash va qayta yuklash"
+                      disabled
                     >
-                      <Save className="h-4 w-4 text-blue-600" />
-                    </button>
-                  )}
+                      <SelectTrigger className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed">
+                        <SelectValue placeholder="Танланг" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {buildings.map((building) => (
+                          <SelectItem key={building.id} value={String(building.id)}>
+                            {building.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs text-gray-600 mb-1">
+                      Объект бўлими <span className="text-red-500">*</span>
+                    </label>
+                    <Select
+                      value={buildingSectionId?.toString() || ''}
+                      onValueChange={(value) => setBuildingSectionId(Number(value))}
+                      disabled
+                    >
+                      <SelectTrigger className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed">
+                        <SelectValue placeholder="Танланг" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {buildingSection.map((section) => (
+                          <SelectItem key={section.id} value={String(section.id)}>
+                            {section.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
-              </div>
 
-              <div>
-                <label className="block text-xs text-gray-600 mb-1">
-                  Бирлик нархи <span className="text-red-500">*</span>
-                </label>
-                <FormattedNumberInput
-                  value={unitPrice}
-                  onChange={(value) => setUnitPrice(value)}
-                  placeholder="0"
-                  className="h-9 text-sm"
-                  allowDecimals={true}
-                />
-              </div>
+                {/* Row 2: Иш категорияси, Иш бирлиги */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs text-gray-600 mb-1">
+                      Иш категорияси <span className="text-red-500">*</span>
+                    </label>
+                    <Input
+                      value={categoryName}
+                      onChange={(e) => setCategoryName(e.target.value)}
+                      placeholder="Иш категорияси"
+                      className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
+                      readOnly
+                    />
+                  </div>
 
-              <div>
-                <label className="block text-xs text-gray-600 mb-1">
-                  Биргадир <span className="text-red-500">*</span>
-                </label>
-                <Popover open={brigadirOpen} onOpenChange={setBrigadirOpen}>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      role="combobox"
-                      aria-expanded={brigadirOpen}
-                      className="w-full justify-between h-9 text-sm"
-                    >
-                      {selectedBrigadir ? (
-                        <span className="truncate">
-                          {(selectedBrigadir as any).fullName || (selectedBrigadir as any).name}
-                        </span>
-                      ) : (
-                        <span className="text-gray-500">Танланг</span>
+                  <div>
+                    <label className="block text-xs text-gray-600 mb-1">
+                      Иш бирлиги <span className="text-red-500">*</span>
+                    </label>
+                    <Input
+                      value={unit}
+                      onChange={(e) => setUnit(e.target.value)}
+                      placeholder="Иш бирлиги"
+                      className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
+                      readOnly
+                    />
+                  </div>
+                </div>
+
+                {/* Row 3: Иш номи, Иш коди */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs text-gray-600 mb-1">
+                      Иш номи <span className="text-red-500">*</span>
+                    </label>
+                    <Input
+                      value={workTypeName}
+                      onChange={(e) => setWorkTypeName(e.target.value)}
+                      placeholder="Иш номи"
+                      className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
+                      readOnly
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs text-gray-600 mb-1">
+                      Иш коди <span className="text-red-500">*</span>
+                    </label>
+                    <Input
+                      value={workCode}
+                      onChange={(e) => setWorkCode(e.target.value)}
+                      placeholder="Иш коди"
+                      className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
+                      readOnly
+                    />
+                  </div>
+                </div>
+
+                {/* Row 4: Иш миқдори, Бирлик нархи */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs text-gray-600 mb-1">
+                      Иш миқдори <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <FormattedNumberInput
+                        value={amount}
+                        onChange={(value) => {
+                          setAmount(value);
+                          setHasAmountChanged(true);
+                        }}
+                        placeholder="0"
+                        className="h-9 text-sm pr-10"
+                        allowDecimals={true}
+                      />
+                      {hasAmountChanged && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            // Refetch resources with new workAmount first
+                            if (refetchResources) {
+                              await refetchResources(amount);
+                            }
+                            // Then update workAmount state
+                            setWorkAmount(amount);
+                            setHasAmountChanged(false);
+                          }}
+                          className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded hover:bg-gray-100 transition-colors"
+                          title="Saqlash va qayta yuklash"
+                        >
+                          <Save className="h-4 w-4 text-blue-600" />
+                        </button>
                       )}
-                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-[400px] p-0 flex flex-col" style={{ maxHeight: '400px' }} align="start">
-                    <div className="flex flex-col" style={{ height: '400px' }}>
-                      <div className="px-3 py-2 border-b flex-shrink-0">
-                        <h3 className="font-semibold text-gray-900 mb-2">
-                          Биргадирни танланг
-                        </h3>
-                        <div className="relative">
-                          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                          <Input
-                            placeholder="Қидириш..."
-                            value={brigadirSearch}
-                            onChange={(e) => setBrigadirSearch(e.target.value)}
-                            className="pl-9 h-9"
-                          />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs text-gray-600 mb-1">
+                      Бирлик нархи <span className="text-red-500">*</span>
+                    </label>
+                    <FormattedNumberInput
+                      value={unitPrice}
+                      onChange={(value) => setUnitPrice(value)}
+                      placeholder="0"
+                      className="h-9 text-sm"
+                      allowDecimals={true}
+                    />
+                  </div>
+                </div>
+
+                {/* Row 5: Биргадир (full width) */}
+                <div>
+                  <label className="block text-xs text-gray-600 mb-1">
+                    Биргадир <span className="text-red-500">*</span>
+                  </label>
+                  <Popover open={brigadirOpen} onOpenChange={setBrigadirOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={brigadirOpen}
+                        className="w-full justify-between h-9 text-sm"
+                      >
+                        {selectedBrigadir ? (
+                          <span className="truncate">
+                            {(selectedBrigadir as any).fullName || (selectedBrigadir as any).name}
+                          </span>
+                        ) : (
+                          <span className="text-gray-500">Танланг</span>
+                        )}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[400px] p-0 flex flex-col" style={{ maxHeight: '400px' }} align="start">
+                      <div className="flex flex-col" style={{ height: '400px' }}>
+                        <div className="px-3 py-2 border-b flex-shrink-0">
+                          <h3 className="font-semibold text-gray-900 mb-2">
+                            Биргадирни танланг
+                          </h3>
+                          <div className="relative">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                            <Input
+                              placeholder="Қидириш..."
+                              value={brigadirSearch}
+                              onChange={(e) => setBrigadirSearch(e.target.value)}
+                              className="pl-9 h-9"
+                            />
+                          </div>
                         </div>
-                      </div>
-                      <div className="overflow-y-auto flex-1 min-h-0">
-                        {brigadirs
-                          .filter((chief: any) => {
+                        <div className="overflow-y-auto flex-1 min-h-0">
+                          {brigadirs
+                            .filter((chief: any) => {
+                              if (!brigadirSearch.trim()) return true;
+                              const searchLower = brigadirSearch.toLowerCase();
+                              const name = (chief.fullName || chief.name || '').toLowerCase();
+                              const jobTitle = (chief.jobTitle || '').toLowerCase();
+                              const phone = (chief.phoneNumber || '').toLowerCase();
+                              return (
+                                name.includes(searchLower) ||
+                                jobTitle.includes(searchLower) ||
+                                phone.includes(searchLower)
+                              );
+                            })
+                            .map((chief: any) => {
+                              const name = chief.fullName || chief.name || '';
+                              const jobTitle = chief.jobTitle || '';
+                              const phone = chief.phoneNumber || '';
+                              const firstLetter = name.charAt(0).toUpperCase();
+                              const isSelected = bossId === chief.id;
+
+                              return (
+                                <button
+                                  key={chief.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setBossId(chief.id);
+                                    setBrigadirOpen(false);
+                                    setBrigadirSearch('');
+                                  }}
+                                  className={cn(
+                                    'w-full flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-gray-100 transition-colors text-left',
+                                    isSelected && 'bg-blue-50'
+                                  )}
+                                >
+                                  <div className="flex-shrink-0 w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white font-semibold">
+                                    {firstLetter}
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <div className="flex items-center gap-2">
+                                      <span className="font-semibold text-gray-900 truncate">
+                                        {name}
+                                      </span>
+                                      {jobTitle && (
+                                        <span className="text-gray-500 text-sm whitespace-nowrap">
+                                          ({jobTitle})
+                                        </span>
+                                      )}
+                                    </div>
+                                    {phone && (
+                                      <div className="text-gray-500 text-sm mt-0.5">
+                                        {phone}
+                                      </div>
+                                    )}
+                                  </div>
+                                  {isSelected && (
+                                    <Check className="h-4 w-4 text-blue-600 flex-shrink-0" />
+                                  )}
+                                </button>
+                              );
+                            })}
+                          {brigadirs.filter((chief: any) => {
                             if (!brigadirSearch.trim()) return true;
                             const searchLower = brigadirSearch.toLowerCase();
                             const name = (chief.fullName || chief.name || '').toLowerCase();
@@ -842,121 +900,68 @@ export const MoveToProgressModal = ({
                               jobTitle.includes(searchLower) ||
                               phone.includes(searchLower)
                             );
-                          })
-                          .map((chief: any) => {
-                            const name = chief.fullName || chief.name || '';
-                            const jobTitle = chief.jobTitle || '';
-                            const phone = chief.phoneNumber || '';
-                            const firstLetter = name.charAt(0).toUpperCase();
-                            const isSelected = bossId === chief.id;
-
-                            return (
-                              <button
-                                key={chief.id}
-                                type="button"
-                                onClick={() => {
-                                  setBossId(chief.id);
-                                  setBrigadirOpen(false);
-                                  setBrigadirSearch('');
-                                }}
-                                className={cn(
-                                  'w-full flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-gray-100 transition-colors text-left',
-                                  isSelected && 'bg-blue-50'
-                                )}
-                              >
-                                <div className="flex-shrink-0 w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white font-semibold">
-                                  {firstLetter}
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                  <div className="flex items-center gap-2">
-                                    <span className="font-semibold text-gray-900 truncate">
-                                      {name}
-                                    </span>
-                                    {jobTitle && (
-                                      <span className="text-gray-500 text-sm whitespace-nowrap">
-                                        ({jobTitle})
-                                      </span>
-                                    )}
-                                  </div>
-                                  {phone && (
-                                    <div className="text-gray-500 text-sm mt-0.5">
-                                      {phone}
-                                    </div>
-                                  )}
-                                </div>
-                                {isSelected && (
-                                  <Check className="h-4 w-4 text-blue-600 flex-shrink-0" />
-                                )}
-                              </button>
-                            );
-                          })}
-                        {brigadirs.filter((chief: any) => {
-                          if (!brigadirSearch.trim()) return true;
-                          const searchLower = brigadirSearch.toLowerCase();
-                          const name = (chief.fullName || chief.name || '').toLowerCase();
-                          const jobTitle = (chief.jobTitle || '').toLowerCase();
-                          const phone = (chief.phoneNumber || '').toLowerCase();
-                          return (
-                            name.includes(searchLower) ||
-                            jobTitle.includes(searchLower) ||
-                            phone.includes(searchLower)
-                          );
-                        }).length === 0 && (
-                          <div className="p-4 text-center text-sm text-gray-500">
-                            Натижа топилмади
-                          </div>
-                        )}
+                          }).length === 0 && (
+                            <div className="p-4 text-center text-sm text-gray-500">
+                              Натижа топилмади
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  </PopoverContent>
-                </Popover>
-              </div>
+                    </PopoverContent>
+                  </Popover>
+                </div>
 
-              <div>
-                <label className="block text-xs text-gray-600 mb-1">
-                  Бошланиш сана <span className="text-red-500">*</span>
-                </label>
-                <Input
-                  type="date"
-                  value={startDate ? formatDate(startDate) : ''}
-                  onChange={(e) => setStartDate(e.target.value)}
-                  className="h-9 text-sm"
-                />
-              </div>
+                {/* Row 6: Бошланиш сана, Тугаш сана */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs text-gray-600 mb-1">
+                      Бошланиш сана <span className="text-red-500">*</span>
+                    </label>
+                    <Input
+                      type="date"
+                      value={startDate ? formatDate(startDate) : ''}
+                      onChange={(e) => setStartDate(e.target.value)}
+                      className="h-9 text-sm"
+                    />
+                  </div>
 
-              <div>
-                <label className="block text-xs text-gray-600 mb-1">
-                  Тугаш сана <span className="text-red-500">*</span>
-                </label>
-                <Input
-                  type="date"
-                  value={endDate ? formatDate(endDate) : ''}
-                  onChange={(e) => setEndDate(e.target.value)}
-                  className="h-9 text-sm"
-                />
-              </div>
+                  <div>
+                    <label className="block text-xs text-gray-600 mb-1">
+                      Тугаш сана <span className="text-red-500">*</span>
+                    </label>
+                    <Input
+                      type="date"
+                      value={endDate ? formatDate(endDate) : ''}
+                      onChange={(e) => setEndDate(e.target.value)}
+                      className="h-9 text-sm"
+                    />
+                  </div>
+                </div>
 
-              <div>
-                <label className="block text-xs text-gray-600 mb-1">
-                  Изоҳ
-                </label>
-                <Textarea
-                  value={comment}
-                  onChange={(e) => setComment(e.target.value)}
-                  placeholder="1-2 қаторли маълумот..."
-                  className="min-h-[80px] text-sm"
-                />
-              </div>
+                {/* Row 7: Изоҳ (full width) */}
+                <div>
+                  <label className="block text-xs text-gray-600 mb-1">
+                    Изоҳ
+                  </label>
+                  <Textarea
+                    value={comment}
+                    onChange={(e) => setComment(e.target.value)}
+                    placeholder="1-2 қаторли маълумот..."
+                    className="min-h-[80px] text-sm"
+                  />
+                </div>
 
-              <div>
-                <label className="block text-xs text-gray-600 mb-1">
-                  Умумий сумма
-                </label>
-                <Input
-                  value={`${formatNumberWithDecimals((amount || 0) * (unitPrice || 0))} UZS`}
-                  readOnly
-                  className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed font-semibold"
-                />
+                {/* Row 8: Умумий сумма (full width) */}
+                <div>
+                  <label className="block text-xs text-gray-600 mb-1">
+                    Умумий сумма
+                  </label>
+                  <Input
+                    value={`${formatNumberWithDecimals((amount || 0) * (unitPrice || 0))} UZS`}
+                    readOnly
+                    className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed font-semibold"
+                  />
+                </div>
               </div>
             </div>
           </div>

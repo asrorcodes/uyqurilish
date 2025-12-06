@@ -50,12 +50,14 @@ export interface CreatedWorkDetail {
 interface ActiveBoardApiItem {
   id: number;
   workType: string;
+  workCode?: string;
   unit: string;
   prePaymentPercent: number;
   username: string;
   createdAt: string;
   workCategory: string;
   status: 'IN_PROGRESS' | 'COMPLETED';
+  requiredWorkId: number;
 }
 
 // "Яратилди" ustuni uchun query parametrlari
@@ -63,6 +65,7 @@ export interface CreatedWorksParams {
   buildingId?: number;
   buildingSectionId?: number;
   workCategoryId?: number;
+  bossId?: number;
   search?: string;
   startDate?: string | null;
   endDate?: string | null;
@@ -117,7 +120,7 @@ const transformActiveBoardItem = (item: ActiveBoardApiItem): BoardWorkItem => {
     id: item.id,
     workType: item.workType,
     workTypeId: 0, // API'dan kelmaydi
-    workCode: undefined,
+    workCode: item.workCode,
     categoryName: item.workCategory,
     bossName: item.username || undefined,
     boosId: undefined,
@@ -133,9 +136,10 @@ const transformActiveBoardItem = (item: ActiveBoardApiItem): BoardWorkItem => {
     buildingSectionName: '',
     buildingSectionId: 0,
     requisitionId: undefined,
-    requiredWorkId: undefined,
+    requiredWorkId: item.requiredWorkId,
     start: item.createdAt,
     end: item.createdAt,
+    createdAt: item.createdAt,
     comment: null,
     progress,
     completedAmount,
@@ -191,6 +195,7 @@ export const getCreatedWorks = async (
     buildingId,
     buildingSectionId,
     workCategoryId,
+    bossId,
     search,
     startDate,
     endDate,
@@ -211,6 +216,9 @@ export const getCreatedWorks = async (
   }
   if (workCategoryId !== undefined) {
     queryParams.categoryId = workCategoryId;
+  }
+  if (bossId !== undefined) {
+    queryParams.bossId = bossId;
   }
   if (search !== undefined && search.trim()) {
     queryParams.search = search.trim();
@@ -310,6 +318,7 @@ export interface ActiveWorksParams {
   buildingId?: number;
   buildingSectionId?: number;
   workCategoryId?: number;
+  bossId?: number;
   search?: string;
   startDate?: string | null;
   endDate?: string | null;
@@ -325,6 +334,7 @@ export const getActiveWorks = async (
     buildingId,
     buildingSectionId,
     workCategoryId,
+    bossId,
     search,
     startDate,
     endDate,
@@ -344,6 +354,7 @@ export const getActiveWorks = async (
       buildingId,
       sectionId: buildingSectionId,
       categoryId: workCategoryId,
+      bossId,
       search,
       start: startDate || undefined,
       end: endDate || undefined,
@@ -364,6 +375,7 @@ export const getActiveWorks = async (
       buildingId,
       sectionId: buildingSectionId,
       categoryId: workCategoryId,
+      bossId,
       search,
       start: startDate || undefined,
       end: endDate || undefined,
@@ -429,6 +441,7 @@ export interface WorkOrderDetail {
   buildingSection: string;
   workCategory: string;
   workType: string;
+  workCode?: string;
   unit: string;
   amount: number;
   unitPrice: number;
@@ -438,6 +451,8 @@ export interface WorkOrderDetail {
   end: string;
   prePaymentAmount: number;
   remainAmount: number;
+  requiredWorkId?: number;
+  requisitionId?: number;
 }
 
 // Work order resource usage history item
@@ -522,6 +537,24 @@ export const getWorkOrderPrePayments = async (
     `/works/boards/orders/${workOrderId}/pre-payments`
   );
 
+  return res.data;
+};
+
+// Request money for work order
+export interface RequestMoneyForWorkOrderRequest {
+  amount: number;
+  moneyTypeId: number;
+}
+
+export const requestMoneyForWorkOrder = async (
+  requisitionId: number,
+  sourceId: number,
+  data: RequestMoneyForWorkOrderRequest
+): Promise<any> => {
+  const res = await api.post(
+    `/requisitions/moneys/requests?requisitionId=${requisitionId}&sourceId=${sourceId}`,
+    data
+  );
   return res.data;
 };
 
