@@ -29,6 +29,7 @@ import {
   Tag,
   Warehouse,
   LayoutDashboard,
+  UserCog,
 } from 'lucide-react';
 
 import {
@@ -46,7 +47,12 @@ import {
   SidebarMenuSubButton,
   useSidebar,
 } from '@/components/ui/sidebar';
-import { NavLink, useLocation, useSearchParams, useNavigate } from 'react-router-dom';
+import {
+  NavLink,
+  useLocation,
+  useSearchParams,
+  useNavigate,
+} from 'react-router-dom';
 import { useAuthStore } from '@/features/auth/store/useAuthStore';
 import { filterMenuItemsByRole } from '@/shared/config/routePermissions';
 import { useMemo, useState, useCallback, memo, useEffect } from 'react';
@@ -70,6 +76,9 @@ const getRoleNameUz = (role: string): string => {
 
 // ERP тизими учун меню маълумотлари
 const allMenuItems = [
+  { title: 'Ташкилотлар', url: '/organizations', icon: Building2 },
+  { title: 'Админлар', url: '/admins', icon: UserCog },
+  { title: 'Тарифлар', url: '/tariffs', icon: DollarSign },
   { title: 'Ишлар доскаси', url: '/tasks/board', icon: LayoutDashboard },
   { title: 'Ходимлар', url: '/employees', icon: Users },
   { title: 'Бригадирлар', url: '/chiefs', icon: Users },
@@ -100,10 +109,13 @@ export const AppSidebar = memo(function AppSidebar({
   const [showLogoutDialog, setShowLogoutDialog] = useState(false);
   const [showPasswordDialog, setShowPasswordDialog] = useState(false);
   const [requisitionsCount, setRequisitionsCount] = useState<number>(0);
-  const [requestsTabCounts, setRequestsTabCounts] = useState<Record<string, number>>({});
+  const [requestsTabCounts, setRequestsTabCounts] = useState<
+    Record<string, number>
+  >({});
   const [isTasksDropdownOpen, setIsTasksDropdownOpen] = useState(true);
   const [isResourcesDropdownOpen, setIsResourcesDropdownOpen] = useState(true);
-  const [isResourceEstimatesDropdownOpen, setIsResourceEstimatesDropdownOpen] = useState(true);
+  const [isResourceEstimatesDropdownOpen, setIsResourceEstimatesDropdownOpen] =
+    useState(true);
   const [isRequestsDropdownOpen, setIsRequestsDropdownOpen] = useState(true);
   const [isSettingsDropdownOpen, setIsSettingsDropdownOpen] = useState(true);
 
@@ -144,7 +156,7 @@ export const AppSidebar = memo(function AppSidebar({
         // Har bir tab type uchun count'lar
         const tabCounts: Record<string, number> = {};
         const types = ['WORK', 'REQUEST_MATERIAL', 'REQUEST_MONEY'] as const;
-        
+
         await Promise.all(
           types.map(async (type) => {
             try {
@@ -156,7 +168,7 @@ export const AppSidebar = memo(function AppSidebar({
                 }
                 return sum;
               }, 0);
-              
+
               // Har bir type'ga tegishli tab'lar uchun count'ni saqlash
               if (type === 'WORK') {
                 tabCounts['workrequest'] = typeTotal;
@@ -168,11 +180,14 @@ export const AppSidebar = memo(function AppSidebar({
                 tabCounts['moneyrequest'] = typeTotal;
               }
             } catch (error) {
-              console.error(`Requisitions counts olishda xatolik (${type}):`, error);
+              console.error(
+                `Requisitions counts olishda xatolik (${type}):`,
+                error
+              );
             }
           })
         );
-        
+
         setRequestsTabCounts(tabCounts);
       } catch (error) {
         console.error('Requisitions counts olishda xatolik:', error);
@@ -181,7 +196,7 @@ export const AppSidebar = memo(function AppSidebar({
       }
     };
 
-    if (user) {
+    if (user && user.roles.find((role) => role !== 'SUPER_ADMIN')) {
       fetchCounts();
       // Har 30 soniyada yangilash
       const interval = setInterval(fetchCounts, 30000);
@@ -207,13 +222,13 @@ export const AppSidebar = memo(function AppSidebar({
   }, [logout]);
 
   return (
-    <Sidebar {...props} collapsible="icon" className='z-50' ref={props.ref}>
+    <Sidebar {...props} collapsible="icon" className="z-50" ref={props.ref}>
       {/* Yuqori qism */}
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton 
-              size="lg" 
+            <SidebarMenuButton
+              size="lg"
               onClick={toggleSidebar}
               className="w-full flex items-center gap-2 hover:bg-sidebar-accent"
             >
@@ -270,10 +285,7 @@ export const AppSidebar = memo(function AppSidebar({
                         <SidebarMenuSubItem>
                           <NavLink to="/tasks/works">
                             {({ isActive }) => (
-                              <SidebarMenuSubButton
-                                asChild
-                                isActive={isActive}
-                              >
+                              <SidebarMenuSubButton asChild isActive={isActive}>
                                 <span className="flex items-center gap-2">
                                   <ClipboardList className="size-4" />
                                   <span>Ишлар</span>
@@ -285,10 +297,7 @@ export const AppSidebar = memo(function AppSidebar({
                         <SidebarMenuSubItem>
                           <NavLink to="/tasks/work-plan">
                             {({ isActive }) => (
-                              <SidebarMenuSubButton
-                                asChild
-                                isActive={isActive}
-                              >
+                              <SidebarMenuSubButton asChild isActive={isActive}>
                                 <span className="flex items-center gap-2">
                                   <CalendarCheck className="size-4" />
                                   <span>Ишлар режаси</span>
@@ -300,10 +309,7 @@ export const AppSidebar = memo(function AppSidebar({
                         <SidebarMenuSubItem>
                           <NavLink to="/tasks/work-types">
                             {({ isActive }) => (
-                              <SidebarMenuSubButton
-                                asChild
-                                isActive={isActive}
-                              >
+                              <SidebarMenuSubButton asChild isActive={isActive}>
                                 <span className="flex items-center gap-2">
                                   <ListChecks className="size-4" />
                                   <span>Иш турлари рўйхати</span>
@@ -315,10 +321,7 @@ export const AppSidebar = memo(function AppSidebar({
                         <SidebarMenuSubItem>
                           <NavLink to="/tasks/work-categories">
                             {({ isActive }) => (
-                              <SidebarMenuSubButton
-                                asChild
-                                isActive={isActive}
-                              >
+                              <SidebarMenuSubButton asChild isActive={isActive}>
                                 <span className="flex items-center gap-2">
                                   <Building2 className="size-4" />
                                   <span>Иш бўлимлари</span>
@@ -362,10 +365,7 @@ export const AppSidebar = memo(function AppSidebar({
                         <SidebarMenuSubItem>
                           <NavLink to="/resources?tab=material">
                             {({ isActive }) => (
-                              <SidebarMenuSubButton
-                                asChild
-                                isActive={isActive}
-                              >
+                              <SidebarMenuSubButton asChild isActive={isActive}>
                                 <span className="flex items-center gap-2">
                                   <Boxes className="size-4" />
                                   <span>Материаллар</span>
@@ -377,10 +377,7 @@ export const AppSidebar = memo(function AppSidebar({
                         <SidebarMenuSubItem>
                           <NavLink to="/resources?tab=instrument">
                             {({ isActive }) => (
-                              <SidebarMenuSubButton
-                                asChild
-                                isActive={isActive}
-                              >
+                              <SidebarMenuSubButton asChild isActive={isActive}>
                                 <span className="flex items-center gap-2">
                                   <Wrench className="size-4" />
                                   <span>Инструментлар</span>
@@ -392,10 +389,7 @@ export const AppSidebar = memo(function AppSidebar({
                         <SidebarMenuSubItem>
                           <NavLink to="/resources?tab=technique">
                             {({ isActive }) => (
-                              <SidebarMenuSubButton
-                                asChild
-                                isActive={isActive}
-                              >
+                              <SidebarMenuSubButton asChild isActive={isActive}>
                                 <span className="flex items-center gap-2">
                                   <Cpu className="size-4" />
                                   <span>Техникалар</span>
@@ -420,7 +414,9 @@ export const AppSidebar = memo(function AppSidebar({
                         if (state === 'collapsed') {
                           navigate('/resource-estimates?tab=all');
                         } else {
-                          setIsResourceEstimatesDropdownOpen(!isResourceEstimatesDropdownOpen);
+                          setIsResourceEstimatesDropdownOpen(
+                            !isResourceEstimatesDropdownOpen
+                          );
                         }
                       }}
                       tooltip={item.title}
@@ -439,10 +435,7 @@ export const AppSidebar = memo(function AppSidebar({
                         <SidebarMenuSubItem>
                           <NavLink to="/resource-estimates?tab=all">
                             {({ isActive }) => (
-                              <SidebarMenuSubButton
-                                asChild
-                                isActive={isActive}
-                              >
+                              <SidebarMenuSubButton asChild isActive={isActive}>
                                 <span className="flex items-center gap-2">
                                   <PackageSearch className="size-4" />
                                   <span>Барчаси</span>
@@ -454,10 +447,7 @@ export const AppSidebar = memo(function AppSidebar({
                         <SidebarMenuSubItem>
                           <NavLink to="/resource-estimates?tab=material">
                             {({ isActive }) => (
-                              <SidebarMenuSubButton
-                                asChild
-                                isActive={isActive}
-                              >
+                              <SidebarMenuSubButton asChild isActive={isActive}>
                                 <span className="flex items-center gap-2">
                                   <Boxes className="size-4" />
                                   <span>Материаллар</span>
@@ -469,10 +459,7 @@ export const AppSidebar = memo(function AppSidebar({
                         <SidebarMenuSubItem>
                           <NavLink to="/resource-estimates?tab=instrument">
                             {({ isActive }) => (
-                              <SidebarMenuSubButton
-                                asChild
-                                isActive={isActive}
-                              >
+                              <SidebarMenuSubButton asChild isActive={isActive}>
                                 <span className="flex items-center gap-2">
                                   <Wrench className="size-4" />
                                   <span>Инструментлар</span>
@@ -484,10 +471,7 @@ export const AppSidebar = memo(function AppSidebar({
                         <SidebarMenuSubItem>
                           <NavLink to="/resource-estimates?tab=technology">
                             {({ isActive }) => (
-                              <SidebarMenuSubButton
-                                asChild
-                                isActive={isActive}
-                              >
+                              <SidebarMenuSubButton asChild isActive={isActive}>
                                 <span className="flex items-center gap-2">
                                   <Cpu className="size-4" />
                                   <span>Техникалар</span>
@@ -499,10 +483,7 @@ export const AppSidebar = memo(function AppSidebar({
                         <SidebarMenuSubItem>
                           <NavLink to="/resource-estimates?tab=salary">
                             {({ isActive }) => (
-                              <SidebarMenuSubButton
-                                asChild
-                                isActive={isActive}
-                              >
+                              <SidebarMenuSubButton asChild isActive={isActive}>
                                 <span className="flex items-center gap-2">
                                   <Banknote className="size-4" />
                                   <span>Маош</span>
@@ -514,10 +495,7 @@ export const AppSidebar = memo(function AppSidebar({
                         <SidebarMenuSubItem>
                           <NavLink to="/resource-estimates?tab=other">
                             {({ isActive }) => (
-                              <SidebarMenuSubButton
-                                asChild
-                                isActive={isActive}
-                              >
+                              <SidebarMenuSubButton asChild isActive={isActive}>
                                 <span className="flex items-center gap-2">
                                   <Layers className="size-4" />
                                   <span>Бошқалар</span>
@@ -562,13 +540,21 @@ export const AppSidebar = memo(function AppSidebar({
                       )}
                     </SidebarMenuButton>
                     {isRequestsDropdownOpen && (
-                      <SidebarMenuSub >
-                        <SidebarMenuSubItem >
+                      <SidebarMenuSub>
+                        <SidebarMenuSubItem>
                           <SidebarMenuSubButton
                             asChild
-                            isActive={location.pathname === '/requests' && (searchParams.get('t') === 'workrequest' || (!searchParams.get('t') && location.pathname === '/requests'))}
+                            isActive={
+                              location.pathname === '/requests' &&
+                              (searchParams.get('t') === 'workrequest' ||
+                                (!searchParams.get('t') &&
+                                  location.pathname === '/requests'))
+                            }
                           >
-                            <NavLink to="/requests?t=workrequest" className="flex items-center gap-2">
+                            <NavLink
+                              to="/requests?t=workrequest"
+                              className="flex items-center gap-2"
+                            >
                               <ClipboardList className="size-4" />
                               <span className="flex-1">Иш сўровлари</span>
                               {requestsTabCounts['workrequest'] > 0 && (
@@ -579,13 +565,19 @@ export const AppSidebar = memo(function AppSidebar({
                             </NavLink>
                           </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
-                        <SidebarMenuSubItem >
+                        <SidebarMenuSubItem>
                           <SidebarMenuSubButton
                             asChild
-                            className='h-10'
-                            isActive={location.pathname === '/requests' && searchParams.get('t') === 'resourcerequest'}
+                            className="h-10"
+                            isActive={
+                              location.pathname === '/requests' &&
+                              searchParams.get('t') === 'resourcerequest'
+                            }
                           >
-                            <NavLink to="/requests?t=resourcerequest" className="flex items-center gap-2">
+                            <NavLink
+                              to="/requests?t=resourcerequest"
+                              className="flex items-center gap-2"
+                            >
                               <Package className="size-4" />
                               <span className="flex-1">Ресурслар сўрови</span>
                               {requestsTabCounts['resourcerequest'] > 0 && (
@@ -596,12 +588,18 @@ export const AppSidebar = memo(function AppSidebar({
                             </NavLink>
                           </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
-                        <SidebarMenuSubItem  >
+                        <SidebarMenuSubItem>
                           <SidebarMenuSubButton
                             asChild
-                            isActive={location.pathname === '/requests' && searchParams.get('t') === 'moneyrequest'}
+                            isActive={
+                              location.pathname === '/requests' &&
+                              searchParams.get('t') === 'moneyrequest'
+                            }
                           >
-                            <NavLink to="/requests?t=moneyrequest" className="flex items-center gap-2">
+                            <NavLink
+                              to="/requests?t=moneyrequest"
+                              className="flex items-center gap-2"
+                            >
                               <DollarSign className="size-4" />
                               <span className="flex-1">Пул сўровлари</span>
                               {requestsTabCounts['moneyrequest'] > 0 && (
@@ -612,35 +610,64 @@ export const AppSidebar = memo(function AppSidebar({
                             </NavLink>
                           </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
-                        <SidebarMenuSubItem  >
+                        <SidebarMenuSubItem>
                           <SidebarMenuSubButton
                             asChild
-                            className='h-10'
-                            isActive={location.pathname === '/requests' && searchParams.get('t') === 'requestmoneyfromcounterparties'}
+                            className="h-10"
+                            isActive={
+                              location.pathname === '/requests' &&
+                              searchParams.get('t') ===
+                                'requestmoneyfromcounterparties'
+                            }
                           >
-                            <NavLink to="/requests?t=requestmoneyfromcounterparties" className="flex items-center gap-2">
+                            <NavLink
+                              to="/requests?t=requestmoneyfromcounterparties"
+                              className="flex items-center gap-2"
+                            >
                               <Layers className="size-4" />
-                              <span className="flex-1">Контрагентларга пул сўрови</span>
-                              {requestsTabCounts['requestmoneyfromcounterparties'] > 0 && (
+                              <span className="flex-1">
+                                Контрагентларга пул сўрови
+                              </span>
+                              {requestsTabCounts[
+                                'requestmoneyfromcounterparties'
+                              ] > 0 && (
                                 <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold text-white bg-red-500 rounded-full">
-                                  {requestsTabCounts['requestmoneyfromcounterparties']}
+                                  {
+                                    requestsTabCounts[
+                                      'requestmoneyfromcounterparties'
+                                    ]
+                                  }
                                 </span>
                               )}
                             </NavLink>
                           </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
-                        <SidebarMenuSubItem  >
+                        <SidebarMenuSubItem>
                           <SidebarMenuSubButton
                             asChild
-                            isActive={location.pathname === '/requests' && searchParams.get('t') === 'paymoneytocounterparties'}
-                            className='h-10'
+                            isActive={
+                              location.pathname === '/requests' &&
+                              searchParams.get('t') ===
+                                'paymoneytocounterparties'
+                            }
+                            className="h-10"
                           >
-                            <NavLink to="/requests?t=paymoneytocounterparties" className="flex items-center gap-2 ">
+                            <NavLink
+                              to="/requests?t=paymoneytocounterparties"
+                              className="flex items-center gap-2 "
+                            >
                               <Layers className="size-4" />
-                              <span className="flex-1">Контрагентларга пул бериш</span>
-                              {requestsTabCounts['paymoneytocounterparties'] > 0 && (
+                              <span className="flex-1">
+                                Контрагентларга пул бериш
+                              </span>
+                              {requestsTabCounts['paymoneytocounterparties'] >
+                                0 && (
                                 <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold text-white bg-red-500 rounded-full">
-                                  {requestsTabCounts['paymoneytocounterparties']}
+                                  {
+                                    requestsTabCounts[
+                                      'paymoneytocounterparties'
+                                    ]
+                                  }
                                 </span>
                               )}
                             </NavLink>
@@ -681,10 +708,7 @@ export const AppSidebar = memo(function AppSidebar({
                         <SidebarMenuSubItem>
                           <NavLink to="/settings?tab=currency">
                             {({ isActive }) => (
-                              <SidebarMenuSubButton
-                                asChild
-                                isActive={isActive}
-                              >
+                              <SidebarMenuSubButton asChild isActive={isActive}>
                                 <span className="flex items-center gap-2">
                                   <DollarSign className="size-4" />
                                   <span>Пул турлари</span>
@@ -696,10 +720,7 @@ export const AppSidebar = memo(function AppSidebar({
                         <SidebarMenuSubItem>
                           <NavLink to="/settings?tab=measurements">
                             {({ isActive }) => (
-                              <SidebarMenuSubButton
-                                asChild
-                                isActive={isActive}
-                              >
+                              <SidebarMenuSubButton asChild isActive={isActive}>
                                 <span className="flex items-center gap-2">
                                   <Ruler className="size-4" />
                                   <span>Бирликлар</span>
@@ -711,10 +732,7 @@ export const AppSidebar = memo(function AppSidebar({
                         <SidebarMenuSubItem>
                           <NavLink to="/settings?tab=tags">
                             {({ isActive }) => (
-                              <SidebarMenuSubButton
-                                asChild
-                                isActive={isActive}
-                              >
+                              <SidebarMenuSubButton asChild isActive={isActive}>
                                 <span className="flex items-center gap-2">
                                   <Tag className="size-4" />
                                   <span>Теглар</span>
@@ -726,10 +744,7 @@ export const AppSidebar = memo(function AppSidebar({
                         <SidebarMenuSubItem>
                           <NavLink to="/settings?tab=warehouses">
                             {({ isActive }) => (
-                              <SidebarMenuSubButton
-                                asChild
-                                isActive={isActive}
-                              >
+                              <SidebarMenuSubButton asChild isActive={isActive}>
                                 <span className="flex items-center gap-2">
                                   <Warehouse className="size-4" />
                                   <span>Омборхоналар</span>
@@ -784,7 +799,7 @@ export const AppSidebar = memo(function AppSidebar({
           {user && (
             <SidebarMenuItem>
               {/* Bitta card ichida foydalanuvchi ma'lumotlari va chiqish tugmasi */}
-              <div className="p-3">
+              <div className="pb-2">
                 {/* Bitta qatorda: chapda ma'lumotlar, o'ngda chiqish tugmasi */}
                 <div className="flex items-center gap-3">
                   {/* Avatar - rolning birinchi harfi */}
@@ -809,13 +824,15 @@ export const AppSidebar = memo(function AppSidebar({
                     )}
                   </div>
                   {/* Chiqish tugmasi - faqat icon */}
-                  <button
-                    onClick={handleLogoutClick}
-                    className="flex items-center justify-center size-8 rounded-md text-red-600 hover:text-red-700 hover:bg-red-50 transition-colors flex-shrink-0"
-                    title="Чиқиш"
-                  >
-                    <LogOut className="size-4" />
-                  </button>
+                  {state === 'expanded' && (
+                    <button
+                      onClick={handleLogoutClick}
+                      className="flex items-center justify-center size-8 rounded-md text-red-600 hover:text-red-700 hover:bg-red-50 transition-colors flex-shrink-0"
+                      title="Чиқиш"
+                    >
+                      <LogOut className="size-4" />
+                    </button>
+                  )}
                 </div>
               </div>
             </SidebarMenuItem>

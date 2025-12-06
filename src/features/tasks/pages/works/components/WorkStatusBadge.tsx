@@ -7,9 +7,8 @@ interface WorkStatusBadgeProps {
 const STATUS_OPTIONS = [
   { value: "CREATED", label: "Яратилди" },
   { value: "IN_PROGRESS", label: "Жараёнда" },
-  { value: "CHECKING", label: "Якунланди" },
   { value: "COMPLETED", label: "Тасдиқланди" },
-  { value: "REJECTED", label: "Рад этилди" },
+  { value: "ARCHIVED", label: "Архивланган" },
 ];
 
 const getStatusColor = (status: string) => {
@@ -18,12 +17,10 @@ const getStatusColor = (status: string) => {
       return "bg-white text-black";
     case "IN_PROGRESS":
       return "bg-[#9E9E9E] text-black";
-    case "CHECKING":
+    case "ARCHIVED":
       return "bg-[#FF9800] text-white";
     case "COMPLETED":
       return "bg-[#2196F3] text-white";
-    case "REJECTED":
-      return "bg-[#F44336] text-white";
     default:
       return "bg-gray-100 text-gray-800";
   }
