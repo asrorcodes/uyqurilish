@@ -58,7 +58,9 @@ const formatDisplay = (raw: string, allowDecimals: boolean, maxDigits?: number) 
   
   if (decimalPart) {
     const base = formattedInt || "0";
-    return isNegative ? `-${base}.${decimalPart}` : `${base}.${decimalPart}`;
+    // Limit decimal part to 2 digits
+    const limitedDecimal = decimalPart.slice(0, 2);
+    return isNegative ? `-${base}.${limitedDecimal}` : `${base}.${limitedDecimal}`;
   }
   
   if (!formattedInt) {
@@ -94,7 +96,9 @@ export const FormattedNumberInput: React.FC<FormattedNumberInputProps> = ({
     if (emptyWhenZero && (!num || num === 0)) {
       setDisplay("");
     } else {
-      setDisplay(formatDisplay(String(num), allowDecimals, maxDigits));
+      // Format number to 2 decimal places if allowDecimals is true
+      const formattedNum = allowDecimals ? Number(num.toFixed(2)) : num;
+      setDisplay(formatDisplay(String(formattedNum), allowDecimals, maxDigits));
     }
   }, [value, allowDecimals, emptyWhenZero, maxDigits]);
 
@@ -107,7 +111,10 @@ export const FormattedNumberInput: React.FC<FormattedNumberInputProps> = ({
         if (disabled) return;
         const nextDisplay = formatDisplay(e.target.value, allowDecimals, maxDigits);
         setDisplay(nextDisplay);
-        onChange(parseNumber(nextDisplay));
+        const parsed = parseNumber(nextDisplay);
+        // Format to 2 decimal places if allowDecimals is true
+        const formatted = allowDecimals ? Number(parsed.toFixed(2)) : parsed;
+        onChange(formatted);
       }}
       onBlur={() => {
         // Agar nuqta bilan tugasa, uni saqlab qolish

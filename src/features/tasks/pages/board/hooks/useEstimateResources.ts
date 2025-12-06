@@ -36,6 +36,7 @@ export type ResourceItem = {
   favorite: boolean;
   planAmount?: number;
   usedAmount?: number;
+  estimateAmount?: number | null;
 };
 
 type UseEstimateResourcesProps = {
@@ -91,6 +92,7 @@ export const useEstimateResources = ({
       favorite: item.isFavorite,
       planAmount: item.planAmount,
       usedAmount: item.usedAmount,
+      estimateAmount: item.estimateAmount,
     };
   };
 

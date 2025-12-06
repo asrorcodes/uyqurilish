@@ -1,5 +1,6 @@
-import { memo, useMemo, useCallback } from 'react';
-import { MoreVertical, Calendar, CheckSquare2, ChevronUp } from 'lucide-react';
+import { memo, useMemo, useCallback, useState } from 'react';
+import { MoreVertical, Calendar, Copy, Archive, Trash2 } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import type { BoardWorkItem } from '../types';
 import {
   formatDate,
@@ -11,16 +12,28 @@ import {
 interface KanbanCardProps {
   work: BoardWorkItem;
   onCardClick?: (work: BoardWorkItem) => void;
-  onMenuClick?: (work: BoardWorkItem) => void;
+  onDuplicate?: (work: BoardWorkItem) => void;
+  onArchive?: (work: BoardWorkItem) => void;
+  onDelete?: (work: BoardWorkItem) => void;
 }
 
-export const KanbanCard = memo(({ work, onCardClick, onMenuClick }: KanbanCardProps) => {
+export const KanbanCard = memo(({ 
+  work, 
+  onCardClick, 
+  onDuplicate,
+  onArchive,
+  onDelete,
+}: KanbanCardProps) => {
+  const [menuOpen, setMenuOpen] = useState(false);
+  
   // Memoize computed values
   const progress = useMemo(() => work.progress || 0, [work.progress]);
   const completedAmount = useMemo(() => work.completedAmount || 0, [work.completedAmount]);
   const totalAmount = useMemo(() => work.totalAmount || work.amount || 0, [work.totalAmount, work.amount]);
   
-  const formattedDate = useMemo(() => formatDate(work.end), [work.end]);
+  // Use createdAt for IN_PROGRESS and FINISHED, end for CREATED
+  const dateToFormat = work.status === 'CREATED' ? work.end : work.createdAt;
+  const formattedDate = useMemo(() => formatDate(dateToFormat || ''), [dateToFormat]);
   const progressColor = useMemo(() => getProgressColor(progress), [progress]);
   const categoryColor = useMemo(() => getCategoryColor(work.categoryName), [work.categoryName]);
   const userInitial = useMemo(() => getUserInitial(work.bossName), [work.bossName]);
@@ -32,57 +45,113 @@ export const KanbanCard = memo(({ work, onCardClick, onMenuClick }: KanbanCardPr
 
   const handleMenuClick = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
-    onMenuClick?.(work);
-  }, [onMenuClick, work]);
+    setMenuOpen(true);
+  }, []);
+
+  const handleDuplicate = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+    setMenuOpen(false);
+    onDuplicate?.(work);
+  }, [onDuplicate, work]);
+
+  const handleArchive = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+    setMenuOpen(false);
+    onArchive?.(work);
+  }, [onArchive, work]);
+
+  const handleDelete = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+    setMenuOpen(false);
+    onDelete?.(work);
+  }, [onDelete, work]);
+
+  // Different heights for different statuses
+  const cardHeight = useMemo(() => {
+    if (work.status === 'CREATED') return '180px';
+    return '140px'; // IN_PROGRESS and FINISHED
+  }, [work.status]);
 
   return (
     <div
-      className="group relative bg-white rounded-xl border border-transparent shadow-sm p-3 mb-3 cursor-pointer transition-all hover:shadow-md hover:border-blue-300 hover:-translate-y-0.5 data-[dragging=true]:opacity-70 data-[dragging=true]:shadow-lg data-[dragging=true]:-translate-y-0.5"
+      className="group relative bg-white rounded-xl border border-transparent shadow-sm p-3 mb-3 cursor-pointer transition-all hover:shadow-md hover:border-blue-300 hover:-translate-y-0.5 data-[dragging=true]:opacity-70 data-[dragging=true]:shadow-lg data-[dragging=true]:-translate-y-0.5 flex flex-col"
+      style={{ height: cardHeight }}
       onClick={handleCardClick}
       data-dragging={false}
     >
-      {/* Top meta row: issue key + priority + avatar badge */}
+      {/* Top meta row: issue key */}
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2 text-xs text-gray-500">
-          <CheckSquare2 className="size-4 text-blue-500" />
           {work.workCode && (
             <span className="font-medium tracking-tight text-gray-700">
-              {work.workCode}
+              {work.workCode} 
             </span>
           )}
-          {totalAmount > 0 && (
-            <span className="ml-1 inline-flex items-center justify-center rounded-md bg-gray-100 px-1.5 py-0.5 text-[11px] font-semibold text-gray-700">
-              {Math.round(totalAmount)}
-            </span>
-          )}
-        </div>
-        <div className="flex items-center gap-1">
-          {/* Priority indicator (static demo) */}
-          <span className="inline-flex items-center justify-center rounded-md bg-gray-100 px-1.5 py-0.5 text-[11px] font-semibold text-gray-700">
-            <ChevronUp className="size-3 text-orange-500 mr-0.5" />
-            High
-          </span>
         </div>
       </div>
-
       {/* Title row */}
-      <div className="flex items-start justify-between mb-2">
+      <div className="flex items-start justify-between mb-2 flex-shrink-0">
         <div className="flex-1 min-w-0 pr-4">
-          <h3 className="font-semibold text-sm text-gray-900 leading-snug line-clamp-2">
-            {work.workType}
-          </h3>
+          {work.status === 'CREATED' ? (
+            <h3 className="font-semibold text-sm text-gray-900 leading-snug line-clamp-2">
+              {work.workType}
+            </h3>
+          ) : (
+            <h3 className="font-semibold text-sm text-gray-900 leading-snug">
+              {work.workType}
+              {work.unit && ` | ${work.unit}`}
+              {work.amount && work.amount > 0 && ` | ${work.amount.toLocaleString('uz-UZ')}`}
+              {work.progress !== undefined && work.progress !== null && (
+                <>
+                  {' | '}
+                  {work.status === 'IN_PROGRESS' ? '💰' : '💰'}
+                  {' '}
+                  {work.progress.toFixed(0)}%
+                </>
+              )}
+            </h3>
+          )}
         </div>
-        <button
-          onClick={handleMenuClick}
-          className="ml-2 rounded-full p-1 text-gray-400 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-gray-100 hover:text-gray-600"
-        >
-          <MoreVertical className="size-4" />
-        </button>
+        <Popover open={menuOpen} onOpenChange={setMenuOpen}>
+          <PopoverTrigger asChild>
+            <button
+              onClick={handleMenuClick}
+              className="ml-2 rounded-full p-1 text-gray-400 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-gray-100 hover:text-gray-600 flex-shrink-0"
+            >
+              <MoreVertical className="size-4" />
+            </button>
+          </PopoverTrigger>
+          <PopoverContent className="w-48 p-1" align="end">
+            <div className="flex flex-col">
+              <button
+                onClick={handleDuplicate}
+                className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded transition-colors"
+              >
+                <Copy className="h-4 w-4 text-gray-500" />
+                <span>Дубликат қилиш</span>
+              </button>
+              <button
+                onClick={handleArchive}
+                className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded transition-colors"
+              >
+                <Archive className="h-4 w-4 text-gray-500" />
+                <span>Архивлаш</span>
+              </button>
+              <button
+                onClick={handleDelete}
+                className="flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded transition-colors"
+              >
+                <Trash2 className="h-4 w-4 text-red-600" />
+                <span>Ўчириш</span>
+              </button>
+            </div>
+          </PopoverContent>
+        </Popover>
       </div>
 
       {/* Progress bar - faqat "Яратилди" (CREATED) bo'limida ko'rsatiladi */}
       {work.status === 'CREATED' && (
-        <div className="mb-2">
+        <div className="flex-1 min-h-0 flex flex-col justify-center mb-2">
           <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
             <div
               className={`h-full ${progressColor} transition-all`}
@@ -99,7 +168,7 @@ export const KanbanCard = memo(({ work, onCardClick, onMenuClick }: KanbanCardPr
       )}
 
       {/* Assigned user and due date */}
-      <div className="flex items-center justify-between text-xs text-gray-600 mb-1">
+      <div className="flex items-center justify-between text-xs text-gray-600 mb-1 flex-shrink-0">
         {work.bossName && (
           <div className="flex items-center gap-1">
             <div className="size-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[10px] font-semibold shadow-sm">
@@ -115,15 +184,15 @@ export const KanbanCard = memo(({ work, onCardClick, onMenuClick }: KanbanCardPr
       </div>
 
       {/* Category tag */}
-      {work.categoryName && (
-        <div className="mt-2">
+      <div className="mt-auto">
+        {work.categoryName && (
           <span
             className={`inline-block px-2 py-1 rounded text-xs font-medium border ${categoryColor}`}
           >
             {work.categoryName}
           </span>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 });

@@ -1,5 +1,5 @@
 // Board types
-export type BoardStatus = 'CREATED' | 'IN_PROGRESS' | 'FINISHED';
+export type BoardStatus = 'CREATED' | 'IN_PROGRESS' | 'FINISHED' | 'ARCHIVED';
 
 export interface BoardWorkItem {
   id: number;
@@ -24,6 +24,7 @@ export interface BoardWorkItem {
   requiredWorkId?: number;
   start: string;
   end: string;
+  createdAt?: string; // For IN_PROGRESS and FINISHED status
   comment: string | null;
   finance?: {
     moneyType: string;
@@ -43,6 +44,7 @@ export interface BoardFilters {
   buildingId?: number | null;
   buildingSectionId?: number | null;
   workCategoryId?: number | null;
+  bossId?: number | null;
   startDate?: string | null;
   endDate?: string | null;
 }
