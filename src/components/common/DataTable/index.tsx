@@ -112,7 +112,7 @@ export function DataTable<
     actions = [],
     enableSelection = false,
     enableFavorite = false,
-    enablePagination = true,
+    enablePagination = false,
     itemsPerPage = 10,
     emptyMessage = 'Маълумот топилмади',
     onRowClick,

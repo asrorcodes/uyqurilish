@@ -11,6 +11,8 @@ const pageTitles: Record<string, string> = {
   '/': 'Бош саҳифа',
   '/dashboard': 'Бош саҳифа',
   '/organizations': 'Ташкилотлар',
+  '/admins': 'Админлар',
+  '/tariffs': 'Тарифлар',
   '/employees': 'Ходимлар',
   '/chiefs': 'Бригадирлар',
   '/objects': 'Объектлар',
