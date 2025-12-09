@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 import { BoardFilters } from './BoardFilters';
 import { KanbanBoard } from './KanbanBoard';
 import { MoveToProgressModal } from './MoveToProgressModal';
@@ -6,6 +6,7 @@ import { EditWorkOrderModal } from './EditWorkOrderModal';
 import { ViewCreatedWorkModal } from './ViewCreatedWorkModal';
 import { useAppToast } from '@/components/common/Toast';
 import { updateWorkStatus } from '../api/boardApi';
+import { permissions } from '@/shared/common/permissionApi';
 import type {
   BoardFilters as BoardFiltersType,
   BoardWorkItem,
@@ -24,6 +25,13 @@ const TasksBoardPage = () => {
   const [viewCreatedModalOpen, setViewCreatedModalOpen] = useState(false);
   const [viewCreatedWork, setViewCreatedWork] = useState<BoardWorkItem | null>(null);
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>([]);
+  
+  // Permissions state
+  const [workRequestPermissions, setWorkRequestPermissions] = useState<{
+    isRequestMoney: boolean;
+    isCreate: boolean;
+    isConfirm: boolean;
+  } | null>(null);
 
   // Board ma'lumotlarini API orqali yuklaymiz
   const {
@@ -34,6 +42,42 @@ const TasksBoardPage = () => {
     handleReorder: handleReorderApi,
     refetch,
   } = useBoardData(filters);
+
+  // Fetch permissions for workrequest
+  useEffect(() => {
+    const fetchPermissions = async () => {
+      try {
+        const res = await permissions();
+        const list = res?.data || [];
+        const workRequestItem = list.find((p: any) => p?.name === 'workrequest');
+        
+        if (workRequestItem?.permission) {
+          setWorkRequestPermissions({
+            isRequestMoney: Boolean(workRequestItem.permission.isRequestMoney),
+            isCreate: Boolean(workRequestItem.permission.isCreate),
+            isConfirm: Boolean(workRequestItem.permission.isConfirm),
+          });
+        } else {
+          // Agar permission yo'q bo'lsa, barcha false
+          setWorkRequestPermissions({
+            isRequestMoney: false,
+            isCreate: false,
+            isConfirm: false,
+          });
+        }
+      } catch (error) {
+        console.error('Error loading permissions:', error);
+        // Xatolik bo'lsa, barcha false
+        setWorkRequestPermissions({
+          isRequestMoney: false,
+          isCreate: false,
+          isConfirm: false,
+        });
+      }
+    };
+
+    fetchPermissions();
+  }, []);
 
   const hasActiveFilters = useMemo(() => {
     return !!(
@@ -84,6 +128,19 @@ const TasksBoardPage = () => {
     (work: BoardWorkItem, newStatus: BoardStatus, insertIndex?: number) => {
       // CREATED -> IN_PROGRESS: faqat modalni ochamiz, real POST modal ichida bo'ladi
       if (work.status === 'CREATED' && newStatus === 'IN_PROGRESS') {
+        // Permission tekshiruvi: agar barcha permission'lar true bo'lmasa, bloklash
+        if (
+          !workRequestPermissions ||
+          !workRequestPermissions.isRequestMoney ||
+          !workRequestPermissions.isCreate ||
+          !workRequestPermissions.isConfirm
+        ) {
+          toast.error(
+            'Xatolik',
+            'Яратилди -> Жараёнда o\'tkazish uchun ruxsat yo\'q'
+          );
+          return;
+        }
         setSelectedWork({ ...work, status: 'IN_PROGRESS' });
         setMoveModalOpen(true);
         return;
@@ -102,9 +159,23 @@ const TasksBoardPage = () => {
       }
 
       // Qolgan kombinatsiyalarni hook orqali backend bilan yangilaymiz
+      // Permission tekshiruvi: IN_PROGRESS va FINISHED ustunlarida o'zgartirishlar uchun
+      if (
+        (work.status === 'IN_PROGRESS' || work.status === 'FINISHED') &&
+        (!workRequestPermissions ||
+          !workRequestPermissions.isRequestMoney ||
+          !workRequestPermissions.isCreate ||
+          !workRequestPermissions.isConfirm)
+      ) {
+        toast.error(
+          'Xatolik',
+          'Жараёнда va Якунланди ustunlarida o\'zgartirishlar uchun ruxsat yo\'q'
+        );
+        return;
+      }
       handleStatusChangeApi(work, newStatus, insertIndex);
     },
-    [handleStatusChangeApi]
+    [handleStatusChangeApi, workRequestPermissions, toast]
   );
 
   const handleModalOpenChange = useCallback((open: boolean) => {
@@ -204,6 +275,7 @@ const TasksBoardPage = () => {
           onOpenChange={handleModalOpenChange}
           work={selectedWork}
           onConfirm={handleMoveToProgress}
+          permissions={workRequestPermissions}
         />
       )}
 
@@ -214,6 +286,7 @@ const TasksBoardPage = () => {
           onOpenChange={handleEditModalOpenChange}
           work={editWork}
           onSuccess={handleEditSuccess}
+          permissions={workRequestPermissions}
         />
       )}
 
