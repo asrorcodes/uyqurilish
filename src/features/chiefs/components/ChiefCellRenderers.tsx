@@ -76,7 +76,7 @@ export const PhoneCell = ({
     );
   }
   return (
-    <div className="w-[200px] flex items-center justify-between gap-2 group">
+    <div className="w-[180px] flex items-center justify-between gap-2 group">
       <span className="text-sm cursor-pointer hover:bg-gray-100 px-2 py-1 rounded">
         {formatPhoneDisplay(value)}
       </span>

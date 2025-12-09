@@ -42,7 +42,7 @@ export const routePermissions: Record<string, RoleType[]> = {
   '/tasks/work-plan': ['ADMIN', 'PTO', 'FOREMAN', 'CHIEF'],
   '/tasks/work-types': ['ADMIN', 'PTO', 'FOREMAN', 'CHIEF'],
   '/tasks/work-categories': ['ADMIN', 'PTO', 'FOREMAN', 'CHIEF'],
-  '/tasks/board': ['ADMIN', 'PTO', 'FOREMAN', 'CHIEF'],
+  '/tasks/board': ['ADMIN', 'PTO', 'FOREMAN', 'ACCOUNTANT',],
 
   // Ресурслар
   '/resources': ['ADMIN', 'WAREHOUSEMAN', 'CHIEF', 'FOREMAN', 'SUPPLIER'],
@@ -137,6 +137,14 @@ export const getFirstAllowedRoute = (
   }
 
   if (userRoles.includes('PTO')) {
+    return '/tasks/board';
+  }
+
+  if (userRoles.includes('ACCOUNTANT')) {
+    return '/tasks/board';
+  }
+
+  if (userRoles.includes('FOREMAN')) {
     return '/tasks/board';
   }
 

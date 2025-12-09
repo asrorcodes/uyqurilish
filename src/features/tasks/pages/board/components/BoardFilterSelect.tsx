@@ -25,7 +25,7 @@ export const BoardFilterSelect = memo(
     placeholder,
     allLabel,
     disabled = false,
-    className = 'w-[180px] h-9 text-sm',
+    className = 'w-[120px] h-9 text-sm',
   }: BoardFilterSelectProps) => {
     return (
       <Select
