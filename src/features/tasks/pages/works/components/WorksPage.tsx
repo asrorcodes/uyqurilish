@@ -1,4 +1,11 @@
-import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
+import {
+  useState,
+  useMemo,
+  useCallback,
+  useRef,
+  useLayoutEffect,
+  useEffect,
+} from 'react';
 import { useWorks } from '../hooks/useWorks';
 import { useBuildings } from '@/hooks/common/useBuildings';
 import { useUnits } from '@/hooks/common/useUnits';
@@ -13,6 +20,7 @@ import WorkOrderResourcePooling from './WorkOrderResourcePooling';
 import type { WorkOrderResourceItem } from '../types/works';
 import { api } from '@/shared/lib/axios';
 import { validateWorkItem } from '../utils/workValidation';
+import { WorksNavigation } from './WorksNavigation';
 import { WorksFilters } from './WorksFilters';
 import { ErrorDisplay } from './ErrorDisplay';
 import { MoneyRequestDialog } from './MoneyRequestDialog';
@@ -22,7 +30,6 @@ import { useWorkActions } from '../config/worksTableConfig';
 import { useWorkColumns as useWorkColumnVisibility } from '../hooks/useWorkColumns';
 import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
 import { permissions } from '@/shared/common/permissionApi';
-import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 
 const WorksPage = () => {
   const toast = useAppToast();
@@ -168,13 +175,20 @@ const WorksPage = () => {
     [modifiedRows]
   );
 
-  const handleRowClick = useCallback((row: WorkItem) => {
-    setEditingData({
-      [row.id]: { ...row }, // faqat oxirgi row
-    });
+  const handleRowClick = useCallback(
+    (row: WorkItem) => {
+      if (modifiedRows.includes(row.id)) {
+        return;
+      }
 
-    setModifiedRows([row.id]); // faqat oxirgi id
-  }, []);
+      setEditingData((prev) => ({
+        ...prev,
+        [row.id]: { ...row },
+      }));
+      setModifiedRows((prev) => [...prev, row.id]);
+    },
+    [modifiedRows]
+  );
 
   const handleSaveRow = useCallback(
     async (id: number) => {
@@ -194,11 +208,6 @@ const WorksPage = () => {
         return;
       }
 
-      // Status qiymatini to'g'ri olish - editedData'dan yoki originalWork'dan
-      const statusValue = editedData.status !== undefined 
-        ? editedData.status 
-        : originalWork.status;
-
       const updateData = {
         workTypeId: mergedData.workTypeId,
         bossName: mergedData.bossName,
@@ -206,7 +215,7 @@ const WorksPage = () => {
         unitId: mergedData.unitId,
         amount: mergedData.amount,
         unitPrice: mergedData.unitPrice,
-        status: statusValue as 'CREATED' | 'IN_PROGRESS' | 'COMPLETED' | 'REJECTED' | 'ARCHIVED',
+        status: mergedData.status,
         requisitionStatus: originalWork.requisitionStatus,
         moneyTypeId: mergedData.moneyTypeId,
         requiredWorkId: originalWork.requiredWorkId,
@@ -226,13 +235,11 @@ const WorksPage = () => {
           delete newData[id];
           return newData;
         });
-        // Ma'lumotlarni qayta yuklash
-        await refetch();
       } else {
         toast.error('Xatolik', result.error || 'Yangilashda xatolik');
       }
     },
-    [editingData, works, updateWorkItem, toast, refetch]
+    [editingData, works, updateWorkItem, toast]
   );
 
   const handleCancelEdit = useCallback((id: number) => {
@@ -483,19 +490,72 @@ const WorksPage = () => {
   );
 
   // Refs for measuring filter height
+  const navigationRef = useRef<HTMLDivElement>(null);
   const filtersRef = useRef<HTMLDivElement>(null);
-  const tableHeight = useDynamicHeight(
-    filtersRef as React.RefObject<HTMLElement>,
-    {
-      minHeight: 400,
-      topOffset: 40,
-    }
-  );
+  const [tableHeight, setTableHeight] = useState<string>('calc(100vh - 250px)');
+
+  // Calculate table height based on filter height
+  useLayoutEffect(() => {
+    const calculateHeight = () => {
+      if (!navigationRef.current || !filtersRef.current) {
+        // If refs are not ready, use default calculation
+        const defaultHeight = window.innerHeight - 250; // Approximate header + filter heights
+        setTableHeight(`${Math.max(400, defaultHeight)}px`);
+        return;
+      }
+
+      const headerHeight = 56; // MainLayout header height (approximately)
+      const navigationHeight = navigationRef.current.offsetHeight;
+      const filtersHeight = filtersRef.current.offsetHeight;
+      const padding = 32; // Total padding
+
+      const availableHeight =
+        window.innerHeight -
+        headerHeight -
+        navigationHeight -
+        filtersHeight -
+        padding;
+      setTableHeight(`${Math.max(400, availableHeight)}px`);
+    };
+
+    // Calculate after a short delay to ensure ref is ready
+    const timeoutId = setTimeout(() => {
+      calculateHeight();
+    }, 0);
+
+    // Observe window resize
+    window.addEventListener('resize', calculateHeight);
+
+    // Observe filters height changes using ResizeObserver
+    const resizeObserver = new ResizeObserver(() => {
+      calculateHeight();
+    });
+
+    // Use setTimeout to ensure refs are mounted before observing
+    const observeTimeoutId = setTimeout(() => {
+      if (navigationRef.current) {
+        resizeObserver.observe(navigationRef.current);
+      }
+      if (filtersRef.current) {
+        resizeObserver.observe(filtersRef.current);
+      }
+    }, 0);
+
+    return () => {
+      clearTimeout(timeoutId);
+      clearTimeout(observeTimeoutId);
+      window.removeEventListener('resize', calculateHeight);
+      resizeObserver.disconnect();
+    };
+  }, []);
 
   return (
     <div className="w-full flex flex-col">
       <div className="bg-white rounded-lg shadow-sm flex flex-col">
-        <div ref={filtersRef} className="w-full sticky top-0 z-10 bg-white">
+        <div ref={navigationRef} className="flex-shrink-0">
+          <WorksNavigation />
+        </div>
+        <div ref={filtersRef} className="flex-shrink-0">
           <WorksFilters
             search={search}
             onSearchChange={handleSearchChange}
@@ -523,7 +583,7 @@ const WorksPage = () => {
         </div>
 
         <div
-          className="overflow-y-auto overflow-x-auto flex-shrink-0"
+          className="overflow-y-auto overflow-x-hidden flex-shrink-0 p-4"
           style={{ height: tableHeight }}
         >
           {loading ? (

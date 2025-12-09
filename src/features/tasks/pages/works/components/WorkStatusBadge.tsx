@@ -8,7 +8,6 @@ const STATUS_OPTIONS = [
   { value: 'CREATED', label: 'Яратилди' },
   { value: 'IN_PROGRESS', label: 'Жараёнда' },
   { value: 'COMPLETED', label: 'Якунланди' },
-  { value: 'REJECTED', label: 'Рад этилди' },
   { value: 'ARCHIVED', label: 'Архивланди' },
 ];
 
