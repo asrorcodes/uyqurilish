@@ -736,7 +736,7 @@ export const MoveToProgressModal = ({
                     />
                   </div>
                 </div>
-
+{/* <h1>mdkwendkw</h1> */}
                 {/* Row 4: Иш миқдори, Бирлик нархи */}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
