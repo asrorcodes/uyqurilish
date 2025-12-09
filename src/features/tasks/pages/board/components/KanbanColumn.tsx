@@ -8,7 +8,6 @@ import {
 } from '@/components/ui/popover';
 import { KanbanCard } from './KanbanCard';
 import type { BoardWorkItem, BoardStatus } from '../types';
-import { MOCK_CATEGORIES } from '../utils/constants';
 import type { WorkCategoryItem } from '../../work-categories/types/workCategory';
 
 interface KanbanColumnProps {
