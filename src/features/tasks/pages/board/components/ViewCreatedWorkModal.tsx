@@ -225,7 +225,7 @@ export const ViewCreatedWorkModal = ({
                     )}
                   </button>
 
-                  {resourcesOpen && (
+                  {(resourcesOpen && resources.length === 0) && (
                     <div className="p-4">
                       <div className="text-center text-gray-500 py-10">
                         Ресурслар мавжуд эмас
