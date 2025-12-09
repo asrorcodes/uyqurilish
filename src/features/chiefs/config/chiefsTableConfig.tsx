@@ -4,7 +4,6 @@ import type { ChiefItem } from "../types/index";
 import {
   FullNameCell,
   PhoneCell,
-  PasswordCell,
   JobTitleCell,
   BuildingCell,
   StatusCell,
@@ -32,14 +31,10 @@ interface TableConfigProps {
 export const createChiefsTableConfig = ({
   editingRowId,
   editingData,
-  visiblePasswords,
   copiedPhone,
-  showPasswordEdit,
   buildingOptions,
   onCellEdit,
   onCopyPhone,
-  onTogglePasswordVisibility,
-  onTogglePasswordEdit,
   onSaveEdit,
   onCancelEdit,
   onDeleteClick,
