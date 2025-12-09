@@ -85,27 +85,6 @@ export const createChiefsTableConfig = ({
         ),
       },
       {
-        id: "password",
-        label: "Парол",
-        accessor: "password",
-        width: 15,
-        editable: true,
-        sortable: true,
-        render: (value, row) => (
-          <PasswordCell
-            value={value}
-            row={row}
-            isEditing={editingRowId === row.id}
-            editingData={editingData}
-            onCellEdit={onCellEdit}
-            isVisible={visiblePasswords.has(row.id)}
-            showPasswordEdit={showPasswordEdit}
-            onToggleVisibility={onTogglePasswordVisibility}
-            onTogglePasswordEdit={onTogglePasswordEdit}
-          />
-        ),
-      },
-      {
         id: "jobTitle",
         label: "Касби",
         accessor: "jobTitle",

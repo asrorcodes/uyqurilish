@@ -41,10 +41,10 @@ export interface BoardWorkItem {
 
 export interface BoardFilters {
   search?: string;
-  buildingId?: number | null;
-  buildingSectionId?: number | null;
-  workCategoryId?: number | null;
-  bossId?: number | null;
+  buildingIds?: string[];
+  buildingSectionIds?: string[];
+  workCategoryIds?: string[];
+  bossId?: string[];
   startDate?: string | null;
   endDate?: string | null;
 }

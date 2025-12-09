@@ -9,7 +9,6 @@ import {
   ArrowLeftRight,
   Shield,
   FileText,
-  BarChart3,
   Handshake,
   Settings,
   LogOut,
@@ -93,7 +92,7 @@ const allMenuItems = [
   { title: 'Кирим-чиқим', url: '/finance', icon: ArrowLeftRight },
   { title: 'Рухсатлар', url: '/permissions', icon: Shield },
   { title: 'Заявкалар', url: '/requests', icon: FileText },
-  { title: 'Хисоботлар', url: '/reports', icon: BarChart3 },
+  //   { title: 'Хисоботлар', url: '/reports', icon: BarChart3 },
   { title: 'Контрагентлар', url: '/contractors', icon: Handshake },
   { title: 'Созламалар', url: '/settings', icon: Settings },
 ];
@@ -255,6 +254,7 @@ export const AppSidebar = memo(function AppSidebar({
               const isResourceEstimates = item.title === 'Ресурслар сметаси';
               const isRequests = item.title === 'Заявкалар';
               const isSettings = item.title === 'Созламалар';
+              const Icon = item.icon;
 
               // Ишлар dropdown
               if (isTasks) {
@@ -270,10 +270,12 @@ export const AppSidebar = memo(function AppSidebar({
                         }
                       }}
                       tooltip={item.title}
-                      className="w-full flex items-center gap-2 rounded-md px-3 py-3 text-base font-medium transition-colors text-muted-foreground hover:text-foreground hover:bg-accent"
+                      className="w-full flex items-center gap-2 rounded-md px-3 py-3 text-base font-medium transition-colors hover:text-foreground hover:bg-accent"
                     >
-                      <ClipboardList className="size-5" />
-                      <span className="flex-1 text-left">{item.title}</span>
+                      <ClipboardList size={10} />
+                      <span className="flex-1 text-left text-lg font-medium">
+                        {item.title}
+                      </span>
                       {isTasksDropdownOpen ? (
                         <ChevronDown className="size-4" />
                       ) : (
@@ -350,10 +352,12 @@ export const AppSidebar = memo(function AppSidebar({
                         }
                       }}
                       tooltip={item.title}
-                      className="w-full flex items-center gap-2 rounded-md px-3 py-3 text-base font-medium transition-colors text-muted-foreground hover:text-foreground hover:bg-accent"
+                      className="w-full flex items-center gap-2 rounded-md px-3 py-3 text-base font-medium transition-colors hover:text-foreground hover:bg-accent"
                     >
                       <Database className="size-5" />
-                      <span className="flex-1 text-left">{item.title}</span>
+                      <span className="flex-1 text-left text-lg font-medium">
+                        {item.title}
+                      </span>
                       {isResourcesDropdownOpen ? (
                         <ChevronDown className="size-4" />
                       ) : (
@@ -420,10 +424,12 @@ export const AppSidebar = memo(function AppSidebar({
                         }
                       }}
                       tooltip={item.title}
-                      className="w-full flex items-center gap-2 rounded-md px-3 py-3 text-base font-medium transition-colors text-muted-foreground hover:text-foreground hover:bg-accent"
+                      className="w-full flex items-center gap-2 rounded-md px-3 py-3 text-base font-medium transition-colors hover:text-foreground hover:bg-accent"
                     >
                       <FileSpreadsheet className="size-5" />
-                      <span className="flex-1 text-left">{item.title}</span>
+                      <span className="flex-1 text-left text-[18px] font-medium">
+                        {item.title}
+                      </span>
                       {isResourceEstimatesDropdownOpen ? (
                         <ChevronDown className="size-4" />
                       ) : (
@@ -524,10 +530,12 @@ export const AppSidebar = memo(function AppSidebar({
                         }
                       }}
                       tooltip={item.title}
-                      className="w-full flex items-center gap-2 rounded-md px-3 py-3 text-base font-medium transition-colors text-muted-foreground hover:text-foreground hover:bg-accent"
+                      className="w-full flex items-center gap-2 rounded-md px-3 py-3 text-base font-medium transition-colors hover:text-foreground hover:bg-accent"
                     >
                       <FileText className="size-5" />
-                      <span className="flex-1 text-left">{item.title}</span>
+                      <span className="flex-1 text-left text-lg font-medium">
+                        {item.title}
+                      </span>
                       {isRequestsDropdownOpen ? (
                         <ChevronDown className="size-4" />
                       ) : (
@@ -693,10 +701,12 @@ export const AppSidebar = memo(function AppSidebar({
                         }
                       }}
                       tooltip={item.title}
-                      className="w-full flex items-center gap-2 rounded-md px-3 py-3 text-base font-medium transition-colors text-muted-foreground hover:text-foreground hover:bg-accent"
+                      className="w-full flex items-center gap-2 rounded-md px-3 py-3 text-base font-medium transition-colors hover:text-foreground hover:bg-accent"
                     >
                       <Settings className="size-5" />
-                      <span className="flex-1 text-left">{item.title}</span>
+                      <span className="flex-1 text-left text-lg font-medium">
+                        {item.title}
+                      </span>
                       {isSettingsDropdownOpen ? (
                         <ChevronDown className="size-4" />
                       ) : (
@@ -770,15 +780,17 @@ export const AppSidebar = memo(function AppSidebar({
                     <NavLink
                       to={item.url}
                       className={({ isActive }) =>
-                        `flex items-center gap-2 rounded-md px-3 py-3 text-base font-medium transition-colors ${
+                        `flex items-center gap-2 rounded-md px-3 py-3 transition-colors ${
                           isActive
                             ? 'bg-sidebar-primary/10 text-sidebar-primary'
                             : 'text-muted-foreground hover:text-foreground hover:bg-accent'
                         }`
                       }
                     >
-                      <item.icon className="size-5" />
-                      <span className="flex-1">{item.title}</span>
+                      <Icon />
+                      <span className="flex-1 text-lg font-medium">
+                        {item.title}
+                      </span>
                       {isRequisitions && requisitionsCount > 0 && (
                         <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold text-white bg-red-500 rounded-full">
                           {requisitionsCount}

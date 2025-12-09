@@ -62,10 +62,10 @@ interface ActiveBoardApiItem {
 
 // "Яратилди" ustuni uchun query parametrlari
 export interface CreatedWorksParams {
-  buildingId?: number;
-  buildingSectionId?: number;
-  workCategoryId?: number;
-  bossId?: number;
+  buildingIds?: string[];
+  buildingSectionIds?: string[];
+  workCategoryIds?: string[];
+  bossId?: string[];
   search?: string;
   startDate?: string | null;
   endDate?: string | null;
@@ -192,9 +192,9 @@ export const getCreatedWorks = async (
   const {
     page = 0,
     size = 100, // Default size increased to 100 to match API example
-    buildingId,
-    buildingSectionId,
-    workCategoryId,
+    buildingIds,
+    buildingSectionIds,
+    workCategoryIds,
     bossId,
     search,
     startDate,
@@ -202,20 +202,21 @@ export const getCreatedWorks = async (
   } = params;
 
   // Build params object, only including defined values
-  const queryParams: Record<string, string | number> = {
-    status: 'CREATED',
-    page,
-    size,
-  };
+  const queryParams: Record<string, string | number | string[] | number[]> = {
+  status: 'CREATED',
+  page,
+  size,
+};
 
-  if (buildingId !== undefined) {
-    queryParams.buildingId = buildingId;
+
+  if (buildingIds !== undefined) {
+    queryParams.buildingIds = buildingIds;
   }
-  if (buildingSectionId !== undefined) {
-    queryParams.sectionId = buildingSectionId;
+  if (buildingSectionIds !== undefined) {
+    queryParams.sectionIds = buildingSectionIds;
   }
-  if (workCategoryId !== undefined) {
-    queryParams.categoryId = workCategoryId;
+  if (workCategoryIds !== undefined) {
+    queryParams.categoryId = workCategoryIds;
   }
   if (bossId !== undefined) {
     queryParams.bossId = bossId;
@@ -315,10 +316,10 @@ export const getCreatedWorkDetail = async (id: number): Promise<CreatedWorkDetai
 export interface ActiveWorksParams {
   page?: number;
   size?: number;
-  buildingId?: number;
-  buildingSectionId?: number;
-  workCategoryId?: number;
-  bossId?: number;
+  buildingIds?: string[];
+  buildingSectionIds?: string[];
+  workCategoryIds?: string[];
+  bossId?: string[];
   search?: string;
   startDate?: string | null;
   endDate?: string | null;
@@ -331,9 +332,9 @@ export const getActiveWorks = async (
   const {
     page = 0,
     size = 20,
-    buildingId,
-    buildingSectionId,
-    workCategoryId,
+    buildingIds,
+    buildingSectionIds,
+    workCategoryIds,
     bossId,
     search,
     startDate,
@@ -351,9 +352,9 @@ export const getActiveWorks = async (
       status: 'IN_PROGRESS',
       page,
       size,
-      buildingId,
-      sectionId: buildingSectionId,
-      categoryId: workCategoryId,
+      buildingIds,
+      sectionId: buildingSectionIds,
+      categoryId: workCategoryIds,
       bossId,
       search,
       start: startDate || undefined,
@@ -372,9 +373,9 @@ export const getActiveWorks = async (
       status: 'COMPLETED',
       page,
       size,
-      buildingId,
-      sectionId: buildingSectionId,
-      categoryId: workCategoryId,
+      buildingIds,
+      sectionId: buildingSectionIds,
+      categoryId: workCategoryIds,
       bossId,
       search,
       start: startDate || undefined,
