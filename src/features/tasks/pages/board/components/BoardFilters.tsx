@@ -147,7 +147,7 @@ export const BoardFilters = memo(({
           onChange={handleBuildingChange}
           options={buildingOptions}
           placeholder={buildingsLoading ? "Юкланмоқда..." : "Объект"}
-          allLabel="Барча объектлар"
+          allLabel="Объектлар"
           disabled={buildingsLoading}
         />
 
@@ -157,7 +157,7 @@ export const BoardFilters = memo(({
           onChange={(value) => updateFilter('buildingSectionId', value)}
           options={sectionOptions}
           placeholder={sectionsLoading ? "Юкланмоқда..." : "Бўлим"}
-          allLabel="Барча бўлимлар"
+          allLabel="Бўлимлар"
           disabled={!filters.buildingId || sectionsLoading}
         />
 
@@ -167,7 +167,7 @@ export const BoardFilters = memo(({
           onChange={(value) => updateFilter('workCategoryId', value)}
           options={categoryOptions}
           placeholder={categoriesLoading ? "Юкланмоқда..." : "Категория"}
-          allLabel="Барча категориялар"
+          allLabel="Категориялар"
           disabled={categoriesLoading}
         />
 
