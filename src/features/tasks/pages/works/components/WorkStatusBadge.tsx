@@ -1,28 +1,31 @@
-import { useMemo } from "react";
+import { useMemo } from 'react';
 
 interface WorkStatusBadgeProps {
   status: string;
 }
 
 const STATUS_OPTIONS = [
-  { value: "CREATED", label: "Яратилди" },
-  { value: "IN_PROGRESS", label: "Жараёнда" },
-  { value: "COMPLETED", label: "Тасдиқланди" },
-  { value: "ARCHIVED", label: "Архивланган" },
+  { value: 'CREATED', label: 'Яратилди' },
+  { value: 'IN_PROGRESS', label: 'Жараёнда' },
+  { value: 'CHECKING', label: 'Якунланди' },
+  { value: 'COMPLETED', label: 'Тасдиқланди' },
+  { value: 'REJECTED', label: 'Рад этилди' },
 ];
 
 const getStatusColor = (status: string) => {
   switch (status) {
-    case "CREATED":
-      return "bg-white text-black";
-    case "IN_PROGRESS":
-      return "bg-[#9E9E9E] text-black";
-    case "ARCHIVED":
-      return "bg-[#FF9800] text-white";
-    case "COMPLETED":
-      return "bg-[#2196F3] text-white";
+    case 'CREATED':
+      return 'bg-white text-black';
+    case 'IN_PROGRESS':
+      return 'bg-[#9E9E9E] text-black';
+    case 'CHECKING':
+      return 'bg-[#FF9800] text-white';
+    case 'COMPLETED':
+      return 'bg-[#2196F3] text-white';
+    case 'REJECTED':
+      return 'bg-[#F44336] text-white';
     default:
-      return "bg-gray-100 text-gray-800";
+      return 'bg-gray-100 text-gray-800';
   }
 };
 
@@ -52,4 +55,3 @@ export const getStatusLabel = (status: string) => {
 
 export const getStatusColorClass = getStatusColor;
 export const STATUS_OPTIONS_LIST = STATUS_OPTIONS;
-
