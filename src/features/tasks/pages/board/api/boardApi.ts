@@ -1,5 +1,10 @@
 import { api } from '@/shared/lib/axios';
-import type { BoardWorkItem, BoardStatus, MoveToProgressRequest } from '../types';
+import type {
+  BoardWorkItem,
+  BoardStatus,
+  MoveToProgressRequest,
+  BoardResourceResponse,
+} from '../types';
 import type { WorkItem as WorksItem } from '../../works/types/works';
 
 // API'dan keladigan CREATED (Яратилди) ustuni uchun board item tipi
@@ -74,7 +79,9 @@ export interface CreatedWorksParams {
 }
 
 // Transform CreatedBoardApiItem to BoardWorkItem
-const transformCreatedBoardItem = (item: CreatedBoardApiItem): BoardWorkItem => {
+const transformCreatedBoardItem = (
+  item: CreatedBoardApiItem
+): BoardWorkItem => {
   const totalAmount = item.amount || 0;
   const completedAmount = item.completeAmount || 0;
   const progress = item.completePercent ?? 0;
@@ -152,7 +159,8 @@ const transformWorksItem = (item: WorksItem): BoardWorkItem => {
   const totalAmount = item.amount || 0;
   // Calculate progress from finance if available
   const completedAmount = item.finance?.made || 0;
-  const progress = totalAmount > 0 ? Math.round((completedAmount / totalAmount) * 100) : 0;
+  const progress =
+    totalAmount > 0 ? Math.round((completedAmount / totalAmount) * 100) : 0;
 
   return {
     id: item.id,
@@ -168,7 +176,8 @@ const transformWorksItem = (item: WorksItem): BoardWorkItem => {
     moneyType: item.moneyType,
     moneyTypeId: item.moneyTypeId,
     unitPrice: item.unitPrice,
-    status: item.status === 'COMPLETED' ? 'FINISHED' : (item.status as BoardStatus),
+    status:
+      item.status === 'COMPLETED' ? 'FINISHED' : (item.status as BoardStatus),
     buildingName: item.buildingName,
     buildingId: item.buildingId,
     buildingSectionName: item.buildingSectionName,
@@ -203,11 +212,10 @@ export const getCreatedWorks = async (
 
   // Build params object, only including defined values
   const queryParams: Record<string, string | number | string[] | number[]> = {
-  status: 'CREATED',
-  page,
-  size,
-};
-
+    status: 'CREATED',
+    page,
+    size,
+  };
 
   if (buildingIds !== undefined) {
     queryParams.buildingIds = buildingIds;
@@ -245,14 +253,16 @@ export const getCreatedWorks = async (
 
 // Get CREATED work detail by ID
 // Note: Individual endpoint doesn't exist, so we fetch from list and filter by ID
-export const getCreatedWorkDetail = async (id: number): Promise<CreatedWorkDetail> => {
+export const getCreatedWorkDetail = async (
+  id: number
+): Promise<CreatedWorkDetail> => {
   // Try to find by ID in the list endpoint
   // First, try with a reasonable page size
   let page = 0;
   let size = 100;
   let found = false;
   let item: CreatedBoardApiItem | null = null;
-  
+
   while (!found) {
     const response = await api.get<{
       data: CreatedBoardApiItem[];
@@ -266,29 +276,29 @@ export const getCreatedWorkDetail = async (id: number): Promise<CreatedWorkDetai
         size,
       },
     });
-    
+
     const items = response.data.data || [];
     const foundItem = items.find((i) => i.id === id);
-    
+
     if (foundItem) {
       item = foundItem;
       found = true;
       break;
     }
-    
+
     // Check if we've reached the end
     const metadata = response.data.metadata;
     if (!metadata || (page + 1) * size >= metadata.total) {
       break;
     }
-    
+
     page++;
   }
-  
+
   if (!item) {
     throw new Error(`Work with id ${id} not found`);
   }
-  
+
   // Map CreatedBoardApiItem to CreatedWorkDetail
   return {
     id: item.id,
@@ -384,7 +394,9 @@ export const getActiveWorks = async (
   });
 
   return {
-    inProgress: (inProgressResponse.data.data || []).map(transformActiveBoardItem),
+    inProgress: (inProgressResponse.data.data || []).map(
+      transformActiveBoardItem
+    ),
     finished: (finishedResponse.data.data || []).map(transformActiveBoardItem),
   };
 };
@@ -454,6 +466,15 @@ export interface WorkOrderDetail {
   remainAmount: number;
   requiredWorkId?: number;
   requisitionId?: number;
+  files: Files[];
+}
+
+export interface Files {
+  filePath: string;
+  name: string;
+  size: number;
+  mimeType: string;
+  url: string;
 }
 
 // Work order resource usage history item
@@ -501,8 +522,21 @@ export const createWorkOrder = async (
 
 // GET work order by ID
 export const getWorkOrder = async (id: number): Promise<WorkOrderDetail> => {
-  const res = await api.get<{ data: WorkOrderDetail }>(`/works/boards/orders/${id}`);
+  const res = await api.get<{ data: WorkOrderDetail }>(
+    `/works/boards/orders/${id}`
+  );
   return res.data.data;
+};
+
+export const getRequiredResources = async (
+  requiredWorkId: number,
+  page: number = 0,
+  size: number = 1000
+): Promise<BoardResourceResponse> => {
+  const res = await api.get<BoardResourceResponse>(
+    `/pto/works/required/resources?requiredWorkId=${requiredWorkId}&page=${page}&size=${size}`
+  );
+  return res.data;
 };
 
 // PUT update work order
@@ -563,17 +597,14 @@ export const requestMoneyForWorkOrder = async (
 export const moveToProgress = async (
   data: MoveToProgressRequest
 ): Promise<BoardWorkItem> => {
-  const res = await api.post<WorksItem>(
-    '/foreman/works/orders',
-    {
-      requiredWorkId: data.requiredWorkId,
-      boosId: data.bossId,
-      start: data.start,
-      end: data.end,
-      comment: data.comment,
-      status: 'IN_PROGRESS',
-    }
-  );
+  const res = await api.post<WorksItem>('/foreman/works/orders', {
+    requiredWorkId: data.requiredWorkId,
+    boosId: data.bossId,
+    start: data.start,
+    end: data.end,
+    comment: data.comment,
+    status: 'IN_PROGRESS',
+  });
   return transformWorksItem(res.data);
 };
 
@@ -597,4 +628,3 @@ export const updateWorkStatus = async (
   // Transform the response to BoardWorkItem
   return transformActiveBoardItem(response.data);
 };
-

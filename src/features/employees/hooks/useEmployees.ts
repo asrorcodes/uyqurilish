@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState } from 'react';
 import {
   employeesGet,
   employeeCreate,
@@ -6,8 +6,13 @@ import {
   employeeDelete,
   getMoneyTypes,
   type EmployeesParams,
-} from "../api/employeeApi";
-import type { EmployeeItem, MoneyTypeItem, EmployeeCreateRequest, EmployeeUpdateRequest } from "../types/index";
+} from '../api/employeeApi';
+import type {
+  EmployeeItem,
+  MoneyTypeItem,
+  EmployeeCreateRequest,
+  EmployeeUpdateRequest,
+} from '../types/index';
 
 // ======================================
 // EMPLOYEES HOOK
@@ -31,8 +36,11 @@ export const useEmployees = (params: EmployeesParams) => {
       setEmployees(res.data || []);
       setMetadata(res.metadata);
     } catch (err: any) {
-      console.error("API Error:", err);
-      const errorMessage = err?.response?.data?.message || err.message || "Ma'lumot yuklashda xatolik yuz berdi";
+      console.error('API Error:', err);
+      const errorMessage =
+        err?.response?.data?.message ||
+        err.message ||
+        "Ma'lumot yuklashda xatolik yuz berdi";
       setError(errorMessage);
       setEmployees([]);
     } finally {
@@ -59,13 +67,22 @@ export const useEmployees = (params: EmployeesParams) => {
 
   const createEmployee = async (data: EmployeeCreateRequest) => {
     try {
-      await employeeCreate(data);
+      const res = await employeeCreate(data);
       await fetchEmployees();
-      return { success: true };
+      return {
+        success: true,
+        data: res.data,
+        status: res.status,
+      };
     } catch (err: any) {
-      console.error("Create Error:", err);
-      const errorMessage = err?.response?.data?.message || err.message || "Xodim qo'shishda xatolik";
-      return { success: false, error: errorMessage };
+      return {
+        success: false,
+        message:
+          err?.response?.data?.message ||
+          err?.message ||
+          "Xodim qo'shishda xatolik",
+        status: err?.response?.status,
+      };
     }
   };
 
@@ -75,8 +92,11 @@ export const useEmployees = (params: EmployeesParams) => {
       await fetchEmployees();
       return { success: true };
     } catch (err: any) {
-      console.error("Update Error:", err);
-      const errorMessage = err?.response?.data?.message || err.message || "Xodim yangilashda xatolik";
+      console.error('Update Error:', err);
+      const errorMessage =
+        err?.response?.data?.message ||
+        err.message ||
+        'Xodim yangilashda xatolik';
       return { success: false, error: errorMessage };
     }
   };
@@ -87,8 +107,11 @@ export const useEmployees = (params: EmployeesParams) => {
       await fetchEmployees();
       return { success: true };
     } catch (err: any) {
-      console.error("Delete Error:", err);
-      const errorMessage = err?.response?.data?.message || err.message || "Xodim o'chirishda xatolik";
+      console.error('Delete Error:', err);
+      const errorMessage =
+        err?.response?.data?.message ||
+        err.message ||
+        "Xodim o'chirishda xatolik";
       return { success: false, error: errorMessage };
     }
   };
@@ -123,8 +146,11 @@ export const useMoneyTypes = () => {
         const res = await getMoneyTypes();
         setMoneyTypes(res.data || []);
       } catch (err: any) {
-        console.error("Money Types API Error:", err);
-        const errorMessage = err?.response?.data?.message || err.message || "Pul birliklari yuklashda xatolik";
+        console.error('Money Types API Error:', err);
+        const errorMessage =
+          err?.response?.data?.message ||
+          err.message ||
+          'Pul birliklari yuklashda xatolik';
         setError(errorMessage);
         setMoneyTypes([]);
       } finally {

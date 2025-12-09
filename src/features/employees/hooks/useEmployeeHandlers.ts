@@ -18,7 +18,9 @@ interface UseEmployeeHandlersProps {
     React.SetStateAction<Record<number, Partial<EmployeeItem>>>
   >;
   setModifiedRows: React.Dispatch<React.SetStateAction<number[]>>;
-  createEmployee: (data: any) => Promise<{ success: boolean; error?: string }>;
+  createEmployee: (
+    data: any
+  ) => Promise<{ success: boolean; message?: string; data?: any; status: number }>;
   updateEmployee: (
     id: number,
     data: any
@@ -176,7 +178,7 @@ export const useEmployeeHandlers = ({
       if (id < 0) {
         const createData = prepareCreateRequest(mergedData);
         const result = await createEmployee(createData);
-        if (result.success) {
+        if (result.status < 400) {
           toast.success('Muvaffaqiyatli', "Xodim qo'shildi");
           setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
           setEditingData((prev) => {
@@ -185,7 +187,7 @@ export const useEmployeeHandlers = ({
             return newData;
           });
         } else {
-          toast.error('Xatolik', result.error || "Qo'shishda xatolik");
+          toast.error('Xatolik', result.message || "Qo'shishda xatolik");
         }
       } else {
         const updateData = prepareUpdateRequest(mergedData, editedData);

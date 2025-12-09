@@ -27,7 +27,7 @@ const TasksBoardPage = () => {
     null
   );
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>([]);
-  
+
   // Permissions state
   const [workRequestPermissions, setWorkRequestPermissions] = useState<{
     isRequestMoney: boolean;
@@ -52,8 +52,10 @@ const TasksBoardPage = () => {
       try {
         const res = await permissions();
         const list = res?.data || [];
-        const workRequestItem = list.find((p: any) => p?.name === 'workrequest');
-        
+        const workRequestItem = list.find(
+          (p: any) => p?.name === 'workrequest'
+        );
+
         if (workRequestItem?.permission) {
           setWorkRequestPermissions({
             isRequestMoney: Boolean(workRequestItem.permission.isRequestMoney),
@@ -100,6 +102,8 @@ const TasksBoardPage = () => {
   const handleCardClick = useCallback((work: BoardWorkItem) => {
     // CREATED ustunidagi kartalar uchun ViewCreatedWorkModal ochiladi (faqat ko'rish)
     if (work.status === 'CREATED') {
+      console.log('if', work);
+
       setViewCreatedWork(work);
       setViewCreatedModalOpen(true);
     } else {
@@ -140,7 +144,7 @@ const TasksBoardPage = () => {
         ) {
           toast.error(
             'Xatolik',
-            'Яратилди -> Жараёнда o\'tkazish uchun ruxsat yo\'q'
+            "Яратилди -> Жараёнда o'tkazish uchun ruxsat yo'q"
           );
           return;
         }
@@ -176,7 +180,7 @@ const TasksBoardPage = () => {
       ) {
         toast.error(
           'Xatolik',
-          'Жараёнда va Якунланди ustunlarida o\'zgartirishlar uchun ruxsat yo\'q'
+          "Жараёнда va Якунланди ustunlarida o'zgartirishlar uchun ruxsat yo'q"
         );
         return;
       }

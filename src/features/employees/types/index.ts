@@ -46,9 +46,9 @@ export interface EmployeeCreateRequest {
   phoneNumber: string;
   password: string;
   buildingIds: number[];
-  salary: number;
+  salary: number | null;
   moneyTypeId: number;
-  jobTitle: string;
+  jobTitle: string | null;
   roles: RoleItem[];
   comment?: string | null;
   status?: 'ACTIVE' | 'DISABLED';

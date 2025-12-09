@@ -88,21 +88,29 @@ export const EmployeeCreateModal = ({
               />
             </div>
 
-            {/* Касби */}
+            {/* Роллар */}
             <div>
-              <Label htmlFor="jobTitle">
-                Касби <span className="text-red-500">*</span>
-              </Label>
-              <Input
-                id="jobTitle"
-                type="text"
-                value={modalData.jobTitle}
-                onChange={(e) =>
-                  onModalDataChange({ ...modalData, jobTitle: e.target.value })
-                }
-                placeholder="Касби"
-                className="mt-1"
-              />
+              <Label htmlFor="buildings">Роллар</Label>
+              <div className="mt-1">
+                <MultiSelectEditableCombobox
+                  values={modalData.roles.map((role) => String(role.id))}
+                  options={roleOptions}
+                  onChange={(vals) => {
+                    onModalDataChange({
+                      ...modalData,
+                      roles: vals.map((v) => ({
+                        id: v,
+                        name:
+                          roleOptions.find((role) => role.value === v)?.label ||
+                          '',
+                      })),
+                    });
+                  }}
+                  placeholder="Роллар"
+                  searchPlaceholder="Қидириш..."
+                  allowCustomValue={false}
+                />
+              </div>
             </div>
           </div>
 
@@ -214,31 +222,6 @@ export const EmployeeCreateModal = ({
                 className="w-full mt-1 text-xs"
                 inputProps={{ onClick: (e: any) => e.stopPropagation() }}
               />
-            </div>
-
-            {/* Роллар */}
-            <div>
-              <Label htmlFor="buildings">Роллар</Label>
-              <div className="mt-1">
-                <MultiSelectEditableCombobox
-                  values={modalData.roles.map((role) => String(role.id))}
-                  options={roleOptions}
-                  onChange={(vals) => {
-                    onModalDataChange({
-                      ...modalData,
-                      roles: vals.map((v) => ({
-                        id: v,
-                        name:
-                          roleOptions.find((role) => role.value === v)?.label ||
-                          '',
-                      })),
-                    });
-                  }}
-                  placeholder="Роллар"
-                  searchPlaceholder="Қидириш..."
-                  allowCustomValue={false}
-                />
-              </div>
             </div>
           </div>
 
