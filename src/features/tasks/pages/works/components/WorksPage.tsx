@@ -194,6 +194,11 @@ const WorksPage = () => {
         return;
       }
 
+      // Status qiymatini to'g'ri olish - editedData'dan yoki originalWork'dan
+      const statusValue = editedData.status !== undefined 
+        ? editedData.status 
+        : originalWork.status;
+
       const updateData = {
         workTypeId: mergedData.workTypeId,
         bossName: mergedData.bossName,
@@ -201,7 +206,7 @@ const WorksPage = () => {
         unitId: mergedData.unitId,
         amount: mergedData.amount,
         unitPrice: mergedData.unitPrice,
-        status: mergedData.status,
+        status: statusValue as 'CREATED' | 'IN_PROGRESS' | 'COMPLETED' | 'REJECTED' | 'ARCHIVED',
         requisitionStatus: originalWork.requisitionStatus,
         moneyTypeId: mergedData.moneyTypeId,
         requiredWorkId: originalWork.requiredWorkId,
@@ -221,11 +226,13 @@ const WorksPage = () => {
           delete newData[id];
           return newData;
         });
+        // Ma'lumotlarni qayta yuklash
+        await refetch();
       } else {
         toast.error('Xatolik', result.error || 'Yangilashda xatolik');
       }
     },
-    [editingData, works, updateWorkItem, toast]
+    [editingData, works, updateWorkItem, toast, refetch]
   );
 
   const handleCancelEdit = useCallback((id: number) => {

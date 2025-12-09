@@ -211,9 +211,12 @@ export const useWorkColumns = (
           const isEditing = modifiedRows.includes(row.id);
 
           if (isEditing) {
+            const currentStatus = editingData[row.id]?.status !== undefined 
+              ? editingData[row.id].status 
+              : row.status;
             return (
               <EditableCombobox
-                value={String(editingData[row.id]?.status || row.status || '')}
+                value={String(currentStatus || '')}
                 options={statusOptionsForEdit}
                 onChange={(newValue) => {
                   onCellEdit(row.id, 'status', newValue);
