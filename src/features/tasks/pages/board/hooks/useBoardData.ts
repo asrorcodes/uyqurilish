@@ -23,9 +23,9 @@ export const useBoardData = (filters: BoardFilters) => {
       try {
         // Fetch CREATED items
         const createdData = await getCreatedWorks({
-          buildingId: filters.buildingId || undefined,
-          buildingSectionId: filters.buildingSectionId || undefined,
-          workCategoryId: filters.workCategoryId || undefined,
+          buildingIds: filters.buildingIds || undefined,
+          buildingSectionIds: filters.buildingSectionIds || undefined,
+          workCategoryIds: filters.workCategoryIds || undefined,
           bossId: filters.bossId || undefined,
           search: filters.search || undefined,
           startDate: filters.startDate || undefined,
@@ -34,9 +34,9 @@ export const useBoardData = (filters: BoardFilters) => {
 
         // Fetch IN_PROGRESS and FINISHED items
         const activeData = await getActiveWorks({
-          buildingId: filters.buildingId || undefined,
-          buildingSectionId: filters.buildingSectionId || undefined,
-          workCategoryId: filters.workCategoryId || undefined,
+          buildingIds: filters.buildingIds || undefined,
+          buildingSectionIds: filters.buildingSectionIds || undefined,
+          workCategoryIds: filters.workCategoryIds || undefined,
           bossId: filters.bossId || undefined,
           search: filters.search || undefined,
           startDate: filters.startDate || undefined,
@@ -65,9 +65,9 @@ export const useBoardData = (filters: BoardFilters) => {
     fetchData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
-    filters.buildingId,
-    filters.buildingSectionId,
-    filters.workCategoryId,
+    filters.buildingIds,
+    filters.buildingSectionIds,
+    filters.workCategoryIds,
     filters.bossId,
     filters.search,
     filters.startDate,
@@ -83,9 +83,9 @@ export const useBoardData = (filters: BoardFilters) => {
     try {
       // Fetch CREATED items
       const createdData = await getCreatedWorks({
-        buildingId: filters.buildingId || undefined,
-        buildingSectionId: filters.buildingSectionId || undefined,
-        workCategoryId: filters.workCategoryId || undefined,
+        buildingIds: filters.buildingIds || undefined,
+        buildingSectionIds: filters.buildingSectionIds || undefined,
+        workCategoryIds: filters.workCategoryIds || undefined,
         search: filters.search || undefined,
         startDate: filters.startDate || undefined,
         endDate: filters.endDate || undefined,
@@ -93,9 +93,9 @@ export const useBoardData = (filters: BoardFilters) => {
 
       // Fetch IN_PROGRESS and FINISHED items
       const activeData = await getActiveWorks({
-        buildingId: filters.buildingId || undefined,
-        buildingSectionId: filters.buildingSectionId || undefined,
-        workCategoryId: filters.workCategoryId || undefined,
+        buildingIds: filters.buildingIds || undefined,
+        buildingSectionIds: filters.buildingSectionIds || undefined,
+        workCategoryIds: filters.workCategoryIds || undefined,
         search: filters.search || undefined,
         startDate: filters.startDate || undefined,
         endDate: filters.endDate || undefined,
@@ -123,9 +123,9 @@ export const useBoardData = (filters: BoardFilters) => {
       }
     }
   }, [
-    filters.buildingId,
-    filters.buildingSectionId,
-    filters.workCategoryId,
+    filters.buildingIds,
+    filters.buildingSectionIds,
+    filters.workCategoryIds,
     filters.bossId,
     filters.search,
     filters.startDate,

@@ -4,7 +4,6 @@ import type { ChiefItem } from "../types/index";
 import {
   FullNameCell,
   PhoneCell,
-  PasswordCell,
   JobTitleCell,
   BuildingCell,
   StatusCell,
@@ -32,14 +31,10 @@ interface TableConfigProps {
 export const createChiefsTableConfig = ({
   editingRowId,
   editingData,
-  visiblePasswords,
   copiedPhone,
-  showPasswordEdit,
   buildingOptions,
   onCellEdit,
   onCopyPhone,
-  onTogglePasswordVisibility,
-  onTogglePasswordEdit,
   onSaveEdit,
   onCancelEdit,
   onDeleteClick,
@@ -81,27 +76,6 @@ export const createChiefsTableConfig = ({
             onCellEdit={onCellEdit}
             copiedPhone={copiedPhone}
             onCopyPhone={onCopyPhone}
-          />
-        ),
-      },
-      {
-        id: "password",
-        label: "Парол",
-        accessor: "password",
-        width: 15,
-        editable: true,
-        sortable: true,
-        render: (value, row) => (
-          <PasswordCell
-            value={value}
-            row={row}
-            isEditing={editingRowId === row.id}
-            editingData={editingData}
-            onCellEdit={onCellEdit}
-            isVisible={visiblePasswords.has(row.id)}
-            showPasswordEdit={showPasswordEdit}
-            onToggleVisibility={onTogglePasswordVisibility}
-            onTogglePasswordEdit={onTogglePasswordEdit}
           />
         ),
       },

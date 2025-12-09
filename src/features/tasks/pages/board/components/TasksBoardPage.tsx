@@ -85,9 +85,9 @@ const TasksBoardPage = () => {
   const hasActiveFilters = useMemo(() => {
     return !!(
       filters.search ||
-      filters.buildingId ||
-      filters.buildingSectionId ||
-      filters.workCategoryId ||
+      filters.buildingIds ||
+      filters.buildingSectionIds ||
+      filters.workCategoryIds ||
       filters.startDate ||
       filters.endDate
     );
