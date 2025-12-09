@@ -32,6 +32,9 @@ interface UseWorkPlanHandlersParams {
   ) => Promise<{ success: boolean }>;
   deleteResourceItem: (id: number) => Promise<{ success: boolean }>;
   loadChildren: (parentId: number | string) => Promise<void>;
+  toast: {
+    error: (title: string, message: string) => void;
+  };
 }
 
 export const useWorkPlanHandlers = ({
@@ -39,7 +42,7 @@ export const useWorkPlanHandlers = ({
   ensureCanModify,
   data: _data,
   setData,
-  modifiedRows: _modifiedRows,
+  modifiedRows,
   setModifiedRows,
   tempIdCounter,
   setTempIdCounter,
@@ -50,12 +53,23 @@ export const useWorkPlanHandlers = ({
   updateResourceItem,
   deleteResourceItem,
   loadChildren,
+  toast,
 }: UseWorkPlanHandlersParams) => {
   const handleCellEdit = useCallback(
     (id: string | number, field: keyof TableWorkItem, value: any) => {
       if (isReadOnly) return;
 
       const numericId = typeof id === 'string' ? parseInt(id) : id;
+
+      // Agar boshqa qator edit qilingan bo'lsa, yangi qatorni edit qilishni bloklash
+      if (modifiedRows.size > 0 && !modifiedRows.has(numericId)) {
+        toast.error(
+          'Хатолик',
+          'Бир вақтда фақат битта қаторни таҳрирлаш мумкин'
+        );
+        return;
+      }
+
       setData((prev) =>
         prev.map((item) => {
           if (item.id === numericId) {
@@ -80,7 +94,7 @@ export const useWorkPlanHandlers = ({
         })
       );
     },
-    [isReadOnly, setData, setModifiedRows]
+    [isReadOnly, setData, setModifiedRows, modifiedRows, toast]
   );
 
   const handleSaveRow = useCallback(
@@ -288,6 +302,16 @@ export const useWorkPlanHandlers = ({
   const handleAddNewResource = useCallback(
     (workId: number) => {
       if (!ensureCanModify()) return;
+
+      // Agar boshqa qator edit qilingan bo'lsa, yangi resurs qo'shishni bloklash
+      if (modifiedRows.size > 0) {
+        toast.error(
+          'Хатолик',
+          'Бир вақтда фақат битта қаторни таҳрирлаш мумкин. Аввал жорий қаторни сақлаш ёки бекор қилиш керак'
+        );
+        return;
+      }
+
       const newResource: TableWorkItem = {
         id: tempIdCounter,
         categoryName: 'WORK',
@@ -324,7 +348,15 @@ export const useWorkPlanHandlers = ({
       setModifiedRows((prev) => new Set(prev).add(tempIdCounter));
       setTempIdCounter((prev) => prev - 1);
     },
-    [ensureCanModify, tempIdCounter, setData, setModifiedRows, setTempIdCounter]
+    [
+      ensureCanModify,
+      tempIdCounter,
+      setData,
+      setModifiedRows,
+      setTempIdCounter,
+      modifiedRows,
+      toast,
+    ]
   );
 
   return {

@@ -58,6 +58,7 @@ import { useMemo, useState, useCallback, memo, useEffect } from 'react';
 import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
 import { ChangePasswordDialog } from '@/features/auth/components/ChangePasswordDialog';
 import { getRequisitionsCounts } from '@/features/requests/api/requisitionsApi';
+import { permissions } from '@/shared/common/permissionApi';
 
 // Rol nomlarini o'zbek tiliga tarjima qilish
 const getRoleNameUz = (role: string): string => {
@@ -117,6 +118,7 @@ export const AppSidebar = memo(function AppSidebar({
     useState(true);
   const [isRequestsDropdownOpen, setIsRequestsDropdownOpen] = useState(true);
   const [isSettingsDropdownOpen, setIsSettingsDropdownOpen] = useState(true);
+  const [permissionsData, setPermissionsData] = useState<any[]>([]);
 
   // Tasks dropdown'ni avtomatik ochish agar tasks sahifasida bo'lsa
   useEffect(() => {
@@ -234,6 +236,62 @@ export const AppSidebar = memo(function AppSidebar({
       };
     }
   }, [user, location.pathname]);
+
+  // Fetch permissions for requests tabs
+  useEffect(() => {
+    const fetchPermissions = async () => {
+      try {
+        const res = await permissions();
+        const data = res?.data || [];
+        setPermissionsData(data);
+      } catch (error) {
+        console.error('Failed to fetch permissions:', error);
+        setPermissionsData([]);
+      }
+    };
+
+    fetchPermissions();
+  }, []);
+
+  // Har bir tab uchun permission mavjudligini tekshirish
+  const hasPermission = useMemo(() => {
+    // Agar permissionsData hali yuklanmagan bo'lsa, barcha tab'lar uchun false qaytarish
+    if (!permissionsData || permissionsData.length === 0) {
+      return {
+        workrequest: false,
+        resourcerequest: false,
+        moneyrequest: false,
+        requestmoneyfromcounterparties: false,
+        paymoneytocounterparties: false,
+      };
+    }
+    
+    // Har bir tab uchun permission mavjudligini tekshirish
+    const permissions: Record<string, boolean> = {};
+    
+    const tabIds = [
+      'workrequest',
+      'resourcerequest',
+      'moneyrequest',
+      'requestmoneyfromcounterparties',
+      'paymoneytocounterparties',
+    ];
+    
+    tabIds.forEach((tabId) => {
+      const permissionItem = permissionsData.find(
+        (p: any) => p.name === tabId
+      );
+      
+      // Agar tab permissionsData ichida bo'lmasa yoki permission null bo'lsa, false
+      permissions[tabId] = 
+        permissionItem !== undefined && 
+        permissionItem !== null &&
+        permissionItem.permission !== null && 
+        permissionItem.permission !== undefined;
+    });
+    
+    return permissions;
+  }, [permissionsData]);
 
   // Role'ga qarab menu item'larni filtrlash
   const navMain = useMemo(() => {
@@ -581,138 +639,148 @@ export const AppSidebar = memo(function AppSidebar({
                     </SidebarMenuButton>
                     {isRequestsDropdownOpen && (
                       <SidebarMenuSub>
-                        <SidebarMenuSubItem>
-                          <SidebarMenuSubButton
-                            asChild
-                            isActive={
-                              location.pathname === '/requests' &&
-                              (searchParams.get('t') === 'workrequest' ||
-                                (!searchParams.get('t') &&
-                                  location.pathname === '/requests'))
-                            }
-                          >
-                            <NavLink
-                              to="/requests?t=workrequest"
-                              className="flex items-center gap-2"
+                        {hasPermission.workrequest && (
+                          <SidebarMenuSubItem>
+                            <SidebarMenuSubButton
+                              asChild
+                              isActive={
+                                location.pathname === '/requests' &&
+                                (searchParams.get('t') === 'workrequest' ||
+                                  (!searchParams.get('t') &&
+                                    location.pathname === '/requests'))
+                              }
                             >
-                              <ClipboardList className="size-4" />
-                              <span className="flex-1">Иш сўровлари</span>
-                              {(requestsTabCounts['workrequest'] ?? 0) > 0 && (
-                                <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold text-white bg-red-500 rounded-full">
-                                  {requestsTabCounts['workrequest']}
-                                </span>
-                              )}
-                            </NavLink>
-                          </SidebarMenuSubButton>
-                        </SidebarMenuSubItem>
-                        <SidebarMenuSubItem>
-                          <SidebarMenuSubButton
-                            asChild
-                            className="h-10"
-                            isActive={
-                              location.pathname === '/requests' &&
-                              searchParams.get('t') === 'resourcerequest'
-                            }
-                          >
-                            <NavLink
-                              to="/requests?t=resourcerequest"
-                              className="flex items-center gap-2"
+                              <NavLink
+                                to="/requests?t=workrequest"
+                                className="flex items-center gap-2"
+                              >
+                                <ClipboardList className="size-4" />
+                                <span className="flex-1">Иш сўровлари</span>
+                                {(requestsTabCounts['workrequest'] ?? 0) > 0 && (
+                                  <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold text-white bg-red-500 rounded-full">
+                                    {requestsTabCounts['workrequest']}
+                                  </span>
+                                )}
+                              </NavLink>
+                            </SidebarMenuSubButton>
+                          </SidebarMenuSubItem>
+                        )}
+                        {hasPermission.resourcerequest && (
+                          <SidebarMenuSubItem>
+                            <SidebarMenuSubButton
+                              asChild
+                              className="h-10"
+                              isActive={
+                                location.pathname === '/requests' &&
+                                searchParams.get('t') === 'resourcerequest'
+                              }
                             >
-                              <Package className="size-4" />
-                              <span className="flex-1">Ресурслар сўрови</span>
-                              {(requestsTabCounts['resourcerequest'] ?? 0) > 0 && (
-                                <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold text-white bg-red-500 rounded-full">
-                                  {requestsTabCounts['resourcerequest']}
-                                </span>
-                              )}
-                            </NavLink>
-                          </SidebarMenuSubButton>
-                        </SidebarMenuSubItem>
-                        <SidebarMenuSubItem>
-                          <SidebarMenuSubButton
-                            asChild
-                            isActive={
-                              location.pathname === '/requests' &&
-                              searchParams.get('t') === 'moneyrequest'
-                            }
-                          >
-                            <NavLink
-                              to="/requests?t=moneyrequest"
-                              className="flex items-center gap-2"
+                              <NavLink
+                                to="/requests?t=resourcerequest"
+                                className="flex items-center gap-2"
+                              >
+                                <Package className="size-4" />
+                                <span className="flex-1">Ресурслар сўрови</span>
+                                {(requestsTabCounts['resourcerequest'] ?? 0) > 0 && (
+                                  <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold text-white bg-red-500 rounded-full">
+                                    {requestsTabCounts['resourcerequest']}
+                                  </span>
+                                )}
+                              </NavLink>
+                            </SidebarMenuSubButton>
+                          </SidebarMenuSubItem>
+                        )}
+                        {hasPermission.moneyrequest && (
+                          <SidebarMenuSubItem>
+                            <SidebarMenuSubButton
+                              asChild
+                              isActive={
+                                location.pathname === '/requests' &&
+                                searchParams.get('t') === 'moneyrequest'
+                              }
                             >
-                              <DollarSign className="size-4" />
-                              <span className="flex-1">Пул сўровлари</span>
-                              {(requestsTabCounts['moneyrequest'] ?? 0) > 0 && (
-                                <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold text-white bg-red-500 rounded-full">
-                                  {requestsTabCounts['moneyrequest']}
-                                </span>
-                              )}
-                            </NavLink>
-                          </SidebarMenuSubButton>
-                        </SidebarMenuSubItem>
-                        <SidebarMenuSubItem>
-                          <SidebarMenuSubButton
-                            asChild
-                            className="h-10"
-                            isActive={
-                              location.pathname === '/requests' &&
-                              searchParams.get('t') ===
-                                'requestmoneyfromcounterparties'
-                            }
-                          >
-                            <NavLink
-                              to="/requests?t=requestmoneyfromcounterparties"
-                              className="flex items-center gap-2"
+                              <NavLink
+                                to="/requests?t=moneyrequest"
+                                className="flex items-center gap-2"
+                              >
+                                <DollarSign className="size-4" />
+                                <span className="flex-1">Пул сўровлари</span>
+                                {(requestsTabCounts['moneyrequest'] ?? 0) > 0 && (
+                                  <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold text-white bg-red-500 rounded-full">
+                                    {requestsTabCounts['moneyrequest']}
+                                  </span>
+                                )}
+                              </NavLink>
+                            </SidebarMenuSubButton>
+                          </SidebarMenuSubItem>
+                        )}
+                        {hasPermission.requestmoneyfromcounterparties && (
+                          <SidebarMenuSubItem>
+                            <SidebarMenuSubButton
+                              asChild
+                              className="h-10"
+                              isActive={
+                                location.pathname === '/requests' &&
+                                searchParams.get('t') ===
+                                  'requestmoneyfromcounterparties'
+                              }
                             >
-                              <Layers className="size-4" />
-                              <span className="flex-1">
-                                Контрагентларга пул сўрови
-                              </span>
-                              {(requestsTabCounts[
-                                'requestmoneyfromcounterparties'
-                              ] ?? 0) > 0 && (
-                                <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold text-white bg-red-500 rounded-full">
-                                  {
-                                    requestsTabCounts[
-                                      'requestmoneyfromcounterparties'
-                                    ]
-                                  }
+                              <NavLink
+                                to="/requests?t=requestmoneyfromcounterparties"
+                                className="flex items-center gap-2"
+                              >
+                                <Layers className="size-4" />
+                                <span className="flex-1">
+                                  Контрагентларга пул сўрови
                                 </span>
-                              )}
-                            </NavLink>
-                          </SidebarMenuSubButton>
-                        </SidebarMenuSubItem>
-                        <SidebarMenuSubItem>
-                          <SidebarMenuSubButton
-                            asChild
-                            isActive={
-                              location.pathname === '/requests' &&
-                              searchParams.get('t') ===
-                                'paymoneytocounterparties'
-                            }
-                            className="h-10"
-                          >
-                            <NavLink
-                              to="/requests?t=paymoneytocounterparties"
-                              className="flex items-center gap-2 "
+                                {(requestsTabCounts[
+                                  'requestmoneyfromcounterparties'
+                                ] ?? 0) > 0 && (
+                                  <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold text-white bg-red-500 rounded-full">
+                                    {
+                                      requestsTabCounts[
+                                        'requestmoneyfromcounterparties'
+                                      ]
+                                    }
+                                  </span>
+                                )}
+                              </NavLink>
+                            </SidebarMenuSubButton>
+                          </SidebarMenuSubItem>
+                        )}
+                        {hasPermission.paymoneytocounterparties && (
+                          <SidebarMenuSubItem>
+                            <SidebarMenuSubButton
+                              asChild
+                              isActive={
+                                location.pathname === '/requests' &&
+                                searchParams.get('t') ===
+                                  'paymoneytocounterparties'
+                              }
+                              className="h-10"
                             >
-                              <Layers className="size-4" />
-                              <span className="flex-1">
-                                Контрагентларга пул бериш
-                              </span>
-                              {(requestsTabCounts['paymoneytocounterparties'] ??
-                                0) > 0 && (
-                                <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold text-white bg-red-500 rounded-full">
-                                  {
-                                    requestsTabCounts[
-                                      'paymoneytocounterparties'
-                                    ]
-                                  }
+                              <NavLink
+                                to="/requests?t=paymoneytocounterparties"
+                                className="flex items-center gap-2 "
+                              >
+                                <Layers className="size-4" />
+                                <span className="flex-1">
+                                  Контрагентларга пул бериш
                                 </span>
-                              )}
-                            </NavLink>
-                          </SidebarMenuSubButton>
-                        </SidebarMenuSubItem>
+                                {(requestsTabCounts['paymoneytocounterparties'] ??
+                                  0) > 0 && (
+                                  <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold text-white bg-red-500 rounded-full">
+                                    {
+                                      requestsTabCounts[
+                                        'paymoneytocounterparties'
+                                      ]
+                                    }
+                                  </span>
+                                )}
+                              </NavLink>
+                            </SidebarMenuSubButton>
+                          </SidebarMenuSubItem>
+                        )}
                       </SidebarMenuSub>
                     )}
                   </SidebarMenuItem>

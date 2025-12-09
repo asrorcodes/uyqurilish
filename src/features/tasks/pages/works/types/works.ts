@@ -23,7 +23,7 @@ export interface WorkItem {
     | 'COMPLETED'
     | 'CREATED'
     | 'IN_PROGRESS';
-  status: 'CREATED' | 'CHECKING' | 'COMPLETED' | 'REJECTED' | 'IN_PROGRESS';
+  status: 'CREATED' | 'COMPLETED' | 'REJECTED' | 'IN_PROGRESS' | 'ARCHIVED';
   buildingName: string;
   buildingId: number;
   buildingSectionName: string;
@@ -67,10 +67,10 @@ export interface WorkUpdateRequest {
   status:
     | 'CREATED'
     | 'IN_PROGRESS'
-    | 'CHECKING'
     | 'COMPLETED'
     | 'ACCEPTED'
-    | 'REJECTED';
+    | 'REJECTED'
+    | 'ARCHIVED';
   moneyTypeId: number;
   requiredWorkId: number;
   requisitionId: number;
