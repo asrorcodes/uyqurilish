@@ -1,18 +1,27 @@
 import { memo, useCallback, useRef, useState } from 'react';
 import { Plus, MoreVertical } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
 import { KanbanCard } from './KanbanCard';
 import type { BoardWorkItem, BoardStatus } from '../types';
-import { MOCK_CATEGORIES } from '../utils/constants';
+import type { WorkCategoryItem } from '../../work-categories/types/workCategory';
 
 interface KanbanColumnProps {
   status: BoardStatus;
   title: string;
   works: BoardWorkItem[];
+  categories: WorkCategoryItem[];
   onCardClick?: (work: BoardWorkItem) => void;
   onAddNew?: () => void;
-  onDrop?: (work: BoardWorkItem, newStatus: BoardStatus, insertIndex?: number) => void;
+  onDrop?: (
+    work: BoardWorkItem,
+    newStatus: BoardStatus,
+    insertIndex?: number
+  ) => void;
   canDrop?: boolean;
   selectedCategoryIds?: number[];
   onCategoryFilterChange?: (categoryIds: number[]) => void;
@@ -21,273 +30,293 @@ interface KanbanColumnProps {
   onDelete?: (work: BoardWorkItem) => void;
 }
 
-export const KanbanColumn = memo(({
-  status,
-  title,
-  works,
-  onCardClick,
-  onAddNew,
-  onDrop,
-  canDrop = false,
-  selectedCategoryIds = [],
-  onCategoryFilterChange,
-  onDuplicate,
-  onArchive,
-  onDelete,
-}: KanbanColumnProps) => {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
-  const [draggedWorkId, setDraggedWorkId] = useState<number | null>(null);
-  const [ghostHeight, setGhostHeight] = useState<number | null>(null);
-  const [filterOpen, setFilterOpen] = useState(false);
+export const KanbanColumn = memo(
+  ({
+    status,
+    title,
+    works,
+    categories,
+    onCardClick,
+    onAddNew,
+    onDrop,
+    canDrop = false,
+    selectedCategoryIds = [],
+    onCategoryFilterChange,
+    onDuplicate,
+    onArchive,
+    onDelete,
+  }: KanbanColumnProps) => {
+    const containerRef = useRef<HTMLDivElement>(null);
+    const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+    const [draggedWorkId, setDraggedWorkId] = useState<number | null>(null);
+    const [ghostHeight, setGhostHeight] = useState<number | null>(null);
+    const [filterOpen, setFilterOpen] = useState(false);
 
-  const handleDragOver = useCallback((e: React.DragEvent) => {
-    if (!canDrop) return;
-    
-    // Olib kelinayotgan kartочканинг статусини текшимиз:
-    // Агар бу колонка CREATED бўлса ва dragged.status !== 'CREATED' бўлса,
-    // умуман drop'га рухсат бермаймиз (highlight ҳам чиқмайди).
-    const rawForStatus = e.dataTransfer.getData('application/json');
-    if (rawForStatus) {
-      try {
-        const draggedWork = JSON.parse(rawForStatus) as BoardWorkItem;
-        if (status === 'CREATED' && draggedWork.status !== 'CREATED') {
-          return;
-        }
-      } catch {
-        const workIdStr = e.dataTransfer.getData('workId');
-        if (status === 'CREATED' && workIdStr) {
-          const w = works.find((w) => w.id === Number(workIdStr));
-          if (w && w.status !== 'CREATED') {
-            return;
+    const handleDragOver = useCallback(
+      (e: React.DragEvent) => {
+        if (!canDrop) return;
+
+        // Olib kelinayotgan kartочканинг статусини текшимиз:
+        // Агар бу колонка CREATED бўлса ва dragged.status !== 'CREATED' бўлса,
+        // умуман drop'га рухсат бермаймиз (highlight ҳам чиқмайди).
+        const rawForStatus = e.dataTransfer.getData('application/json');
+        if (rawForStatus) {
+          try {
+            const draggedWork = JSON.parse(rawForStatus) as BoardWorkItem;
+            if (status === 'CREATED' && draggedWork.status !== 'CREATED') {
+              return;
+            }
+          } catch {
+            const workIdStr = e.dataTransfer.getData('workId');
+            if (status === 'CREATED' && workIdStr) {
+              const w = works.find((w) => w.id === Number(workIdStr));
+              if (w && w.status !== 'CREATED') {
+                return;
+              }
+            }
           }
         }
+
+        e.preventDefault();
+        e.stopPropagation();
+
+        const container = containerRef.current;
+        if (!container) return;
+
+        // Get the dragged work ID
+        const raw = e.dataTransfer.getData('application/json');
+        let workId: number | null = null;
+        try {
+          const work = JSON.parse(raw) as BoardWorkItem;
+          workId = work.id;
+          setDraggedWorkId(workId);
+        } catch {
+          const workIdStr = e.dataTransfer.getData('workId');
+          if (workIdStr) {
+            workId = Number(workIdStr);
+            setDraggedWorkId(workId);
+          }
+        }
+
+        // Find the drop position
+        const cards = Array.from(
+          container.querySelectorAll('[data-card-index]')
+        );
+        let insertIndex = cards.length;
+
+        for (let i = 0; i < cards.length; i++) {
+          const card = cards[i] as HTMLElement;
+          const rect = card.getBoundingClientRect();
+          const cardMiddle = rect.top + rect.height / 2;
+
+          if (e.clientY < cardMiddle) {
+            insertIndex = i;
+            break;
+          }
+        }
+
+        // Ghost-card balandligini haqiqiy kartadan o'lchaymiz
+        if (cards.length > 0) {
+          const refCardEl =
+            insertIndex < cards.length
+              ? (cards[insertIndex] as HTMLElement)
+              : (cards[cards.length - 1] as HTMLElement);
+          const rect = refCardEl.getBoundingClientRect();
+          setGhostHeight(rect.height);
+        } else {
+          setGhostHeight(null);
+        }
+
+        setDragOverIndex(insertIndex);
+      },
+      [canDrop, status, works]
+    );
+
+    const handleDragLeave = useCallback((e: React.DragEvent) => {
+      // Only clear if we're leaving the container, not just moving between children
+      const container = containerRef.current;
+      if (!container) return;
+
+      const rect = container.getBoundingClientRect();
+      const x = e.clientX;
+      const y = e.clientY;
+
+      if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) {
+        setDragOverIndex(null);
+        setDraggedWorkId(null);
+        setGhostHeight(null);
       }
-    }
+    }, []);
 
-    e.preventDefault();
-    e.stopPropagation();
-    
-    const container = containerRef.current;
-    if (!container) return;
+    const handleDrop = useCallback(
+      (e: React.DragEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
 
-    // Get the dragged work ID
-    const raw = e.dataTransfer.getData('application/json');
-    let workId: number | null = null;
-    try {
-      const work = JSON.parse(raw) as BoardWorkItem;
-      workId = work.id;
-      setDraggedWorkId(workId);
-    } catch {
-      const workIdStr = e.dataTransfer.getData('workId');
-      if (workIdStr) {
-        workId = Number(workIdStr);
-        setDraggedWorkId(workId);
-      }
-    }
+        setDragOverIndex(null);
+        setDraggedWorkId(null);
+        setGhostHeight(null);
 
-    // Find the drop position
-    const cards = Array.from(container.querySelectorAll('[data-card-index]'));
-    let insertIndex = cards.length;
+        if (!canDrop || !onDrop) return;
 
-    for (let i = 0; i < cards.length; i++) {
-      const card = cards[i] as HTMLElement;
-      const rect = card.getBoundingClientRect();
-      const cardMiddle = rect.top + rect.height / 2;
-      
-      if (e.clientY < cardMiddle) {
-        insertIndex = i;
-        break;
-      }
-    }
+        const raw = e.dataTransfer.getData('application/json');
+        if (!raw) return;
 
-    // Ghost-card balandligini haqiqiy kartadan o'lchaymiz
-    if (cards.length > 0) {
-      const refCardEl =
-        insertIndex < cards.length
-          ? (cards[insertIndex] as HTMLElement)
-          : (cards[cards.length - 1] as HTMLElement);
-      const rect = refCardEl.getBoundingClientRect();
-      setGhostHeight(rect.height);
-    } else {
-      setGhostHeight(null);
-    }
+        try {
+          const work = JSON.parse(raw) as BoardWorkItem;
 
-    setDragOverIndex(insertIndex);
-  }, [canDrop, status, works]);
+          // IN_PROGRESS/FINISHED -> CREATED: drop'ni блоклаймиз
+          if (status === 'CREATED' && work.status !== 'CREATED') {
+            return;
+          }
 
-  const handleDragLeave = useCallback((e: React.DragEvent) => {
-    // Only clear if we're leaving the container, not just moving between children
-    const container = containerRef.current;
-    if (!container) return;
-    
-    const rect = container.getBoundingClientRect();
-    const x = e.clientX;
-    const y = e.clientY;
-    
-    if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) {
-      setDragOverIndex(null);
-      setDraggedWorkId(null);
-      setGhostHeight(null);
-    }
-  }, []);
+          const insertIndex =
+            dragOverIndex !== null ? dragOverIndex : undefined;
 
-  const handleDrop = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    
-    setDragOverIndex(null);
-    setDraggedWorkId(null);
-    setGhostHeight(null);
-    
-    if (!canDrop || !onDrop) return;
+          // If dropping in the same column, pass insertIndex for reordering
+          if (work.status === status) {
+            onDrop(work, status, insertIndex);
+          } else {
+            onDrop(work, status);
+          }
+        } catch {
+          const workId = e.dataTransfer.getData('workId');
+          const work = works.find((w) => w.id === Number(workId));
+          if (!work) return;
 
-    const raw = e.dataTransfer.getData('application/json');
-    if (!raw) return;
+          // IN_PROGRESS/FINISHED -> CREATED: block
+          if (status === 'CREATED' && work.status !== 'CREATED') {
+            return;
+          }
 
-    try {
-      const work = JSON.parse(raw) as BoardWorkItem;
+          const insertIndex =
+            dragOverIndex !== null ? dragOverIndex : undefined;
+          if (work.status === status) {
+            onDrop(work, status, insertIndex);
+          } else {
+            onDrop(work, status);
+          }
+        }
+      },
+      [canDrop, onDrop, works, status, dragOverIndex]
+    );
 
-      // IN_PROGRESS/FINISHED -> CREATED: drop'ni блоклаймиз
-      if (status === 'CREATED' && work.status !== 'CREATED') {
-        return;
-      }
+    const handleDragStart = useCallback(
+      (e: React.DragEvent, work: BoardWorkItem) => {
+        e.dataTransfer.setData('workId', String(work.id));
+        e.dataTransfer.setData('application/json', JSON.stringify(work));
+        e.dataTransfer.effectAllowed = 'move';
+        setDraggedWorkId(work.id);
 
-      const insertIndex = dragOverIndex !== null ? dragOverIndex : undefined;
-      
-      // If dropping in the same column, pass insertIndex for reordering
-      if (work.status === status) {
-        onDrop(work, status, insertIndex);
-      } else {
-        onDrop(work, status);
-      }
-    } catch {
-      const workId = e.dataTransfer.getData('workId');
-      const work = works.find((w) => w.id === Number(workId));
-      if (!work) return;
+        // Drag start'da karta elementiga dragging atributини қўшамиз (визуал эффект учун)
+        const target = e.currentTarget as HTMLElement;
+        requestAnimationFrame(() => {
+          target
+            .querySelector('[data-dragging]')
+            ?.setAttribute('data-dragging', 'true');
+        });
+      },
+      []
+    );
 
-      // IN_PROGRESS/FINISHED -> CREATED: block
-      if (status === 'CREATED' && work.status !== 'CREATED') {
-        return;
-      }
-
-      const insertIndex = dragOverIndex !== null ? dragOverIndex : undefined;
-      if (work.status === status) {
-        onDrop(work, status, insertIndex);
-      } else {
-        onDrop(work, status);
-      }
-    }
-  }, [canDrop, onDrop, works, status, dragOverIndex]);
-
-  const handleDragStart = useCallback((e: React.DragEvent, work: BoardWorkItem) => {
-    e.dataTransfer.setData('workId', String(work.id));
-    e.dataTransfer.setData('application/json', JSON.stringify(work));
-    e.dataTransfer.effectAllowed = 'move';
-    setDraggedWorkId(work.id);
-
-    // Drag start'da karta elementiga dragging atributини қўшамиз (визуал эффект учун)
-    const target = e.currentTarget as HTMLElement;
-    requestAnimationFrame(() => {
-      target
-        .querySelector('[data-dragging]')
-        ?.setAttribute('data-dragging', 'true');
-    });
-  }, []);
-
-  return (
-    <div className="flex-1 min-w-[320px] flex flex-col">
-      {/* Column header */}
-      <div className="flex items-center justify-between mb-3 px-2">
-        <div className="flex items-center gap-2">
-          <h2 className="text-[13px] font-semibold text-gray-700 tracking-wide uppercase">
-            {title}
-          </h2>
-          <span className="inline-flex items-center justify-center rounded-full bg-gray-200 text-gray-700 text-xs font-semibold min-w-[24px] h-6">
-            {works.length}
-          </span>
-        </div>
-        {status === 'CREATED' && onCategoryFilterChange && (
-          <Popover open={filterOpen} onOpenChange={setFilterOpen}>
-            <PopoverTrigger asChild>
-              <button
-                className="p-1.5 rounded hover:bg-gray-100 transition-colors text-gray-500 hover:text-gray-700"
-                onClick={(e) => {
-                  e.stopPropagation();
-                }}
-              >
-                <MoreVertical className="h-4 w-4" />
-              </button>
-            </PopoverTrigger>
-            <PopoverContent className="w-64 p-0" align="end">
-              <div className="p-3 border-b">
-                <h3 className="text-sm font-semibold text-gray-900">
-                  Бўлимлар филтри
-                </h3>
-              </div>
-              <div className="max-h-[300px] overflow-y-auto">
-                {MOCK_CATEGORIES.map((category) => {
-                  const isSelected = selectedCategoryIds.includes(category.id);
-                  const colorMap: Record<string, string> = {
-                    blue: 'bg-blue-500',
-                    yellow: 'bg-yellow-500',
-                    purple: 'bg-purple-500',
-                    green: 'bg-green-500',
-                    orange: 'bg-orange-500',
-                    'light-blue': 'bg-cyan-500',
-                    red: 'bg-red-500',
-                  };
-                  const dotColor = colorMap[category.color] || 'bg-gray-500';
-                  
-                  return (
-                    <button
-                      key={category.id}
-                      onClick={() => {
-                        const newIds = isSelected
-                          ? selectedCategoryIds.filter(id => id !== category.id)
-                          : [...selectedCategoryIds, category.id];
-                        onCategoryFilterChange(newIds);
-                      }}
-                      className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-gray-50 transition-colors text-left"
-                    >
-                      <div className="flex items-center gap-2 flex-1">
-                        {isSelected ? (
-                          <div className="w-4 h-4 bg-blue-600 rounded flex items-center justify-center flex-shrink-0">
-                            <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                            </svg>
-                          </div>
-                        ) : (
-                          <div className="w-4 h-4 border-2 border-gray-300 rounded flex-shrink-0" />
-                        )}
-                        <div className={`w-2 h-2 rounded-full ${dotColor} flex-shrink-0`} />
-                        <span className="text-sm text-gray-700">{category.name}</span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-              {selectedCategoryIds.length > 0 && (
-                <div className="p-3 border-t">
-                  <button
-                    onClick={() => {
-                      onCategoryFilterChange([]);
-                    }}
-                    className="w-full text-sm text-blue-600 hover:text-blue-700 font-medium"
-                  >
-                    Тозалаш
-                  </button>
+    return (
+      <div className="flex-1 min-w-[320px] flex flex-col">
+        {/* Column header */}
+        <div className="flex items-center justify-between mb-3 px-2">
+          <div className="flex items-center gap-2">
+            <h2 className="text-[13px] font-semibold text-gray-700 tracking-wide uppercase">
+              {title}
+            </h2>
+            <span className="inline-flex items-center justify-center rounded-full bg-gray-200 text-gray-700 text-xs font-semibold min-w-[24px] h-6">
+              {works.length}
+            </span>
+          </div>
+          {status === 'CREATED' && onCategoryFilterChange && (
+            <Popover open={filterOpen} onOpenChange={setFilterOpen}>
+              <PopoverTrigger asChild>
+                <button
+                  className="p-1.5 rounded hover:bg-gray-100 transition-colors text-gray-500 hover:text-gray-700"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                  }}
+                >
+                  <MoreVertical className="h-4 w-4" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent className="w-64 p-0" align="end">
+                <div className="p-3 border-b">
+                  <h3 className="text-sm font-semibold text-gray-900">
+                    Бўлимлар филтри
+                  </h3>
                 </div>
-              )}
-            </PopoverContent>
-          </Popover>
-        )}
-      </div>
+                <div className="max-h-[300px] overflow-y-auto">
+                  {categories.map((category) => {
+                    const isSelected = selectedCategoryIds.includes(
+                      category.id
+                    );
+                    return (
+                      <button
+                        key={category.id}
+                        onClick={() => {
+                          const newIds = isSelected
+                            ? selectedCategoryIds.filter(
+                                (id) => id !== category.id
+                              )
+                            : [...selectedCategoryIds, category.id];
+                          onCategoryFilterChange(newIds);
+                        }}
+                        className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-gray-50 transition-colors text-left"
+                      >
+                        <div className="flex items-center gap-2 flex-1">
+                          {isSelected ? (
+                            <div className="w-4 h-4 bg-blue-600 rounded flex items-center justify-center flex-shrink-0">
+                              <svg
+                                className="w-3 h-3 text-white"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  strokeWidth={3}
+                                  d="M5 13l4 4L19 7"
+                                />
+                              </svg>
+                            </div>
+                          ) : (
+                            <div className="w-4 h-4 border-2 border-gray-300 rounded flex-shrink-0" />
+                          )}
+                          {/* <div className={`w-2 h-2 rounded-full ${dotColor} flex-shrink-0`} /> */}
+                          <span className="text-sm text-gray-700">
+                            {category.name}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+                {selectedCategoryIds.length > 0 && (
+                  <div className="p-3 border-t">
+                    <button
+                      onClick={() => {
+                        onCategoryFilterChange([]);
+                      }}
+                      className="w-full text-sm text-blue-600 hover:text-blue-700 font-medium"
+                    >
+                      Тозалаш
+                    </button>
+                  </div>
+                )}
+              </PopoverContent>
+            </Popover>
+          )}
+        </div>
 
-      {/* Cards container (drop zone) */}
-      <div
-        ref={containerRef}
-        className={`
+        {/* Cards container (drop zone) */}
+        <div
+          ref={containerRef}
+          className={`
           flex-1 rounded-2xl border px-2.5 py-3 space-y-2 overflow-y-auto transition-all
           ${
             dragOverIndex !== null && canDrop
@@ -295,81 +324,81 @@ export const KanbanColumn = memo(({
               : 'bg-gray-50 border-gray-200 border-dashed'
           }
         `}
-        onDragOver={canDrop ? handleDragOver : undefined}
-        onDragLeave={canDrop ? handleDragLeave : undefined}
-        onDrop={canDrop ? handleDrop : undefined}
-      >
-        {works.map((work, index) => (
-          <div key={work.id} className="relative">
-            {/* Drop indicator - ghost card (before card) */}
-            {dragOverIndex === index && draggedWorkId !== work.id && (
-              <div
-                className="mb-2 mx-1 rounded-xl border border-blue-300 bg-blue-50/60 p-3 animate-pulse flex flex-col justify-between"
-                style={{ height: ghostHeight ?? 96 }}
-              >
-                <div className="h-3 w-32 bg-blue-200 rounded" />
-                <div className="h-2 w-40 bg-blue-100 rounded" />
-                <div className="h-2 w-24 bg-blue-100 rounded" />
-              </div>
-            )}
+          onDragOver={canDrop ? handleDragOver : undefined}
+          onDragLeave={canDrop ? handleDragLeave : undefined}
+          onDrop={canDrop ? handleDrop : undefined}
+        >
+          {works.map((work, index) => (
+            <div key={work.id} className="relative">
+              {/* Drop indicator - ghost card (before card) */}
+              {dragOverIndex === index && draggedWorkId !== work.id && (
+                <div
+                  className="mb-2 mx-1 rounded-xl border border-blue-300 bg-blue-50/60 p-3 animate-pulse flex flex-col justify-between"
+                  style={{ height: ghostHeight ?? 96 }}
+                >
+                  <div className="h-3 w-32 bg-blue-200 rounded" />
+                  <div className="h-2 w-40 bg-blue-100 rounded" />
+                  <div className="h-2 w-24 bg-blue-100 rounded" />
+                </div>
+              )}
 
-            <div
-              data-card-index={index}
-              draggable={true}
-              onDragStart={(e) => handleDragStart(e, work)}
-              className={`transition-opacity ${
-                draggedWorkId === work.id ? 'opacity-50' : 'opacity-100'
-              }`}
-            >
-              <KanbanCard
-                work={work}
-                onCardClick={onCardClick}
-                onDuplicate={onDuplicate}
-                onArchive={onArchive}
-                onDelete={onDelete}
-              />
-            </div>
-            {/* Drop indicator - ghost card after last card */}
-            {dragOverIndex === works.length && index === works.length - 1 && (
               <div
-                className="mt-2 mx-1 rounded-xl border border-blue-300 bg-blue-50/60 p-3 animate-pulse flex flex-col justify-between"
-                style={{ height: ghostHeight ?? 96 }}
+                data-card-index={index}
+                draggable={true}
+                onDragStart={(e) => handleDragStart(e, work)}
+                className={`transition-opacity ${
+                  draggedWorkId === work.id ? 'opacity-50' : 'opacity-100'
+                }`}
               >
-                <div className="h-3 w-32 bg-blue-200 rounded" />
-                <div className="h-2 w-40 bg-blue-100 rounded" />
-                <div className="h-2 w-24 bg-blue-100 rounded" />
+                <KanbanCard
+                  work={work}
+                  onCardClick={onCardClick}
+                  onDuplicate={onDuplicate}
+                  onArchive={onArchive}
+                  onDelete={onDelete}
+                />
               </div>
-            )}
-          </div>
-        ))}
-        
-        {/* Drop indicator - ghost card when column is empty */}
-        {works.length === 0 && dragOverIndex === 0 && (
-          <div
-            className="mx-1 rounded-xl border border-blue-300 bg-blue-50/60 p-3 animate-pulse flex flex-col justify-between"
-            style={{ height: ghostHeight ?? 96 }}
+              {/* Drop indicator - ghost card after last card */}
+              {dragOverIndex === works.length && index === works.length - 1 && (
+                <div
+                  className="mt-2 mx-1 rounded-xl border border-blue-300 bg-blue-50/60 p-3 animate-pulse flex flex-col justify-between"
+                  style={{ height: ghostHeight ?? 96 }}
+                >
+                  <div className="h-3 w-32 bg-blue-200 rounded" />
+                  <div className="h-2 w-40 bg-blue-100 rounded" />
+                  <div className="h-2 w-24 bg-blue-100 rounded" />
+                </div>
+              )}
+            </div>
+          ))}
+
+          {/* Drop indicator - ghost card when column is empty */}
+          {works.length === 0 && dragOverIndex === 0 && (
+            <div
+              className="mx-1 rounded-xl border border-blue-300 bg-blue-50/60 p-3 animate-pulse flex flex-col justify-between"
+              style={{ height: ghostHeight ?? 96 }}
+            >
+              <div className="h-3 w-32 bg-blue-200 rounded" />
+              <div className="h-2 w-40 bg-blue-100 rounded" />
+              <div className="h-2 w-24 bg-blue-100 rounded" />
+            </div>
+          )}
+        </div>
+
+        {/* Add new button */}
+        {onAddNew && (
+          <Button
+            variant="ghost"
+            className="w-full mt-3 justify-start px-2 text-gray-500 hover:text-gray-900 hover:bg-transparent text-sm font-medium"
+            onClick={onAddNew}
           >
-            <div className="h-3 w-32 bg-blue-200 rounded" />
-            <div className="h-2 w-40 bg-blue-100 rounded" />
-            <div className="h-2 w-24 bg-blue-100 rounded" />
-          </div>
+            <Plus className="size-4 mr-2" />
+            Янги қўшиш
+          </Button>
         )}
       </div>
-
-      {/* Add new button */}
-      {onAddNew && (
-        <Button
-          variant="ghost"
-          className="w-full mt-3 justify-start px-2 text-gray-500 hover:text-gray-900 hover:bg-transparent text-sm font-medium"
-          onClick={onAddNew}
-        >
-          <Plus className="size-4 mr-2" />
-          Янги қўшиш
-        </Button>
-      )}
-    </div>
-  );
-});
+    );
+  }
+);
 
 KanbanColumn.displayName = 'KanbanColumn';
-

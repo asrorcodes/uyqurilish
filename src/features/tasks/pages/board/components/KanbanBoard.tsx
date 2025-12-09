@@ -2,11 +2,13 @@ import { memo, useCallback, useMemo } from 'react';
 import { KanbanColumn } from './KanbanColumn';
 import type { BoardWorkItem, BoardStatus } from '../types';
 import { COLUMN_CONFIG } from '../utils/constants';
+import type { WorkCategoryItem } from '../../work-categories/types/workCategory';
 
 interface KanbanBoardProps {
   created: BoardWorkItem[];
   inProgress: BoardWorkItem[];
   finished: BoardWorkItem[];
+  categories: WorkCategoryItem[];
   onCardClick?: (work: BoardWorkItem) => void;
   onMoveToProgress?: (work: BoardWorkItem) => void;
   onStatusChange?: (work: BoardWorkItem, newStatus: BoardStatus, insertIndex?: number) => void;
@@ -22,6 +24,7 @@ export const KanbanBoard = memo(({
   created,
   inProgress,
   finished,
+  categories,
   onCardClick,
   onMoveToProgress,
   onStatusChange,
@@ -65,6 +68,7 @@ export const KanbanBoard = memo(({
             status={status}
             title={title}
             works={works}
+            categories={categories}
             onCardClick={isCreated ? handleCardClick : onCardClick}
             onDrop={handleDrop} // All columns can accept drops (including reordering within same column)
             onAddNew={onAddNew ? () => onAddNew(status) : undefined}

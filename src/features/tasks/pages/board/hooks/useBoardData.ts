@@ -2,11 +2,15 @@ import { useState, useEffect, useCallback } from 'react';
 import { getCreatedWorks, getActiveWorks, moveToProgress, updateWorkStatus } from '../api/boardApi';
 import type { BoardWorkItem, BoardFilters, BoardStatus, MoveToProgressRequest } from '../types';
 import { useAppToast } from '@/components/common/Toast';
+import { workCategoriesGet } from '@/features/tasks/pages/work-categories/api/workCategoryApi';
+import type { WorkCategoryItem } from '../../work-categories/types/workCategory';
+
 
 export const useBoardData = (filters: BoardFilters) => {
   const [created, setCreated] = useState<BoardWorkItem[]>([]);
   const [inProgress, setInProgress] = useState<BoardWorkItem[]>([]);
   const [finished, setFinished] = useState<BoardWorkItem[]>([]);
+  const [categories, setCategories] = useState<WorkCategoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const toast = useAppToast();
@@ -41,9 +45,12 @@ export const useBoardData = (filters: BoardFilters) => {
           size: 20,
         });
 
+        const categories = await workCategoriesGet({})
+
         setCreated(createdData);
         setInProgress(activeData.inProgress);
         setFinished(activeData.finished);
+        setCategories(categories.data)
       } catch (err: any) {
         console.error('Board data fetch error:', err);
         const errorMessage =
@@ -96,9 +103,12 @@ export const useBoardData = (filters: BoardFilters) => {
         size: 20,
       });
 
+      const categories = await workCategoriesGet({})
+
       setCreated(createdData);
       setInProgress(activeData.inProgress);
       setFinished(activeData.finished);
+      setCategories(categories.data)
     } catch (err: any) {
       console.error('Board data fetch error:', err);
       const errorMessage =
@@ -276,6 +286,7 @@ export const useBoardData = (filters: BoardFilters) => {
     handleMoveToProgress,
     handleStatusChange,
     handleReorder,
+    categories
   };
 };
 
