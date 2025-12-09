@@ -24,8 +24,8 @@ import {
 } from 'lucide-react';
 import { useBuildings } from '@/hooks/common/useBuildings';
 import { useBuildingSection } from '@/hooks/common/useBuildingSection';
-import { getCreatedWorkDetail, type CreatedWorkDetail } from '../api/boardApi';
-import type { BoardWorkItem } from '../types';
+import { getCreatedWorkDetail, getRequiredResources, type CreatedWorkDetail } from '../api/boardApi';
+import type { BoardResourceItem, BoardWorkItem } from '../types';
 import { useAppToast } from '@/components/common/Toast';
 
 interface ViewCreatedWorkModalProps {
@@ -41,16 +41,19 @@ export const ViewCreatedWorkModal = ({
 }: ViewCreatedWorkModalProps) => {
   const [fetching, setFetching] = useState(false);
   const [workDetail, setWorkDetail] = useState<CreatedWorkDetail | null>(null);
+  const [resources, setResources] = useState<BoardResourceItem[]>([]);
   const [buildingId, setBuildingId] = useState<number | null>(null);
-  const [buildingSectionId, setBuildingSectionId] = useState<number | null>(null);
-  
+  const [buildingSectionId, setBuildingSectionId] = useState<number | null>(
+    null
+  );
+
   // Dropdown states
   const [resourcesOpen, setResourcesOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [filesOpen, setFilesOpen] = useState(false);
-  
+
   const toast = useAppToast();
-  
+
   // Hooks for dropdowns
   const { buildings } = useBuildings();
   const { buildingSection } = useBuildingSection(buildingId);
@@ -63,31 +66,60 @@ export const ViewCreatedWorkModal = ({
         try {
           const detail = await getCreatedWorkDetail(work.id);
           setWorkDetail(detail);
-          
+
           // Find building ID from name
           if (buildings.length > 0 && detail.buildingName) {
-            const building = buildings.find(b => b.name === detail.buildingName);
+            const building = buildings.find(
+              (b) => b.name === detail.buildingName
+            );
             if (building) {
               setBuildingId(building.id);
             }
           }
         } catch (error: any) {
           console.error('Error fetching created work detail:', error);
-          toast.error('Xatolik', error?.response?.data?.message || 'Ma\'lumot yuklashda xatolik');
+          toast.error(
+            'Xatolik',
+            error?.response?.data?.message || "Ma'lumot yuklashda xatolik"
+          );
         } finally {
           setFetching(false);
         }
       };
-      
+
+      const fetchResources = async () => {
+        setFetching(true);
+        try {
+          const detail = await getRequiredResources(work.id);
+          setResources(detail.data);
+        } catch (error: any) {
+          console.error('Error fetching created work detail:', error);
+          toast.error(
+            'Xatolik',
+            error?.response?.data?.message || "Ma'lumot yuklashda xatolik"
+          );
+        } finally {
+          setFetching(false);
+        }
+      };
+
       fetchWorkDetail();
+      fetchResources();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [work?.id, open]);
 
   // Find building ID from name when buildings are loaded
   useEffect(() => {
-    if (workDetail && buildings.length > 0 && !buildingId && workDetail.buildingName) {
-      const building = buildings.find(b => b.name === workDetail.buildingName);
+    if (
+      workDetail &&
+      buildings.length > 0 &&
+      !buildingId &&
+      workDetail.buildingName
+    ) {
+      const building = buildings.find(
+        (b) => b.name === workDetail.buildingName
+      );
       if (building) {
         setBuildingId(building.id);
       }
@@ -96,8 +128,16 @@ export const ViewCreatedWorkModal = ({
 
   // Find building section ID when building is set and sections are loaded
   useEffect(() => {
-    if (workDetail && buildingId && buildingSection.length > 0 && !buildingSectionId && workDetail.buildingSectionName) {
-      const section = buildingSection.find(s => s.name === workDetail.buildingSectionName);
+    if (
+      workDetail &&
+      buildingId &&
+      buildingSection.length > 0 &&
+      !buildingSectionId &&
+      workDetail.buildingSectionName
+    ) {
+      const section = buildingSection.find(
+        (s) => s.name === workDetail.buildingSectionName
+      );
       if (section) {
         setBuildingSectionId(section.id);
       }
@@ -136,7 +176,9 @@ export const ViewCreatedWorkModal = ({
           <DialogTitle className="text-xl">
             <div className="flex items-center gap-2 flex-wrap">
               {workDetail?.workCode && (
-                <span className="font-semibold text-gray-900">{workDetail.workCode}</span>
+                <span className="font-semibold text-gray-900">
+                  {workDetail.workCode}
+                </span>
               )}
               {workDetail?.workType && (
                 <span className="text-gray-700">{workDetail.workType}</span>
@@ -158,7 +200,7 @@ export const ViewCreatedWorkModal = ({
             Маълумот юкланмоқда...
           </div>
         )}
-        
+
         {!fetching && workDetail && (
           <>
             <div className="flex-1 overflow-y-auto flex gap-4">
@@ -172,7 +214,9 @@ export const ViewCreatedWorkModal = ({
                   >
                     <div className="flex items-center gap-2">
                       <Package size={18} className="text-gray-600" />
-                      <span className="font-medium text-gray-900">Ресурслар</span>
+                      <span className="font-medium text-gray-900">
+                        Ресурслар
+                      </span>
                     </div>
                     {resourcesOpen ? (
                       <ChevronUp size={20} className="text-gray-500" />
@@ -258,10 +302,7 @@ export const ViewCreatedWorkModal = ({
                       <label className="block text-xs text-gray-600 mb-1">
                         Объект номи
                       </label>
-                      <Select
-                        value={buildingId?.toString() || ''}
-                        disabled
-                      >
+                      <Select value={buildingId?.toString() || ''} disabled>
                         <SelectTrigger className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed">
                           <SelectValue>
                             {workDetail.buildingName || 'Танланмаган'}
@@ -269,7 +310,10 @@ export const ViewCreatedWorkModal = ({
                         </SelectTrigger>
                         <SelectContent>
                           {buildings.map((building) => (
-                            <SelectItem key={building.id} value={String(building.id)}>
+                            <SelectItem
+                              key={building.id}
+                              value={String(building.id)}
+                            >
                               {building.name}
                             </SelectItem>
                           ))}
@@ -292,7 +336,10 @@ export const ViewCreatedWorkModal = ({
                         </SelectTrigger>
                         <SelectContent>
                           {buildingSection.map((section) => (
-                            <SelectItem key={section.id} value={String(section.id)}>
+                            <SelectItem
+                              key={section.id}
+                              value={String(section.id)}
+                            >
                               {section.name}
                             </SelectItem>
                           ))}
@@ -397,7 +444,9 @@ export const ViewCreatedWorkModal = ({
                       Умумий сумма
                     </label>
                     <Input
-                      value={`${formatNumber((workDetail.amount || 0) * (workDetail.unitPrice || 0))} UZS`}
+                      value={`${formatNumber(
+                        (workDetail.amount || 0) * (workDetail.unitPrice || 0)
+                      )} UZS`}
                       readOnly
                       className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed font-semibold"
                     />
@@ -408,10 +457,7 @@ export const ViewCreatedWorkModal = ({
 
             {/* Footer */}
             <div className="flex justify-end items-center pt-4 border-t">
-              <Button
-                variant="outline"
-                onClick={() => onOpenChange(false)}
-              >
+              <Button variant="outline" onClick={() => onOpenChange(false)}>
                 Ёпиш
               </Button>
             </div>

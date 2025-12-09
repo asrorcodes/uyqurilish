@@ -41,9 +41,9 @@ const EmployeesPage = () => {
     phoneNumber: '',
     password: '',
     buildingIds: [],
-    salary: 0,
+    salary: null,
     moneyTypeId: 1,
-    jobTitle: '',
+    jobTitle: null,
     roles: [],
     comment: '',
     status: 'ACTIVE',
@@ -120,12 +120,44 @@ const EmployeesPage = () => {
     [buildings]
   );
 
+  const getRoleLabel = (roleName: string): string => {
+    switch (roleName) {
+      case 'app_admin':
+        return 'Админ';
+
+      case 'app_chief':
+        return 'Бригадир';
+
+      case 'app_foreman':
+        return 'Прораб';
+
+      case 'app_accountant':
+        return 'Бухгалтер';
+
+      case 'app_warehouseman':
+        return 'Омборчи';
+
+      case 'app_pto':
+        return 'ПТО';
+
+      case 'app_supplier':
+        return 'Таъминотчи';
+
+      default:
+        return roleName;
+    }
+  };
+
+  const excluded = ['app_chief']; // misol
+
   const roleOptions = useMemo(
     () =>
-      roles.map((r) => ({
-        label: r.name,
-        value: String(r.id),
-      })),
+      roles
+        .filter((r) => !excluded.includes(r.name))
+        .map((r) => ({
+          label: getRoleLabel(r.name),
+          value: String(r.id),
+        })),
     [roles]
   );
 
@@ -164,9 +196,9 @@ const EmployeesPage = () => {
       phoneNumber: '',
       password: '',
       buildingIds: [],
-      salary: 0,
+      salary: null,
       moneyTypeId: 1,
-      jobTitle: '',
+      jobTitle: null,
       roles: [],
       comment: '',
       status: 'ACTIVE',
@@ -181,9 +213,9 @@ const EmployeesPage = () => {
       phoneNumber: '',
       password: '',
       buildingIds: [],
-      salary: 0,
+      salary: null,
       moneyTypeId: 1,
-      jobTitle: '',
+      jobTitle: null,
       roles: filteredRoles,
       comment: '',
       status: 'ACTIVE',
@@ -206,11 +238,6 @@ const EmployeesPage = () => {
       return;
     }
 
-    if (!modalData.jobTitle?.trim()) {
-      toast.error('Xatolik', 'Kasbi majburiy');
-      return;
-    }
-
     if (!modalData.password?.trim()) {
       toast.error('Xatolik', 'Parol majburiy');
       return;
@@ -220,11 +247,13 @@ const EmployeesPage = () => {
       toast.error('Xatolik', 'Kamida bitta rol majburiy');
       return;
     }
-    const success = await createEmployee(modalData);
-    if (success) {
+    const result = await createEmployee(modalData);
+    if (result.success) {
       handleCloseModal();
       toast.success('Muvaffaqiyatli', 'Yangi xodim yaratildi');
       refetch();
+    } else {
+      toast.error('Xatolik', `Xodim yaratishda xatolik! ${result.message}`);
     }
   }, [modalData, createEmployee, handleCloseModal]);
 

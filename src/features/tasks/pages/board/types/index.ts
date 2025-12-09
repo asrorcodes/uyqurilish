@@ -39,6 +39,33 @@ export interface BoardWorkItem {
   totalAmount?: number; // Total amount
 }
 
+// FIXED: Separate response for Resources
+export interface BoardResourceResponse {
+  data: BoardResourceItem[];
+  message: string | null;
+  statusCode: number;
+  metadata: Metadata;
+}
+
+export interface Metadata {
+  page: number;
+  size: number;
+  total: number;
+}
+
+export interface BoardResourceItem {
+  id: number;
+  type: string;
+  resourceCode: string;
+  resourceName: string;
+  unit: string | null;
+  amount: number;
+  unitPrice: number;
+  moneyType: string;
+  moneyTypeId: number;
+  requiredWorkId: number;
+}
+
 export interface BoardFilters {
   search?: string;
   buildingIds?: string[];
