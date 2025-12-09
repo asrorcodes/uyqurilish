@@ -138,8 +138,19 @@ export const AppSidebar = memo(function AppSidebar({
   }, [location.pathname]);
 
   // Requisitions counts ni olish (umumiy va har bir tab uchun)
+  // Faqat /requests sahifasida yoki sidebar'da requests dropdown ochiq bo'lganda
   useEffect(() => {
     const fetchCounts = async () => {
+      // Faqat tab visible bo'lganda so'rov yuborish
+      if (document.visibilityState === 'hidden') {
+        return;
+      }
+
+      // Faqat /requests sahifasida bo'lganda so'rov yuborish
+      if (location.pathname !== '/requests') {
+        return;
+      }
+
       try {
         // Umumiy count
         const response = await getRequisitionsCounts();
@@ -196,12 +207,33 @@ export const AppSidebar = memo(function AppSidebar({
     };
 
     if (user && user.roles.find((role) => role !== 'SUPER_ADMIN')) {
-      fetchCounts();
-      // Har 30 soniyada yangilash
-      const interval = setInterval(fetchCounts, 30000);
-      return () => clearInterval(interval);
+      // Faqat /requests sahifasida bo'lganda dastlabki yuklash
+      if (location.pathname === '/requests') {
+        fetchCounts();
+      }
+
+      // Har 2 daqiqada yangilash (120000 ms) - faqat /requests sahifasida bo'lganda
+      const interval = setInterval(() => {
+        if (location.pathname === '/requests') {
+          fetchCounts();
+        }
+      }, 120000);
+
+      // Page Visibility API - tab visible bo'lganda yangilash
+      const handleVisibilityChange = () => {
+        if (document.visibilityState === 'visible' && location.pathname === '/requests') {
+          fetchCounts();
+        }
+      };
+
+      document.addEventListener('visibilitychange', handleVisibilityChange);
+
+      return () => {
+        clearInterval(interval);
+        document.removeEventListener('visibilitychange', handleVisibilityChange);
+      };
     }
-  }, [user]);
+  }, [user, location.pathname]);
 
   // Role'ga qarab menu item'larni filtrlash
   const navMain = useMemo(() => {
@@ -565,7 +597,7 @@ export const AppSidebar = memo(function AppSidebar({
                             >
                               <ClipboardList className="size-4" />
                               <span className="flex-1">Иш сўровлари</span>
-                              {requestsTabCounts['workrequest'] > 0 && (
+                              {(requestsTabCounts['workrequest'] ?? 0) > 0 && (
                                 <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold text-white bg-red-500 rounded-full">
                                   {requestsTabCounts['workrequest']}
                                 </span>
@@ -588,7 +620,7 @@ export const AppSidebar = memo(function AppSidebar({
                             >
                               <Package className="size-4" />
                               <span className="flex-1">Ресурслар сўрови</span>
-                              {requestsTabCounts['resourcerequest'] > 0 && (
+                              {(requestsTabCounts['resourcerequest'] ?? 0) > 0 && (
                                 <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold text-white bg-red-500 rounded-full">
                                   {requestsTabCounts['resourcerequest']}
                                 </span>
@@ -610,7 +642,7 @@ export const AppSidebar = memo(function AppSidebar({
                             >
                               <DollarSign className="size-4" />
                               <span className="flex-1">Пул сўровлари</span>
-                              {requestsTabCounts['moneyrequest'] > 0 && (
+                              {(requestsTabCounts['moneyrequest'] ?? 0) > 0 && (
                                 <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold text-white bg-red-500 rounded-full">
                                   {requestsTabCounts['moneyrequest']}
                                 </span>
@@ -636,9 +668,9 @@ export const AppSidebar = memo(function AppSidebar({
                               <span className="flex-1">
                                 Контрагентларга пул сўрови
                               </span>
-                              {requestsTabCounts[
+                              {(requestsTabCounts[
                                 'requestmoneyfromcounterparties'
-                              ] > 0 && (
+                              ] ?? 0) > 0 && (
                                 <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold text-white bg-red-500 rounded-full">
                                   {
                                     requestsTabCounts[
@@ -668,8 +700,8 @@ export const AppSidebar = memo(function AppSidebar({
                               <span className="flex-1">
                                 Контрагентларга пул бериш
                               </span>
-                              {requestsTabCounts['paymoneytocounterparties'] >
-                                0 && (
+                              {(requestsTabCounts['paymoneytocounterparties'] ??
+                                0) > 0 && (
                                 <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold text-white bg-red-500 rounded-full">
                                   {
                                     requestsTabCounts[

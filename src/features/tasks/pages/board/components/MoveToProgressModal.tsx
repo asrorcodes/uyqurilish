@@ -42,6 +42,11 @@ interface MoveToProgressModalProps {
   onOpenChange: (open: boolean) => void;
   work: BoardWorkItem | null;
   onConfirm: (data: MoveToProgressRequest) => Promise<void>;
+  permissions?: {
+    isRequestMoney: boolean;
+    isCreate: boolean;
+    isConfirm: boolean;
+  } | null;
 }
 
 export const MoveToProgressModal = ({
@@ -49,6 +54,7 @@ export const MoveToProgressModal = ({
   onOpenChange,
   work,
   onConfirm,
+  permissions,
 }: MoveToProgressModalProps) => {
   
   // Form states - barcha maydonlar bo'sh
@@ -178,6 +184,16 @@ export const MoveToProgressModal = ({
   const summaryItems = getAllSelectedItems();
 
   const handleSubmit = async () => {
+    // Permission tekshiruvi: agar barcha permission'lar true bo'lmasa, POST so'rovni bloklash
+    if (
+      !permissions ||
+      !permissions.isRequestMoney ||
+      !permissions.isCreate ||
+      !permissions.isConfirm
+    ) {
+      return;
+    }
+
     if (!work || !buildingId || !buildingSectionId || !categoryName || !workTypeName || 
         !workCode || !unit || !amount || !unitPrice || !moneyTypeId || !bossId || 
         !startDate || !endDate) {
@@ -979,6 +995,10 @@ export const MoveToProgressModal = ({
               onClick={handleSubmit}
               disabled={
                 loading ||
+                !permissions ||
+                !permissions.isRequestMoney ||
+                !permissions.isCreate ||
+                !permissions.isConfirm ||
                 !buildingId ||
                 !buildingSectionId ||
                 !categoryName ||

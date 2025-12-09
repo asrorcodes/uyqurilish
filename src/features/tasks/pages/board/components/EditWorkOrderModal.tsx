@@ -60,6 +60,11 @@ interface EditWorkOrderModalProps {
   onOpenChange: (open: boolean) => void;
   work: BoardWorkItem | null;
   onSuccess?: () => void;
+  permissions?: {
+    isRequestMoney: boolean;
+    isCreate: boolean;
+    isConfirm: boolean;
+  } | null;
 }
 
 export const EditWorkOrderModal = ({
@@ -67,6 +72,7 @@ export const EditWorkOrderModal = ({
   onOpenChange,
   work,
   onSuccess,
+  permissions,
 }: EditWorkOrderModalProps) => {
   // Form states - barcha maydonlar bo'sh
   const [buildingId, setBuildingId] = useState<number | null>(null);
@@ -269,6 +275,16 @@ export const EditWorkOrderModal = ({
   }, 0);
 
   const handleSubmit = async () => {
+    // Permission tekshiruvi: agar barcha permission'lar true bo'lmasa, PUT so'rovni bloklash
+    if (
+      !permissions ||
+      !permissions.isRequestMoney ||
+      !permissions.isCreate ||
+      !permissions.isConfirm
+    ) {
+      return;
+    }
+
     if (!work || !work.id || !buildingId || !buildingSectionId || !categoryName || 
         !unit || !amount || !unitPrice || !moneyTypeId || !bossId || 
         !startDate || !endDate) {
@@ -479,6 +495,17 @@ export const EditWorkOrderModal = ({
   }, [work, workOrderDetail, workCode, moneyTypeId]);
 
   const handleMoneyRequestSubmit = async (amount: number) => {
+    // Permission tekshiruvi: agar barcha permission'lar true bo'lmasa, pul so'rovini bloklash
+    if (
+      !permissions ||
+      !permissions.isRequestMoney ||
+      !permissions.isCreate ||
+      !permissions.isConfirm
+    ) {
+      toast.error('Xatolik', 'Пул сўровлари учун рухсат йўқ');
+      return;
+    }
+
     if (!work?.id || !workOrderDetail?.requisitionId) {
       toast.error('Xatolik', 'Requisition ID topilmadi');
       return;
@@ -1836,6 +1863,10 @@ export const EditWorkOrderModal = ({
                 onClick={handleSubmit}
                 disabled={
                   loading ||
+                  !permissions ||
+                  !permissions.isRequestMoney ||
+                  !permissions.isCreate ||
+                  !permissions.isConfirm ||
                   !buildingId ||
                   !buildingSectionId ||
                   !categoryName ||
