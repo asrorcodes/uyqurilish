@@ -22,7 +22,9 @@ const TasksBoardPage = () => {
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [editWork, setEditWork] = useState<BoardWorkItem | null>(null);
   const [viewCreatedModalOpen, setViewCreatedModalOpen] = useState(false);
-  const [viewCreatedWork, setViewCreatedWork] = useState<BoardWorkItem | null>(null);
+  const [viewCreatedWork, setViewCreatedWork] = useState<BoardWorkItem | null>(
+    null
+  );
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>([]);
 
   // Board ma'lumotlarini API orqali yuklaymiz
@@ -30,6 +32,7 @@ const TasksBoardPage = () => {
     created,
     inProgress,
     finished,
+    categories,
     handleStatusChange: handleStatusChangeApi,
     handleReorder: handleReorderApi,
     refetch,
@@ -95,7 +98,11 @@ const TasksBoardPage = () => {
       }
 
       // CREATED ustunida reordering - faqat UI'da ko'rsatamiz, API chaqirmaymiz
-      if (work.status === 'CREATED' && newStatus === 'CREATED' && insertIndex !== undefined) {
+      if (
+        work.status === 'CREATED' &&
+        newStatus === 'CREATED' &&
+        insertIndex !== undefined
+      ) {
         // Reordering within CREATED column - just update UI locally
         handleReorderApi('CREATED', work.id, insertIndex);
         return;
@@ -131,7 +138,7 @@ const TasksBoardPage = () => {
     setSelectedCategoryIds(categoryIds);
     // Update filters with first selected category (or null if empty)
     // API supports single categoryId, so we use the first one
-    setFilters(prev => ({
+    setFilters((prev) => ({
       ...prev,
       workCategoryId: categoryIds.length > 0 ? categoryIds[0] : null,
     }));
@@ -145,34 +152,43 @@ const TasksBoardPage = () => {
   }, []);
 
   // Handle archive work
-  const handleArchive = useCallback(async (work: BoardWorkItem) => {
-    try {
-      // Use updateWorkStatus to archive (only for IN_PROGRESS and FINISHED)
-      if (work.status === 'IN_PROGRESS' || work.status === 'FINISHED') {
-        await updateWorkStatus(work.id, 'ARCHIVED');
-        toast.success('Muvaffaqiyatli', 'Иш архивланди');
-        await refetch();
-      } else {
-        toast.error('Xatolik', 'Фақат "Жараёнда" ва "Якунланди" ишларни архивлаш мумкин');
+  const handleArchive = useCallback(
+    async (work: BoardWorkItem) => {
+      try {
+        // Use updateWorkStatus to archive (only for IN_PROGRESS and FINISHED)
+        if (work.status === 'IN_PROGRESS' || work.status === 'FINISHED') {
+          await updateWorkStatus(work.id, 'ARCHIVED');
+          toast.success('Muvaffaqiyatli', 'Иш архивланди');
+          await refetch();
+        } else {
+          toast.error(
+            'Xatolik',
+            'Фақат "Жараёнда" ва "Якунланди" ишларни архивлаш мумкин'
+          );
+        }
+      } catch (error: any) {
+        console.error('Error archiving work:', error);
+        toast.error(
+          'Xatolik',
+          error?.response?.data?.message || 'Архивлашда хатолик'
+        );
       }
-    } catch (error: any) {
-      console.error('Error archiving work:', error);
-      toast.error('Xatolik', error?.response?.data?.message || 'Архивлашда хатолик');
-    }
-  }, [refetch, toast]);
+    },
+    [refetch, toast]
+  );
 
   // Handle delete work
-  const handleDelete = useCallback(async (work: BoardWorkItem) => {
-    // TODO: Implement delete API call
-    console.log('Delete work:', work);
-    toast.error('Xatolik', 'Ўчириш функционали хали амалга оширилмаган');
-  }, [toast]);
-
-
+  const handleDelete = useCallback(
+    async (work: BoardWorkItem) => {
+      // TODO: Implement delete API call
+      console.log('Delete work:', work);
+      toast.error('Xatolik', 'Ўчириш функционали хали амалга оширилмаган');
+    },
+    [toast]
+  );
 
   return (
     <div className="h-full flex flex-col bg-slate-50">
-
       {/* Filters */}
       <BoardFilters
         filters={filters}
@@ -184,6 +200,7 @@ const TasksBoardPage = () => {
       {/* Oddiy, API-siz Kanban UI (static ma'lumotлар bilan) */}
       <div className="flex-1 overflow-hidden px-4 pb-4 pt-3">
         <KanbanBoard
+          categories={categories}
           created={created}
           inProgress={inProgress}
           finished={finished}
@@ -235,4 +252,3 @@ const TasksBoardPage = () => {
 };
 
 export default TasksBoardPage;
-
