@@ -143,6 +143,7 @@ const WorkPlan = () => {
     updateResourceItem,
     deleteResourceItem,
     loadChildren,
+    toast,
   });
 
   // Excel handlers

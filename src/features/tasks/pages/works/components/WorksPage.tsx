@@ -20,7 +20,6 @@ import WorkOrderResourcePooling from './WorkOrderResourcePooling';
 import type { WorkOrderResourceItem } from '../types/works';
 import { api } from '@/shared/lib/axios';
 import { validateWorkItem } from '../utils/workValidation';
-import { WorksNavigation } from './WorksNavigation';
 import { WorksFilters } from './WorksFilters';
 import { ErrorDisplay } from './ErrorDisplay';
 import { MoneyRequestDialog } from './MoneyRequestDialog';
@@ -160,6 +159,12 @@ const WorksPage = () => {
     (id: number | string, field: keyof WorkItem, value: any) => {
       const numId = typeof id === 'string' ? parseInt(id) : id;
 
+      // Agar boshqa qator edit qilingan bo'lsa, yangi qatorni edit qilishni bloklash
+      if (modifiedRows.length > 0 && !modifiedRows.includes(numId)) {
+        toast.error('Хатолик', 'Бир вақтда фақат битта қаторни таҳрирлаш мумкин');
+        return;
+      }
+
       setEditingData((prev) => ({
         ...prev,
         [numId]: {
@@ -172,22 +177,29 @@ const WorksPage = () => {
         setModifiedRows((prev) => [...prev, numId]);
       }
     },
-    [modifiedRows]
+    [modifiedRows, toast]
   );
 
   const handleRowClick = useCallback(
     (row: WorkItem) => {
+      // Agar bu qator allaqachon edit qilingan bo'lsa, hech narsa qilmaymiz
       if (modifiedRows.includes(row.id)) {
         return;
       }
 
-      setEditingData((prev) => ({
-        ...prev,
+      // Agar boshqa qator edit qilingan bo'lsa, avval uni tozalash kerak
+      if (modifiedRows.length > 0) {
+        toast.error('Хатолик', 'Бир вақтда фақат битта қаторни таҳрирлаш мумкин. Аввал жорий қаторни сақлаш ёки бекор қилиш керак');
+        return;
+      }
+
+      // Yangi qatorni edit qilish
+      setEditingData({
         [row.id]: { ...row },
-      }));
-      setModifiedRows((prev) => [...prev, row.id]);
+      });
+      setModifiedRows([row.id]);
     },
-    [modifiedRows]
+    [modifiedRows, toast]
   );
 
   const handleSaveRow = useCallback(
@@ -552,9 +564,7 @@ const WorksPage = () => {
   return (
     <div className="w-full flex flex-col">
       <div className="bg-white rounded-lg shadow-sm flex flex-col">
-        <div ref={navigationRef} className="flex-shrink-0">
-          <WorksNavigation />
-        </div>
+       
         <div ref={filtersRef} className="flex-shrink-0">
           <WorksFilters
             search={search}
