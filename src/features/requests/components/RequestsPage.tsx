@@ -137,6 +137,38 @@ const RequestsPage = memo(function RequestsPage() {
     return tabs.filter((tab) => allowedNameSet.has(tab.id));
   }, [allowedNameSet]);
 
+  // Har bir tab uchun permission mavjudligini tekshirish
+  const hasPermission = useMemo(() => {
+    // Agar permissionsData hali yuklanmagan bo'lsa, barcha tab'lar uchun false qaytarish
+    if (!permissionsData || permissionsData.length === 0) {
+      return {
+        workrequest: false,
+        resourcerequest: false,
+        moneyrequest: false,
+        requestmoneyfromcounterparties: false,
+        paymoneytocounterparties: false,
+      };
+    }
+    
+    // Har bir tab uchun permission mavjudligini tekshirish
+    const permissions: Record<string, boolean> = {};
+    
+    tabs.forEach((tab) => {
+      const permissionItem = permissionsData.find(
+        (p: any) => p.name === tab.id
+      );
+      
+      // Agar tab permissionsData ichida bo'lmasa yoki permission null bo'lsa, false
+      permissions[tab.id] = 
+        permissionItem !== undefined && 
+        permissionItem !== null &&
+        permissionItem.permission !== null && 
+        permissionItem.permission !== undefined;
+    });
+    
+    return permissions;
+  }, [permissionsData]);
+
   // Initial tab from URL (?t=tabId) or localStorage - faqat bir marta
   useEffect(() => {
     const tParam = searchParams.get('t') as TabId | null;
@@ -270,13 +302,23 @@ const RequestsPage = memo(function RequestsPage() {
             </div>
           }
         >
-          {activeTab === 'workrequest' && <WorkRequest />}
-          {activeTab === 'resourcerequest' && <InventarRequest />}
-          {activeTab === 'moneyrequest' && <RequestMoney />}
-          {activeTab === 'requestmoneyfromcounterparties' && (
-            <CounterpartiesRequest />
+          {activeTab === 'workrequest' && hasPermission.workrequest && (
+            <WorkRequest />
           )}
-          {activeTab === 'paymoneytocounterparties' && <CounterpartiesPay />}
+          {activeTab === 'resourcerequest' && hasPermission.resourcerequest && (
+            <InventarRequest />
+          )}
+          {activeTab === 'moneyrequest' && hasPermission.moneyrequest && (
+            <RequestMoney />
+          )}
+          {activeTab === 'requestmoneyfromcounterparties' &&
+            hasPermission.requestmoneyfromcounterparties && (
+              <CounterpartiesRequest />
+            )}
+          {activeTab === 'paymoneytocounterparties' &&
+            hasPermission.paymoneytocounterparties && (
+              <CounterpartiesPay />
+            )}
         </Suspense>
       </div>
     </div>

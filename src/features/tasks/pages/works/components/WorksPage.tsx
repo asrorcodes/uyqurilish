@@ -562,10 +562,10 @@ const WorksPage = () => {
   }, []);
 
   return (
-    <div className="w-full flex flex-col">
+    <div className="w-full flex flex-col ">
       <div className="bg-white rounded-lg shadow-sm flex flex-col">
        
-        <div ref={filtersRef} className="flex-shrink-0">
+        <div ref={filtersRef} className="flex-shrink-0 ">
           <WorksFilters
             search={search}
             onSearchChange={handleSearchChange}
