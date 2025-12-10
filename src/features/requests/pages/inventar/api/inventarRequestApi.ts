@@ -1,5 +1,5 @@
-import { api } from "@/shared/lib/axios";
-import type { RequisitionResponse, RequisitionSubResponse } from "../types";
+import { api } from '@/shared/lib/axios';
+import type { RequisitionResponse, RequisitionSubResponse } from '../types';
 
 // ======================================
 // INVENTAR REQUEST API
@@ -10,6 +10,7 @@ export interface RequisitionsParams {
   size?: number;
   type?: string;
   status?: string;
+  search?: string;
 }
 
 export interface RequisitionsResponse {
@@ -18,19 +19,24 @@ export interface RequisitionsResponse {
 }
 
 // GET - Barcha requisitionlarni olish
-export const getRequisitions = async (params: RequisitionsParams): Promise<RequisitionsResponse> => {
+export const getRequisitions = async (
+  params: RequisitionsParams
+): Promise<RequisitionsResponse> => {
   const query = new URLSearchParams();
-  
-  query.append("page", String(params.page || 0));
-  query.append("size", String(params.size || 100));
+
+  query.append('page', String(params.page || 0));
+  query.append('size', String(params.size || 100));
+  query.append('search', params.search || '');
   if (params.type) {
-    query.append("type", params.type);
+    query.append('type', params.type);
   }
   if (params.status) {
-    query.append("status", params.status);
+    query.append('status', params.status);
   }
-  
-  const res = await api.get<RequisitionsResponse>(`/requisitions?${query.toString()}`);
+
+  const res = await api.get<RequisitionsResponse>(
+    `/requisitions?${query.toString()}`
+  );
   return res.data;
 };
 
@@ -43,8 +49,13 @@ export const getRequisitionDetails = async (requisitionId: number) => {
 };
 
 // PATCH - Status o'zgartirish
-export const updateRequisitionStatus = async (requisitionId: number, status: string) => {
-  const res = await api.patch(`/requisitions/${requisitionId}/status?status=${status}`);
+export const updateRequisitionStatus = async (
+  requisitionId: number,
+  status: string
+) => {
+  const res = await api.patch(
+    `/requisitions/${requisitionId}/status?status=${status}`
+  );
   return res.data;
 };
 
@@ -65,7 +76,7 @@ export const updateResource = async (params: {
     sourceId: params.sourceId,
     requisitionId: params.requisitionId,
   });
-  
+
   const res = await api.put(`/requisitions/resources?${query.toString()}`);
   return res.data;
 };
@@ -79,11 +90,13 @@ export interface UpdateAllResourcesItem {
   sourceId: number;
 }
 
-export const updateAllResources = async (requisitionId: number, items: UpdateAllResourcesItem[]) => {
+export const updateAllResources = async (
+  requisitionId: number,
+  items: UpdateAllResourcesItem[]
+) => {
   const res = await api.put(
     `/requisitions/resources/all?requisitionId=${requisitionId}`,
     items
   );
   return res.data;
 };
-

@@ -1,10 +1,19 @@
 import { useState, useEffect, useCallback } from 'react';
-import { getCreatedWorks, getActiveWorks, moveToProgress, updateWorkStatus } from '../api/boardApi';
-import type { BoardWorkItem, BoardFilters, BoardStatus, MoveToProgressRequest } from '../types';
+import {
+  getCreatedWorks,
+  getActiveWorks,
+  moveToProgress,
+  updateWorkStatus,
+} from '../api/boardApi';
+import type {
+  BoardWorkItem,
+  BoardFilters,
+  BoardStatus,
+  MoveToProgressRequest,
+} from '../types';
 import { useAppToast } from '@/components/common/Toast';
 import { workCategoriesGet } from '@/features/tasks/pages/work-categories/api/workCategoryApi';
 import type { WorkCategoryItem } from '../../work-categories/types/workCategory';
-
 
 export const useBoardData = (filters: BoardFilters) => {
   const [created, setCreated] = useState<BoardWorkItem[]>([]);
@@ -45,16 +54,18 @@ export const useBoardData = (filters: BoardFilters) => {
           size: 20,
         });
 
-        const categories = await workCategoriesGet({})
+        const categories = await workCategoriesGet({});
 
         setCreated(createdData);
         setInProgress(activeData.inProgress);
         setFinished(activeData.finished);
-        setCategories(categories.data)
+        setCategories(categories.data);
       } catch (err: any) {
         console.error('Board data fetch error:', err);
         const errorMessage =
-          err?.response?.data?.message || err.message || 'Ma\'lumot yuklashda xatolik';
+          err?.response?.data?.message ||
+          err.message ||
+          "Ma'lumot yuklashda xatolik";
         setError(errorMessage);
         toast.error('Xatolik', errorMessage);
       } finally {
@@ -74,64 +85,69 @@ export const useBoardData = (filters: BoardFilters) => {
     filters.endDate,
   ]);
 
-  const refetch = useCallback(async (showLoading = true) => {
-    if (showLoading) {
-      setLoading(true);
-    }
-    setError(null);
-
-    try {
-      // Fetch CREATED items
-      const createdData = await getCreatedWorks({
-        buildingIds: filters.buildingIds || undefined,
-        buildingSectionIds: filters.buildingSectionIds || undefined,
-        workCategoryIds: filters.workCategoryIds || undefined,
-        search: filters.search || undefined,
-        startDate: filters.startDate || undefined,
-        endDate: filters.endDate || undefined,
-      });
-
-      // Fetch IN_PROGRESS and FINISHED items
-      const activeData = await getActiveWorks({
-        buildingIds: filters.buildingIds || undefined,
-        buildingSectionIds: filters.buildingSectionIds || undefined,
-        workCategoryIds: filters.workCategoryIds || undefined,
-        search: filters.search || undefined,
-        startDate: filters.startDate || undefined,
-        endDate: filters.endDate || undefined,
-        page: 0,
-        size: 20,
-      });
-
-      const categories = await workCategoriesGet({})
-
-      setCreated(createdData);
-      setInProgress(activeData.inProgress);
-      setFinished(activeData.finished);
-      setCategories(categories.data)
-    } catch (err: any) {
-      console.error('Board data fetch error:', err);
-      const errorMessage =
-        err?.response?.data?.message || err.message || 'Ma\'lumot yuklashda xatolik';
-      setError(errorMessage);
+  const refetch = useCallback(
+    async (showLoading = true) => {
       if (showLoading) {
-        toast.error('Xatolik', errorMessage);
+        setLoading(true);
       }
-    } finally {
-      if (showLoading) {
-        setLoading(false);
+      setError(null);
+
+      try {
+        // Fetch CREATED items
+        const createdData = await getCreatedWorks({
+          buildingIds: filters.buildingIds || undefined,
+          buildingSectionIds: filters.buildingSectionIds || undefined,
+          workCategoryIds: filters.workCategoryIds || undefined,
+          search: filters.search || undefined,
+          startDate: filters.startDate || undefined,
+          endDate: filters.endDate || undefined,
+        });
+
+        // Fetch IN_PROGRESS and FINISHED items
+        const activeData = await getActiveWorks({
+          buildingIds: filters.buildingIds || undefined,
+          buildingSectionIds: filters.buildingSectionIds || undefined,
+          workCategoryIds: filters.workCategoryIds || undefined,
+          search: filters.search || undefined,
+          startDate: filters.startDate || undefined,
+          endDate: filters.endDate || undefined,
+          page: 0,
+          size: 20,
+        });
+
+        const categories = await workCategoriesGet({});
+
+        setCreated(createdData);
+        setInProgress(activeData.inProgress);
+        setFinished(activeData.finished);
+        setCategories(categories.data);
+      } catch (err: any) {
+        console.error('Board data fetch error:', err);
+        const errorMessage =
+          err?.response?.data?.message ||
+          err.message ||
+          "Ma'lumot yuklashda xatolik";
+        setError(errorMessage);
+        if (showLoading) {
+          toast.error('Xatolik', errorMessage);
+        }
+      } finally {
+        if (showLoading) {
+          setLoading(false);
+        }
       }
-    }
-  }, [
-    filters.buildingIds,
-    filters.buildingSectionIds,
-    filters.workCategoryIds,
-    filters.bossId,
-    filters.search,
-    filters.startDate,
-    filters.endDate,
-    toast,
-  ]);
+    },
+    [
+      filters.buildingIds,
+      filters.buildingSectionIds,
+      filters.workCategoryIds,
+      filters.bossId,
+      filters.search,
+      filters.startDate,
+      filters.endDate,
+      toast,
+    ]
+  );
 
   const handleMoveToProgress = useCallback(
     async (data: MoveToProgressRequest) => {
@@ -154,11 +170,15 @@ export const useBoardData = (filters: BoardFilters) => {
   );
 
   const handleStatusChange = useCallback(
-    async (work: BoardWorkItem, newStatus: BoardStatus, insertIndex?: number) => {
+    async (
+      work: BoardWorkItem,
+      newStatus: BoardStatus,
+      insertIndex?: number
+    ) => {
       // Optimistic update - avval UI'ni yangilaymiz
       const oldInProgress = [...inProgress];
       const oldFinished = [...finished];
-      
+
       // Remove from old status
       if (work.status === 'IN_PROGRESS') {
         setInProgress((prev) => prev.filter((w) => w.id !== work.id));
@@ -168,7 +188,7 @@ export const useBoardData = (filters: BoardFilters) => {
 
       // Add to new status with updated status
       const updatedWork = { ...work, status: newStatus };
-      
+
       // If same status (reordering within column), use insertIndex
       if (work.status === newStatus && insertIndex !== undefined) {
         if (newStatus === 'IN_PROGRESS') {
@@ -232,10 +252,12 @@ export const useBoardData = (filters: BoardFilters) => {
         // Xatolik bo'lsa, eski holatga qaytaramiz
         setInProgress(oldInProgress);
         setFinished(oldFinished);
-        
+
         console.error('Status change error:', err);
         const errorMessage =
-          err?.response?.data?.message || err.message || 'Статусни ўзгартиришда хатолик';
+          err?.response?.data?.message ||
+          err.message ||
+          'Статусни ўзгартиришда хатолик';
         toast.error('Xatolik', errorMessage);
       }
     },
@@ -286,7 +308,6 @@ export const useBoardData = (filters: BoardFilters) => {
     handleMoveToProgress,
     handleStatusChange,
     handleReorder,
-    categories
+    categories,
   };
 };
-

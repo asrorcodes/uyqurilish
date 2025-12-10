@@ -24,7 +24,11 @@ import {
 } from 'lucide-react';
 import { useBuildings } from '@/hooks/common/useBuildings';
 import { useBuildingSection } from '@/hooks/common/useBuildingSection';
-import { getCreatedWorkDetail, getRequiredResources, type CreatedWorkDetail } from '../api/boardApi';
+import {
+  getCreatedWorkDetail,
+  getRequiredResources,
+  type CreatedWorkDetail,
+} from '../api/boardApi';
 import type { BoardResourceItem, BoardWorkItem } from '../types';
 import { useAppToast } from '@/components/common/Toast';
 
@@ -225,7 +229,7 @@ export const ViewCreatedWorkModal = ({
                     )}
                   </button>
 
-                  {(resourcesOpen && resources.length === 0) && (
+                  {resourcesOpen && resources.length === 0 && (
                     <div className="p-4">
                       <div className="text-center text-gray-500 py-10">
                         Ресурслар мавжуд эмас

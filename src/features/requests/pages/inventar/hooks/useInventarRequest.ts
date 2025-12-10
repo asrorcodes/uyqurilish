@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { useToast } from "@/hooks/use-toast";
+import { useEffect, useState } from 'react';
+import { useToast } from '@/hooks/use-toast';
 import {
   getRequisitions,
   getRequisitionDetails,
@@ -7,52 +7,68 @@ import {
   updateResource,
   updateAllResources,
   type UpdateAllResourcesItem,
-} from "../api/inventarRequestApi";
-import type {
-  Group,
-  Item,
-  Counterparty
-} from "../types";
+} from '../api/inventarRequestApi';
+import type { Group, Item, Counterparty } from '../types';
 
-const mapApiStatusToComponentStatus = (apiStatus: string): Group["status"] => {
+const mapApiStatusToComponentStatus = (apiStatus: string): Group['status'] => {
   const upper = apiStatus.toUpperCase();
-  if (upper === "ACCEPTED") {
-    return "Tasdiqlandi";
+  if (upper === 'ACCEPTED') {
+    return 'Tasdiqlandi';
   }
-  if (upper === "REJECTED") {
-    return "Rad etildi";
+  if (upper === 'REJECTED') {
+    return 'Rad etildi';
   }
-  if (upper === "SEND") {
+  if (upper === 'SEND') {
     return "Jo'natildi";
   }
-  return "Kutilmoqda";
+  return 'Kutilmoqda';
 };
 
 interface UseInventarRequestParams {
+  search: string;
   page: number;
   size: number;
   status?: string;
 }
 
-export const useInventarRequest = ({ page, size, status }: UseInventarRequestParams) => {
+export const useInventarRequest = ({
+  page,
+  size,
+  status,
+  search
+}: UseInventarRequestParams) => {
   const [groups, setGroups] = useState<Group[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [metadata, setMetadata] = useState({ total: 0, page: 0, size: 20 });
   const [expanded, setExpanded] = useState<Record<number, boolean>>({});
-  const [counterparties, setCounterparties] = useState<Record<number, Counterparty[]>>({});
+  const [counterparties, setCounterparties] = useState<
+    Record<number, Counterparty[]>
+  >({});
   const [savingItems, setSavingItems] = useState<Record<number, boolean>>({});
   const [savingStatus, setSavingStatus] = useState<Record<number, boolean>>({});
-  const [savingAllItems, setSavingAllItems] = useState<Record<number, boolean>>({});
-  const [loadingDetails, setLoadingDetails] = useState<Record<number, boolean>>({});
-  const [loadedDetails, setLoadedDetails] = useState<Record<number, boolean>>({});
+  const [savingAllItems, setSavingAllItems] = useState<Record<number, boolean>>(
+    {}
+  );
+  const [loadingDetails, setLoadingDetails] = useState<Record<number, boolean>>(
+    {}
+  );
+  const [loadedDetails, setLoadedDetails] = useState<Record<number, boolean>>(
+    {}
+  );
   const { toast } = useToast();
 
   const loadData = async () => {
     try {
       setLoading(true);
       setError(null);
-      const requisitionsRes = await getRequisitions({ page, size, type: "REQUEST_MATERIAL", status });
+      const requisitionsRes = await getRequisitions({
+        page,
+        size,
+        type: 'REQUEST_MATERIAL',
+        status,
+        search
+      });
       const requisitions = requisitionsRes.data || [];
 
       const counterpartiesMap: Record<number, Counterparty[]> = {};
@@ -64,53 +80,69 @@ export const useInventarRequest = ({ page, size, status }: UseInventarRequestPar
       setCounterparties(counterpartiesMap);
 
       // Faqat asosiy ma'lumotlarni yuklash, items bo'sh
-      const groupsWithoutItems = requisitions.map((req) => ({
-        id: req.requisitionId,
-        sourceName: req.sourceToName || "-",
-        requestedDate: req.createdDate || new Date().toISOString().split("T")[0],
-        deliveryDate: req.deliveryDate,
-        givenDate: req.deliveredDate,
-        status: mapApiStatusToComponentStatus(req.requisitionStatus || "PENDING"),
-        requisitionStatus: req.requisitionStatus || "PENDING",
-        note: req.comment || undefined,
-        items: [],
-        total: req.total || [],
-      } as Group));
+      const groupsWithoutItems = requisitions.map(
+        (req) =>
+          ({
+            id: req.requisitionId,
+            sourceName: req.sourceToName || '-',
+            requestedDate:
+              req.createdDate || new Date().toISOString().split('T')[0],
+            deliveryDate: req.deliveryDate,
+            givenDate: req.deliveredDate,
+            status: mapApiStatusToComponentStatus(
+              req.requisitionStatus || 'PENDING'
+            ),
+            requisitionStatus: req.requisitionStatus || 'PENDING',
+            note: req.comment || undefined,
+            items: [],
+            total: req.total || [],
+          } as Group)
+      );
 
       setGroups(groupsWithoutItems);
       setMetadata(requisitionsRes.metadata || { total: 0, page, size });
     } catch (e: any) {
-      console.error("Failed to load requisitions", e);
-      setError(e?.response?.data?.message || e.message || "Маълумотларни юклашда хатолик");
+      console.error('Failed to load requisitions', e);
+      setError(
+        e?.response?.data?.message ||
+          e.message ||
+          'Маълумотларни юклашда хатолик'
+      );
     } finally {
       setLoading(false);
     }
   };
 
-  const handleSaveItem = async (groupId: number, item: Item): Promise<boolean> => {
+  const handleSaveItem = async (
+    groupId: number,
+    item: Item
+  ): Promise<boolean> => {
     try {
       setSavingItems((prev) => ({ ...prev, [item.id]: true }));
 
       await updateResource({
         id: item.id,
         amount: item.givenQty || 0,
-        moneyTypeId: "1",
+        moneyTypeId: '1',
         price: item.price || 0,
         sourceId: String(item.contractorId || 0),
         requisitionId: String(groupId),
       });
 
       toast({
-        title: "Муваффақиятли",
-        description: "Маълумотлар сақланди",
+        title: 'Муваффақиятли',
+        description: 'Маълумотлар сақланди',
       });
       return true;
     } catch (e: any) {
-      console.error("Failed to save item", e);
+      console.error('Failed to save item', e);
       toast({
-        title: "Хатолик",
-        description: e?.response?.data?.message || e.message || "Маълумотларни сақлашда хатолик",
-        variant: "destructive",
+        title: 'Хатолик',
+        description:
+          e?.response?.data?.message ||
+          e.message ||
+          'Маълумотларни сақлашда хатолик',
+        variant: 'destructive',
       });
       return false;
     } finally {
@@ -118,44 +150,57 @@ export const useInventarRequest = ({ page, size, status }: UseInventarRequestPar
     }
   };
 
-  const handleStatusUpdate = async (groupId: number, newStatus: Group["status"]) => {
+  const handleStatusUpdate = async (
+    groupId: number,
+    newStatus: Group['status']
+  ) => {
     try {
       setSavingStatus((prev) => ({ ...prev, [groupId]: true }));
 
-      const apiStatusMap: Record<Group["status"], string> = {
-        "Tasdiqlandi": "ACCEPTED",
-        "Rad etildi": "REJECTED",
-        "Kutilmoqda": "PENDING",
-        "Jo'natildi": "SEND",
+      const apiStatusMap: Record<Group['status'], string> = {
+        Tasdiqlandi: 'ACCEPTED',
+        'Rad etildi': 'REJECTED',
+        Kutilmoqda: 'PENDING',
+        "Jo'natildi": 'SEND',
       };
 
       await updateRequisitionStatus(groupId, apiStatusMap[newStatus]);
 
       setGroups((prev) =>
         prev.map((group) =>
-          group.id === groupId 
-            ? { ...group, status: newStatus, requisitionStatus: apiStatusMap[newStatus] } 
+          group.id === groupId
+            ? {
+                ...group,
+                status: newStatus,
+                requisitionStatus: apiStatusMap[newStatus],
+              }
             : group
         )
       );
 
       toast({
-        title: "Муваффақиятли",
-        description: "Статус янгиланди",
+        title: 'Муваффақиятли',
+        description: 'Статус янгиланди',
       });
     } catch (e: any) {
-      console.error("Failed to update status", e);
+      console.error('Failed to update status', e);
       toast({
-        title: "Хатолик",
-        description: e?.response?.data?.message || e.message || "Статусни янгилашда хатолик",
-        variant: "destructive",
+        title: 'Хатолик',
+        description:
+          e?.response?.data?.message ||
+          e.message ||
+          'Статусни янгилашда хатолик',
+        variant: 'destructive',
       });
     } finally {
       setSavingStatus((prev) => ({ ...prev, [groupId]: false }));
     }
   };
 
-  const loadGroupDetails = async (groupId: number, forceReload: boolean = false) => {
+  const loadGroupDetails = async (
+    groupId: number,
+    forceReload: boolean = false
+  ) => {
     // Agar allaqachon yuklangan bo'lsa va force reload bo'lmasa, qayta yuklamaslik
     if (loadedDetails[groupId] && !forceReload) {
       return;
@@ -171,28 +216,40 @@ export const useInventarRequest = ({ page, size, status }: UseInventarRequestPar
       setGroups((prev) => {
         // Group'ning statusini topish (closure muammosini oldini olish uchun prev dan olamiz)
         const currentGroup = prev.find((g) => g.id === groupId);
-        const isPending = currentGroup?.requisitionStatus?.toUpperCase() === "PENDING";
+        const isPending =
+          currentGroup?.requisitionStatus?.toUpperCase() === 'PENDING';
 
         const items = itemsData.map((item: any): Item => {
           const requestedQty = item.requestAmount || 0;
           // madeAmount ni to'g'ridan-to'g'ri o'qiyapmiz, || 0 qilmasdan
           const madeAmount = item.madeAmount;
           // Agar status "Kutilmoqda" bo'lsa va madeAmount null, undefined yoki 0 bo'lsa, requestedQty ni default qilib qo'yamiz
-          const givenQty = isPending && (madeAmount === null || madeAmount === undefined || madeAmount === 0) 
-            ? requestedQty 
-            : (madeAmount ?? 0);
-          
+          const givenQty =
+            isPending &&
+            (madeAmount === null ||
+              madeAmount === undefined ||
+              madeAmount === 0)
+              ? requestedQty
+              : madeAmount ?? 0;
+
           // Debug: console.log qo'shish (keyinroq olib tashlash mumkin)
-          if (isPending && (madeAmount === null || madeAmount === undefined || madeAmount === 0)) {
-            console.log(`[InventarRequest] Item ${item.id}: madeAmount=${madeAmount}, requestedQty=${requestedQty}, givenQty=${givenQty}`);
+          if (
+            isPending &&
+            (madeAmount === null ||
+              madeAmount === undefined ||
+              madeAmount === 0)
+          ) {
+            console.log(
+              `[InventarRequest] Item ${item.id}: madeAmount=${madeAmount}, requestedQty=${requestedQty}, givenQty=${givenQty}`
+            );
           }
 
           return {
             id: item.id,
             imageUrl: item.url || null,
-            code: item.code || "",
+            code: item.code || '',
             name: item.name,
-            unit: item.unit || "-",
+            unit: item.unit || '-',
             requestedQty,
             givenQty,
             price: item.unitPrice || 0,
@@ -215,9 +272,12 @@ export const useInventarRequest = ({ page, size, status }: UseInventarRequestPar
     } catch (e: any) {
       console.error(`Failed to load details for requisition ${groupId}`, e);
       toast({
-        title: "Хатолик",
-        description: e?.response?.data?.message || e.message || "Маълумотларни юклашда хатолик",
-        variant: "destructive",
+        title: 'Хатолик',
+        description:
+          e?.response?.data?.message ||
+          e.message ||
+          'Маълумотларни юклашда хатолик',
+        variant: 'destructive',
       });
     } finally {
       setLoadingDetails((prev) => {
@@ -231,7 +291,7 @@ export const useInventarRequest = ({ page, size, status }: UseInventarRequestPar
   const updateItemField = (
     groupId: number,
     itemId: number,
-    field: "givenQty" | "price" | "contractor" | "contractorId",
+    field: 'givenQty' | 'price' | 'contractor' | 'contractorId',
     value: number | string | null
   ) => {
     setGroups((prev) =>
@@ -241,16 +301,21 @@ export const useInventarRequest = ({ page, size, status }: UseInventarRequestPar
           ...group,
           items: group.items.map((item) => {
             if (item.id !== itemId) return item;
-            if (field === "contractor") {
+            if (field === 'contractor') {
               return {
                 ...item,
-                contractor: typeof value === "string" ? value : item.contractor,
+                contractor: typeof value === 'string' ? value : item.contractor,
               };
             }
-            if (field === "contractorId") {
+            if (field === 'contractorId') {
               return {
                 ...item,
-                contractorId: typeof value === "number" ? value : (value === null ? null : item.contractorId),
+                contractorId:
+                  typeof value === 'number'
+                    ? value
+                    : value === null
+                    ? null
+                    : item.contractorId,
               };
             }
             return { ...item, [field]: value };
@@ -267,9 +332,9 @@ export const useInventarRequest = ({ page, size, status }: UseInventarRequestPar
       const group = groups.find((g) => g.id === groupId);
       if (!group || group.items.length === 0) {
         toast({
-          title: "Хатолик",
-          description: "Жўнатиш учун маълумотлар топилмади",
-          variant: "destructive",
+          title: 'Хатолик',
+          description: 'Жўнатиш учун маълумотлар топилмади',
+          variant: 'destructive',
         });
         return false;
       }
@@ -280,7 +345,8 @@ export const useInventarRequest = ({ page, size, status }: UseInventarRequestPar
         .filter((item) => {
           const hasGivenQty = (item.givenQty || item.requestedQty || 0) > 0;
           const hasPrice = (item.price || 0) > 0;
-          const hasContractor = item.contractor && item.contractor.trim() !== "";
+          const hasContractor =
+            item.contractor && item.contractor.trim() !== '';
           return hasGivenQty && hasPrice && hasContractor;
         })
         .map((item) => ({
@@ -293,9 +359,10 @@ export const useInventarRequest = ({ page, size, status }: UseInventarRequestPar
 
       if (itemsToSave.length === 0) {
         toast({
-          title: "Хатолик",
-          description: "Жўнатиш учун камida бир қатор тўлиқ тўлдирилган бўлиши керак",
-          variant: "destructive",
+          title: 'Хатолик',
+          description:
+            'Жўнатиш учун камida бир қатор тўлиқ тўлдирилган бўлиши керак',
+          variant: 'destructive',
         });
         return false;
       }
@@ -303,29 +370,39 @@ export const useInventarRequest = ({ page, size, status }: UseInventarRequestPar
       await updateAllResources(groupId, itemsToSave);
 
       toast({
-        title: "Муваффақиятли",
-        description: "Маълумотлар жўнатилди",
+        title: 'Муваффақиятли',
+        description: 'Маълумотлар жўнатилди',
       });
 
       // Ma'lumotlarni qayta yuklash - group details va asosiy list (status o'zgarishi mumkin)
       await loadGroupDetails(groupId, true);
-      
+
       // Asosiy list ni qayta yuklash, chunki status o'zgarishi mumkin
       // Faqat o'sha group ni yangilash uchun optimallashtirilgan
       try {
-        const requisitionsRes = await getRequisitions({ page, size, type: "REQUEST_MATERIAL", status });
+        const requisitionsRes = await getRequisitions({
+          page,
+          size,
+          type: 'REQUEST_MATERIAL',
+          status,
+        });
         const requisitions = requisitionsRes.data || [];
-        
+
         // Faqat o'sha group ni topib yangilash
-        const updatedRequisition = requisitions.find((req) => req.requisitionId === groupId);
+        const updatedRequisition = requisitions.find(
+          (req) => req.requisitionId === groupId
+        );
         if (updatedRequisition) {
           setGroups((prev) =>
             prev.map((g) => {
               if (g.id === groupId) {
                 return {
                   ...g,
-                  status: mapApiStatusToComponentStatus(updatedRequisition.requisitionStatus || "PENDING"),
-                  requisitionStatus: updatedRequisition.requisitionStatus || "PENDING",
+                  status: mapApiStatusToComponentStatus(
+                    updatedRequisition.requisitionStatus || 'PENDING'
+                  ),
+                  requisitionStatus:
+                    updatedRequisition.requisitionStatus || 'PENDING',
                   note: updatedRequisition.comment || undefined,
                   total: updatedRequisition.total || [],
                 };
@@ -335,17 +412,20 @@ export const useInventarRequest = ({ page, size, status }: UseInventarRequestPar
           );
         }
       } catch (e) {
-        console.error("Failed to refresh group status", e);
+        console.error('Failed to refresh group status', e);
         // Xatolik bo'lsa ham, group details allaqachon yangilangan
       }
 
       return true;
     } catch (e: any) {
-      console.error("Failed to save all items", e);
+      console.error('Failed to save all items', e);
       toast({
-        title: "Хатолик",
-        description: e?.response?.data?.message || e.message || "Маълумотларни сақлашда хатолик",
-        variant: "destructive",
+        title: 'Хатолик',
+        description:
+          e?.response?.data?.message ||
+          e.message ||
+          'Маълумотларни сақлашда хатолик',
+        variant: 'destructive',
       });
       return false;
     } finally {
@@ -360,7 +440,7 @@ export const useInventarRequest = ({ page, size, status }: UseInventarRequestPar
   useEffect(() => {
     loadData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, size, status]);
+  }, [page, size, status, search]);
 
   return {
     groups,
@@ -382,4 +462,3 @@ export const useInventarRequest = ({ page, size, status }: UseInventarRequestPar
     refetch: loadData,
   };
 };
-

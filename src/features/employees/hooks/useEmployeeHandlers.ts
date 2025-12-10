@@ -20,7 +20,12 @@ interface UseEmployeeHandlersProps {
   setModifiedRows: React.Dispatch<React.SetStateAction<number[]>>;
   createEmployee: (
     data: any
-  ) => Promise<{ success: boolean; message?: string; data?: any; status: number }>;
+  ) => Promise<{
+    success: boolean;
+    message?: string;
+    data?: any;
+    status: number;
+  }>;
   updateEmployee: (
     id: number,
     data: any
@@ -168,7 +173,12 @@ export const useEmployeeHandlers = ({
         return;
       }
 
-      const mergedData = { ...originalEmployee, ...editedData };
+      const mergedData = {
+        ...originalEmployee,
+        ...editedData,
+        salary: editedData.salary || null,
+      };
+
       const validation = validateEmployee(mergedData, id < 0);
       if (!validation.isValid) {
         toast.error('Xatolik', validation.error || 'Validatsiya xatosi');

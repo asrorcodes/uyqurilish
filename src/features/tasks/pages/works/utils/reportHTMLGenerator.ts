@@ -1,5 +1,3 @@
-import type { WorkItem } from "../types/works";
-
 const formatCurrency = (amount: number, currency: string) =>
   `${(amount || 0).toLocaleString("uz-UZ")} ${currency || ""}`;
 
@@ -24,12 +22,12 @@ const formatDateFull = (dateString: string) => {
   });
 };
 
-export const generateReportHTML = (
+export const generateReportHTML = async (
   data: any,
   workOrderId: number,
-  bossInfo: WorkItem | null
-): string => {
-  const bossName = bossInfo?.bossName || "";
+  bossInfo: string | null
+): Promise<string> => {
+  const bossName = bossInfo || "";
   const currentDate = new Date();
   const dateStr = currentDate.toLocaleDateString("uz-UZ", {
     day: "2-digit",

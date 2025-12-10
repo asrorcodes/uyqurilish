@@ -29,12 +29,14 @@ interface UseCounterpartiesRequestParams {
   page: number;
   size: number;
   status?: string;
+  search: string;
 }
 
 export const useCounterpartiesRequest = ({
   page,
   size,
   status,
+  search
 }: UseCounterpartiesRequestParams) => {
   const [sources, setSources] = useState<SourceRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -72,6 +74,7 @@ export const useCounterpartiesRequest = ({
         size,
         type: 'REQUEST_MATERIAL',
         status,
+        search
       });
       const requisitions = requisitionsRes.data || [];
 
@@ -332,7 +335,7 @@ export const useCounterpartiesRequest = ({
   useEffect(() => {
     loadData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, size, status]);
+  }, [page, size, status, search]);
 
   return {
     sources,

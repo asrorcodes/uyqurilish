@@ -593,7 +593,7 @@ const WorksPage = () => {
         </div>
 
         <div
-          className="overflow-y-auto overflow-x-hidden flex-shrink-0 p-4"
+          className="overflow-y-auto overflow-x-auto flex-shrink-0 p-4"
           style={{ height: tableHeight }}
         >
           {loading ? (
@@ -652,7 +652,7 @@ const WorksPage = () => {
         workOrderId={reportWorkOrderId}
         reportData={reportData}
         reportLoading={reportLoading}
-        bossInfo={reportBossInfo}
+        bossName={reportBossInfo?.bossName || ''}
       />
 
       <WorkOrderResourcePooling

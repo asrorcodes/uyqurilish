@@ -65,7 +65,7 @@ export const prepareUpdateRequest = (
     fullName: data.fullName!,
     phoneNumber: data.phoneNumber!,
     buildingIds: data.buildingIds || [],
-    salary: data.salary || 0,
+    salary: data.salary || null,
     moneyTypeId: data.moneyTypeId || 1,
     jobTitle: data.jobTitle || "",
     roles: data.roles!,

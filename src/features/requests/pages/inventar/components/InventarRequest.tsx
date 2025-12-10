@@ -16,6 +16,7 @@ import {
   ChevronRight,
   Image,
   Save,
+  Search,
   Settings2,
 } from 'lucide-react';
 import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
@@ -23,6 +24,7 @@ import { TablePagination } from '@/components/common/TablePagination';
 import { useInventarRequest } from '../hooks/useInventarRequest';
 import { useInventarRequestColumns } from '../hooks/useInventarRequestColumns';
 import { useDynamicHeight } from '@/hooks/useDynamicHeight';
+import { Input } from '@/components/ui/input';
 
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat('uz-UZ').format(value);
@@ -80,6 +82,7 @@ const InventarRequest = () => {
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(20);
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
+  const [search, setSearchText] = useState('');
 
   const {
     groups,
@@ -101,6 +104,7 @@ const InventarRequest = () => {
     size,
     status:
       selectedStatus && selectedStatus !== 'all' ? selectedStatus : undefined,
+    search: search.trim(),
   });
 
   // Permission-based editing (resourcerequest)
@@ -198,34 +202,12 @@ const InventarRequest = () => {
       ) as typeof headerColumns;
   }, [columnOrder, visibleColumns, headerColumns]);
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center p-8">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500 mx-auto mb-2"></div>
-          <div className="text-gray-600 text-sm">Юкланмоқда...</div>
-        </div>
-      </div>
-    );
-  }
-
   if (error) {
     return (
       <div className="flex items-center justify-center p-8">
         <div className="text-center text-red-600 bg-red-50 border border-red-200 rounded-lg p-4 max-w-md">
           <div className="font-medium mb-1">Хатолик</div>
           <div className="text-sm">{error}</div>
-        </div>
-      </div>
-    );
-  }
-
-  if (groups.length === 0) {
-    return (
-      <div className="flex items-center justify-center p-8">
-        <div className="text-center text-gray-500 bg-gray-50 border border-gray-200 rounded-lg p-6 max-w-md">
-          <div className="font-medium mb-1">Маълумот топилмади</div>
-          <div className="text-sm">Ҳеч қандай сўров топилмади</div>
         </div>
       </div>
     );
@@ -238,7 +220,19 @@ const InventarRequest = () => {
         ref={filtersRef}
         className="bg-white border-b shadow-sm py-1 px-2 sticky top-0 z-10"
       >
-        <div className="flex justify-between items-center">
+        <div className="flex justify-start items-center gap-2">
+          <div className="min-w-[150px] relative col-span-2">
+            <Search
+              className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
+              size={16}
+            />
+            <Input
+              placeholder="Қидириш..."
+              value={search}
+              onChange={(e) => setSearchText(e.target.value)}
+              className="pl-9 h-9"
+            />
+          </div>
           {/* Left: Page Size Selector + Status Filter */}
           <div className="flex items-center gap-2">
             <span className="text-sm text-gray-600">Саҳифа ҳажми:</span>
@@ -308,536 +302,534 @@ const InventarRequest = () => {
         </div>
       </div>
 
-      <div
-        className="rounded-xl shadow-sm border border-gray-200 overflow-y-auto w-full"
-        style={{ height: tableHeight }}
-      >
-        {/* Header */}
-        <div className="flex bg-gradient-to-r from-orange-500 to-orange-600 text-white text-sm font-semibold w-full">
-          {displayColumns.map((col) => {
-            const colSpan =
-              col.id === 'source'
-                ? 'flex-[2]'
-                : col.id === 'total'
-                ? 'flex-[2]'
-                : 'flex-1';
-            const textAlign = col.id === 'total' ? 'text-right' : 'text-left';
-            return (
-              <div
-                key={col.id}
-                className={`${
-                  col.id === 'number' ? 'w-[60px]' : colSpan
-                } px-1 py-1 border-r border-orange-400 min-w-0 last:border-r-0 ${textAlign}`}
-              >
-                {col.label}
-              </div>
-            );
-          })}
+      {loading && groups.length === 0 ? (
+        <div className="flex items-center justify-center p-8">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-500 mx-auto mb-2"></div>
+            <div className="text-gray-600 text-sm">Юкланмоқда...</div>
+          </div>
         </div>
-
-        {/* Groups */}
-        <div className="divide-y divide-gray-100 w-full">
-          {groups.map((g) => {
-            const isOpen = !!expanded[g.id];
-            const total = groupTotal(g);
-            // GET dan kelgan requisitionStatus ning default qiymatini ko'rsatish
-            const requisitionStatus = g.requisitionStatus || '';
-            const requisitionStatusUpper = requisitionStatus.toUpperCase();
-            const displayStatus =
-              mapRequisitionStatusToDisplayStatus(requisitionStatus);
-            const statusConfig = STATUS_CONFIG[displayStatus];
-
-            return (
-              <div
-                key={g.id}
-                className="bg-white hover:bg-gray-50 transition-colors w-full"
-              >
-                {/* Group Header */}
+      ) : groups.length === 0 ? (
+        <div className="flex items-center justify-center p-8">
+          <div className="text-center text-gray-500 bg-gray-50 border border-gray-200 rounded-lg p-6 max-w-md">
+            <div className="font-medium mb-1">Маълумот топилмади</div>
+            <div className="text-sm">Ҳеч қандай сўров топилмади</div>
+          </div>
+        </div>
+      ) : (
+        <div
+          className="rounded-xl shadow-sm border border-gray-200 overflow-y-auto w-full"
+          style={{ height: tableHeight }}
+        >
+          {/* Header */}
+          <div className="flex bg-gradient-to-r from-orange-500 to-orange-600 text-white text-sm font-semibold w-full">
+            {displayColumns.map((col) => {
+              const colSpan =
+                col.id === 'source'
+                  ? 'flex-[2]'
+                  : col.id === 'total'
+                  ? 'flex-[2]'
+                  : 'flex-1';
+              const textAlign = col.id === 'total' ? 'text-right' : 'text-left';
+              return (
                 <div
-                  className="flex w-full text-left items-center hover:bg-orange-50/50 transition-colors border-b border-gray-100 cursor-pointer"
-                  onClick={() => toggle(g.id)}
+                  key={col.id}
+                  className={`${
+                    col.id === 'number' ? 'w-[60px]' : colSpan
+                  } px-1 py-1 border-r border-orange-400 min-w-0 last:border-r-0 ${textAlign}`}
                 >
-                  {displayColumns.map((col) => {
-                    const colSpan =
-                      col.id === 'source'
-                        ? 'flex-[2]'
-                        : col.id === 'total'
-                        ? 'flex-[2]'
-                        : 'flex-1';
-
-                    if (col.id === 'number') {
-                      return (
-                        <div
-                          key={col.id}
-                          className={`w-[60px] text-sm text-gray-700 border-r border-gray-200 px-1 truncate min-w-0 font-medium`}
-                        >
-                          {g.id}
-                        </div>
-                      );
-                    }
-
-                    if (col.id === 'source') {
-                      return (
-                        <div
-                          key={col.id}
-                          className={`${colSpan} flex items-center gap-3 border-r border-gray-200 pr-4 min-w-0`}
-                        >
-                          <div className="text-orange-500 flex items-center flex-shrink-0">
-                            {isOpen ? (
-                              <ChevronDown className="size-5" />
-                            ) : (
-                              <ChevronRight className="size-5" />
-                            )}
-                          </div>
-                          <span
-                            className="font-medium text-gray-900 truncate min-w-0"
-                            title={g.sourceName}
-                          >
-                            {g.sourceName}
-                          </span>
-                        </div>
-                      );
-                    }
-
-                    if (col.id === 'requestedDate') {
-                      return (
-                        <div
-                          key={col.id}
-                          className={`${colSpan} text-sm text-gray-700 border-r border-gray-200 px-4 truncate min-w-0`}
-                        >
-                          {formatDate(g.requestedDate)}
-                        </div>
-                      );
-                    }
-
-                    if (col.id === 'deliveryDate') {
-                      return (
-                        <div
-                          key={col.id}
-                          className={`${colSpan} text-sm text-gray-700 border-r border-gray-200 px-4 truncate min-w-0`}
-                        >
-                          {formatDate(g.deliveryDate)}
-                        </div>
-                      );
-                    }
-
-                    if (col.id === 'givenDate') {
-                      return (
-                        <div
-                          key={col.id}
-                          className={`${colSpan} text-sm text-gray-700 border-r border-gray-200 px-4 truncate min-w-0`}
-                        >
-                          {formatDate(g.givenDate || null)}
-                        </div>
-                      );
-                    }
-
-                    if (col.id === 'status') {
-                      return (
-                        <div
-                          key={col.id}
-                          className={`${colSpan} border-r border-gray-200 px-4 min-w-0`}
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          {(() => {
-                            // Agar requisitionStatus === "SEND" bo'lsa va canConfirmStatus true bo'lsa, o'zgartirish mumkin
-                            // Faqat "ACCEPTED" va "REJECTED" ga o'zgartirish mumkin
-                            const statusEditable =
-                              canConfirmStatus &&
-                              requisitionStatusUpper === 'SEND';
-
-                            if (statusEditable) {
-                              return (
-                                <Select
-                                  value={undefined}
-                                  onValueChange={(val) =>
-                                    handleStatusUpdate(
-                                      g.id,
-                                      val as typeof g.status
-                                    )
-                                  }
-                                  disabled={savingStatus[g.id]}
-                                >
-                                  <SelectTrigger
-                                    className={`h-7 px-2.5 text-xs font-medium ${statusConfig.bg} ${statusConfig.color} ${statusConfig.border} border-0`}
-                                  >
-                                    <SelectValue placeholder={displayStatus} />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    <SelectItem value="Tasdiqlandi">
-                                      Tasdiqlandi
-                                    </SelectItem>
-                                    <SelectItem value="Rad etildi">
-                                      Rad etildi
-                                    </SelectItem>
-                                  </SelectContent>
-                                </Select>
-                              );
-                            }
-                            // Default: GET dan kelgan requisitionStatus ning qiymatini ko'rsatish
-                            return (
-                              <span
-                                className={`inline-block px-2.5 py-1 text-xs font-medium rounded ${statusConfig.bg} ${statusConfig.color} ${statusConfig.border}`}
-                              >
-                                {displayStatus}
-                              </span>
-                            );
-                          })()}
-                        </div>
-                      );
-                    }
-
-                    if (col.id === 'comment') {
-                      return (
-                        <div
-                          key={col.id}
-                          className={`${colSpan} text-xs text-gray-600 border-r border-gray-200 px-4 truncate min-w-0`}
-                          title={g.note || ''}
-                        >
-                          {g.note || '-'}
-                        </div>
-                      );
-                    }
-
-                    if (col.id === 'total') {
-                      return (
-                        <div
-                          key={col.id}
-                          className={`${colSpan} text-right font-semibold text-gray-900 px-4 truncate min-w-0 border-r-0`}
-                        >
-                          {formatCurrency(total)}
-                        </div>
-                      );
-                    }
-
-                    return null;
-                  })}
+                  {col.label}
                 </div>
+              );
+            })}
+          </div>
 
-                {/* Expanded Content */}
-                {isOpen && (
-                  <div className="p-4 bg-gray-50 w-full">
-                    {loadingDetails[g.id] ? (
-                      <div className="flex items-center justify-center py-8">
-                        <div className="text-center">
-                          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500 mx-auto mb-2"></div>
-                          <div className="text-gray-600 text-sm">
-                            Юкланмоқда...
-                          </div>
-                        </div>
-                      </div>
-                    ) : (
-                      <>
-                        {/* Items Table Header */}
-                        <div className="flex items-center bg-white border border-gray-300 rounded-lg px-3 py-3 mb-2 font-medium text-xs text-gray-500 w-full">
-                          <div className="flex-[0.5] px-2 border-r border-gray-200 text-center">
-                            РАСМ{' '}
-                          </div>
-                          <div className="flex-[1] px-2 border-r border-gray-200">
-                            КОДИ
-                          </div>
-                          <div className="flex-[1.5] px-2 border-r border-gray-200">
-                            НОМИ
-                          </div>
-                          <div className="flex-[0.5] px-2 border-r border-gray-200 text-center">
-                            БИРЛИК
-                          </div>
-                          <div className="flex-[1] px-2 border-r border-gray-200 text-right">
-                            СЎРАЛДИ
-                          </div>
-                          <div className="flex-[1] px-2 border-r border-gray-200 text-right">
-                            БЕРИЛДИ
-                          </div>
-                          <div className="flex-[1] px-2 border-r border-gray-200 text-right">
-                            НАРХ
-                          </div>
-                          <div className="flex-[1.5] px-2 border-r border-gray-200 text-right">
-                            ЖАМИ
-                          </div>
-                          <div className="flex-[1.5] px-2 border-r border-gray-200">
-                            КОНТРАГЕНТ
-                          </div>
-                          <div className="flex-[1] px-2">ИЗОҲ</div>
-                        </div>
+          {/* Groups */}
+          <div className="divide-y divide-gray-100 w-full">
+            {groups.map((g, idx) => {
+              const isOpen = !!expanded[g.id];
+              const total = groupTotal(g);
+              // GET dan kelgan requisitionStatus ning default qiymatini ko'rsatish
+              const requisitionStatus = g.requisitionStatus || '';
+              const requisitionStatusUpper = requisitionStatus.toUpperCase();
+              const displayStatus =
+                mapRequisitionStatusToDisplayStatus(requisitionStatus);
+              const statusConfig = STATUS_CONFIG[displayStatus];
 
-                        {g.items.length === 0 ? (
-                          <div className="text-center py-6 text-gray-500 text-sm bg-white rounded-lg border border-gray-200 w-full">
-                            Материаллар топилмади
+              return (
+                <div
+                  key={g.id}
+                  className="bg-white hover:bg-gray-50 transition-colors w-full"
+                >
+                  {/* Group Header */}
+                  <div
+                    className="flex w-full text-left items-center hover:bg-orange-50/50 transition-colors border-b border-gray-100 cursor-pointer"
+                    onClick={() => toggle(g.id)}
+                  >
+                    {displayColumns.map((col) => {                        
+                      const colSpan =
+                        col.id === 'source'
+                          ? 'flex-[2]'
+                          : col.id === 'total'
+                          ? 'flex-[2]'
+                          : 'flex-1';
+
+                      if (col.id === 'number') {
+                        return (
+                          <div
+                            key={col.id}
+                            className={`w-[60px] text-sm text-gray-700 border-r border-gray-200 px-1 truncate min-w-0 font-medium`}
+                          >
+                            {idx + 1}
                           </div>
-                        ) : (
-                          <>
-                            {/* Permission + Status: items faqat resourcerequest->permission->isUpdate true va requisitionStatus PENDING bo'lsa editable */}
+                        );
+                      }
+
+                      if (col.id === 'source') {
+                        return (
+                          <div
+                            key={col.id}
+                            className={`${colSpan} flex items-center gap-3 border-r border-gray-200 pr-4 min-w-0`}
+                          >
+                            <div className="text-orange-500 flex items-center flex-shrink-0">
+                              {isOpen ? (
+                                <ChevronDown className="size-5" />
+                              ) : (
+                                <ChevronRight className="size-5" />
+                              )}
+                            </div>
+                            <span
+                              className="font-medium text-gray-900 truncate min-w-0"
+                              title={g.sourceName}
+                            >
+                              {g.sourceName}
+                            </span>
+                          </div>
+                        );
+                      }
+
+                      if (col.id === 'requestedDate') {
+                        return (
+                          <div
+                            key={col.id}
+                            className={`${colSpan} text-sm text-gray-700 border-r border-gray-200 px-4 truncate min-w-0`}
+                          >
+                            {formatDate(g.requestedDate)}
+                          </div>
+                        );
+                      }
+
+                      if (col.id === 'deliveryDate') {
+                        return (
+                          <div
+                            key={col.id}
+                            className={`${colSpan} text-sm text-gray-700 border-r border-gray-200 px-4 truncate min-w-0`}
+                          >
+                            {formatDate(g.deliveryDate)}
+                          </div>
+                        );
+                      }
+
+                      if (col.id === 'givenDate') {
+                        return (
+                          <div
+                            key={col.id}
+                            className={`${colSpan} text-sm text-gray-700 border-r border-gray-200 px-4 truncate min-w-0`}
+                          >
+                            {formatDate(g.givenDate || null)}
+                          </div>
+                        );
+                      }
+
+                      if (col.id === 'status') {
+                        return (
+                          <div
+                            key={col.id}
+                            className={`${colSpan} border-r border-gray-200 px-4 min-w-0`}
+                            onClick={(e) => e.stopPropagation()}
+                          >
                             {(() => {
-                              const requisitionStatusUpper =
-                                g.requisitionStatus?.toUpperCase() || '';
-                              const isItemsEditable =
-                                canUpdateItems &&
-                                requisitionStatusUpper === 'PENDING';
+                              // Agar requisitionStatus === "SEND" bo'lsa va canConfirmStatus true bo'lsa, o'zgartirish mumkin
+                              // Faqat "ACCEPTED" va "REJECTED" ga o'zgartirish mumkin
+                              const statusEditable =
+                                canConfirmStatus &&
+                                requisitionStatusUpper === 'SEND';
 
-                              // Validation: kamida 1 ta item uchun БЕРИЛДИ, НАРХ va КОНТРАГЕНТ to'ldirilgan bo'lishi kerak
-                              const hasAtLeastOneValidItem = g.items.some(
-                                (it) => {
-                                  const hasGivenQty =
-                                    (it.givenQty || it.requestedQty || 0) > 0;
-                                  const hasPrice = (it.price || 0) > 0;
-                                  const hasContractor =
-                                    it.contractor &&
-                                    it.contractor.trim() !== '';
-                                  return (
-                                    hasGivenQty && hasPrice && hasContractor
-                                  );
-                                }
-                              );
-
-                              return (
-                                <>
-                                  <div className="space-y-2 w-full">
-                                    {g.items.map((it) => {
-                                      // ЖАМИ ni real-time hisoblash - price yoki givenQty o'zgarganda avtomatik yangilanadi
-                                      // Status "Kutilmoqda" bo'lsa va givenQty 0 yoki bo'sh bo'lsa, requestedQty ni default qilib qo'yamiz
-                                      const requisitionStatusUpper =
-                                        g.requisitionStatus?.toUpperCase() ||
-                                        '';
-                                      const isPending =
-                                        requisitionStatusUpper === 'PENDING';
-                                      // Agar status "Kutilmoqda" bo'lsa va givenQty null, undefined yoki 0 bo'lsa, requestedQty ni ishlatamiz
-                                      const effectiveGivenQty =
-                                        isPending &&
-                                        (it.givenQty === null ||
-                                          it.givenQty === undefined ||
-                                          it.givenQty === 0)
-                                          ? it.requestedQty
-                                          : it.givenQty ?? it.requestedQty ?? 0;
-
-                                      const totalRow =
-                                        (it.price || 0) * effectiveGivenQty;
-                                      const groupCounterparties =
-                                        counterparties[g.id] || [];
-                                      const contractorOptions =
-                                        groupCounterparties.map((cp) => ({
-                                          label: cp.name,
-                                          value:
-                                            cp.id > 0 ? String(cp.id) : cp.name,
-                                        }));
-                                      const selectedContractorValue =
-                                        it.contractorId && it.contractorId > 0
-                                          ? String(it.contractorId)
-                                          : it.contractor || '';
-
-                                      return (
-                                        <div
-                                          key={it.id}
-                                          className="flex items-center bg-white border border-gray-200 rounded-lg px-3 py-3 hover:border-orange-300 transition-colors w-full"
-                                        >
-                                          {/* Image */}
-                                          <div className="flex-[0.5] px-2 border-r border-gray-200 flex justify-center">
-                                            <div className="w-10 h-10 rounded bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center overflow-hidden flex-shrink-0">
-                                              {it.imageUrl ? (
-                                                <img
-                                                  src={it.imageUrl}
-                                                  alt={it.name}
-                                                  className="w-full h-full object-cover"
-                                                />
-                                              ) : (
-                                                <Image className="h-5 w-5 text-gray-400" />
-                                              )}
-                                            </div>
-                                          </div>
-                                          {/* Code */}
-                                          <div
-                                            className="flex-[1] px-2 border-r border-gray-200 font-mono text-sm text-gray-600 truncate min-w-0"
-                                            title={it.code}
-                                          >
-                                            {it.code}
-                                          </div>
-                                          {/* Name */}
-                                          <div
-                                            className="flex-[1.5] px-2 border-r border-gray-200 font-medium text-gray-900 truncate min-w-0"
-                                            title={it.name}
-                                          >
-                                            {it.name}
-                                          </div>
-                                          {/* Unit */}
-                                          <div
-                                            className="flex-[0.5] px-2 border-r border-gray-200 text-gray-700 uppercase text-xs text-center truncate min-w-0"
-                                            title={it.unit}
-                                          >
-                                            {it.unit}
-                                          </div>
-                                          {/* Requested Quantity */}
-                                          <div
-                                            className="flex-[1] px-2 border-r border-gray-200 text-right tabular-nums text-gray-900 truncate min-w-0"
-                                            title={it.requestedQty.toString()}
-                                          >
-                                            {it.requestedQty}
-                                          </div>
-                                          {/* Given Quantity */}
-                                          <div
-                                            className="flex-[1] px-2 border-r border-gray-200 min-w-0"
-                                            title={
-                                              effectiveGivenQty?.toString() ||
-                                              '0'
-                                            }
-                                          >
-                                            <FormattedNumberInput
-                                              value={effectiveGivenQty}
-                                              onChange={(val) => {
-                                                startTransition(() => {
-                                                  updateItemField(
-                                                    g.id,
-                                                    it.id,
-                                                    'givenQty',
-                                                    val
-                                                  );
-                                                });
-                                              }}
-                                              className="h-8 text-sm border-gray-300 focus:border-orange-500 focus:ring-orange-500 w-full"
-                                              allowDecimals={true}
-                                              emptyWhenZero={false}
-                                              disabled={!isItemsEditable}
-                                            />
-                                          </div>
-                                          {/* Price */}
-                                          <div
-                                            className="flex-[1] px-2 border-r border-gray-200 min-w-0"
-                                            title={it.price?.toString()}
-                                          >
-                                            <FormattedNumberInput
-                                              value={it.price}
-                                              onChange={(val) => {
-                                                startTransition(() => {
-                                                  updateItemField(
-                                                    g.id,
-                                                    it.id,
-                                                    'price',
-                                                    val
-                                                  );
-                                                });
-                                              }}
-                                              className="h-8 text-sm border-gray-300 focus:border-orange-500 focus:ring-orange-500 w-full"
-                                              allowDecimals={true}
-                                              emptyWhenZero={true}
-                                              disabled={!isItemsEditable}
-                                            />
-                                          </div>
-                                          {/* Total */}
-                                          <div
-                                            className="flex-[1.5] px-2 border-r border-gray-200 text-right tabular-nums font-semibold text-gray-900 truncate min-w-0"
-                                            title={formatCurrency(totalRow)}
-                                          >
-                                            {formatCurrency(totalRow)}
-                                          </div>
-                                          {/* Contractor */}
-                                          <div
-                                            className="flex-[1.5] px-2 border-r border-gray-200 min-w-0"
-                                            title={it.contractor}
-                                          >
-                                            <EditableCombobox
-                                              value={selectedContractorValue}
-                                              options={contractorOptions}
-                                              onChange={(val) => {
-                                                const selectedCpById =
-                                                  groupCounterparties.find(
-                                                    (cp) =>
-                                                      String(cp.id) === val
-                                                  );
-                                                const selectedCpByName =
-                                                  groupCounterparties.find(
-                                                    (cp) => cp.name === val
-                                                  );
-                                                const selectedCp =
-                                                  selectedCpById ||
-                                                  selectedCpByName;
-
-                                                if (
-                                                  selectedCp &&
-                                                  selectedCp.id > 0
-                                                ) {
-                                                  updateItemField(
-                                                    g.id,
-                                                    it.id,
-                                                    'contractor',
-                                                    selectedCp.name
-                                                  );
-                                                  updateItemField(
-                                                    g.id,
-                                                    it.id,
-                                                    'contractorId',
-                                                    selectedCp.id
-                                                  );
-                                                } else {
-                                                  updateItemField(
-                                                    g.id,
-                                                    it.id,
-                                                    'contractor',
-                                                    val
-                                                  );
-                                                  updateItemField(
-                                                    g.id,
-                                                    it.id,
-                                                    'contractorId',
-                                                    null
-                                                  );
-                                                }
-                                              }}
-                                              placeholder="Танланг..."
-                                              searchPlaceholder="Қидириш..."
-                                              emptyMessage="Натижа топилмади"
-                                              allowCustomValue={true}
-                                              disabled={!isItemsEditable}
-                                            />
-                                          </div>
-                                          {/* Note */}
-                                          <div
-                                            className="flex-[1] px-2 text-xs text-gray-600 truncate min-w-0"
-                                            title={it.note || '-'}
-                                          >
-                                            {it.note || '-'}
-                                          </div>
-                                        </div>
-                                      );
-                                    })}
-                                  </div>
-
-                                  {/* Yagona Jo'natish tugmasi */}
-                                  <div className="mt-4 flex justify-end">
-                                    <Button
-                                      onClick={() => handleSaveAllItems(g.id)}
-                                      disabled={
-                                        savingAllItems[g.id] ||
-                                        !isItemsEditable ||
-                                        !hasAtLeastOneValidItem
-                                      }
-                                      className="h-9 px-6 bg-orange-500 hover:bg-orange-600 text-white border-0 disabled:opacity-50 disabled:cursor-not-allowed"
-                                      size="sm"
+                              if (statusEditable) {
+                                return (
+                                  <Select
+                                    value={undefined}
+                                    onValueChange={(val) =>
+                                      handleStatusUpdate(
+                                        g.id,
+                                        val as typeof g.status
+                                      )
+                                    }
+                                    disabled={savingStatus[g.id]}
+                                  >
+                                    <SelectTrigger
+                                      className={`h-7 px-2.5 text-xs font-medium ${statusConfig.bg} ${statusConfig.color} ${statusConfig.border} border-0`}
                                     >
-                                      {savingAllItems[g.id] ? (
-                                        <>
-                                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                                          Жўнатилмоқда...
-                                        </>
-                                      ) : (
-                                        <>
-                                          <Save className="h-4 w-4 mr-2" />
-                                          Жўнатиш
-                                        </>
-                                      )}
-                                    </Button>
-                                  </div>
-                                </>
+                                      <SelectValue
+                                        placeholder={displayStatus}
+                                      />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value="Tasdiqlandi">
+                                        Tasdiqlandi
+                                      </SelectItem>
+                                      <SelectItem value="Rad etildi">
+                                        Rad etildi
+                                      </SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                );
+                              }
+                              // Default: GET dan kelgan requisitionStatus ning qiymatini ko'rsatish
+                              return (
+                                <span
+                                  className={`inline-block px-2.5 py-1 text-xs font-medium rounded ${statusConfig.bg} ${statusConfig.color} ${statusConfig.border}`}
+                                >
+                                  {displayStatus}
+                                </span>
                               );
                             })()}
-                          </>
-                        )}
-                      </>
-                    )}
+                          </div>
+                        );
+                      }
+
+                      if (col.id === 'comment') {
+                        return (
+                          <div
+                            key={col.id}
+                            className={`${colSpan} text-xs text-gray-600 border-r border-gray-200 px-4 truncate min-w-0`}
+                            title={g.note || ''}
+                          >
+                            {g.note || '-'}
+                          </div>
+                        );
+                      }
+
+                      if (col.id === 'total') {
+                        return (
+                          <div
+                            key={col.id}
+                            className={`${colSpan} text-right font-semibold text-gray-900 px-4 truncate min-w-0 border-r-0`}
+                          >
+                            {formatCurrency(total)}
+                          </div>
+                        );
+                      }
+
+                      return null;
+                    })}
                   </div>
-                )}
-              </div>
-            );
-          })}
+
+                  {/* Expanded Content */}
+                  {isOpen && (
+                    <div className="p-4 bg-gray-50 w-full">
+                      {loadingDetails[g.id] ? (
+                        <div className="flex items-center justify-center py-8">
+                          <div className="text-center">
+                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500 mx-auto mb-2"></div>
+                            <div className="text-gray-600 text-sm">
+                              Юкланмоқда...
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          {/* Items Table Header */}
+                          <div className="flex items-center bg-white border border-gray-300 rounded-lg px-3 py-3 mb-2 font-medium text-xs text-gray-500 w-full">
+                            <div className="flex-[0.5] px-2 border-r border-gray-200 text-center">
+                              РАСМ{' '}
+                            </div>
+                            <div className="flex-[1] px-2 border-r border-gray-200">
+                              КОДИ
+                            </div>
+                            <div className="flex-[1.5] px-2 border-r border-gray-200">
+                              НОМИ
+                            </div>
+                            <div className="flex-[0.5] px-2 border-r border-gray-200 text-center">
+                              БИРЛИК
+                            </div>
+                            <div className="flex-[1] px-2 border-r border-gray-200 text-right">
+                              СЎРАЛДИ
+                            </div>
+                            <div className="flex-[1] px-2 border-r border-gray-200 text-right">
+                              БЕРИЛДИ
+                            </div>
+                            <div className="flex-[1] px-2 border-r border-gray-200 text-right">
+                              НАРХ
+                            </div>
+                            <div className="flex-[1.5] px-2 border-r border-gray-200 text-right">
+                              ЖАМИ
+                            </div>
+                            <div className="flex-[1.5] px-2 border-r border-gray-200">
+                              КОНТРАГЕНТ
+                            </div>
+                            <div className="flex-[1] px-2">ИЗОҲ</div>
+                          </div>
+
+                          {g.items.length === 0 ? (
+                            <div className="text-center py-6 text-gray-500 text-sm bg-white rounded-lg border border-gray-200 w-full">
+                              Материаллар топилмади
+                            </div>
+                          ) : (
+                            <>
+                              {/* Permission + Status: items faqat resourcerequest->permission->isUpdate true va requisitionStatus PENDING bo'lsa editable */}
+                              {(() => {
+                                const requisitionStatusUpper =
+                                  g.requisitionStatus?.toUpperCase() || '';
+                                const isItemsEditable =
+                                  canUpdateItems &&
+                                  requisitionStatusUpper === 'PENDING';
+
+                                // Validation: kamida 1 ta item uchun БЕРИЛДИ, НАРХ va КОНТРАГЕНТ to'ldirilgan bo'lishi kerak
+                                const hasAtLeastOneValidItem = g.items.some(
+                                  (it) => {
+                                    const hasGivenQty =
+                                      (it.givenQty || it.requestedQty || 0) > 0;
+                                    const hasPrice = (it.price || 0) > 0;
+                                    const hasContractor =
+                                      it.contractor &&
+                                      it.contractor.trim() !== '';
+                                    return (
+                                      hasGivenQty && hasPrice && hasContractor
+                                    );
+                                  }
+                                );
+
+                                return (
+                                  <>
+                                    <div className="space-y-2 w-full">
+                                      {g.items.map((it) => {
+                                        // ЖАМИ ni real-time hisoblash - price yoki givenQty o'zgarganda avtomatik yangilanadi
+                                        // Status "Kutilmoqda" bo'lsa va givenQty 0 yoki bo'sh bo'lsa, requestedQty ni default qilib qo'yamiz
+                                        const requisitionStatusUpper = g.requisitionStatus?.toUpperCase() || '';
+                                        const isPending = requisitionStatusUpper === 'PENDING';
+                                        // Agar status "Kutilmoqda" bo'lsa va givenQty null, undefined yoki 0 bo'lsa, requestedQty ni ishlatamiz
+                                        const effectiveGivenQty = isPending && (it.givenQty === null || it.givenQty === undefined || it.givenQty === 0) ? 0 : it.givenQty ?? it.requestedQty ?? 0;
+                                        const totalRow = (it.price || 0) * effectiveGivenQty;
+                                        const groupCounterparties = counterparties[g.id] || [];
+                                        const contractorOptions = groupCounterparties.map((cp) => ({ label: cp.name, value: cp.id > 0 ? String(cp.id) : cp.name }));
+                                        const selectedContractorValue = it.contractorId && it.contractorId > 0 ? String(it.contractorId): it.contractor || '';
+
+                                        return (
+                                          <div
+                                            key={it.id}
+                                            className="flex items-center bg-white border border-gray-200 rounded-lg px-3 py-3 hover:border-orange-300 transition-colors w-full"
+                                          >
+                                            {/* Image */}
+                                            <div className="flex-[0.5] px-2 border-r border-gray-200 flex justify-center">
+                                              <div className="w-10 h-10 rounded bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center overflow-hidden flex-shrink-0">
+                                                {it.imageUrl ? (
+                                                  <img
+                                                    src={it.imageUrl}
+                                                    alt={it.name}
+                                                    className="w-full h-full object-cover"
+                                                  />
+                                                ) : (
+                                                  <Image className="h-5 w-5 text-gray-400" />
+                                                )}
+                                              </div>
+                                            </div>
+                                            {/* Code */}
+                                            <div
+                                              className="flex-[1] px-2 border-r border-gray-200 font-mono text-sm text-gray-600 truncate min-w-0"
+                                              title={it.code}
+                                            >
+                                              {it.code}
+                                            </div>
+                                            {/* Name */}
+                                            <div
+                                              className="flex-[1.5] px-2 border-r border-gray-200 font-medium text-gray-900 truncate min-w-0"
+                                              title={it.name}
+                                            >
+                                              {it.name}
+                                            </div>
+                                            {/* Unit */}
+                                            <div
+                                              className="flex-[0.5] px-2 border-r border-gray-200 text-gray-700 uppercase text-xs text-center truncate min-w-0"
+                                              title={it.unit}
+                                            >
+                                              {it.unit}
+                                            </div>
+                                            {/* Requested Quantity */}
+                                            <div
+                                              className="flex-[1] px-2 border-r border-gray-200 text-right tabular-nums text-gray-900 truncate min-w-0"
+                                              title={it.requestedQty.toString()}
+                                            >
+                                              {it.requestedQty}
+                                            </div>
+                                            {/* Given Quantity */}
+                                            <div
+                                              className="flex-[1] px-2 border-r border-gray-200 min-w-0"
+                                              title={
+                                                effectiveGivenQty?.toString() ||
+                                                '0'
+                                              }
+                                            >
+                                              <FormattedNumberInput
+                                                value={effectiveGivenQty}
+                                                onChange={(val) => {
+                                                  startTransition(() => {
+                                                    updateItemField(
+                                                      g.id,
+                                                      it.id,
+                                                      'givenQty',
+                                                      val
+                                                    );
+                                                  });
+                                                }}
+                                                className="h-8 text-sm border-gray-300 focus:border-orange-500 focus:ring-orange-500 w-full"
+                                                allowDecimals={true}
+                                                emptyWhenZero={true}
+                                                disabled={!isItemsEditable}
+                                              />
+                                            </div>
+                                            {/* Price */}
+                                            <div
+                                              className="flex-[1] px-2 border-r border-gray-200 min-w-0"
+                                              title={it.price?.toString()}
+                                            >
+                                              <FormattedNumberInput
+                                                value={it.price}
+                                                onChange={(val) => {
+                                                  startTransition(() => {
+                                                    updateItemField(
+                                                      g.id,
+                                                      it.id,
+                                                      'price',
+                                                      val
+                                                    );
+                                                  });
+                                                }}
+                                                className="h-8 text-sm border-gray-300 focus:border-orange-500 focus:ring-orange-500 w-full"
+                                                allowDecimals={true}
+                                                emptyWhenZero={true}
+                                                disabled={!isItemsEditable}
+                                              />
+                                            </div>
+                                            {/* Total */}
+                                            <div
+                                              className="flex-[1.5] px-2 border-r border-gray-200 text-right tabular-nums font-semibold text-gray-900 truncate min-w-0"
+                                              title={formatCurrency(totalRow)}
+                                            >
+                                              {formatCurrency(totalRow)}
+                                            </div>
+                                            {/* Contractor */}
+                                            <div
+                                              className="flex-[1.5] px-2 border-r border-gray-200 min-w-0"
+                                              title={it.contractor}
+                                            >
+                                              <EditableCombobox
+                                                value={selectedContractorValue}
+                                                options={contractorOptions}
+                                                onChange={(val) => {
+                                                  const selectedCpById =
+                                                    groupCounterparties.find(
+                                                      (cp) =>
+                                                        String(cp.id) === val
+                                                    );
+                                                  const selectedCpByName =
+                                                    groupCounterparties.find(
+                                                      (cp) => cp.name === val
+                                                    );
+                                                  const selectedCp =
+                                                    selectedCpById ||
+                                                    selectedCpByName;
+
+                                                  if (
+                                                    selectedCp &&
+                                                    selectedCp.id > 0
+                                                  ) {
+                                                    updateItemField(
+                                                      g.id,
+                                                      it.id,
+                                                      'contractor',
+                                                      selectedCp.name
+                                                    );
+                                                    updateItemField(
+                                                      g.id,
+                                                      it.id,
+                                                      'contractorId',
+                                                      selectedCp.id
+                                                    );
+                                                  } else {
+                                                    updateItemField(
+                                                      g.id,
+                                                      it.id,
+                                                      'contractor',
+                                                      val
+                                                    );
+                                                    updateItemField(
+                                                      g.id,
+                                                      it.id,
+                                                      'contractorId',
+                                                      null
+                                                    );
+                                                  }
+                                                }}
+                                                placeholder="Танланг..."
+                                                searchPlaceholder="Қидириш..."
+                                                emptyMessage="Натижа топилмади"
+                                                allowCustomValue={true}
+                                                disabled={!isItemsEditable}
+                                              />
+                                            </div>
+                                            {/* Note */}
+                                            <div
+                                              className="flex-[1] px-2 text-xs text-gray-600 truncate min-w-0"
+                                              title={it.note || '-'}
+                                            >
+                                              {it.note || '-'}
+                                            </div>
+                                          </div>
+                                        );
+                                      })}
+                                    </div>
+
+                                    {/* Yagona Jo'natish tugmasi */}
+                                    <div className="mt-4 flex justify-end">
+                                      <Button
+                                        onClick={() => handleSaveAllItems(g.id)}
+                                        disabled={
+                                          savingAllItems[g.id] ||
+                                          !isItemsEditable ||
+                                          !hasAtLeastOneValidItem
+                                        }
+                                        className="h-9 px-6 bg-orange-500 hover:bg-orange-600 text-white border-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                                        size="sm"
+                                      >
+                                        {savingAllItems[g.id] ? (
+                                          <>
+                                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                                            Жўнатилмоқда...
+                                          </>
+                                        ) : (
+                                          <>
+                                            <Save className="h-4 w-4 mr-2" />
+                                            Жўнатиш
+                                          </>
+                                        )}
+                                      </Button>
+                                    </div>
+                                  </>
+                                );
+                              })()}
+                            </>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Column Visibility Dialog */}
       {visibleColumns.length > 0 && columnOrder.length > 0 && (

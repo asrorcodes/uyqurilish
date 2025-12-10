@@ -85,6 +85,7 @@ const TasksBoardPage = () => {
   }, []);
 
   const hasActiveFilters = useMemo(() => {
+    refetch();
     return !!(
       filters.search ||
       filters.buildingIds ||
@@ -102,8 +103,6 @@ const TasksBoardPage = () => {
   const handleCardClick = useCallback((work: BoardWorkItem) => {
     // CREATED ustunidagi kartalar uchun ViewCreatedWorkModal ochiladi (faqat ko'rish)
     if (work.status === 'CREATED') {
-      console.log('if', work);
-
       setViewCreatedWork(work);
       setViewCreatedModalOpen(true);
     } else {
@@ -215,7 +214,7 @@ const TasksBoardPage = () => {
     // API supports single categoryId, so we use the first one
     setFilters((prev) => ({
       ...prev,
-      workCategoryId: categoryIds.length > 0 ? categoryIds[0] : null,
+      workCategoryIds: categoryIds.map((c) => c.toString()) || null,
     }));
   }, []);
 
