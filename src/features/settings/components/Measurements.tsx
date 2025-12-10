@@ -1,5 +1,5 @@
 import { Plus, Trash2, Save, X, Search } from 'lucide-react';
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DataTable } from '@/components/common/DataTable';
@@ -20,6 +20,7 @@ import type {
   UnitCreateRequest,
   UnitUpdateRequest,
 } from '../types/index';
+import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 
 const Measurements = () => {
   const toast = useAppToast();
@@ -81,8 +82,8 @@ const Measurements = () => {
       if (row.id < 0) {
         return;
       }
-      setModifiedRows([...modifiedRows, row.id]);
-      setEditingData({ ...editingData, [row.id]: { ...row } });
+      setModifiedRows([row.id]);
+      setEditingData({ [row.id]: { ...row } });
     },
     [modifiedRows, editingData]
   );
@@ -346,6 +347,15 @@ const Measurements = () => {
     setPage(0);
   }, []);
 
+  const filtersRef = useRef<HTMLDivElement>(null);
+  const tableHeight = useDynamicHeight(
+    filtersRef as React.RefObject<HTMLElement>,
+    {
+      minHeight: 400,
+      topOffset: 40,
+    }
+  );
+
   // Loading state
   if (loading && units.length === 0) {
     return (
@@ -376,7 +386,10 @@ const Measurements = () => {
   return (
     <div className="w-full h-full flex flex-col bg-white">
       {/* Toolbar */}
-      <div className="flex items-center justify-between gap-4 p-1">
+      <div
+        ref={filtersRef}
+        className="flex items-center justify-between gap-4 p-1"
+      >
         <div className="flex items-center gap-4 flex-1">
           <div className="relative flex-1 max-w-md">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
@@ -410,7 +423,7 @@ const Measurements = () => {
       </div>
 
       {/* Table */}
-      <div className="flex-1 overflow-auto">
+      <div className="flex-1 overflow-auto" style={{ height: tableHeight }}>
         <DataTable
           data={displayData}
           config={tableConfig}

@@ -1,13 +1,6 @@
-import { useState, useMemo, useCallback, useRef, useLayoutEffect, useEffect } from 'react';
+import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
-import {
-  Trash2,
-  X,
-  Check,
-  Star,
-  Eye,
-  Upload,
-} from 'lucide-react';
+import { Trash2, X, Check, Star, Eye, Upload } from 'lucide-react';
 import { updateFavorite } from '@/features/resource-estimates/api/resourcesapi';
 import { useCategories } from '@/hooks/common/useCategories';
 import { useBuildings } from '@/hooks/common/useBuildings';
@@ -27,6 +20,7 @@ import { useTechniqueColumns } from '../hooks/useTechniqueColumns';
 import { ResourceFilterBar } from '@/features/resources/components/ResourceFilterBar';
 import { ImageUploadDialog } from '@/features/resources/components/ImageUploadDialog';
 import { ImagePreviewDialog } from '@/features/resources/components/ImagePreviewDialog';
+import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 
 const Technologies = () => {
   // Filter States (localStorage'da saqlanmaydi)
@@ -342,9 +336,7 @@ const Technologies = () => {
         const next = exists
           ? prev.filter((x) => x !== Number(id))
           : [...prev, Number(id)];
-        setSelectAll(
-          next.length > 0 && next.length === techniques.length
-        );
+        setSelectAll(next.length > 0 && next.length === techniques.length);
         return next;
       });
     },
@@ -375,10 +367,16 @@ const Technologies = () => {
           width: 5,
           sortable: true,
           render: (_v, row) => (
-            <div className="flex items-center justify-center">
+            <div
+              onClick={(e) => {
+                e.stopPropagation();
+                handleFavoriteToggle(row as any);
+              }}
+              className="flex items-center justify-center py-6"
+            >
               {(row as any).id === ('new' as any) ? null : (
                 <Star
-                  className={`w-4 h-4 cursor-pointer ${
+                  className={`size-5 cursor-pointer ${
                     row.favorite
                       ? 'text-yellow-500 fill-yellow-500'
                       : 'text-gray-400'
@@ -716,54 +714,13 @@ const Technologies = () => {
 
   // Refs for measuring filter height
   const filtersRef = useRef<HTMLDivElement>(null);
-  const [tableHeight, setTableHeight] = useState<string>('calc(100vh)');
-
-  // Calculate table height based on filter height
-  useLayoutEffect(() => {
-    const calculateHeight = () => {
-      if (!filtersRef.current) {
-        // If ref is not ready, use default calculation
-        const defaultHeight = window.innerHeight - 250; // Approximate header + filter heights
-        setTableHeight(`${Math.max(400, defaultHeight)}px`);
-        return;
-      }
-
-      const headerHeight = 56; // MainLayout header height (approximately)
-      const filtersHeight = filtersRef.current.offsetHeight;
-      const padding = 32; // Total padding
-
-      const availableHeight =
-        window.innerHeight - headerHeight - filtersHeight - padding;
-      setTableHeight(`${Math.max(400, availableHeight)}px`);
-    };
-
-    // Calculate after a short delay to ensure ref is ready
-    const timeoutId = setTimeout(() => {
-      calculateHeight();
-    }, 0);
-
-    // Observe window resize
-    window.addEventListener('resize', calculateHeight);
-
-    // Observe filters height changes using ResizeObserver
-    const resizeObserver = new ResizeObserver(() => {
-      calculateHeight();
-    });
-
-    // Use setTimeout to ensure ref is mounted before observing
-    const observeTimeoutId = setTimeout(() => {
-      if (filtersRef.current) {
-        resizeObserver.observe(filtersRef.current);
-      }
-    }, 0);
-
-    return () => {
-      clearTimeout(timeoutId);
-      clearTimeout(observeTimeoutId);
-      window.removeEventListener('resize', calculateHeight);
-      resizeObserver.disconnect();
-    };
-  }, []);
+  const tableHeight = useDynamicHeight(
+    filtersRef as React.RefObject<HTMLElement>,
+    {
+      minHeight: 400,
+      topOffset: 40,
+    }
+  );
 
   // Handle image upload
   const handleImageUpload = useCallback(async () => {
@@ -799,17 +756,20 @@ const Technologies = () => {
   }, [selectedImageRow, imageFile, toast, refetch]);
 
   // Handle image file select with validation
-  const handleImageFileSelect = useCallback((file: File | null) => {
-    if (file) {
-      if (file.size > 1024 * 1024) {
-        toast.error('Xatolik', "Rasm hajmi 1MB dan katta bo'lmasligi kerak");
-        return;
+  const handleImageFileSelect = useCallback(
+    (file: File | null) => {
+      if (file) {
+        if (file.size > 1024 * 1024) {
+          toast.error('Xatolik', "Rasm hajmi 1MB dan katta bo'lmasligi kerak");
+          return;
+        }
+        setImageFile(file);
+      } else {
+        setImageFile(null);
       }
-      setImageFile(file);
-    } else {
-      setImageFile(null);
-    }
-  }, [toast]);
+    },
+    [toast]
+  );
 
   // Filter handlers
   const handleBuildingChange = useCallback((value: string) => {
@@ -830,7 +790,7 @@ const Technologies = () => {
   return (
     <div className="w-full flex flex-col">
       {/* Filters */}
-      <div ref={filtersRef}>
+      <div ref={filtersRef} className="sticky top-0 z-10 bg-white">
         <ResourceFilterBar
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
@@ -878,7 +838,7 @@ const Technologies = () => {
         <>
           {/* DataTable */}
           <div
-            className="overflow-y-auto overflow-x-hidden flex-shrink-0"
+            className="overflow-y-auto overflow-x-auto flex-shrink-0"
             style={{ height: tableHeight }}
           >
             <DataTable
@@ -899,7 +859,9 @@ const Technologies = () => {
               currentSorts={sorts}
               rowClassName={(row: TechniqueItem) => {
                 // Agar red maydoni true bo'lsa, qatorni qizil rangga bo'yash
-                return (row as any).red ? 'bg-red-50 hover:bg-red-100 text-red-900' : '';
+                return (row as any).red
+                  ? 'bg-red-50 hover:bg-red-100 text-red-900'
+                  : '';
               }}
             />
           </div>

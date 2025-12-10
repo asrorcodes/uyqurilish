@@ -1,6 +1,6 @@
-import { createBrowserRouter, Navigate } from "react-router-dom";
-import MainLayout from "../layouts/MainLayout";
-import AuthLayout from "../layouts/AuthLayout";
+import { createBrowserRouter, Navigate } from 'react-router-dom';
+import MainLayout from '../layouts/MainLayout';
+import AuthLayout from '../layouts/AuthLayout';
 
 import {
   ContractorsPage,
@@ -15,54 +15,65 @@ import {
   ResourceEstimatesPage,
   ResourcesPage,
   SettingsPage,
+  TasksBoardPage,
   WorkPlan,
   WorkTypesPage,
   WorkCategoriesPage,
   WorksPage,
   ChiefsPage,
-} from "../../features/index";
+  OrganizationsPage,
+  AdminsPage,
+  TariffsPage
+} from '../../features/index';
 
 // Vite avtomatik BASE_URL o'zgaruvchisini yaratadi (vite.config.ts dagi base dan)
 // Development server'da "/", build jarayonida "/dev/" yoki "/test/" bo'ladi
-const basename = import.meta.env.BASE_URL || "/";
+const basename = import.meta.env.BASE_URL || '/';
 
-export const router = createBrowserRouter([
-  {
-    path: "/auth",
-    element: <AuthLayout />,
-    children: [{ index: true, element: <LoginPage /> }],
-  },
+export const router = createBrowserRouter(
+  [
+    {
+      path: '/auth',
+      element: <AuthLayout />,
+      children: [{ index: true, element: <LoginPage /> }],
+    },
 
+    {
+      path: '/',
+      element: <ProtectedRoute />,
+      children: [
+        {
+          element: <MainLayout />,
+          children: [
+            {
+              index: true,
+              element: <Navigate to="/tasks/board" replace />,
+            },
+            { path: 'organizations', element: <OrganizationsPage /> },
+            { path: 'admins', element: <AdminsPage /> },
+            { path: 'tariffs', element: <TariffsPage /> },
+            { path: 'objects', element: <ObjectsPage /> },
+            { path: 'employees', element: <EmployeesPage /> },
+            { path: 'chiefs', element: <ChiefsPage /> },
+            { path: 'tasks/board', element: <TasksBoardPage /> },
+            { path: 'tasks/works', element: <WorksPage /> },
+            { path: 'tasks/work-plan', element: <WorkPlan /> },
+            { path: 'tasks/work-types', element: <WorkTypesPage /> },
+            { path: 'tasks/work-categories', element: <WorkCategoriesPage /> },
+            { path: 'resources', element: <ResourcesPage /> },
+            { path: 'resource-estimates', element: <ResourceEstimatesPage /> },
+            { path: 'finance', element: <FinancePage /> },
+            { path: 'permissions', element: <PermissionsPage /> },
+            { path: 'requests', element: <RequestsPage /> },
+            { path: 'reports', element: <ReportsPage /> },
+            { path: 'contractors', element: <ContractorsPage /> },
+            { path: 'settings', element: <SettingsPage /> },
+          ],
+        },
+      ],
+    },
+  ],
   {
-    path: "/",
-    element: <ProtectedRoute />,
-    children: [
-      {
-        element: <MainLayout />,
-        children: [
-          { 
-            index: true, 
-            element: <Navigate to="/employees" replace /> 
-          },
-          { path: "objects", element: <ObjectsPage /> },
-          { path: "employees", element: <EmployeesPage /> },
-          { path: "chiefs", element: <ChiefsPage /> },
-          { path: "tasks/works", element: <WorksPage /> },
-          { path: "tasks/work-plan", element: <WorkPlan /> },
-          { path: "tasks/work-types", element: <WorkTypesPage /> },
-          { path: "tasks/work-categories", element: <WorkCategoriesPage /> },
-          { path: "resources", element: <ResourcesPage /> },
-          { path: "resource-estimates", element: <ResourceEstimatesPage /> },
-          { path: "finance", element: <FinancePage /> },
-          { path: "permissions", element: <PermissionsPage /> },
-          { path: "requests", element: <RequestsPage /> },
-          { path: "reports", element: <ReportsPage /> },
-          { path: "contractors", element: <ContractorsPage /> },
-          { path: "settings", element: <SettingsPage /> },
-        ],
-      },
-    ],
-  },
-], {
-  basename: basename,
-});
+    basename: basename,
+  }
+);

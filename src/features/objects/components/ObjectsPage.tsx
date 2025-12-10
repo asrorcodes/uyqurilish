@@ -8,7 +8,7 @@ import {
   LayoutGrid,
   Table2,
 } from 'lucide-react';
-import { useState, useCallback, useMemo, useRef, useLayoutEffect } from 'react';
+import { useState, useCallback, useMemo, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DataTree } from '@/components/common/TreeTable';
@@ -35,6 +35,7 @@ import type { DataTableConfig } from '@/components/common/DataTable/types';
 import FormattedNumberInput from '@/components/common/inputs/FormattedNumberInput';
 import { BuildingCardView } from './BuildingCardView';
 import { BuildingDialog } from './BuildingDialog';
+import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 
 const ObjectsPage = () => {
   const toast = useAppToast();
@@ -379,11 +380,10 @@ const ObjectsPage = () => {
     }
 
     // Qatorni edit rejimiga o'tkazish
-    setModifiedRows((prev) => [...prev, row.id]);
+    setModifiedRows(() => [row.id]);
 
     // Original ma'lumotlarni editingData'ga qo'shish
-    setEditingData((prev) => ({
-      ...prev,
+    setEditingData(() => ({
       [row.id]: { ...row },
     }));
   };
@@ -400,11 +400,10 @@ const ObjectsPage = () => {
     }
 
     // Section ni edit rejimiga o'tkazish
-    setModifiedSections((prev) => [...prev, section.id]);
+    setModifiedSections(() => [section.id]);
 
     // Original ma'lumotlarni editingSections ga qo'shish
-    setEditingSections((prev) => ({
-      ...prev,
+    setEditingSections(() => ({
       [section.id]: { ...section },
     }));
   };
@@ -1354,54 +1353,13 @@ const ObjectsPage = () => {
 
   // Refs for measuring filter height
   const filtersRef = useRef<HTMLDivElement>(null);
-  const [tableHeight, setTableHeight] = useState<string>('calc(100vh - 250px)');
-
-  // Calculate table height based on filter height
-  useLayoutEffect(() => {
-    const calculateHeight = () => {
-      if (!filtersRef.current) {
-        // If ref is not ready, use default calculation
-        const defaultHeight = window.innerHeight - 250; // Approximate header + filter heights
-        setTableHeight(`${Math.max(400, defaultHeight)}px`);
-        return;
-      }
-
-      const headerHeight = 56; // MainLayout header height (approximately)
-      const filtersHeight = filtersRef.current.offsetHeight;
-      const padding = 32; // Total padding
-
-      const availableHeight =
-        window.innerHeight - headerHeight - filtersHeight - padding;
-      setTableHeight(`${Math.max(400, availableHeight)}px`);
-    };
-
-    // Calculate after a short delay to ensure ref is ready
-    const timeoutId = setTimeout(() => {
-      calculateHeight();
-    }, 0);
-
-    // Observe window resize
-    window.addEventListener('resize', calculateHeight);
-
-    // Observe filters height changes using ResizeObserver
-    const resizeObserver = new ResizeObserver(() => {
-      calculateHeight();
-    });
-
-    // Use setTimeout to ensure ref is mounted before observing
-    const observeTimeoutId = setTimeout(() => {
-      if (filtersRef.current) {
-        resizeObserver.observe(filtersRef.current);
-      }
-    }, 0);
-
-    return () => {
-      clearTimeout(timeoutId);
-      clearTimeout(observeTimeoutId);
-      window.removeEventListener('resize', calculateHeight);
-      resizeObserver.disconnect();
-    };
-  }, []);
+  const tableHeight = useDynamicHeight(
+    filtersRef as React.RefObject<HTMLElement>,
+    {
+      minHeight: 400,
+      topOffset: 40,
+    }
+  );
 
   // Column visibility and order
   const {
@@ -1445,13 +1403,13 @@ const ObjectsPage = () => {
       {/* Navbar */}
       <div
         ref={filtersRef}
-        className="flex-shrink-0 bg-white border-b shadow-sm py-3 px-4"
+        className="flex-shrink-0 bg-white border-b shadow-sm py-3 px-4 sticky top-0 z-10"
       >
-        <div className="flex justify-between items-center gap-3">
+        <div className="grid grid-cols-2 gap-3 items-center">
           {/* Left side - Search + Pagination */}
-          <div className="flex gap-3 items-center flex-1">
+          <div className="flex gap-3 items-center">
             {/* Search */}
-            <div className="relative w-[400px]">
+            <div className="relative min-w-[250px]">
               <Search
                 className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
                 size={16}
@@ -1472,7 +1430,6 @@ const ObjectsPage = () => {
                 total={metadata.total}
                 onPageChange={setPage}
                 onSizeChange={(_newSize: number) => {
-                  // size is constant, so we don't change it
                   setPage(0);
                 }}
               />
@@ -1480,7 +1437,7 @@ const ObjectsPage = () => {
           </div>
 
           {/* Right side - View Toggle + Settings + Add Button */}
-          <div className="flex items-center gap-3">
+          <div className="flex justify-end items-center gap-3">
             {/* View Mode Toggle */}
             <div className="flex items-center gap-1 border rounded-md p-1">
               <Button

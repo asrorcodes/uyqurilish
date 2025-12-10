@@ -11,12 +11,14 @@ interface UseCounterpartiesPayParams {
   page: number;
   size: number;
   status?: string;
+  search: string;
 }
 
 export const useCounterpartiesPay = ({
   page,
   size,
   status,
+  search
 }: UseCounterpartiesPayParams) => {
   const [sources, setSources] = useState<SourceRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -51,6 +53,7 @@ export const useCounterpartiesPay = ({
         size,
         type: 'REQUEST_MATERIAL',
         status,
+        search
       });
       const requisitions = requisitionsRes.data || [];
 
@@ -173,19 +176,11 @@ export const useCounterpartiesPay = ({
               ? group.lastRequest.id
               : undefined;
 
-          // Status - status (null bo'lsa ham saqlaymiz)
-          const status = group.status !== undefined ? group.status : null;
-
-          // Debug: statusni console'ga chiqaramiz
-          console.log(
-            'Contractor status (pay):',
-            group.id,
-            group.name,
-            'status:',
-            status,
-            'group:',
-            group
-          );
+          // Status - lastRequest -> status (null bo'lsa ham saqlaymiz)
+          const status =
+            group.lastRequest && group.lastRequest.status !== undefined
+              ? group.lastRequest.status
+              : null;
 
           const materials: Material[] = items.map((item: any) => ({
             id: item.id,
@@ -244,7 +239,7 @@ export const useCounterpartiesPay = ({
   useEffect(() => {
     loadData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, size, status]);
+  }, [page, size, status, search]);
 
   return {
     sources,

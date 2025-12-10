@@ -1,7 +1,9 @@
 import { useState, useCallback } from 'react';
 import type { ResourceEstimateItem } from '@/features/resource-estimates/types/resourcestimateTypes';
 
-export const useResourceEstimateTableHandlers = (resources: ResourceEstimateItem[]) => {
+export const useResourceEstimateTableHandlers = (
+  resources: ResourceEstimateItem[]
+) => {
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [selectAll, setSelectAll] = useState<boolean>(false);
 
@@ -18,6 +20,11 @@ export const useResourceEstimateTableHandlers = (resources: ResourceEstimateItem
         return next;
       });
     },
+    // (id: number | string) => {
+    //   const numId = Number(id);
+    //   setSelectedIds([numId]); // faqat eng oxirgi tanlangan
+    //   setSelectAll(numId !== undefined && resources.length === 1); // agar kerak bo‘lsa selectAll yangilash
+    // },
     [resources.length]
   );
 
@@ -49,4 +56,3 @@ export const useResourceEstimateTableHandlers = (resources: ResourceEstimateItem
     setSelectedIds,
   };
 };
-

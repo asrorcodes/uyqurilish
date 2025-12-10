@@ -78,7 +78,7 @@ export function EditableCombobox({
         </Button>
       </PopoverTrigger>
       <PopoverContent 
-        className="w-[400px] p-0" 
+        className="w-[150px] p-0" 
         align="start"
       >
         <div className="flex flex-col max-h-[300px]">

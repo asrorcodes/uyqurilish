@@ -1,21 +1,7 @@
-import {
-  useState,
-  useMemo,
-  useCallback,
-  useRef,
-  useLayoutEffect,
-  useEffect,
-} from 'react';
+import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
 import { EditableCombobox } from '@/components/common/EditableCombobox';
-import {
-  Trash2,
-  X,
-  Check,
-  Star,
-  Eye,
-  Upload,
-} from 'lucide-react';
+import { Trash2, X, Check, Star, Eye, Upload } from 'lucide-react';
 import { updateFavorite } from '@/features/resource-estimates/api/resourcesapi';
 import { useCategories } from '@/hooks/common/useCategories';
 import { useBuildings } from '@/hooks/common/useBuildings';
@@ -37,6 +23,7 @@ import { ResourceFilterBar } from '@/features/resources/components/ResourceFilte
 import { ResourceRequestDialog } from '@/features/resources/components/ResourceRequestDialog';
 import { ImageUploadDialog } from '@/features/resources/components/ImageUploadDialog';
 import { ImagePreviewDialog } from '@/features/resources/components/ImagePreviewDialog';
+import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 
 const Instruments = () => {
   // ======================================
@@ -129,7 +116,10 @@ const Instruments = () => {
     () =>
       buildings?.map((item: any) => ({
         id: item.id,
-        name: typeof item.name === 'string' ? item.name : String(item.name || item.id || ''),
+        name:
+          typeof item.name === 'string'
+            ? item.name
+            : String(item.name || item.id || ''),
         value: item.id.toString(),
       })) || [],
     [buildings]
@@ -316,7 +306,13 @@ const Instruments = () => {
     const result = await createInstrument(newInstrument);
     if (result.success) {
       setIsAddingNew(false);
-      setNewInstrument({ name: '', code: '', category: '', unit: '', type: 'INSTRUMENT' });
+      setNewInstrument({
+        name: '',
+        code: '',
+        category: '',
+        unit: '',
+        type: 'INSTRUMENT',
+      });
       setErrors({});
     } else {
       setErrors({ submit: result.error || 'Хатолик юз берди' });
@@ -326,7 +322,13 @@ const Instruments = () => {
   // Yangi instrumentni bekor qilish
   const handleCancelNew = useCallback(() => {
     setIsAddingNew(false);
-    setNewInstrument({ name: '', code: '', category: '', unit: '', type: 'INSTRUMENT' });
+    setNewInstrument({
+      name: '',
+      code: '',
+      category: '',
+      unit: '',
+      type: 'INSTRUMENT',
+    });
     setErrors({});
   }, []);
 
@@ -404,9 +406,7 @@ const Instruments = () => {
         const next = exists
           ? prev.filter((x) => x !== Number(id))
           : [...prev, Number(id)];
-        setSelectAll(
-          next.length > 0 && next.length === instruments.length
-        );
+        setSelectAll(next.length > 0 && next.length === instruments.length);
         return next;
       });
     },
@@ -439,10 +439,16 @@ const Instruments = () => {
           render: (_value, row) => {
             const isNew = (row as any).id === ('new' as any);
             return (
-              <div className="flex items-center justify-center">
+              <div
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleFavoriteToggle(row as any);
+                }}
+                className="flex items-center justify-center py-6"
+              >
                 {isNew ? null : (
                   <Star
-                    className={`w-4 h-4 cursor-pointer ${
+                    className={`size-5 cursor-pointer ${
                       row.favorite
                         ? 'text-yellow-500 fill-yellow-500'
                         : 'text-gray-400'
@@ -795,55 +801,13 @@ const Instruments = () => {
 
   // Refs for measuring filter height
   const filtersRef = useRef<HTMLDivElement>(null);
-  const [tableHeight, setTableHeight] = useState<string>('calc(100vh)');
-
-  // Calculate table height based on filter height
-  useLayoutEffect(() => {
-    const calculateHeight = () => {
-      if (!filtersRef.current) {
-        // If ref is not ready, use default calculation
-        const defaultHeight = window.innerHeight - 250; // Approximate header + filter heights
-        setTableHeight(`${Math.max(400, defaultHeight)}px`);
-        return;
-      }
-
-      const headerHeight = 56; // MainLayout header height (approximately)
-      const filtersHeight = filtersRef.current.offsetHeight;
-      const padding = 32; // Total padding
-
-      const availableHeight =
-        window.innerHeight - headerHeight - filtersHeight - padding;
-      setTableHeight(`${Math.max(400, availableHeight)}px`);
-    };
-
-    // Calculate after a short delay to ensure ref is ready
-    const timeoutId = setTimeout(() => {
-      calculateHeight();
-    }, 0);
-
-    // Observe window resize
-    window.addEventListener('resize', calculateHeight);
-
-    // Observe filters height changes using ResizeObserver
-    const resizeObserver = new ResizeObserver(() => {
-      calculateHeight();
-    });
-
-    // Use setTimeout to ensure ref is mounted before observing
-    const observeTimeoutId = setTimeout(() => {
-      if (filtersRef.current) {
-        resizeObserver.observe(filtersRef.current);
-      }
-    }, 0);
-
-    return () => {
-      clearTimeout(timeoutId);
-      clearTimeout(observeTimeoutId);
-      window.removeEventListener('resize', calculateHeight);
-      resizeObserver.disconnect();
-    };
-  }, []);
-
+  const tableHeight = useDynamicHeight(
+    filtersRef as React.RefObject<HTMLElement>,
+    {
+      minHeight: 400,
+      topOffset: 40,
+    }
+  );
 
   const handleDeleteConfirm = async () => {
     if (!selectedInstrument) return { success: false };
@@ -877,14 +841,10 @@ const Instruments = () => {
   // Handle request button click
   const handleRequestButtonClick = useCallback(() => {
     (document.activeElement as HTMLElement | null)?.blur();
-    setRequestSource(
-      selectedBuilding !== 'all' ? selectedBuilding : ''
-    );
+    setRequestSource(selectedBuilding !== 'all' ? selectedBuilding : '');
     // Build resourceTypeIds from selected rows
     const ids = instruments
-      .filter((item: any) =>
-        selectedIds.includes(Number(item.id))
-      )
+      .filter((item: any) => selectedIds.includes(Number(item.id)))
       .map((item: any) => Number(item.resourceTypeId))
       .filter((v: any) => !!v);
 
@@ -904,19 +864,13 @@ const Instruments = () => {
         setRequestError(null);
         setRequestItems([]);
         setRequestQty({});
-        const qs = ids
-          .map((id: number) => `resourceTypeIds=${id}`)
-          .join('&');
-        const res = await api.get(
-          `/resources/all/selections?${qs}`
-        );
+        const qs = ids.map((id: number) => `resourceTypeIds=${id}`).join('&');
+        const res = await api.get(`/resources/all/selections?${qs}`);
         const list = res?.data?.data ?? res?.data ?? [];
         setRequestItems(Array.isArray(list) ? list : []);
       } catch (e: any) {
         setRequestError(
-          e?.response?.data?.message ||
-            e.message ||
-            'Юклашда хатолик'
+          e?.response?.data?.message || e.message || 'Юклашда хатолик'
         );
       } finally {
         setRequestLoading(false);
@@ -943,9 +897,7 @@ const Instruments = () => {
             item.id ?? item.resourceTypeId ?? item.resourceId ?? 0
           );
           const amount = Number(requestQty[key] ?? 0);
-          const resourceTypeId = Number(
-            item.resourceTypeId ?? item.id ?? 0
-          );
+          const resourceTypeId = Number(item.resourceTypeId ?? item.id ?? 0);
           return amount > 0 && resourceTypeId
             ? { resourceTypeId, amount }
             : null;
@@ -976,14 +928,20 @@ const Instruments = () => {
       setSelectAll(false);
     } catch (e: any) {
       setRequestError(
-        e?.response?.data?.message ||
-          e.message ||
-          'Юборишда хатолик'
+        e?.response?.data?.message || e.message || 'Юборишда хатолик'
       );
     } finally {
       setSubmitLoading(false);
     }
-  }, [requestItems, requestQty, requestSource, requestDate, requestNote, instruments, selectedIds]);
+  }, [
+    requestItems,
+    requestQty,
+    requestSource,
+    requestDate,
+    requestNote,
+    instruments,
+    selectedIds,
+  ]);
 
   // Handle request dialog close
   const handleRequestDialogClose = useCallback((open: boolean) => {
@@ -1032,17 +990,20 @@ const Instruments = () => {
   }, [selectedImageRow, imageFile, toast, refetch]);
 
   // Handle image file select with validation
-  const handleImageFileSelect = useCallback((file: File | null) => {
-    if (file) {
-      if (file.size > 1024 * 1024) {
-        toast.error('Xatolik', "Rasm hajmi 1MB dan katta bo'lmasligi kerak");
-        return;
+  const handleImageFileSelect = useCallback(
+    (file: File | null) => {
+      if (file) {
+        if (file.size > 1024 * 1024) {
+          toast.error('Xatolik', "Rasm hajmi 1MB dan katta bo'lmasligi kerak");
+          return;
+        }
+        setImageFile(file);
+      } else {
+        setImageFile(null);
       }
-      setImageFile(file);
-    } else {
-      setImageFile(null);
-    }
-  }, [toast]);
+    },
+    [toast]
+  );
 
   // ======================================
   // RENDER
@@ -1050,7 +1011,7 @@ const Instruments = () => {
   return (
     <div className="w-full flex flex-col">
       {/* Filters */}
-      <div ref={filtersRef}>
+      <div ref={filtersRef} className="sticky top-0 z-10 bg-white">
         <ResourceFilterBar
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
@@ -1098,7 +1059,7 @@ const Instruments = () => {
         <>
           {/* DataTable */}
           <div
-            className="overflow-y-auto overflow-x-hidden flex-shrink-0"
+            className="overflow-y-auto overflow-x-auto flex-shrink-0"
             style={{ height: tableHeight }}
           >
             <DataTable
@@ -1119,7 +1080,9 @@ const Instruments = () => {
               currentSorts={sorts}
               rowClassName={(row: InstrumentItem) => {
                 // Agar red maydoni true bo'lsa, qatorni qizil rangga bo'yash
-                return (row as any).red ? 'bg-red-50 hover:bg-red-100 text-red-900' : '';
+                return (row as any).red
+                  ? 'bg-red-50 hover:bg-red-100 text-red-900'
+                  : '';
               }}
             />
           </div>

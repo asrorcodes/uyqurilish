@@ -1,11 +1,4 @@
-import {
-  useState,
-  useMemo,
-  useCallback,
-  useRef,
-  useLayoutEffect,
-  useEffect,
-} from 'react';
+import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { useUnits } from '@/hooks/common/useUnits';
 import { useBuildings } from '@/hooks/common/useBuildings';
 import { useBuildingSection } from '@/hooks/common/useBuildingSection';
@@ -21,6 +14,7 @@ import { useResourceEstimateHandlers } from '@/features/resource-estimates/hooks
 import { useResourceEstimateTableConfig } from '@/features/resource-estimates/hooks/useResourceEstimateTableConfig';
 import { useResourceEstimateTableHandlers } from '@/features/resource-estimates/hooks/useResourceEstimateTableHandlers';
 import { useResourceEstimateBuildingSelection } from '@/features/resource-estimates/hooks/useResourceEstimateBuildingSelection';
+import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 
 const Others = () => {
   // Filter States (localStorage'da saqlanmaydi)
@@ -180,11 +174,7 @@ const Others = () => {
           const amount = row.amount || 0;
           const usedAmount = row.usedAmount || 0;
           const difference = amount - usedAmount;
-          return (
-            <div className="px-2 py-1 font-semibold">
-              {difference}
-            </div>
-          );
+          return <div className="px-2 py-1 font-semibold">{difference}</div>;
         },
       },
       {
@@ -195,9 +185,7 @@ const Others = () => {
         sortable: true,
         render: (_value: any, row: ResourceEstimateItem) => {
           const totalUsedPrice = row.totalUsedPrice || 0;
-          return (
-            <div className="px-2 py-1">{totalUsedPrice}</div>
-          );
+          return <div className="px-2 py-1">{totalUsedPrice}</div>;
         },
       },
       {
@@ -211,9 +199,7 @@ const Others = () => {
           const totalUsedPrice = row.totalUsedPrice || 0;
           const priceDifference = total - totalUsedPrice;
           return (
-            <div className="px-2 py-1 font-semibold">
-              {priceDifference}
-            </div>
+            <div className="px-2 py-1 font-semibold">{priceDifference}</div>
           );
         },
       },
@@ -236,61 +222,19 @@ const Others = () => {
     onColumnOrderChange,
   } = useOtherColumns(allColumns);
 
-  // Refs for measuring filter height
   const filtersRef = useRef<HTMLDivElement>(null);
-  const [tableHeight, setTableHeight] = useState<string>('calc(100vh)');
-
-  // Calculate table height based on filter height
-  useLayoutEffect(() => {
-    const calculateHeight = () => {
-      if (!filtersRef.current) {
-        // If ref is not ready, use default calculation
-        const defaultHeight = window.innerHeight - 250; // Approximate header + filter heights
-        setTableHeight(`${Math.max(400, defaultHeight)}px`);
-        return;
-      }
-
-      const headerHeight = 56; // MainLayout header height (approximately)
-      const filtersHeight = filtersRef.current.offsetHeight;
-      const padding = 32; // Total padding
-
-      const availableHeight =
-        window.innerHeight - headerHeight - filtersHeight - padding;
-      setTableHeight(`${Math.max(400, availableHeight)}px`);
-    };
-
-    // Calculate after a short delay to ensure ref is ready
-    const timeoutId = setTimeout(() => {
-      calculateHeight();
-    }, 0);
-
-    // Observe window resize
-    window.addEventListener('resize', calculateHeight);
-
-    // Observe filters height changes using ResizeObserver
-    const resizeObserver = new ResizeObserver(() => {
-      calculateHeight();
-    });
-
-    // Use setTimeout to ensure ref is mounted before observing
-    const observeTimeoutId = setTimeout(() => {
-      if (filtersRef.current) {
-        resizeObserver.observe(filtersRef.current);
-      }
-    }, 0);
-
-    return () => {
-      clearTimeout(timeoutId);
-      clearTimeout(observeTimeoutId);
-      window.removeEventListener('resize', calculateHeight);
-      resizeObserver.disconnect();
-    };
-  }, []);
+  const tableHeight = useDynamicHeight(
+    filtersRef as React.RefObject<HTMLElement>,
+    {
+      minHeight: 400,
+      topOffset: 40,
+    }
+  );
 
   return (
     <div className="w-full flex flex-col">
       {/* Filters */}
-      <div ref={filtersRef}>
+      <div ref={filtersRef} className="sticky top-0 z-10 bg-white">
         <ResourceEstimateFilterBar
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
@@ -300,18 +244,18 @@ const Others = () => {
           onSectionChange={setFilterSectionId}
           buildings={buildings}
           filteredSections={filteredSections}
-              totalAmount={totalAmount}
-              usedTotal={usedTotal}
-              moneyType={moneyType}
+          totalAmount={totalAmount}
+          usedTotal={usedTotal}
+          moneyType={moneyType}
           summaryLabel="Жами:"
           onSettingsClick={() => setColumnVisibilityDialogOpen(true)}
-                page={page}
-                size={size}
+          page={page}
+          size={size}
           total={metadata?.total || 0}
-                onPageChange={setPage}
+          onPageChange={setPage}
           onSizeChange={setSize}
           storageKey={storageKey}
-              />
+        />
       </div>
 
       {/* Tanlanganlar hisoblagichi */}
@@ -343,7 +287,7 @@ const Others = () => {
         <>
           {/* DataTable with Inline Editing */}
           <div
-            className="overflow-y-auto overflow-x-hidden flex-shrink-0"
+            className="overflow-y-auto overflow-x-auto flex-shrink-0"
             style={{ height: tableHeight }}
           >
             <DataTable

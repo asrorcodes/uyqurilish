@@ -1,64 +1,67 @@
-import { Plus, Settings2, Search, X } from 'lucide-react';
-import { useState, useMemo, useCallback, useRef, useLayoutEffect } from 'react';
+import { useState, useMemo, useCallback, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { DataTable } from '@/components/common/DataTable';
 import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
-import { useAppToast } from '@/components/common/Toast';
 import { useEmployees, useMoneyTypes } from '../hooks/useEmployees';
 import { useBuildings } from '@/hooks/common/useBuildings';
 import { useRoles } from '@/hooks/common/useRoles';
 import { useEmployeeColumns } from '../hooks/useEmployeeColumns';
-import type { EmployeeItem, RoleItem } from '../types/index';
-import { TablePagination } from '@/components/common/TablePagination';
+import { useEmployeeHandlers } from '../hooks/useEmployeeHandlers';
+import type { EmployeeCreateRequest, EmployeeItem } from '../types/index';
 import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { createEmployeesTableConfig } from '../config/employeesTableConfig';
-import { getRoleNameCyrillic } from '../utils/employeeUtils';
-import { copyToClipboard } from '../utils/clipboardUtils';
-import {
-  validateEmployee,
-  prepareCreateRequest,
-  prepareUpdateRequest,
-} from '../utils/employeeValidation';
+import { EmployeeFilters } from './EmployeeFilters';
+import { useDynamicHeight } from '@/hooks/useDynamicHeight';
+import { EmployeeCreateModal } from './EmployeeCreateModal';
+import { useAppToast } from '@/components/common/Toast';
 
 const EmployeesPage = () => {
-  const toast = useAppToast();
-
   // States
   const [page, setPage] = useState(0);
-  const [size, setSize] = useState(20);
+  const [size, setSize] = useState(10);
   const [modifiedRows, setModifiedRows] = useState<number[]>([]);
   const [editingData, setEditingData] = useState<
     Record<number, Partial<EmployeeItem>>
   >({});
-  const [deleteDialog, setDeleteDialog] = useState<{
-    open: boolean;
-    id?: number;
-  }>({ open: false });
-  const [copiedPhone, setCopiedPhone] = useState<number | null>(null);
-  const [visiblePasswords, setVisiblePasswords] = useState<Set<number>>(
-    new Set()
-  );
   const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
     useState(false);
 
-  // Filter States (localStorage'da saqlanmaydi)
+  // Filter States
   const [searchText, setSearchText] = useState('');
   const [filterStatus, setFilterStatus] = useState<string | null>(null);
   const [filterBuildingId, setFilterBuildingId] = useState<number | null>(null);
   const [filterRoleId, setFilterRoleId] = useState<string | null>(null);
 
+  const toast = useAppToast();
+
+  // Modal States
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalData, setModalData] = useState<EmployeeCreateRequest>({
+    fullName: '',
+    phoneNumber: '',
+    password: '',
+    buildingIds: [],
+    salary: null,
+    moneyTypeId: 1,
+    jobTitle: null,
+    roles: [],
+    comment: '',
+    status: 'ACTIVE',
+  });
+
   // Sort States
   const [sorts, setSorts] = useState<
     Array<{ field: string; direction: 'asc' | 'desc' }>
   >([]);
+
+  const filtersRef = useRef<HTMLDivElement>(null);
+  const tableHeight = useDynamicHeight(
+    filtersRef as React.RefObject<HTMLElement>,
+    {
+      minHeight: 400,
+      topOffset: 40,
+    }
+  );
 
   // Hooks
   const {
@@ -90,7 +93,6 @@ const EmployeesPage = () => {
     [roles]
   );
 
-  // Chief rolini olib tashlash (tableConfig uchun)
   const filteredRoles = useMemo(
     () => roles.filter((r) => r.name?.toLowerCase() !== 'app_chief'),
     [roles]
@@ -113,225 +115,158 @@ const EmployeesPage = () => {
     [moneyTypes]
   );
 
-  // Handlers
-  const handleCellEdit = useCallback(
-    (id: number | string, field: keyof EmployeeItem, value: any) => {
-      const numId = typeof id === 'string' ? parseInt(id) : id;
-      setEditingData((prev) => ({
-        ...prev,
-        [numId]: {
-          ...(prev[numId] || {}),
-          [field]: value,
-        },
-      }));
-      if (!modifiedRows.includes(numId)) {
-        setModifiedRows((prev) => [...prev, numId]);
-      }
-    },
-    [modifiedRows]
+  const buildingOptions = useMemo(
+    () => buildings.map((b) => ({ label: b.name, value: String(b.id) })),
+    [buildings]
   );
 
-  const handleRoleChange = useCallback(
-    (id: number, roleId: string | number) => {
-      const currentData =
-        editingData[id] || employees.find((e) => e.id === id) || {};
-      const currentRoles = currentData.roles || [];
-      const roleExists = currentRoles.find(
-        (r: RoleItem) => String(r.id) === String(roleId)
-      );
+  const getRoleLabel = (roleName: string): string => {
+    switch (roleName) {
+      case 'app_admin':
+        return 'Админ';
 
-      if (roleExists) {
-        const newRoles = currentRoles.filter(
-          (r: RoleItem) => String(r.id) !== String(roleId)
-        );
-        handleCellEdit(id, 'roles', newRoles);
-        const removedRole = roles.find((r) => String(r.id) === String(roleId));
-        toast.info(
-          "Rol o'chirildi",
-          removedRole ? getRoleNameCyrillic(removedRole) : String(roleId)
-        );
-      } else {
-        const roleToAdd = roles.find((r) => r.id === roleId);
-        if (roleToAdd) {
-          const newRoles = [
-            ...currentRoles,
-            { id: roleToAdd.id, name: roleToAdd.name },
-          ];
-          handleCellEdit(id, 'roles', newRoles);
-          toast.success("Rol qo'shildi", getRoleNameCyrillic(roleToAdd));
-        }
-      }
-    },
-    [editingData, employees, roles, handleCellEdit, toast]
+      case 'app_chief':
+        return 'Бригадир';
+
+      case 'app_foreman':
+        return 'Прораб';
+
+      case 'app_accountant':
+        return 'Бухгалтер';
+
+      case 'app_warehouseman':
+        return 'Омборчи';
+
+      case 'app_pto':
+        return 'ПТО';
+
+      case 'app_supplier':
+        return 'Таъминотчи';
+
+      default:
+        return roleName;
+    }
+  };
+
+  const excluded = ['app_chief']; // misol
+
+  const roleOptions = useMemo(
+    () =>
+      roles
+        .filter((r) => !excluded.includes(r.name))
+        .map((r) => ({
+          label: getRoleLabel(r.name),
+          value: String(r.id),
+        })),
+    [roles]
   );
 
-  const handleCopyPhone = useCallback(
-    async (phoneNumber: string, employeeId: number, password?: string) => {
-      const textToCopy = password
-        ? `Телефон: ${phoneNumber}\nПарол: ${password}`
-        : `Телефон: ${phoneNumber}`;
+  // Handlers hook
+  const {
+    handleCellEdit,
+    handleRoleChange,
+    handleCopyPhone,
+    togglePasswordVisibility,
+    handleSaveRow,
+    handleCancelEdit,
+    handleDeleteClick,
+    confirmDelete,
+    handleRowEdit,
+    copiedPhone,
+    visiblePasswords,
+    deleteDialog,
+    setDeleteDialog,
+  } = useEmployeeHandlers({
+    employees,
+    editingData,
+    modifiedRows,
+    roles: filteredRoles,
+    setEditingData,
+    setModifiedRows,
+    createEmployee,
+    updateEmployee,
+    deleteEmployee,
+    refetch,
+  });
 
-      const success = await copyToClipboard(textToCopy);
-      if (success) {
-        setCopiedPhone(employeeId);
-        toast.success('Nusxalandi', textToCopy);
-        setTimeout(() => setCopiedPhone(null), 2000);
-      } else {
-        toast.error('Xatolik', 'Nusxalashda xatolik yuz berdi');
-      }
-    },
-    [toast]
-  );
-
-  const togglePasswordVisibility = useCallback((employeeId: number) => {
-    setVisiblePasswords((prev) => {
-      const newSet = new Set(prev);
-      if (newSet.has(employeeId)) {
-        newSet.delete(employeeId);
-      } else {
-        newSet.add(employeeId);
-      }
-      return newSet;
-    });
-  }, []);
-
-  const handleAddNew = useCallback(() => {
-    const newId = Math.min(...employees.map((e) => e.id), 0) - 1;
-    const newEmployee: EmployeeItem = {
-      id: newId,
+  // Modal handlers
+  const handleOpenModal = useCallback(() => {
+    setModalData({
       fullName: '',
       phoneNumber: '',
       password: '',
-      buildings: [],
       buildingIds: [],
-      jobTitle: '',
-      salary: 0,
-      moneyType: 'UZS',
+      salary: null,
       moneyTypeId: 1,
+      jobTitle: null,
       roles: [],
-      createdAt: new Date().toISOString(),
-      comment: null,
-      files: [],
+      comment: '',
       status: 'ACTIVE',
-    };
-    setEditingData((prev) => ({ ...prev, [newId]: newEmployee }));
-    setModifiedRows((prev) => [...prev, newId]);
-    toast.success(
-      "Yangi qator qo'shildi",
-      "Ma'lumotlarni to'ldiring va saqlang"
-    );
-  }, [employees, toast]);
+    });
+    setIsModalOpen(true);
+  }, [roles]);
 
-  const handleSaveRow = useCallback(
-    async (id: number) => {
-      const editedData = editingData[id];
-      const originalEmployee = employees.find((e) => e.id === id);
-      if (!editedData) {
-        toast.error('Xatolik', "O'zgarishlar topilmadi");
-        return;
-      }
+  const handleCloseModal = useCallback(() => {
+    setIsModalOpen(false);
+    setModalData({
+      fullName: '',
+      phoneNumber: '',
+      password: '',
+      buildingIds: [],
+      salary: null,
+      moneyTypeId: 1,
+      jobTitle: null,
+      roles: filteredRoles,
+      comment: '',
+      status: 'ACTIVE',
+    });
+  }, []);
 
-      const mergedData = { ...originalEmployee, ...editedData };
-      const validation = validateEmployee(mergedData, id < 0);
-      if (!validation.isValid) {
-        toast.error('Xatolik', validation.error || 'Validatsiya xatosi');
-        return;
-      }
-
-      if (id < 0) {
-        const createData = prepareCreateRequest(mergedData);
-        const result = await createEmployee(createData);
-        if (result.success) {
-          toast.success('Muvaffaqiyatli', "Xodim qo'shildi");
-          setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
-          setEditingData((prev) => {
-            const newData = { ...prev };
-            delete newData[id];
-            return newData;
-          });
-        } else {
-          toast.error('Xatolik', result.error || "Qo'shishda xatolik");
-        }
-      } else {
-        const updateData = prepareUpdateRequest(mergedData, editedData);
-        const result = await updateEmployee(id, updateData);
-        if (result.success) {
-          toast.success('Muvaffaqiyatli', 'Xodim yangilandi');
-          setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
-          setEditingData((prev) => {
-            const newData = { ...prev };
-            delete newData[id];
-            return newData;
-          });
-        } else {
-          toast.error('Xatolik', result.error || 'Yangilashda xatolik');
-        }
-      }
-    },
-    [editingData, employees, createEmployee, updateEmployee, toast]
-  );
-
-  const handleCancelEdit = useCallback(
-    (id: number) => {
-      setEditingData((prev) => {
-        const newData = { ...prev };
-        delete newData[id];
-        return newData;
-      });
-      setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
-      if (id < 0) {
-        refetch();
-      }
-    },
-    [refetch]
-  );
-
-  const handleDeleteClick = useCallback(
-    (id: number) => {
-      if (id < 0) {
-        handleCancelEdit(id);
-        toast.success("O'chirildi", 'Yangi qator bekor qilindi');
-        return;
-      }
-      setDeleteDialog({ open: true, id });
-    },
-    [handleCancelEdit, toast]
-  );
-
-  const confirmDelete = useCallback(async () => {
-    if (deleteDialog.id) {
-      const result = await deleteEmployee(deleteDialog.id);
-      if (result.success) {
-        toast.success('Muvaffaqiyatli', "Xodim o'chirildi");
-      } else {
-        toast.error('Xatolik', result.error || "O'chirishda xatolik");
-      }
+  const handleCreateSubmit = useCallback(async () => {
+    if (!modalData.fullName?.trim()) {
+      toast.error('Xatolik', 'F.I.SH majburiy');
+      return;
     }
-    setDeleteDialog({ open: false });
-  }, [deleteDialog, deleteEmployee, toast]);
 
-  const handleRowEdit = useCallback(
-    (row: EmployeeItem) => {
-      if (modifiedRows.includes(row.id) || row.id < 0) return;
-      setModifiedRows((prev) => [...prev, row.id]);
-      setEditingData((prev) => ({
-        ...prev,
-        [row.id]: { ...row },
-      }));
-    },
-    [modifiedRows]
-  );
+    if (!modalData.phoneNumber?.trim()) {
+      toast.error('Xatolik', 'Telefon raqam majburiy');
+      return;
+    }
 
-  // Table config - must be created after all handlers
+    if (!/^\+998\d{9}$/.test(modalData.phoneNumber)) {
+      toast.error('Xatolik', 'Telefon raqam formati: +998XXXXXXXXX');
+      return;
+    }
+
+    if (!modalData.password?.trim()) {
+      toast.error('Xatolik', 'Parol majburiy');
+      return;
+    }
+
+    if (!modalData.roles || modalData.roles.length === 0) {
+      toast.error('Xatolik', 'Kamida bitta rol majburiy');
+      return;
+    }
+    const result = await createEmployee(modalData);
+    if (result.success) {
+      handleCloseModal();
+      toast.success('Muvaffaqiyatli', 'Yangi xodim yaratildi');
+      refetch();
+    } else {
+      toast.error('Xatolik', `Xodim yaratishda xatolik! ${result.message}`);
+    }
+  }, [modalData, createEmployee, handleCloseModal]);
+
   // Handle sort change
   const handleSortChange = useCallback(
     (newSorts: Array<{ field: string; direction: 'asc' | 'desc' }>) => {
       setSorts(newSorts);
-      setPage(0); // Reset to first page when sorting changes
+      setPage(0);
     },
     []
   );
 
+  // Table config
   const tableConfig = useMemo(
     () =>
       createEmployeesTableConfig({
@@ -411,62 +346,11 @@ const EmployeesPage = () => {
     searchText.trim()
   );
 
-  const handleClearFilters = () => {
+  const handleClearFilters = useCallback(() => {
     setSearchText('');
     setFilterStatus(null);
     setFilterBuildingId(null);
     setFilterRoleId(null);
-  };
-
-  // Refs for measuring filter height
-  const filtersRef = useRef<HTMLDivElement>(null);
-  const [tableHeight, setTableHeight] = useState<string>('calc(100vh - 250px)');
-
-  // Calculate table height based on filter height
-  useLayoutEffect(() => {
-    const calculateHeight = () => {
-      if (!filtersRef.current) {
-        // If ref is not ready, use default calculation
-        const defaultHeight = window.innerHeight - 250; // Approximate header + filter heights
-        setTableHeight(`${Math.max(400, defaultHeight)}px`);
-        return;
-      }
-
-      const headerHeight = 56; // MainLayout header height (approximately)
-      const filtersHeight = filtersRef.current.offsetHeight;
-      const padding = 32; // Total padding
-
-      const availableHeight =
-        window.innerHeight - headerHeight - filtersHeight - padding;
-      setTableHeight(`${Math.max(400, availableHeight)}px`);
-    };
-
-    // Calculate after a short delay to ensure ref is ready
-    const timeoutId = setTimeout(() => {
-      calculateHeight();
-    }, 0);
-
-    // Observe window resize
-    window.addEventListener('resize', calculateHeight);
-
-    // Observe filters height changes using ResizeObserver
-    const resizeObserver = new ResizeObserver(() => {
-      calculateHeight();
-    });
-
-    // Use setTimeout to ensure ref is mounted before observing
-    const observeTimeoutId = setTimeout(() => {
-      if (filtersRef.current) {
-        resizeObserver.observe(filtersRef.current);
-      }
-    }, 0);
-
-    return () => {
-      clearTimeout(timeoutId);
-      clearTimeout(observeTimeoutId);
-      window.removeEventListener('resize', calculateHeight);
-      resizeObserver.disconnect();
-    };
   }, []);
 
   // Render
@@ -497,134 +381,35 @@ const EmployeesPage = () => {
 
   return (
     <div className="w-full flex flex-col">
-      {/* Filters */}
       <div
         ref={filtersRef}
-        className="flex-shrink-0 bg-white border-b shadow-sm"
+        className="flex-shrink-0 flex items-center w-full sticky top-0 z-10 pb-4 bg-white"
       >
-        <div className="px-4 py-4">
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Search */}
-            <div className="relative flex-1 min-w-[100px]">
-              <Search
-                className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
-                size={18}
-              />
-              <Input
-                placeholder="Қидириш..."
-                value={searchText}
-                onChange={(e) => setSearchText(e.target.value)}
-                className="pl-10 h-9 border-gray-300 focus:border-[#635bff] focus:ring-[#635bff] text-sm"
-              />
-            </div>
-
-            {/* Building Filter */}
-            <Select
-              value={filterBuildingId?.toString() || 'all'}
-              onValueChange={(value) =>
-                setFilterBuildingId(value === 'all' ? null : Number(value))
-              }
-            >
-              <SelectTrigger className="h-9 w-[120px]">
-                <SelectValue placeholder="Объект" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Объект</SelectItem>
-                {buildings.map((building) => (
-                  <SelectItem key={building.id} value={building.id.toString()}>
-                    {building.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            {/* Role Filter */}
-            <Select
-              value={filterRoleId || 'all'}
-              onValueChange={(value) =>
-                setFilterRoleId(value === 'all' ? null : value)
-              }
-            >
-              <SelectTrigger className="h-9 w-[120px]">
-                <SelectValue placeholder="Роллар" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Роллар</SelectItem>
-                {roles.map((role) => (
-                  <SelectItem key={role.id} value={String(role.id)}>
-                    {getRoleNameCyrillic(role)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            {/* Status Filter */}
-            <Select
-              value={filterStatus || 'all'}
-              onValueChange={(value) =>
-                setFilterStatus(value === 'all' ? null : value)
-              }
-            >
-              <SelectTrigger className="h-9 w-[120px]">
-                <SelectValue placeholder="Статус" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Статус</SelectItem>
-                <SelectItem value="ACTIVE">Фаол</SelectItem>
-                <SelectItem value="DISABLED">Нофаол</SelectItem>
-              </SelectContent>
-            </Select>
-
-            {/* Clear Filters Button */}
-            {hasActiveFilters && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleClearFilters}
-                className="h-9 text-gray-600 hover:text-gray-900"
-              >
-                <X size={16} className="mr-1" />
-                Тозалаш
-              </Button>
-            )}
-
-            {/* Column Settings Button */}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setColumnVisibilityDialogOpen(true)}
-              className="h-9 flex items-center gap-2"
-            >
-              <Settings2 size={16} />
-              Устунлар
-            </Button>
-
-            {/* Pagination */}
-            <TablePagination
-              page={page}
-              size={size}
-              total={metadata.total}
-              onPageChange={setPage}
-              onSizeChange={(newSize) => {
-                setSize(newSize);
-                setPage(0);
-              }}
-            />
-
-            {/* Add New Button */}
-            <Button
-              onClick={handleAddNew}
-              className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-9"
-            >
-              <Plus size={16} />
-              Янги қўшиш
-            </Button>
-          </div>
-        </div>
+        <EmployeeFilters
+          searchText={searchText}
+          onSearchChange={setSearchText}
+          filterStatus={filterStatus}
+          onStatusChange={setFilterStatus}
+          filterBuildingId={filterBuildingId}
+          onBuildingChange={setFilterBuildingId}
+          filterRoleId={filterRoleId}
+          onRoleChange={setFilterRoleId}
+          buildings={buildings}
+          roles={roles}
+          page={page}
+          size={size}
+          total={metadata.total}
+          onPageChange={setPage}
+          onSizeChange={setSize}
+          onAddNew={handleOpenModal}
+          onColumnSettingsClick={() => setColumnVisibilityDialogOpen(true)}
+          onClearFilters={handleClearFilters}
+          hasActiveFilters={hasActiveFilters}
+        />
       </div>
 
       <div
-        className="overflow-y-auto overflow-x-hidden flex-shrink-0"
+        className="overflow-y-auto overflow-x-auto flex-shrink-0"
         style={{ height: tableHeight }}
       >
         <DataTable
@@ -655,6 +440,17 @@ const EmployeesPage = () => {
           storageKey="employees-table-columns"
         />
       )}
+
+      <EmployeeCreateModal
+        open={isModalOpen}
+        onOpenChange={setIsModalOpen}
+        modalData={modalData}
+        onModalDataChange={setModalData}
+        buildingOptions={buildingOptions}
+        roleOptions={roleOptions}
+        onCreate={handleCreateSubmit}
+        onClose={handleCloseModal}
+      />
 
       <ConfirmDialog
         open={deleteDialog.open}

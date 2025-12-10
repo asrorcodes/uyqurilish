@@ -28,7 +28,7 @@ export const SummaryWithTooltip = ({
             <h3 className="text-sm font-medium text-gray-700 whitespace-nowrap">
               {label}
             </h3>
-            <p className="text-lg font-bold text-blue-600 whitespace-nowrap">
+            <p className="text-lg font-bold text-blue-600 truncate whitespace-nowrap">
               {totalAmount.toLocaleString()} {moneyType}
             </p>
           </div>

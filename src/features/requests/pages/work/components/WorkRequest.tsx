@@ -1,5 +1,5 @@
 import { Plus, Trash2, Save, X, Search, Settings2 } from 'lucide-react';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { permissions } from '@/shared/common/permissionApi';
 import { Input } from '@/components/ui/input';
@@ -41,13 +41,15 @@ import type {
   WorkOrderUpdateRequest,
 } from '../types';
 import type { DataTableConfig } from '@/components/common/DataTable/types';
+import { TablePagination } from '@/components/common/TablePagination';
+import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 
 const WorkRequest = () => {
   const toast = useAppToast();
 
   // States
   const [page, setPage] = useState(0);
-  const [size] = useState(20);
+  const [size, setSize] = useState(20);
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
   const [modifiedRows, setModifiedRows] = useState<number[]>([]);
   const [editingData, setEditingData] = useState<
@@ -106,7 +108,8 @@ const WorkRequest = () => {
     page,
     size,
     search: searchText.trim() || undefined,
-    status: selectedStatus && selectedStatus !== 'all' ? selectedStatus : undefined,
+    status:
+      selectedStatus && selectedStatus !== 'all' ? selectedStatus : undefined,
   });
 
   // Fetch lookup data on mount
@@ -143,13 +146,6 @@ const WorkRequest = () => {
         const isConfirm = Boolean(item?.permission?.isConfirm);
         setCanCreate(isCreate);
         setCanConfirm(isConfirm);
-        // Debug: permission holatini tekshirish
-        console.log('WorkRequest permissions:', { 
-          item, 
-          isCreate, 
-          isConfirm,
-          permission: item?.permission 
-        });
       } catch (e) {
         console.error('Error loading permissions:', e);
         setCanCreate(false);
@@ -299,10 +295,15 @@ const WorkRequest = () => {
         unitPrice: mergedData.unitPrice || 0,
         moneyTypeId: mergedData.moneyTypeId || 1,
         requiredWorkId: mergedData.requiredWorkId || 0,
-        requisitionId: originalWorkOrder?.requisitionId || originalWorkOrder?.id || id,
+        requisitionId:
+          originalWorkOrder?.requisitionId || originalWorkOrder?.id || id,
         start: mergedData.start,
         end: mergedData.end,
-        status: mergedData.status || mergedData.requisitionStatus || originalWorkOrder?.status || originalWorkOrder?.requisitionStatus,
+        status:
+          mergedData.status ||
+          mergedData.requisitionStatus ||
+          originalWorkOrder?.status ||
+          originalWorkOrder?.requisitionStatus,
         comment: mergedData.comment || originalWorkOrder?.comment || null,
       };
 
@@ -399,6 +400,12 @@ const WorkRequest = () => {
   };
 
   const handleRowEdit = (row: WorkOrder) => {
+    if (
+      row.requisitionStatus === 'REJECTED' ||
+      row.requisitionStatus === 'ACCEPTED'
+    ) {
+      return;
+    }
     // @ts-ignore - Check if resource
     if (row.isResource) {
       handleResourceRowEdit(row as unknown as WorkResource);
@@ -413,14 +420,20 @@ const WorkRequest = () => {
       return;
     }
 
-    setModifiedRows((prev) => [...prev, row.id]);
-    setEditingData((prev) => ({
-      ...prev,
+    setModifiedRows(() => [row.id]);
+    setEditingData(() => ({
       [row.id]: { ...row },
     }));
   };
 
   const handleResourceRowEdit = (resource: WorkResource) => {
+    if (
+      resource.requisitionStatus === 'REJECTED' ||
+      resource.requisitionStatus === 'ACCEPTED'
+    ) {
+      return;
+    }
+
     if (modifiedResources.includes(resource.id)) {
       return;
     }
@@ -429,9 +442,8 @@ const WorkRequest = () => {
       return;
     }
 
-    setModifiedResources((prev) => [...prev, resource.id]);
-    setEditingResources((prev) => ({
-      ...prev,
+    setModifiedResources(() => [resource.id]);
+    setEditingResources(() => ({
       [resource.id]: { ...resource },
     }));
   };
@@ -482,6 +494,7 @@ const WorkRequest = () => {
       moneyType: 'UZS',
       workOrderId: workOrderId,
       isResource: true,
+      requisitionStatus: 'PENDING',
     };
 
     setWorkResources((prev) => ({
@@ -875,7 +888,6 @@ const WorkRequest = () => {
                   e.stopPropagation();
                   // @ts-ignore
                   if (isResource) {
-                    handleResourceRowEdit(row as unknown as WorkResource);
                   } else {
                     handleRowEdit(row);
                   }
@@ -1073,8 +1085,7 @@ const WorkRequest = () => {
             const statusUpper = String(status).toUpperCase();
 
             const isCompleted = statusUpper === 'COMPLETED';
-            const isAccepted =
-              statusUpper === 'ACCEPTED' || statusUpper === 'APPROVED';
+            const isAccepted = statusUpper === 'ACCEPTED';
             const isRejected = statusUpper === 'REJECTED';
             const isSend = statusUpper === 'SEND';
 
@@ -1171,6 +1182,9 @@ const WorkRequest = () => {
               : modifiedRows.includes(row.id);
 
             if (isEditing) {
+              if (isResource) {
+                return <span className="text-xs text-gray-400">{value}</span>;
+              }
               const editBoosId = isResource
                 ? (editingResources[row.id] as any)?.boosId ?? row.boosId
                 : editingData[row.id]?.boosId ?? row.boosId;
@@ -1437,17 +1451,17 @@ const WorkRequest = () => {
             if (row.isResource) {
               return !modifiedResources.includes(row.id);
             }
-            
+
             // Agar status ACCEPTED yoki REJECTED bo'lsa, o'chirish icon'ini ko'rsatma
             const status = row.requisitionStatus || row.status || '';
             const statusUpper = String(status).toUpperCase();
-            const isAccepted = statusUpper === 'ACCEPTED' || statusUpper === 'APPROVED';
+            const isAccepted = statusUpper === 'ACCEPTED';
             const isRejected = statusUpper === 'REJECTED';
-            
+
             if (isAccepted || isRejected) {
               return false;
             }
-            
+
             return !modifiedRows.includes(row.id);
           },
         },
@@ -1495,6 +1509,15 @@ const WorkRequest = () => {
     onColumnOrderChange,
   } = useWorkRequestColumns(tableConfig.columns);
 
+  const filtersRef = useRef<HTMLDivElement>(null);
+  const tableHeight = useDynamicHeight(
+    filtersRef as React.RefObject<HTMLElement>,
+    {
+      minHeight: 400,
+      topOffset: 40,
+    }
+  );
+
   // ======================================
   // RENDER
   // ======================================
@@ -1524,112 +1547,106 @@ const WorkRequest = () => {
     );
   }
 
+  const gridCols =
+    canCreate && metadata.total > 0
+      ? 'grid-cols-7'
+      : canCreate
+      ? 'grid-cols-5'
+      : metadata.total > 0
+      ? 'grid-cols-6'
+      : 'grid-cols-4';
   return (
     <div className="w-full">
       {/* Navbar */}
-      <div className="bg-white border-b shadow-sm py-3 px-4">
-        <div className="flex justify-between items-center gap-3">
-          {/* Left side - Search + Status Filter */}
-          <div className="flex gap-2 items-center flex-1">
-            <div className="relative w-[400px]">
-              <Search
-                className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
-                size={16}
-              />
-              <Input
-                placeholder="Қидириш..."
-                value={searchText}
-                onChange={(e) => setSearchText(e.target.value)}
-                className="pl-9 h-9"
-              />
-            </div>
-            <Select
-              value={selectedStatus}
-              onValueChange={(value) => {
-                setSelectedStatus(value);
-                setPage(0); // Reset to first page when filter changes
-              }}
-            >
-              <SelectTrigger className="w-[180px] h-9">
-                <SelectValue placeholder="Статус" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Барча статус</SelectItem>
-                <SelectItem value="PENDING">Kutilmoqda</SelectItem>
-                <SelectItem value="SEND">Jo'natildi</SelectItem>
-                <SelectItem value="ACCEPTED">Tasdiqlandi</SelectItem>
-                <SelectItem value="REJECTED">Rad etildi</SelectItem>
-              </SelectContent>
-            </Select>
+      <div
+        ref={filtersRef}
+        className="bg-white border-b shadow-sm py-1 sticky top-0 z-10"
+      >
+        <div className={`grid items-center gap-2 ${gridCols}`}>
+          <div className="relative col-span-2">
+            <Search
+              className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
+              size={16}
+            />
+            <Input
+              placeholder="Қидириш..."
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              className="pl-9 h-9"
+            />
           </div>
 
-          {/* Right side - Settings + Add Button */}
-          <div className="flex items-center gap-3">
+          <Select
+            value={selectedStatus}
+            onValueChange={(value) => {
+              setSelectedStatus(value);
+              setPage(0); // Reset to first page when filter changes
+            }}
+          >
+            <SelectTrigger className="h-9">
+              <SelectValue placeholder="Статус" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Барча статус</SelectItem>
+              <SelectItem value="PENDING">Kutilmoqda</SelectItem>
+              <SelectItem value="SEND">Jo'natildi</SelectItem>
+              <SelectItem value="ACCEPTED">Tasdiqlandi</SelectItem>
+              <SelectItem value="REJECTED">Rad etildi</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setColumnVisibilityDialogOpen(true)}
+            className="h-9 flex items-center gap-2"
+          >
+            <Settings2 size={16} />
+            Устунлар
+          </Button>
+
+          {/* Pagination */}
+          {metadata.total > 0 && (
+            <TablePagination
+              className="col-span-2"
+              page={page}
+              size={size}
+              total={metadata.total}
+              onPageChange={setPage}
+              onSizeChange={setSize}
+            />
+          )}
+
+          {canCreate && (
             <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setColumnVisibilityDialogOpen(true)}
-              className="h-9 flex items-center gap-2"
+              onClick={handleAddNew}
+              className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-9"
             >
-              <Settings2 size={16} />
-              Устунлар
+              <Plus size={16} />
+              Янги қўшиш
             </Button>
-
-            {canCreate && (
-              <Button
-                onClick={handleAddNew}
-                className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-9"
-              >
-                <Plus size={16} />
-                Янги қўшиш
-              </Button>
-            )}
-          </div>
+          )}
         </div>
       </div>
 
       {/* Table */}
-      <DataTree
-        data={allDisplayData}
-        config={tableConfig}
-        selectedRows={selectedRows}
-        onCellEdit={handleUniversalCellEdit}
-        onExpand={handleToggleExpand}
-        modifiedRows={[...modifiedRows, ...modifiedResources]}
-        storageKey="work-request-table-widths"
-        visibleColumns={visibleColumns.length > 0 ? visibleColumns : undefined}
-        columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
-        onVisibleColumnsChange={onVisibleColumnsChange}
-        onColumnOrderChange={onColumnOrderChange}
-      />
-
-      {/* Pagination */}
-      {metadata.total > size && (
-        <div className="bg-white border-t px-4 py-3 flex items-center justify-between">
-          <div className="text-sm text-gray-600">
-            {page * size + 1}-{Math.min((page + 1) * size, metadata.total)} /{' '}
-            {metadata.total}
-          </div>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage((p) => Math.max(0, p - 1))}
-              disabled={page === 0}
-            >
-              Олдинги
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage((p) => p + 1)}
-              disabled={(page + 1) * size >= metadata.total}
-            >
-              Кейинги
-            </Button>
-          </div>
-        </div>
-      )}
+      <div className="flex-1 overflow-auto" style={{ height: tableHeight }}>
+        <DataTree
+          data={allDisplayData}
+          config={tableConfig}
+          selectedRows={selectedRows}
+          onCellEdit={handleUniversalCellEdit}
+          onExpand={handleToggleExpand}
+          modifiedRows={[...modifiedRows, ...modifiedResources]}
+          storageKey="work-request-table-widths"
+          visibleColumns={
+            visibleColumns.length > 0 ? visibleColumns : undefined
+          }
+          columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
+          onVisibleColumnsChange={onVisibleColumnsChange}
+          onColumnOrderChange={onColumnOrderChange}
+        />
+      </div>
 
       {/* Column Visibility Dialog */}
       {visibleColumns.length > 0 && columnOrder.length > 0 && (

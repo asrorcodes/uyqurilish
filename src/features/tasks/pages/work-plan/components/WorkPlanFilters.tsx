@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/select';
 import { Download, Upload, Plus, Settings2 } from 'lucide-react';
 import { STATUS_OPTIONS } from '../utils/statusUtils';
+import { TablePagination } from '@/components/common/TablePagination';
 
 interface WorkPlanFiltersProps {
   searchText: string;
@@ -29,6 +30,11 @@ interface WorkPlanFiltersProps {
   onAddNewClick: () => void;
   onColumnSettingsClick: () => void;
   canModify: boolean;
+  page: number;
+  pageSize: number;
+  total: number;
+  handlePageChange: (page: number) => void;
+  handlePageSizeChange: (size: number) => void;
 }
 
 export const WorkPlanFilters = ({
@@ -50,14 +56,18 @@ export const WorkPlanFilters = ({
   onAddNewClick,
   onColumnSettingsClick,
   canModify,
+  page,
+  pageSize,
+  total,
+  handlePageChange,
+  handlePageSizeChange,
 }: WorkPlanFiltersProps) => {
   return (
-    <div className="flex items-center w-full px-4 gap-2">
+    <div className="grid grid-cols-12 items-center w-full px-2 gap-2">
       <Input
         placeholder="Қидириш..."
         value={searchText}
         onChange={(e) => onSearchChange(e.target.value)}
-        className="w-[250px]"
       />
 
       <Select
@@ -66,7 +76,7 @@ export const WorkPlanFilters = ({
           onBuildingChange(value === 'all' ? null : value)
         }
       >
-        <SelectTrigger className="w-[100px]">
+        <SelectTrigger>
           <SelectValue placeholder="Объект" />
         </SelectTrigger>
         <SelectContent>
@@ -85,7 +95,7 @@ export const WorkPlanFilters = ({
           onSectionChange(value === 'all' ? null : value)
         }
       >
-        <SelectTrigger className="w-[100px]">
+        <SelectTrigger>
           <SelectValue placeholder="Бўлим" />
         </SelectTrigger>
         <SelectContent>
@@ -104,7 +114,7 @@ export const WorkPlanFilters = ({
           onCategoryChange(value === 'all' ? null : value)
         }
       >
-        <SelectTrigger className="w-[100px]">
+        <SelectTrigger>
           <SelectValue placeholder="Категория" />
         </SelectTrigger>
         <SelectContent>
@@ -123,7 +133,7 @@ export const WorkPlanFilters = ({
           onStatusChange(value === 'all' ? null : value)
         }
       >
-        <SelectTrigger className="w-[100px]">
+        <SelectTrigger>
           <SelectValue placeholder="Ҳолат" />
         </SelectTrigger>
         <SelectContent>
@@ -144,9 +154,11 @@ export const WorkPlanFilters = ({
       >
         <Upload className="mr-2 h-4 w-4" />
       </Button>
+
       <Button variant="outline" size="sm" onClick={onExportClick}>
         <Download className="mr-2 h-4 w-4" />
       </Button>
+
       <Button
         variant="outline"
         size="sm"
@@ -156,6 +168,7 @@ export const WorkPlanFilters = ({
         <Settings2 size={16} />
         Устунлар
       </Button>
+
       <Button
         size="sm"
         onClick={onAddNewClick}
@@ -166,6 +179,15 @@ export const WorkPlanFilters = ({
         <Plus className="mr-2 h-4 w-4" />
         Янги иш
       </Button>
+
+      <TablePagination
+        className="col-span-3"
+        page={page}
+        size={pageSize}
+        total={total}
+        onPageChange={handlePageChange}
+        onSizeChange={handlePageSizeChange}
+      />
     </div>
   );
 };

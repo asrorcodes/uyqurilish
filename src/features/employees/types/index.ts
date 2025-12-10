@@ -10,7 +10,7 @@ export interface EmployeeItem {
   buildings: Array<{ id: number; name: string }>;
   buildingIds: number[];
   jobTitle: string;
-  salary: number;
+  salary: number | null;
   moneyType: string;
   moneyTypeId: number;
   roles: RoleItem[];
@@ -46,11 +46,12 @@ export interface EmployeeCreateRequest {
   phoneNumber: string;
   password: string;
   buildingIds: number[];
-  salary: number;
+  salary: number | null;
   moneyTypeId: number;
-  jobTitle: string;
+  jobTitle: string | null;
   roles: RoleItem[];
   comment?: string | null;
+  status?: 'ACTIVE' | 'DISABLED';
 }
 
 export interface EmployeeUpdateRequest {
@@ -58,7 +59,7 @@ export interface EmployeeUpdateRequest {
   phoneNumber: string;
   password?: string;
   buildingIds: number[];
-  salary: number;
+  salary: number | null;
   moneyTypeId: number;
   jobTitle: string;
   roles: RoleItem[];

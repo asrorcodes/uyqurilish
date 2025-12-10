@@ -1,10 +1,9 @@
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useState,
-  useRef,
+  useRef
 } from 'react';
 import { DataTree } from '@/components/common/TreeTable';
 import { useBuildings } from '@/hooks/common/useBuildings';
@@ -21,9 +20,7 @@ import { useWorkPlanOptions } from '../hooks/useWorkPlanOptions';
 import { useWorkPlanData } from '../hooks/useWorkPlanData';
 import { useWorkPlanModals } from '../hooks/useWorkPlanModals';
 import { createWorkPlanTableConfig } from '../config/workPlanTableConfig';
-import { WorkPlanNavigation } from './WorkPlanNavigation';
 import { WorkPlanFilters } from './WorkPlanFilters';
-import { WorkPlanPagination } from './WorkPlanPagination';
 import { ImportStep1Dialog } from './ImportStep1Dialog';
 import { ImportStep2Dialog } from './ImportStep2Dialog';
 import { ExportDialog } from './ExportDialog';
@@ -31,6 +28,7 @@ import { WorkTypeModal } from './WorkTypeModal';
 import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
 import type { TableWorkItem } from '../utils/workPlanUtils';
 import { permissions } from '@/shared/common/permissionApi';
+import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 
 const WorkPlan = () => {
   // Basic state
@@ -45,6 +43,14 @@ const WorkPlan = () => {
   const [pageSize, setPageSize] = useState(20);
   const [selectedBuilding, setSelectedBuilding] = useState<string | null>(null);
   const [selectedSection, setSelectedSection] = useState<string | null>(null);
+  const filtersRef = useRef<HTMLDivElement>(null);
+  const tableHeight = useDynamicHeight(
+    filtersRef as React.RefObject<HTMLElement>,
+    {
+      minHeight: 400,
+      topOffset: 40,
+    }
+  );
 
   // Obyekt o'zgarganda, bo'lim tanlovini tozalash
   const handleBuildingChange = useCallback((value: string | null) => {
@@ -137,6 +143,7 @@ const WorkPlan = () => {
     updateResourceItem,
     deleteResourceItem,
     loadChildren,
+    toast,
   });
 
   // Excel handlers
@@ -270,75 +277,11 @@ const WorkPlan = () => {
     setPage(0);
   }, []);
 
-  // Refs for measuring header heights
-  const navigationRef = useRef<HTMLDivElement>(null);
-  const filtersRef = useRef<HTMLDivElement>(null);
-  const [tableHeight, setTableHeight] = useState<string>('calc(100vh - 200px)');
-
-  // Calculate table height based on header heights
-  useLayoutEffect(() => {
-    const calculateHeight = () => {
-      if (!navigationRef.current || !filtersRef.current) {
-        // If refs are not ready, use default calculation
-        const defaultHeight = window.innerHeight - 200; // Approximate header heights
-        setTableHeight(`${Math.max(400, defaultHeight)}px`);
-        return;
-      }
-
-      const headerHeight = 56; // MainLayout header height (approximately)
-      const navigationHeight = navigationRef.current.offsetHeight;
-      const filtersHeight = filtersRef.current.offsetHeight;
-      const padding = 32; // Total padding
-
-      const availableHeight =
-        window.innerHeight -
-        headerHeight -
-        navigationHeight -
-        filtersHeight -
-        padding;
-      setTableHeight(`${Math.max(400, availableHeight)}px`);
-    };
-
-    // Calculate after a short delay to ensure refs are ready
-    const timeoutId = setTimeout(() => {
-      calculateHeight();
-    }, 0);
-
-    // Observe window resize
-    window.addEventListener('resize', calculateHeight);
-
-    // Observe navigation and filters height changes using ResizeObserver
-    const resizeObserver = new ResizeObserver(() => {
-      calculateHeight();
-    });
-
-    // Use setTimeout to ensure refs are mounted before observing
-    const observeTimeoutId = setTimeout(() => {
-      if (navigationRef.current) {
-        resizeObserver.observe(navigationRef.current);
-      }
-      if (filtersRef.current) {
-        resizeObserver.observe(filtersRef.current);
-      }
-    }, 0);
-
-    return () => {
-      clearTimeout(timeoutId);
-      clearTimeout(observeTimeoutId);
-      window.removeEventListener('resize', calculateHeight);
-      resizeObserver.disconnect();
-    };
-  }, []);
-
   return (
     <div className="w-full flex flex-col">
-      <div ref={navigationRef} className="flex-shrink-0">
-        <WorkPlanNavigation />
-      </div>
-
       <div
         ref={filtersRef}
-        className="flex-shrink-0 flex items-center w-full px-4 gap-2 py-2"
+        className="flex-shrink-0 flex items-center w-full gap-2 py-2 sticky top-0 z-10 bg-white border-b-2 border-gray-400"
       >
         <WorkPlanFilters
           searchText={search}
@@ -364,14 +307,11 @@ const WorkPlan = () => {
             modals.setColumnVisibilityDialogOpen(true)
           }
           canModify={!isReadOnly}
-        />
-
-        <WorkPlanPagination
           page={page}
           pageSize={pageSize}
           total={metadata?.total || 0}
-          onPageChange={handlePageChange}
-          onPageSizeChange={handlePageSizeChange}
+          handlePageChange={handlePageChange}
+          handlePageSizeChange={handlePageSizeChange}
         />
       </div>
 

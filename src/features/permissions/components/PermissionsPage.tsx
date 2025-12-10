@@ -1,5 +1,5 @@
 import { Plus, X, Check, Trash2, Settings2 } from 'lucide-react';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { DataTable } from '@/components/common/DataTable';
 import type { DataTableConfig } from '@/components/common/DataTable/types';
@@ -21,6 +21,7 @@ import type {
 } from '../types/index';
 import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
 import { useToast } from '@/hooks/use-toast';
+import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 
 // Type mapping: UI -> API
 const mapUITypeToAPI = (
@@ -354,6 +355,8 @@ const PermissionsPage = () => {
   };
 
   const handleSelectRow = (id: number | string) => {
+    console.log('id', id);
+
     const numId = typeof id === 'string' ? parseInt(id) : id;
     if (numId === ('new' as any)) return;
 
@@ -362,6 +365,7 @@ const PermissionsPage = () => {
         ? prev.filter((rowId) => rowId !== numId)
         : [...prev, numId]
     );
+    console.log('selectedRows', selectedRows);
   };
 
   const handleSelectAll = (select: boolean) => {
@@ -672,291 +676,6 @@ const PermissionsPage = () => {
             );
           },
         },
-        {
-          id: 'moneyRequest',
-          label: 'Пул сўраш',
-          accessor: 'moneyRequest',
-          width: 8,
-          render: (value, row) => {
-            const isNew = (row as any).id === ('new' as any);
-            const isEditing = editingId === row.id;
-
-            // Show for all types now
-            if (isNew || isEditing) {
-              const currentValue = isNew
-                ? newPermission.moneyRequest
-                : editingData?.moneyRequest;
-              return (
-                <Select
-                  value={currentValue || '__NULL__'}
-                  onValueChange={(val) => {
-                    const roleValue =
-                      val === '__NULL__' ? null : (val as RoleType);
-                    if (isNew) {
-                      setNewPermission({
-                        ...newPermission,
-                        moneyRequest: roleValue,
-                      });
-                    } else {
-                      setEditingData({
-                        ...editingData,
-                        moneyRequest: roleValue,
-                      });
-                    }
-                  }}
-                >
-                  <SelectTrigger
-                    className="h-8"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <SelectValue placeholder="Танланг" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__NULL__">Танланг</SelectItem>
-                    {roles.map((role) => (
-                      <SelectItem key={role} value={role}>
-                        {roleLabels[role]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              );
-            }
-            return (
-              <span className="text-blue-600 font-medium">
-                {value ? roleLabels[value as RoleType] : '-'}
-              </span>
-            );
-          },
-        },
-        {
-          id: 'materialRequestFrom',
-          label: 'Материал сўраш (кимдан)',
-          accessor: 'materialRequestFrom',
-          width: 12,
-          render: (value, row) => {
-            const isNew = (row as any).id === ('new' as any);
-            const isEditing = editingId === row.id;
-
-            // Show for all types now
-            if (isNew || isEditing) {
-              const currentValue = isNew
-                ? newPermission.materialRequestFrom
-                : editingData?.materialRequestFrom;
-              return (
-                <Select
-                  value={currentValue || '__NULL__'}
-                  onValueChange={(val) => {
-                    const roleValue =
-                      val === '__NULL__' ? null : (val as RoleType);
-                    if (isNew) {
-                      setNewPermission({
-                        ...newPermission,
-                        materialRequestFrom: roleValue,
-                      });
-                    } else {
-                      setEditingData({
-                        ...editingData,
-                        materialRequestFrom: roleValue,
-                      });
-                    }
-                  }}
-                >
-                  <SelectTrigger
-                    className="h-8"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <SelectValue placeholder="Танланг" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__NULL__">Танланг</SelectItem>
-                    {roles.map((role) => (
-                      <SelectItem key={role} value={role}>
-                        {roleLabels[role]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              );
-            }
-            return (
-              <span className="text-blue-600 font-medium">
-                {value ? roleLabels[value as RoleType] : '-'}
-              </span>
-            );
-          },
-        },
-        {
-          id: 'materialRequestTo',
-          label: 'Сўраш (кимга)',
-          accessor: 'materialRequestTo',
-          width: 12,
-          render: (value, row) => {
-            const isNew = (row as any).id === ('new' as any);
-            const isEditing = editingId === row.id;
-
-            // Show for all types now
-            if (isNew || isEditing) {
-              const currentValue = isNew
-                ? newPermission.materialRequestTo
-                : editingData?.materialRequestTo;
-              return (
-                <Select
-                  value={currentValue || '__NULL__'}
-                  onValueChange={(val) => {
-                    const roleValue =
-                      val === '__NULL__' ? null : (val as RoleType);
-                    if (isNew) {
-                      setNewPermission({
-                        ...newPermission,
-                        materialRequestTo: roleValue,
-                      });
-                    } else {
-                      setEditingData({
-                        ...editingData,
-                        materialRequestTo: roleValue,
-                      });
-                    }
-                  }}
-                >
-                  <SelectTrigger
-                    className="h-8"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <SelectValue placeholder="Танланг" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__NULL__">Танланг</SelectItem>
-                    {roles.map((role) => (
-                      <SelectItem key={role} value={role}>
-                        {roleLabels[role]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              );
-            }
-            return (
-              <span className="text-blue-600 font-medium">
-                {value ? roleLabels[value as RoleType] : '-'}
-              </span>
-            );
-          },
-        },
-        {
-          id: 'materialReturnFrom',
-          label: 'Қайтариш (кимдан)',
-          accessor: 'materialReturnFrom',
-          width: 12,
-          render: (value, row) => {
-            const isNew = (row as any).id === ('new' as any);
-            const isEditing = editingId === row.id;
-
-            // Show for all types now
-            if (isNew || isEditing) {
-              const currentValue = isNew
-                ? newPermission.materialReturnFrom
-                : editingData?.materialReturnFrom;
-              return (
-                <Select
-                  value={currentValue || '__NULL__'}
-                  onValueChange={(val) => {
-                    const roleValue =
-                      val === '__NULL__' ? null : (val as RoleType);
-                    if (isNew) {
-                      setNewPermission({
-                        ...newPermission,
-                        materialReturnFrom: roleValue,
-                      });
-                    } else {
-                      setEditingData({
-                        ...editingData,
-                        materialReturnFrom: roleValue,
-                      });
-                    }
-                  }}
-                >
-                  <SelectTrigger
-                    className="h-8"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <SelectValue placeholder="Танланг" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__NULL__">Танланг</SelectItem>
-                    {roles.map((role) => (
-                      <SelectItem key={role} value={role}>
-                        {roleLabels[role]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              );
-            }
-            return (
-              <span className="text-blue-600 font-medium">
-                {value ? roleLabels[value as RoleType] : '-'}
-              </span>
-            );
-          },
-        },
-        {
-          id: 'materialReturnTo',
-          label: 'Қайтариш (кимга)',
-          accessor: 'materialReturnTo',
-          width: 12,
-          render: (value, row) => {
-            const isNew = (row as any).id === ('new' as any);
-            const isEditing = editingId === row.id;
-
-            // Show for all types now
-            if (isNew || isEditing) {
-              const currentValue = isNew
-                ? newPermission.materialReturnTo
-                : editingData?.materialReturnTo;
-              return (
-                <Select
-                  value={currentValue || '__NULL__'}
-                  onValueChange={(val) => {
-                    const roleValue =
-                      val === '__NULL__' ? null : (val as RoleType);
-                    if (isNew) {
-                      setNewPermission({
-                        ...newPermission,
-                        materialReturnTo: roleValue,
-                      });
-                    } else {
-                      setEditingData({
-                        ...editingData,
-                        materialReturnTo: roleValue,
-                      });
-                    }
-                  }}
-                >
-                  <SelectTrigger
-                    className="h-8"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <SelectValue placeholder="Танланг" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__NULL__">Танланг</SelectItem>
-                    {roles.map((role) => (
-                      <SelectItem key={role} value={role}>
-                        {roleLabels[role]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              );
-            }
-            return (
-              <span className="text-blue-600 font-medium">
-                {value ? roleLabels[value as RoleType] : '-'}
-              </span>
-            );
-          },
-        },
       ],
       actions: [
         {
@@ -1001,7 +720,7 @@ const PermissionsPage = () => {
       emptyMessage: 'Ҳеч қандай рухсат топилмади',
       onRowClick: (row) => {
         if ((row as any).id === ('new' as any)) return;
-        if (editingId === null && !isAddingNew) {
+        if (!isAddingNew) {
           handleStartEdit(row);
         }
       },
@@ -1030,6 +749,15 @@ const PermissionsPage = () => {
     onColumnOrderChange,
   } = usePermissionsColumns(tableConfig.columns);
 
+  const filtersRef = useRef<HTMLDivElement>(null);
+  const tableHeight = useDynamicHeight(
+    filtersRef as React.RefObject<HTMLElement>,
+    {
+      minHeight: 400,
+      topOffset: 40,
+    }
+  );
+
   if (loading) {
     return (
       <div className="w-full h-full flex items-center justify-center">
@@ -1049,7 +777,10 @@ const PermissionsPage = () => {
   return (
     <div className="w-full h-full flex flex-col">
       {/* Header with Buttons */}
-      <div className="bg-white border-b shadow-sm py-3 px-4 flex-shrink-0">
+      <div
+        ref={filtersRef}
+        className="bg-white border-b shadow-sm py-3 px-4 flex-shrink-0"
+      >
         <div className="flex justify-end items-center gap-3 flex-wrap">
           <Button
             variant="outline"
@@ -1072,7 +803,7 @@ const PermissionsPage = () => {
       </div>
 
       {/* Table - Full Height */}
-      <div className="flex-1 overflow-auto">
+      <div className="flex-1 overflow-auto" style={{ height: tableHeight }}>
         <DataTable
           data={tableData}
           config={tableConfig}

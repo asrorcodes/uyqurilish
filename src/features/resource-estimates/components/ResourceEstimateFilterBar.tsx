@@ -95,13 +95,24 @@ export const ResourceEstimateFilterBar = memo<ResourceEstimateFilterBarProps>(
       },
       [onSearchChange, onPageChange]
     );
+    const hasRequest = !!requestButton;
+    const hasPagination = total > 0;
+
+    const gridCols =
+      hasRequest && hasPagination
+        ? 'grid-cols-9'
+        : hasRequest
+        ? 'grid-cols-7'
+        : hasPagination
+        ? 'grid-cols-8'
+        : 'grid-cols-6';
 
     return (
       <div className="flex-shrink-0 bg-white border-b shadow-sm">
-        <div className="px-4 pb-1">
-          <div className="flex items-center gap-2">
+        <div className="px-2 pb-1">
+          <div className={`grid items-center gap-2 ${gridCols}`}>
             {/* Search Input */}
-            <div className="relative flex-1 min-w-[200px]">
+            <div className="relative flex-1">
               <Search
                 className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
                 size={18}
@@ -120,7 +131,7 @@ export const ResourceEstimateFilterBar = memo<ResourceEstimateFilterBarProps>(
               value={buildingId ?? ALL_BUILDINGS_VALUE}
               onValueChange={handleBuildingChange}
             >
-              <SelectTrigger className="w-[140px] h-9">
+              <SelectTrigger className="h-9">
                 <SelectValue placeholder="Обект" />
               </SelectTrigger>
               <SelectContent>
@@ -139,7 +150,7 @@ export const ResourceEstimateFilterBar = memo<ResourceEstimateFilterBarProps>(
               onValueChange={handleSectionChange}
               disabled={!filteredSections.length}
             >
-              <SelectTrigger className="w-[140px] h-9">
+              <SelectTrigger className="h-9">
                 <SelectValue placeholder="Бўлим" />
               </SelectTrigger>
               <SelectContent>
@@ -156,12 +167,14 @@ export const ResourceEstimateFilterBar = memo<ResourceEstimateFilterBarProps>(
             {requestButton}
 
             {/* Summary */}
-            <SummaryWithTooltip
-              totalAmount={totalAmount}
-              usedTotal={usedTotal}
-              moneyType={moneyType}
-              label={summaryLabel}
-            />
+            <div className="col-span-2">
+              <SummaryWithTooltip
+                totalAmount={totalAmount}
+                usedTotal={usedTotal}
+                moneyType={moneyType}
+                label={summaryLabel}
+              />
+            </div>
 
             {/* Settings button */}
             <Button
@@ -177,6 +190,7 @@ export const ResourceEstimateFilterBar = memo<ResourceEstimateFilterBarProps>(
             {/* Pagination */}
             {total > 0 && (
               <TablePagination
+                className="col-span-2"
                 page={page}
                 size={size}
                 total={total}

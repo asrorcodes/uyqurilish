@@ -35,7 +35,6 @@ export const TablePagination = memo(
       () => Math.max(1, Math.ceil(total / size)),
       [total, size]
     );
-    const currentPage = useMemo(() => page + 1, [page]);
 
     const handleSizeChange = useCallback(
       (value: string) => {
@@ -54,10 +53,10 @@ export const TablePagination = memo(
     }, [onPageChange, page]);
 
     return (
-      <div className={`flex items-center gap-1 ${className}`}>
+      <div className={`flex items-center justify-center gap-1 ${className}`}>
         {showSizeSelector && (
           <Select value={String(size)} onValueChange={handleSizeChange}>
-            <SelectTrigger className="w-[70px] h-9">
+            <SelectTrigger className="w-[65px] h-9">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -72,27 +71,69 @@ export const TablePagination = memo(
 
         <Button
           variant="outline"
-          size="sm"
+          size="icon"
           onClick={handlePrevPage}
           disabled={page === 0}
-          className="h-9 w-9 p-0"
+          className="h-8 w-8 rounded-full"
         >
           <ChevronLeft className="h-4 w-4" />
         </Button>
-        <span className="text-sm text-gray-600 min-w-[120px] text-center">
-          {currentPage}/{totalPages} (Жами: {total.toLocaleString()})
-        </span>
+
+        <div className="min-w-[90px] px-3 h-8 rounded-full bg-gray-100 flex items-center justify-center text-sm flex-nowrap">
+          {page + 1} / {totalPages} ({total.toLocaleString()})
+        </div>
 
         <Button
           variant="outline"
-          size="sm"
+          size="icon"
           onClick={handleNextPage}
-          disabled={currentPage >= totalPages}
-          className="h-9 w-9 p-0"
+          disabled={page >= totalPages - 1}
+          className="h-8 w-8 rounded-full"
         >
           <ChevronRight className="h-4 w-4" />
         </Button>
       </div>
+
+      //   <div className={`flex items-center gap-1 ${className}`}>
+      //     {showSizeSelector && (
+      //       <Select value={String(size)} onValueChange={handleSizeChange}>
+      //         <SelectTrigger className="w-[70px] h-9">
+      //           <SelectValue />
+      //         </SelectTrigger>
+      //         <SelectContent>
+      //           {sizeOptions.map((option) => (
+      //             <SelectItem key={option} value={String(option)}>
+      //               {option}
+      //             </SelectItem>
+      //           ))}
+      //         </SelectContent>
+      //       </Select>
+      //     )}
+
+      //     <Button
+      //       variant="outline"
+      //       size="sm"
+      //       onClick={handlePrevPage}
+      //       disabled={page === 0}
+      //       className="h-9 w-9"
+      //     >
+      //       <ChevronLeft className="h-4 w-4" />
+      //     </Button>
+
+      //     <span className="text-sm text-gray-600 min-w-[120px] text-center">
+      //       {currentPage}/{totalPages} (Жами: {total.toLocaleString()})
+      //     </span>
+
+      //     <Button
+      //       variant="outline"
+      //       size="sm"
+      //       onClick={handleNextPage}
+      //       disabled={currentPage >= totalPages}
+      //       className="h-9 w-9"
+      //     >
+      //       <ChevronRight className="h-4 w-4" />
+      //     </Button>
+      //   </div>
     );
   }
 );

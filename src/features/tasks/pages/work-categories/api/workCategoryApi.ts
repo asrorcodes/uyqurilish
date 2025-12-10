@@ -24,7 +24,7 @@ export const workCategoriesGet = async (
   const query = new URLSearchParams();
 
   query.append("page", String(params.page || 0));
-  query.append("size", String(params.size || 10));
+  query.append("size", String(params.size || 1000));
   
   if (params.search) {
     query.append("search", params.search);

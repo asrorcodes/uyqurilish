@@ -18,12 +18,12 @@ export interface WorkItem {
   unitPrice: number;
   requisitionStatus:
     | 'PENDING'
-    | 'APPROVED'
+    | 'ACCEPTED'
     | 'REJECTED'
     | 'COMPLETED'
     | 'CREATED'
     | 'IN_PROGRESS';
-  status: 'CREATED' | 'CHECKING' | 'COMPLETED' | 'REJECTED' | 'IN_PROGRESS';
+  status: 'CREATED' | 'COMPLETED' | 'REJECTED' | 'IN_PROGRESS' | 'ARCHIVED';
   buildingName: string;
   buildingId: number;
   buildingSectionName: string;
@@ -67,10 +67,10 @@ export interface WorkUpdateRequest {
   status:
     | 'CREATED'
     | 'IN_PROGRESS'
-    | 'CHECKING'
     | 'COMPLETED'
-    | 'APPROVED'
-    | 'REJECTED';
+    | 'ACCEPTED'
+    | 'REJECTED'
+    | 'ARCHIVED';
   moneyTypeId: number;
   requiredWorkId: number;
   requisitionId: number;

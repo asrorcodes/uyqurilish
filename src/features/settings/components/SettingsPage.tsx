@@ -1,46 +1,23 @@
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { 
-  DollarSign, 
-  Ruler, 
-  Tag, 
-  Warehouse, 
-} from 'lucide-react';
-
+import { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Currency, Measurements, Tags, Warehouses } from "./index";
 
-const tabs = [
-  { id: "currency", label: "Пул турлари", icon: <DollarSign className="w-4 h-4" /> },
-  { id: "measurements", label: "Бирликлар", icon: <Ruler className="w-4 h-4" /> },
-  { id: "tags", label: "Теглар", icon: <Tag className="w-4 h-4" /> },
-  { id: "warehouses", label: "Омборхоналар", icon: <Warehouse className="w-4 h-4" /> }
-];
-
 const SettingsPage = () => {
+  const [searchParams] = useSearchParams();
+  const tabFromUrl = searchParams.get('tab') as "currency" | "measurements" | "tags" | "warehouses" | null;
   const [activeTab, setActiveTab] = useState<
     "currency" | "measurements" | "tags" | "warehouses"
-  >("currency");
+  >(tabFromUrl || "currency");
+
+  // URL o'zgarganda state'ni yangilash
+  useEffect(() => {
+    if (tabFromUrl && ['currency', 'measurements', 'tags', 'warehouses'].includes(tabFromUrl)) {
+      setActiveTab(tabFromUrl);
+    }
+  }, [tabFromUrl]);
 
   return (
     <div className="p-2 bg-white">
-      {/* Tabs */}
-      <div className="flex flex-wrap gap-2 p-2 rounded-lg">
-        {tabs.map((tab) => (
-          <Button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id as any)}
-            className={`flex items-center gap-2 t ${
-              activeTab === tab.id
-                ? "bg-blue-600 text-white shadow-md hover:bg-blue-700"
-                : "bg-white text-gray-700 border hover:bg-gray-100"
-            }`}
-          >
-            {tab.icon}
-            {tab.label}
-          </Button>
-        ))}
-      </div>
-
       {/* Dynamic content */}
       <div className="rounded-lg shadow-sm">
         {activeTab === "currency" && <Currency />}
