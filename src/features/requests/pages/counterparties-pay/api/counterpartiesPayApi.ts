@@ -10,6 +10,7 @@ export interface RequisitionsParams {
   size?: number;
   type?: string;
   status?: string;
+  search: string;
 }
 
 export interface RequisitionsResponse {
@@ -25,6 +26,7 @@ export const getRequisitions = async (
 
   query.append('page', String(params.page || 0));
   query.append('size', String(params.size || 100));
+  query.append('search', params.search);
   if (params.type) {
     query.append('type', params.type);
   }

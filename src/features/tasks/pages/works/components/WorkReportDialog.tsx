@@ -1,14 +1,14 @@
-import { Download, Printer } from "lucide-react";
+import { Download, Printer } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
   DialogTitle,
   DialogHeader,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { LoadingSpinner } from "./LoadingSpinner";
-import { generateReportHTML } from "../utils/reportHTMLGenerator";
-import type { WorkItem } from "../types/works";
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { LoadingSpinner } from './LoadingSpinner';
+import { generateReportHTML } from '../utils/reportHTMLGenerator';
+import { useEffect, useState } from 'react';
 
 interface WorkReportDialogProps {
   open: boolean;
@@ -16,7 +16,7 @@ interface WorkReportDialogProps {
   workOrderId: number | null;
   reportData: any | null;
   reportLoading: boolean;
-  bossInfo: WorkItem | null;
+  bossName: string | null;
 }
 
 export const WorkReportDialog = ({
@@ -25,14 +25,29 @@ export const WorkReportDialog = ({
   workOrderId,
   reportData,
   reportLoading,
-  bossInfo,
+  bossName,
 }: WorkReportDialogProps) => {
-  const handlePrint = () => {
+  const [reportHTML, setReportHTML] = useState<string>('');
+
+  useEffect(() => {
+    const loadReport = async () => {
+      const html = await generateReportHTML(
+        reportData,
+        workOrderId || 0,
+        bossName || ''
+      );
+      setReportHTML(html);
+    };
+
+    loadReport();
+  }, [reportData, workOrderId, bossName]);
+
+  const handlePrint = async () => {
     if (!reportData || !workOrderId) return;
-    const w = window.open("", "_blank");
+    const w = window.open('', '_blank');
     if (!w) return;
-    const html = generateReportHTML(reportData, workOrderId, bossInfo);
-    w.document.write(html);
+
+    w.document.write(reportHTML);
     w.document.close();
     w.focus();
     setTimeout(() => w.print(), 500);
@@ -44,7 +59,7 @@ export const WorkReportDialog = ({
         <DialogHeader>
           <div className="flex items-center justify-between">
             <DialogTitle className="text-xl font-bold">
-              Иш ҳисоботи {workOrderId ? `#${workOrderId}` : ""}
+              Иш ҳисоботи {workOrderId ? `#${workOrderId}` : ''}
             </DialogTitle>
             <div className="flex items-center gap-2">
               <Button
@@ -78,16 +93,12 @@ export const WorkReportDialog = ({
           ) : reportData ? (
             <div
               className="bg-white shadow mx-auto"
-              style={{ maxWidth: "210mm" }}
+              style={{ maxWidth: '210mm' }}
             >
               <iframe
                 title="report-preview"
-                style={{ width: "100%", height: "80vh", border: "0" }}
-                srcDoc={generateReportHTML(
-                  reportData,
-                  workOrderId || 0,
-                  bossInfo
-                )}
+                style={{ width: '100%', height: '80vh', border: '0' }}
+                srcDoc={reportHTML}
               />
             </div>
           ) : (
@@ -100,4 +111,3 @@ export const WorkReportDialog = ({
     </Dialog>
   );
 };
-

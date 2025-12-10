@@ -246,7 +246,7 @@ export const KanbanColumn = memo(
               <PopoverContent className="w-64 p-0" align="end">
                 <div className="p-3 border-b">
                   <h3 className="text-sm font-semibold text-gray-900">
-                    Бўлимлар филтри
+                    Категориялар филтри
                   </h3>
                 </div>
                 <div className="max-h-[300px] overflow-y-auto">

@@ -11,12 +11,14 @@ interface UseCounterpartiesPayParams {
   page: number;
   size: number;
   status?: string;
+  search: string;
 }
 
 export const useCounterpartiesPay = ({
   page,
   size,
   status,
+  search
 }: UseCounterpartiesPayParams) => {
   const [sources, setSources] = useState<SourceRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -51,6 +53,7 @@ export const useCounterpartiesPay = ({
         size,
         type: 'REQUEST_MATERIAL',
         status,
+        search
       });
       const requisitions = requisitionsRes.data || [];
 
@@ -236,7 +239,7 @@ export const useCounterpartiesPay = ({
   useEffect(() => {
     loadData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, size, status]);
+  }, [page, size, status, search]);
 
   return {
     sources,

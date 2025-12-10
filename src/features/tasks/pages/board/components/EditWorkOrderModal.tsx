@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -30,6 +30,7 @@ import {
   ChevronsUpDown,
   Wallet,
   Trash2,
+  Eye,
 } from 'lucide-react';
 import { FormattedNumberInput } from '@/components/common/inputs/FormattedNumberInput';
 import { useBrigadirs } from '../../work-plan/hooks/useWorkPlan';
@@ -59,6 +60,8 @@ import type { BoardWorkItem } from '../types';
 import { useAppToast } from '@/components/common/Toast';
 import { MoneyRequestDialog } from '../../works/components/MoneyRequestDialog';
 import { api } from '@/shared/lib/axios';
+import { ImagePreviewDialog } from '@/features/resources/components/ImagePreviewDialog';
+import { WorkReportDialog } from '../../works/components/WorkReportDialog';
 
 interface EditWorkOrderModalProps {
   open: boolean;
@@ -104,7 +107,8 @@ export const EditWorkOrderModal = ({
     'IN_PROGRESS' | 'FINISHED' | 'ARCHIVED' | null
   >(null);
   const [statusChanging, setStatusChanging] = useState(false);
-
+  const [imageModalOpen, setImageModalOpen] = useState(false);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState<string>('');
   const toast = useAppToast();
 
   // Hooks for dropdowns
@@ -122,6 +126,14 @@ export const EditWorkOrderModal = ({
   // Files state
   const [files, setFiles] = useState<Files[]>([]);
   const [isDragging, setIsDragging] = useState(false);
+
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportLoading, setReportLoading] = useState(false);
+  const [reportData, setReportData] = useState<any | null>(null);
+  const [reportWorkOrderId, setReportWorkOrderId] = useState<number | null>(
+    null
+  );
+  const [bossName, setReportBossName] = useState<string>('');
 
   // Resource history filter tab
   const [historyTab, setHistoryTab] = useState<
@@ -177,11 +189,14 @@ export const EditWorkOrderModal = ({
   useEffect(() => {
     if (work && open && work.id) {
       const fetchWorkOrder = async () => {
+        setFiles([]);
         setFetching(true);
         try {
           const detail = await getWorkOrder(work.id);
           setWorkOrderDetail(detail);
           setFiles(detail.files);
+
+          handleViewReport(detail.id, detail.bossId, detail.bossName);
 
           // Find building ID from name (buildings may not be loaded yet, so we check)
           if (buildings.length > 0) {
@@ -288,6 +303,30 @@ export const EditWorkOrderModal = ({
       setCurrentStatus(null);
     }
   }, [open]);
+
+  const handleViewReport = useCallback(
+    async (id: number, boosId: number, bossName: string) => {
+      try {
+        setReportLoading(true);
+        setReportWorkOrderId(id);
+        setReportBossName(bossName);
+        const res = await api.get(`/reports/works/chiefs/${boosId}`, {
+          params: { workOrderId: id },
+        });
+        if (res.status < 400 && res.data?.data) {
+          setReportData(res.data.data);
+        } else {
+          toast.error('Xatolik', 'Hisobot yuklashda xatolik');
+        }
+      } catch (e) {
+        setReportData(null);
+        toast.error('Xatolik', 'Hisobot yuklashda xatolik');
+      } finally {
+        setReportLoading(false);
+      }
+    },
+    [toast]
+  );
 
   // Format number with all decimal places
   const formatNumberWithDecimals = (value: number) => {
@@ -727,8 +766,10 @@ export const EditWorkOrderModal = ({
 
       // Tanlangan resurslarni tozalash
       selectedResources.forEach((item) => {
+        updateQuantity(item.resourceTypeId, 0);
         toggleSelect(item.resourceTypeId, item);
       });
+      
 
       if (onSuccess) {
         onSuccess();
@@ -1796,28 +1837,49 @@ export const EditWorkOrderModal = ({
 
                               return (
                                 <div
-                                  key={item.filePath}
+                                  key={item.filePath || item.name}
                                   className="relative bg-white rounded-xl overflow-hidden border shadow-sm"
                                 >
-                                  {/* DELETE BUTTON */}
+                                  {/* DELETE BUTTON — ALWAYS ON TOP */}
                                   <button
                                     onClick={() =>
                                       handleRemoveFile(item.filePath)
                                     }
-                                    className="absolute top-2 right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 transition"
+                                    className="absolute top-2 right-2 z-20 bg-red-500 text-white rounded-full p-1 
+                   hover:bg-red-600 transition"
                                     title="Ўчириш"
                                   >
                                     <Trash2 size={16} />
                                   </button>
 
-                                  {/* IMAGE PREVIEW */}
-                                  <img
-                                    src={item.url}
-                                    alt={item.name}
-                                    className="w-full h-60 object-cover rounded-xl"
-                                  />
+                                  {/* IMAGE AREA */}
+                                  <div
+                                    className="w-full h-60 border border-gray-300 rounded-md overflow-hidden 
+                   cursor-pointer group relative bg-gray-50 flex items-center justify-center"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setImagePreviewUrl(item.url);
+                                      setImageModalOpen(true);
+                                    }}
+                                  >
+                                    {/* Real image */}
+                                    <img
+                                      src={item.url}
+                                      alt={item.name}
+                                      className="w-full h-60 object-cover rounded-xl"
+                                    />
 
-                                  {/* FILE NAME & SIZE */}
+                                    {/* Hover overlay */}
+                                    <div
+                                      className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 
+                     flex items-center justify-center transition-all opacity-0 
+                     group-hover:opacity-100 z-10"
+                                    >
+                                      <Eye className="text-white" size={26} />
+                                    </div>
+                                  </div>
+
+                                  {/* NAME + SIZE */}
                                   <div className="p-2 text-center">
                                     <p className="text-sm font-medium text-gray-900 truncate">
                                       {item.name}
@@ -1829,6 +1891,20 @@ export const EditWorkOrderModal = ({
                                 </div>
                               );
                             })}
+                          </div>
+                        )}
+
+                        {reportData && (
+                          <div
+                            className="flex items-center gap-2 border rounded-lg p-2 cursor-pointer text-sm"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setReportOpen(true);
+                            }}
+                          >
+                            {' '}
+                            <Eye className="text-gray-500" size={20} /> Иш
+                            бўйича ҳисобот.pdf
                           </div>
                         )}
                       </div>
@@ -2220,6 +2296,23 @@ export const EditWorkOrderModal = ({
         onOpenChange={setMoneyRequestOpen}
         work={workItemForMoneyRequest}
         onSubmit={handleMoneyRequestSubmit}
+      />
+
+      {/* Image Preview Dialog */}
+      <ImagePreviewDialog
+        open={imageModalOpen}
+        onOpenChange={setImageModalOpen}
+        imageUrl={imagePreviewUrl}
+        alt="Material"
+      />
+
+      <WorkReportDialog
+        open={reportOpen}
+        onOpenChange={setReportOpen}
+        workOrderId={reportWorkOrderId}
+        reportData={reportData}
+        reportLoading={reportLoading}
+        bossName={bossName}
       />
     </>
   );
