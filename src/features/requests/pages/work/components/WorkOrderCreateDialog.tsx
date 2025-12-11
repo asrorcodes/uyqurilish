@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -7,24 +7,24 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { EditableCombobox } from "@/components/common/EditableCombobox";
-import WorkOrderResourcePooling from "@/features/tasks/pages/works/components/WorkOrderResourcePooling";
+} from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { EditableCombobox } from '@/components/common/EditableCombobox';
+import WorkOrderResourcePooling from '@/features/tasks/pages/works/components/WorkOrderResourcePooling';
 import {
   getWorkTypes,
   getChiefStaffs,
   type WorkType,
   type Staff,
-} from "../api/workRequestApi";
-import { getBuildingSectionsByBuildingId } from "@/shared/common/buildingSectionApi";
-import { workCategories } from "@/shared/common/work-categories";
-import { useUnits } from "@/hooks/common/useUnits";
-import { useBuildings } from "@/hooks/common/useBuildings";
-import type { WorkOrderCreateRequest } from "../types";
-import type { BuildingSection } from "@/types/buildSection";
-import type { WorkOrderResourceItem } from "@/features/tasks/pages/works/types/works";
+} from '../api/workRequestApi';
+import { getBuildingSectionsByBuildingId } from '@/shared/common/buildingSectionApi';
+import { workCategories } from '@/shared/common/work-categories';
+import { useUnits } from '@/hooks/common/useUnits';
+import { useBuildings } from '@/hooks/common/useBuildings';
+import type { WorkOrderCreateRequest } from '../types';
+import type { BuildingSection } from '@/types/buildSection';
+import type { WorkOrderResourceItem } from '@/features/tasks/pages/works/types/works';
 
 interface WorkOrderCreateDialogProps {
   open: boolean;
@@ -48,20 +48,23 @@ export const WorkOrderCreateDialog = ({
   onSubmit,
 }: WorkOrderCreateDialogProps) => {
   // Form states
-  const [buildingId, setBuildingId] = useState<string>("");
-  const [buildingSectionId, setBuildingSectionId] = useState<string>("");
-  const [categoryName, setCategoryName] = useState<string>("");
-  const [workTypeName, setWorkTypeName] = useState<string>("");
-  const [workCode, setWorkCode] = useState<string>("");
-  const [unit, setUnit] = useState<string>("");
-  const [boosId, setBoosId] = useState<string>("");
+  const [buildingId, setBuildingId] = useState<string>('');
+  const [buildingSectionId, setBuildingSectionId] = useState<string>('');
+  const [categoryName, setCategoryName] = useState<string>('');
+  const [categoryId, setCategoryId] = useState<number>();
+  const [workTypeName, setWorkTypeName] = useState<string>('');
+  const [workCode, setWorkCode] = useState<string>('');
+  const [unit, setUnit] = useState<string>('');
+  const [boosId, setBoosId] = useState<string>('');
   const [amount, setAmount] = useState<number>(0);
   const [unitPrice, setUnitPrice] = useState<number>(0);
-  const [start, setStart] = useState<string>("");
-  const [end, setEnd] = useState<string>("");
-  const [comment, setComment] = useState<string>("");
+  const [start, setStart] = useState<string>('');
+  const [end, setEnd] = useState<string>('');
+  const [comment, setComment] = useState<string>('');
   const [resourcePoolingOpen, setResourcePoolingOpen] = useState(false);
-  const [selectedResources, setSelectedResources] = useState<ResourceItem[]>([]);
+  const [selectedResources, setSelectedResources] = useState<ResourceItem[]>(
+    []
+  );
 
   // Refs for number inputs
   const amountInputRef = useRef<HTMLInputElement>(null);
@@ -75,6 +78,7 @@ export const WorkOrderCreateDialog = ({
     Array<{ id: number; name: string }>
   >([]);
   const [workTypes, setWorkTypes] = useState<WorkType[]>([]);
+  const [tempWorkTypes, setTempWorkTypes] = useState<WorkType[]>([]);
   const [chiefStaffs, setChiefStaffs] = useState<Staff[]>([]);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -89,8 +93,8 @@ export const WorkOrderCreateDialog = ({
   const getTodayDate = useCallback(() => {
     const today = new Date();
     const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, "0");
-    const day = String(today.getDate()).padStart(2, "0");
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const day = String(today.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
   }, []);
 
@@ -100,22 +104,22 @@ export const WorkOrderCreateDialog = ({
       const fetchLookupData = async () => {
         setLoading(true);
         try {
-          const [categoriesRes, workTypesRes, staffsRes] =
-            await Promise.all([
-              workCategories(1000),
-              getWorkTypes({ size: 1000 }),
-              getChiefStaffs(),
-            ]);
+          const [categoriesRes, workTypesRes, staffsRes] = await Promise.all([
+            workCategories(1000),
+            getWorkTypes({ size: 1000 }),
+            getChiefStaffs(),
+          ]);
 
           // workCategories returns { data: WorkCategoryItem[] }
           setCategories(categoriesRes.data || []);
           setWorkTypes(workTypesRes.data || []);
+          setTempWorkTypes(workTypesRes.data || []);
           setChiefStaffs(staffsRes.data || []);
 
           // Set default date
           setStart(getTodayDate());
         } catch (err) {
-          console.error("Error fetching lookup data:", err);
+          console.error('Error fetching lookup data:', err);
         } finally {
           setLoading(false);
         }
@@ -124,6 +128,14 @@ export const WorkOrderCreateDialog = ({
       fetchLookupData();
     }
   }, [open, getTodayDate]);
+
+  useEffect(() => {
+    setTempWorkTypes(
+      workTypes.filter((item) => {
+        return item.category_id === categoryId;
+      })
+    );
+  }, [categoryId]);
 
   // Fetch building sections when buildingId changes
   useEffect(() => {
@@ -137,7 +149,7 @@ export const WorkOrderCreateDialog = ({
           );
           setBuildingSections(sectionsRes.data || []);
         } catch (err) {
-          console.error("Error fetching building sections:", err);
+          console.error('Error fetching building sections:', err);
           setBuildingSections([]);
         }
       };
@@ -145,25 +157,25 @@ export const WorkOrderCreateDialog = ({
       fetchBuildingSections();
     } else {
       setBuildingSections([]);
-      setBuildingSectionId(""); // Reset building section when building changes
+      setBuildingSectionId(''); // Reset building section when building changes
     }
   }, [open, buildingId]);
 
   // Reset form when dialog closes
   useEffect(() => {
     if (!open) {
-      setBuildingId("");
-      setBuildingSectionId("");
-      setCategoryName("");
-      setWorkTypeName("");
-      setWorkCode("");
-      setUnit("");
-      setBoosId("");
+      setBuildingId('');
+      setBuildingSectionId('');
+      setCategoryName('');
+      setWorkTypeName('');
+      setWorkCode('');
+      setUnit('');
+      setBoosId('');
       setAmount(0);
       setUnitPrice(0);
       setStart(getTodayDate());
-      setEnd("");
-      setComment("");
+      setEnd('');
+      setComment('');
       setSelectedResources([]);
       setErrors({});
     }
@@ -192,19 +204,17 @@ export const WorkOrderCreateDialog = ({
     () =>
       categories.map((cat) => ({
         label: cat.name,
-        value: cat.name,
+        value: String(cat.id),
       })),
     [categories]
   );
 
-  const workTypeOptions = useMemo(
-    () =>
-      workTypes.map((wt) => ({
-        label: wt.name,
-        value: String(wt.id),
-      })),
-    [workTypes]
-  );
+  const workTypeOptions = useMemo(() => {
+    return tempWorkTypes.map((wt) => ({
+      label: wt.name,
+      value: String(wt.id),
+    }));
+  }, [tempWorkTypes]);
 
   const chiefStaffOptions = useMemo(
     () =>
@@ -231,18 +241,18 @@ export const WorkOrderCreateDialog = ({
 
   // Format number with thousands separator
   const formatNumberDisplay = (value: number): string => {
-    if (!value && value !== 0) return "";
+    if (!value && value !== 0) return '';
     const num = Number(value);
-    if (isNaN(num)) return "";
+    if (isNaN(num)) return '';
     // Format with comma as thousands separator
-    return num.toLocaleString("en-US");
+    return num.toLocaleString('en-US');
   };
 
   // Parse formatted number back to number
   const parseFormattedNumber = (value: string): number => {
     if (!value) return 0;
     // Remove all commas
-    const cleaned = value.replace(/,/g, "");
+    const cleaned = value.replace(/,/g, '');
     const num = Number(cleaned);
     return isNaN(num) ? 0 : num;
   };
@@ -251,7 +261,7 @@ export const WorkOrderCreateDialog = ({
   const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     // Allow only numbers, commas, and decimal points
-    const cleaned = value.replace(/[^\d.,]/g, "");
+    const cleaned = value.replace(/[^\d.,]/g, '');
     const num = parseFormattedNumber(cleaned);
     setAmount(num);
   };
@@ -260,7 +270,7 @@ export const WorkOrderCreateDialog = ({
   const handleUnitPriceChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     // Allow only numbers, commas, and decimal points
-    const cleaned = value.replace(/[^\d.,]/g, "");
+    const cleaned = value.replace(/[^\d.,]/g, '');
     const num = parseFormattedNumber(cleaned);
     setUnitPrice(num);
   };
@@ -315,7 +325,10 @@ export const WorkOrderCreateDialog = ({
           const price = typeof r.price === 'number' ? r.price : 0;
           // Debug: console.log qo'shamiz
           if (price === 0) {
-            console.warn('Technique resource price is 0:', { resourceTypeId: r.resourceTypeId, fullItem: r });
+            console.warn('Technique resource price is 0:', {
+              resourceTypeId: r.resourceTypeId,
+              fullItem: r,
+            });
           }
           return {
             resourceTypeId: r.resourceTypeId,
@@ -337,40 +350,40 @@ export const WorkOrderCreateDialog = ({
     const newErrors: Record<string, string> = {};
 
     if (!buildingId) {
-      newErrors.buildingId = "Объект номи мажбурий";
+      newErrors.buildingId = 'Объект номи мажбурий';
     }
     if (!buildingSectionId) {
-      newErrors.buildingSectionId = "Объект бўлими мажбурий";
+      newErrors.buildingSectionId = 'Объект бўлими мажбурий';
     }
     if (!categoryName || !categoryName.trim()) {
-      newErrors.categoryName = "Категория мажбурий";
+      newErrors.categoryName = 'Категория мажбурий';
     }
     if (!workTypeName || !workTypeName.trim()) {
-      newErrors.workTypeName = "Иш тури мажбурий";
+      newErrors.workTypeName = 'Иш тури мажбурий';
     }
     if (!workCode || !workCode.trim()) {
-      newErrors.workCode = "Иш коди мажбурий";
+      newErrors.workCode = 'Иш коди мажбурий';
     }
     if (!unit || !unit.trim()) {
-      newErrors.unit = "Бирлик мажбурий";
+      newErrors.unit = 'Бирлик мажбурий';
     }
     if (!boosId) {
-      newErrors.boosId = "Масъул мажбурий";
+      newErrors.boosId = 'Масъул мажбурий';
     }
     if (!amount || amount <= 0) {
-      newErrors.amount = "Миқдор мусбат сон бўлиши керак";
+      newErrors.amount = 'Миқдор мусбат сон бўлиши керак';
     }
     if (!unitPrice || unitPrice <= 0) {
-      newErrors.unitPrice = "Бирлик нархи мусбат сон бўлиши керак";
+      newErrors.unitPrice = 'Бирлик нархи мусбат сон бўлиши керак';
     }
     if (!start) {
-      newErrors.start = "Бошланиш санаси мажбурий";
+      newErrors.start = 'Бошланиш санаси мажбурий';
     }
     if (!end) {
-      newErrors.end = "Тугаш санаси мажбурий";
+      newErrors.end = 'Тугаш санаси мажбурий';
     }
     if (start && end && new Date(start) > new Date(end)) {
-      newErrors.end = "Тугаш санаси бошланиш санасидан кейин бўлиши керак";
+      newErrors.end = 'Тугаш санаси бошланиш санасидан кейин бўлиши керак';
     }
 
     setErrors(newErrors);
@@ -410,9 +423,12 @@ export const WorkOrderCreateDialog = ({
         resources: selectedResources.map((r) => ({
           resourceTypeId: r.resourceTypeId,
           // TECHNIQUE uchun unitPrice bo'lishi kerak, Material va Instrument uchun null
-          unitPrice: r.tab === 'TECHNIQUE' 
-            ? (r.unitPrice && r.unitPrice > 0 ? r.unitPrice : null)
-            : null, // Material va Instrument uchun har doim null
+          unitPrice:
+            r.tab === 'TECHNIQUE'
+              ? r.unitPrice && r.unitPrice > 0
+                ? r.unitPrice
+                : null
+              : null, // Material va Instrument uchun har doim null
           amount: r.amount,
           moneyTypeId: r.moneyTypeId,
         })),
@@ -422,12 +438,12 @@ export const WorkOrderCreateDialog = ({
       if (result.success) {
         onOpenChange(false);
       } else {
-        setErrors({ submit: result.error || "Хатолик юз берди" });
+        setErrors({ submit: result.error || 'Хатолик юз берди' });
       }
     } catch (error: any) {
       setErrors({
         submit:
-          error?.response?.data?.message || error.message || "Хатолик юз берди",
+          error?.response?.data?.message || error.message || 'Хатолик юз берди',
       });
     } finally {
       setSubmitting(false);
@@ -539,9 +555,15 @@ export const WorkOrderCreateDialog = ({
                     value={buildingSectionId}
                     options={buildingSectionOptions}
                     onChange={setBuildingSectionId}
-                    placeholder={buildingId ? "Объект бўлимини танланг" : "Аввал объект номини танланг"}
+                    placeholder={
+                      buildingId
+                        ? 'Объект бўлимини танланг'
+                        : 'Аввал объект номини танланг'
+                    }
                     searchPlaceholder="Қидириш..."
-                    emptyMessage={buildingId ? "Топилмади" : "Аввал объект номини танланг"}
+                    emptyMessage={
+                      buildingId ? 'Топилмади' : 'Аввал объект номини танланг'
+                    }
                     allowCustomValue={true}
                     disabled={!buildingId || buildingsLoading}
                   />
@@ -560,7 +582,13 @@ export const WorkOrderCreateDialog = ({
                   <EditableCombobox
                     value={categoryName}
                     options={categoryOptions}
-                    onChange={setCategoryName}
+                    onChange={(val) => {
+                      const categoryName = categories.find(
+                        (item) => item.id === Number(val)
+                      )!.name;
+                      setCategoryId(Number(val));
+                      setCategoryName(categoryName);
+                    }}
                     placeholder="Категорияни танланг"
                     searchPlaceholder="Қидириш..."
                     emptyMessage="Топилмади"
@@ -586,7 +614,9 @@ export const WorkOrderCreateDialog = ({
                     }))}
                     onChange={(value) => {
                       // Check if it's a work type from the list
-                      const workType = workTypes.find((wt) => wt.name === value);
+                      const workType = workTypes.find(
+                        (wt) => wt.name === value
+                      );
                       if (workType) {
                         setWorkTypeName(workType.name);
                         setWorkCode(workType.code);
@@ -639,7 +669,9 @@ export const WorkOrderCreateDialog = ({
                     className="w-full"
                   />
                   {errors.workCode && (
-                    <p className="text-sm text-red-500 mt-1">{errors.workCode}</p>
+                    <p className="text-sm text-red-500 mt-1">
+                      {errors.workCode}
+                    </p>
                   )}
                 </div>
 
@@ -670,7 +702,7 @@ export const WorkOrderCreateDialog = ({
                   <Input
                     ref={amountInputRef}
                     type="text"
-                    value={amount === 0 ? "" : formatNumberDisplay(amount)}
+                    value={amount === 0 ? '' : formatNumberDisplay(amount)}
                     onChange={handleAmountChange}
                     onFocus={handleInputFocus}
                     placeholder="Миқдор"
@@ -690,7 +722,7 @@ export const WorkOrderCreateDialog = ({
                     ref={unitPriceInputRef}
                     type="text"
                     value={
-                      unitPrice === 0 ? "" : formatNumberDisplay(unitPrice)
+                      unitPrice === 0 ? '' : formatNumberDisplay(unitPrice)
                     }
                     onChange={handleUnitPriceChange}
                     onFocus={handleInputFocus}
@@ -698,7 +730,9 @@ export const WorkOrderCreateDialog = ({
                     className="w-full"
                   />
                   {errors.unitPrice && (
-                    <p className="text-sm text-red-500 mt-1">{errors.unitPrice}</p>
+                    <p className="text-sm text-red-500 mt-1">
+                      {errors.unitPrice}
+                    </p>
                   )}
                 </div>
 
@@ -759,8 +793,8 @@ export const WorkOrderCreateDialog = ({
                     disabled={!buildingId}
                     className={`flex items-center gap-2 ${
                       buildingId
-                        ? "bg-[#635bff] hover:bg-[#1f1c5c] hover:text-white text-white"
-                        : "bg-gray-200 text-gray-500 cursor-not-allowed"
+                        ? 'bg-[#635bff] hover:bg-[#1f1c5c] hover:text-white text-white'
+                        : 'bg-gray-200 text-gray-500 cursor-not-allowed'
                     }`}
                   >
                     Ресурсларни бириктириш
@@ -782,7 +816,7 @@ export const WorkOrderCreateDialog = ({
               disabled={!isFormValid || submitting}
               className="bg-[#635bff] hover:bg-[#7200e0] text-white px-6"
             >
-              {submitting ? "Юкланмоқда..." : "Сақлаш"}
+              {submitting ? 'Юкланмоқда...' : 'Сақлаш'}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
