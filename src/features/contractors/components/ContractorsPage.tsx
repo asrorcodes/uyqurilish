@@ -429,7 +429,7 @@ const ContractorsPage = () => {
   );
 
   return (
-    <div className="w-full h-full flex flex-col">
+    <div className="w-full flex flex-col">
       {/* Header */}
       <div
         ref={filtersRef}
@@ -474,8 +474,8 @@ const ContractorsPage = () => {
 
       {/* Table */}
       <div
-        className="flex-1 overflow-auto bg-gray-50"
-        style={{ height: tableHeight }}
+        className="flex-1 overflow-y-auto bg-gray-50 flex-shrink-0"
+        style={{ maxHeight: tableHeight }}
       >
         <div className="bg-white border rounded-lg m-4 overflow-x-auto">
           <table
@@ -880,6 +880,9 @@ const ContractorsPage = () => {
                                                     <thead>
                                                       <tr className="bg-gray-100">
                                                         <th className="px-3 py-2 text-left">
+                                                           №
+                                                        </th>
+                                                        <th className="px-3 py-2 text-left">
                                                           Код
                                                         </th>
                                                         <th className="px-3 py-2 text-left">
@@ -897,15 +900,21 @@ const ContractorsPage = () => {
                                                         <th className="px-3 py-2 text-right">
                                                           Бирлик нарх
                                                         </th>
+                                                        <th className="px-3 py-2 text-right">
+                                                          Умумий нарх
+                                                        </th>
                                                       </tr>
                                                     </thead>
                                                     <tbody>
                                                       {item.items.map(
-                                                        (resource) => (
+                                                        (resource, idx) => (
                                                           <tr
                                                             key={resource.id}
                                                             className="border-b"
                                                           >
+                                                            <td className="px-3 py-2">
+                                                              {idx + 1}
+                                                            </td>
                                                             <td className="px-3 py-2">
                                                               {resource.code ||
                                                                 '-'}
@@ -936,6 +945,9 @@ const ContractorsPage = () => {
                                                             </td>
                                                             <td className="px-3 py-2 text-right">
                                                               {resource.unitPrice.toLocaleString()}
+                                                            </td>
+                                                            <td className="px-3 py-2 text-right">
+                                                              {(resource.madeAmount * resource.unitPrice).toLocaleString()}
                                                             </td>
                                                           </tr>
                                                         )

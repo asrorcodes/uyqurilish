@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from "react";
-import { Input } from "@/components/ui/input";
+import React, { useState, useEffect } from 'react';
+import { Input } from '@/components/ui/input';
 
 type PhoneNumberInputProps = {
   value: string;
@@ -11,44 +11,44 @@ type PhoneNumberInputProps = {
 
 // Format: +998 (##) ###-##-##
 const formatPhoneNumber = (value: string): string => {
-  const digits = value.replace(/\D/g, "");
-  
+  const digits = value.replace(/\D/g, '');
+
   if (digits.length === 0) {
-    return "+998 ";
+    return '+998 ';
   }
-  
+
   let phoneDigits = digits;
-  if (digits.startsWith("998")) {
+  if (digits.startsWith('998')) {
     phoneDigits = digits.slice(3);
   }
-  
+
   phoneDigits = phoneDigits.slice(0, 9);
-  
+
   if (phoneDigits.length === 0) {
-    return "+998 ";
+    return '+998 ';
   }
-  
-  let formatted = "+998 ";
-  
+
+  let formatted = '+998 ';
+
   if (phoneDigits.length > 0) {
-    formatted += "(";
+    formatted += '(';
     formatted += phoneDigits.slice(0, 2);
-    
+
     if (phoneDigits.length >= 2) {
-      formatted += ") ";
-      
+      formatted += ') ';
+
       if (phoneDigits.length > 2) {
         formatted += phoneDigits.slice(2, 5);
-        
+
         if (phoneDigits.length >= 5) {
-          formatted += "-";
-          
+          formatted += '-';
+
           if (phoneDigits.length > 5) {
             formatted += phoneDigits.slice(5, 7);
-            
+
             if (phoneDigits.length >= 7) {
-              formatted += "-";
-              
+              formatted += '-';
+
               if (phoneDigits.length > 7) {
                 formatted += phoneDigits.slice(7, 9);
               }
@@ -58,52 +58,48 @@ const formatPhoneNumber = (value: string): string => {
       }
     }
   }
-  
+
   return formatted;
 };
 
 const getRawPhoneNumber = (formatted: string): string => {
-  // Barcha raqam bo'lmagan belgilarni olib tashlash
-  const digits = formatted.replace(/\D/g, "");
-  
-  if (!digits || digits.length < 9) {
-    return "";
+  const digits = formatted.replace(/\D/g, '');
+
+  if (!digits || digits.length < 4) {
+    // ← Kamida 998X bo'lsin
+    return '';
   }
-  
-  // Agar 998 bilan boshlansa (12 ta raqam: 998XXXXXXXXX)
-  if (digits.startsWith("998") && digits.length >= 12) {
-    const phoneDigits = digits.slice(3, 12); // 9 ta raqam olish
-    return phoneDigits.length === 9 ? `+998${phoneDigits}` : "";
-  }
-  
-  // Agar 998 bilan boshlansa lekin 12 ta raqam bo'lmasa
-  if (digits.startsWith("998")) {
+
+  // Agar 998 bilan boshlansa
+  if (digits.startsWith('998')) {
     const phoneDigits = digits.slice(3);
-    return phoneDigits.length === 9 ? `+998${phoneDigits}` : "";
+    // To'liq 9 ta raqam bo'lsa yoki kamida 1 ta raqam bo'lsa ham qaytarish
+    if (phoneDigits.length >= 1) {
+      // ← Kamida 1 ta raqam bo'lsa ham qaytarish
+      return `+998${phoneDigits}`;
+    }
   }
-  
-  // Agar faqat 9 ta raqam bo'lsa
-  if (digits.length === 9) {
+
+  // Agar faqat raqamlar bo'lsa (998 siz)
+  if (digits.length >= 1) {
     return `+998${digits}`;
   }
-  
-  // Boshqa holatlar uchun bo'sh qaytarish
-  return "";
-};
 
+  return '';
+};
 export const PhoneNumberInput: React.FC<PhoneNumberInputProps> = ({
   value,
   onChange,
-  placeholder = "+998 (XX) XXX-XX-XX",
+  placeholder = '+998 (XX) XXX-XX-XX',
   className,
   inputProps,
 }) => {
-  const [displayValue, setDisplayValue] = useState<string>("+998 ");
+  const [displayValue, setDisplayValue] = useState<string>('+998 ');
   const [cursorPosition, setCursorPosition] = useState<number | null>(null);
 
   useEffect(() => {
-    if (!value || value === "" || value === "+998") {
-      setDisplayValue("+998 ");
+    if (!value || value === '' || value === '+998') {
+      setDisplayValue('+998 ');
     } else {
       setDisplayValue(formatPhoneNumber(value));
     }
@@ -112,7 +108,9 @@ export const PhoneNumberInput: React.FC<PhoneNumberInputProps> = ({
   // Kursorni to'g'ri joyga qo'yish
   useEffect(() => {
     if (cursorPosition !== null) {
-      const input = document.querySelector('input[type="text"]') as HTMLInputElement;
+      const input = document.querySelector(
+        'input[type="text"]'
+      ) as HTMLInputElement;
       if (input) {
         input.setSelectionRange(cursorPosition, cursorPosition);
         setCursorPosition(null);
@@ -122,116 +120,306 @@ export const PhoneNumberInput: React.FC<PhoneNumberInputProps> = ({
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const inputValue = e.target.value;
-    
-    if (!inputValue.startsWith("+998")) {
-      setDisplayValue("+998 ");
-      onChange("");
+
+    if (!inputValue.startsWith('+998')) {
+      setDisplayValue('+998 ');
+      onChange('');
       return;
     }
-    
-    if (inputValue === "+998" || inputValue === "+998 ") {
-      setDisplayValue("+998 ");
-      onChange("");
+
+    if (inputValue === '+998' || inputValue === '+998 ') {
+      setDisplayValue('+998 ');
+      onChange('');
       return;
     }
-    
+
     const formatted = formatPhoneNumber(inputValue);
     setDisplayValue(formatted);
-    
     const raw = getRawPhoneNumber(formatted);
     onChange(raw);
   };
+  //   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  //     const input = e.currentTarget;
+  //     const cursor = input.selectionStart || 0;
+  //     const currentValue = input.value;
+
+  //     if (e.key === 'Backspace') {
+  //       e.preventDefault();
+
+  //       if (cursor <= 5) {
+  //         return;
+  //       }
+
+  //       const beforeCursor = currentValue.slice(0, cursor);
+  //       const digitsBeforeCursor = beforeCursor.replace(/\D/g, '');
+
+  //       const digitIndexToDelete = digitsBeforeCursor.startsWith('998')
+  //         ? digitsBeforeCursor.slice(3).length - 1
+  //         : digitsBeforeCursor.length - 1;
+
+  //       if (digitIndexToDelete < 0) {
+  //         input.setSelectionRange(5, 5);
+  //         return;
+  //       }
+
+  //       const digitsOnly = currentValue.replace(/\D/g, '');
+  //       let phoneDigits = digitsOnly.startsWith('998')
+  //         ? digitsOnly.slice(3)
+  //         : digitsOnly;
+
+  //       phoneDigits =
+  //         phoneDigits.slice(0, digitIndexToDelete) +
+  //         phoneDigits.slice(digitIndexToDelete + 1);
+
+  //       const newValue = phoneDigits ? `998${phoneDigits}` : '';
+  //       const formatted = formatPhoneNumber(newValue);
+
+  //       setDisplayValue(formatted);
+  //       onChange(getRawPhoneNumber(formatted));
+
+  //       setTimeout(() => {
+  //         // ← SHU YERGA QO'SHING
+  //         // Agar formatted +998 bo'lsa yoki +998 bo'lsa, kursorni 5 ga qo'yish
+  //         if (formatted === '+998' || formatted === '+998 ') {
+  //           input.setSelectionRange(5, 5);
+  //           return;
+  //         }
+
+  //         const targetDigitCount = digitIndexToDelete + 3;
+  //         let newCursor = 0;
+  //         let digitCount = 0;
+
+  //         for (let i = 0; i < formatted.length; i++) {
+  //           if (/\d/.test(formatted[i])) {
+  //             digitCount++;
+  //           }
+  //           if (digitCount === targetDigitCount) {
+  //             newCursor = i + 1;
+  //             break;
+  //           }
+  //         }
+
+  //         if (newCursor === 0) newCursor = formatted.length;
+  //         input.setSelectionRange(newCursor, newCursor);
+  //       }, 0);
+
+  //       return;
+  //     }
+
+  //     if (e.key === 'Delete') {
+  //       e.preventDefault();
+
+  //       if (cursor < 5) {
+  //         input.setSelectionRange(5, 5);
+  //         return;
+  //       }
+
+  //       const afterCursor = currentValue.slice(cursor);
+
+  //       if (!/\d/.test(afterCursor)) {
+  //         return;
+  //       }
+
+  //       const beforeCursor = currentValue.slice(0, cursor).replace(/\D/g, '');
+  //       const digitsBeforeCursor = beforeCursor.startsWith('998')
+  //         ? beforeCursor.slice(3).length
+  //         : beforeCursor.length;
+
+  //       const digitsOnly = currentValue.replace(/\D/g, '');
+  //       let phoneDigits = digitsOnly.startsWith('998')
+  //         ? digitsOnly.slice(3)
+  //         : digitsOnly;
+
+  //       phoneDigits =
+  //         phoneDigits.slice(0, digitsBeforeCursor) +
+  //         phoneDigits.slice(digitsBeforeCursor + 1);
+
+  //       const newValue = phoneDigits ? `998${phoneDigits}` : '';
+  //       const formatted = formatPhoneNumber(newValue);
+
+  //       setDisplayValue(formatted);
+  //       onChange(getRawPhoneNumber(formatted));
+
+  //       setTimeout(() => {
+  //         // ← SHU YERGA HAM QO'SHING
+  //         // Agar formatted +998 bo'lsa yoki +998 bo'lsa, kursorni 5 ga qo'yish
+  //         if (formatted === '+998' || formatted === '+998 ') {
+  //           input.setSelectionRange(5, 5);
+  //           return;
+  //         }
+
+  //         const targetDigitCount = digitsBeforeCursor + 3;
+  //         let newCursor = 0;
+  //         let digitCount = 0;
+
+  //         for (let i = 0; i < formatted.length; i++) {
+  //           if (/\d/.test(formatted[i])) {
+  //             digitCount++;
+  //           }
+  //           if (digitCount === targetDigitCount) {
+  //             newCursor = i + 1;
+  //             break;
+  //           }
+  //         }
+
+  //         if (newCursor === 0) newCursor = formatted.length;
+  //         input.setSelectionRange(newCursor, newCursor);
+  //       }, 0);
+
+  //       return;
+  //     }
+
+  //     // Boshqa tugmalar uchun
+  //     if (cursor < 5 && e.key.length === 1) {
+  //       e.preventDefault();
+  //       input.setSelectionRange(5, 5);
+  //     }
+  //   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     const input = e.currentTarget;
     const cursor = input.selectionStart || 0;
     const currentValue = input.value;
-    
-    if (e.key === "Backspace") {
-      // +998 dan oldin backspace bo'lmasligi
+
+    if (e.key === 'Backspace') {
+      e.preventDefault();
+
       if (cursor <= 5) {
-        e.preventDefault();
         input.setSelectionRange(5, 5);
         return;
       }
-      
-      // Agar kursor maxsus belgi ustida bo'lsa (qavs, tire, bo'shliq)
-      const charBeforeCursor = currentValue[cursor - 1];
-      if (charBeforeCursor && /[^\d]/.test(charBeforeCursor)) {
-        e.preventDefault();
-        
-        // Maxsus belgini va undan oldingi raqamni o'chirish
-        const digitsOnly = currentValue.replace(/\D/g, "");
-        let phoneDigits = digitsOnly.startsWith("998") ? digitsOnly.slice(3) : digitsOnly;
-        
-        // Oxirgi raqamni o'chirish
-        phoneDigits = phoneDigits.slice(0, -1);
-        
-        const newValue = phoneDigits ? `998${phoneDigits}` : "";
-        const formatted = formatPhoneNumber(newValue);
-        
-        setDisplayValue(formatted);
-        onChange(getRawPhoneNumber(formatted));
-        
-        // Kursorni yangi joyga qo'yish
-        setTimeout(() => {
-          const newCursor = Math.min(cursor - 1, formatted.length);
-          input.setSelectionRange(newCursor, newCursor);
-        }, 0);
-        
+
+      const beforeCursor = currentValue.slice(0, cursor);
+      const digitsBeforeCursor = beforeCursor.replace(/\D/g, '');
+
+      const digitIndexToDelete = digitsBeforeCursor.startsWith('998')
+        ? digitsBeforeCursor.slice(3).length - 1
+        : digitsBeforeCursor.length - 1;
+
+      if (digitIndexToDelete < 0) {
+        input.setSelectionRange(5, 5);
         return;
       }
+
+      const digitsOnly = currentValue.replace(/\D/g, '');
+      let phoneDigits = digitsOnly.startsWith('998')
+        ? digitsOnly.slice(3)
+        : digitsOnly;
+
+      phoneDigits =
+        phoneDigits.slice(0, digitIndexToDelete) +
+        phoneDigits.slice(digitIndexToDelete + 1);
+
+      const newValue = phoneDigits ? `998${phoneDigits}` : '';
+      const formatted = formatPhoneNumber(newValue);
+
+      setDisplayValue(formatted);
+      onChange(getRawPhoneNumber(formatted));
+
+      setTimeout(() => {
+        if (formatted === '+998' || formatted === '+998 ') {
+          input.setSelectionRange(5, 5);
+          return;
+        }
+
+        const targetDigitCount = digitIndexToDelete + 3;
+        let newCursor = 0;
+        let digitCount = 0;
+
+        for (let i = 0; i < formatted.length; i++) {
+          if (/\d/.test(formatted[i])) {
+            digitCount++;
+          }
+          if (digitCount === targetDigitCount) {
+            newCursor = i + 1;
+            break;
+          }
+        }
+
+        if (newCursor === 0) newCursor = formatted.length;
+
+        input.setSelectionRange(newCursor, newCursor);
+      }, 0);
+
+      return;
     }
-    
-    if (e.key === "Delete") {
-      // +998 dan oldin delete bo'lmasligi
+
+    if (e.key === 'Delete') {
+      e.preventDefault();
+
       if (cursor < 5) {
-        e.preventDefault();
         input.setSelectionRange(5, 5);
         return;
       }
-      
-      // Agar kursor maxsus belgi ustida bo'lsa
-      const charAtCursor = currentValue[cursor];
-      if (charAtCursor && /[^\d]/.test(charAtCursor)) {
-        e.preventDefault();
-        
-        // Maxsus belgidan keyingi raqamni o'chirish
-        const digitsOnly = currentValue.replace(/\D/g, "");
-        let phoneDigits = digitsOnly.startsWith("998") ? digitsOnly.slice(3) : digitsOnly;
-        
-        // Kursordan keyingi birinchi raqamni topish va o'chirish
-        const beforeCursor = currentValue.slice(0, cursor).replace(/\D/g, "");
-        const digitsBeforeCursor = beforeCursor.startsWith("998") ? beforeCursor.slice(3).length : beforeCursor.length;
-        
-        phoneDigits = phoneDigits.slice(0, digitsBeforeCursor) + phoneDigits.slice(digitsBeforeCursor + 1);
-        
-        const newValue = phoneDigits ? `998${phoneDigits}` : "";
-        const formatted = formatPhoneNumber(newValue);
-        
-        setDisplayValue(formatted);
-        onChange(getRawPhoneNumber(formatted));
-        
-        // Kursorni bir xil joyda ushlab turish
-        setTimeout(() => {
-          input.setSelectionRange(cursor, cursor);
-        }, 0);
-        
+
+      const afterCursor = currentValue.slice(cursor);
+      if (!/\d/.test(afterCursor)) {
         return;
       }
+
+      const beforeCursor = currentValue.slice(0, cursor).replace(/\D/g, '');
+      const digitsBeforeCursor = beforeCursor.startsWith('998')
+        ? beforeCursor.slice(3).length
+        : beforeCursor.length;
+
+      const digitsOnly = currentValue.replace(/\D/g, '');
+      let phoneDigits = digitsOnly.startsWith('998')
+        ? digitsOnly.slice(3)
+        : digitsOnly;
+
+      phoneDigits =
+        phoneDigits.slice(0, digitsBeforeCursor) +
+        phoneDigits.slice(digitsBeforeCursor + 1);
+
+      const newValue = phoneDigits ? `998${phoneDigits}` : '';
+      const formatted = formatPhoneNumber(newValue);
+
+      setDisplayValue(formatted);
+      onChange(getRawPhoneNumber(formatted));
+
+      setTimeout(() => {
+        if (formatted === '+998' || formatted === '+998 ') {
+          input.setSelectionRange(5, 5);
+          return;
+        }
+
+        // Delete da: kursor digitsBeforeCursor pozitsiyasida qolishi kerak
+        const targetDigitCount = digitsBeforeCursor + 3; // 998 + telefon raqamlari
+        let newCursor = 5; // +998 dan boshlaymiz
+        let digitCount = 3; // 998 ni hisobladik
+
+        for (let i = 5; i < formatted.length; i++) {
+          if (digitCount === targetDigitCount) {
+            newCursor = i;
+            break;
+          }
+          if (/\d/.test(formatted[i])) {
+            digitCount++;
+          }
+        }
+
+        // Agar oxiriga yetgan bo'lsak
+        if (newCursor === 5 && digitCount < targetDigitCount) {
+          newCursor = formatted.length;
+        }
+
+        input.setSelectionRange(newCursor, newCursor);
+      }, 0);
+
+      return;
     }
-    
+
     // Boshqa tugmalar uchun
     if (cursor < 5 && e.key.length === 1) {
       e.preventDefault();
       input.setSelectionRange(5, 5);
     }
   };
-
+  
   const handleClick = (e: React.MouseEvent<HTMLInputElement>) => {
     const input = e.currentTarget;
     const cursorPosition = input.selectionStart || 0;
-    
+
     if (cursorPosition < 5) {
       setTimeout(() => {
         input.setSelectionRange(5, 5);
