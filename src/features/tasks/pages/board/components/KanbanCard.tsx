@@ -1,5 +1,12 @@
 import { memo, useMemo, useCallback, useState } from 'react';
-import { MoreVertical, Calendar, Copy, Archive, Trash2 } from 'lucide-react';
+import {
+  MoreVertical,
+  Calendar,
+  Copy,
+  Archive,
+  Trash2,
+  Banknote,
+} from 'lucide-react';
 import {
   Popover,
   PopoverContent,
@@ -29,7 +36,6 @@ export const KanbanCard = memo(
     onArchive,
     onDelete,
   }: KanbanCardProps) => {
-
     const [menuOpen, setMenuOpen] = useState(false);
 
     // Memoize computed values
@@ -118,20 +124,18 @@ export const KanbanCard = memo(
                   {work.workType}
                 </h3>
               ) : (
-                <h3 className="font-semibold text-sm text-gray-900 leading-snug">
-                  {work.workType}
-                  {work.unit && ` | ${work.unit}`}
-                  {work.amount &&
-                    work.amount > 0 &&
-                    ` | ${work.amount.toLocaleString('uz-UZ')}`}
-                  {work.progress !== undefined && work.progress !== null && (
-                    <>
-                      {' | '}
-                      {work.status === 'IN_PROGRESS' ? '💰' : '💰'}{' '}
-                      {work.progress.toFixed(0)}%
-                    </>
-                  )}
-                </h3>
+                <div className="flex flex-col items-start justify-center gap-1 whitespace-nowrap truncate font-semibold text-sm text-gray-900 leading-snug">
+                  <span className="truncate" title={`${work.workType}`}>
+                    {work.workType}
+                  </span>
+                  <span className='flex gap-2'>
+                    {work.unit ? `${work.unit} |` : ''}
+                    <Banknote className="w-5 h-5 text-blue-600 shrink-0" />
+                    <span className="shrink-0">
+                      {work.progress!.toFixed(0)}%
+                    </span>
+                  </span>
+                </div>
               )}
             </div>
             <Popover open={menuOpen} onOpenChange={setMenuOpen}>
