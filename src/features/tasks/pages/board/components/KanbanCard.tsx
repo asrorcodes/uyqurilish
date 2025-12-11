@@ -113,9 +113,6 @@ export const KanbanCard = memo(
         <div className="flex items-center justify-between mb-2">
           <div className="w-full flex items-center justify-between gap-2 text-xs text-gray-500">
             <div className="flex items-start">
-              <span className="w-full font-medium text-gray-700">
-                {work.workCode}
-              </span>
               {work.status === 'CREATED' ? (
                 <h3 className="font-semibold text-sm text-gray-900 leading-snug line-clamp-2">
                   {work.workType}
