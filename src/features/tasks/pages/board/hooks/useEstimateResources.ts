@@ -167,6 +167,10 @@ export const useEstimateResources = ({
 
       setItems(transformedItems);
       setTotal(meta.total || transformedItems.length);
+      
+      // Update hasFetchedRef to reflect the current fetch
+      const fetchKey = `${open}-${requiredWorkId}-${tab}-${page}-${size}-${search}-${finalWorkAmount}`;
+      hasFetchedRef.current = fetchKey;
     } catch (e: any) {
       setError(e?.response?.data?.message || e.message || "Yuklashda xatolik");
     } finally {
@@ -186,7 +190,7 @@ export const useEstimateResources = ({
       // Faqat bir marta fetch qilamiz (bir xil key uchun)
       if (hasFetchedRef.current !== fetchKey) {
         hasFetchedRef.current = fetchKey;
-        fetchData();
+    fetchData();
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -220,17 +224,21 @@ export const useEstimateResources = ({
         if (prev.includes(id)) return prev;
         return [...prev, id];
       });
-      // Quantities ni yangilash - agar mavjud bo'lmasa, 0 qo'yamiz
+      // Quantities ni yangilash - agar mavjud bo'lmasa, estimateAmount yoki 0 qo'yamiz
       setQuantities((prev) => {
         if (prev[id] !== undefined) return prev;
-        return { ...prev, [id]: 0 };
+        // Agar estimateAmount mavjud bo'lsa, uni ishlatamiz, aks holda 0
+        const initialQuantity = (item.estimateAmount !== null && item.estimateAmount !== undefined && item.estimateAmount > 0)
+          ? item.estimateAmount
+          : 0;
+        return { ...prev, [id]: initialQuantity };
       });
       setAllSelectedItems((prev) => {
         // Agar allaqachon tanlangan bo'lsa, yangilamaymiz
         if (prev[id]) return prev;
         return {
-          ...prev,
-          [id]: { item, tab },
+        ...prev,
+        [id]: { item, tab },
         };
       });
     }
