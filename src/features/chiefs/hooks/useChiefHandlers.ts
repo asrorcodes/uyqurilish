@@ -1,7 +1,12 @@
 import { useCallback, useState } from 'react';
 import { useAppToast } from '@/components/common/Toast';
 import { copyToClipboard } from '../utils/clipboardUtils';
-import type { ChiefItem, ChiefCreateRequest, ChiefUpdateRequest, RoleItem } from '../types';
+import type {
+  ChiefItem,
+  ChiefCreateRequest,
+  ChiefUpdateRequest,
+  RoleItem,
+} from '../types';
 
 interface UseChiefHandlersProps {
   editingRowId: number | null;
@@ -12,8 +17,13 @@ interface UseChiefHandlersProps {
   setEditingData: React.Dispatch<React.SetStateAction<Partial<ChiefItem>>>;
   setOriginalData: React.Dispatch<React.SetStateAction<ChiefItem | null>>;
   setShowPasswordEdit: React.Dispatch<React.SetStateAction<boolean>>;
-  createChief: (data: ChiefCreateRequest) => Promise<{ success: boolean; error?: string }>;
-  updateChief: (id: number, data: ChiefUpdateRequest) => Promise<{ success: boolean; error?: string }>;
+  createChief: (
+    data: ChiefCreateRequest
+  ) => Promise<{ success: boolean; error?: string }>;
+  updateChief: (
+    id: number,
+    data: ChiefUpdateRequest
+  ) => Promise<{ success: boolean; error?: string }>;
   deleteChief: (id: number) => Promise<{ success: boolean; error?: string }>;
 }
 
@@ -102,9 +112,9 @@ export const useChiefHandlers = ({
       const buildingIds =
         row.buildingIds && row.buildingIds.length > 0
           ? row.buildingIds
-          : (row.buildings && row.buildings.length > 0
-              ? row.buildings.map((b) => b.id)
-              : []);
+          : row.buildings && row.buildings.length > 0
+          ? row.buildings.map((b) => b.id)
+          : [];
       setEditingData({
         fullName: row.fullName,
         phoneNumber: row.phoneNumber,
@@ -116,7 +126,13 @@ export const useChiefHandlers = ({
       });
       setShowPasswordEdit(false);
     },
-    [editingRowId, setEditingRowId, setOriginalData, setEditingData, setShowPasswordEdit]
+    [
+      editingRowId,
+      setEditingRowId,
+      setOriginalData,
+      setEditingData,
+      setShowPasswordEdit,
+    ]
   );
 
   const handleCellEdit = useCallback(
@@ -130,28 +146,35 @@ export const useChiefHandlers = ({
   const handleSaveEdit = useCallback(async () => {
     if (!editingRowId || !originalData) return;
 
+    if (!editingData.fullName) {
+      toast.error('Xatolik', 'To‘liq ism majburiy');
+      return;
+    }
+
+    if (!editingData.phoneNumber) {
+      toast.error('Xatolik', 'Telefon raqam majburiy');
+      return;
+    }
+
     const buildingIds =
       editingData.buildingIds && editingData.buildingIds.length > 0
         ? editingData.buildingIds
-        : (originalData.buildingIds && originalData.buildingIds.length > 0
-            ? originalData.buildingIds
-            : (originalData.buildings && originalData.buildings.length > 0
-                ? originalData.buildings.map((b) => b.id)
-                : []));
+        : originalData.buildingIds && originalData.buildingIds.length > 0
+        ? originalData.buildingIds
+        : originalData.buildings && originalData.buildings.length > 0
+        ? originalData.buildings.map((b) => b.id)
+        : [];
 
     const updateData: ChiefUpdateRequest = {
-      fullName: editingData.fullName || originalData.fullName,
-      phoneNumber: editingData.phoneNumber || originalData.phoneNumber,
-      password: editingData.password || originalData.password || '',
+      fullName: editingData.fullName,
+      phoneNumber: editingData.phoneNumber,
+      password: originalData.password,
       buildingIds,
       salary: originalData.salary,
       moneyTypeId: originalData.moneyTypeId,
-      jobTitle: editingData.jobTitle || originalData.jobTitle,
+      jobTitle: editingData.jobTitle || '',
       roles: originalData.roles || [],
-      comment:
-        editingData.comment !== undefined
-          ? editingData.comment
-          : originalData.comment,
+      comment: editingData.comment || '',
       status:
         editingData.status !== undefined
           ? editingData.status
@@ -167,7 +190,16 @@ export const useChiefHandlers = ({
     } else {
       toast.error('Xatolik', result.error || 'Yangilashda xatolik');
     }
-  }, [editingRowId, originalData, editingData, updateChief, toast, setEditingRowId, setEditingData, setOriginalData]);
+  }, [
+    editingRowId,
+    originalData,
+    editingData,
+    updateChief,
+    toast,
+    setEditingRowId,
+    setEditingData,
+    setOriginalData,
+  ]);
 
   const handleCancelEdit = useCallback(() => {
     setEditingRowId(null);
@@ -176,50 +208,53 @@ export const useChiefHandlers = ({
     setShowPasswordEdit(false);
   }, [setEditingRowId, setEditingData, setOriginalData, setShowPasswordEdit]);
 
-  const handleCreate = useCallback(async (modalData: ChiefCreateRequest) => {
-    if (!modalData.fullName?.trim()) {
-      toast.error('Xatolik', 'F.I.SH majburiy');
-      return;
-    }
+  const handleCreate = useCallback(
+    async (modalData: ChiefCreateRequest) => {
+      if (!modalData.fullName?.trim()) {
+        toast.error('Xatolik', 'F.I.SH majburiy');
+        return;
+      }
 
-    if (!modalData.phoneNumber?.trim()) {
-      toast.error('Xatolik', 'Telefon raqam majburiy');
-      return;
-    }
+      if (!modalData.phoneNumber?.trim()) {
+        toast.error('Xatolik', 'Telefon raqam majburiy');
+        return;
+      }
 
-    if (!/^\+998\d{9}$/.test(modalData.phoneNumber)) {
-      toast.error('Xatolik', 'Telefon raqam formati: +998XXXXXXXXX');
-      return;
-    }
+      if (!/^\+998\d{9}$/.test(modalData.phoneNumber)) {
+        toast.error('Xatolik', 'Telefon raqam formati: +998XXXXXXXXX');
+        return;
+      }
 
-    if (!modalData.jobTitle?.trim()) {
-      toast.error('Xatolik', 'Kasbi majburiy');
-      return;
-    }
+      if (!modalData.jobTitle?.trim()) {
+        toast.error('Xatolik', 'Kasbi majburiy');
+        return;
+      }
 
-    if (!modalData.password?.trim()) {
-      toast.error('Xatolik', 'Parol majburiy');
-      return;
-    }
+      if (!modalData.password?.trim()) {
+        toast.error('Xatolik', 'Parol majburiy');
+        return;
+      }
 
-    if (!chiefRole) {
-      toast.error('Xatolik', 'Chief roli topilmadi');
-      return;
-    }
+      if (!chiefRole) {
+        toast.error('Xatolik', 'Chief roli topilmadi');
+        return;
+      }
 
-    const result = await createChief({
-      ...modalData,
-      roles: [chiefRole],
-    });
+      const result = await createChief({
+        ...modalData,
+        roles: [chiefRole],
+      });
 
-    if (result.success) {
-      toast.success('Muvaffaqiyatli', "Birgador qo'shildi");
-      return true;
-    } else {
-      toast.error('Xatolik', result.error || "Qo'shishda xatolik");
-      return false;
-    }
-  }, [chiefRole, createChief, toast]);
+      if (result.success) {
+        toast.success('Muvaffaqiyatli', "Birgador qo'shildi");
+        return true;
+      } else {
+        toast.error('Xatolik', result.error || "Qo'shishda xatolik");
+        return false;
+      }
+    },
+    [chiefRole, createChief, toast]
+  );
 
   return {
     handleSortChange,
@@ -238,4 +273,3 @@ export const useChiefHandlers = ({
     setDeleteDialog,
   };
 };
-

@@ -13,6 +13,14 @@ interface CellRendererProps {
   onCellEdit: (field: keyof ChiefItem, value: any) => void;
 }
 
+interface StatusRendererProps {
+  value: any;
+  row: ChiefItem;
+  isEditing: boolean;
+  editingData: Partial<ChiefItem>;
+  onCellEdit: (field: keyof ChiefItem, value: any) => void;
+}
+
 interface PhoneCellProps extends CellRendererProps {
   copiedPhone: number | null;
   onCopyPhone: (phone: string, chiefId: number, password?: string) => void;
@@ -67,7 +75,7 @@ export const PhoneCell = ({
   if (isEditing) {
     return (
       <PhoneNumberInput
-        value={editingData.phoneNumber || value || ''}
+        value={editingData.phoneNumber!}
         onChange={(val) => onCellEdit('phoneNumber', val)}
         placeholder="+998 (XX) XXX-XX-XX"
         className="w-full h-8 text-xs"
@@ -272,21 +280,40 @@ export const BuildingCell = ({
   );
 };
 
-export const StatusCell = ({ value }: { value: string }) => {
-  const statusColors = {
-    ACTIVE: 'bg-green-100 text-green-700',
-    INACTIVE: 'bg-gray-100 text-gray-700',
-  };
-
+export const StatusCell = ({
+  value,
+  row: _row,
+  isEditing,
+  onCellEdit,
+  editingData,
+}: StatusRendererProps) => {
   const statusLabels = {
     ACTIVE: 'Фаол',
     INACTIVE: 'Нофаол',
   };
 
+  if (isEditing) {
+    return (
+      <select
+        value={editingData.status}
+        onChange={(e) => onCellEdit('status', e.target.value)}
+        className="w-full border rounded px-2 py-1 text-xs"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <option value="ACTIVE">Фаол</option>
+        <option value="INACTIVE">Нофаол</option>
+      </select>
+    );
+  }
+
+  const statusColors = {
+    ACTIVE: 'bg-green-100 text-green-700',
+    INACTIVE: 'bg-red-100 text-red-700',
+  };
   return (
     <span
       className={`px-2 py-1 rounded text-xs font-medium ${
-        statusColors[value as keyof typeof statusColors] || ''
+        statusColors[value as keyof typeof statusColors]
       }`}
     >
       {statusLabels[value as keyof typeof statusLabels] || value}

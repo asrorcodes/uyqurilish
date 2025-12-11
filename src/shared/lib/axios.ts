@@ -1,131 +1,147 @@
-import axios, { AxiosError } from "axios";
-import type { InternalAxiosRequestConfig } from "axios";
+import axios, { AxiosError } from 'axios';
+import type { InternalAxiosRequestConfig } from 'axios';
 
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://84.247.139.7:8081/api/v1",
+  baseURL: import.meta.env.VITE_API_URL || 'http://84.247.139.7:8081/api/v1',
   headers: {
-    "Content-Type": "application/json",
+    'Content-Type': 'application/json',
   },
 });
 
-// Request interceptor - har bir so'rovga token qo'shadi
+// Request interceptor
 api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
-	const token = localStorage.getItem('token')
-	if (token) {
-		config.headers.Authorization = `Bearer ${token}`
-	}
-	return config
-})
+  const token = localStorage.getItem('token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
 
-// Response interceptor - 401 xatosi bo'lganda avtomatik refresh qiladi
+// Response interceptor
 let isRefreshing = false;
 let failedQueue: Array<{
-	resolve: (value?: any) => void;
-	reject: (error?: any) => void;
+  resolve: (value?: any) => void;
+  reject: (error?: any) => void;
 }> = [];
 
-const processQueue = (error: AxiosError | null, token: string | null = null) => {
-	failedQueue.forEach(prom => {
-		if (error) {
-			prom.reject(error);
-		} else {
-			prom.resolve(token);
-		}
-	});
-	
-	failedQueue = [];
+const processQueue = (
+  error: AxiosError | null,
+  token: string | null = null
+) => {
+  failedQueue.forEach((prom) => {
+    if (error) {
+      prom.reject(error);
+    } else {
+      prom.resolve(token);
+    }
+  });
+
+  failedQueue = [];
 };
 
 api.interceptors.response.use(
-	(response) => response,
-	async (error: AxiosError) => {
-		const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
+  (response) => response,
+  async (error: AxiosError) => {
+    const originalRequest = error.config as InternalAxiosRequestConfig & {
+      _retry?: boolean;
+    };
 
-		// Agar 401 xatosi bo'lsa va hali retry qilinmagan bo'lsa
-		if (error.response?.status === 401 && !originalRequest._retry) {
-			if (isRefreshing) {
-				// Agar refresh jarayonida bo'lsa, so'rovni queue'ga qo'shamiz
-				return new Promise((resolve, reject) => {
-					failedQueue.push({ resolve, reject });
-				})
-					.then(token => {
-						if (originalRequest.headers) {
-							originalRequest.headers.Authorization = `Bearer ${token}`;
-						}
-						return api(originalRequest);
-					})
-					.catch(err => {
-						return Promise.reject(err);
-					});
-			}
+    // MUHIM: Login endpoint uchun interceptor ishlamasligi kerak
+    if (
+      originalRequest.url?.includes('/auth') &&
+      originalRequest.method === 'post'
+    ) {
+      return Promise.reject(error);
+    }
 
-			originalRequest._retry = true;
-			isRefreshing = true;
+    // 401 xatosi va retry qilinmagan
+    if (error.response?.status === 401 && !originalRequest._retry) {
+      if (isRefreshing) {
+        return new Promise((resolve, reject) => {
+          failedQueue.push({ resolve, reject });
+        })
+          .then((token) => {
+            if (originalRequest.headers) {
+              originalRequest.headers.Authorization = `Bearer ${token}`;
+            }
+            return api(originalRequest);
+          })
+          .catch((err) => {
+            return Promise.reject(err);
+          });
+      }
 
-			// Refresh token'ni localStorage'dan o'qiyapmiz
-			const authStorage = localStorage.getItem('auth-storage');
-			if (!authStorage) {
-				isRefreshing = false;
-				processQueue(error, null);
-				// Logout qilish
-				window.location.href = '/auth';
-				return Promise.reject(error);
-			}
+      originalRequest._retry = true;
+      isRefreshing = true;
 
-			try {
-				const authData = JSON.parse(authStorage);
-				const refreshToken = authData?.state?.refreshToken;
+      const authStorage = localStorage.getItem('auth-storage');
+      if (!authStorage) {
+        isRefreshing = false;
+        processQueue(error, null);
 
-				if (!refreshToken) {
-					throw new Error('No refresh token');
-				}
+        // TUZATILDI: Faqat login sahifasida bo'lmasak redirect qilish
+        if (!window.location.pathname.includes('/auth')) {
+          localStorage.clear();
+          sessionStorage.clear();
+          window.location.href = '/auth';
+        }
+        return Promise.reject(error);
+      }
 
-				// Refresh endpoint'iga so'rov yuborish (Authorization header'siz)
-				const refreshResponse = await axios.post(
-					`${import.meta.env.VITE_API_URL || "http://84.247.139.7:8081/api/v1"}/auth/tokens`,
-					{ token: refreshToken },
-					{
-						headers: {
-							"Content-Type": "application/json",
-						},
-					}
-				);
+      try {
+        const authData = JSON.parse(authStorage);
+        const refreshToken = authData?.state?.refreshToken;
 
-				const newAccessToken = refreshResponse.data.data.accessToken;
-				const newRefreshToken = refreshResponse.data.data.refreshToken;
+        if (!refreshToken) {
+          throw new Error('No refresh token');
+        }
 
-				// Token'larni yangilash
-				localStorage.setItem("token", newAccessToken);
-				
-				// Zustand store'ni yangilash
-				if (authData?.state) {
-					authData.state.accessToken = newAccessToken;
-					authData.state.refreshToken = newRefreshToken;
-					localStorage.setItem("auth-storage", JSON.stringify(authData));
-				}
+        const refreshResponse = await axios.post(
+          `${
+            import.meta.env.VITE_API_URL || 'http://84.247.139.7:8081/api/v1'
+          }/auth/tokens`,
+          { token: refreshToken },
+          {
+            headers: {
+              'Content-Type': 'application/json',
+            },
+          }
+        );
 
-				// Original so'rovni yangi token bilan qayta yuborish
-				if (originalRequest.headers) {
-					originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-				}
+        const newAccessToken = refreshResponse.data.data.accessToken;
+        const newRefreshToken = refreshResponse.data.data.refreshToken;
 
-				isRefreshing = false;
-				processQueue(null, newAccessToken);
+        localStorage.setItem('token', newAccessToken);
 
-				return api(originalRequest);
-			} catch (refreshError) {
-				isRefreshing = false;
-				processQueue(refreshError as AxiosError, null);
-				
-				// Refresh ham ishlamasa, logout qilish - localStorage va sessionStorage ni to'liq tozalash
-				localStorage.clear();
-				sessionStorage.clear();
-				window.location.href = '/auth';
-				
-				return Promise.reject(refreshError);
-			}
-		}
+        if (authData?.state) {
+          authData.state.accessToken = newAccessToken;
+          authData.state.refreshToken = newRefreshToken;
+          localStorage.setItem('auth-storage', JSON.stringify(authData));
+        }
 
-		return Promise.reject(error);
-	}
+        if (originalRequest.headers) {
+          originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
+        }
+
+        isRefreshing = false;
+        processQueue(null, newAccessToken);
+
+        return api(originalRequest);
+      } catch (refreshError) {
+        isRefreshing = false;
+        processQueue(refreshError as AxiosError, null);
+
+        // TUZATILDI: Faqat login sahifasida bo'lmasak redirect qilish
+        if (!window.location.pathname.includes('/auth')) {
+          localStorage.clear();
+          sessionStorage.clear();
+          window.location.href = '/auth';
+        }
+
+        return Promise.reject(refreshError);
+      }
+    }
+
+    return Promise.reject(error);
+  }
 );
