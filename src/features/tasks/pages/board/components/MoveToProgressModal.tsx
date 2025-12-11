@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -77,6 +77,9 @@ export const MoveToProgressModal = ({
   const [workAmount, setWorkAmount] = useState<number>(0);
   const [hasAmountChanged, setHasAmountChanged] = useState(false);
   
+  // Track if estimateAmount items have been auto-selected
+  const hasAutoSelectedRef = useRef<boolean>(false);
+  
   // Hooks for dropdowns
   const { buildings } = useBuildings();
   const { buildingSection } = useBuildingSection(buildingId);
@@ -123,8 +126,9 @@ export const MoveToProgressModal = ({
       setWorkCode(work.workCode || '');
       setUnit(work.unit || '');
       // Иш миқдори = amount - completeAmount
+      // Agar ayirma manfiy bo'lsa, 0 qaytariladi
       const remainingAmount = (work.amount || 0) - (work.completedAmount || 0);
-      const initialAmount = remainingAmount > 0 ? remainingAmount : 0;
+      const initialAmount = Math.max(0, remainingAmount);
       setAmount(initialAmount);
       setWorkAmount(initialAmount);
       setHasAmountChanged(false);
@@ -165,6 +169,40 @@ export const MoveToProgressModal = ({
     }
   }, [work?.buildingSectionName, buildingId, buildingSection]);
 
+  // estimateAmount bilan avtomatik to'ldirilganda tanlashni qo'shish
+  // Faqat birinchi marta items yuklanganda
+  useEffect(() => {
+    if (open && items.length > 0 && !resourcesLoading && !hasAutoSelectedRef.current) {
+      // Har bir item uchun estimateAmount mavjud bo'lsa, avtomatik tanlash
+      items.forEach((item) => {
+        if (item.estimateAmount && item.estimateAmount > 0) {
+          // Agar allaqachon tanlangan bo'lsa va quantity mavjud bo'lsa, o'tkazib yuboramiz
+          const currentQty = quantities[item.resourceTypeId];
+          const isSelected = selectedIds.includes(item.resourceTypeId);
+          
+          // Agar tanlanmagan yoki quantity 0 bo'lsa, tanlash va to'ldirish
+          if (!isSelected || !currentQty || currentQty === 0) {
+            // Avval tanlash (agar tanlanmagan bo'lsa)
+            if (!isSelected) {
+              toggleSelect(item.resourceTypeId, item);
+            }
+            // Keyin quantity ni estimateAmount bilan to'ldirish
+            updateQuantity(item.resourceTypeId, item.estimateAmount);
+          }
+        }
+      });
+      hasAutoSelectedRef.current = true;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, open, resourcesLoading]);
+
+  // Modal yopilganda ref ni reset qilish
+  useEffect(() => {
+    if (!open) {
+      hasAutoSelectedRef.current = false;
+    }
+  }, [open]);
+
   // Format number with all decimal places
   const formatNumberWithDecimals = (value: number) => {
     const num = Number(value || 0);
@@ -180,8 +218,10 @@ export const MoveToProgressModal = ({
     return name.length > max ? name.slice(0, max) + '…' : name;
   };
 
-  // Get all selected items for summary
-  const summaryItems = getAllSelectedItems();
+  // Get all selected items for summary - useMemo bilan optimizatsiya
+  const summaryItems = useMemo(() => {
+    return getAllSelectedItems();
+  }, [getAllSelectedItems, selectedIds, quantities]);
 
   const handleSubmit = async () => {
     // Permission tekshiruvi: agar barcha permission'lar true bo'lmasa, POST so'rovni bloklash
@@ -456,11 +496,8 @@ export const MoveToProgressModal = ({
                                         if (!isDisabled) {
                                           // Format value to 2 decimal places before saving
                                           const formattedValue = typeof value === 'number' ? Number(value.toFixed(2)) : value;
-                                          updateQuantity(
-                                            item.resourceTypeId,
-                                            formattedValue
-                                          );
-                                          // Miqdor kiritilganda avtomatik tanlash (checkbox o'rniga)
+                                          
+                                          // Avval miqdor kiritilganda avtomatik tanlash (checkbox o'rniga)
                                           if (formattedValue > 0 && !selectedIds.includes(item.resourceTypeId)) {
                                             toggleSelect(item.resourceTypeId, item);
                                           }
@@ -468,6 +505,12 @@ export const MoveToProgressModal = ({
                                           if (formattedValue === 0 && selectedIds.includes(item.resourceTypeId)) {
                                             toggleSelect(item.resourceTypeId, item);
                                           }
+                                          
+                                          // Keyin quantity ni yangilash
+                                          updateQuantity(
+                                            item.resourceTypeId,
+                                            formattedValue
+                                          );
                                         }
                                       }}
                                       onKeyDown={(e: React.KeyboardEvent) => {
@@ -529,26 +572,29 @@ export const MoveToProgressModal = ({
                                   <div className="text-xs text-gray-500 mb-1">
                                     Миқдор
                                   </div>
-                                  <FormattedNumberInput
-                                    value={qty || item.estimateAmount || 0}
-                                    onChange={(value) => {
-                                      if (!isDisabled) {
-                                        // Format value to 2 decimal places before saving
-                                        const formattedValue = typeof value === 'number' ? Number(value.toFixed(2)) : value;
-                                        updateQuantity(
-                                          item.resourceTypeId,
-                                          formattedValue
-                                        );
-                                        // Miqdor kiritilganda avtomatik tanlash (checkbox o'rniga)
-                                        if (formattedValue > 0 && !selectedIds.includes(item.resourceTypeId)) {
-                                          toggleSelect(item.resourceTypeId, item);
+                                    <FormattedNumberInput
+                                      value={qty || item.estimateAmount || 0}
+                                      onChange={(value) => {
+                                        if (!isDisabled) {
+                                          // Format value to 2 decimal places before saving
+                                          const formattedValue = typeof value === 'number' ? Number(value.toFixed(2)) : value;
+                                          
+                                          // Avval miqdor kiritilganda avtomatik tanlash (checkbox o'rniga)
+                                          if (formattedValue > 0 && !selectedIds.includes(item.resourceTypeId)) {
+                                            toggleSelect(item.resourceTypeId, item);
+                                          }
+                                          // Miqdor 0 bo'lsa, tanlashdan olib tashlash
+                                          if (formattedValue === 0 && selectedIds.includes(item.resourceTypeId)) {
+                                            toggleSelect(item.resourceTypeId, item);
+                                          }
+                                          
+                                          // Keyin quantity ni yangilash
+                                          updateQuantity(
+                                            item.resourceTypeId,
+                                            formattedValue
+                                          );
                                         }
-                                        // Miqdor 0 bo'lsa, tanlashdan olib tashlash
-                                        if (formattedValue === 0 && selectedIds.includes(item.resourceTypeId)) {
-                                          toggleSelect(item.resourceTypeId, item);
-                                        }
-                                      }
-                                    }}
+                                      }}
                                     onKeyDown={(e: React.KeyboardEvent) => {
                                       if (e.key === 'Enter' && !isDisabled) {
                                         e.preventDefault();
@@ -774,13 +820,13 @@ export const MoveToProgressModal = ({
                         <button
                           type="button"
                           onClick={async () => {
-                            // Refetch resources with new workAmount first
+                            // workAmount ni yangilash
+                            setWorkAmount(amount);
+                            setHasAmountChanged(false);
+                            // API so'rovini yangi workAmount bilan yuborish
                             if (refetchResources) {
                               await refetchResources(amount);
                             }
-                            // Then update workAmount state
-                            setWorkAmount(amount);
-                            setHasAmountChanged(false);
                           }}
                           className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded hover:bg-gray-100 transition-colors"
                           title="Saqlash va qayta yuklash"
