@@ -99,7 +99,7 @@ export const BoardFilters = memo(
               options={buildingOptions}
               onChange={(vals) => {
                 updateFilter('buildingIds', vals);
-                if (vals.length === 0) updateFilter('buildingSectionIds', []);
+                if (vals.length === 0) updateFilter('buildingIds', []);
               }}
               placeholder={buildingsLoading ? 'Юкланмоқда...' : 'Объект'}
               allowCustomValue={false}
