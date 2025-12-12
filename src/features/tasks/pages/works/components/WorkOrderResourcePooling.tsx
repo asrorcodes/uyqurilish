@@ -113,7 +113,7 @@ const WorkOrderResourcePooling = ({
       <AlertDialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <AlertDialogHeader>
           <AlertDialogTitle className="text-xl">
-            Ресурсларни бириктириш
+            Ресурсларни бириктириш 
           </AlertDialogTitle>
           <AlertDialogDescription>
             {workName && (
