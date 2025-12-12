@@ -579,6 +579,7 @@ export const getWorkOrderPrePayments = async (
 export interface RequestMoneyForWorkOrderRequest {
   amount: number;
   moneyTypeId: number;
+  comment: string;
 }
 
 export const requestMoneyForWorkOrder = async (

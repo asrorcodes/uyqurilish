@@ -651,7 +651,7 @@ export const EditWorkOrderModal = ({
     };
   }, [work, workOrderDetail, workCode, moneyTypeId]);
 
-  const handleMoneyRequestSubmit = async (amount: number) => {
+  const handleMoneyRequestSubmit = async (amount: number, comment: string) => {
     // Permission tekshiruvi: agar barcha permission'lar true bo'lmasa, pul so'rovini bloklash
     if (
       !permissions ||
@@ -675,6 +675,7 @@ export const EditWorkOrderModal = ({
         {
           amount,
           moneyTypeId: moneyTypeId || 1,
+          comment
         }
       );
       // Refresh work order detail to get updated remainAmount
@@ -769,7 +770,6 @@ export const EditWorkOrderModal = ({
         updateQuantity(item.resourceTypeId, 0);
         toggleSelect(item.resourceTypeId, item);
       });
-      
 
       if (onSuccess) {
         onSuccess();
