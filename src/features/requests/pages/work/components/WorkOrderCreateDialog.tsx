@@ -11,7 +11,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { EditableCombobox } from '@/components/common/EditableCombobox';
-import WorkOrderResourcePooling from '@/features/tasks/pages/works/components/WorkOrderResourcePooling';
+import WorkOrderResourcePoolingForRequest from './WorkOrderResourcePoolingForRequest';
 import {
   getWorkTypes,
   getChiefStaffs,
@@ -24,7 +24,7 @@ import { useUnits } from '@/hooks/common/useUnits';
 import { useBuildings } from '@/hooks/common/useBuildings';
 import type { WorkOrderCreateRequest } from '../types';
 import type { BuildingSection } from '@/types/buildSection';
-import type { WorkOrderResourceItem } from '@/features/tasks/pages/works/types/works';
+import type { WorkOrderResourceItemForRequest } from '../hooks/useWorkOrderResourcePoolingForRequest';
 
 interface WorkOrderCreateDialogProps {
   open: boolean;
@@ -283,9 +283,9 @@ export const WorkOrderCreateDialog = ({
   // Handle resource pooling save
   const handleResourcePoolingSave = useCallback(
     (payload: {
-      materials: WorkOrderResourceItem[];
-      instruments: WorkOrderResourceItem[];
-      techniques: WorkOrderResourceItem[];
+      materials: WorkOrderResourceItemForRequest[];
+      instruments: WorkOrderResourceItemForRequest[];
+      techniques: WorkOrderResourceItemForRequest[];
     }) => {
       const allResources: ResourceItem[] = [
         // Material va Instrument uchun unitPrice null bo'lishi kerak
@@ -797,7 +797,7 @@ export const WorkOrderCreateDialog = ({
                         : 'bg-gray-200 text-gray-500 cursor-not-allowed'
                     }`}
                   >
-                    Ресурсларни бириктириш
+                    Ресурсларни бириктириш 
                   </Button>
                   {selectedResources.length > 0 && (
                     <span className="text-sm text-gray-600 bg-gray-100 px-3 py-1 rounded-full">
@@ -823,11 +823,10 @@ export const WorkOrderCreateDialog = ({
       </AlertDialog>
 
       {/* Resource Pooling Dialog */}
-      <WorkOrderResourcePooling
+      <WorkOrderResourcePoolingForRequest
         open={resourcePoolingOpen}
         onOpenChange={setResourcePoolingOpen}
         onSave={handleResourcePoolingSave}
-        requiredWorkId={undefined}
         buildingId={buildingId ? Number(buildingId) : undefined}
         workName={workTypeName}
       />
