@@ -31,7 +31,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { cn } from '@/lib/utils';
 import { FormattedNumberInput } from '@/components/common/inputs/FormattedNumberInput';
 import { useBrigadirs } from '../../work-plan/hooks/useWorkPlan';
-import { useEstimateResources } from '../hooks/useEstimateResources';
+import { useEstimateResources, type ResourceItem } from '../hooks/useEstimateResources';
 import { useBuildings } from '@/hooks/common/useBuildings';
 import { useBuildingSection } from '@/hooks/common/useBuildingSection';
 import { createWorkOrder, type CreateWorkOrderRequest } from '../api/boardApi';
@@ -285,8 +285,8 @@ export const MoveToProgressModal = ({
     setLoading(true);
     try {
       // Get selected resources
-      const selectedResources = getAllSelectedItems();
-      const resources = selectedResources.map((item) => {
+      const selectedResources: Array<ResourceItem & { tab: "MATERIAL" | "INSTRUMENT" | "TECHNIQUE" }> = getAllSelectedItems();
+      const resources = selectedResources.map((item: ResourceItem & { tab: "MATERIAL" | "INSTRUMENT" | "TECHNIQUE" }) => {
         // Material va Instrument uchun unitPrice null, Technique uchun qiymat
         const isTechnique = item.tab === 'TECHNIQUE';
         const unitPriceValue = isTechnique 
@@ -456,7 +456,7 @@ export const MoveToProgressModal = ({
                         const checked = selectedIds.includes(
                           item.resourceTypeId
                         );
-                        const qty = quantities[item.resourceTypeId] ?? 0;
+                        const qty = quantities[item.resourceTypeId];
                         const isDisabled =
                           tab === 'TECHNIQUE' ? false : item.amount === 0;
 
@@ -533,7 +533,7 @@ export const MoveToProgressModal = ({
                                       Миқдор 
                                     </div>
                                     <FormattedNumberInput
-                                      value={qty > 0 ? qty : (item.estimateAmount || 0)}
+                                      value={qty !== undefined && qty !== null ? qty : (item.estimateAmount || 0)}
                                       onChange={(value) => {
                                         if (!isDisabled) {
                                           // Format value to 2 decimal places before saving
@@ -615,7 +615,7 @@ export const MoveToProgressModal = ({
                                     Миқдор
                                   </div>
                                   <FormattedNumberInput
-                                    value={qty > 0 ? qty : (item.estimateAmount || 0)}
+                                    value={qty !== undefined && qty !== null ? qty : (item.estimateAmount || 0)}
                                     onChange={(value) => {
                                       if (!isDisabled) {
                                         // Format value to 2 decimal places before saving
