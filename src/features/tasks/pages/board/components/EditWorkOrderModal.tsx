@@ -71,7 +71,10 @@ interface EditWorkOrderModalProps {
   permissions?: {
     isRequestMoney: boolean;
     isCreate: boolean;
-    isConfirm: boolean;
+    isUpdateStatus: boolean;
+    isUpdateChildStatus: boolean;
+    isUpdate: boolean;
+    isDelete: boolean;
   } | null;
 }
 
@@ -354,13 +357,8 @@ export const EditWorkOrderModal = ({
   }, 0);
 
   const handleSubmit = async () => {
-    // Permission tekshiruvi: agar barcha permission'lar true bo'lmasa, PUT so'rovni bloklash
-    if (
-      !permissions ||
-      !permissions.isRequestMoney ||
-      !permissions.isCreate ||
-      !permissions.isConfirm
-    ) {
+    // Permission tekshiruvi: isUpdate true bo'lishi kerak
+    if (!permissions || !permissions.isUpdate) {
       return;
     }
 
@@ -652,13 +650,8 @@ export const EditWorkOrderModal = ({
   }, [work, workOrderDetail, workCode, moneyTypeId]);
 
   const handleMoneyRequestSubmit = async (amount: number, comment: string) => {
-    // Permission tekshiruvi: agar barcha permission'lar true bo'lmasa, pul so'rovini bloklash
-    if (
-      !permissions ||
-      !permissions.isRequestMoney ||
-      !permissions.isCreate ||
-      !permissions.isConfirm
-    ) {
+    // Permission tekshiruvi: isRequestMoney true bo'lishi kerak
+    if (!permissions || !permissions.isRequestMoney) {
       toast.error('Xatolik', 'Пул сўровлари учун рухсат йўқ');
       return;
     }
@@ -842,7 +835,7 @@ export const EditWorkOrderModal = ({
 
                 {/* Right side: Status, Money Request button, and Details */}
                 <div className="flex items-center gap-2 flex-shrink-0 ">
-                  {(currentStatus || work.status) && (
+                  {permissions?.isUpdateChildStatus && (currentStatus || work.status) && (
                     <Select
                       value={
                         (currentStatus || work.status) === 'FINISHED'
@@ -889,7 +882,7 @@ export const EditWorkOrderModal = ({
                       </SelectContent>
                     </Select>
                   )}
-                  {workOrderDetail && workOrderDetail.remainAmount > 0 && (
+                  {permissions?.isRequestMoney && workOrderDetail && workOrderDetail.remainAmount > 0 && (
                     <Button
                       variant="outline"
                       size="sm"
@@ -2265,9 +2258,7 @@ export const EditWorkOrderModal = ({
                     disabled={
                       loading ||
                       !permissions ||
-                      !permissions.isRequestMoney ||
-                      !permissions.isCreate ||
-                      !permissions.isConfirm ||
+                      !permissions.isUpdate ||
                       !buildingId ||
                       !buildingSectionId ||
                       !categoryName ||

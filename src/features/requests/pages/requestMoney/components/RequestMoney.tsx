@@ -83,8 +83,10 @@ const RequestMoney = memo(function RequestMoney() {
     useState(false);
 
   // Permissions for moneyrequest
-  const [canConfirm, setCanConfirm] = useState<boolean>(false);
   const [canCreate, setCanCreate] = useState<boolean>(false);
+  const [canDelete, setCanDelete] = useState<boolean>(false);
+  const [canUpdateStatus, setCanUpdateStatus] = useState<boolean>(false);
+  const [canMadeMoney, setCanMadeMoney] = useState<boolean>(false);
   const [canUpdate, setCanUpdate] = useState<boolean>(false);
 
   // Debounce search text
@@ -107,8 +109,10 @@ const RequestMoney = memo(function RequestMoney() {
           const { data, timestamp } = JSON.parse(cached);
           const now = Date.now();
           if (now - timestamp < PERMISSIONS_CACHE_TTL) {
-            setCanConfirm(Boolean(data?.isConfirm));
             setCanCreate(Boolean(data?.isCreate));
+            setCanDelete(Boolean(data?.isDelete));
+            setCanUpdateStatus(Boolean(data?.isUpdateStatus));
+            setCanMadeMoney(Boolean(data?.isMadeMoney));
             setCanUpdate(Boolean(data?.isUpdate));
             return;
           }
@@ -123,12 +127,16 @@ const RequestMoney = memo(function RequestMoney() {
         const list = res?.data || [];
         const item = list.find((p: any) => p?.name === 'moneyrequest');
         const permissionData = {
-          isConfirm: Boolean(item?.permission?.isConfirm),
           isCreate: Boolean(item?.permission?.isCreate),
+          isDelete: Boolean(item?.permission?.isDelete),
+          isUpdateStatus: Boolean(item?.permission?.isUpdateStatus),
+          isMadeMoney: Boolean(item?.permission?.isMadeMoney),
           isUpdate: Boolean(item?.permission?.isUpdate),
         };
-        setCanConfirm(permissionData.isConfirm);
         setCanCreate(permissionData.isCreate);
+        setCanDelete(permissionData.isDelete);
+        setCanUpdateStatus(permissionData.isUpdateStatus);
+        setCanMadeMoney(permissionData.isMadeMoney);
         setCanUpdate(permissionData.isUpdate);
 
         // Cache the result
@@ -141,8 +149,10 @@ const RequestMoney = memo(function RequestMoney() {
           // Ignore cache errors
         }
       } catch (e) {
-        setCanConfirm(false);
         setCanCreate(false);
+        setCanDelete(false);
+        setCanUpdateStatus(false);
+        setCanMadeMoney(false);
         setCanUpdate(false);
       }
     };
@@ -255,25 +265,16 @@ const RequestMoney = memo(function RequestMoney() {
             const isStatusEditing = statusEditingIds.includes(rowId);
             const isRowEditing = modifiedRows.includes(rowId);
             const statusValue = value || 'PENDING';
-            const statusUpper = statusValue.toUpperCase();
 
-            // Status o'zgartirish: canConfirm true bo'lsa va faqat status SEND bo'lsa
-            // SEND holatida faqat ACCEPTED yoki REJECTED ga o'zgartirish mumkin
-            const canEditStatus = canConfirm && statusUpper === 'SEND';
+            // Status o'zgartirish: canUpdateStatus true bo'lsa, barcha status'larda o'zgartirish mumkin
+            const canEditStatus = canUpdateStatus;
 
             // Status editing holatida select ko'rsatish (lekin edit rejimi ochilmaydi)
             if (isStatusEditing) {
-              // Agar SEND bo'lsa, faqat ACCEPTED va REJECTED ko'rsatish
-              const availableOptions =
-                statusUpper === 'SEND'
-                  ? STATUS_OPTIONS.filter(
-                      (opt) =>
-                        opt.value === 'ACCEPTED' || opt.value === 'REJECTED'
-                    )
-                  : STATUS_OPTIONS;
+              // Barcha status option'lari ko'rsatiladi
+              const availableOptions = STATUS_OPTIONS;
 
-              // Select value: agar status "SEND" bo'lsa va availableOptions'da statusValue yo'q bo'lsa, undefined
-              // Aks holda statusValue'ni ishlat (agar u availableOptions'da bo'lsa)
+              // Select value: agar statusValue availableOptions'da bo'lsa, uni ishlat
               const selectValue = availableOptions.find(
                 (opt) => opt.value === statusValue
               )
@@ -367,9 +368,9 @@ const RequestMoney = memo(function RequestMoney() {
             const isStatusBlocked =
               statusUpper === 'REJECTED' || statusUpper === 'ACCEPTED';
 
-            // isCreate=true bo'lsa "Сўралди" ustunini o'zgartirish imkoni bo'ladi
+            // isUpdate=true bo'lsa "Сўралди" ustunini o'zgartirish imkoni bo'ladi
             // Lekin status REJECTED yoki ACCEPTED bo'lsa, hech qanday o'zgartirish mumkin emas
-            const isDisabled = !canCreate || isStatusBlocked;
+            const isDisabled = !canUpdate || isStatusBlocked;
 
             if (isEditing && !isDisabled) {
               // Yangi qator uchun faqat input, mavjud qator uchun input + pul birligi
@@ -462,9 +463,9 @@ const RequestMoney = memo(function RequestMoney() {
             const isStatusBlocked =
               statusUpper === 'REJECTED' || statusUpper === 'ACCEPTED';
 
-            // isUpdate=true bo'lsa "Берилди" ustunini o'zgartirish imkoni bo'ladi
+            // isMadeMoney=true bo'lsa "Берилди" ustunini o'zgartirish imkoni bo'ladi
             // Lekin status REJECTED yoki ACCEPTED bo'lsa, hech qanday o'zgartirish mumkin emas
-            const isDisabled = !canUpdate || isStatusBlocked;
+            const isDisabled = !canMadeMoney || isStatusBlocked;
 
             if (isEditing && !isDisabled) {
               // Yangi qator uchun faqat input, mavjud qator uchun input + pul birligi
@@ -525,8 +526,8 @@ const RequestMoney = memo(function RequestMoney() {
                   const isStatusBlocked =
                     statusUpper === 'REJECTED' || statusUpper === 'ACCEPTED';
 
-                  // isUpdate=true bo'lsa "Берилди" ustunini o'zgartirish imkoni bo'ladi
-                  if (!canUpdate || isDisabled || isStatusBlocked) return null;
+                  // isMadeMoney=true bo'lsa "Берилди" ustunini o'zgartirish imkoni bo'ladi
+                  if (!canMadeMoney || isDisabled || isStatusBlocked) return null;
 
                   return (
                     <button
@@ -630,13 +631,9 @@ const RequestMoney = memo(function RequestMoney() {
           icon: <Trash2 size={16} className="text-red-600" />,
           variant: 'outline',
           onClick: (row) => handleDeleteClick(row),
-          show: (row) => {
-            // isCreate=true va status=PENDING yoki REJECTED bo'lsa ko'rsatish
-            const statusUpper = row.status?.toUpperCase() || '';
-            return (
-              canCreate &&
-              (statusUpper === 'PENDING' || statusUpper === 'REJECTED')
-            );
+          show: () => {
+            // isDelete=true bo'lsa ko'rsatish
+            return canDelete;
           },
         },
       ],
@@ -652,8 +649,10 @@ const RequestMoney = memo(function RequestMoney() {
       statusEditingIds,
       moneyTypeOptions,
       moneyTypes,
-      canConfirm,
       canCreate,
+      canDelete,
+      canUpdateStatus,
+      canMadeMoney,
       canUpdate,
       handleCellEdit,
       handleSaveRow,

@@ -100,3 +100,9 @@ export const updateAllResources = async (
   );
   return res.data;
 };
+
+// DELETE - Requisition ni o'chirish
+export const deleteRequisition = async (requisitionId: number) => {
+  const res = await api.delete(`/requisitions/${requisitionId}/batch-delete`);
+  return res.data;
+};

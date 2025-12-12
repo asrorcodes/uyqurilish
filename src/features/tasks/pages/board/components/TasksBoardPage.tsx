@@ -32,7 +32,10 @@ const TasksBoardPage = () => {
   const [workRequestPermissions, setWorkRequestPermissions] = useState<{
     isRequestMoney: boolean;
     isCreate: boolean;
-    isConfirm: boolean;
+    isUpdateStatus: boolean;
+    isUpdateChildStatus: boolean;
+    isUpdate: boolean;
+    isDelete: boolean;
   } | null>(null);
 
   // Board ma'lumotlarini API orqali yuklaymiz
@@ -60,14 +63,20 @@ const TasksBoardPage = () => {
           setWorkRequestPermissions({
             isRequestMoney: Boolean(workRequestItem.permission.isRequestMoney),
             isCreate: Boolean(workRequestItem.permission.isCreate),
-            isConfirm: Boolean(workRequestItem.permission.isConfirm),
+            isUpdateStatus: Boolean(workRequestItem.permission.isUpdateStatus),
+            isUpdateChildStatus: Boolean(workRequestItem.permission.isUpdateChildStatus),
+            isUpdate: Boolean(workRequestItem.permission.isUpdate),
+            isDelete: Boolean(workRequestItem.permission.isDelete),
           });
         } else {
           // Agar permission yo'q bo'lsa, barcha false
           setWorkRequestPermissions({
             isRequestMoney: false,
             isCreate: false,
-            isConfirm: false,
+            isUpdateStatus: false,
+            isUpdateChildStatus: false,
+            isUpdate: false,
+            isDelete: false,
           });
         }
       } catch (error) {
@@ -76,7 +85,10 @@ const TasksBoardPage = () => {
         setWorkRequestPermissions({
           isRequestMoney: false,
           isCreate: false,
-          isConfirm: false,
+          isUpdateStatus: false,
+          isUpdateChildStatus: false,
+          isUpdate: false,
+          isDelete: false,
         });
       }
     };
@@ -134,12 +146,11 @@ const TasksBoardPage = () => {
     (work: BoardWorkItem, newStatus: BoardStatus, insertIndex?: number) => {
       // CREATED -> IN_PROGRESS: faqat modalni ochamiz, real POST modal ichida bo'ladi
       if (work.status === 'CREATED' && newStatus === 'IN_PROGRESS') {
-        // Permission tekshiruvi: agar barcha permission'lar true bo'lmasa, bloklash
+        // Permission tekshiruvi: isCreate va isUpdateStatus true bo'lishi kerak
         if (
           !workRequestPermissions ||
-          !workRequestPermissions.isRequestMoney ||
           !workRequestPermissions.isCreate ||
-          !workRequestPermissions.isConfirm
+          !workRequestPermissions.isUpdateStatus
         ) {
           toast.error(
             'Xatolik',
@@ -169,19 +180,21 @@ const TasksBoardPage = () => {
       }
 
       // Qolgan kombinatsiyalarni hook orqali backend bilan yangilaymiz
-      // Permission tekshiruvi: IN_PROGRESS va FINISHED ustunlarida o'zgartirishlar uchun
+      // Permission tekshiruvi: IN_PROGRESS <-> FINISHED uchun isUpdateChildStatus true bo'lishi kerak
       if (
-        (work.status === 'IN_PROGRESS' || work.status === 'FINISHED') &&
-        (!workRequestPermissions ||
-          !workRequestPermissions.isRequestMoney ||
-          !workRequestPermissions.isCreate ||
-          !workRequestPermissions.isConfirm)
+        (work.status === 'IN_PROGRESS' && newStatus === 'FINISHED') ||
+        (work.status === 'FINISHED' && newStatus === 'IN_PROGRESS')
       ) {
-        toast.error(
-          'Xatolik',
-          "Жараёнда va Якунланди ustunlarida o'zgartirishlar uchun ruxsat yo'q"
-        );
-        return;
+        if (
+          !workRequestPermissions ||
+          !workRequestPermissions.isUpdateChildStatus
+        ) {
+          toast.error(
+            'Xatolik',
+            "Жараёнда <-> Якунланди o'zgartirishlar uchun ruxsat yo'q"
+          );
+          return;
+        }
       }
       handleStatusChangeApi(work, newStatus, insertIndex);
     },

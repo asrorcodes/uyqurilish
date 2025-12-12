@@ -45,7 +45,10 @@ interface MoveToProgressModalProps {
   permissions?: {
     isRequestMoney: boolean;
     isCreate: boolean;
-    isConfirm: boolean;
+    isUpdateStatus: boolean;
+    isUpdateChildStatus: boolean;
+    isUpdate: boolean;
+    isDelete: boolean;
   } | null;
 }
 
@@ -266,12 +269,11 @@ export const MoveToProgressModal = ({
   }, [getAllSelectedItems, selectedIds, quantities]);
 
   const handleSubmit = async () => {
-    // Permission tekshiruvi: agar barcha permission'lar true bo'lmasa, POST so'rovni bloklash
+    // Permission tekshiruvi: isCreate va isUpdateStatus true bo'lishi kerak
     if (
       !permissions ||
-      !permissions.isRequestMoney ||
       !permissions.isCreate ||
-      !permissions.isConfirm
+      !permissions.isUpdateStatus
     ) {
       return;
     }
@@ -1086,9 +1088,8 @@ export const MoveToProgressModal = ({
               disabled={
                 loading ||
                 !permissions ||
-                !permissions.isRequestMoney ||
                 !permissions.isCreate ||
-                !permissions.isConfirm ||
+                !permissions.isUpdateStatus ||
                 !buildingId ||
                 !buildingSectionId ||
                 !categoryName ||
