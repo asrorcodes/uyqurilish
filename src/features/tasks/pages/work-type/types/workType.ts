@@ -38,15 +38,17 @@ export interface CategoryItem {
 export interface WorkTypeCreateRequest {
   name: string;
   code: string;
-  category_id: number;
-  unit_id: number;
+  category: string;
+  unit: string;
+  type: string;
 }
 
 export interface WorkTypeUpdateRequest {
   name: string;
   code: string;
-  category_id: number;
-  unit_id: number;
+  category: string;
+  unit: string;
+  type: string;
 }
 
 // ======================================
@@ -98,7 +100,7 @@ export type DataTableAction<T> = {
   label: string;
   icon?: React.ReactNode;
   onClick: (row: T) => void;
-  variant?: "default" | "destructive" | "outline" | "ghost";
+  variant?: 'default' | 'destructive' | 'outline' | 'ghost';
   show?: (row: T) => boolean;
 };
 
