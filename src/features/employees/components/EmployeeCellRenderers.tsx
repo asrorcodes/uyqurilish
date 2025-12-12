@@ -426,8 +426,7 @@ export const StatusCell = ({
 }: CellRendererProps) => {
   const statusLabels = {
     ACTIVE: 'Фаол',
-    DISABLED: 'Нофаол',
-    DELETED: 'DELETED',
+    INACTIVE: 'Нофаол',
   };
 
   if (isEditing) {
@@ -439,15 +438,14 @@ export const StatusCell = ({
         onClick={(e) => e.stopPropagation()}
       >
         <option value="ACTIVE">Фаол</option>
-        <option value="DISABLED">Нофаол</option>
+        <option value="INACTIVE">Нофаол</option>
       </select>
     );
   }
 
   const statusColors = {
     ACTIVE: 'bg-green-100 text-green-700',
-    DELETED: 'bg-red-100 text-red-700',
-    DISABLED: 'bg-gray-100 text-gray-700',
+    INACTIVE: 'bg-red-100 text-red-700',
   };
   return (
     <span

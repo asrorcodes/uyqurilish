@@ -1,6 +1,6 @@
-import { Save, X, Trash2 } from "lucide-react";
-import type { DataTableConfig } from "@/components/common/DataTable/types";
-import type { ChiefItem } from "../types/index";
+import { Save, X, Trash2 } from 'lucide-react';
+import type { DataTableConfig } from '@/components/common/DataTable/types';
+import type { ChiefItem } from '../types/index';
 import {
   FullNameCell,
   PhoneCell,
@@ -8,7 +8,7 @@ import {
   BuildingCell,
   StatusCell,
   CommentCell,
-} from "../components/ChiefCellRenderers";
+} from '../components/ChiefCellRenderers';
 
 interface TableConfigProps {
   editingRowId: number | null;
@@ -25,7 +25,9 @@ interface TableConfigProps {
   onCancelEdit: () => void;
   onDeleteClick: (id: number) => void;
   onRowClick: (row: ChiefItem) => void;
-  onSortChange?: (sorts: Array<{ field: string; direction: 'asc' | 'desc' }>) => void;
+  onSortChange?: (
+    sorts: Array<{ field: string; direction: 'asc' | 'desc' }>
+  ) => void;
 }
 
 export const createChiefsTableConfig = ({
@@ -44,9 +46,9 @@ export const createChiefsTableConfig = ({
   return {
     columns: [
       {
-        id: "fullName",
-        label: "Ф.И.Ш",
-        accessor: "fullName",
+        id: 'fullName',
+        label: 'Ф.И.Ш',
+        accessor: 'fullName',
         width: 20,
         editable: true,
         sortable: true,
@@ -61,9 +63,9 @@ export const createChiefsTableConfig = ({
         ),
       },
       {
-        id: "phoneNumber",
-        label: "Телефон",
-        accessor: "phoneNumber",
+        id: 'phoneNumber',
+        label: 'Телефон',
+        accessor: 'phoneNumber',
         width: 15,
         editable: true,
         sortable: true,
@@ -80,9 +82,9 @@ export const createChiefsTableConfig = ({
         ),
       },
       {
-        id: "jobTitle",
-        label: "Касби",
-        accessor: "jobTitle",
+        id: 'jobTitle',
+        label: 'Касби',
+        accessor: 'jobTitle',
         width: 15,
         editable: true,
         sortable: true,
@@ -97,9 +99,9 @@ export const createChiefsTableConfig = ({
         ),
       },
       {
-        id: "buildings",
-        label: "Объектлар",
-        accessor: "buildings",
+        id: 'buildings',
+        label: 'Объектлар',
+        accessor: 'buildings',
         width: 15,
         editable: true,
         sortable: false,
@@ -115,18 +117,26 @@ export const createChiefsTableConfig = ({
         ),
       },
       {
-        id: "status",
-        label: "Статус",
-        accessor: "status",
+        id: 'status',
+        label: 'Статус',
+        accessor: 'status',
         width: 10,
-        editable: false,
+        editable: true,
         sortable: true,
-        render: (value) => <StatusCell value={value} />,
+        render: (value, row) => (
+          <StatusCell
+            isEditing={editingRowId === row.id}
+            value={value}
+            row={row}
+            editingData={editingData}
+            onCellEdit={onCellEdit}
+          />
+        ),
       },
       {
-        id: "comment",
-        label: "Изоҳ",
-        accessor: "comment",
+        id: 'comment',
+        label: 'Изоҳ',
+        accessor: 'comment',
         width: 15,
         editable: true,
         render: (value, row) => (
@@ -142,23 +152,23 @@ export const createChiefsTableConfig = ({
     ],
     actions: [
       {
-        label: "Сақлаш",
+        label: 'Сақлаш',
         icon: <Save size={16} className="text-green-600" />,
-        variant: "ghost",
+        variant: 'ghost',
         onClick: onSaveEdit,
         show: (row) => editingRowId === row.id,
       },
       {
-        label: "Бекор қилиш",
+        label: 'Бекор қилиш',
         icon: <X size={16} className="text-red-600" />,
-        variant: "ghost",
+        variant: 'ghost',
         onClick: onCancelEdit,
         show: (row) => editingRowId === row.id,
       },
       {
-        label: "Ўчириш",
+        label: 'Ўчириш',
         icon: <Trash2 size={16} className="text-red-600" />,
-        variant: "destructive",
+        variant: 'destructive',
         onClick: (row) => onDeleteClick(row.id),
         show: (row) => editingRowId !== row.id,
       },
@@ -170,4 +180,3 @@ export const createChiefsTableConfig = ({
     onSortChange,
   };
 };
-

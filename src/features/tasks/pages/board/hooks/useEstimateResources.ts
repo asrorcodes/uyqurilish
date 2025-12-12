@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback } from "react";
+import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { api } from "@/shared/lib/axios";
 
 // API'dan keladigan estimate resource item tipi
@@ -69,6 +69,9 @@ export const useEstimateResources = ({
   const [allSelectedItems, setAllSelectedItems] = useState<
     Record<number, { item: ResourceItem; tab: "MATERIAL" | "INSTRUMENT" | "TECHNIQUE" }>
   >({});
+  
+  // Track if we've already fetched for this combination of open + requiredWorkId
+  const hasFetchedRef = useRef<string>('');
 
   // Transform EstimateResourceItem to ResourceItem
   const transformItem = (item: EstimateResourceItem): ResourceItem => {
@@ -117,6 +120,7 @@ export const useEstimateResources = ({
       setQuantities({});
       setUnitPrices({});
       setAllSelectedItems({});
+      hasFetchedRef.current = ''; // Reset fetch tracking
     }
   }, [open]);
 
@@ -129,12 +133,16 @@ export const useEstimateResources = ({
       setError(null);
 
       // Use customWorkAmount if provided, otherwise use workAmount from props
-      // eslint-disable-next-line react-hooks/exhaustive-deps
       const amountToUse = customWorkAmount !== undefined ? customWorkAmount : workAmount;
 
       // Build params manually to handle multiple sort parameters correctly
       const params = new URLSearchParams();
-      if (amountToUse !== undefined) params.append('workAmount', String(amountToUse));
+      // workAmount ni har doim yuboramiz (0 bo'lsa ham)
+      // amountToUse undefined/null bo'lmasa va NaN bo'lmasa
+      const finalWorkAmount = (amountToUse !== undefined && amountToUse !== null && !isNaN(amountToUse))
+        ? amountToUse
+        : ((workAmount !== undefined && workAmount !== null && !isNaN(workAmount)) ? workAmount : 0);
+      params.append('workAmount', String(finalWorkAmount));
       if (tab) params.append('type', tab);
       params.append('page', String(page));
       params.append('size', String(size));
@@ -159,19 +167,34 @@ export const useEstimateResources = ({
 
       setItems(transformedItems);
       setTotal(meta.total || transformedItems.length);
+      
+      // Update hasFetchedRef to reflect the current fetch
+      const fetchKey = `${open}-${requiredWorkId}-${tab}-${page}-${size}-${search}-${finalWorkAmount}`;
+      hasFetchedRef.current = fetchKey;
     } catch (e: any) {
       setError(e?.response?.data?.message || e.message || "Yuklashda xatolik");
     } finally {
       setLoading(false);
     }
-  }, [open, requiredWorkId, tab, page, size, search]);
+  }, [open, requiredWorkId, tab, page, size, search, workAmount]);
 
   // Fetch resources from estimate-resources endpoint
-  // Note: workAmount is not in dependencies to prevent auto-fetch when it changes
-  // Use refetch() with custom workAmount parameter instead
+  // Faqat open, requiredWorkId, tab, page, size, search, workAmount o'zgarganda fetch qilamiz
+  // workAmount o'zgarganda avtomatik fetch qilmaymiz (faqat foydalanuvchi "Save" bosganda)
   useEffect(() => {
+    // workAmount 0 bo'lsa fetch qilmaymiz (hali to'g'ri qiymat o'rnatilmagan)
+    if (open && requiredWorkId && workAmount !== undefined && workAmount !== null && workAmount > 0) {
+      // Create a unique key for this fetch combination (workAmount ni ham qo'shamiz)
+      const fetchKey = `${open}-${requiredWorkId}-${tab}-${page}-${size}-${search}-${workAmount}`;
+      
+      // Faqat bir marta fetch qilamiz (bir xil key uchun)
+      if (hasFetchedRef.current !== fetchKey) {
+        hasFetchedRef.current = fetchKey;
     fetchData();
-  }, [open, requiredWorkId, tab, page, size, search]);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, requiredWorkId, tab, page, size, search, workAmount]);
 
   const allSelected = useMemo(
     () => items.length > 0 && items.every((i) => selectedIds.includes(i.resourceTypeId)),
@@ -189,14 +212,35 @@ export const useEstimateResources = ({
         delete newState[id];
         return newState;
       });
+      // Quantities ni ham tozalash (ixtiyoriy)
+      // setQuantities((prev) => {
+      //   const newState = { ...prev };
+      //   delete newState[id];
+      //   return newState;
+      // });
     } else {
       // Add to selection
-      setSelectedIds((prev) => [...prev, id]);
-      setQuantities((prev) => (prev[id] !== undefined ? prev : { ...prev, [id]: 0 }));
-      setAllSelectedItems((prev) => ({
+      setSelectedIds((prev) => {
+        if (prev.includes(id)) return prev;
+        return [...prev, id];
+      });
+      // Quantities ni yangilash - agar mavjud bo'lmasa, estimateAmount yoki 0 qo'yamiz
+      setQuantities((prev) => {
+        if (prev[id] !== undefined) return prev;
+        // Agar estimateAmount mavjud bo'lsa, uni ishlatamiz, aks holda 0
+        const initialQuantity = (item.estimateAmount !== null && item.estimateAmount !== undefined && item.estimateAmount > 0)
+          ? item.estimateAmount
+          : 0;
+        return { ...prev, [id]: initialQuantity };
+      });
+      setAllSelectedItems((prev) => {
+        // Agar allaqachon tanlangan bo'lsa, yangilamaymiz
+        if (prev[id]) return prev;
+        return {
         ...prev,
         [id]: { item, tab },
-      }));
+        };
+      });
     }
   };
 

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -31,7 +31,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { cn } from '@/lib/utils';
 import { FormattedNumberInput } from '@/components/common/inputs/FormattedNumberInput';
 import { useBrigadirs } from '../../work-plan/hooks/useWorkPlan';
-import { useEstimateResources } from '../hooks/useEstimateResources';
+import { useEstimateResources, type ResourceItem } from '../hooks/useEstimateResources';
 import { useBuildings } from '@/hooks/common/useBuildings';
 import { useBuildingSection } from '@/hooks/common/useBuildingSection';
 import { createWorkOrder, type CreateWorkOrderRequest } from '../api/boardApi';
@@ -76,6 +76,11 @@ export const MoveToProgressModal = ({
   const [brigadirSearch, setBrigadirSearch] = useState('');
   const [workAmount, setWorkAmount] = useState<number>(0);
   const [hasAmountChanged, setHasAmountChanged] = useState(false);
+  
+  // Track if estimateAmount items have been auto-selected
+  const hasAutoSelectedRef = useRef<boolean>(false);
+  // Track previous estimateAmount values to detect changes
+  const previousEstimateAmountsRef = useRef<Record<number, number | null>>({});
   
   // Hooks for dropdowns
   const { buildings } = useBuildings();
@@ -123,8 +128,9 @@ export const MoveToProgressModal = ({
       setWorkCode(work.workCode || '');
       setUnit(work.unit || '');
       // Иш миқдори = amount - completeAmount
+      // Agar ayirma manfiy bo'lsa, 0 qaytariladi
       const remainingAmount = (work.amount || 0) - (work.completedAmount || 0);
-      const initialAmount = remainingAmount > 0 ? remainingAmount : 0;
+      const initialAmount = Math.max(0, remainingAmount);
       setAmount(initialAmount);
       setWorkAmount(initialAmount);
       setHasAmountChanged(false);
@@ -165,6 +171,80 @@ export const MoveToProgressModal = ({
     }
   }, [work?.buildingSectionName, buildingId, buildingSection]);
 
+  // estimateAmount bilan avtomatik to'ldirilganda tanlashni qo'shish
+  // Faqat birinchi marta items yuklanganda yoki refetch qilinganda
+  useEffect(() => {
+    if (open && items.length > 0 && !resourcesLoading && !hasAutoSelectedRef.current) {
+      // Har bir item uchun estimateAmount mavjud bo'lsa, avtomatik tanlash
+      items.forEach((item) => {
+        if (item.estimateAmount && item.estimateAmount > 0) {
+          // Agar allaqachon tanlangan bo'lsa va quantity mavjud bo'lsa, o'tkazib yuboramiz
+          const currentQty = quantities[item.resourceTypeId];
+          const isSelected = selectedIds.includes(item.resourceTypeId);
+          
+          // Agar tanlanmagan yoki quantity 0 bo'lsa, tanlash va to'ldirish
+          if (!isSelected || !currentQty || currentQty === 0) {
+            // Avval tanlash (agar tanlanmagan bo'lsa)
+            if (!isSelected) {
+              toggleSelect(item.resourceTypeId, item);
+            }
+            // Keyin quantity ni estimateAmount bilan to'ldirish
+            updateQuantity(item.resourceTypeId, item.estimateAmount);
+          }
+        }
+      });
+      hasAutoSelectedRef.current = true;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, open, resourcesLoading]);
+
+  // items o'zgarganda, estimateAmount yangilanganda quantities ni yangilash
+  // Bu refetch qilinganda yangi estimateAmount qiymatlarini ko'rsatish uchun
+  useEffect(() => {
+    if (open && items.length > 0 && !resourcesLoading) {
+      items.forEach((item) => {
+        if (item.estimateAmount !== null && item.estimateAmount !== undefined) {
+          const currentQty = quantities[item.resourceTypeId];
+          const isSelected = selectedIds.includes(item.resourceTypeId);
+          const previousEstimateAmount = previousEstimateAmountsRef.current[item.resourceTypeId];
+          
+          // Agar item tanlangan bo'lsa va quantity mavjud bo'lsa
+          if (isSelected && currentQty !== undefined && currentQty !== null) {
+            // Agar oldingi estimateAmount mavjud bo'lsa va currentQty oldingi estimateAmount bilan bir xil bo'lsa
+            // (ya'ni foydalanuvchi o'zgartirmagan), yangi estimateAmount bilan yangilash
+            if (previousEstimateAmount !== undefined && previousEstimateAmount !== null) {
+              // Oldingi estimateAmount bilan solishtirish (0.01 tolerance bilan)
+              const isQtyEqualToPreviousEstimate = Math.abs(currentQty - previousEstimateAmount) < 0.01;
+              
+              if (isQtyEqualToPreviousEstimate) {
+                // Foydalanuvchi o'zgartirmagan, yangi estimateAmount bilan yangilash
+                updateQuantity(item.resourceTypeId, item.estimateAmount);
+              }
+            } else {
+              // Oldingi estimateAmount mavjud emas (birinchi marta yoki yangi item)
+              // Agar currentQty 0 bo'lsa yoki hozirgi estimateAmount bilan bir xil bo'lsa, yangilash
+              if (currentQty === 0 || Math.abs(currentQty - item.estimateAmount) < 0.01) {
+                updateQuantity(item.resourceTypeId, item.estimateAmount);
+              }
+            }
+          }
+          
+          // Oldingi estimateAmount ni yangilash
+          previousEstimateAmountsRef.current[item.resourceTypeId] = item.estimateAmount;
+        }
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, open, resourcesLoading]);
+
+  // Modal yopilganda ref ni reset qilish
+  useEffect(() => {
+    if (!open) {
+      hasAutoSelectedRef.current = false;
+      previousEstimateAmountsRef.current = {};
+    }
+  }, [open]);
+
   // Format number with all decimal places
   const formatNumberWithDecimals = (value: number) => {
     const num = Number(value || 0);
@@ -180,8 +260,10 @@ export const MoveToProgressModal = ({
     return name.length > max ? name.slice(0, max) + '…' : name;
   };
 
-  // Get all selected items for summary
-  const summaryItems = getAllSelectedItems();
+  // Get all selected items for summary - useMemo bilan optimizatsiya
+  const summaryItems = useMemo(() => {
+    return getAllSelectedItems();
+  }, [getAllSelectedItems, selectedIds, quantities]);
 
   const handleSubmit = async () => {
     // Permission tekshiruvi: agar barcha permission'lar true bo'lmasa, POST so'rovni bloklash
@@ -203,8 +285,8 @@ export const MoveToProgressModal = ({
     setLoading(true);
     try {
       // Get selected resources
-      const selectedResources = getAllSelectedItems();
-      const resources = selectedResources.map((item) => {
+      const selectedResources: Array<ResourceItem & { tab: "MATERIAL" | "INSTRUMENT" | "TECHNIQUE" }> = getAllSelectedItems();
+      const resources = selectedResources.map((item: ResourceItem & { tab: "MATERIAL" | "INSTRUMENT" | "TECHNIQUE" }) => {
         // Material va Instrument uchun unitPrice null, Technique uchun qiymat
         const isTechnique = item.tab === 'TECHNIQUE';
         const unitPriceValue = isTechnique 
@@ -374,7 +456,7 @@ export const MoveToProgressModal = ({
                         const checked = selectedIds.includes(
                           item.resourceTypeId
                         );
-                        const qty = quantities[item.resourceTypeId] ?? 0;
+                        const qty = quantities[item.resourceTypeId];
                         const isDisabled =
                           tab === 'TECHNIQUE' ? false : item.amount === 0;
 
@@ -451,16 +533,13 @@ export const MoveToProgressModal = ({
                                       Миқдор 
                                     </div>
                                     <FormattedNumberInput
-                                      value={qty || item.estimateAmount || 0}
+                                      value={qty !== undefined && qty !== null ? qty : (item.estimateAmount || 0)}
                                       onChange={(value) => {
                                         if (!isDisabled) {
                                           // Format value to 2 decimal places before saving
                                           const formattedValue = typeof value === 'number' ? Number(value.toFixed(2)) : value;
-                                          updateQuantity(
-                                            item.resourceTypeId,
-                                            formattedValue
-                                          );
-                                          // Miqdor kiritilganda avtomatik tanlash (checkbox o'rniga)
+                                          
+                                          // Avval miqdor kiritilganda avtomatik tanlash (checkbox o'rniga)
                                           if (formattedValue > 0 && !selectedIds.includes(item.resourceTypeId)) {
                                             toggleSelect(item.resourceTypeId, item);
                                           }
@@ -468,6 +547,12 @@ export const MoveToProgressModal = ({
                                           if (formattedValue === 0 && selectedIds.includes(item.resourceTypeId)) {
                                             toggleSelect(item.resourceTypeId, item);
                                           }
+                                          
+                                          // Keyin quantity ni yangilash
+                                          updateQuantity(
+                                            item.resourceTypeId,
+                                            formattedValue
+                                          );
                                         }
                                       }}
                                       onKeyDown={(e: React.KeyboardEvent) => {
@@ -530,16 +615,13 @@ export const MoveToProgressModal = ({
                                     Миқдор
                                   </div>
                                   <FormattedNumberInput
-                                    value={qty || item.estimateAmount || 0}
+                                    value={qty !== undefined && qty !== null ? qty : (item.estimateAmount || 0)}
                                     onChange={(value) => {
                                       if (!isDisabled) {
                                         // Format value to 2 decimal places before saving
                                         const formattedValue = typeof value === 'number' ? Number(value.toFixed(2)) : value;
-                                        updateQuantity(
-                                          item.resourceTypeId,
-                                          formattedValue
-                                        );
-                                        // Miqdor kiritilganda avtomatik tanlash (checkbox o'rniga)
+                                          
+                                          // Avval miqdor kiritilganda avtomatik tanlash (checkbox o'rniga)
                                         if (formattedValue > 0 && !selectedIds.includes(item.resourceTypeId)) {
                                           toggleSelect(item.resourceTypeId, item);
                                         }
@@ -547,6 +629,12 @@ export const MoveToProgressModal = ({
                                         if (formattedValue === 0 && selectedIds.includes(item.resourceTypeId)) {
                                           toggleSelect(item.resourceTypeId, item);
                                         }
+                                          
+                                          // Keyin quantity ni yangilash
+                                          updateQuantity(
+                                            item.resourceTypeId,
+                                            formattedValue
+                                          );
                                       }
                                     }}
                                     onKeyDown={(e: React.KeyboardEvent) => {
@@ -774,13 +862,15 @@ export const MoveToProgressModal = ({
                         <button
                           type="button"
                           onClick={async () => {
-                            // Refetch resources with new workAmount first
+                            // workAmount ni yangilash
+                            setWorkAmount(amount);
+                            setHasAmountChanged(false);
+                            // Auto-select ref ni reset qilish (yangi ma'lumotlar kelganda qayta tanlash uchun)
+                            hasAutoSelectedRef.current = false;
+                            // API so'rovini yangi workAmount bilan yuborish
                             if (refetchResources) {
                               await refetchResources(amount);
                             }
-                            // Then update workAmount state
-                            setWorkAmount(amount);
-                            setHasAmountChanged(false);
                           }}
                           className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded hover:bg-gray-100 transition-colors"
                           title="Saqlash va qayta yuklash"
