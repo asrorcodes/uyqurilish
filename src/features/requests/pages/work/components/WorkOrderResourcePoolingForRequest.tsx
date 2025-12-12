@@ -79,14 +79,14 @@ const WorkOrderResourcePoolingForRequest = ({
     const allSelected = getAllSelectedItems();
     // Group by type
     const materials = allSelected
-      .filter((item) => item.tab === "MATERIAL")
-      .map(({ tab, ...item }) => item); // Remove tab from returned items
+      .filter((item: WorkOrderResourceItemForRequest & { tab?: string }) => item.tab === "MATERIAL")
+      .map(({ tab, ...item }: WorkOrderResourceItemForRequest & { tab?: string }) => item); // Remove tab from returned items
     const instruments = allSelected
-      .filter((item) => item.tab === "INSTRUMENT")
-      .map(({ tab, ...item }) => item); // Remove tab from returned items
+      .filter((item: WorkOrderResourceItemForRequest & { tab?: string }) => item.tab === "INSTRUMENT")
+      .map(({ tab, ...item }: WorkOrderResourceItemForRequest & { tab?: string }) => item); // Remove tab from returned items
     const techniques = allSelected
-      .filter((item) => item.tab === "TECHNIQUE")
-      .map(({ tab, ...item }) => item); // Remove tab from returned items
+      .filter((item: WorkOrderResourceItemForRequest & { tab?: string }) => item.tab === "TECHNIQUE")
+      .map(({ tab, ...item }: WorkOrderResourceItemForRequest & { tab?: string }) => item); // Remove tab from returned items
 
     // Return all types in one call
     onSave?.({ materials, instruments, techniques });
@@ -100,7 +100,7 @@ const WorkOrderResourcePoolingForRequest = ({
 
   // Get all selected items for summary
   const summaryItems = getAllSelectedItems();
-  const totalAmount = summaryItems.reduce((sum, item) => {
+  const totalAmount = summaryItems.reduce((sum: number, item: WorkOrderResourceItemForRequest) => {
     const qty = quantities[item.resourceTypeId] ?? 0;
     const price = item.price || 0;
     return sum + qty * price;
@@ -203,7 +203,7 @@ const WorkOrderResourcePoolingForRequest = ({
 
             {!loading &&
               !error &&
-              items.map((item, index) => {
+              items.map((item: WorkOrderResourceItemForRequest, index: number) => {
                 const checked = selectedIds.includes(item.resourceTypeId);
                 const qty = quantities[item.resourceTypeId] ?? 0;
                 // TECHNIQUE tabida omborda tekshirilmaydi, faqat birlik narx bo'ladi
@@ -303,7 +303,7 @@ const WorkOrderResourcePoolingForRequest = ({
                                 if (e.key === "Enter" && !isDisabled) {
                                   e.preventDefault();
                                   const currentIndex = items.findIndex(
-                                    (i) => i.resourceTypeId === item.resourceTypeId
+                                    (i: WorkOrderResourceItemForRequest) => i.resourceTypeId === item.resourceTypeId
                                   );
                                   const nextItem = items[currentIndex + 1];
                                   if (nextItem) {
@@ -352,7 +352,7 @@ const WorkOrderResourcePoolingForRequest = ({
                               if (e.key === "Enter" && !isDisabled) {
                                 e.preventDefault();
                                 const currentIndex = items.findIndex(
-                                  (i) => i.resourceTypeId === item.resourceTypeId
+                                  (i: WorkOrderResourceItemForRequest) => i.resourceTypeId === item.resourceTypeId
                                 );
                                 const nextItem = items[currentIndex + 1];
                                 if (nextItem) {
@@ -401,14 +401,14 @@ const WorkOrderResourcePoolingForRequest = ({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setPage((p) => Math.max(0, p - 1))}
+                onClick={() => setPage((p: number) => Math.max(0, p - 1))}
                 disabled={page === 0}
               >
                 «
               </Button>
               {Array.from({ length: Math.ceil(total / size) })
-                .map((_, i) => i)
-                .filter((i) => {
+                .map((_, i: number) => i)
+                .filter((i: number) => {
                   const totalPages = Math.ceil(total / size);
                   if (totalPages <= 7) return true;
                   if (i === 0 || i === totalPages - 1) return true;
@@ -439,7 +439,7 @@ const WorkOrderResourcePoolingForRequest = ({
                 variant="outline"
                 size="sm"
                 onClick={() =>
-                  setPage((p) => ((p + 1) * size < total ? p + 1 : p))
+                  setPage((p: number) => ((p + 1) * size < total ? p + 1 : p))
                 }
                 disabled={(page + 1) * size >= total}
               >
@@ -456,7 +456,7 @@ const WorkOrderResourcePoolingForRequest = ({
               Танланган ресурслар:
             </div>
             <div className="space-y-2 max-h-[120px] overflow-y-auto">
-              {summaryItems.map((item, index) => {
+              {summaryItems.map((item: WorkOrderResourceItemForRequest, index: number) => {
                 const qty = quantities[item.resourceTypeId] ?? 0;
                 const price = item.price || 0;
                 const totalPrice = qty * price;
