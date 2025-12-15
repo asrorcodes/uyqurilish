@@ -14,6 +14,7 @@ import type {
   BoardStatus,
 } from '../types';
 import { useBoardData } from '../hooks/useBoardData';
+import { Loader2 } from 'lucide-react';
 
 const TasksBoardPage = () => {
   const toast = useAppToast();
@@ -44,6 +45,8 @@ const TasksBoardPage = () => {
     inProgress,
     finished,
     categories,
+    loading,
+    error,
     handleStatusChange: handleStatusChangeApi,
     handleReorder: handleReorderApi,
     refetch,
@@ -312,21 +315,32 @@ const TasksBoardPage = () => {
         hasActiveFilters={hasActiveFilters}
       />
 
-      {/* Oddiy, API-siz Kanban UI (static ma'lumotлар bilan) */}
+      {/* Kanban board yoki loader */}
       <div className="flex-1 overflow-hidden px-4 pb-4 pt-3">
-        <KanbanBoard
-          categories={categories}
-          created={created}
-          inProgress={inProgress}
-          finished={finished}
-          onCardClick={handleCardClick}
-          onStatusChange={handleStatusChange}
-          selectedCategoryIds={selectedCategoryIds}
-          onCategoryFilterChange={handleCategoryFilterChange}
-          onDuplicate={handleDuplicate}
-          onArchive={handleArchive}
-          onDelete={handleDelete}
-        />
+        {loading ? (
+          <div className="h-full flex items-center justify-center gap-3 text-sm text-gray-600">
+            <Loader2 className="h-6 w-6 animate-spin text-[#635bff]" />
+            <span>Маълумот юкланмоқда...</span>
+          </div>
+        ) : error ? (
+          <div className="h-full flex items-center justify-center text-sm text-red-600">
+            {error}
+          </div>
+        ) : (
+          <KanbanBoard
+            categories={categories}
+            created={created}
+            inProgress={inProgress}
+            finished={finished}
+            onCardClick={handleCardClick}
+            onStatusChange={handleStatusChange}
+            selectedCategoryIds={selectedCategoryIds}
+            onCategoryFilterChange={handleCategoryFilterChange}
+            onDuplicate={handleDuplicate}
+            onArchive={handleArchive}
+            onDelete={handleDelete}
+          />
+        )}
       </div>
 
       {/* MoveToProgressModal - CREATED ustunidagi kartalar uchun */}

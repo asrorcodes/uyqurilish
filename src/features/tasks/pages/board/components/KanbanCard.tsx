@@ -120,10 +120,10 @@ export const KanbanCard = memo(
       [onDelete, work]
     );
 
-    // Different heights for different statuses
+    // Kartochka balandligi: CREATED biroz баландроқ, қолганлари контентга қараб
     const cardHeight = useMemo(() => {
       if (work.status === "CREATED") return "150px";
-      return "100px"; // IN_PROGRESS and FINISHED
+      return undefined; // IN_PROGRESS va FINISHED uchun автомatik
     }, [work.status]);
 
     return (
@@ -191,7 +191,7 @@ export const KanbanCard = memo(
                     {formatNumber(progress)}%
                   </span>
                   <div
-                    className={`h-2 flex-1 w-[50%]  bg-gray-100 rounded-full overflow-hidden border transition-all ${
+                    className={`h-2 w-[40%] max-w-[140px] bg-gray-100 rounded-full overflow-hidden border transition-all ${
                       progress === 100
                         ? "border-green-500"
                         : progress >= 20
@@ -222,7 +222,7 @@ export const KanbanCard = memo(
         {work.status === "CREATED" && (
           <div className="flex-1 min-h-0 flex flex-col justify-center mb-2">
             <div
-              className={`h-1.5 bg-gray-100 rounded-full overflow-hidden border-2 transition-all ${
+              className={`h-1.5 bg-gray-100 rounded-full overflow-hidden border-2 transition-all w-[70%] max-w-[220px] mx-auto ${
                 progress === 100
                   ? "border-green-500"
                   : progress >= 20
@@ -251,8 +251,8 @@ export const KanbanCard = memo(
           </div>
         )}
 
-        {/* Assigned user, section and dates — hammasi bir qatorda */}
-        <div className="flex items-center justify-between text-[11px] text-gray-600 mb-1 flex-shrink-0 gap-2">
+        {/* Assigned user va sanalar — yuqori qatorda */}
+        <div className="flex items-center justify-between text-[11px] text-gray-600 mb-0.5 flex-shrink-0 gap-2">
           <div className="flex items-center gap-2 min-w-0">
             {work.bossName && work.bossName.trim() && (
               <div className="flex items-center gap-1 min-w-0">
@@ -264,11 +264,6 @@ export const KanbanCard = memo(
                 </span>
               </div>
             )}
-            {work.buildingSectionName && (
-              <span className="text-gray-500 truncate max-w-[100px]">
-                {work.buildingSectionName}
-              </span>
-            )}
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">
             <div className="flex items-center gap-1">
@@ -279,13 +274,21 @@ export const KanbanCard = memo(
               <Calendar className="size-3" />
               <span>{formattedEndDate}</span>
             </div>
+          </div>
+        </div>
+        {/* Bo'lim nomi va kategoriya — pastki qatorda */}
+        {(work.buildingSectionName || work.categoryName) && (
+          <div className="flex items-center justify-between text-[11px] text-gray-500 mt-0.5 gap-2">
+            <span className="truncate max-w-[140px]">
+              {work.buildingSectionName || ''}
+            </span>
             <span
               className={`inline-block px-2 py-1 rounded text-xs font-medium border ${categoryColor}`}
             >
               {work.categoryName}
             </span>
           </div>
-        </div>
+        )}
       </div>
     );
   }
