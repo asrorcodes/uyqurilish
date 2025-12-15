@@ -17,6 +17,7 @@ export interface MoneyRequestItem {
     total: number;
     made: number;
     rest: number;
+    request: number;
   };
   comment?: string | null;
 }
@@ -46,4 +47,3 @@ export interface MoneyRequestResponse {
     total: number;
   };
 }
-
