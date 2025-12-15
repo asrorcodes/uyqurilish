@@ -47,11 +47,14 @@ export const KanbanCard = memo(
       [work.totalAmount, work.amount]
     );
 
-    // Use createdAt for IN_PROGRESS and FINISHED, end for CREATED
-    const dateToFormat = work.status === "CREATED" ? work.end : work.createdAt;
-    const formattedDate = useMemo(
-      () => formatDate(dateToFormat || ""),
-      [dateToFormat]
+    // Use start va end sanalari
+    const formattedStartDate = useMemo(
+      () => formatDate(work.start || ""),
+      [work.start]
+    );
+    const formattedEndDate = useMemo(
+      () => formatDate(work.end || work.createdAt || ""),
+      [work.end, work.createdAt]
     );
     const categoryColor = useMemo(
       () => getCategoryColor(work.categoryName),
@@ -248,19 +251,34 @@ export const KanbanCard = memo(
           </div>
         )}
 
-        {/* Assigned user and due date */}
-        <div className="flex items-center justify-between text-xs text-gray-600 mb-1 flex-shrink-0">
-          {work.bossName && work.bossName.trim() ? (
-            <div className="flex items-center gap-1">
-              <div className="size-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[10px] font-semibold shadow-sm">
-                {userInitial}
+        {/* Assigned user, section and dates — hammasi bir qatorda */}
+        <div className="flex items-center justify-between text-[11px] text-gray-600 mb-1 flex-shrink-0 gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            {work.bossName && work.bossName.trim() && (
+              <div className="flex items-center gap-1 min-w-0">
+                <div className="size-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[10px] font-semibold shadow-sm flex-shrink-0">
+                  {userInitial}
+                </div>
+                <span className="truncate max-w-[80px]">
+                  {work.bossName}
+                </span>
               </div>
-              <span className="truncate max-w-[80px]">{work.bossName}</span>
+            )}
+            {work.buildingSectionName && (
+              <span className="text-gray-500 truncate max-w-[100px]">
+                {work.buildingSectionName}
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <div className="flex items-center gap-1">
+              <Calendar className="size-3" />
+              <span>{formattedStartDate}</span>
             </div>
-          ) : null}
-          <div className="flex items-center gap-2 ml-auto">
-            <Calendar className="size-3" />
-            <span>{formattedDate}</span>
+            <div className="flex items-center gap-1">
+              <Calendar className="size-3" />
+              <span>{formattedEndDate}</span>
+            </div>
             <span
               className={`inline-block px-2 py-1 rounded text-xs font-medium border ${categoryColor}`}
             >

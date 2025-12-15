@@ -63,6 +63,9 @@ interface ActiveBoardApiItem {
   workCategory: string;
   status: 'IN_PROGRESS' | 'COMPLETED';
   requiredWorkId: number;
+  buildingSectionName?: string;
+  startDate?: string | null;
+  endDate?: string | null;
 }
 
 // "Яратилди" ustuni uchun query parametrlari
@@ -140,12 +143,12 @@ const transformActiveBoardItem = (item: ActiveBoardApiItem): BoardWorkItem => {
     status: item.status === 'COMPLETED' ? 'FINISHED' : 'IN_PROGRESS',
     buildingName: '',
     buildingId: 0,
-    buildingSectionName: '',
+    buildingSectionName: item.buildingSectionName || '',
     buildingSectionId: 0,
     requisitionId: undefined,
     requiredWorkId: item.requiredWorkId,
-    start: item.createdAt,
-    end: item.createdAt,
+    start: item.startDate || item.createdAt,
+    end: item.endDate || item.createdAt,
     createdAt: item.createdAt,
     comment: null,
     progress,
