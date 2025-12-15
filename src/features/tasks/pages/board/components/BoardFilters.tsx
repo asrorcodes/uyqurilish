@@ -67,15 +67,29 @@ export const BoardFilters = memo(
       [filters, onFiltersChange]
     );
 
-    const buildingOptions = buildings.map((b: any) => ({
-      label: b.name,
-      value: String(b.id),
-    }));
+    const buildingOptions = [
+      { label: 'Барчаси', value: '__ALL__' },
+      ...buildings.map((b: any) => ({
+        label: b.name,
+        value: String(b.id),
+      })),
+    ];
 
-    const categoryOptions = categories.map((c: any) => ({
-      label: c.name,
-      value: String(c.id),
-    }));
+    const categoryOptions = [
+      { label: 'Барчаси', value: '__ALL__' },
+      ...categories.map((c: any) => ({
+        label: c.name,
+        value: String(c.id),
+      })),
+    ];
+
+    const brigadirOptions = [
+      { label: 'Барчаси', value: '__ALL__' },
+      ...brigadirs.map((b: any) => ({
+        value: String(b.id),
+        label: b.fullName || b.name,
+      })),
+    ];
 
     return (
       <div className="bg-white border-b border-gray-200 px-4 py-3">
@@ -95,11 +109,23 @@ export const BoardFilters = memo(
 
           <div className="max-w-[130px]">
             <MultiSelectEditableCombobox
-              values={filters.buildingIds || []}
+              values={
+                !filters.buildingIds || filters.buildingIds.length === 0
+                  ? ['__ALL__']
+                  : filters.buildingIds.includes('__ALL__')
+                  ? ['__ALL__']
+                  : filters.buildingIds
+              }
               options={buildingOptions}
               onChange={(vals) => {
-                updateFilter('buildingIds', vals);
-                if (vals.length === 0) updateFilter('buildingIds', []);
+                // Agar "Barchasi" tanlangan bo'lsa
+                if (vals.includes('__ALL__')) {
+                  // Agar "Barchasi" tanlangan bo'lsa, faqat "Barchasi" ni qoldirish
+                  updateFilter('buildingIds', []);
+                } else {
+                  // Agar "Barchasi" tanlanmagan bo'lsa, barcha tanlanganlarni qoldirish
+                  updateFilter('buildingIds', vals);
+                }
               }}
               placeholder={buildingsLoading ? 'Юкланмоқда...' : 'Объект'}
               allowCustomValue={false}
@@ -108,9 +134,24 @@ export const BoardFilters = memo(
 
           <div className="max-w-[130px]">
             <MultiSelectEditableCombobox
-              values={filters.workCategoryIds || []}
+              values={
+                !filters.workCategoryIds || filters.workCategoryIds.length === 0
+                  ? ['__ALL__']
+                  : filters.workCategoryIds.includes('__ALL__')
+                  ? ['__ALL__']
+                  : filters.workCategoryIds
+              }
               options={categoryOptions}
-              onChange={(vals) => updateFilter('workCategoryIds', vals)}
+              onChange={(vals) => {
+                // Agar "Barchasi" tanlangan bo'lsa
+                if (vals.includes('__ALL__')) {
+                  // Agar "Barchasi" tanlangan bo'lsa, faqat "Barchasi" ni qoldirish
+                  updateFilter('workCategoryIds', []);
+                } else {
+                  // Agar "Barchasi" tanlanmagan bo'lsa, barcha tanlanganlarni qoldirish
+                  updateFilter('workCategoryIds', vals);
+                }
+              }}
               placeholder={categoriesLoading ? 'Юкланмоқда...' : 'Категория'}
               allowCustomValue={false}
             />
@@ -118,12 +159,24 @@ export const BoardFilters = memo(
 
           <div className="max-w-[130px]">
             <MultiSelectEditableCombobox
-              values={filters.bossId || []}
-              options={brigadirs.map((b: any) => ({
-                value: String(b.id),
-                label: b.fullName || b.name,
-              }))}
-              onChange={(vals) => updateFilter('bossId', vals)}
+              values={
+                !filters.bossId || filters.bossId.length === 0
+                  ? ['__ALL__']
+                  : filters.bossId.includes('__ALL__')
+                  ? ['__ALL__']
+                  : filters.bossId
+              }
+              options={brigadirOptions}
+              onChange={(vals) => {
+                // Agar "Barchasi" tanlangan bo'lsa
+                if (vals.includes('__ALL__')) {
+                  // Agar "Barchasi" tanlangan bo'lsa, faqat "Barchasi" ni qoldirish
+                  updateFilter('bossId', []);
+                } else {
+                  // Agar "Barchasi" tanlanmagan bo'lsa, barcha tanlanganlarni qoldirish
+                  updateFilter('bossId', vals);
+                }
+              }}
               placeholder="Биргадир"
               allowCustomValue={false}
             />
@@ -133,14 +186,14 @@ export const BoardFilters = memo(
             type="date"
             value={filters.startDate || ''}
             onChange={(e) => updateFilter('startDate', e.target.value || null)}
-            className="w-[130px] h-9 text-sm"
+            className="w-[160px] h-9 text-sm min-w-[160px]"
           />
 
           <Input
             type="date"
             value={filters.endDate || ''}
             onChange={(e) => updateFilter('endDate', e.target.value || null)}
-            className="w-[130px] h-9 text-sm"
+            className="w-[160px] h-9 text-sm min-w-[160px]"
           />
 
           {hasActiveFilters && (

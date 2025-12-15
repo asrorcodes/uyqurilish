@@ -30,12 +30,29 @@ export const useBoardData = (filters: BoardFilters) => {
       setError(null);
 
       try {
+        const buildingIds =
+          filters.buildingIds && filters.buildingIds.length > 0
+            ? filters.buildingIds
+            : undefined;
+        const buildingSectionIds =
+          filters.buildingSectionIds && filters.buildingSectionIds.length > 0
+            ? filters.buildingSectionIds
+            : undefined;
+        const workCategoryIds =
+          filters.workCategoryIds && filters.workCategoryIds.length > 0
+            ? filters.workCategoryIds
+            : undefined;
+        const bossId =
+          filters.bossId && filters.bossId.length > 0
+            ? filters.bossId
+            : undefined;
+
         // Fetch CREATED items
         const createdData = await getCreatedWorks({
-          buildingIds: filters.buildingIds || undefined,
-          buildingSectionIds: filters.buildingSectionIds || undefined,
-          workCategoryIds: filters.workCategoryIds || undefined,
-          bossId: filters.bossId || undefined,
+          buildingIds,
+          buildingSectionIds,
+          workCategoryIds,
+          bossId,
           search: filters.search || undefined,
           startDate: filters.startDate || undefined,
           endDate: filters.endDate || undefined,
@@ -43,10 +60,10 @@ export const useBoardData = (filters: BoardFilters) => {
 
         // Fetch IN_PROGRESS and FINISHED items
         const activeData = await getActiveWorks({
-          buildingIds: filters.buildingIds || undefined,
-          buildingSectionIds: filters.buildingSectionIds || undefined,
-          workCategoryIds: filters.workCategoryIds || undefined,
-          bossId: filters.bossId || undefined,
+          buildingIds,
+          buildingSectionIds,
+          workCategoryIds,
+          bossId,
           search: filters.search || undefined,
           startDate: filters.startDate || undefined,
           endDate: filters.endDate || undefined,
@@ -93,11 +110,29 @@ export const useBoardData = (filters: BoardFilters) => {
       setError(null);
 
       try {
+        const buildingIds =
+          filters.buildingIds && filters.buildingIds.length > 0
+            ? filters.buildingIds
+            : undefined;
+        const buildingSectionIds =
+          filters.buildingSectionIds && filters.buildingSectionIds.length > 0
+            ? filters.buildingSectionIds
+            : undefined;
+        const workCategoryIds =
+          filters.workCategoryIds && filters.workCategoryIds.length > 0
+            ? filters.workCategoryIds
+            : undefined;
+        const bossId =
+          filters.bossId && filters.bossId.length > 0
+            ? filters.bossId
+            : undefined;
+
         // Fetch CREATED items
         const createdData = await getCreatedWorks({
-          buildingIds: filters.buildingIds || undefined,
-          buildingSectionIds: filters.buildingSectionIds || undefined,
-          workCategoryIds: filters.workCategoryIds || undefined,
+          buildingIds,
+          buildingSectionIds,
+          workCategoryIds,
+          bossId,
           search: filters.search || undefined,
           startDate: filters.startDate || undefined,
           endDate: filters.endDate || undefined,
@@ -105,9 +140,10 @@ export const useBoardData = (filters: BoardFilters) => {
 
         // Fetch IN_PROGRESS and FINISHED items
         const activeData = await getActiveWorks({
-          buildingIds: filters.buildingIds || undefined,
-          buildingSectionIds: filters.buildingSectionIds || undefined,
-          workCategoryIds: filters.workCategoryIds || undefined,
+          buildingIds,
+          buildingSectionIds,
+          workCategoryIds,
+          bossId,
           search: filters.search || undefined,
           startDate: filters.startDate || undefined,
           endDate: filters.endDate || undefined,

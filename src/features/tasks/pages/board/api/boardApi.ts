@@ -92,7 +92,7 @@ const transformCreatedBoardItem = (
     workTypeId: 0,
     workCode: item.workCode,
     categoryName: item.workCategory,
-    bossName: item.username || undefined,
+    bossName: item.username || '',
     boosId: undefined,
     unit: item.unit,
     unitId: 0,
@@ -466,6 +466,11 @@ export interface WorkOrderDetail {
   remainAmount: number;
   requiredWorkId?: number;
   requisitionId?: number;
+  // Qo'shimcha maydonlar: режа ва бажарилган миқдорлар
+  planAmount?: number;
+  completedAmount?: number;
+  completedPercent?: number;
+  comment?: string | null;
   files: Files[];
 }
 
@@ -495,7 +500,10 @@ export interface WorkOrderResourceHistoryItem {
 
 // Pre-payment (avans) item
 export interface PrePaymentItem {
-  createdAt: string;
+  id: number;
+  createdAt: string; // Берилган сана
+  requestDate?: string | null; // Сўралган сана
+  status?: string | null; // ACCEPTED / REJECTED / ...
   comment: string | null;
   amount: number;
 }

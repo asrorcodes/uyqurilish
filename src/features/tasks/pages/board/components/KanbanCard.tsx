@@ -1,24 +1,22 @@
-import { memo, useMemo, useCallback, useState } from 'react';
+import { memo, useMemo, useCallback, useState } from "react";
 import {
   MoreVertical,
   Calendar,
   Copy,
   Archive,
   Trash2,
-  Banknote,
-} from 'lucide-react';
+} from "lucide-react";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from '@/components/ui/popover';
-import type { BoardWorkItem } from '../types';
+} from "@/components/ui/popover";
+import type { BoardWorkItem } from "../types";
 import {
   formatDate,
-  getProgressColor,
   getUserInitial,
   getCategoryColor,
-} from '../utils/kanbanCardUtils';
+} from "../utils/kanbanCardUtils";
 
 interface KanbanCardProps {
   work: BoardWorkItem;
@@ -50,12 +48,11 @@ export const KanbanCard = memo(
     );
 
     // Use createdAt for IN_PROGRESS and FINISHED, end for CREATED
-    const dateToFormat = work.status === 'CREATED' ? work.end : work.createdAt;
+    const dateToFormat = work.status === "CREATED" ? work.end : work.createdAt;
     const formattedDate = useMemo(
-      () => formatDate(dateToFormat || ''),
+      () => formatDate(dateToFormat || ""),
       [dateToFormat]
     );
-    const progressColor = useMemo(() => getProgressColor(progress), [progress]);
     const categoryColor = useMemo(
       () => getCategoryColor(work.categoryName),
       [work.categoryName]
@@ -63,6 +60,24 @@ export const KanbanCard = memo(
     const userInitial = useMemo(
       () => getUserInitial(work.bossName),
       [work.bossName]
+    );
+
+    // Format number: 3 xonali format va kasr qismi faqat 3 xona
+    const formatNumber = useCallback(
+      (value: number | null | undefined): string => {
+        if (value === null || value === undefined || isNaN(value)) {
+          return "0";
+        }
+        const num = Number(value);
+        // Kasr qismini 3 xonaga yaxlitlash
+        const rounded = Math.round(num * 1000) / 1000;
+        // 3 xonali formatda ko'rsatish
+        return rounded.toLocaleString("ru-RU", {
+          minimumFractionDigits: 0,
+          maximumFractionDigits: 3,
+        });
+      },
+      []
     );
 
     // Memoize handlers
@@ -104,8 +119,8 @@ export const KanbanCard = memo(
 
     // Different heights for different statuses
     const cardHeight = useMemo(() => {
-      if (work.status === 'CREATED') return '150px';
-      return '100px'; // IN_PROGRESS and FINISHED
+      if (work.status === "CREATED") return "150px";
+      return "100px"; // IN_PROGRESS and FINISHED
     }, [work.status]);
 
     return (
@@ -116,95 +131,134 @@ export const KanbanCard = memo(
         data-dragging={false}
       >
         {/* Top meta row: issue key */}
-        <div className="flex items-center justify-between mb-2">
-          <div className="w-full flex items-center justify-between gap-2 text-xs text-gray-500">
-            <div className="flex items-start">
-              {work.status === 'CREATED' ? (
-                <h3 className="font-semibold text-sm text-gray-900 leading-snug line-clamp-2">
+        <div className="flex items-start justify-between mb-2">
+          <div className="w-full flex flex-col gap-1">
+            <div className="flex items-center justify-between w-full">
+              {work.status === "CREATED" ? (
+                <h3 className="font-semibold text-sm text-gray-900 leading-snug line-clamp-2 flex-1">
                   {work.workType}
                 </h3>
               ) : (
-                <div className="flex flex-col items-start justify-center gap-1 whitespace-nowrap truncate font-semibold text-sm text-gray-900 leading-snug">
-                  <span className="truncate" title={`${work.workType}`}>
-                    {work.workType}
-                  </span>
-                  <span className='flex gap-2'>
-                    {work.unit ? `${work.unit} |` : ''}
-                    <Banknote className="w-5 h-5 text-blue-600 shrink-0" />
-                    <span className="shrink-0">
-                      {work.progress!.toFixed(0)}%
-                    </span>
-                  </span>
-                </div>
+                <span className="truncate font-semibold text-sm text-gray-900 leading-snug flex-1" title={`${work.workType}`}>
+                  {work.workType}
+                </span>
               )}
+              <Popover open={menuOpen} onOpenChange={setMenuOpen}>
+                <PopoverTrigger asChild>
+                  <button
+                    onClick={handleMenuClick}
+                    className="ml-2 rounded-full p-1 text-gray-400 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-gray-100 hover:text-gray-600 flex-shrink-0"
+                  >
+                    <MoreVertical className="size-4" />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent className="w-48 p-1" align="end">
+                  <div className="flex flex-col">
+                    <button
+                      onClick={handleDuplicate}
+                      className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded transition-colors"
+                    >
+                      <Copy className="h-4 w-4 text-gray-500" />
+                      <span>Дубликат қилиш</span>
+                    </button>
+                    <button
+                      onClick={handleArchive}
+                      className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded transition-colors"
+                    >
+                      <Archive className="h-4 w-4 text-gray-500" />
+                      <span>Архивлаш</span>
+                    </button>
+                    <button
+                      onClick={handleDelete}
+                      className="flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded transition-colors"
+                    >
+                      <Trash2 className="h-4 w-4 text-red-600" />
+                      <span>Ўчириш</span>
+                    </button>
+                  </div>
+                </PopoverContent>
+              </Popover>
             </div>
-            <Popover open={menuOpen} onOpenChange={setMenuOpen}>
-              <PopoverTrigger asChild>
-                <button
-                  onClick={handleMenuClick}
-                  className="ml-2 rounded-full p-1 text-gray-400 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-gray-100 hover:text-gray-600 flex-shrink-0"
-                >
-                  <MoreVertical className="size-4" />
-                </button>
-              </PopoverTrigger>
-              <PopoverContent className="w-48 p-1" align="end">
-                <div className="flex flex-col">
-                  <button
-                    onClick={handleDuplicate}
-                    className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded transition-colors"
+            {work.status !== "CREATED" && (
+              <div className="flex gap-2 items-center w-full">
+                {work.unit ? `${work.unit} ` : ""}
+                {/* Progress bar - to'liq kartochkaga nisbatan */}
+                <div className="flex-1 flex items-center gap-2 ">
+                  <span className="shrink-0 text-xs text-gray-600 whitespace-nowrap">
+                    {formatNumber(progress)}%
+                  </span>
+                  <div
+                    className={`h-2 flex-1 w-[50%]  bg-gray-100 rounded-full overflow-hidden border transition-all ${
+                      progress === 100
+                        ? "border-green-500"
+                        : progress >= 20
+                        ? "border-yellow-500"
+                        : "border-red-500"
+                    }`}
                   >
-                    <Copy className="h-4 w-4 text-gray-500" />
-                    <span>Дубликат қилиш</span>
-                  </button>
-                  <button
-                    onClick={handleArchive}
-                    className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded transition-colors"
-                  >
-                    <Archive className="h-4 w-4 text-gray-500" />
-                    <span>Архивлаш</span>
-                  </button>
-                  <button
-                    onClick={handleDelete}
-                    className="flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded transition-colors"
-                  >
-                    <Trash2 className="h-4 w-4 text-red-600" />
-                    <span>Ўчириш</span>
-                  </button>
+                    <div
+                      className={`h-full transition-all ${
+                        progress === 100
+                          ? "bg-green-500"
+                          : progress >= 20
+                          ? "bg-yellow-500"
+                          : "bg-red-500"
+                      }`}
+                      style={{
+                        width: `${Math.min(100, Math.max(0, progress))}%`,
+                      }}
+                    />
+                  </div>
                 </div>
-              </PopoverContent>
-            </Popover>
+              </div>
+            )}
           </div>
         </div>
 
         {/* Progress bar - faqat "Яратилди" (CREATED) bo'limida ko'rsatiladi */}
-        {work.status === 'CREATED' && (
+        {work.status === "CREATED" && (
           <div className="flex-1 min-h-0 flex flex-col justify-center mb-2">
-            <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
+            <div
+              className={`h-1.5 bg-gray-100 rounded-full overflow-hidden border-2 transition-all ${
+                progress === 100
+                  ? "border-green-500"
+                  : progress >= 20
+                  ? "border-yellow-500"
+                  : "border-red-500"
+              }`}
+            >
               <div
-                className={`h-full ${progressColor} transition-all`}
-                style={{ width: `${progress}%` }}
+                className={`h-full transition-all ${
+                  progress === 100
+                    ? "bg-green-500"
+                    : progress >= 20
+                    ? "bg-yellow-500"
+                    : "bg-red-500"
+                }`}
+                style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
               />
             </div>
             <div className="mt-1 flex items-center justify-between text-[11px] text-gray-500">
               <span>
-                {completedAmount}/{totalAmount} {work.unit}
+                {formatNumber(completedAmount)}/{formatNumber(totalAmount)}{" "}
+                {work.unit}
               </span>
-              <span>{progress}%</span>
+              <span>{formatNumber(progress)}%</span>
             </div>
           </div>
         )}
 
         {/* Assigned user and due date */}
         <div className="flex items-center justify-between text-xs text-gray-600 mb-1 flex-shrink-0">
-          {work.bossName && (
+          {work.bossName && work.bossName.trim() ? (
             <div className="flex items-center gap-1">
               <div className="size-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[10px] font-semibold shadow-sm">
                 {userInitial}
               </div>
               <span className="truncate max-w-[80px]">{work.bossName}</span>
             </div>
-          )}
-          <div className="flex items-center gap-2">
+          ) : null}
+          <div className="flex items-center gap-2 ml-auto">
             <Calendar className="size-3" />
             <span>{formattedDate}</span>
             <span
@@ -219,4 +273,4 @@ export const KanbanCard = memo(
   }
 );
 
-KanbanCard.displayName = 'KanbanCard';
+KanbanCard.displayName = "KanbanCard";

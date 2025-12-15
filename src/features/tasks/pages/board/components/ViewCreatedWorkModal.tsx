@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -166,10 +166,20 @@ export const ViewCreatedWorkModal = ({
     return date.toISOString().split('T')[0];
   };
 
-  const formatNumber = (value: number | null | undefined) => {
-    if (value === null || value === undefined) return '0';
-    return value.toLocaleString('uz-UZ');
-  };
+  // Format number: 3 xonali format va kasr qismi faqat 3 xona
+  const formatNumber = useCallback((value: number | null | undefined): string => {
+    if (value === null || value === undefined || isNaN(value)) {
+      return '0';
+    }
+    const num = Number(value);
+    // Kasr qismini 3 xonaga yaxlitlash
+    const rounded = Math.round(num * 1000) / 1000;
+    // 3 xonali formatda ko'rsatish
+    return rounded.toLocaleString('ru-RU', {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 3,
+    });
+  }, []);
 
   if (!work) return null;
 
@@ -429,20 +439,7 @@ export const ViewCreatedWorkModal = ({
                     </div>
                   </div>
 
-                  {/* Row 5: Изоҳ (full width) */}
-                  <div>
-                    <label className="block text-xs text-gray-600 mb-1">
-                      Изоҳ
-                    </label>
-                    <Textarea
-                      value={workDetail.comment || ''}
-                      readOnly
-                      placeholder="Изоҳ мавжуд эмас"
-                      className="min-h-[80px] text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
-                    />
-                  </div>
-
-                  {/* Row 6: Умумий сумма (full width) */}
+                  {/* Row 5: Умумий сумма (full width) */}
                   <div>
                     <label className="block text-xs text-gray-600 mb-1">
                       Умумий сумма
@@ -453,6 +450,19 @@ export const ViewCreatedWorkModal = ({
                       )} UZS`}
                       readOnly
                       className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed font-semibold"
+                    />
+                  </div>
+
+                  {/* Row 6: Изоҳ (full width) */}
+                  <div>
+                    <label className="block text-xs text-gray-600 mb-1">
+                      Изоҳ
+                    </label>
+                    <Textarea
+                      value={workDetail.comment || ''}
+                      readOnly
+                      placeholder="Изоҳ мавжуд эмас"
+                      className="min-h-[80px] text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
                     />
                   </div>
                 </div>

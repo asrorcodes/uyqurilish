@@ -49,6 +49,33 @@ const TasksBoardPage = () => {
     refetch,
   } = useBoardData(filters);
 
+  // Filters'larni localStorage'да сақлаш / ўқиш
+  // Key: 'board-filters'
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    try {
+      const stored = window.localStorage.getItem('board-filters');
+      if (stored) {
+        const parsed = JSON.parse(stored) as BoardFiltersType;
+        setFilters(parsed);
+      }
+    } catch (error) {
+      console.error('Error reading board filters from localStorage:', error);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    try {
+      window.localStorage.setItem('board-filters', JSON.stringify(filters));
+    } catch (error) {
+      console.error('Error saving board filters to localStorage:', error);
+    }
+  }, [filters]);
+
   // Fetch permissions for workrequest
   useEffect(() => {
     const fetchPermissions = async () => {
@@ -96,17 +123,18 @@ const TasksBoardPage = () => {
     fetchPermissions();
   }, []);
 
-  const hasActiveFilters = useMemo(() => {
-    refetch();
-    return !!(
-      filters.search ||
-      filters.buildingIds ||
-      filters.buildingSectionIds ||
-      filters.workCategoryIds ||
-      filters.startDate ||
-      filters.endDate
-    );
-  }, [filters]);
+  const hasActiveFilters = useMemo(
+    () =>
+      !!(
+        filters.search ||
+        filters.buildingIds ||
+        filters.buildingSectionIds ||
+        filters.workCategoryIds ||
+        filters.startDate ||
+        filters.endDate
+      ),
+    [filters]
+  );
 
   const handleClearFilters = useCallback(() => {
     setFilters({});

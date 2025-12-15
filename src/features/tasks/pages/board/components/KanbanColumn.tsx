@@ -251,19 +251,30 @@ export const KanbanColumn = memo(
                 </div>
                 <div className="max-h-[300px] overflow-y-auto">
                   {categories.map((category) => {
-                    const isSelected = selectedCategoryIds.includes(
-                      category.id
-                    );
+                    // Agar selectedCategoryIds bo'sh bo'lsa, barcha kategoriyalar tanlangan deb ko'rsatish
+                    const isSelected = selectedCategoryIds.length === 0 
+                      ? true 
+                      : selectedCategoryIds.includes(category.id);
                     return (
                       <button
                         key={category.id}
                         onClick={() => {
-                          const newIds = isSelected
-                            ? selectedCategoryIds.filter(
-                                (id) => id !== category.id
-                              )
-                            : [...selectedCategoryIds, category.id];
-                          onCategoryFilterChange(newIds);
+                          // Agar selectedCategoryIds bo'sh bo'lsa (barcha tanlangan), 
+                          // birinchi marta bosilganda faqat shu kategoriyani tanlashdan olib tashlash
+                          if (selectedCategoryIds.length === 0) {
+                            // Barcha kategoriyalardan faqat shu kategoriyani olib tashlash
+                            const allCategoryIds = categories.map(c => c.id);
+                            const newIds = allCategoryIds.filter(id => id !== category.id);
+                            onCategoryFilterChange(newIds);
+                          } else {
+                            // Oddiy toggle
+                            const newIds = isSelected
+                              ? selectedCategoryIds.filter(
+                                  (id) => id !== category.id
+                                )
+                              : [...selectedCategoryIds, category.id];
+                            onCategoryFilterChange(newIds);
+                          }
                         }}
                         className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-gray-50 transition-colors text-left"
                       >
@@ -300,6 +311,7 @@ export const KanbanColumn = memo(
                   <div className="p-3 border-t">
                     <button
                       onClick={() => {
+                        // Barcha kategoriyalarni tanlash (bo'sh array yuborish)
                         onCategoryFilterChange([]);
                       }}
                       className="w-full text-sm text-blue-600 hover:text-blue-700 font-medium"
