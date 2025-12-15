@@ -185,13 +185,13 @@ export const KanbanCard = memo(
             {work.status !== "CREATED" && (
               <div className="flex gap-2 items-center w-full">
                 {work.unit ? `${work.unit} ` : ""}
-                {/* Progress bar - to'liq kartochkaga nisbatan */}
-                <div className="flex-1 flex items-center gap-2 ">
+                {/* Progress bar - kartochkaning 25% kengligini egallaydi */}
+                <div className="flex-1 flex items-center gap-2">
                   <span className="shrink-0 text-xs text-gray-600 whitespace-nowrap">
                     {formatNumber(progress)}%
                   </span>
                   <div
-                    className={`h-2 w-[40%] max-w-[140px] bg-gray-100 rounded-full overflow-hidden border transition-all ${
+                    className={`h-1.5 w-[50%] bg-gray-100 rounded-full overflow-hidden border transition-all ${
                       progress === 100
                         ? "border-green-500"
                         : progress >= 20
@@ -222,7 +222,7 @@ export const KanbanCard = memo(
         {work.status === "CREATED" && (
           <div className="flex-1 min-h-0 flex flex-col justify-center mb-2">
             <div
-              className={`h-1.5 bg-gray-100 rounded-full overflow-hidden border-2 transition-all w-[70%] max-w-[220px] mx-auto ${
+              className={`h-1.5 bg-gray-100 rounded-full overflow-hidden border-2 transition-all w-full ${
                 progress === 100
                   ? "border-green-500"
                   : progress >= 20
