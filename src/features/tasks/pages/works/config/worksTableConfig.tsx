@@ -9,6 +9,13 @@ import {
   X,
 } from 'lucide-react';
 import { EditableCombobox } from '@/components/common/EditableCombobox';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import type {
   DataTableColumn,
   DataTableAction,
@@ -32,7 +39,9 @@ export const useWorkColumns = (
   modifiedRows: number[],
   editingData: Record<number, Partial<WorkItem>>,
   units: any[],
-  onCellEdit: (id: number | string, field: keyof WorkItem, value: any) => void
+  onCellEdit: (id: number | string, field: keyof WorkItem, value: any) => void,
+  canUpdateChildStatus: boolean,
+  canUpdate: boolean
 ): DataTableColumn<WorkItem>[] => {
   const unitOptions = useMemo(
     () =>
@@ -210,6 +219,35 @@ export const useWorkColumns = (
         render: (value, row) => {
           const isEditing = modifiedRows.includes(row.id);
 
+          // Agar canUpdateChildStatus true bo'lsa, statusni o'zgartirish mumkin
+          if (canUpdateChildStatus) {
+            const currentStatus = isEditing && editingData[row.id]?.status !== undefined 
+              ? editingData[row.id].status 
+              : row.status;
+            return (
+              <div onClick={(e) => e.stopPropagation()}>
+                <Select
+                  value={String(currentStatus || '')}
+                  onValueChange={(newValue) => {
+                    onCellEdit(row.id, 'status', newValue);
+                  }}
+                >
+                  <SelectTrigger className="h-8 w-full">
+                    <SelectValue placeholder="Ҳолат танланг" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {statusOptionsForEdit.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            );
+          }
+
+          // Agar isEditing bo'lsa va canUpdate true bo'lsa, EditableCombobox ko'rsatamiz
           if (isEditing) {
             const currentStatus = editingData[row.id]?.status !== undefined 
               ? editingData[row.id].status 
@@ -288,6 +326,8 @@ export const useWorkColumns = (
       unitOptions,
       statusOptionsForEdit,
       onCellEdit,
+      canUpdateChildStatus,
+      canUpdate,
     ]
   );
 };
@@ -302,6 +342,7 @@ export const useWorkActions = (
   onUploadImage: (work: WorkItem) => void,
   onDelete: (work: WorkItem) => void,
   isRequestMoney: boolean,
+  canDelete: boolean,
   isChief: boolean,
   isAdmin: boolean
 ): DataTableAction<WorkItem>[] => {
@@ -320,7 +361,7 @@ export const useWorkActions = (
         show: (row) => modifiedRows.includes(row.id),
       },
       {
-        label: 'Пул сўраш',
+        label: 'Пул сўраш ',
         icon: <DollarSign size={18} />,
         onClick: onRequestMoney,
         show: (row) => {
@@ -372,7 +413,7 @@ export const useWorkActions = (
         label: 'Ўчириш',
         icon: <Trash2 size={18} className="text-red-500" />,
         onClick: onDelete,
-        show: (row) => isAdmin && !modifiedRows.includes(row.id),
+        show: (row) => canDelete && !modifiedRows.includes(row.id),
       },
     ],
     [
@@ -385,6 +426,7 @@ export const useWorkActions = (
       onUploadImage,
       onDelete,
       isRequestMoney,
+      canDelete,
       isChief,
       isAdmin,
     ]
