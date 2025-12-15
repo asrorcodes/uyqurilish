@@ -70,16 +70,16 @@ export const BoardFilters = memo(
     const buildingOptions = [
       { label: 'Барчаси', value: '__ALL__' },
       ...buildings.map((b: any) => ({
-        label: b.name,
-        value: String(b.id),
+      label: b.name,
+      value: String(b.id),
       })),
     ];
 
     const categoryOptions = [
       { label: 'Барчаси', value: '__ALL__' },
       ...categories.map((c: any) => ({
-        label: c.name,
-        value: String(c.id),
+      label: c.name,
+      value: String(c.id),
       })),
     ];
 
@@ -118,14 +118,23 @@ export const BoardFilters = memo(
               }
               options={buildingOptions}
               onChange={(vals) => {
-                // Agar "Barchasi" tanlangan bo'lsa
-                if (vals.includes('__ALL__')) {
-                  // Agar "Barchasi" tanlangan bo'lsa, faqat "Barchasi" ni qoldirish
+                if (
+                  !vals ||
+                  vals.length === 0 ||
+                  (vals.length === 1 && vals[0] === '__ALL__')
+                ) {
                   updateFilter('buildingIds', []);
-                } else {
-                  // Agar "Barchasi" tanlanmagan bo'lsa, barcha tanlanganlarni qoldirish
-                  updateFilter('buildingIds', vals);
+                  return;
                 }
+
+                const last = vals[vals.length - 1];
+
+                if (last === '__ALL__') {
+                  updateFilter('buildingIds', []);
+                  return;
+                }
+
+                updateFilter('buildingIds', [last]);
               }}
               placeholder={buildingsLoading ? 'Юкланмоқда...' : 'Объект'}
               allowCustomValue={false}
@@ -143,14 +152,23 @@ export const BoardFilters = memo(
               }
               options={categoryOptions}
               onChange={(vals) => {
-                // Agar "Barchasi" tanlangan bo'lsa
-                if (vals.includes('__ALL__')) {
-                  // Agar "Barchasi" tanlangan bo'lsa, faqat "Barchasi" ni qoldirish
+                if (
+                  !vals ||
+                  vals.length === 0 ||
+                  (vals.length === 1 && vals[0] === '__ALL__')
+                ) {
                   updateFilter('workCategoryIds', []);
-                } else {
-                  // Agar "Barchasi" tanlanmagan bo'lsa, barcha tanlanganlarni qoldirish
-                  updateFilter('workCategoryIds', vals);
+                  return;
                 }
+
+                const last = vals[vals.length - 1];
+
+                if (last === '__ALL__') {
+                  updateFilter('workCategoryIds', []);
+                  return;
+                }
+
+                updateFilter('workCategoryIds', [last]);
               }}
               placeholder={categoriesLoading ? 'Юкланмоқда...' : 'Категория'}
               allowCustomValue={false}
@@ -168,14 +186,21 @@ export const BoardFilters = memo(
               }
               options={brigadirOptions}
               onChange={(vals) => {
-                // Agar "Barchasi" tanlangan bo'lsa
-                if (vals.includes('__ALL__')) {
-                  // Agar "Barchasi" tanlangan bo'lsa, faqat "Barchasi" ni qoldirish
+                console.log('[BoardFilters] selected bossId:', vals);
+                if (
+                  !vals ||
+                  vals.length === 0 ||
+                  (vals.length === 1 && vals[0] === '__ALL__')
+                ) {
                   updateFilter('bossId', []);
-                } else {
-                  // Agar "Barchasi" tanlanmagan bo'lsa, barcha tanlanganlarni qoldirish
-                  updateFilter('bossId', vals);
+                  return;
                 }
+                const last = vals[vals.length - 1];
+                if (last === '__ALL__') {
+                  updateFilter('bossId', []);
+                  return;
+                }
+                updateFilter('bossId', [last]);
               }}
               placeholder="Биргадир"
               allowCustomValue={false}

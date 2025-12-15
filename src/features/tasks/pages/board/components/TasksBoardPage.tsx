@@ -79,6 +79,11 @@ const TasksBoardPage = () => {
     }
   }, [filters]);
 
+  // Debug: filters o'zgarishini kuzatish
+  useEffect(() => {
+    console.log('[TasksBoardPage] filters changed:', filters);
+  }, [filters]);
+
   // Fetch permissions for workrequest
   useEffect(() => {
     const fetchPermissions = async () => {
@@ -129,19 +134,31 @@ const TasksBoardPage = () => {
   const hasActiveFilters = useMemo(
     () =>
       !!(
-        filters.search ||
-        filters.buildingIds ||
-        filters.buildingSectionIds ||
-        filters.workCategoryIds ||
-        filters.startDate ||
-        filters.endDate
+      filters.search ||
+      filters.buildingIds ||
+      filters.buildingSectionIds ||
+      filters.workCategoryIds ||
+      filters.startDate ||
+      filters.endDate
       ),
     [filters]
-  );
+    );
 
   const handleClearFilters = useCallback(() => {
     setFilters({});
   }, []);
+
+  // Debug: BoardFilters dan kelayotgan onFiltersChange ni log qilish
+  const handleFiltersChange = useCallback(
+    (nextFilters: BoardFiltersType) => {
+      console.log('[TasksBoardPage] onFiltersChange called:', {
+        prevFilters: filters,
+        nextFilters,
+      });
+      setFilters(nextFilters);
+    },
+    [filters]
+  );
 
   const handleCardClick = useCallback((work: BoardWorkItem) => {
     // CREATED ustunidagi kartalar uchun ViewCreatedWorkModal ochiladi (faqat ko'rish)
@@ -219,12 +236,12 @@ const TasksBoardPage = () => {
         if (
           !workRequestPermissions ||
           !workRequestPermissions.isUpdateChildStatus
-        ) {
-          toast.error(
-            'Xatolik',
+      ) {
+        toast.error(
+          'Xatolik',
             "Жараёнда <-> Якунланди o'zgartirishlar uchun ruxsat yo'q"
-          );
-          return;
+        );
+        return;
         }
       }
       handleStatusChangeApi(work, newStatus, insertIndex);
@@ -311,7 +328,7 @@ const TasksBoardPage = () => {
       <div className="sticky top-0 z-20 bg-slate-50">
         <BoardFilters
           filters={filters}
-          onFiltersChange={setFilters}
+          onFiltersChange={handleFiltersChange}
           onClearFilters={handleClearFilters}
           hasActiveFilters={hasActiveFilters}
         />
@@ -329,19 +346,19 @@ const TasksBoardPage = () => {
             {error}
           </div>
         ) : (
-          <KanbanBoard
-            categories={categories}
-            created={created}
-            inProgress={inProgress}
-            finished={finished}
-            onCardClick={handleCardClick}
-            onStatusChange={handleStatusChange}
-            selectedCategoryIds={selectedCategoryIds}
-            onCategoryFilterChange={handleCategoryFilterChange}
-            onDuplicate={handleDuplicate}
-            onArchive={handleArchive}
-            onDelete={handleDelete}
-          />
+        <KanbanBoard
+          categories={categories}
+          created={created}
+          inProgress={inProgress}
+          finished={finished}
+          onCardClick={handleCardClick}
+          onStatusChange={handleStatusChange}
+          selectedCategoryIds={selectedCategoryIds}
+          onCategoryFilterChange={handleCategoryFilterChange}
+          onDuplicate={handleDuplicate}
+          onArchive={handleArchive}
+          onDelete={handleDelete}
+        />
         )}
       </div>
 

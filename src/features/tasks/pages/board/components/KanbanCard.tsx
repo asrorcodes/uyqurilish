@@ -143,44 +143,44 @@ export const KanbanCard = memo(
                 </h3>
               ) : (
                 <span className="truncate font-semibold text-sm text-gray-900 leading-snug flex-1" title={`${work.workType}`}>
-                  {work.workType}
-                </span>
+                    {work.workType}
+                  </span>
               )}
-              <Popover open={menuOpen} onOpenChange={setMenuOpen}>
-                <PopoverTrigger asChild>
+            <Popover open={menuOpen} onOpenChange={setMenuOpen}>
+              <PopoverTrigger asChild>
+                <button
+                  onClick={handleMenuClick}
+                  className="ml-2 rounded-full p-1 text-gray-400 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-gray-100 hover:text-gray-600 flex-shrink-0"
+                >
+                  <MoreVertical className="size-4" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent className="w-48 p-1" align="end">
+                <div className="flex flex-col">
                   <button
-                    onClick={handleMenuClick}
-                    className="ml-2 rounded-full p-1 text-gray-400 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-gray-100 hover:text-gray-600 flex-shrink-0"
+                    onClick={handleDuplicate}
+                    className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded transition-colors"
                   >
-                    <MoreVertical className="size-4" />
+                    <Copy className="h-4 w-4 text-gray-500" />
+                    <span>Дубликат қилиш</span>
                   </button>
-                </PopoverTrigger>
-                <PopoverContent className="w-48 p-1" align="end">
-                  <div className="flex flex-col">
-                    <button
-                      onClick={handleDuplicate}
-                      className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded transition-colors"
-                    >
-                      <Copy className="h-4 w-4 text-gray-500" />
-                      <span>Дубликат қилиш</span>
-                    </button>
-                    <button
-                      onClick={handleArchive}
-                      className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded transition-colors"
-                    >
-                      <Archive className="h-4 w-4 text-gray-500" />
-                      <span>Архивлаш</span>
-                    </button>
-                    <button
-                      onClick={handleDelete}
-                      className="flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded transition-colors"
-                    >
-                      <Trash2 className="h-4 w-4 text-red-600" />
-                      <span>Ўчириш</span>
-                    </button>
-                  </div>
-                </PopoverContent>
-              </Popover>
+                  <button
+                    onClick={handleArchive}
+                    className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded transition-colors"
+                  >
+                    <Archive className="h-4 w-4 text-gray-500" />
+                    <span>Архивлаш</span>
+                  </button>
+                  <button
+                    onClick={handleDelete}
+                    className="flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded transition-colors"
+                  >
+                    <Trash2 className="h-4 w-4 text-red-600" />
+                    <span>Ўчириш</span>
+                  </button>
+                </div>
+              </PopoverContent>
+            </Popover>
             </div>
             {work.status !== "CREATED" && (
               <div className="flex gap-2 items-center w-full">
@@ -257,7 +257,7 @@ export const KanbanCard = memo(
             {work.bossName && work.bossName.trim() && (
               <div className="flex items-center gap-1 min-w-0">
                 <div className="size-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[10px] font-semibold shadow-sm flex-shrink-0">
-                  {userInitial}
+                {userInitial}
                 </div>
                 <span className="truncate max-w-[80px]">
                   {work.bossName}
@@ -271,7 +271,7 @@ export const KanbanCard = memo(
               <span>{formattedStartDate}</span>
             </div>
             <div className="flex items-center gap-1">
-              <Calendar className="size-3" />
+            <Calendar className="size-3" />
               <span>{formattedEndDate}</span>
             </div>
           </div>

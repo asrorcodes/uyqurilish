@@ -598,53 +598,53 @@ const CounterpartiesRequest = () => {
 
                                       // canUpdateMoneyStatus true bo'lsa, Select ko'rsatamiz
                                       if (canUpdateMoneyStatus) {
-                                        // Request ID bor bo'lsa, Select ko'rsatamiz
-                                        // Faqat ACCEPTED yoki REJECTED bo'lsa value ko'rsatamiz
-                                        const selectValue = isAccepted
-                                          ? 'ACCEPTED'
-                                          : isRejected
-                                          ? 'REJECTED'
-                                          : '';
+                                      // Request ID bor bo'lsa, Select ko'rsatamiz
+                                      // Faqat ACCEPTED yoki REJECTED bo'lsa value ko'rsatamiz
+                                      const selectValue = isAccepted
+                                        ? 'ACCEPTED'
+                                        : isRejected
+                                        ? 'REJECTED'
+                                        : '';
 
-                                        return (
-                                          <Select
-                                            value={selectValue}
-                                            onValueChange={(value) => {
-                                              if (contractor.requestId) {
-                                                handleUpdateStatus(
-                                                  contractor.requestId,
-                                                  value as
-                                                    | 'ACCEPTED'
-                                                    | 'REJECTED',
-                                                  source.id,
-                                                  contractor.id
-                                                );
-                                              }
-                                            }}
-                                            disabled={isUpdating}
+                                      return (
+                                        <Select
+                                          value={selectValue}
+                                          onValueChange={(value) => {
+                                            if (contractor.requestId) {
+                                              handleUpdateStatus(
+                                                contractor.requestId,
+                                                value as
+                                                  | 'ACCEPTED'
+                                                  | 'REJECTED',
+                                                source.id,
+                                                contractor.id
+                                              );
+                                            }
+                                          }}
+                                          disabled={isUpdating}
+                                        >
+                                          <SelectTrigger
+                                            className={`h-7 text-xs border-0 shadow-none ${statusConfig.bg} ${statusConfig.color} ${statusConfig.border} hover:opacity-80`}
                                           >
-                                            <SelectTrigger
-                                              className={`h-7 text-xs border-0 shadow-none ${statusConfig.bg} ${statusConfig.color} ${statusConfig.border} hover:opacity-80`}
-                                            >
-                                              <SelectValue>
-                                                {isUpdating
-                                                  ? '...'
-                                                  : isAccepted
-                                                  ? 'Tasdiqlandi'
-                                                  : isRejected
-                                                  ? 'Rad etildi'
-                                                  : 'Tanlang'}
-                                              </SelectValue>
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                              <SelectItem value="ACCEPTED">
-                                                Тасдиқланди
-                                              </SelectItem>
-                                              <SelectItem value="REJECTED">
-                                                Рад этилди
-                                              </SelectItem>
-                                            </SelectContent>
-                                          </Select>
+                                            <SelectValue>
+                                              {isUpdating
+                                                ? '...'
+                                                : isAccepted
+                                                ? 'Tasdiqlandi'
+                                                : isRejected
+                                                ? 'Rad etildi'
+                                                : 'Tanlang'}
+                                            </SelectValue>
+                                          </SelectTrigger>
+                                          <SelectContent>
+                                            <SelectItem value="ACCEPTED">
+                                              Тасдиқланди
+                                            </SelectItem>
+                                            <SelectItem value="REJECTED">
+                                              Рад этилди
+                                            </SelectItem>
+                                          </SelectContent>
+                                        </Select>
                                         );
                                       }
 

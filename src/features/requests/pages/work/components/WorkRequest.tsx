@@ -1211,8 +1211,8 @@ const WorkRequest = () => {
                       
                       {canChangeToAcceptedRejected && (
                         <>
-                          <SelectItem value="ACCEPTED">Tasdiqlandi</SelectItem>
-                          <SelectItem value="REJECTED">Rad etildi</SelectItem>
+                      <SelectItem value="ACCEPTED">Tasdiqlandi</SelectItem>
+                      <SelectItem value="REJECTED">Rad etildi</SelectItem>
                         </>
                       )}
                       {statusUpper === 'PENDING' && (

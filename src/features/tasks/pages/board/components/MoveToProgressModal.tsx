@@ -883,15 +883,15 @@ export const MoveToProgressModal = ({
                     <label className="block text-xs text-gray-600 mb-1">
                       Иш миқдори <span className="text-red-500">*</span>
                     </label>
-                    <FormattedNumberInput
-                      value={amount}
-                      onChange={(value) => {
-                        setAmount(value);
-                      }}
-                      placeholder="0"
+                      <FormattedNumberInput
+                        value={amount}
+                        onChange={(value) => {
+                          setAmount(value);
+                        }}
+                        placeholder="0"
                       className="h-9 text-sm"
-                      allowDecimals={true}
-                    />
+                        allowDecimals={true}
+                      />
                   </div>
 
                   <div>

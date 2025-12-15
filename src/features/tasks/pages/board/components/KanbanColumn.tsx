@@ -268,12 +268,12 @@ export const KanbanColumn = memo(
                             onCategoryFilterChange(newIds);
                           } else {
                             // Oddiy toggle
-                            const newIds = isSelected
-                              ? selectedCategoryIds.filter(
-                                  (id) => id !== category.id
-                                )
-                              : [...selectedCategoryIds, category.id];
-                            onCategoryFilterChange(newIds);
+                          const newIds = isSelected
+                            ? selectedCategoryIds.filter(
+                                (id) => id !== category.id
+                              )
+                            : [...selectedCategoryIds, category.id];
+                          onCategoryFilterChange(newIds);
                           }
                         }}
                         className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-gray-50 transition-colors text-left"
