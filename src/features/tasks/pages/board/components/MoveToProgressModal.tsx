@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -25,7 +25,6 @@ import {
   ChevronUp,
   Check,
   ChevronsUpDown,
-  Save,
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
@@ -45,7 +44,10 @@ interface MoveToProgressModalProps {
   permissions?: {
     isRequestMoney: boolean;
     isCreate: boolean;
-    isConfirm: boolean;
+    isUpdateStatus: boolean;
+    isUpdateChildStatus: boolean;
+    isUpdate: boolean;
+    isDelete: boolean;
   } | null;
 }
 
@@ -75,7 +77,6 @@ export const MoveToProgressModal = ({
   const [brigadirOpen, setBrigadirOpen] = useState(false);
   const [brigadirSearch, setBrigadirSearch] = useState('');
   const [workAmount, setWorkAmount] = useState<number>(0);
-  const [hasAmountChanged, setHasAmountChanged] = useState(false);
   
   // Track if estimateAmount items have been auto-selected
   const hasAutoSelectedRef = useRef<boolean>(false);
@@ -133,7 +134,6 @@ export const MoveToProgressModal = ({
       const initialAmount = Math.max(0, remainingAmount);
       setAmount(initialAmount);
       setWorkAmount(initialAmount);
-      setHasAmountChanged(false);
       
       // Building ID ni topish
       if (work.buildingName && buildings.length > 0) {
@@ -245,6 +245,43 @@ export const MoveToProgressModal = ({
     }
   }, [open]);
 
+  // Debounce: amount o'zgarganda 1 soniyadan keyin avtomatik refetch
+  useEffect(() => {
+    if (!open || !work) return;
+
+    // Birinchi marta yuklanganda ishlamasligi kerak
+    if (amount === workAmount) return;
+
+    const timeoutId = setTimeout(async () => {
+      // workAmount ni yangilash
+      setWorkAmount(amount);
+      // Auto-select ref ni reset qilish (yangi ma'lumotlar kelganda qayta tanlash uchun)
+      hasAutoSelectedRef.current = false;
+      // API so'rovini yangi workAmount bilan yuborish
+      if (refetchResources) {
+        await refetchResources(amount);
+      }
+    }, 1000); // 1 soniya
+
+    return () => clearTimeout(timeoutId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [amount, open, work]);
+
+  // Format number: 3 xonali format va kasr qismi faqat 3 xona
+  const formatNumber = useCallback((value: number | null | undefined): string => {
+    if (value === null || value === undefined || isNaN(value)) {
+      return '0';
+    }
+    const num = Number(value);
+    // Kasr qismini 3 xonaga yaxlitlash
+    const rounded = Math.round(num * 1000) / 1000;
+    // 3 xonali formatda ko'rsatish
+    return rounded.toLocaleString('ru-RU', {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 3,
+    });
+  }, []);
+
   // Format number with all decimal places
   const formatNumberWithDecimals = (value: number) => {
     const num = Number(value || 0);
@@ -266,12 +303,11 @@ export const MoveToProgressModal = ({
   }, [getAllSelectedItems, selectedIds, quantities]);
 
   const handleSubmit = async () => {
-    // Permission tekshiruvi: agar barcha permission'lar true bo'lmasa, POST so'rovni bloklash
+    // Permission tekshiruvi: isCreate va isUpdateStatus true bo'lishi kerak
     if (
       !permissions ||
-      !permissions.isRequestMoney ||
       !permissions.isCreate ||
-      !permissions.isConfirm
+      !permissions.isUpdateStatus
     ) {
       return;
     }
@@ -354,7 +390,7 @@ export const MoveToProgressModal = ({
             </DialogTitle>
           </DialogHeader>
 
-          <div className="flex-1 overflow-y-auto flex gap-4">
+          <div className="flex-1 overflow-y-auto flex gap-4 pr-5">
             {/* Main Content */}
             <div className="flex-1 space-y-4">
               {/* Resources Section - ResourcePooling UI - Dropdown */}
@@ -507,21 +543,21 @@ export const MoveToProgressModal = ({
                                 <div className="flex flex-wrap items-center gap-3 text-sm mt-1">
                                   {tab !== 'TECHNIQUE' && (
                                     <span className="text-blue-600 font-medium">
-                                      Омборда: {item?.amount || 0}
+                                      Омборда: {formatNumber(item?.amount)}
                                     </span>
                                   )}
                                   {tab === 'TECHNIQUE' && (
                                     <span className="text-blue-600 font-medium">
                                       Бирлик нарх:{' '}
-                                      {item?.price?.toLocaleString() || 0}
+                                      {formatNumber(item?.price)}
                                     </span>
                                   )}
                                   <span className="text-gray-500">
                                     • Режада:{' '}
-                                    {Number(item?.planAmount || 0).toFixed(2)}
+                                    {formatNumber(item?.planAmount)}
                                   </span>
                                   <span className="text-gray-500">
-                                    • Ишлатилган: {item?.usedAmount || 0}
+                                    • Ишлатилган: {formatNumber(item?.usedAmount)}
                                   </span>
                                 </div>
                               </div>
@@ -847,38 +883,15 @@ export const MoveToProgressModal = ({
                     <label className="block text-xs text-gray-600 mb-1">
                       Иш миқдори <span className="text-red-500">*</span>
                     </label>
-                    <div className="relative">
                       <FormattedNumberInput
                         value={amount}
                         onChange={(value) => {
                           setAmount(value);
-                          setHasAmountChanged(true);
                         }}
                         placeholder="0"
-                        className="h-9 text-sm pr-10"
+                      className="h-9 text-sm"
                         allowDecimals={true}
                       />
-                      {hasAmountChanged && (
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            // workAmount ni yangilash
-                            setWorkAmount(amount);
-                            setHasAmountChanged(false);
-                            // Auto-select ref ni reset qilish (yangi ma'lumotlar kelganda qayta tanlash uchun)
-                            hasAutoSelectedRef.current = false;
-                            // API so'rovini yangi workAmount bilan yuborish
-                            if (refetchResources) {
-                              await refetchResources(amount);
-                            }
-                          }}
-                          className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded hover:bg-gray-100 transition-colors"
-                          title="Saqlash va qayta yuklash"
-                        >
-                          <Save className="h-4 w-4 text-blue-600" />
-                        </button>
-                      )}
-                    </div>
                   </div>
 
                   <div>
@@ -895,7 +908,76 @@ export const MoveToProgressModal = ({
                   </div>
                 </div>
 
-                {/* Row 5: Биргадир (full width) */}
+                {/* Row 5: Умумий сумма (full width) */}
+                <div>
+                  <label className="block text-xs text-gray-600 mb-1">
+                    Умумий сумма
+                  </label>
+                  <Input
+                    value={`${formatNumberWithDecimals(
+                      (amount || 0) * (unitPrice || 0)
+                    )} UZS`}
+                    readOnly
+                    className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed font-semibold"
+                  />
+                </div>
+
+                {/* Row 6: Progress bar va ma'lumotлар */}
+                <div className="space-y-3">
+                  <div>
+                    <label className="block text-xs text-gray-600 mb-2">
+                      Бажарилиш
+                    </label>
+                    {/* Progress bar */}
+                    <div className="mb-3">
+                      <div
+                        className={`h-2 bg-gray-100 rounded-full overflow-hidden border-2 transition-all ${
+                          (work.progress || 0) >= 100
+                            ? 'border-green-500'
+                            : (work.progress || 0) >= 20
+                            ? 'border-yellow-500'
+                            : 'border-red-500'
+                        }`}
+                      >
+                        <div
+                          className={`h-full transition-all ${
+                            (work.progress || 0) >= 100
+                              ? 'bg-green-500'
+                              : (work.progress || 0) >= 20
+                              ? 'bg-yellow-500'
+                              : 'bg-red-500'
+                          }`}
+                          style={{
+                            width: `${Math.min(100, Math.max(0, work.progress || 0))}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                    {/* Ma'lumotlar */}
+                    <div className="space-y-2 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="text-gray-500">Бажарилган фоиз:</span>
+                        <span className="font-semibold text-gray-900">
+                          {formatNumber(work.progress || 0)}%
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-gray-500">Бажарилган миқдор:</span>
+                        <span className="font-semibold text-gray-900">
+                          {formatNumber(work.completedAmount || 0)} {work.unit || ''}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-gray-500">Режа бўйича миқдор:</span>
+                        <span className="font-semibold text-gray-900">
+                          {formatNumber(work.amount || 0)} {work.unit || ''}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Row 6: Биргадир (full width) */}
                 <div>
                   <label className="block text-xs text-gray-600 mb-1">
                     Биргадир <span className="text-red-500">*</span>
@@ -1086,9 +1168,8 @@ export const MoveToProgressModal = ({
               disabled={
                 loading ||
                 !permissions ||
-                !permissions.isRequestMoney ||
                 !permissions.isCreate ||
-                !permissions.isConfirm ||
+                !permissions.isUpdateStatus ||
                 !buildingId ||
                 !buildingSectionId ||
                 !categoryName ||

@@ -60,7 +60,9 @@ const WorkRequest = () => {
   const [searchText, setSearchText] = useState('');
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [canCreate, setCanCreate] = useState<boolean>(false);
-  const [canConfirm, setCanConfirm] = useState<boolean>(false);
+  const [canUpdate, setCanUpdate] = useState<boolean>(false);
+  const [canUpdateStatus, setCanUpdateStatus] = useState<boolean>(false);
+  const [canDelete, setCanDelete] = useState<boolean>(false);
 
   // Expandable Rows States (Resources - children)
   const [workResources, setWorkResources] = useState<
@@ -135,7 +137,7 @@ const WorkRequest = () => {
     fetchLookupData();
   }, []);
 
-  // Fetch permissions for workrequest (controls Add button visibility and status editing)
+  // Fetch permissions for workrequest (controls Add button visibility, editing, status editing, and delete)
   useEffect(() => {
     const loadPermissions = async () => {
       try {
@@ -143,13 +145,28 @@ const WorkRequest = () => {
         const list = res?.data || [];
         const item = list.find((p: any) => p?.name === 'workrequest');
         const isCreate = Boolean(item?.permission?.isCreate);
-        const isConfirm = Boolean(item?.permission?.isConfirm);
+        const isUpdate = Boolean(item?.permission?.isUpdate);
+        const isUpdateStatus = Boolean(item?.permission?.isUpdateStatus);
+        const isDelete = Boolean(item?.permission?.isDelete);
+        
+        console.log('WorkRequest Permissions:', {
+          isCreate,
+          isUpdate,
+          isUpdateStatus,
+          isDelete,
+          item,
+        });
+        
         setCanCreate(isCreate);
-        setCanConfirm(isConfirm);
+        setCanUpdate(isUpdate);
+        setCanUpdateStatus(isUpdateStatus);
+        setCanDelete(isDelete);
       } catch (e) {
         console.error('Error loading permissions:', e);
         setCanCreate(false);
-        setCanConfirm(false);
+        setCanUpdate(false);
+        setCanUpdateStatus(false);
+        setCanDelete(false);
       }
     };
     loadPermissions();
@@ -400,6 +417,11 @@ const WorkRequest = () => {
   };
 
   const handleRowEdit = (row: WorkOrder) => {
+    // Check permission for update
+    if (!canUpdate) {
+      return;
+    }
+
     if (
       row.requisitionStatus === 'REJECTED' ||
       row.requisitionStatus === 'ACCEPTED'
@@ -427,6 +449,11 @@ const WorkRequest = () => {
   };
 
   const handleResourceRowEdit = (resource: WorkResource) => {
+    // Check permission for update
+    if (!canUpdate) {
+      return;
+    }
+
     if (
       resource.requisitionStatus === 'REJECTED' ||
       resource.requisitionStatus === 'ACCEPTED'
@@ -1111,28 +1138,14 @@ const WorkRequest = () => {
               statusLabel = "Jo'natildi";
             }
 
-            // Agar ACCEPTED yoki REJECTED bo'lsa, oddiy badge ko'rsatamiz
-            if (isAccepted || isRejected) {
-              return (
-                <div onClick={(e) => e.stopPropagation()}>
-                  <span
-                    className={`inline-block px-2 py-1 text-xs font-medium rounded ${statusClass}`}
-                  >
-                    {statusLabel}
-                  </span>
-                </div>
-              );
-            }
-
-            // Agar SEND bo'lsa va canConfirm true bo'lsa, Select ko'rsatamiz (faqat ACCEPTED va REJECTED)
-            // workrequest -> permission -> isConfirm true bo'lsa, status o'zgartirish imkoni bo'ladi
-            if (isSend && canConfirm) {
+            // Agar ACCEPTED yoki REJECTED bo'lsa va canUpdateStatus true bo'lsa, Select ko'rsatamiz
+            if ((isAccepted || isRejected) && canUpdateStatus) {
               return (
                 <div onClick={(e) => e.stopPropagation()}>
                   <Select
-                    value={undefined}
+                    value={statusUpper}
                     onValueChange={(val) => {
-                      // Faqat ACCEPTED yoki REJECTED ga o'zgartirish mumkin
+                      // ACCEPTED va REJECTED o'rtasida o'zgartirish mumkin
                       if (val === 'ACCEPTED' || val === 'REJECTED') {
                         handleStatusUpdate(requisitionId, val);
                       }
@@ -1152,7 +1165,69 @@ const WorkRequest = () => {
               );
             }
 
-            // Boshqa barcha holatlar (PENDING, SEND lekin canConfirm false, COMPLETED) uchun faqat badge ko'rsatamiz
+            // Agar ACCEPTED yoki REJECTED bo'lsa lekin canUpdateStatus false bo'lsa, oddiy badge ko'rsatamiz
+            if (isAccepted || isRejected) {
+              return (
+                <div onClick={(e) => e.stopPropagation()}>
+                  <span
+                    className={`inline-block px-2 py-1 text-xs font-medium rounded ${statusClass}`}
+                  >
+                    {statusLabel}
+                  </span>
+                </div>
+              );
+            }
+
+            // Agar canUpdateStatus true bo'lsa, Select ko'rsatamiz (PENDING, SEND, COMPLETED uchun)
+            // workrequest -> permission -> isUpdateStatus true bo'lsa, status o'zgartirish imkoni bo'ladi
+            if (canUpdateStatus) {
+              // PENDING va SEND uchun ACCEPTED va REJECTED ga o'zgartirish mumkin
+              // COMPLETED uchun faqat ko'rsatish
+              const canChangeToAcceptedRejected = isSend || statusUpper === 'PENDING';
+              
+              return (
+                <div onClick={(e) => e.stopPropagation()}>
+                  <Select
+                    value={statusUpper}
+                    onValueChange={(val) => {
+                      if (canChangeToAcceptedRejected && (val === 'ACCEPTED' || val === 'REJECTED')) {
+                        handleStatusUpdate(requisitionId, val);
+                      } else if (val === 'SEND' && statusUpper === 'PENDING') {
+                        handleStatusUpdate(requisitionId, val);
+                      } else if (val === 'PENDING' && (statusUpper === 'SEND' || statusUpper === 'ACCEPTED' || statusUpper === 'REJECTED')) {
+                        handleStatusUpdate(requisitionId, val);
+                      }
+                    }}
+                    disabled={!canChangeToAcceptedRejected && statusUpper === 'COMPLETED'}
+                  >
+                    <SelectTrigger
+                      className={`h-7 px-2.5 text-xs font-medium ${statusClass} border-0 cursor-pointer`}
+                    >
+                      <SelectValue placeholder={statusLabel} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {/* Current status option - always show */}
+                      <SelectItem value={statusUpper}>{statusLabel}</SelectItem>
+                      
+                      {canChangeToAcceptedRejected && (
+                        <>
+                      <SelectItem value="ACCEPTED">Tasdiqlandi</SelectItem>
+                      <SelectItem value="REJECTED">Rad etildi</SelectItem>
+                        </>
+                      )}
+                      {statusUpper === 'PENDING' && (
+                        <SelectItem value="SEND">Jo'natildi</SelectItem>
+                      )}
+                      {(statusUpper === 'SEND' || statusUpper === 'ACCEPTED' || statusUpper === 'REJECTED') && (
+                        <SelectItem value="PENDING">Kutilmoqda</SelectItem>
+                      )}
+                    </SelectContent>
+                  </Select>
+                </div>
+              );
+            }
+
+            // Boshqa barcha holatlar (canUpdateStatus false) uchun faqat badge ko'rsatamiz
             return (
               <div onClick={(e) => e.stopPropagation()}>
                 <span
@@ -1447,6 +1522,11 @@ const WorkRequest = () => {
             }
           },
           show: (row) => {
+            // Check permission for delete
+            if (!canDelete) {
+              return false;
+            }
+
             // @ts-ignore
             if (row.isResource) {
               return !modifiedResources.includes(row.id);
@@ -1497,7 +1577,9 @@ const WorkRequest = () => {
       handleDeleteClick,
       workResources,
       size,
-      canConfirm,
+      canUpdate,
+      canUpdateStatus,
+      canDelete,
     ]
   );
 

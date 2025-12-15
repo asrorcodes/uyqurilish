@@ -161,7 +161,18 @@ const Others = () => {
         sortable: true,
         render: (_value: any, row: ResourceEstimateItem) => {
           const usedAmount = row.usedAmount || 0;
-          return <div className="px-2 py-1">{usedAmount}</div>;
+          return (
+            <div className="px-2 py-1">
+              {usedAmount
+                ? Number(usedAmount)
+                    .toLocaleString('ru-RU', {
+                      minimumFractionDigits: 3,
+                      maximumFractionDigits: 3,
+                    })
+                    .replace(/,/g, '.')
+                : '0.000'}
+            </div>
+          );
         },
       },
       {
@@ -174,7 +185,18 @@ const Others = () => {
           const amount = row.amount || 0;
           const usedAmount = row.usedAmount || 0;
           const difference = amount - usedAmount;
-          return <div className="px-2 py-1 font-semibold">{difference}</div>;
+          return (
+            <div className="px-2 py-1 font-semibold">
+              {difference
+                ? Number(difference)
+                    .toLocaleString('ru-RU', {
+                      minimumFractionDigits: 3,
+                      maximumFractionDigits: 3,
+                    })
+                    .replace(/,/g, '.')
+                : '0.000'}
+            </div>
+          );
         },
       },
       {
@@ -185,7 +207,18 @@ const Others = () => {
         sortable: true,
         render: (_value: any, row: ResourceEstimateItem) => {
           const totalUsedPrice = row.totalUsedPrice || 0;
-          return <div className="px-2 py-1">{totalUsedPrice}</div>;
+          return (
+            <div className="px-2 py-1">
+              {totalUsedPrice
+                ? Number(totalUsedPrice)
+                    .toLocaleString('ru-RU', {
+                      minimumFractionDigits: 3,
+                      maximumFractionDigits: 3,
+                    })
+                    .replace(/,/g, '.')
+                : '0.000'}
+            </div>
+          );
         },
       },
       {
@@ -199,7 +232,16 @@ const Others = () => {
           const totalUsedPrice = row.totalUsedPrice || 0;
           const priceDifference = total - totalUsedPrice;
           return (
-            <div className="px-2 py-1 font-semibold">{priceDifference}</div>
+            <div className="px-2 py-1 font-semibold">
+              {priceDifference
+                ? Number(priceDifference)
+                    .toLocaleString('ru-RU', {
+                      minimumFractionDigits: 3,
+                      maximumFractionDigits: 3,
+                    })
+                    .replace(/,/g, '.')
+                : '0.000'}
+            </div>
           );
         },
       },

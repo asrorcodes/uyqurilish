@@ -1,5 +1,5 @@
 import { Plus, Trash2, Save, X, Search, Settings2 } from 'lucide-react';
-import { useState, useMemo, useCallback, useRef } from 'react';
+import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -15,7 +15,11 @@ import { useAppToast } from '@/components/common/Toast';
 import { EditableCombobox } from '@/components/common/EditableCombobox';
 import { useWorkTypes, useUnits, useCategories } from '../hooks/useWorkTypes';
 import { useWorkTypeColumns } from '../hooks/useWorkTypeColumns';
-import type { WorkTypeItem } from '../types/workType';
+import type {
+  WorkTypeCreateRequest,
+  WorkTypeItem,
+  WorkTypeUpdateRequest,
+} from '../types/workType';
 import type { DataTableConfig } from '@/components/common/DataTable/types';
 import { TablePagination } from '@/components/common/TablePagination';
 import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
@@ -122,6 +126,26 @@ const WorkTypesPage = () => {
     );
   }, [workTypes, toast]);
 
+  //   const handleCellEdit = useCallback(
+  //     (id: number | string, field: keyof WorkTypeItem, value: any) => {
+  //       const numId = typeof id === 'string' ? parseInt(id) : id;
+  //       console.log('value', value);
+
+  //       setEditingData((prev) => ({
+  //         ...prev,
+  //         [numId]: {
+  //           ...(prev[numId] || {}),
+  //           [field]: value,
+  //         },
+  //       }));
+
+  //       if (!modifiedRows.includes(numId)) {
+  //         setModifiedRows((prev) => [...prev, numId]);
+  //       }
+  //     },
+  //     [modifiedRows]
+  //   );
+
   const handleCellEdit = useCallback(
     (id: number | string, field: keyof WorkTypeItem, value: any) => {
       const numId = typeof id === 'string' ? parseInt(id) : id;
@@ -134,11 +158,14 @@ const WorkTypesPage = () => {
         },
       }));
 
-      if (!modifiedRows.includes(numId)) {
-        setModifiedRows((prev) => [...prev, numId]);
-      }
+      setModifiedRows((prev) => {
+        if (prev.includes(numId)) {
+          return prev;
+        }
+        return [...prev, numId];
+      });
     },
-    [modifiedRows]
+    [] // ✅ Bo'sh dependency
   );
 
   const handleSaveRow = useCallback(
@@ -164,12 +191,12 @@ const WorkTypesPage = () => {
         return;
       }
 
-      if (!mergedData.category_id || mergedData.category_id === 0) {
+      if (!mergedData.category) {
         toast.error('Xatolik', 'Kategoriya tanlang');
         return;
       }
 
-      if (!mergedData.unit_id || mergedData.unit_id === 0) {
+      if (!mergedData.unitCode) {
         toast.error('Xatolik', "O'lchov birligi tanlang");
         return;
       }
@@ -180,11 +207,14 @@ const WorkTypesPage = () => {
         const createData = {
           name: mergedData.name,
           code: mergedData.code,
-          category_id: mergedData.category_id,
-          unit_id: mergedData.unit_id,
+          category: mergedData.category,
+          unit: mergedData.unitCode,
+          type: 'WORK',
         };
 
-        const result = await createWorkType(createData);
+        const result = await createWorkType(
+          createData as WorkTypeCreateRequest
+        );
         if (result.success) {
           toast.success('Muvaffaqiyatli', "Ish turi qo'shildi");
           setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
@@ -201,11 +231,15 @@ const WorkTypesPage = () => {
         const updateData = {
           name: mergedData.name,
           code: mergedData.code,
-          category_id: mergedData.category_id,
-          unit_id: mergedData.unit_id,
+          category: mergedData.category,
+          unit: mergedData.unitCode,
+          type: 'WORK',
         };
 
-        const result = await updateWorkType(id, updateData);
+        const result = await updateWorkType(
+          id,
+          updateData as WorkTypeUpdateRequest
+        );
         if (result.success) {
           toast.success('Muvaffaqiyatli', 'Ish turi yangilandi');
           setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
@@ -285,11 +319,24 @@ const WorkTypesPage = () => {
   //   );
 
   const handleRowClick = useCallback((row: WorkTypeItem) => {
-    setEditingData({
-      [row.id]: { ...row }, // faqat oxirgi row
+    // Agar bu qator allaqachon edit mode'da bo'lsa, hech narsa qilma
+    setModifiedRows((prev) => {
+      if (prev.length === 1 && prev[0] === row.id) {
+        return prev; // Allaqachon faqat shu qator tahrirlanyapti
+      }
+      return [row.id]; // ✅ Faqat shu qatorni qoldirish
     });
 
-    setModifiedRows([row.id]); // faqat oxirgi id
+    setEditingData((prev) => {
+      // Agar qatorda o'zgarishlar bo'lmasa, asl ma'lumotni ol
+      const existingData = prev[row.id];
+
+      // Agar o'zgarishlar mavjud bo'lsa, ularni saqlab qol
+      // Aks holda, asl qator ma'lumotini yuklash
+      return {
+        [row.id]: existingData || { ...row },
+      };
+    });
   }, []);
 
   const handleSortChange = useCallback(
@@ -322,6 +369,10 @@ const WorkTypesPage = () => {
     () => [...newRows, ...displayData],
     [newRows, displayData]
   );
+
+  useEffect(() => {
+    console.log('editingData yangilandi:', editingData);
+  }, [editingData]);
 
   // ======================================
   // TABLE CONFIG
@@ -361,21 +412,11 @@ const WorkTypesPage = () => {
             if (isEditing) {
               return (
                 <EditableCombobox
-                  value={String(
-                    editingData[row.id]?.category || row.category || ''
-                  )}
+                  value={editingData[row.id]?.category || row.category || ''}
                   options={categoryOptions}
                   onChange={(newValue) => {
-                    const category = categories.find(
-                      (c) => c.name === newValue
-                    );
-                    if (category) {
-                      handleCellEdit(row.id, 'category_id', category.id);
-                      handleCellEdit(row.id, 'category', category.name);
-                    } else {
-                      // Yangi kategoriya nomini to'g'ridan-to'g'ri saqlash
-                      handleCellEdit(row.id, 'category', newValue);
-                    }
+                    console.log('🟡 onChange chaqirildi:', newValue);
+                    handleCellEdit(row.id, 'category', newValue);
                   }}
                   placeholder="Категория танланг"
                   searchPlaceholder="Категория қидириш..."
@@ -404,16 +445,12 @@ const WorkTypesPage = () => {
             if (isEditing) {
               return (
                 <EditableCombobox
-                  value={String(
-                    editingData[row.id]?.unitCode || row.unitCode || ''
-                  )}
+                  value={editingData[row.id]?.unitCode || ''}
                   options={unitOptions}
                   onChange={(newValue) => {
                     const unit = units.find((u) => u.code === newValue);
                     if (unit) {
-                      handleCellEdit(row.id, 'unit_id', unit.id);
                       handleCellEdit(row.id, 'unitCode', unit.code);
-                      handleCellEdit(row.id, 'unit', unit.name);
                     } else {
                       // Yangi birlik kodini to'g'ridan-to'g'ri saqlash
                       handleCellEdit(row.id, 'unitCode', newValue);

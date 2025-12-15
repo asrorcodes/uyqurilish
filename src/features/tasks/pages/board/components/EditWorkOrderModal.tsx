@@ -71,7 +71,10 @@ interface EditWorkOrderModalProps {
   permissions?: {
     isRequestMoney: boolean;
     isCreate: boolean;
-    isConfirm: boolean;
+    isUpdateStatus: boolean;
+    isUpdateChildStatus: boolean;
+    isUpdate: boolean;
+    isDelete: boolean;
   } | null;
 }
 
@@ -154,10 +157,28 @@ export const EditWorkOrderModal = ({
 
   const [moneyRequestOpen, setMoneyRequestOpen] = useState(false);
 
+  // Details bo'limида ўзгариш бор-йўқлигини кузатиш
+  const [isDetailsDirty, setIsDetailsDirty] = useState(false);
+
   const { brigadirs } = useBrigadirs(requiredWorkId || undefined);
 
   // Get selected brigadir for display
   const selectedBrigadir = brigadirs.find((chief: any) => chief.id === bossId);
+
+  // Format number: 3 xonali format va kasr qismi faqat 3 xona
+  const formatNumber = useCallback((value: number | null | undefined): string => {
+    if (value === null || value === undefined || isNaN(value)) {
+      return '0';
+    }
+    const num = Number(value);
+    // Kasr qismini 3 xonaga yaxlitlash
+    const rounded = Math.round(num * 1000) / 1000;
+    // 3 xonali formatda ko'rsatish
+    return rounded.toLocaleString('ru-RU', {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 3,
+    });
+  }, []);
 
   // Estimate Resources hook (yangi API endpoint)
   const {
@@ -221,6 +242,7 @@ export const EditWorkOrderModal = ({
           setBossId(detail.bossId || null);
           setStartDate(detail.start || '');
           setEndDate(detail.end || '');
+          setComment(detail.comment || '');
           // requiredWorkId ni API response'dan olish (avval detail.requiredWorkId, keyin work.requiredWorkId, keyin work.id)
           setRequiredWorkId(
             detail.requiredWorkId || work.requiredWorkId || work.id || null
@@ -301,6 +323,7 @@ export const EditWorkOrderModal = ({
       setFiles([]);
       setRequiredWorkId(null);
       setCurrentStatus(null);
+      setIsDetailsDirty(false);
     }
   }, [open]);
 
@@ -354,13 +377,8 @@ export const EditWorkOrderModal = ({
   }, 0);
 
   const handleSubmit = async () => {
-    // Permission tekshiruvi: agar barcha permission'lar true bo'lmasa, PUT so'rovni bloklash
-    if (
-      !permissions ||
-      !permissions.isRequestMoney ||
-      !permissions.isCreate ||
-      !permissions.isConfirm
-    ) {
+    // Permission tekshiruvi: isUpdate true bo'lishi kerak
+    if (!permissions || !permissions.isUpdate) {
       return;
     }
 
@@ -651,14 +669,9 @@ export const EditWorkOrderModal = ({
     };
   }, [work, workOrderDetail, workCode, moneyTypeId]);
 
-  const handleMoneyRequestSubmit = async (amount: number) => {
-    // Permission tekshiruvi: agar barcha permission'lar true bo'lmasa, pul so'rovini bloklash
-    if (
-      !permissions ||
-      !permissions.isRequestMoney ||
-      !permissions.isCreate ||
-      !permissions.isConfirm
-    ) {
+  const handleMoneyRequestSubmit = async (amount: number, comment: string) => {
+    // Permission tekshiruvi: isRequestMoney true bo'lishi kerak
+    if (!permissions || !permissions.isRequestMoney) {
       toast.error('Xatolik', 'Пул сўровлари учун рухсат йўқ');
       return;
     }
@@ -675,6 +688,7 @@ export const EditWorkOrderModal = ({
         {
           amount,
           moneyTypeId: moneyTypeId || 1,
+          comment
         }
       );
       // Refresh work order detail to get updated remainAmount
@@ -769,7 +783,6 @@ export const EditWorkOrderModal = ({
         updateQuantity(item.resourceTypeId, 0);
         toggleSelect(item.resourceTypeId, item);
       });
-      
 
       if (onSuccess) {
         onSuccess();
@@ -842,7 +855,7 @@ export const EditWorkOrderModal = ({
 
                 {/* Right side: Status, Money Request button, and Details */}
                 <div className="flex items-center gap-2 flex-shrink-0 ">
-                  {(currentStatus || work.status) && (
+                  {permissions?.isUpdateChildStatus && (currentStatus || work.status) && (
                     <Select
                       value={
                         (currentStatus || work.status) === 'FINISHED'
@@ -889,7 +902,7 @@ export const EditWorkOrderModal = ({
                       </SelectContent>
                     </Select>
                   )}
-                  {workOrderDetail && workOrderDetail.remainAmount > 0 && (
+                  {permissions?.isRequestMoney && workOrderDetail && workOrderDetail.remainAmount > 0 && (
                     <Button
                       variant="outline"
                       size="sm"
@@ -914,7 +927,7 @@ export const EditWorkOrderModal = ({
 
           {!fetching && (
             <>
-              <div className="flex-1 overflow-y-auto flex gap-4">
+              <div className="flex-1 overflow-y-auto flex gap-4 pr-5">
                 {/* Main Content */}
                 <div className="flex-1 space-y-4">
                   {/* Resources Section - ResourcePooling UI - Dropdown */}
@@ -1080,25 +1093,22 @@ export const EditWorkOrderModal = ({
                                         <div className="flex flex-wrap items-center gap-3 text-sm mt-1">
                                           {tab !== 'TECHNIQUE' && (
                                             <span className="text-blue-600 font-medium">
-                                              Омборда: {item?.amount || 0}
+                                              Омборда: {formatNumber(item?.amount)}
                                             </span>
                                           )}
                                           {tab === 'TECHNIQUE' && (
                                             <span className="text-blue-600 font-medium">
                                               Бирлик нарх:{' '}
-                                              {item?.price?.toLocaleString() ||
-                                                0}
+                                              {formatNumber(item?.price)}
                                             </span>
                                           )}
                                           <span className="text-gray-500">
                                             • Режада:{' '}
-                                            {Number(
-                                              item?.planAmount || 0
-                                            ).toFixed(2)}
+                                            {formatNumber(item?.planAmount)}
                                           </span>
                                           <span className="text-gray-500">
                                             • Ишлатилган:{' '}
-                                            {item?.usedAmount || 0}
+                                            {formatNumber(item?.usedAmount)}
                                           </span>
                                         </div>
                                       </div>
@@ -1408,7 +1418,7 @@ export const EditWorkOrderModal = ({
                       <div className="flex items-center gap-2 flex-1">
                         <Wallet size={18} className="text-gray-600" />
                         <span className="font-medium text-gray-900">
-                          Олинган аванслар
+                          Аванслар
                         </span>
                         {prePaymentsOpen && prePaymentsSum > 0 && (
                           <>
@@ -1462,6 +1472,9 @@ export const EditWorkOrderModal = ({
                                     <th className="px-4 py-2 text-left text-xs font-medium text-gray-600">
                                       Берилган сана
                                     </th>
+                                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-600">
+                                      Ҳолати
+                                    </th>
                                     <th className="px-4 py-2 text-right text-xs font-medium text-gray-600">
                                       Пул миқдори (UZS)
                                     </th>
@@ -1471,26 +1484,35 @@ export const EditWorkOrderModal = ({
                                   </tr>
                                 </thead>
                                 <tbody className="divide-y">
-                                  {prePayments.map((payment, index) => {
-                                    // API'dan kelgan createdAt - bu berilgan sana
-                                    // Soralgan sana - hozircha mavjud emas, shuning uchun bo'sh qoldiramiz
+                                  {prePayments.map((payment) => {
+                                    const requestedDate = payment.requestDate
+                                      ? new Date(payment.requestDate)
+                                          .toISOString()
+                                          .split('T')[0]
+                                      : '—';
                                     const givenDate = payment.createdAt
                                       ? new Date(payment.createdAt)
                                           .toISOString()
                                           .split('T')[0]
                                       : '—';
+                                    const statusLabel =
+                                      payment.status === 'ACCEPTED'
+                                        ? 'Берилган'
+                                        : 'Берилмаган';
 
                                     return (
                                       <tr
-                                        key={index}
+                                        key={payment.id}
                                         className="hover:bg-gray-50 transition-colors"
                                       >
                                         <td className="px-4 py-3 text-sm text-gray-700">
-                                          —{' '}
-                                          {/* API'dan soralgan sana kelmaydi */}
+                                          {requestedDate}
                                         </td>
                                         <td className="px-4 py-3 text-sm text-gray-700">
                                           {givenDate}
+                                        </td>
+                                        <td className="px-4 py-3 text-sm text-gray-700">
+                                          {statusLabel}
                                         </td>
                                         <td className="px-4 py-3 text-sm text-gray-700 text-right">
                                           {formatNumberWithDecimals(
@@ -2051,7 +2073,101 @@ export const EditWorkOrderModal = ({
                       />
                     </div>
 
-                    {/* Row 5: Биргадир (full width) */}
+                    {/* Row 5: Бажарилиш статистикаси */}
+                    <div className="space-y-3">
+                      <div>
+                        <label className="block text-xs text-gray-600 mb-2">
+                          Бажарилиш
+                        </label>
+                        {/* Progress bar */}
+                        <div className="mb-3">
+                          <div
+                            className={`h-2 bg-gray-100 rounded-full overflow-hidden border-2 transition-all ${
+                              (workOrderDetail?.completedPercent ??
+                                work.progress ??
+                                0) >= 100
+                                ? 'border-green-500'
+                                : (workOrderDetail?.completedPercent ??
+                                    work.progress ??
+                                    0) >= 20
+                                ? 'border-yellow-500'
+                                : 'border-red-500'
+                            }`}
+                          >
+                            <div
+                              className={`h-full transition-all ${
+                                (workOrderDetail?.completedPercent ??
+                                  work.progress ??
+                                  0) >= 100
+                                  ? 'bg-green-500'
+                                  : (workOrderDetail?.completedPercent ??
+                                      work.progress ??
+                                      0) >= 20
+                                  ? 'bg-yellow-500'
+                                  : 'bg-red-500'
+                              }`}
+                              style={{
+                                width: `${Math.min(
+                                  100,
+                                  Math.max(
+                                    0,
+                                    workOrderDetail?.completedPercent ??
+                                      work.progress ??
+                                      0
+                                  )
+                                )}%`,
+                              }}
+                            />
+                          </div>
+                        </div>
+                        {/* Ma'lumotlar */}
+                        <div className="space-y-2 text-xs">
+                          <div className="flex items-center justify-between">
+                            <span className="text-gray-500">
+                              Бажарилган фоиз:
+                            </span>
+                            <span className="font-semibold text-gray-900">
+                              {formatNumber(
+                                workOrderDetail?.completedPercent ??
+                                  work.progress ??
+                                  0
+                              )}
+                              %
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <span className="text-gray-500">
+                              Бажарилган миқдор:
+                            </span>
+                            <span className="font-semibold text-gray-900">
+                              {formatNumber(
+                                workOrderDetail?.completedAmount ??
+                                  work.completedAmount ??
+                                  0
+                              )}{' '}
+                              {unit || work.unit || ''}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <span className="text-gray-500">
+                              Режа бўйича миқдор:
+                            </span>
+                            <span className="font-semibold text-gray-900">
+                              {formatNumber(
+                                workOrderDetail?.planAmount ??
+                                  work.totalAmount ??
+                                  amount ??
+                                  work.amount ??
+                                  0
+                              )}{' '}
+                              {unit || work.unit || ''}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Row 6: Биргадир (full width) */}
                     <div>
                       <label className="block text-xs text-gray-600 mb-1">
                         Биргадир <span className="text-red-500">*</span>
@@ -2144,6 +2260,7 @@ export const EditWorkOrderModal = ({
                                         setBossId(chief.id);
                                         setBrigadirOpen(false);
                                         setBrigadirSearch('');
+                                        setIsDetailsDirty(true);
                                       }}
                                       className={cn(
                                         'w-full flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-gray-100 transition-colors text-left',
@@ -2216,7 +2333,10 @@ export const EditWorkOrderModal = ({
                         <Input
                           type="date"
                           value={startDate ? formatDate(startDate) : ''}
-                          onChange={(e) => setStartDate(e.target.value)}
+                          onChange={(e) => {
+                            setStartDate(e.target.value);
+                            setIsDetailsDirty(true);
+                          }}
                           className="h-9 text-sm"
                         />
                       </div>
@@ -2228,7 +2348,10 @@ export const EditWorkOrderModal = ({
                         <Input
                           type="date"
                           value={endDate ? formatDate(endDate) : ''}
-                          onChange={(e) => setEndDate(e.target.value)}
+                          onChange={(e) => {
+                            setEndDate(e.target.value);
+                            setIsDetailsDirty(true);
+                          }}
                           className="h-9 text-sm"
                         />
                       </div>
@@ -2241,7 +2364,10 @@ export const EditWorkOrderModal = ({
                       </label>
                       <Textarea
                         value={comment}
-                        onChange={(e) => setComment(e.target.value)}
+                        onChange={(e) => {
+                          setComment(e.target.value);
+                          setIsDetailsDirty(true);
+                        }}
                         placeholder="1-2 қаторли маълумот..."
                         className="min-h-[80px] text-sm"
                       />
@@ -2265,9 +2391,8 @@ export const EditWorkOrderModal = ({
                     disabled={
                       loading ||
                       !permissions ||
-                      !permissions.isRequestMoney ||
-                      !permissions.isCreate ||
-                      !permissions.isConfirm ||
+                      !permissions.isUpdate ||
+                      !isDetailsDirty ||
                       !buildingId ||
                       !buildingSectionId ||
                       !categoryName ||

@@ -63,14 +63,18 @@ interface ActiveBoardApiItem {
   workCategory: string;
   status: 'IN_PROGRESS' | 'COMPLETED';
   requiredWorkId: number;
+  buildingSectionName?: string;
+  startDate?: string | null;
+  endDate?: string | null;
 }
 
 // "Яратилди" ustuni uchun query parametrlari
+// Backend bir martalik ID'ларни кутади (buildingId, sectionId, categoryId, bossId)
 export interface CreatedWorksParams {
-  buildingIds?: string[];
-  buildingSectionIds?: string[];
-  workCategoryIds?: string[];
-  bossId?: string[];
+  buildingId?: string;
+  buildingSectionId?: string;
+  workCategoryId?: string;
+  bossId?: string;
   search?: string;
   startDate?: string | null;
   endDate?: string | null;
@@ -92,7 +96,7 @@ const transformCreatedBoardItem = (
     workTypeId: 0,
     workCode: item.workCode,
     categoryName: item.workCategory,
-    bossName: item.username || undefined,
+    bossName: item.username || '',
     boosId: undefined,
     unit: item.unit,
     unitId: 0,
@@ -140,12 +144,12 @@ const transformActiveBoardItem = (item: ActiveBoardApiItem): BoardWorkItem => {
     status: item.status === 'COMPLETED' ? 'FINISHED' : 'IN_PROGRESS',
     buildingName: '',
     buildingId: 0,
-    buildingSectionName: '',
+    buildingSectionName: item.buildingSectionName || '',
     buildingSectionId: 0,
     requisitionId: undefined,
     requiredWorkId: item.requiredWorkId,
-    start: item.createdAt,
-    end: item.createdAt,
+    start: item.startDate || item.createdAt,
+    end: item.endDate || item.createdAt,
     createdAt: item.createdAt,
     comment: null,
     progress,
@@ -201,9 +205,9 @@ export const getCreatedWorks = async (
   const {
     page = 0,
     size = 100, // Default size increased to 100 to match API example
-    buildingIds,
-    buildingSectionIds,
-    workCategoryIds,
+    buildingId,
+    buildingSectionId,
+    workCategoryId,
     bossId,
     search,
     startDate,
@@ -217,14 +221,14 @@ export const getCreatedWorks = async (
     size,
   };
 
-  if (buildingIds !== undefined) {
-    queryParams.buildingIds = buildingIds;
+  if (buildingId !== undefined) {
+    queryParams.buildingId = buildingId;
   }
-  if (buildingSectionIds !== undefined) {
-    queryParams.sectionIds = buildingSectionIds;
+  if (buildingSectionId !== undefined) {
+    queryParams.sectionId = buildingSectionId;
   }
-  if (workCategoryIds !== undefined) {
-    queryParams.categoryId = workCategoryIds;
+  if (workCategoryId !== undefined) {
+    queryParams.categoryId = workCategoryId;
   }
   if (bossId !== undefined) {
     queryParams.bossId = bossId;
@@ -322,14 +326,15 @@ export const getCreatedWorkDetail = async (
   };
 };
 
-// "Жараёнда" va "Якунланди" ustunlari uchun query parametrlari
+// "Жараёнда" va "Якунланди" ustunlari учун query parametrlari
+// Backend buildingId, sectionId, categoryId, bossId каби бир марталик ID'ларни кутади
 export interface ActiveWorksParams {
   page?: number;
   size?: number;
-  buildingIds?: string[];
-  buildingSectionIds?: string[];
-  workCategoryIds?: string[];
-  bossId?: string[];
+  buildingId?: string;
+  buildingSectionId?: string;
+  workCategoryId?: string;
+  bossId?: string;
   search?: string;
   startDate?: string | null;
   endDate?: string | null;
@@ -342,9 +347,9 @@ export const getActiveWorks = async (
   const {
     page = 0,
     size = 20,
-    buildingIds,
-    buildingSectionIds,
-    workCategoryIds,
+    buildingId,
+    buildingSectionId,
+    workCategoryId,
     bossId,
     search,
     startDate,
@@ -362,9 +367,9 @@ export const getActiveWorks = async (
       status: 'IN_PROGRESS',
       page,
       size,
-      buildingIds,
-      sectionId: buildingSectionIds,
-      categoryId: workCategoryIds,
+      buildingId,
+      sectionId: buildingSectionId,
+      categoryId: workCategoryId,
       bossId,
       search,
       start: startDate || undefined,
@@ -383,9 +388,9 @@ export const getActiveWorks = async (
       status: 'COMPLETED',
       page,
       size,
-      buildingIds,
-      sectionId: buildingSectionIds,
-      categoryId: workCategoryIds,
+      buildingId,
+      sectionId: buildingSectionId,
+      categoryId: workCategoryId,
       bossId,
       search,
       start: startDate || undefined,
@@ -466,6 +471,11 @@ export interface WorkOrderDetail {
   remainAmount: number;
   requiredWorkId?: number;
   requisitionId?: number;
+  // Qo'shimcha maydonlar: режа ва бажарилган миқдорлар
+  planAmount?: number;
+  completedAmount?: number;
+  completedPercent?: number;
+  comment?: string | null;
   files: Files[];
 }
 
@@ -495,7 +505,10 @@ export interface WorkOrderResourceHistoryItem {
 
 // Pre-payment (avans) item
 export interface PrePaymentItem {
-  createdAt: string;
+  id: number;
+  createdAt: string; // Берилган сана
+  requestDate?: string | null; // Сўралган сана
+  status?: string | null; // ACCEPTED / REJECTED / ...
   comment: string | null;
   amount: number;
 }
@@ -579,6 +592,7 @@ export const getWorkOrderPrePayments = async (
 export interface RequestMoneyForWorkOrderRequest {
   amount: number;
   moneyTypeId: number;
+  comment: string;
 }
 
 export const requestMoneyForWorkOrder = async (

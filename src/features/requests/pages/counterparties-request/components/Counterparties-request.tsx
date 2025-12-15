@@ -18,9 +18,10 @@ import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDial
 import { TablePagination } from '@/components/common/TablePagination';
 import { useCounterpartiesRequest } from '../hooks/useCounterpartiesRequest';
 import { useCounterpartiesRequestColumns } from '../hooks/useCounterpartiesRequestColumns';
-import { useState, useMemo, useRef } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 import { Input } from '@/components/ui/input';
+import { permissions } from '@/shared/common/permissionApi';
 
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat('uz-UZ').format(value);
@@ -68,9 +69,35 @@ const CounterpartiesRequest = () => {
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [searchText, setSearchText] = useState('');
 
+  // Permission for requestmoneyfromcounterparties
+  const [canRequestMoney, setCanRequestMoney] = useState<boolean>(false);
+  const [canUpdateMoneyStatus, setCanUpdateMoneyStatus] = useState<boolean>(false);
+
   // Column visibility dialog
   const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
     useState(false);
+
+  // Load permissions
+  useEffect(() => {
+    const loadPermissions = async () => {
+      try {
+        const res = await permissions();
+        const list = res?.data || [];
+        // requestmoneyfromcounterparties permission ni topish
+        const item = list.find((p: any) => p?.name === 'requestmoneyfromcounterparties');
+        // requestmoneyfromcounterparties->permission->isRequestMoney
+        const isRequestMoney = Boolean(item?.permission?.isRequestMoney);
+        // requestmoneyfromcounterparties->permission->isUpdateMoneyStatus
+        const isUpdateMoneyStatus = Boolean(item?.permission?.isUpdateMoneyStatus);
+        setCanRequestMoney(isRequestMoney);
+        setCanUpdateMoneyStatus(isUpdateMoneyStatus);
+      } catch (e) {
+        setCanRequestMoney(false);
+        setCanUpdateMoneyStatus(false);
+      }
+    };
+    loadPermissions();
+  }, []);
 
   const {
     sources,
@@ -569,6 +596,8 @@ const CounterpartiesRequest = () => {
                                           : 'border-amber-200',
                                       };
 
+                                      // canUpdateMoneyStatus true bo'lsa, Select ko'rsatamiz
+                                      if (canUpdateMoneyStatus) {
                                       // Request ID bor bo'lsa, Select ko'rsatamiz
                                       // Faqat ACCEPTED yoki REJECTED bo'lsa value ko'rsatamiz
                                       const selectValue = isAccepted
@@ -616,6 +645,20 @@ const CounterpartiesRequest = () => {
                                             </SelectItem>
                                           </SelectContent>
                                         </Select>
+                                        );
+                                      }
+
+                                      // canUpdateMoneyStatus false bo'lsa, faqat badge ko'rsatamiz
+                                      return (
+                                        <span
+                                          className={`inline-block px-2.5 py-1 text-xs font-medium rounded ${statusConfig.bg} ${statusConfig.color} ${statusConfig.border}`}
+                                        >
+                                          {isAccepted
+                                            ? 'Tasdiqlandi'
+                                            : isRejected
+                                            ? 'Rad etildi'
+                                            : 'Kutilmoqda'}
+                                        </span>
                                       );
                                     })()}
                                   </div>
@@ -635,15 +678,12 @@ const CounterpartiesRequest = () => {
                                         className="h-8 w-[130px] text-xs border-gray-300 focus:border-green-500 focus:ring-green-500"
                                         allowDecimals={true}
                                         emptyWhenZero={false}
+                                        disabled={!canRequestMoney}
                                       />
                                       <Button
                                         className="h-8 text-xs px-3 bg-green-500 hover:bg-green-600 text-white border-0"
                                         size="sm"
-                                        disabled={
-                                          requestingMoney[contractorKey] ||
-                                          source.requisitionStatus?.toUpperCase() !==
-                                            'ACCEPTED'
-                                        }
+                                        disabled={!canRequestMoney}
                                         onClick={() =>
                                           handleRequestMoney(
                                             source.id,
