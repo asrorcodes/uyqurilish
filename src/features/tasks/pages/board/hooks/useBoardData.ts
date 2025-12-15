@@ -30,39 +30,41 @@ export const useBoardData = (filters: BoardFilters) => {
       setError(null);
 
       try {
-        const buildingIds =
+        // Backend бирта ID кутади, MultiSelect эса массив беради.
+        // Шунинг учун биринчи танланган ID ни юборяпмиз.
+        const buildingId =
           filters.buildingIds && filters.buildingIds.length > 0
-            ? filters.buildingIds
+            ? filters.buildingIds[0]
             : undefined;
-        const buildingSectionIds =
+        const buildingSectionId =
           filters.buildingSectionIds && filters.buildingSectionIds.length > 0
-            ? filters.buildingSectionIds
+            ? filters.buildingSectionIds[0]
             : undefined;
-        const workCategoryIds =
+        const workCategoryId =
           filters.workCategoryIds && filters.workCategoryIds.length > 0
-            ? filters.workCategoryIds
+            ? filters.workCategoryIds[0]
             : undefined;
         const bossId =
           filters.bossId && filters.bossId.length > 0
-            ? filters.bossId
+            ? filters.bossId[0]
             : undefined;
 
-        // Fetch CREATED items
+        // Fetch CREATED items (requires API)
         const createdData = await getCreatedWorks({
-          buildingIds,
-          buildingSectionIds,
-          workCategoryIds,
+          buildingId,
+          buildingSectionId,
+          workCategoryId,
           bossId,
           search: filters.search || undefined,
           startDate: filters.startDate || undefined,
           endDate: filters.endDate || undefined,
         });
 
-        // Fetch IN_PROGRESS and FINISHED items
+        // Fetch IN_PROGRESS and FINISHED items (orders API)
         const activeData = await getActiveWorks({
-          buildingIds,
-          buildingSectionIds,
-          workCategoryIds,
+          buildingId,
+          buildingSectionId,
+          workCategoryId,
           bossId,
           search: filters.search || undefined,
           startDate: filters.startDate || undefined,
@@ -110,28 +112,28 @@ export const useBoardData = (filters: BoardFilters) => {
       setError(null);
 
       try {
-        const buildingIds =
+        const buildingId =
           filters.buildingIds && filters.buildingIds.length > 0
-            ? filters.buildingIds
+            ? filters.buildingIds[0]
             : undefined;
-        const buildingSectionIds =
+        const buildingSectionId =
           filters.buildingSectionIds && filters.buildingSectionIds.length > 0
-            ? filters.buildingSectionIds
+            ? filters.buildingSectionIds[0]
             : undefined;
-        const workCategoryIds =
+        const workCategoryId =
           filters.workCategoryIds && filters.workCategoryIds.length > 0
-            ? filters.workCategoryIds
+            ? filters.workCategoryIds[0]
             : undefined;
         const bossId =
           filters.bossId && filters.bossId.length > 0
-            ? filters.bossId
+            ? filters.bossId[0]
             : undefined;
 
         // Fetch CREATED items
         const createdData = await getCreatedWorks({
-          buildingIds,
-          buildingSectionIds,
-          workCategoryIds,
+          buildingId,
+          buildingSectionId,
+          workCategoryId,
           bossId,
           search: filters.search || undefined,
           startDate: filters.startDate || undefined,
@@ -140,9 +142,9 @@ export const useBoardData = (filters: BoardFilters) => {
 
         // Fetch IN_PROGRESS and FINISHED items
         const activeData = await getActiveWorks({
-          buildingIds,
-          buildingSectionIds,
-          workCategoryIds,
+          buildingId,
+          buildingSectionId,
+          workCategoryId,
           bossId,
           search: filters.search || undefined,
           startDate: filters.startDate || undefined,

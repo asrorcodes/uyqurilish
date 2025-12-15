@@ -307,13 +307,15 @@ const TasksBoardPage = () => {
 
   return (
     <div className="h-full flex flex-col bg-slate-50">
-      {/* Filters */}
-      <BoardFilters
-        filters={filters}
-        onFiltersChange={setFilters}
-        onClearFilters={handleClearFilters}
-        hasActiveFilters={hasActiveFilters}
-      />
+      {/* Filters – sticky navbar */}
+      <div className="sticky top-0 z-20 bg-slate-50">
+        <BoardFilters
+          filters={filters}
+          onFiltersChange={setFilters}
+          onClearFilters={handleClearFilters}
+          hasActiveFilters={hasActiveFilters}
+        />
+      </div>
 
       {/* Kanban board yoki loader */}
       <div className="flex-1 overflow-hidden px-4 pb-4 pt-3">
