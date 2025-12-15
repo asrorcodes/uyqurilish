@@ -19,7 +19,7 @@ import { useRequestMoney } from '../hooks/useRequestMoney';
 import { useRequestMoneyColumns } from '../hooks/useRequestMoneyColumns';
 import { permissions } from '@/shared/common/permissionApi';
 import type { DataTableConfig } from '@/components/common/DataTable/types';
-import type { MoneyRequestItem } from '../types';
+import type { MoneyRequestCreateRequest, MoneyRequestItem } from '../types';
 import {
   Select,
   SelectContent,
@@ -29,6 +29,9 @@ import {
 } from '@/components/ui/select';
 import { TablePagination } from '@/components/common/TablePagination';
 import { useDynamicHeight } from '@/hooks/useDynamicHeight';
+import { MoneyReqCreateModal } from './MoneyReqCreateModal';
+import { useAppToast } from '@/components/common/Toast';
+import { payRequisition, type PayRequestPayload } from '../api/requestMoneyApi';
 
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat('uz-UZ').format(value);
@@ -81,6 +84,26 @@ const RequestMoney = memo(function RequestMoney() {
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
     useState(false);
+
+  // Modal States
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editData, setEditData] = useState<MoneyRequestItem>();
+  const [modalData, setModalData] = useState<{
+    moneyType: string;
+    moneyTypeId: number | null;
+    amount: number;
+    madeAmount: number;
+    comment: string;
+  }>({
+    moneyType: '',
+    moneyTypeId: 0,
+    amount: 0,
+    madeAmount: 0,
+    comment: '',
+  });
+
+  const toast = useAppToast();
 
   // Permissions for moneyrequest
   const [canCreate, setCanCreate] = useState<boolean>(false);
@@ -168,7 +191,7 @@ const RequestMoney = memo(function RequestMoney() {
     editingData,
     statusEditingIds,
     moneyTypes,
-    handleAddNew,
+    handleCreate,
     handleCellEdit,
     handleSaveRow,
     handleCancelEdit,
@@ -196,6 +219,16 @@ const RequestMoney = memo(function RequestMoney() {
     [moneyTypes]
   );
 
+  const moneysOptions = useMemo(
+    () =>
+      moneyTypes.map((m) => ({
+        label: m.code,
+        value: m.code,
+        id: m.id,
+      })),
+    [moneyTypes]
+  );
+
   // Handlers
   const handleSearchChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -203,6 +236,94 @@ const RequestMoney = memo(function RequestMoney() {
     },
     []
   );
+
+  const handleAddNewReq = useCallback(() => {
+    setModalData({
+      moneyType: '',
+      moneyTypeId: 0,
+      amount: 0,
+      madeAmount: 0,
+      comment: '',
+    });
+    setIsModalOpen(true);
+  }, []);
+
+  const handleCloseModal = useCallback(() => {
+    setIsModalOpen(false);
+    setIsEditing(false);
+    setModalData({
+      moneyType: '',
+      moneyTypeId: 0,
+      amount: 0,
+      madeAmount: 0,
+      comment: '',
+    });
+    refetch();
+  }, []);
+
+  const handleCreateSubmit = useCallback(async () => {
+    if (!modalData.moneyTypeId) {
+      toast.error('Хатолик', 'Валюта мажбурий');
+      return;
+    }
+    if (modalData.amount <= 0) {
+      toast.error('Хатолик', 'Сўралган суммани киритинг');
+      return;
+    }
+
+    if (isEditing) {
+      const updateData: PayRequestPayload = {
+        amount: modalData.madeAmount,
+        sourceId: editData!.sourceId,
+        requestMoneyId: editData!.id,
+        tagsRequest: []
+      };
+
+      try {
+        await payRequisition(editData!.requisitionId, updateData);
+        toast.success('Муваффақиятли', 'Пул берилди');
+        handleCloseModal();
+      } catch (e: any) {
+        const msg =
+          e?.response?.data?.message ||
+          e.message ||
+          "";
+
+        toast.error('Хатолик', `Пул беришда муаммо ${msg}`);
+      }
+    } else {
+      const createData: MoneyRequestCreateRequest = {
+        type: 'REQUEST_MONEY',
+        sub: {
+          moneyTypeId: modalData.moneyTypeId!,
+          amount: modalData.amount,
+          comment: modalData.comment,
+        },
+      };
+
+      const result = await handleCreate(createData);
+
+      if (result.success) {
+        toast.success('Муваффақиятли', 'Пул сўрови яратилди');
+        handleCloseModal();
+      } else {
+        toast.error('Хатолик', 'Пул сўрашда муаммо');
+      }
+    }
+  }, [modalData, handleCloseModal]);
+
+  const handleEdit = useCallback((data: MoneyRequestItem) => {
+    setEditData(data);
+    setIsEditing(true);
+    setModalData({
+      moneyType: data.finance.moneyType,
+      moneyTypeId: data.finance.moneyTypeId,
+      amount: data.finance.request,
+      madeAmount: data.finance.made,
+      comment: data.comment || '',
+    });
+    setIsModalOpen(true);
+  }, []);
 
   // Get display data with edited values
   const displayData = moneyRequests.map((request) => {
@@ -263,11 +384,11 @@ const RequestMoney = memo(function RequestMoney() {
             // API endpoint'da oddiy id ishlatilishi kerak, requisitionId emas
             const rowId = row.id;
             const isStatusEditing = statusEditingIds.includes(rowId);
-            const isRowEditing = modifiedRows.includes(rowId);
+            // const isRowEditing = modifiedRows.includes(rowId);
             const statusValue = value || 'PENDING';
 
             // Status o'zgartirish: canUpdateStatus true bo'lsa, barcha status'larda o'zgartirish mumkin
-            const canEditStatus = canUpdateStatus;
+            // const canEditStatus = canUpdateStatus;
 
             // Status editing holatida select ko'rsatish (lekin edit rejimi ochilmaydi)
             if (isStatusEditing) {
@@ -323,7 +444,7 @@ const RequestMoney = memo(function RequestMoney() {
                 >
                   {label}
                 </span>
-                {canEditStatus && !isRowEditing && (
+                {/* {canEditStatus && !isRowEditing && (
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
@@ -338,7 +459,7 @@ const RequestMoney = memo(function RequestMoney() {
                   >
                     <Pencil className="h-3.5 w-3.5 text-gray-500" />
                   </button>
-                )}
+                )} */}
               </div>
             );
           },
@@ -520,28 +641,6 @@ const RequestMoney = memo(function RequestMoney() {
                 <span className="text-blue-600 font-medium">
                   {formatCurrency(displayMade)}
                 </span>
-                {(() => {
-                  // Status REJECTED yoki ACCEPTED bo'lsa, edit tugmasi ko'rinmaydi
-                  const statusUpper = (row.status || '').toUpperCase();
-                  const isStatusBlocked =
-                    statusUpper === 'REJECTED' || statusUpper === 'ACCEPTED';
-
-                  // isMadeMoney=true bo'lsa "Берилди" ustunini o'zgartirish imkoni bo'ladi
-                  if (!canMadeMoney || isDisabled || isStatusBlocked) return null;
-
-                  return (
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleRowEdit(row);
-                      }}
-                      className="p-1 hover:bg-gray-100 rounded transition-colors"
-                      title="Tahrirlash"
-                    >
-                      <Pencil className="h-3.5 w-3.5 text-gray-500" />
-                    </button>
-                  );
-                })()}
               </div>
             );
           },
@@ -625,6 +724,13 @@ const RequestMoney = memo(function RequestMoney() {
             const statusUpper = (row.status || '').toUpperCase();
             return statusUpper !== 'REJECTED' && statusUpper !== 'ACCEPTED';
           },
+        },
+        {
+          label: 'O‘zgartirish',
+          icon: <Pencil size={16} className="text-gray-600" />,
+          variant: 'outline',
+          onClick: (row) => handleEdit(row),
+          show: (_row) => canMadeMoney,
         },
         {
           label: "O'chirish",
@@ -781,11 +887,11 @@ const RequestMoney = memo(function RequestMoney() {
 
             {canCreate && (
               <Button
-                onClick={handleAddNew}
+                onClick={handleAddNewReq}
                 className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-9"
               >
                 <Plus size={16} />
-                Янги қўшиш
+                Пул сўраш
               </Button>
             )}
           </div>
@@ -822,6 +928,22 @@ const RequestMoney = memo(function RequestMoney() {
           storageKey="request-money-table-columns"
         />
       )}
+
+      <MoneyReqCreateModal
+        open={isModalOpen}
+        isEditing={isEditing}
+        onOpenChange={setIsModalOpen}
+        modalData={modalData}
+        permissions={{
+          isMadeMoney: canMadeMoney,
+          isUpdate: canUpdate,
+          isUpdateStatus: canUpdateStatus,
+        }}
+        onModalDataChange={setModalData}
+        moneysOptions={moneysOptions}
+        onCreate={handleCreateSubmit}
+        onClose={handleCloseModal}
+      />
 
       {/* Delete Confirmation Dialog */}
       <ConfirmDialog
