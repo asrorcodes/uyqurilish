@@ -37,6 +37,7 @@ export interface BoardWorkItem {
   progress?: number; // 0-100
   completedAmount?: number; // Completed amount
   totalAmount?: number; // Total amount
+  totalPrice: number;
 }
 
 // FIXED: Separate response for Resources

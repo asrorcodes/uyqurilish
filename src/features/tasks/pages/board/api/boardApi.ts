@@ -66,6 +66,8 @@ interface ActiveBoardApiItem {
   buildingSectionName?: string;
   startDate?: string | null;
   endDate?: string | null;
+  amount: number;
+  totalPrice: number;
 }
 
 // "Яратилди" ustuni uchun query parametrlari
@@ -137,7 +139,7 @@ const transformActiveBoardItem = (item: ActiveBoardApiItem): BoardWorkItem => {
     boosId: undefined,
     unit: item.unit,
     unitId: 0,
-    amount: 0, // API'dan kelmaydi
+    amount: item.amount, // API'dan kelmaydi
     moneyType: '',
     moneyTypeId: 0,
     unitPrice: 0,
@@ -155,6 +157,7 @@ const transformActiveBoardItem = (item: ActiveBoardApiItem): BoardWorkItem => {
     progress,
     completedAmount,
     totalAmount,
+    totalPrice: item.totalPrice
   };
 };
 

@@ -194,7 +194,7 @@ const Instruments = () => {
             <div className="px-2 py-1">
               {usedAmount
                 ? Number(usedAmount)
-                    .toLocaleString('ru-RU', {
+                    .toLocaleString('en-En', {
                       minimumFractionDigits: 3,
                       maximumFractionDigits: 3,
                     })
@@ -218,7 +218,7 @@ const Instruments = () => {
             <div className="px-2 py-1 font-semibold">
               {difference
                 ? Number(difference)
-                    .toLocaleString('ru-RU', {
+                    .toLocaleString('en-En', {
                       minimumFractionDigits: 3,
                       maximumFractionDigits: 3,
                     })
@@ -240,7 +240,7 @@ const Instruments = () => {
             <div className="px-2 py-1">
               {totalUsedPrice
                 ? Number(totalUsedPrice)
-                    .toLocaleString('ru-RU', {
+                    .toLocaleString('en-En', {
                       minimumFractionDigits: 3,
                       maximumFractionDigits: 3,
                     })
@@ -264,7 +264,7 @@ const Instruments = () => {
             <div className="px-2 py-1 font-semibold">
               {priceDifference
                 ? Number(priceDifference)
-                    .toLocaleString('ru-RU', {
+                    .toLocaleString('en-En', {
                       minimumFractionDigits: 3,
                       maximumFractionDigits: 3,
                     })
