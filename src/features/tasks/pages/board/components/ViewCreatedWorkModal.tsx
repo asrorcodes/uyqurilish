@@ -21,16 +21,28 @@ import {
   ChevronUp,
   Calendar,
   Paperclip,
+  Wrench,
+  Truck,
+  Search,
+  X,
+  Eye,
 } from 'lucide-react';
 import { useBuildings } from '@/hooks/common/useBuildings';
 import { useBuildingSection } from '@/hooks/common/useBuildingSection';
 import {
   getCreatedWorkDetail,
-  getRequiredResources,
+  getRequiredResourcesForCreatedWork,
+  getWorkOrderResourcesByRequiredWorkId,
+  getWorkReportByRequiredWorkId,
   type CreatedWorkDetail,
+  type RequiredResourceItem,
+  type WorkOrderResourceHistoryItem,
+  type Files,
 } from '../api/boardApi';
-import type { BoardResourceItem, BoardWorkItem } from '../types';
+import type { BoardWorkItem } from '../types';
 import { useAppToast } from '@/components/common/Toast';
+import { ImagePreviewDialog } from '@/features/resources/components/ImagePreviewDialog';
+import { WorkReportDialog } from '../../works/components/WorkReportDialog';
 
 interface ViewCreatedWorkModalProps {
   open: boolean;
@@ -45,7 +57,6 @@ export const ViewCreatedWorkModal = ({
 }: ViewCreatedWorkModalProps) => {
   const [fetching, setFetching] = useState(false);
   const [workDetail, setWorkDetail] = useState<CreatedWorkDetail | null>(null);
-  const [resources, setResources] = useState<BoardResourceItem[]>([]);
   const [buildingId, setBuildingId] = useState<number | null>(null);
   const [buildingSectionId, setBuildingSectionId] = useState<number | null>(
     null
@@ -55,6 +66,31 @@ export const ViewCreatedWorkModal = ({
   const [resourcesOpen, setResourcesOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [filesOpen, setFilesOpen] = useState(false);
+
+  // Resources state (yangi API uchun)
+  const [resourcesTab, setResourcesTab] = useState<'MATERIAL' | 'INSTRUMENT' | 'TECHNIQUE'>('MATERIAL');
+  const [resourcesSearch, setResourcesSearch] = useState('');
+  const [resourcesItems, setResourcesItems] = useState<RequiredResourceItem[]>([]);
+  const [resourcesLoading, setResourcesLoading] = useState(false);
+  const [resourcesError, setResourcesError] = useState<string | null>(null);
+  const [resourcesTotal, setResourcesTotal] = useState(0);
+
+  // Resource usage history state
+  const [historyTab, setHistoryTab] = useState<'all' | 'material' | 'instrument' | 'technique'>('all');
+  const [historyItems, setHistoryItems] = useState<WorkOrderResourceHistoryItem[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+
+  // Files and report state
+  const [files, setFiles] = useState<Files[]>([]);
+  const [filesLoading, setFilesLoading] = useState(false);
+  const [filesError, setFilesError] = useState<string | null>(null);
+  const [imageModalOpen, setImageModalOpen] = useState(false);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState<string>('');
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportLoading, setReportLoading] = useState(false);
+  const [reportData, setReportData] = useState<any | null>(null);
+  const [reportBossName, setReportBossName] = useState<string>('');
 
   const toast = useAppToast();
 
@@ -91,24 +127,7 @@ export const ViewCreatedWorkModal = ({
         }
       };
 
-      const fetchResources = async () => {
-        setFetching(true);
-        try {
-          const detail = await getRequiredResources(work.id);
-          setResources(detail.data);
-        } catch (error: any) {
-          console.error('Error fetching created work detail:', error);
-          toast.error(
-            'Xatolik',
-            error?.response?.data?.message || "Ma'lumot yuklashda xatolik"
-          );
-        } finally {
-          setFetching(false);
-        }
-      };
-
       fetchWorkDetail();
-      fetchResources();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [work?.id, open]);
@@ -148,6 +167,102 @@ export const ViewCreatedWorkModal = ({
     }
   }, [workDetail, buildingId, buildingSection, buildingSectionId]);
 
+  // Fetch resources when dropdown opens
+  useEffect(() => {
+    if (!resourcesOpen || !work?.id) return;
+
+    const fetchResources = async () => {
+      try {
+        setResourcesLoading(true);
+        setResourcesError(null);
+        const response = await getRequiredResourcesForCreatedWork(work.id, {
+          type: resourcesTab,
+          page: 0,
+          size: 100,
+          search: resourcesSearch.trim() || undefined,
+        });
+        setResourcesItems(response.data.items || []);
+        setResourcesTotal(response.metadata?.total || 0);
+      } catch (error: any) {
+        console.error('Error fetching required resources:', error);
+        setResourcesItems([]);
+        setResourcesError(
+          error?.response?.data?.message ||
+            error?.message ||
+            'Ресурслар юклашда хатолик'
+        );
+      } finally {
+        setResourcesLoading(false);
+      }
+    };
+
+    fetchResources();
+  }, [resourcesOpen, work?.id, resourcesTab, resourcesSearch]);
+
+  // Fetch resource usage history when dropdown opens
+  useEffect(() => {
+    if (!historyOpen || !work?.id) return;
+
+    const fetchHistory = async () => {
+      try {
+        setHistoryLoading(true);
+        setHistoryError(null);
+        const data = await getWorkOrderResourcesByRequiredWorkId(work.id);
+        setHistoryItems(data || []);
+      } catch (error: any) {
+        console.error('Error fetching work order resources history:', error);
+        setHistoryItems([]);
+        setHistoryError(
+          error?.response?.data?.message ||
+            error?.message ||
+            'Ресурслар тарихи юклашда хатолик'
+        );
+      } finally {
+        setHistoryLoading(false);
+      }
+    };
+
+    fetchHistory();
+  }, [historyOpen, work?.id]);
+
+  // Fetch files and report when dropdown opens
+  useEffect(() => {
+    if (!filesOpen || !work?.id) return;
+
+    const fetchFilesAndReport = async () => {
+      try {
+        setFilesLoading(true);
+        setFilesError(null);
+        setReportLoading(true);
+        const response = await getWorkReportByRequiredWorkId(work.id);
+        setFiles(response.data?.files || []);
+        
+        // Report ma'lumotlari bo'lsa, uni saqlash
+        if (response.data?.report) {
+          setReportData(response.data.report);
+          // Report'dan boss name ni olish (agar mavjud bo'lsa)
+          // work object'dan bossName ni olish
+          if (work?.bossName) {
+            setReportBossName(work.bossName);
+          }
+        }
+      } catch (error: any) {
+        console.error('Error fetching files and report:', error);
+        setFiles([]);
+        setFilesError(
+          error?.response?.data?.message ||
+            error?.message ||
+            'Файллар юклашда хатолик'
+        );
+      } finally {
+        setFilesLoading(false);
+        setReportLoading(false);
+      }
+    };
+
+    fetchFilesAndReport();
+  }, [filesOpen, work?.id, work?.bossName]);
+
   // Reset when modal closes
   useEffect(() => {
     if (!open) {
@@ -157,6 +272,17 @@ export const ViewCreatedWorkModal = ({
       setResourcesOpen(false);
       setHistoryOpen(false);
       setFilesOpen(false);
+      setResourcesTab('MATERIAL');
+      setResourcesSearch('');
+      setResourcesItems([]);
+      setResourcesError(null);
+      setResourcesTotal(0);
+      setHistoryTab('all');
+      setHistoryItems([]);
+      setHistoryError(null);
+      setFiles([]);
+      setFilesError(null);
+      setReportData(null);
     }
   }, [open]);
 
@@ -184,9 +310,19 @@ export const ViewCreatedWorkModal = ({
     []
   );
 
+  // Format file size
+  const formatFileSize = (bytes: number): string => {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + ' ' + sizes[i];
+  };
+
   if (!work) return null;
 
   return (
+    <>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
         <DialogHeader>
@@ -223,7 +359,7 @@ export const ViewCreatedWorkModal = ({
             <div className="flex-1 overflow-y-auto flex gap-4">
               {/* Main Content */}
               <div className="flex-1 space-y-4">
-                {/* Resources Section - Empty for CREATED works */}
+                {/* Resources Section */}
                 <div className="border rounded-lg overflow-hidden">
                   <button
                     onClick={() => setResourcesOpen(!resourcesOpen)}
@@ -242,10 +378,148 @@ export const ViewCreatedWorkModal = ({
                     )}
                   </button>
 
-                  {resourcesOpen && resources.length === 0 && (
+                  {resourcesOpen && (
                     <div className="p-4">
-                      <div className="text-center text-gray-500 py-10">
-                        Ресурслар мавжуд эмас
+                      {/* Tabs + Search */}
+                      <div className="flex items-center gap-3 mb-3">
+                        <div className="flex gap-2 bg-gray-100 rounded-full p-1">
+                          <button
+                            className={`flex items-center gap-2 px-4 py-2 rounded-full ${
+                              resourcesTab === 'MATERIAL'
+                                ? 'bg-white shadow border'
+                                : 'text-gray-600'
+                            }`}
+                            onClick={() => setResourcesTab('MATERIAL')}
+                          >
+                            <Package size={16} /> Материал
+                          </button>
+                          <button
+                            className={`flex items-center gap-2 px-4 py-2 rounded-full ${
+                              resourcesTab === 'INSTRUMENT'
+                                ? 'bg-white shadow border'
+                                : 'text-gray-600'
+                            }`}
+                            onClick={() => setResourcesTab('INSTRUMENT')}
+                          >
+                            <Wrench size={16} /> Инструмент
+                          </button>
+                          <button
+                            className={`flex items-center gap-2 px-4 py-2 rounded-full ${
+                              resourcesTab === 'TECHNIQUE'
+                                ? 'bg-white shadow border'
+                                : 'text-gray-600'
+                            }`}
+                            onClick={() => setResourcesTab('TECHNIQUE')}
+                          >
+                            <Truck size={16} /> Техника
+                          </button>
+                        </div>
+                        <div className="relative flex-1">
+                          <Search
+                            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                            size={16}
+                          />
+                          <Input
+                            value={resourcesSearch}
+                            onChange={(e) => setResourcesSearch(e.target.value)}
+                            type="search"
+                            placeholder="Ресурсларни қидиринг..."
+                            className="pl-9 h-10"
+                          />
+                        </div>
+                      </div>
+
+                      {/* List */}
+                      <div className="border rounded-xl overflow-hidden">
+                        <div className="flex items-center justify-end px-4 py-2 bg-gray-50 border-b">
+                          <div className="text-sm text-gray-600">
+                            Жами: {resourcesTotal}
+                          </div>
+                        </div>
+
+                        <div className="max-h-[380px] overflow-auto divide-y">
+                          {resourcesLoading && (
+                            <div className="p-10 text-center text-gray-500">
+                              Юкланмоқда...
+                            </div>
+                          )}
+                          {resourcesError && !resourcesLoading && (
+                            <div className="p-10 text-center text-red-600">
+                              {resourcesError}
+                            </div>
+                          )}
+                          {!resourcesLoading &&
+                            !resourcesError &&
+                            resourcesItems.length === 0 && (
+                              <div className="p-10 text-center text-gray-500">
+                                Маълумот топилмади
+                              </div>
+                            )}
+
+                          {!resourcesLoading &&
+                            !resourcesError &&
+                            resourcesItems.map((item) => {
+                              return (
+                                <div
+                                  key={`${item.resourceTypeId}-${item.code}`}
+                                  className="px-4 py-3 hover:bg-gray-50 transition"
+                                >
+                                  <div className="flex items-center gap-3">
+                                    {item.url ? (
+                                      <img
+                                        src={item.url}
+                                        alt={item.name}
+                                        className="w-12 h-12 rounded-md object-cover border"
+                                        onError={(e) => {
+                                          // @ts-ignore
+                                          e.currentTarget.style.display = 'none';
+                                        }}
+                                      />
+                                    ) : (
+                                      <div className="w-12 h-12 rounded-md bg-gray-100 border flex items-center justify-center text-xs text-gray-400">
+                                        {item.name?.[0] || '—'}
+                                      </div>
+                                    )}
+
+                                    <div className="flex-1">
+                                      <div className="flex items-center gap-2">
+                                        <div className="font-semibold truncate" title={item.name}>
+                                          {item.name}
+                                        </div>
+                                        <span className="text-xs bg-gray-100 border rounded px-2 py-0.5">
+                                          {item.unit || '-'}
+                                        </span>
+                                        <span className="text-xs text-gray-500">
+                                          {item.code}
+                                        </span>
+                                      </div>
+
+                                      <div className="flex flex-wrap items-center gap-3 text-sm mt-1">
+                                        {resourcesTab !== 'TECHNIQUE' && (
+                                          <span className="text-blue-600 font-medium">
+                                            Омборда: {formatNumber(item?.amount)}
+                                          </span>
+                                        )}
+                                        {resourcesTab === 'TECHNIQUE' && (
+                                          <span className="text-blue-600 font-medium">
+                                            Бирлик нарх: {formatNumber(item?.price)}
+                                          </span>
+                                        )}
+                                        <span className="text-gray-500">
+                                          • Ишлатилган: {formatNumber(item?.usedAmount || 0)}
+                                        </span>
+                                        {item.totalUsedPrice && (
+                                          <span className="text-gray-500">
+                                            • Жами: {formatNumber(item.totalUsedPrice)} {item.moneyType}
+                                          </span>
+                                        )}
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                        </div>
                       </div>
                     </div>
                   )}
@@ -272,8 +546,243 @@ export const ViewCreatedWorkModal = ({
 
                   {historyOpen && (
                     <div className="p-4">
-                      <div className="text-center text-gray-500 py-10">
-                        Ресурслар ишлатиш тарихи мавжуд эмас
+                      {/* Filter Tabs */}
+                      <div className="flex gap-2 mb-4 border-b pb-2">
+                        <button
+                          onClick={() => setHistoryTab('all')}
+                          className={`px-4 py-2 text-sm font-medium transition-colors ${
+                            historyTab === 'all'
+                              ? 'text-[#635bff] border-b-2 border-[#635bff] pb-2 -mb-[2px]'
+                              : 'text-gray-600 hover:text-gray-900'
+                          }`}
+                        >
+                          Ҳаммаси (
+                          {historyItems
+                            .reduce(
+                              (sum, item) =>
+                                sum + (item.price || 0) * (item.amount || 0),
+                              0
+                            )
+                            .toLocaleString()}
+                          )
+                        </button>
+                        <button
+                          onClick={() => setHistoryTab('material')}
+                          className={`px-4 py-2 text-sm font-medium transition-colors ${
+                            historyTab === 'material'
+                              ? 'text-[#635bff] border-b-2 border-[#635bff] pb-2 -mb-[2px]'
+                              : 'text-gray-600 hover:text-gray-900'
+                          }`}
+                        >
+                          Материал (
+                          {historyItems
+                            .filter((i) => i.type === 'MATERIAL')
+                            .reduce(
+                              (sum, item) =>
+                                sum + (item.price || 0) * (item.amount || 0),
+                              0
+                            )
+                            .toLocaleString()}
+                          )
+                        </button>
+                        <button
+                          onClick={() => setHistoryTab('instrument')}
+                          className={`px-4 py-2 text-sm font-medium transition-colors ${
+                            historyTab === 'instrument'
+                              ? 'text-[#635bff] border-b-2 border-[#635bff] pb-2 -mb-[2px]'
+                              : 'text-gray-600 hover:text-gray-900'
+                          }`}
+                        >
+                          Инструмент (
+                          {historyItems
+                            .filter((i) => i.type === 'INSTRUMENT')
+                            .reduce(
+                              (sum, item) =>
+                                sum + (item.price || 0) * (item.amount || 0),
+                              0
+                            )
+                            .toLocaleString()}
+                          )
+                        </button>
+                        <button
+                          onClick={() => setHistoryTab('technique')}
+                          className={`px-4 py-2 text-sm font-medium transition-colors ${
+                            historyTab === 'technique'
+                              ? 'text-[#635bff] border-b-2 border-[#635bff] pb-2 -mb-[2px]'
+                              : 'text-gray-600 hover:text-gray-900'
+                          }`}
+                        >
+                          Техника (
+                          {historyItems
+                            .filter((i) => i.type === 'TECHNIQUE')
+                            .reduce(
+                              (sum, item) =>
+                                sum + (item.price || 0) * (item.amount || 0),
+                              0
+                            )
+                            .toLocaleString()}
+                          )
+                        </button>
+                      </div>
+
+                      {/* Table */}
+                      <div className="border rounded-lg overflow-hidden">
+                        <table className="w-full">
+                          <thead className="bg-gray-50">
+                            <tr>
+                              <th className="px-4 py-2 text-left text-xs font-medium text-gray-600">
+                                Тур
+                              </th>
+                              <th className="px-4 py-2 text-left text-xs font-medium text-gray-600">
+                                Сана
+                              </th>
+                              <th className="px-4 py-2 text-left text-xs font-medium text-gray-600">
+                                Маълумот
+                              </th>
+                              <th className="px-4 py-2 text-right text-xs font-medium text-gray-600">
+                                Миқдор
+                              </th>
+                              <th className="px-4 py-2 text-right text-xs font-medium text-gray-600">
+                                Нарх
+                              </th>
+                              <th className="px-4 py-2 text-right text-xs font-medium text-gray-600">
+                                Жами сумма
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y">
+                            {historyLoading && (
+                              <tr>
+                                <td
+                                  colSpan={6}
+                                  className="px-4 py-4 text-center text-sm text-gray-500"
+                                >
+                                  Маълумот юкланмоқда...
+                                </td>
+                              </tr>
+                            )}
+                            {historyError && !historyLoading && (
+                              <tr>
+                                <td
+                                  colSpan={6}
+                                  className="px-4 py-4 text-center text-sm text-red-600"
+                                >
+                                  {historyError}
+                                </td>
+                              </tr>
+                            )}
+                            {!historyLoading &&
+                              !historyError &&
+                              historyItems.length === 0 && (
+                                <tr>
+                                  <td
+                                    colSpan={6}
+                                    className="px-4 py-4 text-center text-sm text-gray-500"
+                                  >
+                                    Ресурслар тарихи топилмади
+                                  </td>
+                                </tr>
+                              )}
+                            {!historyLoading &&
+                              !historyError &&
+                              historyItems.length > 0 &&
+                              historyItems
+                                .filter((item) => {
+                                  if (historyTab === 'all') return true;
+                                  if (historyTab === 'material')
+                                    return item.type === 'MATERIAL';
+                                  if (historyTab === 'instrument')
+                                    return item.type === 'INSTRUMENT';
+                                  if (historyTab === 'technique')
+                                    return item.type === 'TECHNIQUE';
+                                  return true;
+                                })
+                                .map((item) => {
+                                  const getTypeBadge = () => {
+                                    const configs = {
+                                      material: {
+                                        bg: 'bg-blue-100',
+                                        text: 'text-blue-700',
+                                        border: 'border-blue-200',
+                                        icon: Package,
+                                        label: 'Material',
+                                      },
+                                      advance: {
+                                        bg: 'bg-purple-100',
+                                        text: 'text-purple-700',
+                                        border: 'border-purple-200',
+                                        icon: X,
+                                        label: 'Avans',
+                                      },
+                                      instrument: {
+                                        bg: 'bg-green-100',
+                                        text: 'text-green-700',
+                                        border: 'border-green-200',
+                                        icon: Wrench,
+                                        label: 'Instrument',
+                                      },
+                                      technique: {
+                                        bg: 'bg-orange-100',
+                                        text: 'text-orange-700',
+                                        border: 'border-orange-200',
+                                        icon: Truck,
+                                        label: 'Texnika',
+                                      },
+                                    };
+
+                                    const typeKey =
+                                      item.type === 'MATERIAL'
+                                        ? 'material'
+                                        : item.type === 'INSTRUMENT'
+                                        ? 'instrument'
+                                        : item.type === 'TECHNIQUE'
+                                        ? 'technique'
+                                        : 'material';
+
+                                    const config = configs[typeKey];
+                                    const Icon = config.icon;
+                                    return (
+                                      <span
+                                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${config.bg} ${config.text} ${config.border}`}
+                                      >
+                                        <Icon size={12} />
+                                        {config.label}
+                                      </span>
+                                    );
+                                  };
+
+                                  const total =
+                                    (item.price || 0) * (item.amount || 0);
+
+                                  return (
+                                    <tr
+                                      key={item.id}
+                                      className="hover:bg-gray-50 transition-colors"
+                                    >
+                                      <td className="px-4 py-3">
+                                        {getTypeBadge()}
+                                      </td>
+                                      <td className="px-4 py-3 text-sm text-gray-700">
+                                        {/* API sanani qaytarmaydi, hozircha bo'sh qoldiriladi */}
+                                        —
+                                      </td>
+                                      <td className="px-4 py-3 text-sm text-gray-700">
+                                        {item.resourceTypeName}
+                                      </td>
+                                      <td className="px-4 py-3 text-sm text-gray-700 text-right">
+                                        {item.amount} {item.unit}
+                                      </td>
+                                      <td className="px-4 py-3 text-sm text-gray-700 text-right">
+                                        {(item.price || 0).toLocaleString()}
+                                      </td>
+                                      <td className="px-4 py-3 text-sm font-medium text-gray-900 text-right">
+                                        {total.toLocaleString()}
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
+                          </tbody>
+                        </table>
                       </div>
                     </div>
                   )}
@@ -288,7 +797,7 @@ export const ViewCreatedWorkModal = ({
                     <div className="flex items-center gap-2">
                       <Paperclip size={18} className="text-gray-600" />
                       <span className="font-medium text-gray-900">
-                        Файллар (0)
+                        Файллар ({files.length})
                       </span>
                     </div>
                     {filesOpen ? (
@@ -299,10 +808,87 @@ export const ViewCreatedWorkModal = ({
                   </button>
 
                   {filesOpen && (
-                    <div className="p-4">
+                    <div className="p-4 space-y-4">
+                      {filesLoading && (
+                        <div className="p-10 text-center text-gray-500">
+                          Маълумот юкланмоқда...
+                        </div>
+                      )}
+                      {filesError && !filesLoading && (
+                        <div className="p-10 text-center text-red-600">
+                          {filesError}
+                        </div>
+                      )}
+                      {!filesLoading && !filesError && files.length === 0 && (
                       <div className="text-center text-gray-500 py-10">
                         Файллар мавжуд эмас
                       </div>
+                      )}
+
+                      {/* Uploaded Files List */}
+                      {!filesLoading && !filesError && files.length > 0 && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                          {files.map((item) => {
+                            return (
+                              <div
+                                key={item.filePath || item.name}
+                                className="relative bg-white rounded-xl overflow-hidden border shadow-sm"
+                              >
+                                {/* IMAGE AREA */}
+                                <div
+                                  className="w-full h-60 border border-gray-300 rounded-md overflow-hidden 
+                   cursor-pointer group relative bg-gray-50 flex items-center justify-center"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setImagePreviewUrl(item.url);
+                                    setImageModalOpen(true);
+                                  }}
+                                >
+                                  {/* Real image */}
+                                  <img
+                                    src={item.url}
+                                    alt={item.name}
+                                    className="w-full h-60 object-cover rounded-xl"
+                                  />
+
+                                  {/* Hover overlay */}
+                                  <div
+                                    className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 
+                     flex items-center justify-center transition-all opacity-0 
+                     group-hover:opacity-100 z-10"
+                                  >
+                                    <Eye className="text-white" size={26} />
+                                  </div>
+                                </div>
+
+                                {/* NAME + SIZE */}
+                                <div className="p-2 text-center">
+                                  <p className="text-sm font-medium text-gray-900 truncate">
+                                    {item.name}
+                                  </p>
+                                  <p className="text-xs text-gray-500">
+                                    {formatFileSize(item.size)}
+                                  </p>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {/* Report */}
+                      {reportData && (
+                        <div
+                          className="flex items-center gap-2 border rounded-lg p-2 cursor-pointer text-sm hover:bg-gray-50 transition-colors"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setReportOpen(true);
+                          }}
+                        >
+                          <Eye className="text-gray-500" size={20} /> Иш
+                          бўйича ҳисобот.pdf
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -482,5 +1068,24 @@ export const ViewCreatedWorkModal = ({
         )}
       </DialogContent>
     </Dialog>
+
+    {/* Image Preview Dialog */}
+    <ImagePreviewDialog
+      open={imageModalOpen}
+      onOpenChange={setImageModalOpen}
+      imageUrl={imagePreviewUrl}
+      alt="File"
+    />
+
+    {/* Work Report Dialog */}
+    <WorkReportDialog
+      open={reportOpen}
+      onOpenChange={setReportOpen}
+      workOrderId={work?.id || null}
+      reportData={reportData}
+      reportLoading={reportLoading}
+      bossName={reportBossName}
+    />
+  </>
   );
 };

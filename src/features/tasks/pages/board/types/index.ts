@@ -38,6 +38,8 @@ export interface BoardWorkItem {
   completedAmount?: number; // Completed amount
   totalAmount?: number; // Total amount
   totalPrice: number;
+  // Ordering (backenddagi order maydoni)
+  order?: number;
 }
 
 // FIXED: Separate response for Resources
