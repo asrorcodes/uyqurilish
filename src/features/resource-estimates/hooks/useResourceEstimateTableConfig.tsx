@@ -190,7 +190,7 @@ export const useResourceEstimateTableConfig = ({
           <div className="px-2 py-1">
             {value
               ? Number(value)
-                  .toLocaleString('ru-RU', {
+                  .toLocaleString('en-En', {
                     minimumFractionDigits: 3,
                     maximumFractionDigits: 3,
                   })
@@ -209,7 +209,7 @@ export const useResourceEstimateTableConfig = ({
           <div className="px-2 py-1">
             {value
               ? Number(value)
-                  .toLocaleString('ru-RU', {
+                  .toLocaleString('en-En', {
                     minimumFractionDigits: 3,
                     maximumFractionDigits: 3,
                   })
@@ -228,11 +228,14 @@ export const useResourceEstimateTableConfig = ({
           const total = (row.amount || 0) * (row.price || 0);
           return (
             <div className="px-2 py-1 font-semibold">
-              {total ? Number(total).toLocaleString('ru-RU', {
-                    minimumFractionDigits: 3,
-                    maximumFractionDigits: 3,
-                  })
-                  .replace(/,/g, '.') : '0.000'}
+              {total
+                ? Number(total)
+                    .toLocaleString('en-En', {
+                      minimumFractionDigits: 3,
+                      maximumFractionDigits: 3,
+                    })
+                    .replace(/,/g, '.')
+                : '0.000'}
             </div>
           );
         },

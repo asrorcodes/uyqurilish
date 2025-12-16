@@ -58,7 +58,7 @@ export const routePermissions: Record<string, RoleType[]> = {
   ],
 
   // Кирим-чиқим
-  '/finance': ['ADMIN', 'PTO', 'ACCOUNTANT', 'FOREMAN', 'SUPPLIER', 'CHIEF'],
+  '/finance': ['ADMIN', 'PTO', 'ACCOUNTANT', 'SUPPLIER'],
 
   // Рухсатлар
   '/permissions': ['ADMIN'],

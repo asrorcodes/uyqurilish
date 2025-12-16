@@ -28,6 +28,7 @@ interface KanbanColumnProps {
   onDuplicate?: (work: BoardWorkItem) => void;
   onArchive?: (work: BoardWorkItem) => void;
   onDelete?: (work: BoardWorkItem) => void;
+  color?: string;
 }
 
 export const KanbanColumn = memo(
@@ -45,6 +46,7 @@ export const KanbanColumn = memo(
     onDuplicate,
     onArchive,
     onDelete,
+    color,
   }: KanbanColumnProps) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
@@ -220,7 +222,7 @@ export const KanbanColumn = memo(
     );
 
     return (
-      <div className="flex-1 min-w-[320px] flex flex-col">
+      <div className={`flex-1 min-w-[320px] flex flex-col`}>
         {/* Column header */}
         <div className="flex items-center justify-between mb-3 px-2">
           <div className="flex items-center gap-2">
@@ -252,28 +254,31 @@ export const KanbanColumn = memo(
                 <div className="max-h-[300px] overflow-y-auto">
                   {categories.map((category) => {
                     // Agar selectedCategoryIds bo'sh bo'lsa, barcha kategoriyalar tanlangan deb ko'rsatish
-                    const isSelected = selectedCategoryIds.length === 0 
-                      ? true 
-                      : selectedCategoryIds.includes(category.id);
+                    const isSelected =
+                      selectedCategoryIds.length === 0
+                        ? true
+                        : selectedCategoryIds.includes(category.id);
                     return (
                       <button
                         key={category.id}
                         onClick={() => {
-                          // Agar selectedCategoryIds bo'sh bo'lsa (barcha tanlangan), 
+                          // Agar selectedCategoryIds bo'sh bo'lsa (barcha tanlangan),
                           // birinchi marta bosilganda faqat shu kategoriyani tanlashdan olib tashlash
                           if (selectedCategoryIds.length === 0) {
                             // Barcha kategoriyalardan faqat shu kategoriyani olib tashlash
-                            const allCategoryIds = categories.map(c => c.id);
-                            const newIds = allCategoryIds.filter(id => id !== category.id);
+                            const allCategoryIds = categories.map((c) => c.id);
+                            const newIds = allCategoryIds.filter(
+                              (id) => id !== category.id
+                            );
                             onCategoryFilterChange(newIds);
                           } else {
                             // Oddiy toggle
-                          const newIds = isSelected
-                            ? selectedCategoryIds.filter(
-                                (id) => id !== category.id
-                              )
-                            : [...selectedCategoryIds, category.id];
-                          onCategoryFilterChange(newIds);
+                            const newIds = isSelected
+                              ? selectedCategoryIds.filter(
+                                  (id) => id !== category.id
+                                )
+                              : [...selectedCategoryIds, category.id];
+                            onCategoryFilterChange(newIds);
                           }
                         }}
                         className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-gray-50 transition-colors text-left"
@@ -329,12 +334,7 @@ export const KanbanColumn = memo(
         <div
           ref={containerRef}
           className={`
-          flex-1 rounded-2xl border px-2.5 py-3 space-y-2 overflow-y-auto transition-all
-          ${
-            dragOverIndex !== null && canDrop
-              ? 'bg-blue-50/80 border-blue-400 border-2 shadow-inner'
-              : 'bg-gray-50 border-gray-200 border-dashed'
-          }
+          flex-1 rounded-2xl border px-2.5 py-3 space-y-2 overflow-y-auto transition-all border-dashed ${color}
         `}
           onDragOver={canDrop ? handleDragOver : undefined}
           onDragLeave={canDrop ? handleDragLeave : undefined}

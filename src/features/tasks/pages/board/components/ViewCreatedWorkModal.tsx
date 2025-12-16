@@ -167,19 +167,22 @@ export const ViewCreatedWorkModal = ({
   };
 
   // Format number: 3 xonali format va kasr qismi faqat 3 xona
-  const formatNumber = useCallback((value: number | null | undefined): string => {
-    if (value === null || value === undefined || isNaN(value)) {
-      return '0';
-    }
-    const num = Number(value);
-    // Kasr qismini 3 xonaga yaxlitlash
-    const rounded = Math.round(num * 1000) / 1000;
-    // 3 xonali formatda ko'rsatish
-    return rounded.toLocaleString('ru-RU', {
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 3,
-    });
-  }, []);
+  const formatNumber = useCallback(
+    (value: number | null | undefined): string => {
+      if (value === null || value === undefined || isNaN(value)) {
+        return '0';
+      }
+      const num = Number(value);
+      // Kasr qismini 3 xonaga yaxlitlash
+      const rounded = Math.round(num * 1000) / 1000;
+      // 3 xonali formatda ko'rsatish
+      return rounded.toLocaleString('en-En', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 3,
+      });
+    },
+    []
+  );
 
   if (!work) return null;
 

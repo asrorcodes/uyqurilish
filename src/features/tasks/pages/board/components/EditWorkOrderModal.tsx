@@ -166,19 +166,22 @@ export const EditWorkOrderModal = ({
   const selectedBrigadir = brigadirs.find((chief: any) => chief.id === bossId);
 
   // Format number: 3 xonali format va kasr qismi faqat 3 xona
-  const formatNumber = useCallback((value: number | null | undefined): string => {
-    if (value === null || value === undefined || isNaN(value)) {
-      return '0';
-    }
-    const num = Number(value);
-    // Kasr qismini 3 xonaga yaxlitlash
-    const rounded = Math.round(num * 1000) / 1000;
-    // 3 xonali formatda ko'rsatish
-    return rounded.toLocaleString('ru-RU', {
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 3,
-    });
-  }, []);
+  const formatNumber = useCallback(
+    (value: number | null | undefined): string => {
+      if (value === null || value === undefined || isNaN(value)) {
+        return '0';
+      }
+      const num = Number(value);
+      // Kasr qismini 3 xonaga yaxlitlash
+      const rounded = Math.round(num * 1000) / 1000;
+      // 3 xonali formatda ko'rsatish
+      return rounded.toLocaleString('en-En', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 3,
+      });
+    },
+    []
+  );
 
   // Estimate Resources hook (yangi API endpoint)
   const {
@@ -688,7 +691,7 @@ export const EditWorkOrderModal = ({
         {
           amount,
           moneyTypeId: moneyTypeId || 1,
-          comment
+          comment,
         }
       );
       // Refresh work order detail to get updated remainAmount
@@ -855,64 +858,67 @@ export const EditWorkOrderModal = ({
 
                 {/* Right side: Status, Money Request button, and Details */}
                 <div className="flex items-center gap-2 flex-shrink-0 ">
-                  {permissions?.isUpdateChildStatus && (currentStatus || work.status) && (
-                    <Select
-                      value={
-                        (currentStatus || work.status) === 'FINISHED'
-                          ? 'COMPLETED'
-                          : (currentStatus || work.status) === 'ARCHIVED'
-                          ? 'ARCHIVED'
-                          : currentStatus || work.status || ''
-                      }
-                      onValueChange={(value) => {
-                        if (
-                          value === 'IN_PROGRESS' ||
-                          value === 'COMPLETED' ||
-                          value === 'ARCHIVED'
-                        ) {
-                          handleStatusChange(value);
+                  {permissions?.isUpdateChildStatus &&
+                    (currentStatus || work.status) && (
+                      <Select
+                        value={
+                          (currentStatus || work.status) === 'FINISHED'
+                            ? 'COMPLETED'
+                            : (currentStatus || work.status) === 'ARCHIVED'
+                            ? 'ARCHIVED'
+                            : currentStatus || work.status || ''
                         }
-                      }}
-                      disabled={statusChanging}
-                    >
-                      <SelectTrigger
-                        className={cn(
-                          'h-8 px-3 text-sm font-medium rounded-md border',
-                          (currentStatus || work.status) === 'IN_PROGRESS' &&
-                            'bg-blue-100 text-blue-700 hover:bg-blue-200 border-blue-200',
-                          (currentStatus || work.status) === 'FINISHED' &&
-                            'bg-green-100 text-green-700 hover:bg-green-200 border-green-200',
-                          (currentStatus || work.status) === 'ARCHIVED' &&
-                            'bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-200'
-                        )}
+                        onValueChange={(value) => {
+                          if (
+                            value === 'IN_PROGRESS' ||
+                            value === 'COMPLETED' ||
+                            value === 'ARCHIVED'
+                          ) {
+                            handleStatusChange(value);
+                          }
+                        }}
+                        disabled={statusChanging}
                       >
-                        <SelectValue>
-                          {(currentStatus || work.status) === 'IN_PROGRESS' &&
-                            'Жараёнда'}
-                          {(currentStatus || work.status) === 'FINISHED' &&
-                            'Якунланди'}
-                          {(currentStatus || work.status) === 'ARCHIVED' &&
-                            'Архив'}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="IN_PROGRESS">Жараёнда</SelectItem>
-                        <SelectItem value="COMPLETED">Якунланди</SelectItem>
-                        <SelectItem value="ARCHIVED">Архив</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  )}
-                  {permissions?.isRequestMoney && workOrderDetail && workOrderDetail.remainAmount > 0 && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setMoneyRequestOpen(true)}
-                      className="bg-[#635bff] text-white hover:bg-[#5548e6] hover:text-white border-[#635bff] h-8 px-3 text-sm font-medium rounded-md flex items-center gap-2"
-                    >
-                      <Wallet className="w-4 h-4" />
-                      Пул сўраш
-                    </Button>
-                  )}
+                        <SelectTrigger
+                          className={cn(
+                            'h-8 px-3 text-sm font-medium rounded-md border',
+                            (currentStatus || work.status) === 'IN_PROGRESS' &&
+                              'bg-blue-100 text-blue-700 hover:bg-blue-200 border-blue-200',
+                            (currentStatus || work.status) === 'FINISHED' &&
+                              'bg-green-100 text-green-700 hover:bg-green-200 border-green-200',
+                            (currentStatus || work.status) === 'ARCHIVED' &&
+                              'bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-200'
+                          )}
+                        >
+                          <SelectValue>
+                            {(currentStatus || work.status) === 'IN_PROGRESS' &&
+                              'Жараёнда'}
+                            {(currentStatus || work.status) === 'FINISHED' &&
+                              'Якунланди'}
+                            {(currentStatus || work.status) === 'ARCHIVED' &&
+                              'Архив'}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="IN_PROGRESS">Жараёнда</SelectItem>
+                          <SelectItem value="COMPLETED">Якунланди</SelectItem>
+                          <SelectItem value="ARCHIVED">Архив</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    )}
+                  {permissions?.isRequestMoney &&
+                    workOrderDetail &&
+                    workOrderDetail.remainAmount > 0 && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setMoneyRequestOpen(true)}
+                        className="bg-[#635bff] text-white hover:bg-[#5548e6] hover:text-white border-[#635bff] h-8 px-3 text-sm font-medium rounded-md flex items-center gap-2"
+                      >
+                        <Wallet className="w-4 h-4" />
+                        Пул сўраш
+                      </Button>
+                    )}
                   {/* <div className="h-6 w-px bg-gray-300 mx-1"></div> */}
                 </div>
               </div>
@@ -1093,7 +1099,8 @@ export const EditWorkOrderModal = ({
                                         <div className="flex flex-wrap items-center gap-3 text-sm mt-1">
                                           {tab !== 'TECHNIQUE' && (
                                             <span className="text-blue-600 font-medium">
-                                              Омборда: {formatNumber(item?.amount)}
+                                              Омборда:{' '}
+                                              {formatNumber(item?.amount)}
                                             </span>
                                           )}
                                           {tab === 'TECHNIQUE' && (
