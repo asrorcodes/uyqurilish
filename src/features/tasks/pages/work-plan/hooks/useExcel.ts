@@ -35,7 +35,7 @@ export function useExcelImport() {
     setError(null);
   };
 
-  return { loading, error, token, cells, read, confirm, reset };
+  return { loading, error, token, cells, read, confirm, reset, setCells };
 }
 
 

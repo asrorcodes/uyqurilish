@@ -42,7 +42,7 @@ const Materials = () => {
     filtersRef as React.RefObject<HTMLElement>,
     {
       minHeight: 400,
-      topOffset: 40,
+      topOffset: 0,
     }
   );
 
@@ -513,7 +513,7 @@ const Materials = () => {
           id: 'code',
           label: 'Код',
           accessor: 'code',
-          width: 10,
+          width: 15,
           sortable: true,
           render: (v, row) => {
             const isNew = (row as any).id === ('new' as any);
@@ -550,7 +550,7 @@ const Materials = () => {
           id: 'materialType',
           label: 'Материал номи',
           accessor: 'materialType',
-          width: 50,
+          width: 20,
           sortable: true,
           render: (v, row) => {
             const isNew = (row as any).id === ('new' as any);

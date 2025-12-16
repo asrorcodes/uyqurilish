@@ -8,6 +8,8 @@ import { useBuildings } from '@/hooks/common/useBuildings';
 import { useUnits } from '@/hooks/common/useUnits';
 import type { DataTableConfig } from '@/components/common/DataTable/types';
 import type {
+    DataTableAction,
+    DataTableColumn,
   InstrumentCreateRequest,
   InstrumentItem,
 } from '../types/instrumentTypes';
@@ -427,368 +429,379 @@ const Instruments = () => {
     [instruments]
   );
 
-  const config: DataTableConfig<InstrumentItem> = useMemo(
-    () => ({
-      columns: [
-        {
-          id: 'favorite',
-          label: '',
-          accessor: 'favorite' as any,
-          width: 5,
-          sortable: true,
-          render: (_value, row) => {
-            const isNew = (row as any).id === ('new' as any);
-            return (
-              <div
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleFavoriteToggle(row as any);
-                }}
-                className="flex items-center justify-center py-6"
-              >
-                {isNew ? null : (
-                  <Star
-                    className={`size-5 cursor-pointer ${
-                      row.favorite
-                        ? 'text-yellow-500 fill-yellow-500'
-                        : 'text-gray-400'
-                    }`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleFavoriteToggle(row as any);
-                    }}
-                  />
-                )}
-              </div>
-            );
-          },
-        },
-        {
-          id: 'image',
-          label: 'Расм',
-          accessor: 'url' as any,
-          width: 6,
-          render: (url: string, row: InstrumentItem) => {
-            const hasImage = url && url.trim() !== '';
-            return (
-              <div className="flex items-center justify-center py-1">
-                <div
-                  className="w-[60px] h-[60px] border border-gray-300 rounded-md overflow-hidden cursor-pointer group relative bg-gray-50 flex items-center justify-center"
+  // 1. COLUMNS - alohida useMemo
+  const columns: DataTableColumn<InstrumentItem>[] = useMemo(
+    () => [
+      {
+        id: 'favorite',
+        label: '',
+        accessor: 'favorite' as any,
+        width: 5,
+        sortable: true,
+        render: (_value, row) => {
+          const isNew = (row as any).id === ('new' as any);
+          return (
+            <div
+              onClick={(e) => {
+                e.stopPropagation();
+                handleFavoriteToggle(row as any);
+              }}
+              className="flex items-center justify-center py-6"
+            >
+              {isNew ? null : (
+                <Star
+                  className={`size-5 cursor-pointer ${
+                    row.favorite
+                      ? 'text-yellow-500 fill-yellow-500'
+                      : 'text-gray-400'
+                  }`}
                   onClick={(e) => {
                     e.stopPropagation();
-                    if (hasImage) {
-                      handleImageClick(url);
-                    } else {
-                      handleImageUploadClick(row);
-                    }
+                    handleFavoriteToggle(row as any);
                   }}
-                >
-                  {hasImage ? (
-                    <>
-                      <img
-                        src={url}
-                        alt="Rasm"
-                        className="w-full h-full object-cover"
-                      />
-                      <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100">
-                        <Eye className="text-white" size={24} />
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <Upload className="text-gray-400" size={24} />
-                      <div className="absolute inset-0 bg-gray-200 bg-opacity-0 group-hover:bg-opacity-30 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100">
-                        <Upload className="text-gray-600" size={24} />
-                      </div>
-                    </>
-                  )}
-                </div>
+                />
+              )}
+            </div>
+          );
+        },
+      },
+      {
+        id: 'image',
+        label: 'Расм',
+        accessor: 'url' as any,
+        width: 6,
+        render: (url: string, row: InstrumentItem) => {
+          const hasImage = url && url.trim() !== '';
+          return (
+            <div className="flex items-center justify-center py-1">
+              <div
+                className="w-[60px] h-[60px] border border-gray-300 rounded-md overflow-hidden cursor-pointer group relative bg-gray-50 flex items-center justify-center"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (hasImage) {
+                    handleImageClick(url);
+                  } else {
+                    handleImageUploadClick(row);
+                  }
+                }}
+              >
+                {hasImage ? (
+                  <>
+                    <img
+                      src={url}
+                      alt="Rasm"
+                      className="w-full h-full object-cover"
+                    />
+                    <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100">
+                      <Eye className="text-white" size={24} />
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <Upload className="text-gray-400" size={24} />
+                    <div className="absolute inset-0 bg-gray-200 bg-opacity-0 group-hover:bg-opacity-30 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100">
+                      <Upload className="text-gray-600" size={24} />
+                    </div>
+                  </>
+                )}
               </div>
-            );
-          },
+            </div>
+          );
         },
-        {
-          id: 'code',
-          label: 'Код',
-          accessor: 'code',
-          width: 10,
-          sortable: true,
-          render: (v, row) => {
-            const isNew = (row as any).id === ('new' as any);
-            const isEditing = editingId === (row as any).resourceTypeId;
-            if (isNew) {
-              return (
-                <Input
-                  value={newInstrument.code}
-                  onClick={(e) => e.stopPropagation()}
-                  onChange={(e) =>
-                    setNewInstrument({ ...newInstrument, code: e.target.value })
-                  }
-                  className={`h-8 ${errors.code ? 'border-red-500' : ''}`}
-                  placeholder="Код"
-                />
-              );
-            }
-            if (isEditing) {
-              return (
-                <Input
-                  value={editingData?.code || ''}
-                  onClick={(e) => e.stopPropagation()}
-                  onChange={(e) =>
-                    setEditingData({ ...editingData!, code: e.target.value })
-                  }
-                  className={`h-8 ${errors.code ? 'border-red-500' : ''}`}
-                />
-              );
-            }
-            return <div className="px-2 py-1">{v}</div>;
-          },
-        },
-        {
-          id: 'materialType',
-          label: 'Инструмент номи',
-          accessor: 'materialType',
-          width: 25,
-          sortable: true,
-          render: (v, row) => {
-            const isNew = (row as any).id === ('new' as any);
-            const isEditing = editingId === (row as any).resourceTypeId;
-            if (isNew) {
-              return (
-                <Input
-                  value={newInstrument.name}
-                  onClick={(e) => e.stopPropagation()}
-                  onChange={(e) =>
-                    setNewInstrument({ ...newInstrument, name: e.target.value })
-                  }
-                  className={`h-8 ${errors.name ? 'border-red-500' : ''}`}
-                  placeholder="Инструмент номи"
-                />
-              );
-            }
-            if (isEditing) {
-              return (
-                <Input
-                  value={editingData?.name || ''}
-                  onClick={(e) => e.stopPropagation()}
-                  onChange={(e) =>
-                    setEditingData({ ...editingData!, name: e.target.value })
-                  }
-                  className={`h-8 ${errors.name ? 'border-red-500' : ''}`}
-                />
-              );
-            }
+      },
+      {
+        id: 'code',
+        label: 'Код',
+        accessor: 'code',
+        width: 15,
+        sortable: true,
+        render: (v, row) => {
+          const isNew = (row as any).id === ('new' as any);
+          const isEditing = editingId === (row as any).resourceTypeId;
+          if (isNew) {
             return (
-              <div className="px-2 py-1" title={v}>
-                {String(v).slice(0, 30)}
-                {String(v).length > 30 ? '...' : ''}
-              </div>
+              <Input
+                value={newInstrument.code}
+                onClick={(e) => e.stopPropagation()}
+                onChange={(e) =>
+                  setNewInstrument({ ...newInstrument, code: e.target.value })
+                }
+                className={`h-8 ${errors.code ? 'border-red-500' : ''}`}
+                placeholder="Код"
+              />
             );
-          },
+          }
+          if (isEditing) {
+            return (
+              <Input
+                value={editingData?.code || ''}
+                onClick={(e) => e.stopPropagation()}
+                onChange={(e) =>
+                  setEditingData({ ...editingData!, code: e.target.value })
+                }
+                className={`h-8 ${errors.code ? 'border-red-500' : ''}`}
+              />
+            );
+          }
+          return <div className="px-2 py-1">{v}</div>;
         },
-        {
-          id: 'categoryName',
-          label: 'Категория',
-          accessor: 'categoryName',
-          width: 15,
-          sortable: false,
-          render: (_v, row) => {
-            const isNew = (row as any).id === ('new' as any);
-            const isEditing = editingId === (row as any).resourceTypeId;
-            if (isNew) {
-              return (
-                <EditableCombobox
-                  value={newInstrument.category || ''}
-                  options={categoryOptions}
-                  onChange={(value) =>
-                    setNewInstrument({
-                      ...newInstrument,
-                      category: value,
-                    })
-                  }
-                  placeholder="Танланг"
-                  allowCustomValue={true}
-                />
-              );
-            }
-            if (isEditing) {
-              return (
-                <EditableCombobox
-                  value={editingData?.category || ''}
-                  options={categoryOptions}
-                  onChange={(value) =>
-                    setEditingData({
-                      ...editingData!,
-                      category: value,
-                    })
-                  }
-                  placeholder="Танланг"
-                  allowCustomValue={true}
-                />
-              );
-            }
-            return <div className="px-2 py-1">{(row as any).categoryName}</div>;
-          },
-        },
-        {
-          id: 'unit',
-          label: 'Birlik',
-          accessor: 'unit',
-          width: 10,
-          sortable: false,
-          render: (_v, row) => {
-            const isNew = (row as any).id === ('new' as any);
-            const isEditing = editingId === (row as any).resourceTypeId;
-            if (isNew) {
-              return (
-                <EditableCombobox
-                  value={newInstrument.unit || ''}
-                  options={unitOptions}
-                  onChange={(value) =>
-                    setNewInstrument({ ...newInstrument, unit: value })
-                  }
-                  placeholder="Танланг"
-                  allowCustomValue={true}
-                />
-              );
-            }
-            if (isEditing) {
-              return (
-                <EditableCombobox
-                  value={editingData?.unit || ''}
-                  options={unitOptions}
-                  onChange={(value) =>
-                    setEditingData({ ...editingData!, unit: value })
-                  }
-                  placeholder="Танланг"
-                  allowCustomValue={true}
-                />
-              );
-            }
-            return <div className="px-2 py-1">{(row as any).unit}</div>;
-          },
-        },
-        {
-          id: 'amount',
-          label: 'Миқдор',
-          accessor: 'amount',
-          width: 10,
-          sortable: true,
-          render: (v) => <div className="px-2 py-1">{v || 0}</div>,
-        },
-        {
-          id: 'price',
-          label: 'Нарх',
-          accessor: 'price',
-          width: 10,
-          sortable: true,
-          render: (v) => <div className="px-2 py-1">{v || 0} </div>,
-        },
-        {
-          id: 'totalPrice',
-          label: 'Умумий нарх',
-          accessor: 'amount',
-          width: 12,
-          sortable: false,
-          render: (_v, r) => (
-            <div className="px-2 py-1">
-              {(
-                ((r as any).amount || 0) * ((r as any).price || 0)
-              ).toLocaleString()}{' '}
+      },
+      {
+        id: 'materialType',
+        label: 'Инструмент номи',
+        accessor: 'materialType',
+        width: 15,
+        sortable: true,
+        render: (v, row) => {
+          const isNew = (row as any).id === ('new' as any);
+          const isEditing = editingId === (row as any).resourceTypeId;
+          if (isNew) {
+            return (
+              <Input
+                value={newInstrument.name}
+                onClick={(e) => e.stopPropagation()}
+                onChange={(e) =>
+                  setNewInstrument({ ...newInstrument, name: e.target.value })
+                }
+                className={`h-8 ${errors.name ? 'border-red-500' : ''}`}
+                placeholder="Инструмент номи"
+              />
+            );
+          }
+          if (isEditing) {
+            return (
+              <Input
+                value={editingData?.name || ''}
+                onClick={(e) => e.stopPropagation()}
+                onChange={(e) =>
+                  setEditingData({ ...editingData!, name: e.target.value })
+                }
+                className={`h-8 ${errors.name ? 'border-red-500' : ''}`}
+              />
+            );
+          }
+          return (
+            <div className="px-2 py-1" title={v}>
+              {String(v).slice(0, 30)}
+              {String(v).length > 30 ? '...' : ''}
             </div>
-          ),
+          );
         },
-        {
-          id: 'sourceName',
-          label: 'Манба',
-          accessor: 'sourceName',
-          width: 15,
-          sortable: false,
-          render: (v) => <div className="px-2 py-1">{v}</div>,
+      },
+      {
+        id: 'categoryName',
+        label: 'Категория',
+        accessor: 'categoryName',
+        width: 15,
+        sortable: false,
+        render: (_v, row) => {
+          const isNew = (row as any).id === ('new' as any);
+          const isEditing = editingId === (row as any).resourceTypeId;
+          if (isNew) {
+            return (
+              <EditableCombobox
+                value={newInstrument.category || ''}
+                options={categoryOptions}
+                onChange={(value) =>
+                  setNewInstrument({
+                    ...newInstrument,
+                    category: value,
+                  })
+                }
+                placeholder="Танланг"
+                allowCustomValue={true}
+              />
+            );
+          }
+          if (isEditing) {
+            return (
+              <EditableCombobox
+                value={editingData?.category || ''}
+                options={categoryOptions}
+                onChange={(value) =>
+                  setEditingData({
+                    ...editingData!,
+                    category: value,
+                  })
+                }
+                placeholder="Танланг"
+                allowCustomValue={true}
+              />
+            );
+          }
+          return <div className="px-2 py-1">{(row as any).categoryName}</div>;
         },
-        {
-          id: 'createdAt',
-          label: 'Яратилган',
-          accessor: 'createdAt',
-          width: 10,
-          sortable: true,
-          render: (v) => (
-            <div className="px-2 py-1">
-              {v && v !== '9999-12-31T00:00:00'
-                ? new Date(v).toLocaleDateString('uz-UZ')
-                : '-'}
-            </div>
-          ),
+      },
+      {
+        id: 'unit',
+        label: 'Birlik',
+        accessor: 'unit',
+        width: 10,
+        sortable: false,
+        render: (_v, row) => {
+          const isNew = (row as any).id === ('new' as any);
+          const isEditing = editingId === (row as any).resourceTypeId;
+          if (isNew) {
+            return (
+              <EditableCombobox
+                value={newInstrument.unit || ''}
+                options={unitOptions}
+                onChange={(value) =>
+                  setNewInstrument({ ...newInstrument, unit: value })
+                }
+                placeholder="Танланг"
+                allowCustomValue={true}
+              />
+            );
+          }
+          if (isEditing) {
+            return (
+              <EditableCombobox
+                value={editingData?.unit || ''}
+                options={unitOptions}
+                onChange={(value) =>
+                  setEditingData({ ...editingData!, unit: value })
+                }
+                placeholder="Танланг"
+                allowCustomValue={true}
+              />
+            );
+          }
+          return <div className="px-2 py-1">{(row as any).unit}</div>;
         },
-      ],
-      actions: [
-        {
-          label: 'Сақлаш',
-          icon: <Check className="w-4 h-4 text-green-600" />,
-          onClick: () => handleSaveNew(),
-          show: (row) => (row as any).id === ('new' as any),
-          variant: 'ghost',
-        },
-        {
-          label: 'Бекор қилиш',
-          icon: <X className="w-4 h-4 text-red-600" />,
-          onClick: () => handleCancelNew(),
-          show: (row) => (row as any).id === ('new' as any),
-          variant: 'ghost',
-        },
-        {
-          label: 'Сақлаш',
-          icon: <Check className="w-4 h-4 text-green-600" />,
-          onClick: (row) => handleSaveEdit((row as any).resourceTypeId),
-          show: (row) => editingId === (row as any).resourceTypeId,
-          variant: 'ghost',
-        },
-        {
-          label: 'Бекор қилиш',
-          icon: <X className="w-4 h-4 text-red-600" />,
-          onClick: () => handleCancelEdit(),
-          show: (row) => editingId === (row as any).resourceTypeId,
-          variant: 'ghost',
-        },
-        {
-          label: 'Ўчириш',
-          icon: <Trash2 className="w-4 h-4 text-red-600" />,
-          onClick: (row) => handleDeleteClick(row as any),
-          show: (row) =>
-            editingId !== (row as any).resourceTypeId &&
-            (row as any).id !== ('new' as any) &&
-            ((row as any).amount || 0) === 0,
-          variant: 'destructive',
-        },
-      ],
+      },
+      {
+        id: 'amount',
+        label: 'Миқдор',
+        accessor: 'amount',
+        width: 10,
+        sortable: true,
+        render: (v) => <div className="px-2 py-1">{v || 0}</div>,
+      },
+      {
+        id: 'price',
+        label: 'Нарх',
+        accessor: 'price',
+        width: 10,
+        sortable: true,
+        render: (v) => <div className="px-2 py-1">{v || 0} </div>,
+      },
+      {
+        id: 'totalPrice',
+        label: 'Умумий нарх',
+        accessor: 'amount',
+        width: 12,
+        sortable: false,
+        render: (_v, r) => (
+          <div className="px-2 py-1">
+            {(
+              ((r as any).amount || 0) * ((r as any).price || 0)
+            ).toLocaleString()}{' '}
+          </div>
+        ),
+      },
+      {
+        id: 'sourceName',
+        label: 'Манба',
+        accessor: 'sourceName',
+        width: 15,
+        sortable: false,
+        render: (v) => <div className="px-2 py-1">{v}</div>,
+      },
+      {
+        id: 'createdAt',
+        label: 'Яратилган',
+        accessor: 'createdAt',
+        width: 10,
+        sortable: true,
+        render: (v) => (
+          <div className="px-2 py-1">
+            {v && v !== '9999-12-31T00:00:00'
+              ? new Date(v).toLocaleDateString('uz-UZ')
+              : '-'}
+          </div>
+        ),
+      },
+    ],
+    [
+      editingId,
+      editingData,
+      newInstrument,
+      errors,
+      categoryOptions,
+      unitOptions,
+      handleFavoriteToggle,
+      handleImageClick,
+      handleImageUploadClick,
+      setNewInstrument,
+      setEditingData,
+    ]
+  );
+
+  // 2. ACTIONS - alohida useMemo
+  const actions: DataTableAction<InstrumentItem>[] = useMemo(
+    () => [
+      {
+        label: 'Сақлаш',
+        icon: <Check className="w-4 h-4 text-green-600" />,
+        onClick: () => handleSaveNew(),
+        show: (row) => (row as any).id === ('new' as any),
+        variant: 'ghost',
+      },
+      {
+        label: 'Бекор қилиш',
+        icon: <X className="w-4 h-4 text-red-600" />,
+        onClick: () => handleCancelNew(),
+        show: (row) => (row as any).id === ('new' as any),
+        variant: 'ghost',
+      },
+      {
+        label: 'Сақлаш',
+        icon: <Check className="w-4 h-4 text-green-600" />,
+        onClick: (row) => handleSaveEdit((row as any).resourceTypeId),
+        show: (row) => editingId === (row as any).resourceTypeId,
+        variant: 'ghost',
+      },
+      {
+        label: 'Бекор қилиш',
+        icon: <X className="w-4 h-4 text-red-600" />,
+        onClick: () => handleCancelEdit(),
+        show: (row) => editingId === (row as any).resourceTypeId,
+        variant: 'ghost',
+      },
+      {
+        label: 'Ўчириш',
+        icon: <Trash2 className="w-4 h-4 text-red-600" />,
+        onClick: (row) => handleDeleteClick(row as any),
+        show: (row) =>
+          editingId !== (row as any).resourceTypeId &&
+          (row as any).id !== ('new' as any) &&
+          ((row as any).amount || 0) === 0,
+        variant: 'destructive',
+      },
+    ],
+    [
+      editingId,
+      handleSaveNew,
+      handleCancelNew,
+      handleSaveEdit,
+      handleCancelEdit,
+      handleDeleteClick,
+    ]
+  );
+
+  // 3. CONFIG - columns va actions'ni birlashtiradi
+  const config: DataTableConfig<InstrumentItem> = useMemo(
+    () => ({
+      columns,
+      actions,
       enableSelection: true,
       enablePagination: false,
       emptyMessage: 'Ҳеч қандай инструмент топилмади',
       onSortChange: handleSortChange,
       onRowClick: handleRowClick,
     }),
-    [
-      handleSortChange,
-      editingId,
-      errors,
-      newInstrument,
-      editingData,
-      categoryOptions,
-      unitOptions,
-      handleFavoriteToggle,
-      handleImageClick,
-      handleImageUploadClick,
-      handleSaveNew,
-      handleCancelNew,
-      handleSaveEdit,
-      handleCancelEdit,
-      handleDeleteClick,
-      handleStartEdit,
-      handleRowClick,
-      categoryOptions,
-      unitOptions,
-      errors,
-    ]
+    [columns, actions, handleSortChange, handleRowClick]
   );
 
   // Column visibility and ordering
@@ -805,7 +818,7 @@ const Instruments = () => {
     filtersRef as React.RefObject<HTMLElement>,
     {
       minHeight: 400,
-      topOffset: 40,
+      topOffset: 0,
     }
   );
 

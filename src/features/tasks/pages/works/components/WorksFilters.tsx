@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/select';
 import { STATUS_OPTIONS_LIST } from './WorkStatusBadge';
 import { TablePagination } from '@/components/common/TablePagination';
+import type { Ref } from 'react';
 
 interface BossItem {
   id: number;
@@ -47,6 +48,7 @@ interface WorksFiltersProps {
   total?: number;
   onPageChange?: (page: number) => void;
   onSizeChange?: (size: number) => void;
+  ref?: Ref<HTMLDivElement>;
 }
 
 export const WorksFilters = ({
@@ -69,9 +71,10 @@ export const WorksFilters = ({
   total,
   onPageChange,
   onSizeChange,
+  ref
 }: WorksFiltersProps) => {
   return (
-    <div className="px-2 py-1 border-b">
+    <div ref={ref} className="px-2 py-1 border-b">
       <div className="grid grid-cols-10 gap-3 items-center overflow-x-auto">
         {/* Search Input */}
         <div className="relative w-full col-span-2">

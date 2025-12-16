@@ -3,7 +3,6 @@ import {
   useMemo,
   useCallback,
   useRef,
-  useLayoutEffect,
   useEffect,
 } from 'react';
 import { useWorks } from '../hooks/useWorks';
@@ -29,6 +28,7 @@ import { useWorkActions } from '../config/worksTableConfig';
 import { useWorkColumns as useWorkColumnVisibility } from '../hooks/useWorkColumns';
 import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
 import { permissions } from '@/shared/common/permissionApi';
+import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 
 const WorksPage = () => {
   const toast = useAppToast();
@@ -52,7 +52,8 @@ const WorksPage = () => {
 
   // Permission states
   const [isRequestMoney, setIsRequestMoney] = useState<boolean>(false);
-  const [isUpdateChildStatus, setIsUpdateChildStatus] = useState<boolean>(false);
+  const [isUpdateChildStatus, setIsUpdateChildStatus] =
+    useState<boolean>(false);
   const [isUpdate, setIsUpdate] = useState<boolean>(false);
   const [isDelete, setIsDelete] = useState<boolean>(false);
   // Pagination States
@@ -170,7 +171,10 @@ const WorksPage = () => {
 
       // Agar boshqa qator edit qilingan bo'lsa, yangi qatorni edit qilishni bloklash
       if (modifiedRows.length > 0 && !modifiedRows.includes(numId)) {
-        toast.error('Хатолик', 'Бир вақтда фақат битта қаторни таҳрирлаш мумкин');
+        toast.error(
+          'Хатолик',
+          'Бир вақтда фақат битта қаторни таҳрирлаш мумкин'
+        );
         return;
       }
 
@@ -203,7 +207,10 @@ const WorksPage = () => {
 
       // Agar boshqa qator edit qilingan bo'lsa, avval uni tozalash kerak
       if (modifiedRows.length > 0) {
-        toast.error('Хатолик', 'Бир вақтда фақат битта қаторни таҳрирлаш мумкин. Аввал жорий қаторни сақлаш ёки бекор қилиш керак');
+        toast.error(
+          'Хатолик',
+          'Бир вақтда фақат битта қаторни таҳрирлаш мумкин. Аввал жорий қаторни сақлаш ёки бекор қилиш керак'
+        );
         return;
       }
 
@@ -518,72 +525,21 @@ const WorksPage = () => {
     [columns, actions, handleRowClick, handleSortChange]
   );
 
-  // Refs for measuring filter height
-  const navigationRef = useRef<HTMLDivElement>(null);
   const filtersRef = useRef<HTMLDivElement>(null);
-  const [tableHeight, setTableHeight] = useState<string>('calc(100vh - 250px)');
-
-  // Calculate table height based on filter height
-  useLayoutEffect(() => {
-    const calculateHeight = () => {
-      if (!navigationRef.current || !filtersRef.current) {
-        // If refs are not ready, use default calculation
-        const defaultHeight = window.innerHeight - 250; // Approximate header + filter heights
-        setTableHeight(`${Math.max(400, defaultHeight)}px`);
-        return;
-      }
-
-      const headerHeight = 56; // MainLayout header height (approximately)
-      const navigationHeight = navigationRef.current.offsetHeight;
-      const filtersHeight = filtersRef.current.offsetHeight;
-      const padding = 32; // Total padding
-
-      const availableHeight =
-        window.innerHeight -
-        headerHeight -
-        navigationHeight -
-        filtersHeight -
-        padding;
-      setTableHeight(`${Math.max(400, availableHeight)}px`);
-    };
-
-    // Calculate after a short delay to ensure ref is ready
-    const timeoutId = setTimeout(() => {
-      calculateHeight();
-    }, 0);
-
-    // Observe window resize
-    window.addEventListener('resize', calculateHeight);
-
-    // Observe filters height changes using ResizeObserver
-    const resizeObserver = new ResizeObserver(() => {
-      calculateHeight();
-    });
-
-    // Use setTimeout to ensure refs are mounted before observing
-    const observeTimeoutId = setTimeout(() => {
-      if (navigationRef.current) {
-        resizeObserver.observe(navigationRef.current);
-      }
-      if (filtersRef.current) {
-        resizeObserver.observe(filtersRef.current);
-      }
-    }, 0);
-
-    return () => {
-      clearTimeout(timeoutId);
-      clearTimeout(observeTimeoutId);
-      window.removeEventListener('resize', calculateHeight);
-      resizeObserver.disconnect();
-    };
-  }, []);
+  const tableHeight = useDynamicHeight(
+    filtersRef as React.RefObject<HTMLElement>,
+    {
+      minHeight: 400,
+      topOffset: 0,
+    }
+  );
 
   return (
     <div className="w-full flex flex-col ">
       <div className="bg-white rounded-lg shadow-sm flex flex-col">
-       
-        <div ref={filtersRef} className="flex-shrink-0 ">
+        <div className="flex-shrink-0 ">
           <WorksFilters
+            ref={filtersRef}
             search={search}
             onSearchChange={handleSearchChange}
             selectedBoss={selectedBoss}

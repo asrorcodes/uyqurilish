@@ -57,7 +57,9 @@ const CounterpartiesPay = () => {
         const res = await permissions();
         const list = res?.data || [];
         // paymoneytocounterparties permission ni topish
-        const item = list.find((p: any) => p?.name === 'paymoneytocounterparties');
+        const item = list.find(
+          (p: any) => p?.name === 'paymoneytocounterparties'
+        );
         // paymoneytocounterparties->permission->isMadeMoney
         const isMadeMoney = Boolean(item?.permission?.isMadeMoney);
         setCanMadeMoney(isMadeMoney);
@@ -591,7 +593,10 @@ const CounterpartiesPay = () => {
                                       <Button
                                         className="h-8 text-xs px-3 bg-green-500 hover:bg-green-600 text-white border-0"
                                         size="sm"
-                                        disabled={!canMadeMoney || requestingPay[contractorKey]}
+                                        disabled={
+                                          !canMadeMoney ||
+                                          requestingPay[contractorKey]
+                                        }
                                         onClick={() =>
                                           handlePay(
                                             source.id,
