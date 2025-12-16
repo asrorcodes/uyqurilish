@@ -359,7 +359,7 @@ const WorkCategoriesPage = () => {
     filtersRef as React.RefObject<HTMLElement>,
     {
       minHeight: 400,
-      topOffset: 40,
+      topOffset: 0,
     }
   );
 

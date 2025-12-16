@@ -2,12 +2,12 @@ import {
   AlertDialog,
   AlertDialogCancel,
   AlertDialogContent,
-  AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
+} from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import { useEffect } from 'react';
 
 interface ImportStep2DialogProps {
   open: boolean;
@@ -36,18 +36,21 @@ export const ImportStep2Dialog = ({
   buildingSection = [],
   buildings = [],
 }: ImportStep2DialogProps) => {
+  useEffect(() => {
+    console.log('ImportStep2Dialog cells', cells);
+  }, []);
   // Find selected section and building names
-  const section = buildingSection.find((s) => s.id.toString() === selectedSection?.toString());
-  const building = section?.buildingId 
+  const section = buildingSection.find(
+    (s) => s.id.toString() === selectedSection?.toString()
+  );
+  const building = section?.buildingId
     ? buildings.find((b) => b.id === section.buildingId)
     : null;
 
-  console.log('section and building',section, building);
-    
-  
-  const titleText = section && building
-    ? `Маълумотлар ${building.name}нинг ${section.name} бўлимига юкланмоқда`
-    : "Маълумотларни импорт қилиш";
+  const titleText =
+    section && building
+      ? `Маълумотлар ${building.name}нинг ${section.name} бўлимига юкланмоқда`
+      : 'Маълумотларни импорт қилиш';
   return (
     <AlertDialog
       open={open}
@@ -61,7 +64,6 @@ export const ImportStep2Dialog = ({
       <AlertDialogContent className="max-w-7xl overflow-x-auto">
         <AlertDialogHeader>
           <AlertDialogTitle>{titleText}</AlertDialogTitle>
-          <AlertDialogDescription>Excel файлни юкланг</AlertDialogDescription>
         </AlertDialogHeader>
 
         <div className="mt-4 border rounded-lg p-4 bg-gray-50 text-center">
@@ -83,13 +85,14 @@ export const ImportStep2Dialog = ({
           </p>
         </div>
 
-
         {/* Preview area */}
         <div className="mt-4">
           {loading && (
             <div className="flex flex-col items-center justify-center py-8">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4"></div>
-              <p className="text-gray-600 font-medium">Excel файл юкланмоқда...</p>
+              <p className="text-gray-600 font-medium">
+                Excel файл юкланмоқда...
+              </p>
             </div>
           )}
           {error && !loading && (
@@ -99,7 +102,11 @@ export const ImportStep2Dialog = ({
             <div className="border rounded-lg overflow-hidden">
               <div className="flex items-center justify-between px-3 py-2 bg-gray-50 text-xs text-gray-600">
                 <span>Қаторлар: {cells.length}</span>
-                {file && <span className="truncate w-full" title={file.name}>{file.name}</span>}
+                {file && (
+                  <span className="truncate w-full" title={file.name}>
+                    {file.name}
+                  </span>
+                )}
               </div>
               <div className="max-h-80 overflow-auto">
                 <table className="w-full  overflow-x-auto text-sm border-collapse">
@@ -110,35 +117,67 @@ export const ImportStep2Dialog = ({
                       <th className="px-3 py-2 text-left w-[36%]">Номи</th>
                       <th className="px-3 py-2 text-left w-[8%]">Бирлик</th>
                       <th className="px-3 py-2 text-right w-[12%]">Миқдор</th>
-                      <th className="px-3 py-2 text-right w-[12%]">Бирлик нарх</th>
-                      <th className="px-3 py-2 text-left w-[8%]">Умумий сумма</th>
+                      <th className="px-3 py-2 text-right w-[12%]">
+                        Бирлик нарх
+                      </th>
+                      <th className="px-3 py-2 text-left w-[8%]">
+                        Умумий сумма
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
                     {cells.map((row, idx) => {
-                      const cat = row?.[0] ?? "";
-                      const code = row?.[1] ?? "";
-                      const name = row?.[2] ?? "";
-                      const unit = row?.[3] ?? "";
+                      const cat = row?.[0] ?? '';
+                      const code = row?.[1] ?? '';
+                      const name = row?.[2] ?? '';
+                      const unit = row?.[3] ?? '';
                       const amount = row?.[4];
                       const price = row?.[5];
-                      const comment = row?.[6] ?? "";
+                      const comment = row?.[6] ?? '';
                       const fmtNum = (v: any) =>
-                        typeof v === "number" ? v.toLocaleString() : v ?? "";
+                        typeof v === 'number' ? v.toLocaleString() : v ?? '';
                       return (
-                        <tr key={idx} className={idx % 2 === 0 ? "bg-white" : "bg-gray-50/60"}>
+                        <tr
+                          key={idx}
+                          className={
+                            idx % 2 === 0 ? 'bg-white' : 'bg-gray-50/60'
+                          }
+                        >
                           <td className="px-3 py-2">
-                            <span className="truncate block max-w-[22ch]" title={String(cat)}>{String(cat)}</span>
+                            <span
+                              className="truncate block max-w-[22ch]"
+                              title={String(cat)}
+                            >
+                              {String(cat)}
+                            </span>
                           </td>
-                          <td className="px-3 py-2 text-gray-700">{String(code)}</td>
-                          <td className="px-3 py-2">
-                            <span className="truncate block max-w-[20ch]" title={String(name)}>{String(name)}</span>
+                          <td className="px-3 py-2 text-gray-700">
+                            {String(code)}
                           </td>
-                          <td className="px-3 py-2 uppercase text-gray-700">{String(unit)}</td>
-                          <td className="px-3 py-2 text-right tabular-nums">{fmtNum(amount)}</td>
-                          <td className="px-3 py-2 text-right tabular-nums">{fmtNum(price)}</td>
                           <td className="px-3 py-2">
-                            <span className="truncate block max-w-[18ch]" title={String(comment)}>{String(comment)}</span>
+                            <span
+                              className="truncate block max-w-[20ch]"
+                              title={String(name)}
+                            >
+                              {String(name)}
+                            </span>
+                          </td>
+                          <td className="px-3 py-2 uppercase text-gray-700">
+                            {String(unit)}
+                          </td>
+                          <td className="px-3 py-2 text-right tabular-nums">
+                            {fmtNum(amount)}
+                          </td>
+                          <td className="px-3 py-2 text-right tabular-nums">
+                            {fmtNum(price)}
+                          </td>
+                          <td className="px-3 py-2">
+                            <span
+                              className="truncate block max-w-[18ch]"
+                              title={String(comment)}
+                            >
+                              {String(comment)}
+                            </span>
                           </td>
                         </tr>
                       );
@@ -152,10 +191,17 @@ export const ImportStep2Dialog = ({
 
         <AlertDialogFooter className="mt-6">
           <AlertDialogCancel>Бекор қилиш</AlertDialogCancel>
-          <Button onClick={onUpload} disabled={!cells || cells.length === 0 || loading || !selectedSection} className="bg-[#635bff] text-white">Юклаш</Button>
+          <Button
+            onClick={onUpload}
+            disabled={
+              !cells || cells.length === 0 || loading || !selectedSection
+            }
+            className="bg-[#635bff] text-white"
+          >
+            Юклаш
+          </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
   );
 };
-

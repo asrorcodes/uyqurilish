@@ -193,12 +193,10 @@ const Instruments = () => {
           return (
             <div className="px-2 py-1">
               {usedAmount
-                ? Number(usedAmount)
-                    .toLocaleString('en-En', {
-                      minimumFractionDigits: 3,
-                      maximumFractionDigits: 3,
-                    })
-                    .replace(/,/g, '.')
+                ? Number(usedAmount).toLocaleString('en-En', {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 3,
+                  })
                 : '0.000'}
             </div>
           );
@@ -217,12 +215,10 @@ const Instruments = () => {
           return (
             <div className="px-2 py-1 font-semibold">
               {difference
-                ? Number(difference)
-                    .toLocaleString('en-En', {
-                      minimumFractionDigits: 3,
-                      maximumFractionDigits: 3,
-                    })
-                    .replace(/,/g, '.')
+                ? Number(difference).toLocaleString('en-En', {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 3,
+                  })
                 : '0.000'}
             </div>
           );
@@ -239,12 +235,10 @@ const Instruments = () => {
           return (
             <div className="px-2 py-1">
               {totalUsedPrice
-                ? Number(totalUsedPrice)
-                    .toLocaleString('en-En', {
-                      minimumFractionDigits: 3,
-                      maximumFractionDigits: 3,
-                    })
-                    .replace(/,/g, '.')
+                ? Number(totalUsedPrice).toLocaleString('en-En', {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 3,
+                  })
                 : '0.000'}
             </div>
           );
@@ -263,12 +257,10 @@ const Instruments = () => {
           return (
             <div className="px-2 py-1 font-semibold">
               {priceDifference
-                ? Number(priceDifference)
-                    .toLocaleString('en-En', {
-                      minimumFractionDigits: 3,
-                      maximumFractionDigits: 3,
-                    })
-                    .replace(/,/g, '.')
+                ? Number(priceDifference).toLocaleString('en-En', {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 3,
+                  })
                 : '0.000'}
             </div>
           );
@@ -298,7 +290,7 @@ const Instruments = () => {
     filtersRef as React.RefObject<HTMLElement>,
     {
       minHeight: 400,
-      topOffset: 40,
+      topOffset: 0,
     }
   );
 
@@ -355,13 +347,6 @@ const Instruments = () => {
           storageKey={storageKey}
         />
       </div>
-
-      {/* Tanlanganlar hisoblagichi */}
-      {selectedIds.length > 0 && (
-        <div className="flex-shrink-0 bg-purple-50 border border-purple-200 px-3 py-2 rounded-md text-sm text-purple-700 mx-4 mt-3">
-          Танланган: {selectedIds.length} та
-        </div>
-      )}
 
       {/* Error messages */}
       {(errors.submit || errors.name || errors.code || errors.unit_id) && (

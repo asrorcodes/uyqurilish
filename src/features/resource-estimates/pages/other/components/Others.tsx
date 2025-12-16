@@ -164,12 +164,10 @@ const Others = () => {
           return (
             <div className="px-2 py-1">
               {usedAmount
-                ? Number(usedAmount)
-                    .toLocaleString('en-En', {
-                      minimumFractionDigits: 3,
-                      maximumFractionDigits: 3,
-                    })
-                    .replace(/,/g, '.')
+                ? Number(usedAmount).toLocaleString('en-En', {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 3,
+                  })
                 : '0.000'}
             </div>
           );
@@ -188,12 +186,10 @@ const Others = () => {
           return (
             <div className="px-2 py-1 font-semibold">
               {difference
-                ? Number(difference)
-                    .toLocaleString('en-En', {
-                      minimumFractionDigits: 3,
-                      maximumFractionDigits: 3,
-                    })
-                    .replace(/,/g, '.')
+                ? Number(difference).toLocaleString('en-En', {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 3,
+                  })
                 : '0.000'}
             </div>
           );
@@ -210,12 +206,10 @@ const Others = () => {
           return (
             <div className="px-2 py-1">
               {totalUsedPrice
-                ? Number(totalUsedPrice)
-                    .toLocaleString('en-En', {
-                      minimumFractionDigits: 3,
-                      maximumFractionDigits: 3,
-                    })
-                    .replace(/,/g, '.')
+                ? Number(totalUsedPrice).toLocaleString('en-En', {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 3,
+                  })
                 : '0.000'}
             </div>
           );
@@ -234,12 +228,10 @@ const Others = () => {
           return (
             <div className="px-2 py-1 font-semibold">
               {priceDifference
-                ? Number(priceDifference)
-                    .toLocaleString('en-En', {
-                      minimumFractionDigits: 3,
-                      maximumFractionDigits: 3,
-                    })
-                    .replace(/,/g, '.')
+                ? Number(priceDifference).toLocaleString('en-En', {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 3,
+                  })
                 : '0.000'}
             </div>
           );
@@ -269,7 +261,7 @@ const Others = () => {
     filtersRef as React.RefObject<HTMLElement>,
     {
       minHeight: 400,
-      topOffset: 40,
+      topOffset: 0,
     }
   );
 

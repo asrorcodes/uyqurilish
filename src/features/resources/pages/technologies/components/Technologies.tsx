@@ -442,7 +442,7 @@ const Technologies = () => {
           id: 'code',
           label: 'Код',
           accessor: 'code',
-          width: 10,
+          width: 15,
           sortable: true,
           render: (v, row) => {
             const isNew = (row as any).id === ('new' as any);
@@ -477,7 +477,7 @@ const Technologies = () => {
           id: 'materialType',
           label: 'Техника номи',
           accessor: 'materialType',
-          width: 40,
+          width: 20,
           sortable: true,
           render: (v, row) => {
             const isNew = (row as any).id === ('new' as any);
@@ -718,7 +718,7 @@ const Technologies = () => {
     filtersRef as React.RefObject<HTMLElement>,
     {
       minHeight: 400,
-      topOffset: 40,
+      topOffset: 0,
     }
   );
 

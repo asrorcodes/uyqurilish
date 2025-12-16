@@ -497,7 +497,7 @@ export const ViewCreatedWorkModal = ({
                                       <div className="flex flex-wrap items-center gap-3 text-sm mt-1">
                                         {resourcesTab !== 'TECHNIQUE' && (
                                           <span className="text-blue-600 font-medium">
-                                            Омборда: {formatNumber(item?.amount)}
+                                            Режада: {formatNumber(item?.amount)}
                                           </span>
                                         )}
                                         {resourcesTab === 'TECHNIQUE' && (
@@ -510,7 +510,7 @@ export const ViewCreatedWorkModal = ({
                                         </span>
                                         {item.totalUsedPrice && (
                                           <span className="text-gray-500">
-                                            • Жами: {formatNumber(item.totalUsedPrice)} {item.moneyType}
+                                            • Миқдор фарқи: {formatNumber(item.amount - item.usedAmount)}
                                           </span>
                                         )}
                                       </div>
