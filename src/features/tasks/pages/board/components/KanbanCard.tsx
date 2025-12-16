@@ -6,7 +6,6 @@ import {
   Archive,
   Trash2,
   Banknote,
-  Hotel,
   Building,
 } from 'lucide-react';
 import {

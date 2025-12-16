@@ -119,6 +119,7 @@ const transformCreatedBoardItem = (
     progress,
     completedAmount,
     totalAmount,
+    totalPrice: 0
   };
 };
 
@@ -198,6 +199,7 @@ const transformWorksItem = (item: WorksItem): BoardWorkItem => {
     progress,
     completedAmount,
     totalAmount,
+    totalPrice: 0
   };
 };
 
