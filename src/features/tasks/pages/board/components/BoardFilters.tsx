@@ -70,16 +70,16 @@ export const BoardFilters = memo(
     const buildingOptions = [
       { label: 'Барчаси', value: '__ALL__' },
       ...buildings.map((b: any) => ({
-      label: b.name,
-      value: String(b.id),
+        label: b.name,
+        value: String(b.id),
       })),
     ];
 
     const categoryOptions = [
       { label: 'Барчаси', value: '__ALL__' },
       ...categories.map((c: any) => ({
-      label: c.name,
-      value: String(c.id),
+        label: c.name,
+        value: String(c.id),
       })),
     ];
 
@@ -107,100 +107,114 @@ export const BoardFilters = memo(
             />
           </div>
 
+          {/* Obyektlar (bir nechta tanlash mumkin) */}
           <div className="max-w-[130px]">
             <MultiSelectEditableCombobox
               values={
                 !filters.buildingIds || filters.buildingIds.length === 0
                   ? ['__ALL__']
-                  : filters.buildingIds.includes('__ALL__')
-                  ? ['__ALL__']
                   : filters.buildingIds
               }
               options={buildingOptions}
               onChange={(vals) => {
-                if (
-                  !vals ||
-                  vals.length === 0 ||
-                  (vals.length === 1 && vals[0] === '__ALL__')
-                ) {
+                if (!vals || vals.length === 0) {
                   updateFilter('buildingIds', []);
                   return;
                 }
 
-                const last = vals[vals.length - 1];
+                if (vals.includes('__ALL__')) {
+                  const hadPrev =
+                    !!filters.buildingIds && filters.buildingIds.length > 0;
 
-                if (last === '__ALL__') {
+                  // Agar oldin hech narsa tanlanmagan bo'lsa ([], "Барчаси" default),
+                  // foydalanuvchi endi haqiqiy qiymat tanlayapti → '__ALL__' ni olib tashlaymiz.
+                  if (!hadPrev) {
+                    const clean = vals.filter((v) => v !== '__ALL__');
+                    updateFilter('buildingIds', clean);
+                    return;
+                  }
+
+                  // Agar oldin qiymatlar bor bo'lgan bo'lsa,
+                  // foydalanuvchi "Барчаси" ni tanlab, filterni tozalamoqchi.
                   updateFilter('buildingIds', []);
                   return;
                 }
 
-                updateFilter('buildingIds', [last]);
+                // Oddiy holat: massivni to'g'ridan-to'g'ri saqlaymiz
+                updateFilter('buildingIds', vals);
               }}
               placeholder={buildingsLoading ? 'Юкланмоқда...' : 'Объект'}
               allowCustomValue={false}
             />
           </div>
 
+          {/* Kategoriyalar (bir nechta tanlash mumkin) */}
           <div className="max-w-[130px]">
             <MultiSelectEditableCombobox
               values={
                 !filters.workCategoryIds || filters.workCategoryIds.length === 0
                   ? ['__ALL__']
-                  : filters.workCategoryIds.includes('__ALL__')
-                  ? ['__ALL__']
                   : filters.workCategoryIds
               }
               options={categoryOptions}
               onChange={(vals) => {
-                if (
-                  !vals ||
-                  vals.length === 0 ||
-                  (vals.length === 1 && vals[0] === '__ALL__')
-                ) {
+                if (!vals || vals.length === 0) {
                   updateFilter('workCategoryIds', []);
                   return;
                 }
 
-                const last = vals[vals.length - 1];
+                if (vals.includes('__ALL__')) {
+                  const hadPrev =
+                    !!filters.workCategoryIds &&
+                    filters.workCategoryIds.length > 0;
 
-                if (last === '__ALL__') {
+                  if (!hadPrev) {
+                    const clean = vals.filter((v) => v !== '__ALL__');
+                    updateFilter('workCategoryIds', clean);
+                    return;
+                  }
+
                   updateFilter('workCategoryIds', []);
                   return;
                 }
 
-                updateFilter('workCategoryIds', [last]);
+                updateFilter('workCategoryIds', vals);
               }}
               placeholder={categoriesLoading ? 'Юкланмоқда...' : 'Категория'}
               allowCustomValue={false}
             />
           </div>
 
+          {/* Бригадир (bir nechta tanlash mumkin) */}
           <div className="max-w-[130px]">
             <MultiSelectEditableCombobox
               values={
                 !filters.bossId || filters.bossId.length === 0
                   ? ['__ALL__']
-                  : filters.bossId.includes('__ALL__')
-                  ? ['__ALL__']
                   : filters.bossId
               }
               options={brigadirOptions}
               onChange={(vals) => {
-                console.log('[BoardFilters] selected bossId:', vals);
-                if (
-                  !vals ||
-                  vals.length === 0 ||
-                  (vals.length === 1 && vals[0] === '__ALL__')
-                ) {
+                if (!vals || vals.length === 0) {
                   updateFilter('bossId', []);
                   return;
                 }
-                const last = vals[vals.length - 1];
-                if (last === '__ALL__') {
+
+                if (vals.includes('__ALL__')) {
+                  const hadPrev =
+                    !!filters.bossId && filters.bossId.length > 0;
+
+                  if (!hadPrev) {
+                    const clean = vals.filter((v) => v !== '__ALL__');
+                    updateFilter('bossId', clean);
+                    return;
+                  }
+
                   updateFilter('bossId', []);
                   return;
                 }
-                updateFilter('bossId', [last]);
+
+                updateFilter('bossId', vals);
               }}
               placeholder="Биргадир"
               allowCustomValue={false}
