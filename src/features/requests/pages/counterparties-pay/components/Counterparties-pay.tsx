@@ -18,9 +18,10 @@ import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDial
 import { TablePagination } from '@/components/common/TablePagination';
 import { useCounterpartiesPay } from '../hooks/useCounterpartiesPay';
 import { useCounterpartiesPayColumns } from '../hooks/useCounterpartiesPayColumns';
-import { useState, useMemo, useRef } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 import { Input } from '@/components/ui/input';
+import { permissions } from '@/shared/common/permissionApi';
 
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat('uz-UZ').format(value);
@@ -42,9 +43,30 @@ const CounterpartiesPay = () => {
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [searchText, setSearchText] = useState('');
 
+  // Permission for paymoneytocounterparties
+  const [canMadeMoney, setCanMadeMoney] = useState<boolean>(false);
+
   // Column visibility dialog
   const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
     useState(false);
+
+  // Load permissions
+  useEffect(() => {
+    const loadPermissions = async () => {
+      try {
+        const res = await permissions();
+        const list = res?.data || [];
+        // paymoneytocounterparties permission ni topish
+        const item = list.find((p: any) => p?.name === 'paymoneytocounterparties');
+        // paymoneytocounterparties->permission->isMadeMoney
+        const isMadeMoney = Boolean(item?.permission?.isMadeMoney);
+        setCanMadeMoney(isMadeMoney);
+      } catch (e) {
+        setCanMadeMoney(false);
+      }
+    };
+    loadPermissions();
+  }, []);
 
   const {
     sources,
@@ -564,11 +586,12 @@ const CounterpartiesPay = () => {
                                         className="h-8 text-xs border-gray-300 focus:border-green-500 focus:ring-green-500 w-[130px]"
                                         allowDecimals={true}
                                         emptyWhenZero={false}
+                                        disabled={!canMadeMoney}
                                       />
                                       <Button
                                         className="h-8 text-xs px-3 bg-green-500 hover:bg-green-600 text-white border-0"
                                         size="sm"
-                                        disabled={requestingPay[contractorKey]}
+                                        disabled={!canMadeMoney || requestingPay[contractorKey]}
                                         onClick={() =>
                                           handlePay(
                                             source.id,

@@ -186,7 +186,18 @@ export const useResourceEstimateTableConfig = ({
         accessor: 'amount',
         width: 10,
         sortable: true,
-        render: (value) => <div className="px-2 py-1">{value ?? 0}</div>,
+        render: (value) => (
+          <div className="px-2 py-1">
+            {value
+              ? Number(value)
+                  .toLocaleString('en-En', {
+                    minimumFractionDigits: 3,
+                    maximumFractionDigits: 3,
+                  })
+                  .replace(/,/g, '.')
+              : '0.000'}
+          </div>
+        ),
       },
       {
         id: 'price',
@@ -194,7 +205,18 @@ export const useResourceEstimateTableConfig = ({
         accessor: 'price',
         width: 15,
         sortable: true,
-        render: (value) => <div className="px-2 py-1">{value ?? 0}</div>,
+        render: (value) => (
+          <div className="px-2 py-1">
+            {value
+              ? Number(value)
+                  .toLocaleString('en-En', {
+                    minimumFractionDigits: 3,
+                    maximumFractionDigits: 3,
+                  })
+                  .replace(/,/g, '.')
+              : '0.000'}
+          </div>
+        ),
       },
       {
         id: 'total',
@@ -204,7 +226,18 @@ export const useResourceEstimateTableConfig = ({
         sortable: false,
         render: (_value, row) => {
           const total = (row.amount || 0) * (row.price || 0);
-          return <div className="px-2 py-1 font-semibold">{total}</div>;
+          return (
+            <div className="px-2 py-1 font-semibold">
+              {total
+                ? Number(total)
+                    .toLocaleString('en-En', {
+                      minimumFractionDigits: 3,
+                      maximumFractionDigits: 3,
+                    })
+                    .replace(/,/g, '.')
+                : '0.000'}
+            </div>
+          );
         },
       },
     ],

@@ -14,6 +14,7 @@ import type {
   BoardStatus,
 } from '../types';
 import { useBoardData } from '../hooks/useBoardData';
+import { Loader2 } from 'lucide-react';
 
 const TasksBoardPage = () => {
   const toast = useAppToast();
@@ -32,7 +33,10 @@ const TasksBoardPage = () => {
   const [workRequestPermissions, setWorkRequestPermissions] = useState<{
     isRequestMoney: boolean;
     isCreate: boolean;
-    isConfirm: boolean;
+    isUpdateStatus: boolean;
+    isUpdateChildStatus: boolean;
+    isUpdate: boolean;
+    isDelete: boolean;
   } | null>(null);
 
   // Board ma'lumotlarini API orqali yuklaymiz
@@ -41,10 +45,44 @@ const TasksBoardPage = () => {
     inProgress,
     finished,
     categories,
+    loading,
+    error,
     handleStatusChange: handleStatusChangeApi,
     handleReorder: handleReorderApi,
     refetch,
   } = useBoardData(filters);
+
+  // Filters'larni localStorage'да сақлаш / ўқиш
+  // Key: 'board-filters'
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    try {
+      const stored = window.localStorage.getItem('board-filters');
+      if (stored) {
+        const parsed = JSON.parse(stored) as BoardFiltersType;
+        setFilters(parsed);
+      }
+    } catch (error) {
+      console.error('Error reading board filters from localStorage:', error);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    try {
+      window.localStorage.setItem('board-filters', JSON.stringify(filters));
+    } catch (error) {
+      console.error('Error saving board filters to localStorage:', error);
+    }
+  }, [filters]);
+
+  // Debug: filters o'zgarishini kuzatish
+  useEffect(() => {
+    console.log('[TasksBoardPage] filters changed:', filters);
+  }, [filters]);
 
   // Fetch permissions for workrequest
   useEffect(() => {
@@ -60,14 +98,20 @@ const TasksBoardPage = () => {
           setWorkRequestPermissions({
             isRequestMoney: Boolean(workRequestItem.permission.isRequestMoney),
             isCreate: Boolean(workRequestItem.permission.isCreate),
-            isConfirm: Boolean(workRequestItem.permission.isConfirm),
+            isUpdateStatus: Boolean(workRequestItem.permission.isUpdateStatus),
+            isUpdateChildStatus: Boolean(workRequestItem.permission.isUpdateChildStatus),
+            isUpdate: Boolean(workRequestItem.permission.isUpdate),
+            isDelete: Boolean(workRequestItem.permission.isDelete),
           });
         } else {
           // Agar permission yo'q bo'lsa, barcha false
           setWorkRequestPermissions({
             isRequestMoney: false,
             isCreate: false,
-            isConfirm: false,
+            isUpdateStatus: false,
+            isUpdateChildStatus: false,
+            isUpdate: false,
+            isDelete: false,
           });
         }
       } catch (error) {
@@ -76,7 +120,10 @@ const TasksBoardPage = () => {
         setWorkRequestPermissions({
           isRequestMoney: false,
           isCreate: false,
-          isConfirm: false,
+          isUpdateStatus: false,
+          isUpdateChildStatus: false,
+          isUpdate: false,
+          isDelete: false,
         });
       }
     };
@@ -84,21 +131,34 @@ const TasksBoardPage = () => {
     fetchPermissions();
   }, []);
 
-  const hasActiveFilters = useMemo(() => {
-    refetch();
-    return !!(
+  const hasActiveFilters = useMemo(
+    () =>
+      !!(
       filters.search ||
       filters.buildingIds ||
       filters.buildingSectionIds ||
       filters.workCategoryIds ||
       filters.startDate ||
       filters.endDate
+      ),
+    [filters]
     );
-  }, [filters]);
 
   const handleClearFilters = useCallback(() => {
     setFilters({});
   }, []);
+
+  // Debug: BoardFilters dan kelayotgan onFiltersChange ni log qilish
+  const handleFiltersChange = useCallback(
+    (nextFilters: BoardFiltersType) => {
+      console.log('[TasksBoardPage] onFiltersChange called:', {
+        prevFilters: filters,
+        nextFilters,
+      });
+      setFilters(nextFilters);
+    },
+    [filters]
+  );
 
   const handleCardClick = useCallback((work: BoardWorkItem) => {
     // CREATED ustunidagi kartalar uchun ViewCreatedWorkModal ochiladi (faqat ko'rish)
@@ -134,12 +194,11 @@ const TasksBoardPage = () => {
     (work: BoardWorkItem, newStatus: BoardStatus, insertIndex?: number) => {
       // CREATED -> IN_PROGRESS: faqat modalni ochamiz, real POST modal ichida bo'ladi
       if (work.status === 'CREATED' && newStatus === 'IN_PROGRESS') {
-        // Permission tekshiruvi: agar barcha permission'lar true bo'lmasa, bloklash
+        // Permission tekshiruvi: isCreate va isUpdateStatus true bo'lishi kerak
         if (
           !workRequestPermissions ||
-          !workRequestPermissions.isRequestMoney ||
           !workRequestPermissions.isCreate ||
-          !workRequestPermissions.isConfirm
+          !workRequestPermissions.isUpdateStatus
         ) {
           toast.error(
             'Xatolik',
@@ -169,19 +228,21 @@ const TasksBoardPage = () => {
       }
 
       // Qolgan kombinatsiyalarni hook orqali backend bilan yangilaymiz
-      // Permission tekshiruvi: IN_PROGRESS va FINISHED ustunlarida o'zgartirishlar uchun
+      // Permission tekshiruvi: IN_PROGRESS <-> FINISHED uchun isUpdateChildStatus true bo'lishi kerak
       if (
-        (work.status === 'IN_PROGRESS' || work.status === 'FINISHED') &&
-        (!workRequestPermissions ||
-          !workRequestPermissions.isRequestMoney ||
-          !workRequestPermissions.isCreate ||
-          !workRequestPermissions.isConfirm)
+        (work.status === 'IN_PROGRESS' && newStatus === 'FINISHED') ||
+        (work.status === 'FINISHED' && newStatus === 'IN_PROGRESS')
+      ) {
+        if (
+          !workRequestPermissions ||
+          !workRequestPermissions.isUpdateChildStatus
       ) {
         toast.error(
           'Xatolik',
-          "Жараёнда va Якунланди ustunlarida o'zgartirishlar uchun ruxsat yo'q"
+            "Жараёнда <-> Якунланди o'zgartirishlar uchun ruxsat yo'q"
         );
         return;
+        }
       }
       handleStatusChangeApi(work, newStatus, insertIndex);
     },
@@ -263,16 +324,28 @@ const TasksBoardPage = () => {
 
   return (
     <div className="h-full flex flex-col bg-slate-50">
-      {/* Filters */}
-      <BoardFilters
-        filters={filters}
-        onFiltersChange={setFilters}
-        onClearFilters={handleClearFilters}
-        hasActiveFilters={hasActiveFilters}
-      />
+      {/* Filters – sticky navbar */}
+      <div className="sticky top-0 z-20 bg-slate-50">
+        <BoardFilters
+          filters={filters}
+          onFiltersChange={handleFiltersChange}
+          onClearFilters={handleClearFilters}
+          hasActiveFilters={hasActiveFilters}
+        />
+      </div>
 
-      {/* Oddiy, API-siz Kanban UI (static ma'lumotлар bilan) */}
+      {/* Kanban board yoki loader */}
       <div className="flex-1 overflow-hidden px-4 pb-4 pt-3">
+        {loading ? (
+          <div className="h-full flex items-center justify-center gap-3 text-sm text-gray-600">
+            <Loader2 className="h-6 w-6 animate-spin text-[#635bff]" />
+            <span>Маълумот юкланмоқда...</span>
+          </div>
+        ) : error ? (
+          <div className="h-full flex items-center justify-center text-sm text-red-600">
+            {error}
+          </div>
+        ) : (
         <KanbanBoard
           categories={categories}
           created={created}
@@ -286,6 +359,7 @@ const TasksBoardPage = () => {
           onArchive={handleArchive}
           onDelete={handleDelete}
         />
+        )}
       </div>
 
       {/* MoveToProgressModal - CREATED ustunidagi kartalar uchun */}

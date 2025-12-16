@@ -254,14 +254,12 @@ export const createWorkPlanTableConfig = ({
         icon: <UserPlus size={16} />,
         onClick: onStartWork,
         show: (row: TableWorkItem) => {
-          // Admin uchun har doim ko'rinadi (agar shartlar bajarilsa)
-          if (isAdmin) {
-            return !row.isResource && row.id >= 0;
+          // Faqat resource bo'lmagan va mavjud qatorlar uchun (id >= 0)
+          if (row.isResource || row.id < 0) {
+            return false;
           }
-          // Yangi qator (id < 0) uchun "Ишни бошлаш" action'i ko'rinmaydi
-          // Prorab (FOREMAN) uchun ham ko'rsatiladi, lekin faqat mavjud qatorlar uchun
-          // Permission'dan kelgan isCreate maydoni ham tekshiriladi
-          return !row.isResource && row.id >= 0 && isReadOnly && canCreate;
+          // canCreate true bo'lsa, icon ko'rinadi
+          return canCreate;
         },
         variant: 'ghost' as const,
       },

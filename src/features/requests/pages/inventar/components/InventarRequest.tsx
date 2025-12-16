@@ -18,6 +18,7 @@ import {
   Save,
   Search,
   Settings2,
+  Trash2,
 } from 'lucide-react';
 import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
 import { TablePagination } from '@/components/common/TablePagination';
@@ -99,6 +100,7 @@ const InventarRequest = () => {
     handleStatusUpdate,
     updateItemField,
     loadGroupDetails,
+    refetch,
   } = useInventarRequest({
     page,
     size,
@@ -108,8 +110,9 @@ const InventarRequest = () => {
   });
 
   // Permission-based editing (resourcerequest)
-  const [canConfirmStatus, setCanConfirmStatus] = useState<boolean>(false);
-  const [canUpdateItems, setCanUpdateItems] = useState<boolean>(false);
+  const [canUpdateStatus, setCanUpdateStatus] = useState<boolean>(false);
+  const [canMadeResources, setCanMadeResources] = useState<boolean>(false);
+  const [canDelete, setCanDelete] = useState<boolean>(false);
 
   // Column visibility dialog
   const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
@@ -122,15 +125,19 @@ const InventarRequest = () => {
         const list = res?.data || [];
         // resourcerequest permission ni topish
         const item = list.find((p: any) => p?.name === 'resourcerequest');
-        // resourcerequest->permission->isConfirm
-        const isConfirm = Boolean(item?.permission?.isConfirm);
-        // resourcerequest->permission->isUpdate
-        const isUpdate = Boolean(item?.permission?.isUpdate);
-        setCanConfirmStatus(isConfirm);
-        setCanUpdateItems(isUpdate);
+        // resourcerequest->permission->isUpdateStatus
+        const isUpdateStatus = Boolean(item?.permission?.isUpdateStatus);
+        // resourcerequest->permission->isMadeResources
+        const isMadeResources = Boolean(item?.permission?.isMadeResources);
+        // resourcerequest->permission->isDelete
+        const isDelete = Boolean(item?.permission?.isDelete);
+        setCanUpdateStatus(isUpdateStatus);
+        setCanMadeResources(isMadeResources);
+        setCanDelete(isDelete);
       } catch (e) {
-        setCanConfirmStatus(false);
-        setCanUpdateItems(false);
+        setCanUpdateStatus(false);
+        setCanMadeResources(false);
+        setCanDelete(false);
       }
     };
     loadPermissions();
@@ -172,6 +179,7 @@ const InventarRequest = () => {
       { id: 'status', label: 'СТАТУС', accessor: 'status' as any },
       { id: 'comment', label: 'ИЗОҲ', accessor: 'note' as any },
       { id: 'total', label: 'ЖАМИ', accessor: 'total' as any },
+      { id: 'actions', label: 'Actions', accessor: 'actions' as any },
     ],
     []
   );
@@ -343,7 +351,6 @@ const InventarRequest = () => {
               );
             })}
           </div>
-
           {/* Groups */}
           <div className="divide-y divide-gray-100 w-full">
             {groups.map((g, idx) => {
@@ -351,7 +358,6 @@ const InventarRequest = () => {
               const total = groupTotal(g);
               // GET dan kelgan requisitionStatus ning default qiymatini ko'rsatish
               const requisitionStatus = g.requisitionStatus || '';
-              const requisitionStatusUpper = requisitionStatus.toUpperCase();
               const displayStatus =
                 mapRequisitionStatusToDisplayStatus(requisitionStatus);
               const statusConfig = STATUS_CONFIG[displayStatus];
@@ -449,16 +455,13 @@ const InventarRequest = () => {
                             onClick={(e) => e.stopPropagation()}
                           >
                             {(() => {
-                              // Agar requisitionStatus === "SEND" bo'lsa va canConfirmStatus true bo'lsa, o'zgartirish mumkin
-                              // Faqat "ACCEPTED" va "REJECTED" ga o'zgartirish mumkin
-                              const statusEditable =
-                                canConfirmStatus &&
-                                requisitionStatusUpper === 'SEND';
+                              // Agar canUpdateStatus true bo'lsa, status'ni o'zgartirish mumkin
+                              const statusEditable = canUpdateStatus;
 
                               if (statusEditable) {
                                 return (
                                   <Select
-                                    value={undefined}
+                                    value={displayStatus}
                                     onValueChange={(val) =>
                                       handleStatusUpdate(
                                         g.id,
@@ -475,6 +478,12 @@ const InventarRequest = () => {
                                       />
                                     </SelectTrigger>
                                     <SelectContent>
+                                      <SelectItem value="Kutilmoqda">
+                                        Kutilmoqda
+                                      </SelectItem>
+                                      <SelectItem value="Jo'natildi">
+                                        Jo'natildi
+                                      </SelectItem>
                                       <SelectItem value="Tasdiqlandi">
                                         Tasdiqlandi
                                       </SelectItem>
@@ -514,9 +523,51 @@ const InventarRequest = () => {
                         return (
                           <div
                             key={col.id}
-                            className={`${colSpan} text-right font-semibold text-gray-900 px-4 truncate min-w-0 border-r-0`}
+                            className={`${colSpan} text-right font-semibold text-gray-900 px-4 truncate min-w-0 border-r border-gray-200`}
                           >
                             {formatCurrency(total)}
+                          </div>
+                        );
+                      }
+
+                      if (col.id === 'actions') {
+                        return (
+                          <div
+                            key={col.id}
+                            className="flex-1 border-r-0 px-4 min-w-0 flex items-center justify-center"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            {canDelete && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={async () => {
+                                  if (
+                                    window.confirm(
+                                      'Ишончингиз комилми? Ушбу сўров ўчирилади.'
+                                    )
+                                  ) {
+                                    try {
+                                      const { deleteRequisition } = await import(
+                                        '../api/inventarRequestApi'
+                                      );
+                                      await deleteRequisition(g.id);
+                                      refetch();
+                                    } catch (error: any) {
+                                      console.error('Delete error:', error);
+                                      alert(
+                                        error?.response?.data?.message ||
+                                          error.message ||
+                                          'Ўчиришда хатолик'
+                                      );
+                                    }
+                                  }
+                                }}
+                                className="h-7 w-7 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                              >
+                                <Trash2 size={16} />
+                              </Button>
+                            )}
                           </div>
                         );
                       }
@@ -577,13 +628,9 @@ const InventarRequest = () => {
                             </div>
                           ) : (
                             <>
-                              {/* Permission + Status: items faqat resourcerequest->permission->isUpdate true va requisitionStatus PENDING bo'lsa editable */}
+                              {/* Permission + Status: items faqat resourcerequest->permission->isMadeResources true bo'lsa editable */}
                               {(() => {
-                                const requisitionStatusUpper =
-                                  g.requisitionStatus?.toUpperCase() || '';
-                                const isItemsEditable =
-                                  canUpdateItems &&
-                                  requisitionStatusUpper === 'PENDING';
+                                const isItemsEditable = canMadeResources;
 
                                 // Validation: kamida 1 ta item uchun БЕРИЛДИ, НАРХ va КОНТРАГЕНТ to'ldirilgan bo'lishi kerak
                                 const hasAtLeastOneValidItem = g.items.some(

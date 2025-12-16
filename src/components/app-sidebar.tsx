@@ -223,7 +223,10 @@ export const AppSidebar = memo(function AppSidebar({
 
       // Page Visibility API - tab visible bo'lganda yangilash
       const handleVisibilityChange = () => {
-        if (document.visibilityState === 'visible' && location.pathname === '/requests') {
+        if (
+          document.visibilityState === 'visible' &&
+          location.pathname === '/requests'
+        ) {
           fetchCounts();
         }
       };
@@ -232,7 +235,10 @@ export const AppSidebar = memo(function AppSidebar({
 
       return () => {
         clearInterval(interval);
-        document.removeEventListener('visibilitychange', handleVisibilityChange);
+        document.removeEventListener(
+          'visibilitychange',
+          handleVisibilityChange
+        );
       };
     }
   }, [user, location.pathname]);
@@ -265,10 +271,10 @@ export const AppSidebar = memo(function AppSidebar({
         paymoneytocounterparties: false,
       };
     }
-    
+
     // Har bir tab uchun permission mavjudligini tekshirish
     const permissions: Record<string, boolean> = {};
-    
+
     const tabIds = [
       'workrequest',
       'resourcerequest',
@@ -276,20 +282,18 @@ export const AppSidebar = memo(function AppSidebar({
       'requestmoneyfromcounterparties',
       'paymoneytocounterparties',
     ];
-    
+
     tabIds.forEach((tabId) => {
-      const permissionItem = permissionsData.find(
-        (p: any) => p.name === tabId
-      );
-      
+      const permissionItem = permissionsData.find((p: any) => p.name === tabId);
+
       // Agar tab permissionsData ichida bo'lmasa yoki permission null bo'lsa, false
-      permissions[tabId] = 
-        permissionItem !== undefined && 
+      permissions[tabId] =
+        permissionItem !== undefined &&
         permissionItem !== null &&
-        permissionItem.permission !== null && 
+        permissionItem.permission !== null &&
         permissionItem.permission !== undefined;
     });
-    
+
     return permissions;
   }, [permissionsData]);
 
@@ -457,40 +461,55 @@ export const AppSidebar = memo(function AppSidebar({
                     {isResourcesDropdownOpen && (
                       <SidebarMenuSub>
                         <SidebarMenuSubItem>
-                          <NavLink to="/resources?tab=material">
-                            {({ isActive }) => (
-                              <SidebarMenuSubButton asChild isActive={isActive}>
-                                <span className="flex items-center gap-2">
-                                  <Boxes className="size-4" />
-                                  <span>Материаллар</span>
-                                </span>
-                              </SidebarMenuSubButton>
-                            )}
-                          </NavLink>
+                          <SidebarMenuSubButton
+                            asChild
+                            isActive={
+                              location.pathname === '/resources' &&
+                              searchParams.get('tab') === 'material'
+                            }
+                          >
+                            <NavLink
+                              to="/resources?tab=material"
+                              className="flex items-center gap-2"
+                            >
+                              <Boxes className="size-4" />
+                              <span>Материаллар</span>
+                            </NavLink>
+                          </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
                         <SidebarMenuSubItem>
-                          <NavLink to="/resources?tab=instrument">
-                            {({ isActive }) => (
-                              <SidebarMenuSubButton asChild isActive={isActive}>
-                                <span className="flex items-center gap-2">
-                                  <Wrench className="size-4" />
-                                  <span>Инструментлар</span>
-                                </span>
-                              </SidebarMenuSubButton>
-                            )}
-                          </NavLink>
+                          <SidebarMenuSubButton
+                            asChild
+                            isActive={
+                              location.pathname === '/resources' &&
+                              searchParams.get('tab') === 'instrument'
+                            }
+                          >
+                            <NavLink
+                              to="/resources?tab=instrument"
+                              className="flex items-center gap-2"
+                            >
+                              <Wrench className="size-4" />
+                              <span>Инструментлар</span>
+                            </NavLink>
+                          </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
                         <SidebarMenuSubItem>
-                          <NavLink to="/resources?tab=technique">
-                            {({ isActive }) => (
-                              <SidebarMenuSubButton asChild isActive={isActive}>
-                                <span className="flex items-center gap-2">
-                                  <Cpu className="size-4" />
-                                  <span>Техникалар</span>
-                                </span>
-                              </SidebarMenuSubButton>
-                            )}
-                          </NavLink>
+                          <SidebarMenuSubButton
+                            asChild
+                            isActive={
+                              location.pathname === '/resources' &&
+                              searchParams.get('tab') === 'technique'
+                            }
+                          >
+                            <NavLink
+                              to="/resources?tab=technique"
+                              className="flex items-center gap-2"
+                            >
+                              <Cpu className="size-4" />
+                              <span>Техникалар</span>
+                            </NavLink>
+                          </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
                       </SidebarMenuSub>
                     )}
@@ -529,76 +548,106 @@ export const AppSidebar = memo(function AppSidebar({
                     {isResourceEstimatesDropdownOpen && (
                       <SidebarMenuSub>
                         <SidebarMenuSubItem>
-                          <NavLink to="/resource-estimates?tab=all">
-                            {({ isActive }) => (
-                              <SidebarMenuSubButton asChild isActive={isActive}>
-                                <span className="flex items-center gap-2">
-                                  <PackageSearch className="size-4" />
-                                  <span>Барчаси</span>
-                                </span>
-                              </SidebarMenuSubButton>
-                            )}
-                          </NavLink>
+                          <SidebarMenuSubButton
+                            asChild
+                            isActive={
+                              location.pathname === '/resource-estimates' &&
+                              searchParams.get('tab') === 'all'
+                            }
+                          >
+                            <NavLink
+                              to="/resource-estimates?tab=all"
+                              className="flex items-center gap-2"
+                            >
+                              <PackageSearch className="size-4" />
+                              <span>Барчаси</span>
+                            </NavLink>
+                          </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
                         <SidebarMenuSubItem>
-                          <NavLink to="/resource-estimates?tab=material">
-                            {({ isActive }) => (
-                              <SidebarMenuSubButton asChild isActive={isActive}>
-                                <span className="flex items-center gap-2">
-                                  <Boxes className="size-4" />
-                                  <span>Материаллар</span>
-                                </span>
-                              </SidebarMenuSubButton>
-                            )}
-                          </NavLink>
+                          <SidebarMenuSubButton
+                            asChild
+                            isActive={
+                              location.pathname === '/resource-estimates' &&
+                              searchParams.get('tab') === 'material'
+                            }
+                          >
+                            <NavLink
+                              to="/resource-estimates?tab=material"
+                              className="flex items-center gap-2"
+                            >
+                              <Boxes className="size-4" />
+                              <span>Материаллар</span>
+                            </NavLink>
+                          </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
                         <SidebarMenuSubItem>
-                          <NavLink to="/resource-estimates?tab=instrument">
-                            {({ isActive }) => (
-                              <SidebarMenuSubButton asChild isActive={isActive}>
-                                <span className="flex items-center gap-2">
-                                  <Wrench className="size-4" />
-                                  <span>Инструментлар</span>
-                                </span>
-                              </SidebarMenuSubButton>
-                            )}
-                          </NavLink>
+                          <SidebarMenuSubButton
+                            asChild
+                            isActive={
+                              location.pathname === '/resource-estimates' &&
+                              searchParams.get('tab') === 'instrument'
+                            }
+                          >
+                            <NavLink
+                              to="/resource-estimates?tab=instrument"
+                              className="flex items-center gap-2"
+                            >
+                              <Wrench className="size-4" />
+                              <span>Инструментлар</span>
+                            </NavLink>
+                          </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
                         <SidebarMenuSubItem>
-                          <NavLink to="/resource-estimates?tab=technology">
-                            {({ isActive }) => (
-                              <SidebarMenuSubButton asChild isActive={isActive}>
-                                <span className="flex items-center gap-2">
-                                  <Cpu className="size-4" />
-                                  <span>Техникалар</span>
-                                </span>
-                              </SidebarMenuSubButton>
-                            )}
-                          </NavLink>
+                          <SidebarMenuSubButton
+                            asChild
+                            isActive={
+                              location.pathname === '/resource-estimates' &&
+                              searchParams.get('tab') === 'technology'
+                            }
+                          >
+                            <NavLink
+                              to="/resource-estimates?tab=technology"
+                              className="flex items-center gap-2"
+                            >
+                              <Cpu className="size-4" />
+                              <span>Техникалар</span>
+                            </NavLink>
+                          </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
                         <SidebarMenuSubItem>
-                          <NavLink to="/resource-estimates?tab=salary">
-                            {({ isActive }) => (
-                              <SidebarMenuSubButton asChild isActive={isActive}>
-                                <span className="flex items-center gap-2">
-                                  <Banknote className="size-4" />
-                                  <span>Маош</span>
-                                </span>
-                              </SidebarMenuSubButton>
-                            )}
-                          </NavLink>
+                          <SidebarMenuSubButton
+                            asChild
+                            isActive={
+                              location.pathname === '/resource-estimates' &&
+                              searchParams.get('tab') === 'salary'
+                            }
+                          >
+                            <NavLink
+                              to="/resource-estimates?tab=salary"
+                              className="flex items-center gap-2"
+                            >
+                              <Banknote className="size-4" />
+                              <span>Маош</span>
+                            </NavLink>
+                          </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
                         <SidebarMenuSubItem>
-                          <NavLink to="/resource-estimates?tab=other">
-                            {({ isActive }) => (
-                              <SidebarMenuSubButton asChild isActive={isActive}>
-                                <span className="flex items-center gap-2">
-                                  <Layers className="size-4" />
-                                  <span>Бошқалар</span>
-                                </span>
-                              </SidebarMenuSubButton>
-                            )}
-                          </NavLink>
+                          <SidebarMenuSubButton
+                            asChild
+                            isActive={
+                              location.pathname === '/resource-estimates' &&
+                              searchParams.get('tab') === 'other'
+                            }
+                          >
+                            <NavLink
+                              to="/resource-estimates?tab=other"
+                              className="flex items-center gap-2"
+                            >
+                              <Layers className="size-4" />
+                              <span>Бошқалар</span>
+                            </NavLink>
+                          </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
                       </SidebarMenuSub>
                     )}
@@ -656,7 +705,8 @@ export const AppSidebar = memo(function AppSidebar({
                               >
                                 <ClipboardList className="size-4" />
                                 <span className="flex-1">Иш сўровлари</span>
-                                {(requestsTabCounts['workrequest'] ?? 0) > 0 && (
+                                {(requestsTabCounts['workrequest'] ?? 0) >
+                                  0 && (
                                   <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold text-white bg-red-500 rounded-full">
                                     {requestsTabCounts['workrequest']}
                                   </span>
@@ -681,7 +731,8 @@ export const AppSidebar = memo(function AppSidebar({
                               >
                                 <Package className="size-4" />
                                 <span className="flex-1">Ресурслар сўрови</span>
-                                {(requestsTabCounts['resourcerequest'] ?? 0) > 0 && (
+                                {(requestsTabCounts['resourcerequest'] ?? 0) >
+                                  0 && (
                                   <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold text-white bg-red-500 rounded-full">
                                     {requestsTabCounts['resourcerequest']}
                                   </span>
@@ -705,7 +756,8 @@ export const AppSidebar = memo(function AppSidebar({
                               >
                                 <DollarSign className="size-4" />
                                 <span className="flex-1">Пул сўровлари</span>
-                                {(requestsTabCounts['moneyrequest'] ?? 0) > 0 && (
+                                {(requestsTabCounts['moneyrequest'] ?? 0) >
+                                  0 && (
                                   <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold text-white bg-red-500 rounded-full">
                                     {requestsTabCounts['moneyrequest']}
                                   </span>
@@ -767,8 +819,9 @@ export const AppSidebar = memo(function AppSidebar({
                                 <span className="flex-1">
                                   Контрагентларга пул бериш
                                 </span>
-                                {(requestsTabCounts['paymoneytocounterparties'] ??
-                                  0) > 0 && (
+                                {(requestsTabCounts[
+                                  'paymoneytocounterparties'
+                                ] ?? 0) > 0 && (
                                   <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold text-white bg-red-500 rounded-full">
                                     {
                                       requestsTabCounts[

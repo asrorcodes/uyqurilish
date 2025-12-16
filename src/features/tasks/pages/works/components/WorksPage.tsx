@@ -50,8 +50,11 @@ const WorksPage = () => {
     return normalizedRoles.includes('ADMIN');
   }, [user?.roles]);
 
-  // Permission state
+  // Permission states
   const [isRequestMoney, setIsRequestMoney] = useState<boolean>(false);
+  const [isUpdateChildStatus, setIsUpdateChildStatus] = useState<boolean>(false);
+  const [isUpdate, setIsUpdate] = useState<boolean>(false);
+  const [isDelete, setIsDelete] = useState<boolean>(false);
   // Pagination States
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(20);
@@ -102,8 +105,14 @@ const WorksPage = () => {
         const list = res?.data || [];
         const item = list.find((p: any) => p?.name === 'workrequest');
         setIsRequestMoney(Boolean(item?.permission?.isRequestMoney));
+        setIsUpdateChildStatus(Boolean(item?.permission?.isUpdateChildStatus));
+        setIsUpdate(Boolean(item?.permission?.isUpdate));
+        setIsDelete(Boolean(item?.permission?.isDelete));
       } catch (e) {
         setIsRequestMoney(false);
+        setIsUpdateChildStatus(false);
+        setIsUpdate(false);
+        setIsDelete(false);
       }
     };
     loadPermissions();
@@ -182,6 +191,11 @@ const WorksPage = () => {
 
   const handleRowClick = useCallback(
     (row: WorkItem) => {
+      // Agar canUpdate false bo'lsa, edit qilish mumkin emas
+      if (!isUpdate) {
+        return;
+      }
+
       // Agar bu qator allaqachon edit qilingan bo'lsa, hech narsa qilmaymiz
       if (modifiedRows.includes(row.id)) {
         return;
@@ -199,7 +213,7 @@ const WorksPage = () => {
       });
       setModifiedRows([row.id]);
     },
-    [modifiedRows, toast]
+    [modifiedRows, toast, isUpdate]
   );
 
   const handleSaveRow = useCallback(
@@ -465,7 +479,9 @@ const WorksPage = () => {
     modifiedRows,
     editingData,
     units,
-    handleCellEdit
+    handleCellEdit,
+    isUpdateChildStatus,
+    isUpdate
   );
   const actions = useWorkActions(
     modifiedRows,
@@ -477,6 +493,7 @@ const WorksPage = () => {
     handleUploadImage,
     handleDelete,
     isRequestMoney,
+    isDelete,
     isChief,
     isAdmin
   );
@@ -591,7 +608,6 @@ const WorksPage = () => {
             }}
           />
         </div>
-
         <div
           className="overflow-y-auto overflow-x-auto flex-shrink-0 p-4"
           style={{ height: tableHeight }}

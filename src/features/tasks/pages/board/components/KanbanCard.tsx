@@ -6,6 +6,7 @@ import {
   Archive,
   Trash2,
   Banknote,
+  Building,
 } from 'lucide-react';
 import {
   Popover,
@@ -15,10 +16,10 @@ import {
 import type { BoardWorkItem } from '../types';
 import {
   formatDate,
-  getProgressColor,
   getUserInitial,
   getCategoryColor,
 } from '../utils/kanbanCardUtils';
+import { Separator } from '@radix-ui/react-separator';
 
 interface KanbanCardProps {
   work: BoardWorkItem;
@@ -49,13 +50,15 @@ export const KanbanCard = memo(
       [work.totalAmount, work.amount]
     );
 
-    // Use createdAt for IN_PROGRESS and FINISHED, end for CREATED
-    const dateToFormat = work.status === 'CREATED' ? work.end : work.createdAt;
-    const formattedDate = useMemo(
-      () => formatDate(dateToFormat || ''),
-      [dateToFormat]
+    // Use start va end sanalari
+    const formattedStartDate = useMemo(
+      () => formatDate(work.start || ''),
+      [work.start]
     );
-    const progressColor = useMemo(() => getProgressColor(progress), [progress]);
+    const formattedEndDate = useMemo(
+      () => formatDate(work.end || work.createdAt || ''),
+      [work.end, work.createdAt]
+    );
     const categoryColor = useMemo(
       () => getCategoryColor(work.categoryName),
       [work.categoryName]
@@ -63,6 +66,24 @@ export const KanbanCard = memo(
     const userInitial = useMemo(
       () => getUserInitial(work.bossName),
       [work.bossName]
+    );
+
+    // Format number: 3 xonali format va kasr qismi faqat 3 xona
+    const formatNumber = useCallback(
+      (value: number | null | undefined): string => {
+        if (value === null || value === undefined || isNaN(value)) {
+          return '0';
+        }
+        const num = Number(value);
+        // Kasr qismini 3 xonaga yaxlitlash
+        const rounded = Math.round(num * 1000) / 1000;
+        // 3 xonali formatda ko'rsatish
+        return rounded.toLocaleString('en-En', {
+          minimumFractionDigits: 0,
+          maximumFractionDigits: 3,
+        });
+      },
+      []
     );
 
     // Memoize handlers
@@ -102,118 +123,186 @@ export const KanbanCard = memo(
       [onDelete, work]
     );
 
-    // Different heights for different statuses
+    // Kartochka balandligi: CREATED biroz баландроқ, қолганлари контентга қараб
     const cardHeight = useMemo(() => {
       if (work.status === 'CREATED') return '150px';
-      return '100px'; // IN_PROGRESS and FINISHED
+      return undefined; // IN_PROGRESS va FINISHED uchun автомatik
     }, [work.status]);
 
     return (
       <div
-        className="group relative bg-white rounded-xl border border-transparent shadow-sm p-3 mb-3 cursor-pointer transition-all hover:shadow-md hover:border-blue-300 hover:-translate-y-0.5 data-[dragging=true]:opacity-70 data-[dragging=true]:shadow-lg data-[dragging=true]:-translate-y-0.5 flex flex-col"
+        className="group relative bg-white rounded-xl border border-transparent shadow-sm p-3 mb-3 cursor-pointer transition-all hover:shadow-md hover:border-blue-300 hover:-translate-y-0.5 data-[dragging=true]:opacity-100 data-[dragging=true]:shadow-lg data-[dragging=true]:-translate-y-0.5 flex flex-col"
         style={{ height: cardHeight }}
         onClick={handleCardClick}
         data-dragging={false}
       >
         {/* Top meta row: issue key */}
-        <div className="flex items-center justify-between mb-2">
-          <div className="w-full flex items-center justify-between gap-2 text-xs text-gray-500">
-            <div className="flex items-start">
+        <div className="flex items-start justify-between mb-2">
+          <div className="w-full flex flex-col gap-1">
+            <div className="flex items-center justify-between w-full">
               {work.status === 'CREATED' ? (
-                <h3 className="font-semibold text-sm text-gray-900 leading-snug line-clamp-2">
+                <h3 className="font-semibold text-sm text-gray-900 leading-snug line-clamp-2 flex-1">
                   {work.workType}
                 </h3>
               ) : (
-                <div className="flex flex-col items-start justify-center gap-1 whitespace-nowrap truncate font-semibold text-sm text-gray-900 leading-snug">
-                  <span className="truncate" title={`${work.workType}`}>
+                <div className="flex justify-between truncate font-semibold text-sm text-gray-900 leading-snug flex-1">
+                  <span className="w-[80%] truncate" title={`${work.workType}`}>
                     {work.workType}
                   </span>
-                  <span className='flex gap-2'>
-                    {work.unit ? `${work.unit} |` : ''}
-                    <Banknote className="w-5 h-5 text-blue-600 shrink-0" />
-                    <span className="shrink-0">
-                      {work.progress!.toFixed(0)}%
-                    </span>
+                  <span
+                    className="text-blue-600 truncate"
+                    title={`${work.amount.toLocaleString('en-En')} ${
+                      work.unit
+                    }`}
+                  >
+                    {work.amount.toLocaleString('en-En')}{' '}
+                    <span className="text-xs">{work.unit}</span>
                   </span>
                 </div>
               )}
+              <Popover open={menuOpen} onOpenChange={setMenuOpen}>
+                <PopoverTrigger asChild>
+                  <button
+                    onClick={handleMenuClick}
+                    className="ml-2 rounded-full p-1 text-gray-400 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-gray-100 hover:text-gray-600 flex-shrink-0"
+                  >
+                    <MoreVertical className="size-4" />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent className="w-48 p-1" align="end">
+                  <div className="flex flex-col">
+                    <button
+                      onClick={handleDuplicate}
+                      className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded transition-colors"
+                    >
+                      <Copy className="h-4 w-4 text-gray-500" />
+                      <span>Дубликат қилиш</span>
+                    </button>
+                    <button
+                      onClick={handleArchive}
+                      className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded transition-colors"
+                    >
+                      <Archive className="h-4 w-4 text-gray-500" />
+                      <span>Архивлаш</span>
+                    </button>
+                    <button
+                      onClick={handleDelete}
+                      className="flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded transition-colors"
+                    >
+                      <Trash2 className="h-4 w-4 text-red-600" />
+                      <span>Ўчириш</span>
+                    </button>
+                  </div>
+                </PopoverContent>
+              </Popover>
             </div>
-            <Popover open={menuOpen} onOpenChange={setMenuOpen}>
-              <PopoverTrigger asChild>
-                <button
-                  onClick={handleMenuClick}
-                  className="ml-2 rounded-full p-1 text-gray-400 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-gray-100 hover:text-gray-600 flex-shrink-0"
-                >
-                  <MoreVertical className="size-4" />
-                </button>
-              </PopoverTrigger>
-              <PopoverContent className="w-48 p-1" align="end">
-                <div className="flex flex-col">
-                  <button
-                    onClick={handleDuplicate}
-                    className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded transition-colors"
+            <Separator className="h-[1px] bg-gray-100 " />
+            {work.status !== 'CREATED' && (
+              <div className="flex gap-2 items-center w-full font-semibold text-sm text-gray-900">
+                <Banknote size={20} className="text-blue-500" />
+                {/* Progress bar - kartochkaning 25% kengligini egallaydi */}
+                <div className="flex-1 flex items-center gap-2">
+                  <span className="shrink-0 font-medium text-sm text-gray-900 whitespace-nowrap">
+                    {formatNumber(progress)}%
+                  </span>
+                  <div
+                    className={`h-[10px] w-[100%] bg-gray-100 rounded-full overflow-hidden border transition-all ${
+                      progress === 100
+                        ? 'border-green-500'
+                        : progress >= 20
+                        ? 'border-yellow-500'
+                        : 'border-red-500'
+                    }`}
                   >
-                    <Copy className="h-4 w-4 text-gray-500" />
-                    <span>Дубликат қилиш</span>
-                  </button>
-                  <button
-                    onClick={handleArchive}
-                    className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded transition-colors"
-                  >
-                    <Archive className="h-4 w-4 text-gray-500" />
-                    <span>Архивлаш</span>
-                  </button>
-                  <button
-                    onClick={handleDelete}
-                    className="flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded transition-colors"
-                  >
-                    <Trash2 className="h-4 w-4 text-red-600" />
-                    <span>Ўчириш</span>
-                  </button>
+                    <div
+                      className={`h-full transition-all ${
+                        progress === 100
+                          ? 'bg-green-500'
+                          : progress >= 20
+                          ? 'bg-yellow-500'
+                          : 'bg-red-500'
+                      }`}
+                      style={{
+                        width: `${Math.min(100, Math.max(0, progress))}%`,
+                      }}
+                    />
+                  </div>
                 </div>
-              </PopoverContent>
-            </Popover>
+                <span className="font-medium text-sm mr-8">
+                  {work.totalPrice.toLocaleString('en-En')} UZS
+                </span>
+              </div>
+            )}
           </div>
         </div>
 
         {/* Progress bar - faqat "Яратилди" (CREATED) bo'limida ko'rsatiladi */}
         {work.status === 'CREATED' && (
           <div className="flex-1 min-h-0 flex flex-col justify-center mb-2">
-            <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
+            <div
+              className={`h-1.5 bg-gray-100 rounded-full overflow-hidden border-2 transition-all w-full ${
+                progress === 100
+                  ? 'border-green-500'
+                  : progress >= 20
+                  ? 'border-yellow-500'
+                  : 'border-red-500'
+              }`}
+            >
               <div
-                className={`h-full ${progressColor} transition-all`}
-                style={{ width: `${progress}%` }}
+                className={`h-full transition-all ${
+                  progress === 100
+                    ? 'bg-green-500'
+                    : progress >= 20
+                    ? 'bg-yellow-500'
+                    : 'bg-red-500'
+                }`}
+                style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
               />
             </div>
             <div className="mt-1 flex items-center justify-between text-[11px] text-gray-500">
               <span>
-                {completedAmount}/{totalAmount} {work.unit}
+                {formatNumber(completedAmount)}/{formatNumber(totalAmount)}{' '}
+                {work.unit}
               </span>
-              <span>{progress}%</span>
+              <span>{formatNumber(progress)}%</span>
             </div>
           </div>
         )}
-
-        {/* Assigned user and due date */}
-        <div className="flex items-center justify-between text-xs text-gray-600 mb-1 flex-shrink-0">
-          {work.bossName && (
-            <div className="flex items-center gap-1">
-              <div className="size-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[10px] font-semibold shadow-sm">
-                {userInitial}
+        <Separator className="h-[1px] bg-gray-100 " />
+        {/* Assigned user va sanalar — yuqori qatorda */}
+        <div className="flex items-center justify-between text-[11px] mt-1 text-gray-600 mb-0.5 flex-shrink-0 gap-3">
+          <div className="flex items-center gap-2 min-w-0">
+            {work.bossName && work.bossName.trim() && (
+              <div className="flex items-center gap-1 min-w-0">
+                <div className="size-5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs font-semibold shadow-sm flex-shrink-0">
+                  {userInitial}
+                </div>
+                <span className="truncate text-xs ">{work.bossName}</span>
               </div>
-              <span className="truncate max-w-[80px]">{work.bossName}</span>
-            </div>
-          )}
-          <div className="flex items-center gap-2">
-            <Calendar className="size-3" />
-            <span>{formattedDate}</span>
+            )}
+          </div>
+          <div className="flex items-center flex-shrink-0 mr-8">
+            <Calendar className="size-4 mr-1" />
+            <span className="text-xs">
+              {formattedStartDate} ─ {formattedEndDate}
+            </span>
+          </div>
+        </div>
+        <Separator className="h-[1px] bg-gray-100 my-1" />
+        {/* Bo'lim nomi va kategoriya — pastki qatorda */}
+        {(work.buildingSectionName || work.categoryName) && (
+          <div className="flex items-center justify-start text-gray-500 gap-4">
+            <span className="flex items-center gap-1 truncate max-w-[140px] px-2 py-1 rounded-full font-medium text-xs bg-blue-100/40 text-blue-600">
+              <Building size={14} className="text-blue-600" />
+              {work.buildingSectionName || ''}
+            </span>
             <span
-              className={`inline-block px-2 py-1 rounded text-xs font-medium border ${categoryColor}`}
+              className={`inline-block px-2 py-1 rounded-full font-medium text-xs ${categoryColor}`}
             >
               {work.categoryName}
             </span>
           </div>
-        </div>
+        )}
       </div>
     );
   }

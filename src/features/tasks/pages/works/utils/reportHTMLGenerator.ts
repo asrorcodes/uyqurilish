@@ -131,7 +131,7 @@ export const generateReportHTML = async (
                 )}</td><td class="total">${formatCurrency(
                   p.amount,
                   p.moneyType
-                )}</td><td>${p.comment || "Boshlangich to'lov"}</td></tr>
+                )}</td><td>${p.comment || ""}</td></tr>
             `
               )
               .join("")}

@@ -30,23 +30,42 @@ export const useBoardData = (filters: BoardFilters) => {
       setError(null);
 
       try {
-        // Fetch CREATED items
+        // Backend бирта ID кутади, MultiSelect эса массив беради.
+        // Шунинг учун биринчи танланган ID ни юборяпмиз.
+        const buildingId =
+          filters.buildingIds && filters.buildingIds.length > 0
+            ? filters.buildingIds[0]
+            : undefined;
+        const buildingSectionId =
+          filters.buildingSectionIds && filters.buildingSectionIds.length > 0
+            ? filters.buildingSectionIds[0]
+            : undefined;
+        const workCategoryId =
+          filters.workCategoryIds && filters.workCategoryIds.length > 0
+            ? filters.workCategoryIds[0]
+            : undefined;
+        const bossId =
+          filters.bossId && filters.bossId.length > 0
+            ? filters.bossId[0]
+            : undefined;
+
+        // Fetch CREATED items (requires API)
         const createdData = await getCreatedWorks({
-          buildingIds: filters.buildingIds || undefined,
-          buildingSectionIds: filters.buildingSectionIds || undefined,
-          workCategoryIds: filters.workCategoryIds || undefined,
-          bossId: filters.bossId || undefined,
+          buildingId,
+          buildingSectionId,
+          workCategoryId,
+          bossId,
           search: filters.search || undefined,
           startDate: filters.startDate || undefined,
           endDate: filters.endDate || undefined,
         });
 
-        // Fetch IN_PROGRESS and FINISHED items
+        // Fetch IN_PROGRESS and FINISHED items (orders API)
         const activeData = await getActiveWorks({
-          buildingIds: filters.buildingIds || undefined,
-          buildingSectionIds: filters.buildingSectionIds || undefined,
-          workCategoryIds: filters.workCategoryIds || undefined,
-          bossId: filters.bossId || undefined,
+          buildingId,
+          buildingSectionId,
+          workCategoryId,
+          bossId,
           search: filters.search || undefined,
           startDate: filters.startDate || undefined,
           endDate: filters.endDate || undefined,
@@ -93,11 +112,29 @@ export const useBoardData = (filters: BoardFilters) => {
       setError(null);
 
       try {
+        const buildingId =
+          filters.buildingIds && filters.buildingIds.length > 0
+            ? filters.buildingIds[0]
+            : undefined;
+        const buildingSectionId =
+          filters.buildingSectionIds && filters.buildingSectionIds.length > 0
+            ? filters.buildingSectionIds[0]
+            : undefined;
+        const workCategoryId =
+          filters.workCategoryIds && filters.workCategoryIds.length > 0
+            ? filters.workCategoryIds[0]
+            : undefined;
+        const bossId =
+          filters.bossId && filters.bossId.length > 0
+            ? filters.bossId[0]
+            : undefined;
+
         // Fetch CREATED items
         const createdData = await getCreatedWorks({
-          buildingIds: filters.buildingIds || undefined,
-          buildingSectionIds: filters.buildingSectionIds || undefined,
-          workCategoryIds: filters.workCategoryIds || undefined,
+          buildingId,
+          buildingSectionId,
+          workCategoryId,
+          bossId,
           search: filters.search || undefined,
           startDate: filters.startDate || undefined,
           endDate: filters.endDate || undefined,
@@ -105,9 +142,10 @@ export const useBoardData = (filters: BoardFilters) => {
 
         // Fetch IN_PROGRESS and FINISHED items
         const activeData = await getActiveWorks({
-          buildingIds: filters.buildingIds || undefined,
-          buildingSectionIds: filters.buildingSectionIds || undefined,
-          workCategoryIds: filters.workCategoryIds || undefined,
+          buildingId,
+          buildingSectionId,
+          workCategoryId,
+          bossId,
           search: filters.search || undefined,
           startDate: filters.startDate || undefined,
           endDate: filters.endDate || undefined,
