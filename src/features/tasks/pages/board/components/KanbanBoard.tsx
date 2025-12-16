@@ -58,13 +58,14 @@ export const KanbanBoard = memo(({
 
   return (
     <div className="flex gap-4 h-full overflow-x-auto pb-4">
-      {COLUMN_CONFIG.map(({ status, title }) => {
+      {COLUMN_CONFIG.map(({ status, title, color }) => {
         const isCreated = status === 'CREATED';
         const works = columnData[status];
         
         return (
           <KanbanColumn
             key={status}
+            color={color}
             status={status}
             title={title}
             works={works}

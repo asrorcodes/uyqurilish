@@ -27,6 +27,7 @@ interface CreatedBoardApiItem {
   startDate?: string | null;
   endDate?: string | null;
   comment?: string | null;
+  order?: number;
 }
 
 // Created work detail response
@@ -66,15 +67,18 @@ interface ActiveBoardApiItem {
   buildingSectionName?: string;
   startDate?: string | null;
   endDate?: string | null;
+  order?: number;
+  amount: number;
+  totalPrice: number;
 }
 
 // "Яратилди" ustuni uchun query parametrlari
 // Backend bir martalik ID'ларни кутади (buildingId, sectionId, categoryId, bossId)
 export interface CreatedWorksParams {
-  buildingId?: string;
-  buildingSectionId?: string;
-  workCategoryId?: string;
-  bossId?: string;
+  buildingIds?: string[];
+  buildingSectionIds?: string[];
+  workCategoryIds?: string[];
+  bossIds?: string[];
   search?: string;
   startDate?: string | null;
   endDate?: string | null;
@@ -117,6 +121,8 @@ const transformCreatedBoardItem = (
     progress,
     completedAmount,
     totalAmount,
+    totalPrice: 0,
+    order: item.order,
   };
 };
 
@@ -137,7 +143,7 @@ const transformActiveBoardItem = (item: ActiveBoardApiItem): BoardWorkItem => {
     boosId: undefined,
     unit: item.unit,
     unitId: 0,
-    amount: 0, // API'dan kelmaydi
+    amount: item.amount, // API'dan kelmaydi
     moneyType: '',
     moneyTypeId: 0,
     unitPrice: 0,
@@ -155,7 +161,33 @@ const transformActiveBoardItem = (item: ActiveBoardApiItem): BoardWorkItem => {
     progress,
     completedAmount,
     totalAmount,
+    totalPrice: item.totalPrice,
+    order: item.order,
   };
+};
+
+// "Яратилди" (requires) uchun order'ni yangilash
+// PATCH /works/boards/requires/{id}/order?order={orderId}
+export const updateCreatedOrder = async (id: number, order: number): Promise<void> => {
+  await api.patch(
+    `/works/boards/requires/${id}/order`,
+    {},
+    {
+      params: { order },
+    }
+  );
+};
+
+// "Жараёнда" va "Якунланди" (orders) uchun order'ni yangilash
+// PATCH /works/boards/orders/{id}/order?order={orderId}
+export const updateOrdersOrder = async (id: number, order: number): Promise<void> => {
+  await api.patch(
+    `/works/boards/orders/${id}/order`,
+    {},
+    {
+      params: { order },
+    }
+  );
 };
 
 // Transform WorksItem to BoardWorkItem (legacy, hozircha ishlatilmaydi)
@@ -195,6 +227,7 @@ const transformWorksItem = (item: WorksItem): BoardWorkItem => {
     progress,
     completedAmount,
     totalAmount,
+    totalPrice: 0
   };
 };
 
@@ -205,42 +238,54 @@ export const getCreatedWorks = async (
   const {
     page = 0,
     size = 100, // Default size increased to 100 to match API example
-    buildingId,
-    buildingSectionId,
-    workCategoryId,
-    bossId,
+    buildingIds,
+    buildingSectionIds,
+    workCategoryIds,
+    bossIds,
     search,
     startDate,
     endDate,
   } = params;
 
-  // Build params object, only including defined values
-  const queryParams: Record<string, string | number | string[] | number[]> = {
-    status: 'CREATED',
-    page,
-    size,
-  };
+  // Query stringni qo'lda yasaymiz, shunda arraylar
+  // buildingId=1&buildingId=2 ko'rinishida jo'natiladi
+  const searchParams = new URLSearchParams();
+  searchParams.append('status', 'CREATED');
+  searchParams.append('page', String(page));
+  searchParams.append('size', String(size));
 
-  if (buildingId !== undefined) {
-    queryParams.buildingId = buildingId;
+  if (buildingIds && buildingIds.length > 0) {
+    buildingIds.forEach((id) => {
+      if (id) searchParams.append('buildingId', id);
+    });
   }
-  if (buildingSectionId !== undefined) {
-    queryParams.sectionId = buildingSectionId;
+
+  if (buildingSectionIds && buildingSectionIds.length > 0) {
+    buildingSectionIds.forEach((id) => {
+      if (id) searchParams.append('sectionId', id);
+    });
   }
-  if (workCategoryId !== undefined) {
-    queryParams.categoryId = workCategoryId;
+
+  if (workCategoryIds && workCategoryIds.length > 0) {
+    workCategoryIds.forEach((id) => {
+      if (id) searchParams.append('categoryId', id);
+    });
   }
-  if (bossId !== undefined) {
-    queryParams.bossId = bossId;
+
+  if (bossIds && bossIds.length > 0) {
+    bossIds.forEach((id) => {
+      if (id) searchParams.append('bossId', id);
+    });
   }
-  if (search !== undefined && search.trim()) {
-    queryParams.search = search.trim();
+
+  if (search && search.trim()) {
+    searchParams.append('search', search.trim());
   }
-  if (startDate !== undefined && startDate) {
-    queryParams.start = startDate;
+  if (startDate) {
+    searchParams.append('start', startDate);
   }
-  if (endDate !== undefined && endDate) {
-    queryParams.end = endDate;
+  if (endDate) {
+    searchParams.append('end', endDate);
   }
 
   const response = await api.get<{
@@ -248,9 +293,7 @@ export const getCreatedWorks = async (
     statusCode: number;
     message: string | null;
     metadata?: { page: number; size: number; total: number };
-  }>('/works/boards/requires', {
-    params: queryParams,
-  });
+  }>(`/works/boards/requires?${searchParams.toString()}`);
 
   return (response.data.data || []).map(transformCreatedBoardItem);
 };
@@ -331,10 +374,10 @@ export const getCreatedWorkDetail = async (
 export interface ActiveWorksParams {
   page?: number;
   size?: number;
-  buildingId?: string;
-  buildingSectionId?: string;
-  workCategoryId?: string;
-  bossId?: string;
+  buildingIds?: string[];
+  buildingSectionIds?: string[];
+  workCategoryIds?: string[];
+  bossIds?: string[];
   search?: string;
   startDate?: string | null;
   endDate?: string | null;
@@ -347,14 +390,57 @@ export const getActiveWorks = async (
   const {
     page = 0,
     size = 20,
-    buildingId,
-    buildingSectionId,
-    workCategoryId,
-    bossId,
+    buildingIds,
+    buildingSectionIds,
+    workCategoryIds,
+    bossIds,
     search,
     startDate,
     endDate,
   } = params;
+
+  const buildSearchParams = (status: 'IN_PROGRESS' | 'COMPLETED') => {
+    const sp = new URLSearchParams();
+    sp.append('status', status);
+    sp.append('page', String(page));
+    sp.append('size', String(size));
+
+    if (buildingIds && buildingIds.length > 0) {
+      buildingIds.forEach((id) => {
+        if (id) sp.append('buildingId', id);
+      });
+    }
+
+    if (buildingSectionIds && buildingSectionIds.length > 0) {
+      buildingSectionIds.forEach((id) => {
+        if (id) sp.append('sectionId', id);
+      });
+    }
+
+    if (workCategoryIds && workCategoryIds.length > 0) {
+      workCategoryIds.forEach((id) => {
+        if (id) sp.append('categoryId', id);
+      });
+    }
+
+    if (bossIds && bossIds.length > 0) {
+      bossIds.forEach((id) => {
+        if (id) sp.append('bossId', id);
+      });
+    }
+
+    if (search && search.trim()) {
+      sp.append('search', search.trim());
+    }
+    if (startDate) {
+      sp.append('start', startDate);
+    }
+    if (endDate) {
+      sp.append('end', endDate);
+    }
+
+    return sp.toString();
+  };
 
   // Get IN_PROGRESS items
   const inProgressResponse = await api.get<{
@@ -362,20 +448,7 @@ export const getActiveWorks = async (
     statusCode: number;
     message: string | null;
     metadata?: { page: number; size: number; total: number };
-  }>('/works/boards/orders', {
-    params: {
-      status: 'IN_PROGRESS',
-      page,
-      size,
-      buildingId,
-      sectionId: buildingSectionId,
-      categoryId: workCategoryId,
-      bossId,
-      search,
-      start: startDate || undefined,
-      end: endDate || undefined,
-    },
-  });
+  }>(`/works/boards/orders?${buildSearchParams('IN_PROGRESS')}`);
 
   // Get FINISHED items (COMPLETED status)
   const finishedResponse = await api.get<{
@@ -383,20 +456,7 @@ export const getActiveWorks = async (
     statusCode: number;
     message: string | null;
     metadata?: { page: number; size: number; total: number };
-  }>('/works/boards/orders', {
-    params: {
-      status: 'COMPLETED',
-      page,
-      size,
-      buildingId,
-      sectionId: buildingSectionId,
-      categoryId: workCategoryId,
-      bossId,
-      search,
-      start: startDate || undefined,
-      end: endDate || undefined,
-    },
-  });
+  }>(`/works/boards/orders?${buildSearchParams('COMPLETED')}`);
 
   return {
     inProgress: (inProgressResponse.data.data || []).map(
@@ -577,6 +637,22 @@ export const getWorkOrderResources = async (
   return res.data.data || [];
 };
 
+// Get work order resources usage history by requiredWorkId (for ViewCreatedWorkModal)
+export const getWorkOrderResourcesByRequiredWorkId = async (
+  requiredWorkId: number
+): Promise<WorkOrderResourceHistoryItem[]> => {
+  const res = await api.get<{ data: WorkOrderResourceHistoryItem[] }>(
+    '/foreman/works/orders/resources',
+    {
+      params: {
+        requiredWorkId,
+      },
+    }
+  );
+
+  return res.data.data || [];
+};
+
 // Get pre-payments (avanslar) for a work order
 export const getWorkOrderPrePayments = async (
   workOrderId: number
@@ -641,4 +717,91 @@ export const updateWorkStatus = async (
 
   // Transform the response to BoardWorkItem
   return transformActiveBoardItem(response.data);
+};
+
+// Get required resources for CREATED work (ViewCreatedWorkModal uchun)
+export interface RequiredResourceItem {
+  url: string;
+  code: string;
+  name: string;
+  unit: string;
+  unitId: number;
+  amount: number;
+  price: number;
+  moneyType: string;
+  comment: string | null;
+  resourceTypeId: number;
+  favorite: boolean;
+  requiredWorkId: number;
+  usedAmount: number;
+  totalUsedPrice: number;
+  category: string;
+}
+
+export interface RequiredResourcesResponse {
+  data: {
+    items: RequiredResourceItem[];
+    moneyType: string;
+    total: number;
+    usedTotal: number;
+  };
+  message: string | null;
+  statusCode: number;
+  metadata: {
+    page: number;
+    size: number;
+    total: number;
+  };
+}
+
+export const getRequiredResourcesForCreatedWork = async (
+  requiredWorkId: number,
+  params: {
+    type?: 'MATERIAL' | 'INSTRUMENT' | 'TECHNIQUE';
+    page?: number;
+    size?: number;
+    search?: string;
+  } = {}
+): Promise<RequiredResourcesResponse> => {
+  const { type, page = 0, size = 10, search } = params;
+  
+  const queryParams = new URLSearchParams();
+  queryParams.append('requiredWorkId', String(requiredWorkId));
+  queryParams.append('page', String(page));
+  queryParams.append('size', String(size));
+  
+  if (type) {
+    queryParams.append('type', type);
+  }
+  
+  if (search && search.trim()) {
+    queryParams.append('search', search.trim());
+  }
+
+  const response = await api.get<RequiredResourcesResponse>(
+    `/resources/required?${queryParams.toString()}`
+  );
+
+  return response.data;
+};
+
+// Get files and report data for CREATED work (ViewCreatedWorkModal uchun)
+export interface WorkReportResponse {
+  data: {
+    files: Files[];
+    report?: any;
+  };
+  message: string | null;
+  statusCode: number;
+}
+
+export const getWorkReportByRequiredWorkId = async (
+  requiredWorkId: number
+): Promise<WorkReportResponse> => {
+  const res = await api.get<WorkReportResponse>('/reports/works', {
+    params: {
+      requiredWorkId,
+    },
+  });
+  return res.data;
 };

@@ -4,6 +4,8 @@ import {
   getActiveWorks,
   moveToProgress,
   updateWorkStatus,
+  updateCreatedOrder,
+  updateOrdersOrder,
 } from '../api/boardApi';
 import type {
   BoardWorkItem,
@@ -30,31 +32,28 @@ export const useBoardData = (filters: BoardFilters) => {
       setError(null);
 
       try {
-        // Backend бирта ID кутади, MultiSelect эса массив беради.
-        // Шунинг учун биринчи танланган ID ни юборяпмиз.
-        const buildingId =
+        // Multi-select filterlar: backend бир неча buildingId, sectionId, categoryId, bossId ни қабул қилади
+        const buildingIds =
           filters.buildingIds && filters.buildingIds.length > 0
-            ? filters.buildingIds[0]
+            ? filters.buildingIds
             : undefined;
-        const buildingSectionId =
+        const buildingSectionIds =
           filters.buildingSectionIds && filters.buildingSectionIds.length > 0
-            ? filters.buildingSectionIds[0]
+            ? filters.buildingSectionIds
             : undefined;
-        const workCategoryId =
+        const workCategoryIds =
           filters.workCategoryIds && filters.workCategoryIds.length > 0
-            ? filters.workCategoryIds[0]
+            ? filters.workCategoryIds
             : undefined;
-        const bossId =
-          filters.bossId && filters.bossId.length > 0
-            ? filters.bossId[0]
-            : undefined;
+        const bossIds =
+          filters.bossId && filters.bossId.length > 0 ? filters.bossId : undefined;
 
         // Fetch CREATED items (requires API)
         const createdData = await getCreatedWorks({
-          buildingId,
-          buildingSectionId,
-          workCategoryId,
-          bossId,
+          buildingIds,
+          buildingSectionIds,
+          workCategoryIds,
+          bossIds,
           search: filters.search || undefined,
           startDate: filters.startDate || undefined,
           endDate: filters.endDate || undefined,
@@ -62,10 +61,10 @@ export const useBoardData = (filters: BoardFilters) => {
 
         // Fetch IN_PROGRESS and FINISHED items (orders API)
         const activeData = await getActiveWorks({
-          buildingId,
-          buildingSectionId,
-          workCategoryId,
-          bossId,
+          buildingIds,
+          buildingSectionIds,
+          workCategoryIds,
+          bossIds,
           search: filters.search || undefined,
           startDate: filters.startDate || undefined,
           endDate: filters.endDate || undefined,
@@ -112,29 +111,27 @@ export const useBoardData = (filters: BoardFilters) => {
       setError(null);
 
       try {
-        const buildingId =
+        const buildingIds =
           filters.buildingIds && filters.buildingIds.length > 0
-            ? filters.buildingIds[0]
+            ? filters.buildingIds
             : undefined;
-        const buildingSectionId =
+        const buildingSectionIds =
           filters.buildingSectionIds && filters.buildingSectionIds.length > 0
-            ? filters.buildingSectionIds[0]
+            ? filters.buildingSectionIds
             : undefined;
-        const workCategoryId =
+        const workCategoryIds =
           filters.workCategoryIds && filters.workCategoryIds.length > 0
-            ? filters.workCategoryIds[0]
+            ? filters.workCategoryIds
             : undefined;
-        const bossId =
-          filters.bossId && filters.bossId.length > 0
-            ? filters.bossId[0]
-            : undefined;
+        const bossIds =
+          filters.bossId && filters.bossId.length > 0 ? filters.bossId : undefined;
 
         // Fetch CREATED items
         const createdData = await getCreatedWorks({
-          buildingId,
-          buildingSectionId,
-          workCategoryId,
-          bossId,
+          buildingIds,
+          buildingSectionIds,
+          workCategoryIds,
+          bossIds,
           search: filters.search || undefined,
           startDate: filters.startDate || undefined,
           endDate: filters.endDate || undefined,
@@ -142,10 +139,10 @@ export const useBoardData = (filters: BoardFilters) => {
 
         // Fetch IN_PROGRESS and FINISHED items
         const activeData = await getActiveWorks({
-          buildingId,
-          buildingSectionId,
-          workCategoryId,
-          bossId,
+          buildingIds,
+          buildingSectionIds,
+          workCategoryIds,
+          bossIds,
           search: filters.search || undefined,
           startDate: filters.startDate || undefined,
           endDate: filters.endDate || undefined,
@@ -225,22 +222,57 @@ export const useBoardData = (filters: BoardFilters) => {
       }
 
       // Add to new status with updated status
-      const updatedWork = { ...work, status: newStatus };
+      let updatedWork: BoardWorkItem = { ...work, status: newStatus };
+
+      // Agar IN_PROGRESS yoki FINISHED ichida reorder bo'layotgan bo'lsa,
+      // backend order qiymatini ham yangilaymiz.
+      let newOrderForOrders: number | undefined;
 
       // If same status (reordering within column), use insertIndex
       if (work.status === newStatus && insertIndex !== undefined) {
         if (newStatus === 'IN_PROGRESS') {
+          // Eski massiv bo'yicha target index va orderni hisoblaymiz
+          const fromIndex = inProgress.findIndex((w) => w.id === work.id);
+          if (fromIndex !== -1) {
+            const targetIndex =
+              insertIndex <= fromIndex ? insertIndex : Math.max(insertIndex - 1, 0);
+            const targetItem = inProgress[targetIndex];
+            if (targetItem && typeof targetItem.order === 'number') {
+              newOrderForOrders = targetItem.order;
+              updatedWork = { ...updatedWork, order: newOrderForOrders };
+            }
+          }
+
           setInProgress((prev) => {
             const filtered = prev.filter((w) => w.id !== work.id);
             const newArray = [...filtered];
-            newArray.splice(insertIndex, 0, updatedWork);
+            const clampedIndex = Math.max(
+              0,
+              Math.min(insertIndex, newArray.length)
+            );
+            newArray.splice(clampedIndex, 0, updatedWork);
             return newArray;
           });
         } else if (newStatus === 'FINISHED') {
+          const fromIndex = finished.findIndex((w) => w.id === work.id);
+          if (fromIndex !== -1) {
+            const targetIndex =
+              insertIndex <= fromIndex ? insertIndex : Math.max(insertIndex - 1, 0);
+            const targetItem = finished[targetIndex];
+            if (targetItem && typeof targetItem.order === 'number') {
+              newOrderForOrders = targetItem.order;
+              updatedWork = { ...updatedWork, order: newOrderForOrders };
+            }
+          }
+
           setFinished((prev) => {
             const filtered = prev.filter((w) => w.id !== work.id);
             const newArray = [...filtered];
-            newArray.splice(insertIndex, 0, updatedWork);
+            const clampedIndex = Math.max(
+              0,
+              Math.min(insertIndex, newArray.length)
+            );
+            newArray.splice(clampedIndex, 0, updatedWork);
             return newArray;
           });
         }
@@ -248,9 +280,26 @@ export const useBoardData = (filters: BoardFilters) => {
         // Different status - add to end or at specific index
         if (newStatus === 'IN_PROGRESS') {
           if (insertIndex !== undefined) {
+            // Yangi IN_PROGRESS kolonkasida target orderni topamiz
+            if (inProgress.length > 0) {
+              const targetIndex = Math.max(
+                0,
+                Math.min(insertIndex, inProgress.length - 1)
+              );
+              const targetItem = inProgress[targetIndex];
+              if (targetItem && typeof targetItem.order === 'number') {
+                newOrderForOrders = targetItem.order;
+                updatedWork = { ...updatedWork, order: newOrderForOrders };
+              }
+            }
+
             setInProgress((prev) => {
               const newArray = [...prev];
-              newArray.splice(insertIndex, 0, updatedWork);
+              const clampedIndex = Math.max(
+                0,
+                Math.min(insertIndex, newArray.length)
+              );
+              newArray.splice(clampedIndex, 0, updatedWork);
               return newArray;
             });
           } else {
@@ -258,9 +307,25 @@ export const useBoardData = (filters: BoardFilters) => {
           }
         } else if (newStatus === 'FINISHED') {
           if (insertIndex !== undefined) {
+            if (finished.length > 0) {
+              const targetIndex = Math.max(
+                0,
+                Math.min(insertIndex, finished.length - 1)
+              );
+              const targetItem = finished[targetIndex];
+              if (targetItem && typeof targetItem.order === 'number') {
+                newOrderForOrders = targetItem.order;
+                updatedWork = { ...updatedWork, order: newOrderForOrders };
+              }
+            }
+
             setFinished((prev) => {
               const newArray = [...prev];
-              newArray.splice(insertIndex, 0, updatedWork);
+              const clampedIndex = Math.max(
+                0,
+                Math.min(insertIndex, newArray.length)
+              );
+              newArray.splice(clampedIndex, 0, updatedWork);
               return newArray;
             });
           } else {
@@ -270,12 +335,24 @@ export const useBoardData = (filters: BoardFilters) => {
       }
 
       try {
-        // API chaqiramiz (faqat status o'zgarganda)
+        // Status o'zgarsa - statusni yangilaymiz
         if (work.status !== newStatus) {
           await updateWorkStatus(
             work.id,
             newStatus === 'FINISHED' ? 'COMPLETED' : 'IN_PROGRESS'
           );
+        }
+
+        // Order o'zgarsa - orderni ham backendga yuboramiz
+        if (
+          (newStatus === 'IN_PROGRESS' || newStatus === 'FINISHED') &&
+          typeof newOrderForOrders === 'number'
+        ) {
+          updateOrdersOrder(work.id, newOrderForOrders).catch((err) => {
+            console.error('updateOrdersOrder error:', err);
+            // Backenddagi tartibni qayta yuklab olish
+            refetch(false);
+          });
         }
 
         // Background'da yangi ma'lumotlarni yuklaymiz (loading ko'rsatmasdan)
@@ -305,13 +382,45 @@ export const useBoardData = (filters: BoardFilters) => {
   const handleReorder = useCallback(
     (status: BoardStatus, workId: number, insertIndex: number) => {
       if (status === 'CREATED') {
-        setCreated((prev) => {
-          const work = prev.find((w) => w.id === workId);
-          if (!work) return prev;
-          const filtered = prev.filter((w) => w.id !== workId);
+        const prev = created;
+        const work = prev.find((w) => w.id === workId);
+        if (!work) return;
+
+        const fromIndex = prev.findIndex((w) => w.id === workId);
+        if (fromIndex === -1) return;
+
+        // Target indexni eski massiv bo'yicha hisoblaymiz
+        const targetIndex =
+          insertIndex <= fromIndex ? insertIndex : Math.max(insertIndex - 1, 0);
+        const targetItem = prev[targetIndex];
+        const targetOrder = targetItem?.order ?? 0;
+
+        // Optimistic UI: lokal massivni qayta tartiblaymiz
+        setCreated((prevArr) => {
+          const current = prevArr;
+          const item = current.find((w) => w.id === workId);
+          if (!item) return current;
+
+          const filtered = current.filter((w) => w.id !== workId);
           const newArray = [...filtered];
-          newArray.splice(insertIndex, 0, work);
+          const clampedIndex = Math.max(
+            0,
+            Math.min(insertIndex, newArray.length)
+          );
+
+          newArray.splice(clampedIndex, 0, {
+            ...item,
+            order: targetOrder,
+          });
+
           return newArray;
+        });
+
+        // Backend order'ni yangilaymiz; xatolik bo'lsa qayta yuklaymiz
+        updateCreatedOrder(workId, targetOrder).catch((err) => {
+          console.error('updateCreatedOrder error:', err);
+          // UI ni backend holatiga qaytarish uchun refetch (loading ko'rsatmasdan)
+          refetch(false);
         });
       } else if (status === 'IN_PROGRESS') {
         setInProgress((prev) => {
@@ -333,7 +442,7 @@ export const useBoardData = (filters: BoardFilters) => {
         });
       }
     },
-    []
+    [created, refetch]
   );
 
   return {
