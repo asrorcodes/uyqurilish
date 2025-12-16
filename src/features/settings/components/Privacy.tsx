@@ -1,15 +1,21 @@
-import { Plus, Trash2, Save, X, Search } from "lucide-react";
-import { useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { DataTable } from "@/components/common/DataTable";
-import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
-import { useAppToast } from "@/components/common/Toast";
-import type { DataTableConfig } from "@/components/common/DataTable/types";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
-import { useDynamicHeight } from "@/hooks/useDynamicHeight";
+import { Plus, Trash2, Save, X, Search } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { DataTable } from '@/components/common/DataTable';
+import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
+import { useAppToast } from '@/components/common/Toast';
+import type { DataTableConfig } from '@/components/common/DataTable/types';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
+import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 
 interface PrivacyItem {
   id: number;
@@ -19,7 +25,7 @@ interface PrivacyItem {
   canWrite: boolean;
   canDelete: boolean;
   canExport: boolean;
-  status: "ACTIVE" | "INACTIVE";
+  status: 'ACTIVE' | 'INACTIVE';
 }
 
 const Privacy = () => {
@@ -29,69 +35,71 @@ const Privacy = () => {
   const [privacyRoles, setPrivacyRoles] = useState<PrivacyItem[]>([
     {
       id: 1,
-      roleName: "Administrator",
+      roleName: 'Administrator',
       description: "To'liq tizim huquqlari",
       canRead: true,
       canWrite: true,
       canDelete: true,
       canExport: true,
-      status: "ACTIVE",
+      status: 'ACTIVE',
     },
     {
       id: 2,
-      roleName: "Manager",
+      roleName: 'Manager',
       description: "O'qish va yozish huquqlari",
       canRead: true,
       canWrite: true,
       canDelete: false,
       canExport: true,
-      status: "ACTIVE",
+      status: 'ACTIVE',
     },
     {
       id: 3,
-      roleName: "Viewer",
+      roleName: 'Viewer',
       description: "Faqat ko'rish huquqi",
       canRead: true,
       canWrite: false,
       canDelete: false,
       canExport: false,
-      status: "ACTIVE",
+      status: 'ACTIVE',
     },
     {
       id: 4,
-      roleName: "Guest",
-      description: "Cheklangan huquqlar",
+      roleName: 'Guest',
+      description: 'Cheklangan huquqlar',
       canRead: true,
       canWrite: false,
       canDelete: false,
       canExport: false,
-      status: "INACTIVE",
+      status: 'INACTIVE',
     },
   ]);
 
   // States
   const [selectedRows, setSelectedRows] = useState<number[]>([]);
   const [modifiedRows, setModifiedRows] = useState<number[]>([]);
-  const [editingData, setEditingData] = useState<Record<number, Partial<PrivacyItem>>>({});
-  const [searchText, setSearchText] = useState("");
+  const [editingData, setEditingData] = useState<
+    Record<number, Partial<PrivacyItem>>
+  >({});
+  const [searchText, setSearchText] = useState('');
   const [deleteDialog, setDeleteDialog] = useState<{
     open: boolean;
-    type: "single" | "multiple";
+    type: 'single' | 'multiple';
     id?: number;
-  }>({ open: false, type: "single" });
+  }>({ open: false, type: 'single' });
 
   // Handlers
   const handleAddNew = () => {
     const newId = Math.min(...privacyRoles.map((r) => r.id), 0) - 1;
     const newRole: PrivacyItem = {
       id: newId,
-      roleName: "",
-      description: "",
+      roleName: '',
+      description: '',
       canRead: true,
       canWrite: false,
       canDelete: false,
       canExport: false,
-      status: "ACTIVE",
+      status: 'ACTIVE',
     };
     setPrivacyRoles([newRole, ...privacyRoles]);
     setModifiedRows([newId, ...modifiedRows]);
@@ -105,7 +113,11 @@ const Privacy = () => {
     }
   };
 
-  const handleCellEdit = (id: number, field: keyof PrivacyItem, value: string | boolean) => {
+  const handleCellEdit = (
+    id: number,
+    field: keyof PrivacyItem,
+    value: string | boolean
+  ) => {
     setEditingData({
       ...editingData,
       [id]: { ...editingData[id], [field]: value },
@@ -117,18 +129,20 @@ const Privacy = () => {
     if (!edited) return;
 
     if (!edited.roleName?.trim()) {
-      toast.error("Rol nomini kiriting");
+      toast.error('Rol nomini kiriting');
       return;
     }
 
-    setPrivacyRoles((prev) => prev.map((item) => (item.id === id ? { ...item, ...edited } : item)));
+    setPrivacyRoles((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, ...edited } : item))
+    );
 
     setModifiedRows(modifiedRows.filter((rowId) => rowId !== id));
     const newEditingData = { ...editingData };
     delete newEditingData[id];
     setEditingData(newEditingData);
 
-    toast.success(id < 0 ? "Rol qo'shildi" : "Rol yangilandi");
+    toast.success(id < 0 ? "Rol qo'shildi" : 'Rol yangilandi');
   };
 
   const handleCancel = (id: number) => {
@@ -144,14 +158,14 @@ const Privacy = () => {
   const handleDelete = (id: number) => {
     setPrivacyRoles(privacyRoles.filter((r) => r.id !== id));
     setSelectedRows(selectedRows.filter((rowId) => rowId !== id));
-    setDeleteDialog({ open: false, type: "single" });
+    setDeleteDialog({ open: false, type: 'single' });
     toast.success("Rol o'chirildi");
   };
 
   const handleDeleteMultiple = () => {
     setPrivacyRoles(privacyRoles.filter((r) => !selectedRows.includes(r.id)));
     setSelectedRows([]);
-    setDeleteDialog({ open: false, type: "multiple" });
+    setDeleteDialog({ open: false, type: 'multiple' });
     toast.success(`${selectedRows.length} ta rol o'chirildi`);
   };
 
@@ -173,130 +187,144 @@ const Privacy = () => {
   const tableConfig: DataTableConfig<PrivacyItem> = {
     columns: [
       {
-        id: "roleName",
-        label: "Rol nomi",
-        accessor: "roleName",
+        id: 'roleName',
+        label: 'Rol nomi',
+        accessor: 'roleName',
         render: (_value, row) => {
           const isEditing = modifiedRows.includes(row.id);
           const editValue = editingData[row.id]?.roleName ?? row.roleName;
           return isEditing ? (
             <Input
               value={editValue}
-              onChange={(e) => handleCellEdit(row.id, "roleName", e.target.value)}
+              onChange={(e) =>
+                handleCellEdit(row.id, 'roleName', e.target.value)
+              }
               className="w-full"
               placeholder="Рол номи"
             />
           ) : (
-            <span className="font-medium">{row.roleName || "-"}</span>
+            <span className="font-medium">{row.roleName || '-'}</span>
           );
         },
       },
       {
-        id: "description",
-        label: "Tavsif",
-        accessor: "description",
+        id: 'description',
+        label: 'Tavsif',
+        accessor: 'description',
         render: (_value, row) => {
           const isEditing = modifiedRows.includes(row.id);
           const editValue = editingData[row.id]?.description ?? row.description;
           return isEditing ? (
             <Input
               value={editValue}
-              onChange={(e) => handleCellEdit(row.id, "description", e.target.value)}
+              onChange={(e) =>
+                handleCellEdit(row.id, 'description', e.target.value)
+              }
               className="w-full"
               placeholder="Тавсиф"
             />
           ) : (
-            <span className="text-sm text-gray-600">{row.description || "-"}</span>
+            <span className="text-sm text-gray-600">
+              {row.description || '-'}
+            </span>
           );
         },
       },
       {
-        id: "canRead",
+        id: 'canRead',
         label: "O'qish",
-        accessor: "canRead",
+        accessor: 'canRead',
         render: (_value, row) => {
           const isEditing = modifiedRows.includes(row.id);
           const editValue = editingData[row.id]?.canRead ?? row.canRead;
           return isEditing ? (
             <Checkbox
               checked={editValue}
-              onCheckedChange={(checked) => handleCellEdit(row.id, "canRead", checked as boolean)}
+              onCheckedChange={(checked) =>
+                handleCellEdit(row.id, 'canRead', checked as boolean)
+              }
             />
           ) : (
-            <Badge variant={row.canRead ? "default" : "secondary"}>
-              {row.canRead ? "✓" : "✗"}
+            <Badge variant={row.canRead ? 'default' : 'secondary'}>
+              {row.canRead ? '✓' : '✗'}
             </Badge>
           );
         },
       },
       {
-        id: "canWrite",
-        label: "Yozish",
-        accessor: "canWrite",
+        id: 'canWrite',
+        label: 'Yozish',
+        accessor: 'canWrite',
         render: (_value, row) => {
           const isEditing = modifiedRows.includes(row.id);
           const editValue = editingData[row.id]?.canWrite ?? row.canWrite;
           return isEditing ? (
             <Checkbox
               checked={editValue}
-              onCheckedChange={(checked) => handleCellEdit(row.id, "canWrite", checked as boolean)}
+              onCheckedChange={(checked) =>
+                handleCellEdit(row.id, 'canWrite', checked as boolean)
+              }
             />
           ) : (
-            <Badge variant={row.canWrite ? "default" : "secondary"}>
-              {row.canWrite ? "✓" : "✗"}
+            <Badge variant={row.canWrite ? 'default' : 'secondary'}>
+              {row.canWrite ? '✓' : '✗'}
             </Badge>
           );
         },
       },
       {
-        id: "canDelete",
+        id: 'canDelete',
         label: "O'chirish",
-        accessor: "canDelete",
+        accessor: 'canDelete',
         render: (_value, row) => {
           const isEditing = modifiedRows.includes(row.id);
           const editValue = editingData[row.id]?.canDelete ?? row.canDelete;
           return isEditing ? (
             <Checkbox
               checked={editValue}
-              onCheckedChange={(checked) => handleCellEdit(row.id, "canDelete", checked as boolean)}
+              onCheckedChange={(checked) =>
+                handleCellEdit(row.id, 'canDelete', checked as boolean)
+              }
             />
           ) : (
-            <Badge variant={row.canDelete ? "default" : "secondary"}>
-              {row.canDelete ? "✓" : "✗"}
+            <Badge variant={row.canDelete ? 'default' : 'secondary'}>
+              {row.canDelete ? '✓' : '✗'}
             </Badge>
           );
         },
       },
       {
-        id: "canExport",
-        label: "Eksport",
-        accessor: "canExport",
+        id: 'canExport',
+        label: 'Eksport',
+        accessor: 'canExport',
         render: (_value, row) => {
           const isEditing = modifiedRows.includes(row.id);
           const editValue = editingData[row.id]?.canExport ?? row.canExport;
           return isEditing ? (
             <Checkbox
               checked={editValue}
-              onCheckedChange={(checked) => handleCellEdit(row.id, "canExport", checked as boolean)}
+              onCheckedChange={(checked) =>
+                handleCellEdit(row.id, 'canExport', checked as boolean)
+              }
             />
           ) : (
-            <Badge variant={row.canExport ? "default" : "secondary"}>
-              {row.canExport ? "✓" : "✗"}
+            <Badge variant={row.canExport ? 'default' : 'secondary'}>
+              {row.canExport ? '✓' : '✗'}
             </Badge>
           );
         },
       },
       {
-        id: "status",
-        label: "Holat",
-        accessor: "status",
+        id: 'status',
+        label: 'Holat',
+        accessor: 'status',
         render: (_value, row) => {
           const isEditing = modifiedRows.includes(row.id);
           const editValue = editingData[row.id]?.status ?? row.status;
           return isEditing ? (
             <Select
               value={editValue}
-              onValueChange={(value) => handleCellEdit(row.id, "status", value)}
+              onValueChange={(value) => handleCellEdit(row.id, 'status', value)}
             >
               <SelectTrigger className="w-32">
                 <SelectValue />
@@ -307,8 +335,8 @@ const Privacy = () => {
               </SelectContent>
             </Select>
           ) : (
-            <Badge variant={row.status === "ACTIVE" ? "default" : "secondary"}>
-              {row.status === "ACTIVE" ? "Faol" : "Nofaol"}
+            <Badge variant={row.status === 'ACTIVE' ? 'default' : 'secondary'}>
+              {row.status === 'ACTIVE' ? 'Faol' : 'Nofaol'}
             </Badge>
           );
         },
@@ -316,24 +344,25 @@ const Privacy = () => {
     ],
     actions: [
       {
-        label: "Saqlash",
+        label: 'Saqlash',
         icon: <Save className="w-4 h-4" />,
         onClick: (row) => handleSave(row.id),
-        variant: "default",
+        variant: 'default',
         show: (row) => modifiedRows.includes(row.id),
       },
       {
-        label: "Bekor qilish",
+        label: 'Bekor qilish',
         icon: <X className="w-4 h-4" />,
         onClick: (row) => handleCancel(row.id),
-        variant: "outline",
+        variant: 'outline',
         show: (row) => modifiedRows.includes(row.id),
       },
       {
         label: "O'chirish",
         icon: <Trash2 className="w-4 h-4" />,
-        onClick: (row) => setDeleteDialog({ open: true, type: "single", id: row.id }),
-        variant: "destructive",
+        onClick: (row) =>
+          setDeleteDialog({ open: true, type: 'single', id: row.id }),
+        variant: 'destructive',
         show: (row) => !modifiedRows.includes(row.id),
       },
     ],
@@ -345,14 +374,17 @@ const Privacy = () => {
     filtersRef as React.RefObject<HTMLElement>,
     {
       minHeight: 400,
-      topOffset: 40,
+      topOffset: 0,
     }
   );
 
   return (
     <div className="w-full h-full flex flex-col bg-white">
       {/* Toolbar */}
-      <div ref={filtersRef} className="flex items-center justify-between gap-4 p-1">
+      <div
+        ref={filtersRef}
+        className="flex items-center justify-between gap-4 p-1"
+      >
         <div className="flex items-center gap-4 flex-1">
           <div className="relative flex-1 max-w-md">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
@@ -367,7 +399,7 @@ const Privacy = () => {
         <div className="flex items-center gap-2">
           {selectedRows.length > 0 && (
             <Button
-              onClick={() => setDeleteDialog({ open: true, type: "multiple" })}
+              onClick={() => setDeleteDialog({ open: true, type: 'multiple' })}
               variant="destructive"
               size="sm"
             >
@@ -383,35 +415,39 @@ const Privacy = () => {
       </div>
 
       {/* Table */}
-      <div className="flex-1 overflow-auto" style={{height: tableHeight}}>
+      <div className="flex-1 overflow-auto" style={{ height: tableHeight }}>
         <DataTable
           data={displayData}
           config={tableConfig}
           selectedRows={selectedRows}
           onSelectRow={(id) => {
-            const numId = typeof id === "string" ? parseInt(id) : id;
-            setSelectedRows(prev =>
-              prev.includes(numId) ? prev.filter(rowId => rowId !== numId) : [...prev, numId]
+            const numId = typeof id === 'string' ? parseInt(id) : id;
+            setSelectedRows((prev) =>
+              prev.includes(numId)
+                ? prev.filter((rowId) => rowId !== numId)
+                : [...prev, numId]
             );
           }}
           onSelectAll={(select) => {
-            setSelectedRows(select ? displayData.map(r => r.id) : []);
+            setSelectedRows(select ? displayData.map((r) => r.id) : []);
           }}
-          selectAll={selectedRows.length === displayData.length && displayData.length > 0}
+          selectAll={
+            selectedRows.length === displayData.length && displayData.length > 0
+          }
           modifiedRows={modifiedRows}
         />
       </div>
 
       {/* Delete Dialogs */}
       <ConfirmDialog
-        open={deleteDialog.open && deleteDialog.type === "single"}
+        open={deleteDialog.open && deleteDialog.type === 'single'}
         onOpenChange={(open) => setDeleteDialog({ ...deleteDialog, open })}
         onConfirm={() => deleteDialog.id && handleDelete(deleteDialog.id)}
         title="Rolni o'chirish"
         description="Haqiqatan ham bu rolni o'chirmoqchimisiz?"
       />
       <ConfirmDialog
-        open={deleteDialog.open && deleteDialog.type === "multiple"}
+        open={deleteDialog.open && deleteDialog.type === 'multiple'}
         onOpenChange={(open) => setDeleteDialog({ ...deleteDialog, open })}
         onConfirm={handleDeleteMultiple}
         title="Rollarni o'chirish"

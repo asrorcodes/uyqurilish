@@ -372,7 +372,7 @@ const InventarRequest = () => {
                     className="flex w-full text-left items-center hover:bg-orange-50/50 transition-colors border-b border-gray-100 cursor-pointer"
                     onClick={() => toggle(g.id)}
                   >
-                    {displayColumns.map((col) => {                        
+                    {displayColumns.map((col) => {
                       const colSpan =
                         col.id === 'source'
                           ? 'flex-[2]'
@@ -548,9 +548,10 @@ const InventarRequest = () => {
                                     )
                                   ) {
                                     try {
-                                      const { deleteRequisition } = await import(
-                                        '../api/inventarRequestApi'
-                                      );
+                                      const { deleteRequisition } =
+                                        await import(
+                                          '../api/inventarRequestApi'
+                                        );
                                       await deleteRequisition(g.id);
                                       refetch();
                                     } catch (error: any) {
@@ -653,14 +654,37 @@ const InventarRequest = () => {
                                       {g.items.map((it) => {
                                         // ЖАМИ ni real-time hisoblash - price yoki givenQty o'zgarganda avtomatik yangilanadi
                                         // Status "Kutilmoqda" bo'lsa va givenQty 0 yoki bo'sh bo'lsa, requestedQty ni default qilib qo'yamiz
-                                        const requisitionStatusUpper = g.requisitionStatus?.toUpperCase() || '';
-                                        const isPending = requisitionStatusUpper === 'PENDING';
+                                        const requisitionStatusUpper =
+                                          g.requisitionStatus?.toUpperCase() ||
+                                          '';
+                                        const isPending =
+                                          requisitionStatusUpper === 'PENDING';
                                         // Agar status "Kutilmoqda" bo'lsa va givenQty null, undefined yoki 0 bo'lsa, requestedQty ni ishlatamiz
-                                        const effectiveGivenQty = isPending && (it.givenQty === null || it.givenQty === undefined || it.givenQty === 0) ? 0 : it.givenQty ?? it.requestedQty ?? 0;
-                                        const totalRow = (it.price || 0) * effectiveGivenQty;
-                                        const groupCounterparties = counterparties[g.id] || [];
-                                        const contractorOptions = groupCounterparties.map((cp) => ({ label: cp.name, value: cp.id > 0 ? String(cp.id) : cp.name }));
-                                        const selectedContractorValue = it.contractorId && it.contractorId > 0 ? String(it.contractorId): it.contractor || '';
+                                        const effectiveGivenQty =
+                                          isPending &&
+                                          (it.givenQty === null ||
+                                            it.givenQty === undefined ||
+                                            it.givenQty === 0)
+                                            ? 0
+                                            : it.givenQty ??
+                                              it.requestedQty ??
+                                              0;
+                                        const totalRow =
+                                          (it.price || 0) * effectiveGivenQty;
+                                        const groupCounterparties =
+                                          counterparties[g.id] || [];
+                                        const contractorOptions =
+                                          groupCounterparties.map((cp) => ({
+                                            label: cp.name,
+                                            value:
+                                              cp.id > 0
+                                                ? String(cp.id)
+                                                : cp.name,
+                                          }));
+                                        const selectedContractorValue =
+                                          it.contractorId && it.contractorId > 0
+                                            ? String(it.contractorId)
+                                            : it.contractor || '';
 
                                         return (
                                           <div

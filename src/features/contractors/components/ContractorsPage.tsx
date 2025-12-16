@@ -424,7 +424,7 @@ const ContractorsPage = () => {
     filtersRef as React.RefObject<HTMLElement>,
     {
       minHeight: 400,
-      topOffset: 40,
+      topOffset: 0,
     }
   );
 
@@ -880,7 +880,7 @@ const ContractorsPage = () => {
                                                     <thead>
                                                       <tr className="bg-gray-100">
                                                         <th className="px-3 py-2 text-left">
-                                                           №
+                                                          №
                                                         </th>
                                                         <th className="px-3 py-2 text-left">
                                                           Код
@@ -947,7 +947,10 @@ const ContractorsPage = () => {
                                                               {resource.unitPrice.toLocaleString()}
                                                             </td>
                                                             <td className="px-3 py-2 text-right">
-                                                              {(resource.madeAmount * resource.unitPrice).toLocaleString()}
+                                                              {(
+                                                                resource.madeAmount *
+                                                                resource.unitPrice
+                                                              ).toLocaleString()}
                                                             </td>
                                                           </tr>
                                                         )

@@ -276,7 +276,7 @@ const RequestMoney = memo(function RequestMoney() {
         amount: modalData.madeAmount,
         sourceId: editData!.sourceId,
         requestMoneyId: editData!.id,
-        tagsRequest: []
+        tagsRequest: [],
       };
 
       try {
@@ -284,10 +284,7 @@ const RequestMoney = memo(function RequestMoney() {
         toast.success('Муваффақиятли', 'Пул берилди');
         handleCloseModal();
       } catch (e: any) {
-        const msg =
-          e?.response?.data?.message ||
-          e.message ||
-          "";
+        const msg = e?.response?.data?.message || e.message || '';
 
         toast.error('Хатолик', `Пул беришда муаммо ${msg}`);
       }

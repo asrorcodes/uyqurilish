@@ -6,15 +6,15 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Search, Package, Wrench, Truck, X } from "lucide-react";
-import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
+} from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Search, Package, Wrench, Truck, X } from 'lucide-react';
+import { FormattedNumberInput } from '@/components/common/inputs/FormattedNumberInput';
 import {
   useWorkOrderResourcePoolingForRequest,
   type WorkOrderResourceItemForRequest,
-} from "../hooks/useWorkOrderResourcePoolingForRequest";
+} from '../hooks/useWorkOrderResourcePoolingForRequest';
 
 type WorkOrderResourcePoolingForRequestProps = {
   open: boolean;
@@ -48,13 +48,11 @@ const WorkOrderResourcePoolingForRequest = ({
     selectedIds,
     quantities,
     unitPrices,
-    allSelected,
     setTab,
     setSearch,
     setPage,
     setSize,
     toggleSelect,
-    toggleSelectAll,
     updateQuantity,
     updateUnitPrice,
     getAllSelectedItems,
@@ -64,15 +62,17 @@ const WorkOrderResourcePoolingForRequest = ({
   const formatNumberWithDecimals = (value: number) => {
     const num = Number(value || 0);
     // Barcha decimal sonlarni ko'rsatish uchun
-    const parts = num.toString().split(".");
+    const parts = num.toString().split('.');
     const integerPart = parts[0];
-    const decimalPart = parts[1] || "";
+    const decimalPart = parts[1] || '';
 
     // Integer qismni formatlash (3 xonali guruhlar)
-    const formattedInteger = parseInt(integerPart, 10).toLocaleString("uz-UZ");
+    const formattedInteger = parseInt(integerPart, 10).toLocaleString('uz-UZ');
 
     // Agar decimal qism bo'lsa, uni qo'shish
-    return decimalPart ? `${formattedInteger}.${decimalPart}` : formattedInteger;
+    return decimalPart
+      ? `${formattedInteger}.${decimalPart}`
+      : formattedInteger;
   };
 
   const handleSave = () => {
@@ -94,8 +94,8 @@ const WorkOrderResourcePoolingForRequest = ({
   };
 
   const getDisplayName = (name: string, max = 28) => {
-    if (!name) return "-";
-    return name.length > max ? name.slice(0, max) + "…" : name;
+    if (!name) return '-';
+    return name.length > max ? name.slice(0, max) + '…' : name;
   };
 
   // Get all selected items for summary
@@ -128,29 +128,27 @@ const WorkOrderResourcePoolingForRequest = ({
           <div className="flex gap-2 bg-gray-100 rounded-full p-1">
             <button
               className={`flex items-center gap-2 px-4 py-2 rounded-full ${
-                tab === "MATERIAL" ? "bg-white shadow border" : "text-gray-600"
+                tab === 'MATERIAL' ? 'bg-white shadow border' : 'text-gray-600'
               }`}
-              onClick={() => setTab("MATERIAL")}
+              onClick={() => setTab('MATERIAL')}
             >
               <Package size={16} /> Материал
             </button>
             <button
               className={`flex items-center gap-2 px-4 py-2 rounded-full ${
-                tab === "INSTRUMENT"
-                  ? "bg-white shadow border"
-                  : "text-gray-600"
+                tab === 'INSTRUMENT'
+                  ? 'bg-white shadow border'
+                  : 'text-gray-600'
               }`}
-              onClick={() => setTab("INSTRUMENT")}
+              onClick={() => setTab('INSTRUMENT')}
             >
               <Wrench size={16} /> Инструмент
             </button>
             <button
               className={`flex items-center gap-2 px-4 py-2 rounded-full ${
-                tab === "TECHNIQUE"
-                  ? "bg-white shadow border"
-                  : "text-gray-600"
+                tab === 'TECHNIQUE' ? 'bg-white shadow border' : 'text-gray-600'
               }`}
-              onClick={() => setTab("TECHNIQUE")}
+              onClick={() => setTab('TECHNIQUE')}
             >
               <Truck size={16} /> Техника
             </button>
@@ -173,7 +171,7 @@ const WorkOrderResourcePoolingForRequest = ({
         {/* List */}
         <div className="border rounded-xl overflow-hidden">
           <div className="flex items-center justify-between px-4 py-2 bg-gray-50 border-b">
-            <div className="flex items-center gap-2">
+            {/* <div className="flex items-center gap-2">
               <input
                 type="checkbox"
                 checked={allSelected}
@@ -182,7 +180,7 @@ const WorkOrderResourcePoolingForRequest = ({
               <span className="text-sm text-gray-600">
                 Саҳифадаги ҳаммасини танлаш
               </span>
-            </div>
+            </div> */}
             <div className="text-sm text-gray-600">Жами: {total}</div>
           </div>
 
@@ -207,22 +205,23 @@ const WorkOrderResourcePoolingForRequest = ({
                 const checked = selectedIds.includes(item.resourceTypeId);
                 const qty = quantities[item.resourceTypeId] ?? 0;
                 // TECHNIQUE tabida omborda tekshirilmaydi, faqat birlik narx bo'ladi
-                const isDisabled = tab === "TECHNIQUE" ? false : item.amount === 0;
+                const isDisabled =
+                  tab === 'TECHNIQUE' ? false : item.amount === 0;
 
                 return (
                   <div
                     key={`${item.resourceTypeId}-${item.code}-${index}`}
                     className={`px-4 py-3 rounded-md transition ${
                       checked
-                        ? "bg-blue-50/40"
+                        ? 'bg-blue-50/40'
                         : isDisabled
-                        ? "bg-gray-100 cursor-not-allowed opacity-60"
-                        : "hover:bg-gray-50"
+                        ? 'bg-gray-100 cursor-not-allowed opacity-60'
+                        : 'hover:bg-gray-50'
                     }`}
                   >
                     <div className="flex items-center gap-3">
                       {/* ✅ Checkbox disable bo'ladi */}
-                      <input
+                      {/* <input
                         className="mt-1"
                         type="checkbox"
                         checked={checked}
@@ -230,7 +229,7 @@ const WorkOrderResourcePoolingForRequest = ({
                         onChange={() =>
                           !isDisabled && toggleSelect(item.resourceTypeId, item)
                         }
-                      />
+                      /> */}
 
                       {/* Image yoki fallback */}
                       {item.url ? (
@@ -240,14 +239,14 @@ const WorkOrderResourcePoolingForRequest = ({
                           className="w-12 h-12 rounded-md object-cover border"
                           onError={(e) => {
                             // @ts-ignore
-                            e.currentTarget.style.display = "none";
+                            e.currentTarget.style.display = 'none';
                           }}
                         />
                       ) : (
                         <div className="w-12 h-12 rounded-md bg-gray-100 border flex items-center justify-center text-xs text-gray-400">
-                          {(item.name || item.materialType || "—")
+                          {(item.name || item.materialType || '—')
                             .toString()
-                            .charAt(0) || "—"}
+                            .charAt(0) || '—'}
                         </div>
                       )}
 
@@ -257,10 +256,12 @@ const WorkOrderResourcePoolingForRequest = ({
                             className="font-semibold truncate"
                             title={item.name || item.materialType}
                           >
-                            {getDisplayName(item.name || item.materialType || "-")}
+                            {getDisplayName(
+                              item.name || item.materialType || '-'
+                            )}
                           </div>
                           <span className="text-xs bg-gray-100 border rounded px-2 py-0.5">
-                            {item.unit || "-"}
+                            {item.unit || '-'}
                           </span>
                           <span className="text-xs text-gray-500">
                             {item.code}
@@ -268,14 +269,21 @@ const WorkOrderResourcePoolingForRequest = ({
                         </div>
 
                         <div className="flex flex-wrap items-center gap-3 text-sm mt-1">
-                          {tab !== "TECHNIQUE" && (
+                          {tab !== 'TECHNIQUE' && (
                             <span className="text-blue-600 font-medium">
-                              Омборда: {item?.amount || 0}
+                              Омборда:{' '}
+                              {item?.amount.toLocaleString('en-En', {
+                                minimumFractionDigits: 0,
+                                maximumFractionDigits: 3,
+                              }) || 0}
                             </span>
                           )}
-                          {tab === "TECHNIQUE" && (
+                          {tab === 'TECHNIQUE' && (
                             <span className="text-blue-600 font-medium">
-                              Бирлик нарх: {item?.price?.toLocaleString() || 0}
+                              Бирлик нарх: {item?.price?.toLocaleString('en-En', {
+                                minimumFractionDigits: 0,
+                                maximumFractionDigits: 3,
+                              }) || 0}
                             </span>
                           )}
                           {/* <span className="text-gray-500">
@@ -288,10 +296,12 @@ const WorkOrderResourcePoolingForRequest = ({
                       </div>
 
                       {/* ✅ Input ham disable bo'ladi */}
-                      {tab === "TECHNIQUE" ? (
+                      {tab === 'TECHNIQUE' ? (
                         <div className="flex items-end gap-3">
                           <div className="w-[120px]">
-                            <div className="text-xs text-gray-500 mb-1">Миқдор</div>
+                            <div className="text-xs text-gray-500 mb-1">
+                              Миқдор
+                            </div>
                             <FormattedNumberInput
                               value={qty}
                               onChange={(value) => {
@@ -300,7 +310,7 @@ const WorkOrderResourcePoolingForRequest = ({
                                 }
                               }}
                               onKeyDown={(e: React.KeyboardEvent) => {
-                                if (e.key === "Enter" && !isDisabled) {
+                                if (e.key === 'Enter' && !isDisabled) {
                                   e.preventDefault();
                                   const currentIndex = items.findIndex(
                                     (i: WorkOrderResourceItemForRequest) => i.resourceTypeId === item.resourceTypeId
@@ -322,9 +332,15 @@ const WorkOrderResourcePoolingForRequest = ({
                             />
                           </div>
                           <div className="w-[160px]">
-                            <div className="text-xs text-gray-500 mb-1">Бирлик нарх</div>
+                            <div className="text-xs text-gray-500 mb-1">
+                              Бирлик нарх
+                            </div>
                             <FormattedNumberInput
-                              value={unitPrices[item.resourceTypeId] ?? item.price ?? 0}
+                              value={
+                                unitPrices[item.resourceTypeId] ??
+                                item.price ??
+                                0
+                              }
                               onChange={(value) => {
                                 if (!isDisabled) {
                                   updateUnitPrice(item.resourceTypeId, value);
@@ -340,7 +356,9 @@ const WorkOrderResourcePoolingForRequest = ({
                         </div>
                       ) : (
                         <div className="w-[160px]">
-                          <div className="text-xs text-gray-500 mb-1">Миқдор</div>
+                          <div className="text-xs text-gray-500 mb-1">
+                            Миқдор
+                          </div>
                           <FormattedNumberInput
                             value={qty}
                             onChange={(value) => {
@@ -349,7 +367,7 @@ const WorkOrderResourcePoolingForRequest = ({
                               }
                             }}
                             onKeyDown={(e: React.KeyboardEvent) => {
-                              if (e.key === "Enter" && !isDisabled) {
+                              if (e.key === 'Enter' && !isDisabled) {
                                 e.preventDefault();
                                 const currentIndex = items.findIndex(
                                   (i: WorkOrderResourceItemForRequest) => i.resourceTypeId === item.resourceTypeId
@@ -425,10 +443,10 @@ const WorkOrderResourcePoolingForRequest = ({
                         <span className="px-2 text-gray-400">...</span>
                       )}
                       <Button
-                        variant={page === i ? "default" : "outline"}
+                        variant={page === i ? 'default' : 'outline'}
                         size="sm"
                         onClick={() => setPage(i)}
-                        className={page === i ? "bg-blue-600 text-white" : ""}
+                        className={page === i ? 'bg-blue-600 text-white' : ''}
                       >
                         {i + 1}
                       </Button>
@@ -470,7 +488,7 @@ const WorkOrderResourcePoolingForRequest = ({
                         {getDisplayName(item.materialType, 30)}
                       </span>
                       <span className="text-gray-500">
-                        {formatNumberWithDecimals(qty)} {item.unit || "дона"}
+                        {formatNumberWithDecimals(qty)} {item.unit || 'дона'}
                       </span>
                       <span className="text-gray-400">×</span>
                       <span className="text-gray-500">
@@ -518,4 +536,3 @@ const WorkOrderResourcePoolingForRequest = ({
 };
 
 export default WorkOrderResourcePoolingForRequest;
-
