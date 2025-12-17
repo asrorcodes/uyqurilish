@@ -18,7 +18,7 @@ export const useCounterpartiesPay = ({
   page,
   size,
   status,
-  search
+  search,
 }: UseCounterpartiesPayParams) => {
   const [sources, setSources] = useState<SourceRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -53,7 +53,7 @@ export const useCounterpartiesPay = ({
         size,
         type: 'REQUEST_MATERIAL',
         status,
-        search
+        search,
       });
       const requisitions = requisitionsRes.data || [];
 
@@ -70,6 +70,7 @@ export const useCounterpartiesPay = ({
             note: req.comment || undefined,
             contractors: [],
             total: req.total || [],
+            status: getStatusLabel(req.requisitionStatus),
           } as SourceRow)
       );
 
@@ -84,6 +85,26 @@ export const useCounterpartiesPay = ({
       );
     } finally {
       setLoading(false);
+    }
+  };
+
+  const getStatusLabel = (
+    status: string
+  ): 'Tasdiqlandi' | 'Rad etildi' | 'Kutilmoqda' | 'Jo‘natildi' => {
+    switch (status) {
+      case 'PENDING':
+        return 'Kutilmoqda';
+      case 'SEND':
+        return 'Jo‘natildi';
+
+      case 'ACCEPTED':
+        return 'Tasdiqlandi';
+
+      case 'REJECTED':
+        return 'Rad etildi';
+
+      default:
+        return 'Kutilmoqda';
     }
   };
 
@@ -122,7 +143,7 @@ export const useCounterpartiesPay = ({
         return updated;
       });
       // Qayta yuklash
-      await loadSourceDetails(sourceId);
+      await loadSourceDetails(requisitionId);
     } catch (e: any) {
       console.error('Failed to pay', e);
       toast({
@@ -137,11 +158,6 @@ export const useCounterpartiesPay = ({
   };
 
   const loadSourceDetails = async (sourceId: number) => {
-    // Agar allaqachon yuklangan bo'lsa, qayta yuklamaslik
-    if (loadedDetails[sourceId]) {
-      return;
-    }
-
     try {
       setLoadingDetails((prev) => ({ ...prev, [sourceId]: true }));
 

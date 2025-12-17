@@ -68,7 +68,7 @@ export const BoardFilters = memo(
     );
 
     const buildingOptions = [
-      { label: 'Барчаси', value: '__ALL__' },
+      { label: 'Объектлар', value: '__ALL__' },
       ...buildings.map((b: any) => ({
         label: b.name,
         value: String(b.id),
@@ -76,7 +76,7 @@ export const BoardFilters = memo(
     ];
 
     const categoryOptions = [
-      { label: 'Барчаси', value: '__ALL__' },
+      { label: 'Категориялар', value: '__ALL__' },
       ...categories.map((c: any) => ({
         label: c.name,
         value: String(c.id),
@@ -84,7 +84,7 @@ export const BoardFilters = memo(
     ];
 
     const brigadirOptions = [
-      { label: 'Барчаси', value: '__ALL__' },
+      { label: 'Биргадирлар', value: '__ALL__' },
       ...brigadirs.map((b: any) => ({
         value: String(b.id),
         label: b.fullName || b.name,
@@ -201,8 +201,7 @@ export const BoardFilters = memo(
                 }
 
                 if (vals.includes('__ALL__')) {
-                  const hadPrev =
-                    !!filters.bossId && filters.bossId.length > 0;
+                  const hadPrev = !!filters.bossId && filters.bossId.length > 0;
 
                   if (!hadPrev) {
                     const clean = vals.filter((v) => v !== '__ALL__');

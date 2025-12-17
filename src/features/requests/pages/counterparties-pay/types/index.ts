@@ -55,6 +55,7 @@ export interface SourceRow {
   note?: string;
   contractors: ContractorRow[];
   total: TotalItem[];
+  status: "Tasdiqlandi" | "Rad etildi" | "Kutilmoqda" | 'Jo‘natildi';
 }
 
 export type RequisitionSubResponse = RequisitionGroup;
