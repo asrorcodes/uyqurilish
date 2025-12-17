@@ -74,6 +74,7 @@ export interface BoardFilters {
   buildingIds?: string[];
   buildingSectionIds?: string[];
   workCategoryIds?: string[];
+  categoryIds?: string[];
   bossId?: string[];
   startDate?: string | null;
   endDate?: string | null;
