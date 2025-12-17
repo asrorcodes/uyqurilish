@@ -27,6 +27,7 @@ type WorkOrderResourcePoolingForRequestProps = {
   workName?: string;
   /** Tanlangan obyekt ID (resources/selections uchun filter) */
   buildingId?: number;
+  maxWidth?: string;
 };
 
 const WorkOrderResourcePoolingForRequest = ({
@@ -35,6 +36,7 @@ const WorkOrderResourcePoolingForRequest = ({
   onSave,
   workName,
   buildingId,
+  maxWidth = 'max-w-4xl',
 }: WorkOrderResourcePoolingForRequestProps) => {
   const {
     tab,
@@ -117,7 +119,7 @@ const WorkOrderResourcePoolingForRequest = ({
     onOpenChange?.(false);
   };
 
-  const getDisplayName = (name: string, max = 28) => {
+  const getDisplayName = (name: string, max = 15) => {
     if (!name) return '-';
     return name.length > max ? name.slice(0, max) + '…' : name;
   };
@@ -135,7 +137,7 @@ const WorkOrderResourcePoolingForRequest = ({
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+      <AlertDialogContent className={`${maxWidth} max-h-[90vh] overflow-y-auto`}>
         <AlertDialogHeader>
           <AlertDialogTitle className="text-xl">
             Ресурсларни бириктириш
@@ -327,7 +329,7 @@ const WorkOrderResourcePoolingForRequest = ({
                         {/* ✅ Input ham disable bo'ladi */}
                         {tab === 'TECHNIQUE' ? (
                           <div className="flex items-end gap-3">
-                            <div className="w-[120px]">
+                            <div className="w-[80px]">
                               <div className="text-xs text-gray-500 mb-1">
                                 Миқдор
                               </div>
@@ -361,7 +363,7 @@ const WorkOrderResourcePoolingForRequest = ({
                                 data-resource-id={item.resourceTypeId}
                               />
                             </div>
-                            <div className="w-[160px]">
+                            <div className="w-[100px]">
                               <div className="text-xs text-gray-500 mb-1">
                                 Бирлик нарх
                               </div>
@@ -385,7 +387,7 @@ const WorkOrderResourcePoolingForRequest = ({
                             </div>
                           </div>
                         ) : (
-                          <div className="w-[160px]">
+                          <div className="w-[100px]">
                             <div className="text-xs text-gray-500 mb-1">
                               Миқдор
                             </div>
