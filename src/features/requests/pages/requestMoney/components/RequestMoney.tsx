@@ -316,7 +316,7 @@ const RequestMoney = memo(function RequestMoney() {
       moneyType: data.finance.moneyType,
       moneyTypeId: data.finance.moneyTypeId,
       amount: data.finance.request,
-      madeAmount: data.finance.made,
+      madeAmount: data.finance.request,
       comment: data.comment || '',
     });
     setIsModalOpen(true);
