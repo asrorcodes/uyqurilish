@@ -39,9 +39,9 @@ export const useCounterpartiesPay = ({
   const [loadingDetails, setLoadingDetails] = useState<Record<number, boolean>>(
     {}
   );
-  const [loadedDetails, setLoadedDetails] = useState<Record<number, boolean>>(
-    {}
-  );
+//   const [loadedDetails, setLoadedDetails] = useState<Record<number, boolean>>(
+//     {}
+//   );
   const { toast } = useToast();
 
   const loadData = async () => {
@@ -137,11 +137,11 @@ export const useCounterpartiesPay = ({
       });
 
       // Ma'lumotlarni yangilash - source details ni qayta yuklash
-      setLoadedDetails((prev) => {
-        const updated = { ...prev };
-        delete updated[sourceId]; // sourceId ni loadedDetails dan olib tashlaymiz
-        return updated;
-      });
+    //   setLoadedDetails((prev) => {
+    //     const updated = { ...prev };
+    //     delete updated[sourceId]; // sourceId ni loadedDetails dan olib tashlaymiz
+    //     return updated;
+    //   });
       // Qayta yuklash
       await loadSourceDetails(requisitionId);
     } catch (e: any) {
@@ -232,7 +232,7 @@ export const useCounterpartiesPay = ({
         )
       );
 
-      setLoadedDetails((prev) => ({ ...prev, [sourceId]: true }));
+    //   setLoadedDetails((prev) => ({ ...prev, [sourceId]: true }));
     } catch (e: any) {
       console.error(`Failed to load details for requisition ${sourceId}`, e);
       toast({
