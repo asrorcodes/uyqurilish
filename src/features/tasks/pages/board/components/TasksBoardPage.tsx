@@ -275,7 +275,7 @@ const TasksBoardPage = () => {
     // API supports single categoryId, so we use the first one
     setFilters((prev) => ({
       ...prev,
-      workCategoryIds: categoryIds.map((c) => c.toString()) || null,
+      categoryIds: categoryIds.map((c) => c.toString()) || null,
     }));
   }, []);
 

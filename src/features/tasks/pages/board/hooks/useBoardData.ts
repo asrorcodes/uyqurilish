@@ -49,6 +49,10 @@ export const useBoardData = (filters: BoardFilters) => {
           filters.workCategoryIds && filters.workCategoryIds.length > 0
             ? filters.workCategoryIds
             : undefined;
+        const categoryIds =
+          filters.categoryIds && filters.categoryIds.length > 0
+            ? filters.categoryIds
+            : undefined;
         const bossIds =
           filters.bossId && filters.bossId.length > 0
             ? filters.bossId
@@ -58,7 +62,7 @@ export const useBoardData = (filters: BoardFilters) => {
         const createdData = await getCreatedWorks({
           buildingIds,
           buildingSectionIds,
-          workCategoryIds,
+          workCategoryIds: categoryIds,
           bossIds,
           search: filters.search || undefined,
           startDate: filters.startDate || undefined,
@@ -106,6 +110,7 @@ export const useBoardData = (filters: BoardFilters) => {
     filters.buildingIds,
     filters.buildingSectionIds,
     filters.workCategoryIds,
+    filters.categoryIds,
     filters.bossId,
     filters.search,
     filters.startDate,
