@@ -45,7 +45,7 @@ export const routePermissions: Record<string, RoleType[]> = {
   '/tasks/board': ['ADMIN', 'PTO', 'FOREMAN', 'ACCOUNTANT',],
 
   // Ресурслар
-  '/resources': ['ADMIN', 'WAREHOUSEMAN', 'CHIEF', 'FOREMAN', 'SUPPLIER'],
+  '/resources': ['ADMIN', 'WAREHOUSEMAN', 'CHIEF', 'SUPPLIER'],
 
   // Ресурслар сметаси
   '/resource-estimates': [
