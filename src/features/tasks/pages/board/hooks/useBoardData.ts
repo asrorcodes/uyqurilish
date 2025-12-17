@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   getCreatedWorks,
   getActiveWorks,
@@ -25,10 +25,14 @@ export const useBoardData = (filters: BoardFilters) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const toast = useAppToast();
+  const isInitialMount = useRef(true);
 
   useEffect(() => {
     const fetchData = async () => {
-      setLoading(true);
+      if (isInitialMount.current) {
+        setLoading(true);
+        isInitialMount.current = false;
+      }
       setError(null);
 
       try {
@@ -46,7 +50,9 @@ export const useBoardData = (filters: BoardFilters) => {
             ? filters.workCategoryIds
             : undefined;
         const bossIds =
-          filters.bossId && filters.bossId.length > 0 ? filters.bossId : undefined;
+          filters.bossId && filters.bossId.length > 0
+            ? filters.bossId
+            : undefined;
 
         // Fetch CREATED items (requires API)
         const createdData = await getCreatedWorks({
@@ -91,8 +97,11 @@ export const useBoardData = (filters: BoardFilters) => {
       }
     };
 
-    fetchData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const timeoutId = setTimeout(() => {
+      fetchData();
+    }, 1000);
+
+    return () => clearTimeout(timeoutId);
   }, [
     filters.buildingIds,
     filters.buildingSectionIds,
@@ -124,7 +133,9 @@ export const useBoardData = (filters: BoardFilters) => {
             ? filters.workCategoryIds
             : undefined;
         const bossIds =
-          filters.bossId && filters.bossId.length > 0 ? filters.bossId : undefined;
+          filters.bossId && filters.bossId.length > 0
+            ? filters.bossId
+            : undefined;
 
         // Fetch CREATED items
         const createdData = await getCreatedWorks({
@@ -235,7 +246,9 @@ export const useBoardData = (filters: BoardFilters) => {
           const fromIndex = inProgress.findIndex((w) => w.id === work.id);
           if (fromIndex !== -1) {
             const targetIndex =
-              insertIndex <= fromIndex ? insertIndex : Math.max(insertIndex - 1, 0);
+              insertIndex <= fromIndex
+                ? insertIndex
+                : Math.max(insertIndex - 1, 0);
             const targetItem = inProgress[targetIndex];
             if (targetItem && typeof targetItem.order === 'number') {
               newOrderForOrders = targetItem.order;
@@ -257,7 +270,9 @@ export const useBoardData = (filters: BoardFilters) => {
           const fromIndex = finished.findIndex((w) => w.id === work.id);
           if (fromIndex !== -1) {
             const targetIndex =
-              insertIndex <= fromIndex ? insertIndex : Math.max(insertIndex - 1, 0);
+              insertIndex <= fromIndex
+                ? insertIndex
+                : Math.max(insertIndex - 1, 0);
             const targetItem = finished[targetIndex];
             if (targetItem && typeof targetItem.order === 'number') {
               newOrderForOrders = targetItem.order;
