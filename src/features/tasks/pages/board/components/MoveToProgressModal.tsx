@@ -300,7 +300,7 @@ export const MoveToProgressModal = ({
       // Kasr qismini 3 xonaga yaxlitlash
       const rounded = Math.round(num * 1000) / 1000;
       // 3 xonali formatda ko'rsatish
-      return rounded.toLocaleString('en-En', {
+      return rounded.toLocaleString('en-US', {
         minimumFractionDigits: 0,
         maximumFractionDigits: 3,
       });
@@ -314,7 +314,7 @@ export const MoveToProgressModal = ({
     const parts = num.toString().split('.');
     const integerPart = parts[0];
     const decimalPart = parts[1] || '';
-    const formattedInteger = parseInt(integerPart, 10).toLocaleString('en-En', {
+    const formattedInteger = parseInt(integerPart, 10).toLocaleString('en-US', {
       minimumFractionDigits: 0,
       maximumFractionDigits: 3,
     });
@@ -831,7 +831,7 @@ export const MoveToProgressModal = ({
                                     {getDisplayName(item.materialType, 30)}
                                   </span>
                                   <span className="text-gray-500">
-                                    {qty.toLocaleString('en-En', {
+                                    {qty.toLocaleString('en-US', {
                                       minimumFractionDigits: 0,
                                       maximumFractionDigits: 3,
                                     })}{' '}

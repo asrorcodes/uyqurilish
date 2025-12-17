@@ -175,7 +175,7 @@ export const EditWorkOrderModal = ({
       // Kasr qismini 3 xonaga yaxlitlash
       const rounded = Math.round(num * 1000) / 1000;
       // 3 xonali formatda ko'rsatish
-      return rounded.toLocaleString('en-En', {
+      return rounded.toLocaleString('en-US', {
         minimumFractionDigits: 0,
         maximumFractionDigits: 3,
       });

@@ -78,7 +78,7 @@ export const KanbanCard = memo(
         // Kasr qismini 3 xonaga yaxlitlash
         const rounded = Math.round(num * 1000) / 1000;
         // 3 xonali formatda ko'rsatish
-        return rounded.toLocaleString('en-En', {
+        return rounded.toLocaleString('en-US', {
           minimumFractionDigits: 0,
           maximumFractionDigits: 3,
         });
@@ -151,11 +151,11 @@ export const KanbanCard = memo(
                   </span>
                   <span
                     className="text-blue-600 truncate"
-                    title={`${work.amount.toLocaleString('en-En')} ${
+                    title={`${work.amount.toLocaleString('en-US')} ${
                       work.unit
                     }`}
                   >
-                    {work.amount.toLocaleString('en-En')}{' '}
+                    {work.amount.toLocaleString('en-US')}{' '}
                     <span className="text-xs">{work.unit}</span>
                   </span>
                 </div>
@@ -229,7 +229,7 @@ export const KanbanCard = memo(
                   </div>
                 </div>
                 <span className="font-medium text-sm mr-8">
-                  {work.totalPrice.toLocaleString('en-En')} UZS
+                  {work.totalPrice.toLocaleString('en-US')} UZS
                 </span>
               </div>
             )}
