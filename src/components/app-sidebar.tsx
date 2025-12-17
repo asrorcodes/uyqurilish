@@ -283,6 +283,8 @@ export const AppSidebar = memo(function AppSidebar({
       'paymoneytocounterparties',
     ];
 
+    const isForeman = user?.roles.includes('FOREMAN');
+
     tabIds.forEach((tabId) => {
       const permissionItem = permissionsData.find((p: any) => p.name === tabId);
 
@@ -293,6 +295,14 @@ export const AppSidebar = memo(function AppSidebar({
         permissionItem.permission !== null &&
         permissionItem.permission !== undefined;
     });
+
+    if (isForeman) {
+      permissions['resourcerequest'] = true;
+      permissions['workrequest'] = false;
+      permissions['moneyrequest'] = false;
+      permissions['requestmoneyfromcounterparties'] = false;
+      permissions['paymoneytocounterparties'] = false;
+    }
 
     return permissions;
   }, [permissionsData]);

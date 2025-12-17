@@ -3,7 +3,6 @@ import {
   AlertDialog,
   AlertDialogCancel,
   AlertDialogContent,
-  AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
@@ -500,14 +499,11 @@ export const WorkOrderCreateDialog = ({
   return (
     <>
       <AlertDialog open={open} onOpenChange={onOpenChange}>
-        <AlertDialogContent className="max-w-4xl max-h-[95vh] overflow-y-auto">
+        <AlertDialogContent className="max-w-xl max-h-[95vh] overflow-y-auto bg-white">
           <AlertDialogHeader className="sticky top-0 bg-white z-10 pb-4 border-b">
             <AlertDialogTitle className="text-xl font-semibold">
               Янги иш сўрови қўшиш
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-base">
-              Иш сўрови учун маълумотларни тўлдиринг
-            </AlertDialogDescription>
           </AlertDialogHeader>
 
           {loading ? (
@@ -515,7 +511,7 @@ export const WorkOrderCreateDialog = ({
               Юкланмоқда...
             </div>
           ) : (
-            <div className="space-y-6 py-4">
+            <div className="space-y-2">
               {/* Error message */}
               {errors.submit && (
                 <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
@@ -523,7 +519,7 @@ export const WorkOrderCreateDialog = ({
                 </div>
               )}
 
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
                 {/* Building Name */}
                 <div className="space-y-2">
                   <label className="text-sm font-medium block">
@@ -533,7 +529,7 @@ export const WorkOrderCreateDialog = ({
                     value={buildingId}
                     options={buildingOptions}
                     onChange={setBuildingId}
-                    placeholder="Объект номини танланг"
+                    placeholder="Объектни танланг"
                     searchPlaceholder="Қидириш..."
                     emptyMessage="Топилмади"
                     allowCustomValue={false}
@@ -558,7 +554,7 @@ export const WorkOrderCreateDialog = ({
                     placeholder={
                       buildingId
                         ? 'Объект бўлимини танланг'
-                        : 'Аввал объект номини танланг'
+                        : 'Аввал объект танланг'
                     }
                     searchPlaceholder="Қидириш..."
                     emptyMessage={
@@ -641,20 +637,17 @@ export const WorkOrderCreateDialog = ({
                 {/* Boss */}
                 <div className="space-y-2">
                   <label className="text-sm font-medium block">
-                    Масъул <span className="text-red-500">*</span>
+                    Биргадир
                   </label>
                   <EditableCombobox
                     value={boosId}
                     options={chiefStaffOptions}
                     onChange={setBoosId}
-                    placeholder="Масъулни танланг"
+                    placeholder="Биргадирни танланг"
                     searchPlaceholder="Қидириш..."
                     emptyMessage="Топилмади"
                     allowCustomValue={true}
                   />
-                  {errors.boosId && (
-                    <p className="text-sm text-red-500 mt-1">{errors.boosId}</p>
-                  )}
                 </div>
 
                 {/* Work Code */}
@@ -778,7 +771,7 @@ export const WorkOrderCreateDialog = ({
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
                   placeholder="Қўшимча маълумот..."
-                  className="w-full h-24 border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#635bff] focus:border-transparent resize-vertical"
+                  className="w-full h-[50px] border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#635bff] focus:border-transparent resize-vertical"
                 />
               </div>
 
@@ -829,6 +822,7 @@ export const WorkOrderCreateDialog = ({
         onSave={handleResourcePoolingSave}
         buildingId={buildingId ? Number(buildingId) : undefined}
         workName={workTypeName}
+        maxWidth='max-w-2xl'
       />
     </>
   );

@@ -38,14 +38,14 @@ export const routePermissions: Record<string, RoleType[]> = {
   '/objects': ['ADMIN', 'PTO'],
 
   // Ишлар
-  '/tasks/works': ['ADMIN', 'PTO', 'FOREMAN', 'CHIEF'],
-  '/tasks/work-plan': ['ADMIN', 'PTO', 'FOREMAN', 'CHIEF'],
-  '/tasks/work-types': ['ADMIN', 'PTO', 'FOREMAN', 'CHIEF'],
-  '/tasks/work-categories': ['ADMIN', 'PTO', 'FOREMAN', 'CHIEF'],
+  '/tasks/works': ['ADMIN', 'PTO'],
+  '/tasks/work-plan': ['ADMIN', 'PTO'],
+  '/tasks/work-types': ['ADMIN', 'PTO'],
+  '/tasks/work-categories': ['ADMIN', 'PTO'],
   '/tasks/board': ['ADMIN', 'PTO', 'FOREMAN', 'ACCOUNTANT',],
 
   // Ресурслар
-  '/resources': ['ADMIN', 'WAREHOUSEMAN', 'CHIEF', 'FOREMAN', 'SUPPLIER'],
+  '/resources': ['ADMIN', 'WAREHOUSEMAN', 'CHIEF', 'SUPPLIER'],
 
   // Ресурслар сметаси
   '/resource-estimates': [
