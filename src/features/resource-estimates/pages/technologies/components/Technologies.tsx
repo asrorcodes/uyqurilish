@@ -164,11 +164,11 @@ const Technologies = () => {
           return (
             <div className="px-2 py-1">
               {usedAmount
-                ? Number(usedAmount).toLocaleString('en-En', {
+                ? Number(usedAmount).toLocaleString('en-US', {
                     minimumFractionDigits: 0,
                     maximumFractionDigits: 3,
                   })
-                : '0.000'}
+                : '0'}
             </div>
           );
         },
@@ -186,11 +186,11 @@ const Technologies = () => {
           return (
             <div className="px-2 py-1 font-semibold">
               {difference
-                ? Number(difference).toLocaleString('en-En', {
+                ? Number(difference).toLocaleString('en-US', {
                     minimumFractionDigits: 0,
                     maximumFractionDigits: 3,
                   })
-                : '0.000'}
+                : '0'}
             </div>
           );
         },
@@ -206,11 +206,11 @@ const Technologies = () => {
           return (
             <div className="px-2 py-1">
               {totalUsedPrice
-                ? Number(totalUsedPrice).toLocaleString('en-En', {
+                ? Number(totalUsedPrice).toLocaleString('en-US', {
                     minimumFractionDigits: 0,
                     maximumFractionDigits: 3,
                   })
-                : '0.000'}
+                : '0'}
             </div>
           );
         },
@@ -228,11 +228,11 @@ const Technologies = () => {
           return (
             <div className="px-2 py-1 font-semibold">
               {priceDifference
-                ? Number(priceDifference).toLocaleString('en-En', {
+                ? Number(priceDifference).toLocaleString('en-US', {
                     minimumFractionDigits: 0,
                     maximumFractionDigits: 3,
                   })
-                : '0.000'}
+                : '0'}
             </div>
           );
         },
