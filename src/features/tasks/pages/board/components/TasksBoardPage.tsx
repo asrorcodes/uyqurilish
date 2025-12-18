@@ -79,10 +79,6 @@ const TasksBoardPage = () => {
     }
   }, [filters]);
 
-  // Debug: filters o'zgarishini kuzatish
-  useEffect(() => {
-    console.log('[TasksBoardPage] filters changed:', filters);
-  }, [filters]);
 
   // Fetch permissions for workrequest
   useEffect(() => {
@@ -148,16 +144,11 @@ const TasksBoardPage = () => {
     setFilters({});
   }, []);
 
-  // Debug: BoardFilters dan kelayotgan onFiltersChange ni log qilish
   const handleFiltersChange = useCallback(
     (nextFilters: BoardFiltersType) => {
-      console.log('[TasksBoardPage] onFiltersChange called:', {
-        prevFilters: filters,
-        nextFilters,
-      });
       setFilters(nextFilters);
     },
-    [filters]
+    []
   );
 
   const handleCardClick = useCallback((work: BoardWorkItem) => {
@@ -280,9 +271,8 @@ const TasksBoardPage = () => {
   }, []);
 
   // Handle duplicate work
-  const handleDuplicate = useCallback((work: BoardWorkItem) => {
+  const handleDuplicate = useCallback((_work: BoardWorkItem) => {
     // TODO: Implement duplicate API call
-    console.log('Duplicate work:', work);
     // toast.success('Muvaffaqiyatli', 'Иш дубликат қилинди');
   }, []);
 
@@ -314,9 +304,8 @@ const TasksBoardPage = () => {
 
   // Handle delete work
   const handleDelete = useCallback(
-    async (work: BoardWorkItem) => {
+    async (_work: BoardWorkItem) => {
       // TODO: Implement delete API call
-      console.log('Delete work:', work);
       toast.error('Xatolik', 'Ўчириш функционали хали амалга оширилмаган');
     },
     [toast]
