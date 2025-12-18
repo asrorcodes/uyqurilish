@@ -162,6 +162,7 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
   }, [apiParams]);
 
   // Filter bilan query'lar - har doim chaqiriladi, lekin enabled prop'i bilan boshqariladi
+  // placeholderData: asosiy cache'dan ma'lumotni ko'rsatadi, background'da yangi so'rov yuboriladi
   const createdQuery = useQuery<BoardWorkItem[]>({
     queryKey: boardDataKeys.created(filters),
     queryFn: async () => {
@@ -169,9 +170,18 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
       return data;
     },
     enabled: hasFilters, // Faqat filter bo'lsa so'rov yuboriladi
-    staleTime: 30 * 1000, // 30 sekund
+    placeholderData: (previousData) => {
+      // Agar asosiy cache'da ma'lumot bo'lsa, frontend'da filter qilib ko'rsatamiz
+      // Bu avval cache'dan ko'rsatadi, keyin background'da yangi so'rov yuboriladi
+      if (createdBaseQuery.data) {
+        return filterItems(createdBaseQuery.data, filters);
+      }
+      return previousData;
+    },
+    staleTime: 2 * 60 * 1000, // 2 minut - cache'dan tez ko'rsatish uchun
     gcTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
+    // refetchOnMount: false - bu filter o'zgarganda ham ishlaydi, lekin biz xohlaymizki background'da refetch bo'lsin
   });
 
   const activeQuery = useQuery<{
@@ -188,7 +198,19 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
       return data;
     },
     enabled: hasFilters,
-    staleTime: 30 * 1000,
+    placeholderData: (previousData) => {
+      // Agar asosiy cache'da ma'lumot bo'lsa, frontend'da filter qilib ko'rsatamiz
+      if (activeBaseQuery.data) {
+        const filteredInProgress = filterItems(activeBaseQuery.data.inProgress, filters);
+        const filteredFinished = filterItems(activeBaseQuery.data.finished, filters);
+        return {
+          inProgress: filteredInProgress,
+          finished: filteredFinished,
+        };
+      }
+      return previousData;
+    },
+    staleTime: 2 * 60 * 1000, // 2 minut - cache'dan tez ko'rsatish uchun
     gcTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
   });
