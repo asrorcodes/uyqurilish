@@ -985,7 +985,10 @@ const WorkRequest = () => {
                   handleRowEdit(row);
                 }}
               >
-                {value || 0}
+                {Number(value).toLocaleString('en-US', {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 3,
+                }) || 0}
               </span>
             );
           },
@@ -1039,7 +1042,12 @@ const WorkRequest = () => {
                   }
                 }}
               >
-                {value ? value.toLocaleString() : '0'}
+                {value
+                  ? value.toLocaleString('en-US', {
+                      minimumFractionDigits: 0,
+                      maximumFractionDigits: 3,
+                    })
+                  : '0'}
               </span>
             );
           },
@@ -1063,7 +1071,10 @@ const WorkRequest = () => {
 
             return (
               <span className="font-semibold text-gray-900">
-                {total.toLocaleString()}
+                {total.toLocaleString('en-US', {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 3,
+                })}
               </span>
             );
           },
