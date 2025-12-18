@@ -170,7 +170,7 @@ export default function LoginPage() {
           </form>
 
           <div className="text-center text-sm font-normal">
-            Демо версияни керакми?{' '}
+            Демо версия керакми?{' '}
             <a
               target="link"
               href="http://t.me/odi1ov"
@@ -181,20 +181,19 @@ export default function LoginPage() {
           </div>
         </div>
       </div>
-
       <div
-        className="hidden lg:flex flex-col items-center justify-center w-full lg:w-[58%] min-h-screen p-12 xl:p-20"
+        className="hidden lg:flex flex-col items-center justify-center w-full lg:w-[58%] min-h-screen p-12"
         style={{
           background:
             'linear-gradient(135deg, #6d28d9 30%, #a855f7 50%, #6d28d9 70%)',
         }}
       >
-        <div className="max-w-2xl w-full flex flex-col items-center gap-12">
+        <div className="max-w-2xl w-full flex flex-col items-center xl:gap-6">
           <div className="w-32 h-32 flex items-center justify-center border-2 border-pink-300/30 rounded-3xl bg-pink-400/20">
             <ChartLine size={70} className="text-white" />
           </div>
 
-          <h2 className="text-center text-4xl xl:text-5xl font-bold text-white leading-tight">
+          <h2 className="text-center text-3xl xl:text-4xl 2xl:text-5xl font-bold text-white leading-tight">
             Бизнесингизни осон бошқаринг
           </h2>
 
@@ -204,13 +203,13 @@ export default function LoginPage() {
             ривожлантиришга ёрдам беради.
           </p>
 
-          <div className="flex flex-col items-start gap-4 w-full max-w-lg">
+          <div className="flex flex-col items-start gap-4 xl:gap-2 w-full max-w-xl">
             <div className="flex items-center justify-start gap-3">
               <div className="w-10 h-10 rounded-lg bg-pink-400/20 flex items-center justify-center flex-shrink-0">
                 <Check size={24} className="text-white" />
               </div>
               <span className="text-base font-normal text-white/95 flex items-center gap-1">
-                Сметани юқланг қолғани, босиш(click <Pointer size={15} />)
+                Сметани юқланг, қолганини босиш(click <Pointer size={15} />)
                 орқали бошқаринг
               </span>
             </div>

@@ -659,7 +659,7 @@ export const WorkOrderCreateDialog = ({
                     value={workCode}
                     onChange={(e) => setWorkCode(e.target.value)}
                     placeholder="Иш коди"
-                    className="w-full"
+                    className="w-full border"
                   />
                   {errors.workCode && (
                     <p className="text-sm text-red-500 mt-1">
@@ -699,7 +699,7 @@ export const WorkOrderCreateDialog = ({
                     onChange={handleAmountChange}
                     onFocus={handleInputFocus}
                     placeholder="Миқдор"
-                    className="w-full"
+                    className="w-full border"
                   />
                   {errors.amount && (
                     <p className="text-sm text-red-500 mt-1">{errors.amount}</p>
@@ -720,7 +720,7 @@ export const WorkOrderCreateDialog = ({
                     onChange={handleUnitPriceChange}
                     onFocus={handleInputFocus}
                     placeholder="Нарх"
-                    className="w-full"
+                    className="w-full border"
                   />
                   {errors.unitPrice && (
                     <p className="text-sm text-red-500 mt-1">
@@ -739,7 +739,7 @@ export const WorkOrderCreateDialog = ({
                     value={start}
                     onChange={(e) => setStart(e.target.value)}
                     min={getTodayDate()}
-                    className="w-full"
+                    className="w-full border"
                   />
                   {errors.start && (
                     <p className="text-sm text-red-500 mt-1">{errors.start}</p>
@@ -756,7 +756,7 @@ export const WorkOrderCreateDialog = ({
                     value={end}
                     onChange={(e) => setEnd(e.target.value)}
                     min={start || getTodayDate()}
-                    className="w-full"
+                    className="w-full border"
                   />
                   {errors.end && (
                     <p className="text-sm text-red-500 mt-1">{errors.end}</p>

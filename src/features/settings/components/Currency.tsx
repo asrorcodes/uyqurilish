@@ -178,7 +178,6 @@ const Currency = () => {
                 onChange={(e) =>
                   handleCellEdit('code', e.target.value.toUpperCase())
                 }
-                maxLength={3}
               />
             ) : (
               <Badge variant="outline">{row.code}</Badge>
@@ -206,7 +205,7 @@ const Currency = () => {
           onClick: (row) =>
             setDeleteDialog({ open: true, type: 'single', id: row.id }),
           variant: 'destructive',
-          show: () => editingRowId === null,
+          show: (row) => editingRowId !== row.id,
         },
       ],
       onRowClick: handleRowClick,
@@ -245,7 +244,7 @@ const Currency = () => {
           onSizeChange={setSize}
         />
         <div className="flex items-center gap-2">
-          <Button onClick={handleAddNew} size="sm">
+          <Button onClick={handleAddNew} size="sm" className='bg-[#635bff] text-white'>
             <Plus className="w-4 h-4 mr-2" />
             Valyuta qo'shish
           </Button>
