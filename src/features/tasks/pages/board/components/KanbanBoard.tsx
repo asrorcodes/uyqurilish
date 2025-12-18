@@ -18,6 +18,10 @@ interface KanbanBoardProps {
   onDuplicate?: (work: BoardWorkItem) => void;
   onArchive?: (work: BoardWorkItem) => void;
   onDelete?: (work: BoardWorkItem) => void;
+  // Column-level loading flags
+  createdLoading?: boolean;
+  inProgressLoading?: boolean;
+  finishedLoading?: boolean;
 }
 
 export const KanbanBoard = memo(({
@@ -25,6 +29,9 @@ export const KanbanBoard = memo(({
   inProgress,
   finished,
   categories,
+  createdLoading,
+  inProgressLoading,
+  finishedLoading,
   onCardClick,
   onMoveToProgress,
   onStatusChange,
@@ -49,18 +56,44 @@ export const KanbanBoard = memo(({
     }
   }, [onStatusChange]);
 
+  // CREATED ustuni uchun lokal category filter (faqat frontend)
+  const filteredCreated = useMemo(() => {
+    // Agar hech qaysi kategoriya tanlanmagan bo'lsa - hech qanday ish ko'rsatilmaydi
+    if (!selectedCategoryIds || selectedCategoryIds.length === 0) {
+      return [];
+    }
+
+    const selectedNames = new Set(
+      categories
+        .filter((c) => selectedCategoryIds.includes(c.id))
+        .map((c) => c.name)
+    );
+
+    // BoardWorkItem dagi categoryName bilan solishtiramiz
+    return created.filter((w) => selectedNames.has(w.categoryName));
+  }, [created, categories, selectedCategoryIds]);
+
   // Memoize column data mapping
-  const columnData = useMemo(() => ({
-    CREATED: created,
-    IN_PROGRESS: inProgress,
-    FINISHED: finished,
-  }), [created, inProgress, finished]);
+  const columnData = useMemo(
+    () => ({
+      CREATED: filteredCreated,
+      IN_PROGRESS: inProgress,
+      FINISHED: finished,
+    }),
+    [filteredCreated, inProgress, finished]
+  );
 
   return (
     <div className="flex gap-4 h-full overflow-x-auto pb-4">
       {COLUMN_CONFIG.map(({ status, title, color }) => {
         const isCreated = status === 'CREATED';
         const works = columnData[status];
+        const isLoading =
+          status === 'CREATED'
+            ? createdLoading
+            : status === 'IN_PROGRESS'
+              ? inProgressLoading
+              : finishedLoading;
         
         return (
           <KanbanColumn
@@ -69,6 +102,7 @@ export const KanbanBoard = memo(({
             status={status}
             title={title}
             works={works}
+            isLoading={!!isLoading}
             categories={categories}
             onCardClick={isCreated ? handleCardClick : onCardClick}
             onDrop={handleDrop} // All columns can accept drops (including reordering within same column)

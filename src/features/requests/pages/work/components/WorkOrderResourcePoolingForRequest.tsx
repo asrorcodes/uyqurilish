@@ -357,7 +357,7 @@ const WorkOrderResourcePoolingForRequest = ({
                                   }
                                 }}
                                 disabled={isDisabled}
-                                className="h-9 text-right"
+                                className="h-9 text-right border border-gray-400"
                                 allowDecimals={true}
                                 emptyWhenZero={true}
                                 data-resource-id={item.resourceTypeId}
@@ -379,7 +379,7 @@ const WorkOrderResourcePoolingForRequest = ({
                                   }
                                 }}
                                 disabled={isDisabled}
-                                className="h-9 text-right"
+                                className="h-9 text-right border border-gray-400"
                                 allowDecimals={true}
                                 emptyWhenZero={true}
                                 placeholder="0"
@@ -415,7 +415,7 @@ const WorkOrderResourcePoolingForRequest = ({
                                 }
                               }}
                               disabled={isDisabled}
-                              className="h-9 text-right"
+                              className="h-9 text-right border border-gray-400"
                               allowDecimals={true}
                               emptyWhenZero={true}
                               data-resource-id={item.resourceTypeId}
