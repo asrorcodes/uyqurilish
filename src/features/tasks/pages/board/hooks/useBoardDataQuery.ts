@@ -149,6 +149,7 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
 
   // Filter bilan ma'lumotlar - filter o'zgarganda background'da yangilanadi
   // hasFilters ni categoriesQuery dan keyin hisoblaymiz (Hook tartibini saqlash uchun)
+  // hasFilters - barcha filterlar (building, category, boss, sana, search) mavjudligini tekshiradi
   const hasFilters = useMemo(() => {
     return !!(
       apiParams.buildingIds ||
@@ -161,29 +162,48 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
     );
   }, [apiParams]);
 
+  // hasBuildingFilter - faqat buildingIds yoki buildingSectionIds bo'lsa true
+  // Agar building filter bo'lsa, barcha API'larga so'rov yuboriladi:
+  // - CREATED: /works/boards/requires?status=CREATED
+  // - IN_PROGRESS: /works/boards/orders?status=IN_PROGRESS
+  // - COMPLETED: /works/boards/orders?status=COMPLETED
+  const hasBuildingFilter = useMemo(() => {
+    return !!(apiParams.buildingIds || apiParams.buildingSectionIds);
+  }, [apiParams]);
+
   // Filter bilan query'lar - har doim chaqiriladi, lekin enabled prop'i bilan boshqariladi
   // placeholderData: asosiy cache'dan ma'lumotni ko'rsatadi, background'da yangi so'rov yuboriladi
+  // CREATED query - faqat buildingIds bo'lsa so'rov yuboriladi
   const createdQuery = useQuery<BoardWorkItem[]>({
     queryKey: boardDataKeys.created(filters),
     queryFn: async () => {
       const data = await getCreatedWorks(apiParams);
       return data;
     },
-    enabled: hasFilters, // Faqat filter bo'lsa so'rov yuboriladi
+    enabled: hasBuildingFilter, // Faqat buildingIds bo'lsa so'rov yuboriladi
     placeholderData: (previousData) => {
-      // Agar asosiy cache'da ma'lumot bo'lsa, frontend'da filter qilib ko'rsatamiz
-      // Bu avval cache'dan ko'rsatadi, keyin background'da yangi so'rov yuboriladi
+      // Agar asosiy cache'da ma'lumot bo'lsa, faqat buildingIds filterini qo'llaymiz
+      // Sana, category, boss filterlari CREATED ustuniga ta'sir qilmaydi
       if (createdBaseQuery.data) {
-        return filterItems(createdBaseQuery.data, filters);
+        if (filters.buildingIds && filters.buildingIds.length > 0) {
+          return createdBaseQuery.data.filter((item) =>
+            filters.buildingIds!.includes(String(item.buildingId))
+          );
+        }
+        return createdBaseQuery.data;
       }
       return previousData;
     },
     staleTime: 2 * 60 * 1000, // 2 minut - cache'dan tez ko'rsatish uchun
     gcTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
-    // refetchOnMount: false - bu filter o'zgarganda ham ishlaydi, lekin biz xohlaymizki background'da refetch bo'lsin
   });
 
+  // ACTIVE query - barcha filterlar bo'lsa so'rov yuboriladi
+  // enabled: hasFilters - bu quyidagilarni anglatadi:
+  // 1. Agar faqat category, boss, sana, search bo'lsa (hasOtherFilters) → faqat orders API'ga so'rov
+  // 2. Agar buildingIds bo'lsa (hasBuildingFilter) → orders API'ga ham so'rov
+  // 3. Agar buildingIds + boshqa filterlar bo'lsa → orders API'ga ham so'rov
   const activeQuery = useQuery<{
     inProgress: BoardWorkItem[];
     finished: BoardWorkItem[];
@@ -197,7 +217,7 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
       });
       return data;
     },
-    enabled: hasFilters,
+    enabled: hasFilters, // Barcha filterlar bo'lsa so'rov yuboriladi (building yoki boshqa filterlar)
     placeholderData: (previousData) => {
       // Agar asosiy cache'da ma'lumot bo'lsa, frontend'da filter qilib ko'rsatamiz
       if (activeBaseQuery.data) {
@@ -218,15 +238,22 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
   // Ma'lumotlarni tanlash: filter bo'lsa filter natijasini, aks holda asosiy ma'lumotlarni
   // useMemo Hook'lar har doim bir xil tartibda chaqirilishi kerak
   const created = useMemo(() => {
-    if (hasFilters && createdQuery.data) {
+    // Agar building filter bo'lsa va createdQuery.data mavjud bo'lsa, backend natijasini ishlatamiz
+    if (hasBuildingFilter && createdQuery.data) {
       return createdQuery.data;
     }
-    // Filter yo'q bo'lsa, asosiy ma'lumotlardan frontend'da filter qilamiz
+    // Agar building filter bo'lmasa, asosiy ma'lumotlarni qaytaramiz (sana, category, boss filterlari CREATED ustuniga ta'sir qilmaydi)
     if (createdBaseQuery.data) {
-      return filterItems(createdBaseQuery.data, filters);
+      // Faqat buildingIds filterini qo'llaymiz (agar mavjud bo'lsa)
+      if (filters.buildingIds && filters.buildingIds.length > 0) {
+        return createdBaseQuery.data.filter((item) =>
+          filters.buildingIds!.includes(String(item.buildingId))
+        );
+      }
+      return createdBaseQuery.data;
     }
     return [];
-  }, [hasFilters, createdQuery.data, createdBaseQuery.data, filters]);
+  }, [hasBuildingFilter, createdQuery.data, createdBaseQuery.data, filters.buildingIds]);
 
   const active = useMemo(() => {
     if (hasFilters && activeQuery.data) {
@@ -244,20 +271,16 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
     return { inProgress: [], finished: [] };
   }, [hasFilters, activeQuery.data, activeBaseQuery.data, filters]);
 
-  // Loading state - asosiy yoki filter query loading bo'lsa
+  // Loading state - faqat asosiy (initial) yuklanish uchun
   const loading = useMemo(() => {
     return (
       createdBaseQuery.isLoading ||
       activeBaseQuery.isLoading ||
-      (hasFilters && (createdQuery.isLoading || activeQuery.isLoading)) ||
       categoriesQuery.isLoading
     );
   }, [
     createdBaseQuery.isLoading,
     activeBaseQuery.isLoading,
-    hasFilters,
-    createdQuery.isLoading,
-    activeQuery.isLoading,
     categoriesQuery.isLoading,
   ]);
 
@@ -266,7 +289,8 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
     return (
       createdBaseQuery.error ||
       activeBaseQuery.error ||
-      (hasFilters && (createdQuery.error || activeQuery.error)) ||
+      (hasBuildingFilter && createdQuery.error) ||
+      (hasFilters && activeQuery.error) ||
       categoriesQuery.error
     )
       ? 'Ma\'lumot yuklashda xatolik'
@@ -274,8 +298,9 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
   }, [
     createdBaseQuery.error,
     activeBaseQuery.error,
-    hasFilters,
+    hasBuildingFilter,
     createdQuery.error,
+    hasFilters,
     activeQuery.error,
     categoriesQuery.error,
   ]);
@@ -289,15 +314,20 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
         categoriesQuery.refetch(),
       ];
       
-      if (hasFilters) {
+      // Building filter bo'lsa, createdQuery ni ham refetch qilamiz
+      if (hasBuildingFilter) {
         promises.push(createdQuery.refetch());
+      }
+      
+      // Barcha filterlar bo'lsa, activeQuery ni ham refetch qilamiz
+      if (hasFilters) {
         promises.push(activeQuery.refetch());
       }
       
       const results = await Promise.all(promises);
       return results;
     },
-    [createdBaseQuery, activeBaseQuery, createdQuery, activeQuery, categoriesQuery, hasFilters]
+    [createdBaseQuery, activeBaseQuery, createdQuery, activeQuery, categoriesQuery, hasBuildingFilter, hasFilters]
   );
 
   return {
@@ -314,7 +344,7 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
     error: error ? String(error) : null,
     refetch,
     // Individual query states
-    createdQuery: hasFilters ? createdQuery : createdBaseQuery,
+    createdQuery: hasBuildingFilter ? createdQuery : createdBaseQuery,
     activeQuery: hasFilters ? activeQuery : activeBaseQuery,
   };
 };

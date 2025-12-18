@@ -29,6 +29,8 @@ export const useBoardData = (filters: BoardFilters) => {
     loading,
     error,
     refetch: queryRefetch,
+    createdQuery,
+    activeQuery,
   } = useBoardDataQuery(filters);
 
   // Refetch function - React Query refetch'ni chaqiramiz
@@ -396,8 +398,13 @@ export const useBoardData = (filters: BoardFilters) => {
     created,
     inProgress,
     finished,
+    // Global loading (initial yuklanish uchun)
     loading,
     error,
+    // Column-level loading (filter paytida har bir ustun uchun)
+    createdLoading: createdQuery?.isFetching ?? false,
+    inProgressLoading: activeQuery?.isFetching ?? false,
+    finishedLoading: activeQuery?.isFetching ?? false,
     refetch,
     handleMoveToProgress,
     handleStatusChange,
