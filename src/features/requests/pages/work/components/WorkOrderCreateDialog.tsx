@@ -646,7 +646,7 @@ export const WorkOrderCreateDialog = ({
                     placeholder="Биргадирни танланг"
                     searchPlaceholder="Қидириш..."
                     emptyMessage="Топилмади"
-                    allowCustomValue={true}
+                    allowCustomValue={false}
                   />
                 </div>
 
