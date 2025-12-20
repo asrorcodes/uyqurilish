@@ -159,12 +159,12 @@ deploy_prod:
     - echo "Deploying PRODUCTION container..."
     - docker stop $CONTAINER_NAME 2>/dev/null || true
     - docker rm $CONTAINER_NAME 2>/dev/null || true
-    - docker run -d --name $CONTAINER_NAME --restart unless-stopped -p 80:80 $IMAGE_NAME:prod-latest
+    - docker run -d --name $CONTAINER_NAME --restart unless-stopped -p 5555:80 $IMAGE_NAME:prod-latest
     - echo "Waiting for container to start..."
     - sleep 5
     - docker ps | grep $CONTAINER_NAME || (echo "Container failed to start!" && exit 1)
     - docker image prune -f
-    - echo "PRODUCTION deployed successfully → https://your-domain.com"
+    - echo "PRODUCTION deployed successfully → https://your-server-ip:5555"
   only:
     - main
   dependencies:
@@ -172,4 +172,4 @@ deploy_prod:
   when: manual
   environment:
     name: production
-    url: https://your-domain.com
+    url: https://your-server-ip:5555
