@@ -561,6 +561,7 @@ export interface WorkOrderResourceHistoryItem {
   moneyTypeName: string;
   moneyTypeId: number;
   requisitionStatus: string | null;
+  usedDate: string
 }
 
 // Pre-payment (avans) item

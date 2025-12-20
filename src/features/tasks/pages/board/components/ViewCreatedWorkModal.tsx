@@ -33,7 +33,6 @@ import {
   getCreatedWorkDetail,
   getRequiredResourcesForCreatedWork,
   getWorkOrderResourcesByRequiredWorkId,
-  getWorkReportByRequiredWorkId,
   type CreatedWorkDetail,
   type RequiredResourceItem,
   type WorkOrderResourceHistoryItem,
@@ -43,6 +42,7 @@ import type { BoardWorkItem } from '../types';
 import { useAppToast } from '@/components/common/Toast';
 import { ImagePreviewDialog } from '@/features/resources/components/ImagePreviewDialog';
 import { WorkReportDialog } from '../../works/components/WorkReportDialog';
+import { api } from '@/shared/lib/axios';
 
 interface ViewCreatedWorkModalProps {
   open: boolean;
@@ -237,19 +237,19 @@ export const ViewCreatedWorkModal = ({
   useEffect(() => {
     if (!filesOpen || !work?.id) return;
 
-    const fetchFilesAndReport = async () => {
+    const fetchReport = async () => {
       try {
         setFilesLoading(true);
         setFilesError(null);
         setReportLoading(true);
-        const response = await getWorkReportByRequiredWorkId(work.id);
-        setFiles(response.data?.files || []);
+
+        const res = await api.get(`/reports/works`, {
+          params: { requiredWorkId: work.requiredWorkId },
+        });
 
         // Report ma'lumotlari bo'lsa, uni saqlash
-        if (response.data?.report) {
-          setReportData(response.data.report);
-          // Report'dan boss name ni olish (agar mavjud bo'lsa)
-          // work object'dan bossName ni olish
+        if (res.status < 400) {
+          setReportData(res.data.data);
           if (work?.bossName) {
             setReportBossName(work.bossName);
           }
@@ -268,7 +268,7 @@ export const ViewCreatedWorkModal = ({
       }
     };
 
-    fetchFilesAndReport();
+    fetchReport();
   }, [filesOpen, work?.id, work?.bossName]);
 
   // Reset when modal closes
@@ -527,7 +527,7 @@ export const ViewCreatedWorkModal = ({
                                               item?.usedAmount || 0
                                             )}
                                           </span>
-                                          {item.totalUsedPrice && (
+                                          {item.totalUsedPrice != null && (
                                             <span className="text-gray-500">
                                               • Миқдор фарқи:{' '}
                                               {formatNumber(
@@ -773,6 +773,25 @@ export const ViewCreatedWorkModal = ({
                                       );
                                     };
 
+                                    const formatDateTime = (
+                                      timestep: string
+                                    ): string => {
+                                      const date = new Date(timestep);
+
+                                      const DD = date
+                                        .getDate()
+                                        .toString()
+                                        .padStart(2, '0');
+                                      const MM = (date.getMonth() + 1)
+                                        .toString()
+                                        .padStart(2, '0');
+                                      const YYYY = date
+                                        .getFullYear()
+                                        .toString();
+
+                                      return `${DD}.${MM}.${YYYY}`;
+                                    };
+
                                     const total =
                                       (item.price || 0) * (item.amount || 0);
 
@@ -785,20 +804,32 @@ export const ViewCreatedWorkModal = ({
                                           {getTypeBadge()}
                                         </td>
                                         <td className="px-4 py-3 text-sm text-gray-700">
-                                          {/* API sanani qaytarmaydi, hozircha bo'sh qoldiriladi */}
-                                          —
+                                          {formatDateTime(item.usedDate)}
                                         </td>
                                         <td className="px-4 py-3 text-sm text-gray-700">
                                           {item.resourceTypeName}
                                         </td>
                                         <td className="px-4 py-3 text-sm text-gray-700 text-right">
-                                          {item.amount} {item.unit}
+                                          {item.amount.toLocaleString('en-US', {
+                                            minimumFractionDigits: 0,
+                                            maximumFractionDigits: 3,
+                                          })}{' '}
+                                          {item.unit}
                                         </td>
                                         <td className="px-4 py-3 text-sm text-gray-700 text-right">
-                                          {(item.price || 0).toLocaleString()}
+                                          {(item.price || 0).toLocaleString(
+                                            'en-US',
+                                            {
+                                              minimumFractionDigits: 0,
+                                              maximumFractionDigits: 3,
+                                            }
+                                          )}
                                         </td>
                                         <td className="px-4 py-3 text-sm font-medium text-gray-900 text-right">
-                                          {total.toLocaleString()}
+                                          {total.toLocaleString('en-US', {
+                                            minimumFractionDigits: 0,
+                                            maximumFractionDigits: 3,
+                                          })}
                                         </td>
                                       </tr>
                                     );
@@ -819,7 +850,7 @@ export const ViewCreatedWorkModal = ({
                       <div className="flex items-center gap-2">
                         <Paperclip size={18} className="text-gray-600" />
                         <span className="font-medium text-gray-900">
-                          Файллар ({files.length})
+                          Файллар
                         </span>
                       </div>
                       {filesOpen ? (
