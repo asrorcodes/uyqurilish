@@ -202,9 +202,9 @@ export const ImportStep2Dialog = ({
           <AlertDialogCancel>Бекор қилиш</AlertDialogCancel>
           <Button
             onClick={onUpload}
-            // disabled={
-            //   !cells || cells.length === 0 || loading || !selectedSection
-            // }
+            disabled={
+              !cells || cells.length === 0 || loading || !selectedSection
+            }
             className="bg-[#635bff] text-white"
           >
             Юклаш
