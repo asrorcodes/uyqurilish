@@ -94,7 +94,15 @@ const EmployeesPage = () => {
   );
 
   const filteredRoles = useMemo(
-    () => roles.filter((r) => r.name?.toLowerCase() !== 'app_chief'),
+    () =>
+      roles.filter((r) => {
+        const roleName = r.name?.toLowerCase();
+        return (
+          roleName !== 'app_chief' &&
+          roleName !== 'offline_access' &&
+          roleName !== 'default-roles-prodrealm'
+        );
+      }),
     [roles]
   );
 
@@ -152,7 +160,7 @@ const EmployeesPage = () => {
 
   const roleOptions = useMemo(
     () =>
-      roles
+      filteredRoles
         .filter((r) => !excluded.includes(r.name))
         .map((r) => ({
           label: getRoleLabel(r.name),
