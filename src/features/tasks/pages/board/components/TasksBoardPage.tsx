@@ -15,6 +15,7 @@ import type {
 } from '../types';
 import { useBoardData } from '../hooks/useBoardData';
 import { Loader2 } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const TasksBoardPage = () => {
   const toast = useAppToast();
@@ -28,6 +29,8 @@ const TasksBoardPage = () => {
     null
   );
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>([]);
+  const [categoryFilterInitialized, setCategoryFilterInitialized] =
+    useState(false);
 
   // Permissions state
   const [workRequestPermissions, setWorkRequestPermissions] = useState<{
@@ -46,6 +49,9 @@ const TasksBoardPage = () => {
     finished,
     categories,
     loading,
+    createdLoading,
+    inProgressLoading,
+    finishedLoading,
     error,
     handleStatusChange: handleStatusChangeApi,
     handleReorder: handleReorderApi,
@@ -79,10 +85,16 @@ const TasksBoardPage = () => {
     }
   }, [filters]);
 
-  // Debug: filters o'zgarishini kuzatish
+  // CREATED ustunidagi kategoriya filtri uchun default holat:
+  // birinchi marta kategoriyalar kelganda, barcha kategoriyalar tanlab qo'yiladi.
+  // Keyin foydalanuvchi o'zgartirgandan so'ng, qayta avtomatik to'ldirilmaydi.
   useEffect(() => {
-    console.log('[TasksBoardPage] filters changed:', filters);
-  }, [filters]);
+    if (!categoryFilterInitialized && categories && categories.length > 0) {
+      setSelectedCategoryIds(categories.map((c) => c.id));
+      setCategoryFilterInitialized(true);
+    }
+  }, [categories, categoryFilterInitialized]);
+
 
   // Fetch permissions for workrequest
   useEffect(() => {
@@ -148,16 +160,11 @@ const TasksBoardPage = () => {
     setFilters({});
   }, []);
 
-  // Debug: BoardFilters dan kelayotgan onFiltersChange ni log qilish
   const handleFiltersChange = useCallback(
     (nextFilters: BoardFiltersType) => {
-      console.log('[TasksBoardPage] onFiltersChange called:', {
-        prevFilters: filters,
-        nextFilters,
-      });
       setFilters(nextFilters);
     },
-    [filters]
+    []
   );
 
   const handleCardClick = useCallback((work: BoardWorkItem) => {
@@ -268,21 +275,16 @@ const TasksBoardPage = () => {
     refetch();
   }, [refetch]);
 
-  // Handle category filter change from column header
+  // Handle category filter change from CREATED column header
+  // Bu filter faqat \"Яратилди\" ustunini frontend'da filter qiladi,
+  // backend API filterlariga ta'sir qilmaydi
   const handleCategoryFilterChange = useCallback((categoryIds: number[]) => {
     setSelectedCategoryIds(categoryIds);
-    // Update filters with first selected category (or null if empty)
-    // API supports single categoryId, so we use the first one
-    setFilters((prev) => ({
-      ...prev,
-      workCategoryIds: categoryIds.map((c) => c.toString()) || null,
-    }));
   }, []);
 
   // Handle duplicate work
-  const handleDuplicate = useCallback((work: BoardWorkItem) => {
+  const handleDuplicate = useCallback((_work: BoardWorkItem) => {
     // TODO: Implement duplicate API call
-    console.log('Duplicate work:', work);
     // toast.success('Muvaffaqiyatli', 'Иш дубликат қилинди');
   }, []);
 
@@ -314,9 +316,8 @@ const TasksBoardPage = () => {
 
   // Handle delete work
   const handleDelete = useCallback(
-    async (work: BoardWorkItem) => {
+    async (_work: BoardWorkItem) => {
       // TODO: Implement delete API call
-      console.log('Delete work:', work);
       toast.error('Xatolik', 'Ўчириш функционали хали амалга оширилмаган');
     },
     [toast]
@@ -335,15 +336,42 @@ const TasksBoardPage = () => {
       </div>
 
       {/* Kanban board yoki loader */}
-      <div className="flex-1 overflow-hidden px-4 pb-4 pt-3">
+      <div className="flex-1 overflow-hidden px-4 pb-4 pt-3 relative">
         {loading ? (
-          <div className="h-full flex items-center justify-center gap-3 text-sm text-gray-600">
-            <Loader2 className="h-6 w-6 animate-spin text-[#635bff]" />
-            <span>Маълумот юкланмоқда...</span>
+          <div className="h-full flex items-center justify-center">
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 px-8 py-6 flex flex-col items-center gap-4 max-w-md w-full">
+              <div className="flex items-center justify-center w-12 h-12 rounded-full bg-blue-50">
+                <Loader2 className="h-6 w-6 animate-spin text-[#635bff]" />
+              </div>
+              <div className="space-y-1 text-center">
+                <div className="text-sm font-medium text-gray-900">
+                  Маълумот юкланмоқда...
+                </div>
+                <div className="text-xs text-gray-500">
+                  Илтимос, бир оз кутинг. Доска маълумотлари тайёрланмоқда.
+                </div>
+              </div>
+              <div className="w-full pt-2 space-y-2">
+                <Skeleton className="h-2 w-full" />
+                <Skeleton className="h-2 w-5/6" />
+                <Skeleton className="h-2 w-4/6" />
+              </div>
+            </div>
           </div>
         ) : error ? (
-          <div className="h-full flex items-center justify-center text-sm text-red-600">
-            {error}
+          <div className="h-full flex items-center justify-center">
+            <div className="text-center space-y-4">
+              <div className="text-red-600 text-lg font-semibold">
+                Xatolik yuz berdi
+              </div>
+              <div className="text-sm text-gray-600">{error}</div>
+              <button
+                onClick={() => refetch()}
+                className="px-4 py-2 bg-[#635bff] text-white rounded-lg hover:bg-[#5548d9] transition-colors text-sm font-medium"
+              >
+                Qayta yuklash
+              </button>
+            </div>
           </div>
         ) : (
         <KanbanBoard
@@ -351,6 +379,9 @@ const TasksBoardPage = () => {
           created={created}
           inProgress={inProgress}
           finished={finished}
+          createdLoading={createdLoading}
+          inProgressLoading={inProgressLoading}
+          finishedLoading={finishedLoading}
           onCardClick={handleCardClick}
           onStatusChange={handleStatusChange}
           selectedCategoryIds={selectedCategoryIds}

@@ -71,7 +71,8 @@ const CounterpartiesRequest = () => {
 
   // Permission for requestmoneyfromcounterparties
   const [canRequestMoney, setCanRequestMoney] = useState<boolean>(false);
-  const [canUpdateMoneyStatus, setCanUpdateMoneyStatus] = useState<boolean>(false);
+  const [canUpdateMoneyStatus, setCanUpdateMoneyStatus] =
+    useState<boolean>(false);
 
   // Column visibility dialog
   const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
@@ -84,11 +85,15 @@ const CounterpartiesRequest = () => {
         const res = await permissions();
         const list = res?.data || [];
         // requestmoneyfromcounterparties permission ni topish
-        const item = list.find((p: any) => p?.name === 'requestmoneyfromcounterparties');
+        const item = list.find(
+          (p: any) => p?.name === 'requestmoneyfromcounterparties'
+        );
         // requestmoneyfromcounterparties->permission->isRequestMoney
         const isRequestMoney = Boolean(item?.permission?.isRequestMoney);
         // requestmoneyfromcounterparties->permission->isUpdateMoneyStatus
-        const isUpdateMoneyStatus = Boolean(item?.permission?.isUpdateMoneyStatus);
+        const isUpdateMoneyStatus = Boolean(
+          item?.permission?.isUpdateMoneyStatus
+        );
         setCanRequestMoney(isRequestMoney);
         setCanUpdateMoneyStatus(isUpdateMoneyStatus);
       } catch (e) {
@@ -598,53 +603,53 @@ const CounterpartiesRequest = () => {
 
                                       // canUpdateMoneyStatus true bo'lsa, Select ko'rsatamiz
                                       if (canUpdateMoneyStatus) {
-                                      // Request ID bor bo'lsa, Select ko'rsatamiz
-                                      // Faqat ACCEPTED yoki REJECTED bo'lsa value ko'rsatamiz
-                                      const selectValue = isAccepted
-                                        ? 'ACCEPTED'
-                                        : isRejected
-                                        ? 'REJECTED'
-                                        : '';
+                                        // Request ID bor bo'lsa, Select ko'rsatamiz
+                                        // Faqat ACCEPTED yoki REJECTED bo'lsa value ko'rsatamiz
+                                        const selectValue = isAccepted
+                                          ? 'ACCEPTED'
+                                          : isRejected
+                                          ? 'REJECTED'
+                                          : '';
 
-                                      return (
-                                        <Select
-                                          value={selectValue}
-                                          onValueChange={(value) => {
-                                            if (contractor.requestId) {
-                                              handleUpdateStatus(
-                                                contractor.requestId,
-                                                value as
-                                                  | 'ACCEPTED'
-                                                  | 'REJECTED',
-                                                source.id,
-                                                contractor.id
-                                              );
-                                            }
-                                          }}
-                                          disabled={isUpdating}
-                                        >
-                                          <SelectTrigger
-                                            className={`h-7 text-xs border-0 shadow-none ${statusConfig.bg} ${statusConfig.color} ${statusConfig.border} hover:opacity-80`}
+                                        return (
+                                          <Select
+                                            value={selectValue}
+                                            onValueChange={(value) => {
+                                              if (contractor.requestId) {
+                                                handleUpdateStatus(
+                                                  contractor.requestId,
+                                                  value as
+                                                    | 'ACCEPTED'
+                                                    | 'REJECTED',
+                                                  source.id,
+                                                  contractor.id
+                                                );
+                                              }
+                                            }}
+                                            disabled={isUpdating}
                                           >
-                                            <SelectValue>
-                                              {isUpdating
-                                                ? '...'
-                                                : isAccepted
-                                                ? 'Tasdiqlandi'
-                                                : isRejected
-                                                ? 'Rad etildi'
-                                                : 'Tanlang'}
-                                            </SelectValue>
-                                          </SelectTrigger>
-                                          <SelectContent>
-                                            <SelectItem value="ACCEPTED">
-                                              Тасдиқланди
-                                            </SelectItem>
-                                            <SelectItem value="REJECTED">
-                                              Рад этилди
-                                            </SelectItem>
-                                          </SelectContent>
-                                        </Select>
+                                            <SelectTrigger
+                                              className={`h-7 text-xs border-0 shadow-none ${statusConfig.bg} ${statusConfig.color} ${statusConfig.border} hover:opacity-80`}
+                                            >
+                                              <SelectValue>
+                                                {isUpdating
+                                                  ? '...'
+                                                  : isAccepted
+                                                  ? 'Tasdiqlandi'
+                                                  : isRejected
+                                                  ? 'Rad etildi'
+                                                  : 'Tanlang'}
+                                              </SelectValue>
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                              <SelectItem value="ACCEPTED">
+                                                Тасдиқланди
+                                              </SelectItem>
+                                              <SelectItem value="REJECTED">
+                                                Рад этилди
+                                              </SelectItem>
+                                            </SelectContent>
+                                          </Select>
                                         );
                                       }
 

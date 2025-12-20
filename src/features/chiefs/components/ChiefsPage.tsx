@@ -28,7 +28,7 @@ const ChiefsPage = () => {
     filtersRef as React.RefObject<HTMLElement>,
     {
       minHeight: 400,
-      topOffset: 40,
+      topOffset: 0,
     }
   );
 
@@ -264,10 +264,10 @@ const ChiefsPage = () => {
           filterBuildingId={filterBuildingId}
           onBuildingChange={setFilterBuildingId}
           buildings={buildings}
-              page={page}
-              size={size}
-              total={metadata.total}
-              onPageChange={setPage}
+          page={page}
+          size={size}
+          total={metadata.total}
+          onPageChange={setPage}
           onSizeChange={setSize}
           onAddNew={handleOpenModal}
           onColumnSettingsClick={() => setColumnVisibilityDialogOpen(true)}

@@ -148,7 +148,7 @@ const WorkRequest = () => {
         const isUpdate = Boolean(item?.permission?.isUpdate);
         const isUpdateStatus = Boolean(item?.permission?.isUpdateStatus);
         const isDelete = Boolean(item?.permission?.isDelete);
-        
+
         console.log('WorkRequest Permissions:', {
           isCreate,
           isUpdate,
@@ -156,7 +156,7 @@ const WorkRequest = () => {
           isDelete,
           item,
         });
-        
+
         setCanCreate(isCreate);
         setCanUpdate(isUpdate);
         setCanUpdateStatus(isUpdateStatus);
@@ -985,7 +985,10 @@ const WorkRequest = () => {
                   handleRowEdit(row);
                 }}
               >
-                {value || 0}
+                {Number(value).toLocaleString('en-US', {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 3,
+                }) || 0}
               </span>
             );
           },
@@ -1039,7 +1042,12 @@ const WorkRequest = () => {
                   }
                 }}
               >
-                {value ? value.toLocaleString() : '0'}
+                {value
+                  ? value.toLocaleString('en-US', {
+                      minimumFractionDigits: 0,
+                      maximumFractionDigits: 3,
+                    })
+                  : '0'}
               </span>
             );
           },
@@ -1063,7 +1071,10 @@ const WorkRequest = () => {
 
             return (
               <span className="font-semibold text-gray-900">
-                {total.toLocaleString()}
+                {total.toLocaleString('en-US', {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 3,
+                })}
               </span>
             );
           },
@@ -1183,22 +1194,34 @@ const WorkRequest = () => {
             if (canUpdateStatus) {
               // PENDING va SEND uchun ACCEPTED va REJECTED ga o'zgartirish mumkin
               // COMPLETED uchun faqat ko'rsatish
-              const canChangeToAcceptedRejected = isSend || statusUpper === 'PENDING';
-              
+              const canChangeToAcceptedRejected =
+                isSend || statusUpper === 'PENDING';
+
               return (
                 <div onClick={(e) => e.stopPropagation()}>
                   <Select
                     value={statusUpper}
                     onValueChange={(val) => {
-                      if (canChangeToAcceptedRejected && (val === 'ACCEPTED' || val === 'REJECTED')) {
+                      if (
+                        canChangeToAcceptedRejected &&
+                        (val === 'ACCEPTED' || val === 'REJECTED')
+                      ) {
                         handleStatusUpdate(requisitionId, val);
                       } else if (val === 'SEND' && statusUpper === 'PENDING') {
                         handleStatusUpdate(requisitionId, val);
-                      } else if (val === 'PENDING' && (statusUpper === 'SEND' || statusUpper === 'ACCEPTED' || statusUpper === 'REJECTED')) {
+                      } else if (
+                        val === 'PENDING' &&
+                        (statusUpper === 'SEND' ||
+                          statusUpper === 'ACCEPTED' ||
+                          statusUpper === 'REJECTED')
+                      ) {
                         handleStatusUpdate(requisitionId, val);
                       }
                     }}
-                    disabled={!canChangeToAcceptedRejected && statusUpper === 'COMPLETED'}
+                    disabled={
+                      !canChangeToAcceptedRejected &&
+                      statusUpper === 'COMPLETED'
+                    }
                   >
                     <SelectTrigger
                       className={`h-7 px-2.5 text-xs font-medium ${statusClass} border-0 cursor-pointer`}
@@ -1208,17 +1231,19 @@ const WorkRequest = () => {
                     <SelectContent>
                       {/* Current status option - always show */}
                       <SelectItem value={statusUpper}>{statusLabel}</SelectItem>
-                      
+
                       {canChangeToAcceptedRejected && (
                         <>
-                      <SelectItem value="ACCEPTED">Tasdiqlandi</SelectItem>
-                      <SelectItem value="REJECTED">Rad etildi</SelectItem>
+                          <SelectItem value="ACCEPTED">Tasdiqlandi</SelectItem>
+                          <SelectItem value="REJECTED">Rad etildi</SelectItem>
                         </>
                       )}
                       {statusUpper === 'PENDING' && (
                         <SelectItem value="SEND">Jo'natildi</SelectItem>
                       )}
-                      {(statusUpper === 'SEND' || statusUpper === 'ACCEPTED' || statusUpper === 'REJECTED') && (
+                      {(statusUpper === 'SEND' ||
+                        statusUpper === 'ACCEPTED' ||
+                        statusUpper === 'REJECTED') && (
                         <SelectItem value="PENDING">Kutilmoqda</SelectItem>
                       )}
                     </SelectContent>

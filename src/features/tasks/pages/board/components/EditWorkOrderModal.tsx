@@ -175,7 +175,7 @@ export const EditWorkOrderModal = ({
       // Kasr qismini 3 xonaga yaxlitlash
       const rounded = Math.round(num * 1000) / 1000;
       // 3 xonali formatda ko'rsatish
-      return rounded.toLocaleString('en-En', {
+      return rounded.toLocaleString('en-US', {
         minimumFractionDigits: 0,
         maximumFractionDigits: 3,
       });
@@ -499,7 +499,7 @@ export const EditWorkOrderModal = ({
   // Fetch pre-payments for "Olingan avanslar"
   // Dropdown ochilganda (prePaymentsOpen === true) so'rov yuboriladi
   useEffect(() => {
-    if (!prePaymentsOpen || !work?.id) return;
+    if (!work?.id) return;
 
     const fetchPrePayments = async () => {
       try {
@@ -523,7 +523,7 @@ export const EditWorkOrderModal = ({
     };
 
     fetchPrePayments();
-  }, [prePaymentsOpen, work?.id]);
+  }, [work?.id]);
 
   // File upload handlers
   const formatFileSize = (bytes: number): string => {
@@ -1424,13 +1424,10 @@ export const EditWorkOrderModal = ({
                     >
                       <div className="flex items-center gap-2 flex-1">
                         <Wallet size={18} className="text-gray-600" />
-                        <span className="font-medium text-gray-900">
-                          Аванслар
-                        </span>
-                        {prePaymentsOpen && prePaymentsSum > 0 && (
+                        {!prePaymentsLoading && (
                           <>
-                            <span className="text-green-600 font-medium ml-4">
-                              Олинган аванслр:{' '}
+                            <span className="text-green-600 font-medium">
+                              Олинган аванслар:{' '}
                               {formatNumberWithDecimals(prePaymentsSum)} сўм
                             </span>
                             <span className="text-blue-600 font-medium ml-4">

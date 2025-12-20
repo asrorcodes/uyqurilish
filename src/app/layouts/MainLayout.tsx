@@ -2,9 +2,24 @@
 import { Outlet, useLocation } from 'react-router-dom';
 import { AppSidebar } from '@/components/app-sidebar';
 import { SidebarProvider, useSidebar } from '@/components/ui/sidebar';
-import { useMemo, memo, useState, useRef, useEffect } from 'react';
+import { useMemo, memo, useState, useRef, useEffect, useCallback } from 'react';
 import { Toaster } from '@/components/ui/toaster';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  MessageCircle,
+  Paperclip,
+  Send,
+  X,
+} from 'lucide-react';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import { Textarea } from '@/components/ui/textarea';
+import { useAppToast } from '@/components/common/Toast';
+import { useAuthStore } from '@/features/auth/store/useAuthStore';
 
 // Sahifa nomlarini URL bilan bog'lab olamiz
 const pageTitles: Record<string, string> = {
@@ -49,11 +64,40 @@ const pageTitles: Record<string, string> = {
   '/settings?tab=warehouses': 'Омборхоналар',
 };
 
+export interface ChatMessage {
+  who: string;
+  message: string;
+  date: string;
+  image?: File | null;
+}
+
 const MainLayout = memo(function MainLayout() {
+  const { user } = useAuthStore();
   const location = useLocation();
   const { state, toggleSidebar } = useSidebar();
   const sidebarRef = useRef<HTMLDivElement>(null);
   const [sidebarWidth, setSidebarWidth] = useState(0);
+  const [chatVisibility, setChatVisibility] = useState(false);
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    {
+      who: 'dev',
+      message:
+        'Саломалайкум! Қўллаб-қувватлаш хизматига хуш келибсиз. Сизга қандай ёрдам бера оламиз?',
+      date: Date.now().toString(),
+    },
+  ]);
+  const [userMessage, setUserMessage] = useState('');
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const toast = useAppToast();
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
 
   // URL bo'yicha title aniqlaymiz (pathname + search params)
   const pageTitle = useMemo(() => {
@@ -82,6 +126,114 @@ const MainLayout = memo(function MainLayout() {
 
     return () => observer.disconnect();
   }, [state]);
+
+  const formatTimeHHMM = (timestamp: string | number): string => {
+    const date = new Date(Number(timestamp));
+
+    const hh = date.getHours().toString().padStart(2, '0');
+    const mm = date.getMinutes().toString().padStart(2, '0');
+
+    return `${hh}:${mm}`;
+  };
+
+  const handleFileChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (file) {
+        uploadImageDirectly(file);
+        e.target.value = '';
+      }
+    },
+    [user?.username, location.pathname, userMessage, toast]
+  );
+
+  const uploadImageDirectly = async (file: File) => {
+    const formData = new FormData();
+    formData.append('chat_id', '-1003639120915');
+    formData.append('message_thread_id', '4');
+    formData.append('photo', file);
+    formData.append(
+      'caption',
+      `1.Telefon raqami: ${user?.username}\n2.Bo'lim nomi: ${
+        location.pathname
+      }\n3.Habar matni: ${userMessage.trim() || 'Расм'}`
+    );
+    formData.append('parse_mode', 'HTML');
+
+    const url = `https://api.telegram.org/bot7978023711:AAHk2mBpnQ_Ngmyk8wnkA3QbdGgB1zD-IDg/sendPhoto`;
+
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (res.ok) {
+        toast.success('Муваффақиятли', 'Расм юборилди');
+        const newMessage = {
+          who: 'user',
+          message: userMessage.trim(),
+          date: Date.now().toString(),
+          image: file,
+        } as ChatMessage;
+
+        const newMessage2 = {
+          who: 'dev',
+          message: 'Рахмат! Расмингиз қабул қилинди.',
+          date: Date.now().toString(),
+        } as ChatMessage;
+
+        setMessages((prev) => [...prev, newMessage, newMessage2]);
+      } else {
+        toast.error('Хатолик', 'Расмни юбориб бўлмади');
+      }
+    } catch (error) {
+      toast.error('Хатолик', 'Расмни юбориб бўлмади');
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    const text = [
+      `1.Telefon raqami: ${user?.username}`,
+      `2.Bo'lim nomi: ${location.pathname}`,
+      `3.Habar matni: ${userMessage.trim()}`,
+    ].join('\n');
+
+    const url = `https://api.telegram.org/bot7978023711:AAHk2mBpnQ_Ngmyk8wnkA3QbdGgB1zD-IDg/sendMessage`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: -1003639120915,
+        message_thread_id: 4,
+        text,
+        parse_mode: 'HTML',
+      }),
+    });
+
+    if (res.ok) {
+      toast.success('Муваффақиятли', 'Хабар юборилди');
+      const newMessage = {
+        who: 'user',
+        message: userMessage.trim(),
+        date: Date.now().toString(),
+      } as ChatMessage;
+
+      const newMessage2 = {
+        who: 'dev',
+        message:
+          'Рахмат! Сизнинг хабарингиз қабул қилинди. Тез орада жавоб берамиз.',
+        date: Date.now().toString(),
+      } as ChatMessage;
+
+      setMessages((prev) => [...prev, newMessage, newMessage2]);
+      setUserMessage('');
+    } else {
+      toast.error('Хатолик', 'Хабаригизни юбориб бўлмади');
+    }
+  };
 
   return (
     <div className="w-full min-h-screen flex">
@@ -113,10 +265,209 @@ const MainLayout = memo(function MainLayout() {
         </header>
 
         {/* Sahifalar chiqadigan joy */}
-        <main className="flex-1 bg-gray-50 dark:bg-gray-900">
+        <main className="relative flex-1 bg-gray-50 dark:bg-gray-900">
           <Outlet />
           <Toaster />
         </main>
+        <div className="fixed bottom-5 right-5 z-50">
+          <Popover open={chatVisibility} onOpenChange={setChatVisibility}>
+            <PopoverTrigger asChild>
+              <button className="w-14 h-14 flex items-center justify-center rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] shadow-lg">
+                {chatVisibility ? (
+                  <X className="text-white" />
+                ) : (
+                  <MessageCircle className="text-white" />
+                )}
+              </button>
+            </PopoverTrigger>
+            <PopoverContent
+              className="w-[350px] p-0 mb-2"
+              side="top"
+              align="end"
+              sideOffset={10}
+            >
+              <div className="h-[500px] flex flex-col">
+                <div className="h-[70px] p-4 flex items-center justify-start gap-2 rounded-tl-lg rounded-tr-lg bg-[#286bfc]">
+                  <div className="w-[40px] h-[40px] flex items-center justify-center rounded-full bg-[#2259ce]">
+                    <MessageCircle size={15} className="text-white" />
+                  </div>
+                  <div className="flex flex-col flex-1">
+                    <span className="text-sm font-semibold text-white">
+                      Қўллаб-қувватлаш
+                    </span>
+                    <span className="text-xs font-normal text-white">
+                      Developer жамоаси
+                    </span>
+                  </div>
+                  <div>
+                    <button
+                      onClick={() => {
+                        setChatVisibility((prev) => !prev);
+                      }}
+                      className="p-2 flex items-center justify-center rounded-sm hover:bg-[#2259ce] text-white hover:text-black"
+                    >
+                      <X size={20} />
+                    </button>
+                  </div>
+                </div>
+                <div className="flex flex-col overflow-y-scroll flex-1 gap-y-2 p-3">
+                  {/* {messages.map((message, index) => {
+                    return (
+                      <div
+                        key={index}
+                        className={`w-full flex items-center ${
+                          message.who === 'dev'
+                            ? 'justify-start'
+                            : 'justify-end'
+                        }`}
+                      >
+                        <div
+                          className={`max-w-[250px] flex flex-col ${
+                            message.who === 'dev'
+                              ? 'bg-gray-200 text-black'
+                              : 'bg-[#2563EB] text-white'
+                          } rounded-lg overflow-hidden text-sm`}
+                        >
+                          {message.image && message.who === 'user' && (
+                            <div className="w-full">
+                              <img
+                                src={URL.createObjectURL(message.image)}
+                                alt="Uploaded"
+                                className="w-full h-auto object-cover max-h-[200px]"
+                              />
+                            </div>
+                          )}
+
+                          <div className="p-2 flex flex-col gap-1">
+                            {message.message && (
+                              <span className="break-words whitespace-pre-wrap">
+                                {message.message}
+                              </span>
+                            )}
+
+                            <span
+                              className={`text-[10px] self-end ${
+                                message.who === 'dev'
+                                  ? 'text-gray-600'
+                                  : 'text-blue-100'
+                              }`}
+                            >
+                              {formatTimeHHMM(message.date)}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })} */}
+                  {messages.map((message, index) => {
+                    const hasImage = message.image && message.who === 'user';
+                    const hasMessage =
+                      message.message && message.message.trim().length > 0;
+
+                    return (
+                      <div
+                        key={index}
+                        className={`w-full flex items-center ${
+                          message.who === 'dev'
+                            ? 'justify-start'
+                            : 'justify-end'
+                        }`}
+                      >
+                        <div
+                          className={`max-w-[250px] flex flex-col ${
+                            message.who === 'dev'
+                              ? 'bg-gray-200 text-black'
+                              : 'bg-[#2563EB] text-white'
+                          } rounded-lg overflow-hidden text-sm`}
+                        >
+                          {/* Rasm */}
+                          {hasImage && (
+                            <div className="w-full relative">
+                              <img
+                                src={URL.createObjectURL(message.image!)}
+                                alt="Uploaded"
+                                className="w-full h-auto object-cover max-h-[200px]"
+                              />
+                              {/* Agar faqat rasm bo'lsa, vaqtni rasm ustiga qo'yamiz */}
+                              {!hasMessage && (
+                                <span className="absolute bottom-1 right-1 text-[10px] bg-black/50 text-white px-1.5 py-0.5 rounded">
+                                  {formatTimeHHMM(message.date)}
+                                </span>
+                              )}
+                            </div>
+                          )}
+
+                          {/* Matn va vaqt (agar matn bo'lsa) */}
+                          {hasMessage && (
+                            <div className="p-2 flex flex-col gap-1">
+                              <span className="break-words whitespace-pre-wrap">
+                                {message.message}
+                              </span>
+
+                              <span
+                                className={`text-[10px] self-end ${
+                                  message.who === 'dev'
+                                    ? 'text-gray-600'
+                                    : 'text-blue-100'
+                                }`}
+                              >
+                                {formatTimeHHMM(message.date)}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                  <div ref={messagesEndRef} />
+                </div>
+                <div className="h-[100px] border-t rounded-br-lg rounded-bl-lg p-3">
+                  <form onSubmit={handleSubmit}>
+                    <div className="flex items-end gap-2">
+                      <Textarea
+                        value={userMessage}
+                        placeholder="Хабар ёзинг..."
+                        onChange={(e) => setUserMessage(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && !e.shiftKey) {
+                            e.preventDefault();
+                            handleSubmit(e as any);
+                          }
+                        }}
+                        className="w-full flex-1 resize-none focus:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:outline-none"
+                      />
+
+                      <div className="flex flex-col justify-between items-center gap-y-4">
+                        <div
+                          onClick={() =>
+                            document.getElementById('image-upload')?.click()
+                          }
+                          className="p-2 border hover:bg-gray-200 rounded-lg cursor-pointer"
+                        >
+                          <Paperclip size={15} />
+                        </div>
+                        <input
+                          id="image-upload"
+                          type="file"
+                          accept="image/*"
+                          onChange={handleFileChange}
+                          className="hidden"
+                        />
+                        <button
+                          type="submit"
+                          disabled={userMessage.trim().length === 0}
+                          className="p-2 flex items-center justify-center rounded-sm bg-[#2563EB] disabled:bg-[#2564ebb6] disabled:cursor-not-allowed"
+                        >
+                          <Send size={15} className="text-white" />
+                        </button>
+                      </div>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
+        </div>
       </div>
     </div>
   );

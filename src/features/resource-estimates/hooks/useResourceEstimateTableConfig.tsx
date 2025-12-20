@@ -92,7 +92,7 @@ export const useResourceEstimateTableConfig = ({
         id: 'code',
         label: 'Код',
         accessor: 'code',
-        width: 5,
+        width: 15,
         sortable: true,
         render: (value, row) => {
           const isEditing = editingId === row.resourceTypeId;
@@ -119,7 +119,7 @@ export const useResourceEstimateTableConfig = ({
         id: 'name',
         label: 'Номи',
         accessor: 'name',
-        width: 30,
+        width: 20,
         sortable: true,
         render: (value, row) => {
           const isEditing = editingId === row.resourceTypeId;
@@ -189,13 +189,11 @@ export const useResourceEstimateTableConfig = ({
         render: (value) => (
           <div className="px-2 py-1">
             {value
-              ? Number(value)
-                  .toLocaleString('en-En', {
-                    minimumFractionDigits: 3,
-                    maximumFractionDigits: 3,
-                  })
-                  .replace(/,/g, '.')
-              : '0.000'}
+              ? Number(value).toLocaleString('en-US', {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 3,
+                })
+              : '0'}
           </div>
         ),
       },
@@ -208,13 +206,11 @@ export const useResourceEstimateTableConfig = ({
         render: (value) => (
           <div className="px-2 py-1">
             {value
-              ? Number(value)
-                  .toLocaleString('en-En', {
-                    minimumFractionDigits: 3,
-                    maximumFractionDigits: 3,
-                  })
-                  .replace(/,/g, '.')
-              : '0.000'}
+              ? Number(value).toLocaleString('en-US', {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 3,
+                })
+              : '0'}
           </div>
         ),
       },
@@ -229,13 +225,11 @@ export const useResourceEstimateTableConfig = ({
           return (
             <div className="px-2 py-1 font-semibold">
               {total
-                ? Number(total)
-                    .toLocaleString('en-En', {
-                      minimumFractionDigits: 3,
-                      maximumFractionDigits: 3,
-                    })
-                    .replace(/,/g, '.')
-                : '0.000'}
+                ? Number(total).toLocaleString('en-US', {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 3,
+                  })
+                : '0'}
             </div>
           );
         },

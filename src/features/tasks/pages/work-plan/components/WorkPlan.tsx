@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  useRef
-} from 'react';
+import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { DataTree } from '@/components/common/TreeTable';
 import { useBuildings } from '@/hooks/common/useBuildings';
 import { useBuildingSection } from '@/hooks/common/useBuildingSection';
@@ -29,10 +23,12 @@ import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
 import type { TableWorkItem } from '../utils/workPlanUtils';
 import { permissions } from '@/shared/common/permissionApi';
 import { useDynamicHeight } from '@/hooks/useDynamicHeight';
+import { useExcelImport } from '../hooks/useExcel';
 
 const WorkPlan = () => {
   // Basic state
   const [file, setFile] = useState<File | null>(null);
+  const [dialogKey, setDialogKey] = useState<string>(Date.now().toString());
   const [tempIdCounter, setTempIdCounter] = useState<number>(-1);
   const [modifiedRows, setModifiedRows] = useState<Set<number>>(new Set());
   const [deleteDialog, setDeleteDialog] = useState<{
@@ -48,9 +44,11 @@ const WorkPlan = () => {
     filtersRef as React.RefObject<HTMLElement>,
     {
       minHeight: 400,
-      topOffset: 40,
+      topOffset: 0,
     }
   );
+
+  const { setCells } = useExcelImport();
 
   // Obyekt o'zgarganda, bo'lim tanlovini tozalash
   const handleBuildingChange = useCallback((value: string | null) => {
@@ -158,7 +156,14 @@ const WorkPlan = () => {
     selectedSection: dialogSelectedSection, // Dialog'dan tanlangan bo'limni ishlatish
     ensureCanModify,
     onImportStep1Close: () => modals.setOpenImportStep1(false),
-    onImportStep2Open: () => modals.setOpenImportStep2(true),
+    onImportStep2Open: () => {
+      setDialogSelectedBuilding(null);
+      setDialogSelectedSection(null);
+      setCells([]);
+      setFile(null);
+      setDialogKey(Date.now().toString());
+      modals.setOpenImportStep2(true);
+    },
     onImportStep2Close: () => modals.setOpenImportStep2(false),
     onFileSet: setFile,
     onRefetch: refetch,
@@ -383,6 +388,7 @@ const WorkPlan = () => {
       />
 
       <ImportStep2Dialog
+        key={dialogKey}
         open={modals.openImportStep2}
         onOpenChange={(open) => {
           if (open && !ensureCanModify()) return;
@@ -391,6 +397,9 @@ const WorkPlan = () => {
           if (!open) {
             setDialogSelectedBuilding(null);
             setDialogSelectedSection(null);
+            setCells([]);
+            setFile(null);
+            setDialogKey(Date.now().toString());
           }
         }}
         selectedSection={dialogSelectedSection}
