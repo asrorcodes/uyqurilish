@@ -1427,7 +1427,7 @@ export const EditWorkOrderModal = ({
                         {!prePaymentsLoading && (
                           <>
                             <span className="text-green-600 font-medium">
-                              Олинган аванслр:{' '}
+                              Олинган аванслар:{' '}
                               {formatNumberWithDecimals(prePaymentsSum)} сўм
                             </span>
                             <span className="text-blue-600 font-medium ml-4">
