@@ -339,7 +339,7 @@ export const AppSidebar = memo(function AppSidebar({
                 <Building2 className="size-4" />
               </div>
               <div className="flex flex-col leading-tight flex-1 min-w-0">
-                <span className="font-semibold truncate">BuildPro ERP</span>
+                <span className="font-semibold truncate">Build ERP</span>
                 <span className="text-xs text-muted-foreground">v1.0.0</span>
               </div>
             </SidebarMenuButton>
