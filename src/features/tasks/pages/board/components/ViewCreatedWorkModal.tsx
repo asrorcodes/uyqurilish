@@ -33,7 +33,6 @@ import {
   getCreatedWorkDetail,
   getRequiredResourcesForCreatedWork,
   getWorkOrderResourcesByRequiredWorkId,
-  getWorkReportByRequiredWorkId,
   type CreatedWorkDetail,
   type RequiredResourceItem,
   type WorkOrderResourceHistoryItem,
