@@ -158,12 +158,6 @@ const WorkPlan = () => {
     ensureCanModify,
     onImportStep1Close: () => modals.setOpenImportStep1(false),
     onImportStep2Open: () => {
-      reset();
-      setDialogSelectedBuilding(null);
-      setDialogSelectedSection(null);
-      setCells([]);
-      setFile(null);
-      setDialogKey(Date.now().toString());
       modals.setOpenImportStep2(true);
     },
     onImportStep2Close: () => modals.setOpenImportStep2(false),
