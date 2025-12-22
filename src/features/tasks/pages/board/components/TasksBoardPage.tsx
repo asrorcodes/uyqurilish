@@ -4,6 +4,7 @@ import { KanbanBoard } from './KanbanBoard';
 import { MoveToProgressModal } from './MoveToProgressModal';
 import { EditWorkOrderModal } from './EditWorkOrderModal';
 import { ViewCreatedWorkModal } from './ViewCreatedWorkModal';
+import { CreateWorkModal } from './CreateWorkModal';
 import { useAppToast } from '@/components/common/Toast';
 import { updateWorkStatus } from '../api/boardApi';
 import { permissions } from '@/shared/common/permissionApi';
@@ -28,6 +29,7 @@ const TasksBoardPage = () => {
   const [viewCreatedWork, setViewCreatedWork] = useState<BoardWorkItem | null>(
     null
   );
+  const [createWorkModalOpen, setCreateWorkModalOpen] = useState(false);
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>([]);
   const [categoryFilterInitialized, setCategoryFilterInitialized] =
     useState(false);
@@ -282,6 +284,16 @@ const TasksBoardPage = () => {
     setSelectedCategoryIds(categoryIds);
   }, []);
 
+  // Handle add new work (Plus icon click)
+  const handleAddNew = useCallback(() => {
+    setCreateWorkModalOpen(true);
+  }, []);
+
+  // Handle create work success
+  const handleCreateWorkSuccess = useCallback(() => {
+    refetch();
+  }, [refetch]);
+
   // Handle duplicate work
   const handleDuplicate = useCallback((_work: BoardWorkItem) => {
     // TODO: Implement duplicate API call
@@ -389,6 +401,7 @@ const TasksBoardPage = () => {
           onDuplicate={handleDuplicate}
           onArchive={handleArchive}
           onDelete={handleDelete}
+          onAddNew={handleAddNew}
         />
         )}
       </div>
@@ -428,6 +441,13 @@ const TasksBoardPage = () => {
           work={viewCreatedWork}
         />
       )}
+
+      {/* CreateWorkModal - Янги иш яратиш */}
+      <CreateWorkModal
+        open={createWorkModalOpen}
+        onOpenChange={setCreateWorkModalOpen}
+        onSuccess={handleCreateWorkSuccess}
+      />
     </div>
   );
 };
