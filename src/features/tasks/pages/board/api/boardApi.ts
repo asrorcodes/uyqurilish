@@ -806,3 +806,117 @@ export const getWorkReportByRequiredWorkId = async (
   });
   return res.data;
 };
+
+// ==========================================
+// CREATE WORK (POST /works/boards/requires)
+// ==========================================
+
+export interface CreateWorkResource {
+  type: 'WORK';
+  resourceCode: string;
+  resourceName: string;
+  unit: string;
+  amount: number;
+  unitPrice: number;
+  moneyTypeId: number;
+}
+
+export interface CreateWorkRequest {
+  categoryName: string;
+  workCode: string;
+  workTypeName: string;
+  workTypeUnit: string;
+  amount: number;
+  unitPrice: number;
+  moneyTypeId: number;
+  buildingSectionId: number;
+  start: string;
+  end: string;
+  comment?: string;
+  resources?: CreateWorkResource[];
+}
+
+export interface CreateWorkResponse {
+  data: any;
+  message: string | null;
+  statusCode: number;
+}
+
+export const createWork = async (
+  data: CreateWorkRequest
+): Promise<CreateWorkResponse> => {
+  const res = await api.post<CreateWorkResponse>('/works/boards/requires', data);
+  return res.data;
+};
+
+// ==========================================
+// GET RESOURCE SELECTIONS (for CreateWorkModal)
+// ==========================================
+
+export interface ResourceSelectionItem {
+  materialType: string;
+  code: string;
+  amount: number;
+  resourceTypeId: number;
+  unit: string;
+  url: string;
+  isFavorite: boolean;
+  planAmount: number | null;
+  usedAmount: number;
+}
+
+export interface ResourceSelectionsResponse {
+  data: ResourceSelectionItem[];
+  message: string | null;
+  statusCode: number;
+  metadata: {
+    page: number;
+    size: number;
+    total: number;
+  };
+}
+
+export const getResourceSelections = async (
+  buildingId: number,
+  params: {
+    type?: 'MATERIAL' | 'INSTRUMENT' | 'TECHNIQUE';
+    page?: number;
+    size?: number;
+    search?: string;
+  } = {}
+): Promise<ResourceSelectionsResponse> => {
+  const { type = 'MATERIAL', page = 0, size = 10, search } = params;
+  
+  const queryParams = new URLSearchParams();
+  queryParams.append('buildingId', String(buildingId));
+  queryParams.append('type', type);
+  queryParams.append('page', String(page));
+  queryParams.append('size', String(size));
+  
+  if (search && search.trim()) {
+    queryParams.append('search', search.trim());
+  }
+
+  const response = await api.get<{
+    data: ResourceSelectionItem[];
+    message: string | null;
+    statusCode: number;
+    metadata: {
+      page: number;
+      size: number;
+      total: number;
+    };
+  }>(`/foreman/works/orders/resources/selections?${queryParams.toString()}`);
+
+  // Return response in expected format
+  return {
+    data: response.data.data || [],
+    message: response.data.message,
+    statusCode: response.data.statusCode,
+    metadata: response.data.metadata || {
+      page,
+      size,
+      total: 0,
+    },
+  };
+};
