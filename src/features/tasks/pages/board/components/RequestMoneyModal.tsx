@@ -112,7 +112,9 @@ export const RequestMoneyModal = ({
               }
             })
           );
-          setWorkOrders(orders);
+          // Faqat remainAmount > 0 bo'lgan ishlarni ko'rsatish (100% to'lanmaganlar)
+          const filteredOrders = orders.filter((order) => (order.remainAmount || 0) > 0);
+          setWorkOrders(filteredOrders);
         } catch (error) {
           console.error('Error fetching work orders:', error);
           toast.error('Xatolik', 'Ишлар маълумотларини юклаб бўлмади');
