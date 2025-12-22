@@ -1,10 +1,11 @@
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { BoardFilters } from './BoardFilters';
 import { KanbanBoard } from './KanbanBoard';
 import { MoveToProgressModal } from './MoveToProgressModal';
 import { EditWorkOrderModal } from './EditWorkOrderModal';
 import { ViewCreatedWorkModal } from './ViewCreatedWorkModal';
 import { CreateWorkModal } from './CreateWorkModal';
+import { RequestMoneyModal } from './RequestMoneyModal';
 import { useAppToast } from '@/components/common/Toast';
 import { updateWorkStatus } from '../api/boardApi';
 import { permissions } from '@/shared/common/permissionApi';
@@ -17,9 +18,11 @@ import type {
 import { useBoardData } from '../hooks/useBoardData';
 import { Loader2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useBoardHeader } from '../context/BoardHeaderContext';
 
 const TasksBoardPage = () => {
   const toast = useAppToast();
+  const boardHeader = useBoardHeader();
   const [filters, setFilters] = useState<BoardFiltersType>({});
   const [selectedWork, setSelectedWork] = useState<BoardWorkItem | null>(null);
   const [moveModalOpen, setMoveModalOpen] = useState(false);
@@ -30,9 +33,12 @@ const TasksBoardPage = () => {
     null
   );
   const [createWorkModalOpen, setCreateWorkModalOpen] = useState(false);
+  const [requestMoneyModalOpen, setRequestMoneyModalOpen] = useState(false);
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>([]);
   const [categoryFilterInitialized, setCategoryFilterInitialized] =
     useState(false);
+  const [selectedWorkIds, setSelectedWorkIds] = useState<number[]>([]);
+  const [selectedStatus, setSelectedStatus] = useState<BoardStatus | null>(null);
 
   // Permissions state
   const [workRequestPermissions, setWorkRequestPermissions] = useState<{
@@ -335,6 +341,164 @@ const TasksBoardPage = () => {
     [toast]
   );
 
+  const handleToggleSelectWork = useCallback(
+    (work: BoardWorkItem, selected: boolean) => {
+      setSelectedWorkIds((prev) => {
+        if (selected) {
+          // Agar boshqa ustunda allaqachon tanlov bo'lsa – yangi ustundan tanlashga ruxsat bermaymiz
+          if (selectedStatus && selectedStatus !== work.status) {
+            return prev;
+          }
+
+          // Hali status tanlanmagan yoki shu ustun bo'lsa:
+          if (prev.includes(work.id)) return prev;
+          return [...prev, work.id];
+        }
+        // Belgidan chiqarish
+        return prev.filter((id) => id !== work.id);
+      });
+      if (selected) {
+        // Agar hali status belgilanmagan bo'lsa, tanlangan ustunni eslab qolamiz
+        if (!selectedStatus) {
+          setSelectedStatus(work.status);
+        }
+      }
+    },
+    [selectedStatus]
+  );
+
+  // Handle complete selected works
+  const handleCompleteSelected = useCallback(async () => {
+    if (selectedWorkIds.length === 0 || selectedStatus !== 'IN_PROGRESS') {
+      return;
+    }
+
+    try {
+      // Barcha tanlangan ishlarni COMPLETED statusiga o'zgartirish
+      await Promise.all(
+        selectedWorkIds.map((id) => {
+          const work = inProgress.find((w) => w.id === id);
+          if (work) {
+            return handleStatusChangeApi(work, 'FINISHED');
+          }
+        })
+      );
+      toast.success('Muvaffaqiyatli', `${selectedWorkIds.length} ta иш якунланди`);
+      setSelectedWorkIds([]);
+      setSelectedStatus(null);
+      await refetch();
+    } catch (error: any) {
+      console.error('Error completing works:', error);
+      toast.error(
+        'Xatolik',
+        error?.response?.data?.message || 'Якунлашда хатолик'
+      );
+    }
+  }, [selectedWorkIds, selectedStatus, inProgress, handleStatusChangeApi, refetch, toast]);
+
+  // Handle archive selected works
+  const handleArchiveSelected = useCallback(async () => {
+    if (selectedWorkIds.length === 0) {
+      return;
+    }
+
+    if (selectedStatus !== 'IN_PROGRESS' && selectedStatus !== 'FINISHED') {
+      toast.error(
+        'Xatolik',
+        'Фақат "Жараёнда" ва "Якунланди" ишларни архивлаш мумкин'
+      );
+      return;
+    }
+
+    try {
+      // Barcha tanlangan ishlarni ARCHIVED statusiga o'zgartirish
+      const worksToArchive =
+        selectedStatus === 'IN_PROGRESS'
+          ? inProgress.filter((w) => selectedWorkIds.includes(w.id))
+          : finished.filter((w) => selectedWorkIds.includes(w.id));
+
+      await Promise.all(
+        worksToArchive.map((work) => updateWorkStatus(work.id, 'ARCHIVED'))
+      );
+      toast.success('Muvaffaqiyatli', `${selectedWorkIds.length} ta иш архивланди`);
+      setSelectedWorkIds([]);
+      setSelectedStatus(null);
+      await refetch();
+    } catch (error: any) {
+      console.error('Error archiving works:', error);
+      toast.error(
+        'Xatolik',
+        error?.response?.data?.message || 'Архивлашда хатолик'
+      );
+    }
+  }, [selectedWorkIds, selectedStatus, inProgress, finished, refetch, toast]);
+
+  // Update board header context when selected work IDs change
+  useEffect(() => {
+    if (boardHeader) {
+      boardHeader.setSelectedCount(selectedWorkIds.length);
+      boardHeader.setSelectedStatus(selectedStatus);
+    }
+    // Agar hech narsa tanlanmagan bo'lsa, ustunni ham tozalaymiz
+    if (selectedWorkIds.length === 0 && selectedStatus !== null) {
+      setSelectedStatus(null);
+    }
+  }, [selectedWorkIds, selectedStatus, boardHeader]);
+
+  // Get selected works based on selected IDs and status
+  const selectedWorks = useMemo(() => {
+    if (!selectedStatus || selectedWorkIds.length === 0) return [];
+    
+    const allWorks = [
+      ...(selectedStatus === 'CREATED' ? created : []),
+      ...(selectedStatus === 'IN_PROGRESS' ? inProgress : []),
+      ...(selectedStatus === 'FINISHED' ? finished : []),
+    ];
+    
+    return allWorks.filter((work) => selectedWorkIds.includes(work.id));
+  }, [selectedWorkIds, selectedStatus, created, inProgress, finished]);
+
+  // Handle request money
+  const handleRequestMoney = useCallback(() => {
+    if (selectedWorks.length === 0) {
+      toast.error('Xatolik', 'Ишлар танланмаган');
+      return;
+    }
+    setRequestMoneyModalOpen(true);
+  }, [selectedWorks, toast]);
+
+  // Handle request money success
+  const handleRequestMoneySuccess = useCallback(() => {
+    setSelectedWorkIds([]);
+    setSelectedStatus(null);
+    refetch();
+  }, [refetch]);
+
+  // Use refs to store latest function references without causing re-renders
+  const handleCompleteSelectedRef = useRef(handleCompleteSelected);
+  const handleArchiveSelectedRef = useRef(handleArchiveSelected);
+  const handleRequestMoneyRef = useRef(handleRequestMoney);
+  const toastRef = useRef(toast);
+
+  // Update refs when functions change
+  useEffect(() => {
+    handleCompleteSelectedRef.current = handleCompleteSelected;
+    handleArchiveSelectedRef.current = handleArchiveSelected;
+    handleRequestMoneyRef.current = handleRequestMoney;
+    toastRef.current = toast;
+  }, [handleCompleteSelected, handleArchiveSelected, handleRequestMoney, toast]);
+
+  // Set action handlers in context (only when boardHeader.setActions changes)
+  useEffect(() => {
+    if (boardHeader?.setActions) {
+      boardHeader.setActions({
+        onComplete: () => handleCompleteSelectedRef.current(),
+        onArchive: () => handleArchiveSelectedRef.current(),
+        onRequestMoney: () => handleRequestMoneyRef.current(),
+      });
+    }
+  }, [boardHeader?.setActions]);
+
   return (
     <div className="h-full flex flex-col bg-slate-50">
       {/* Filters – sticky navbar */}
@@ -386,23 +550,26 @@ const TasksBoardPage = () => {
             </div>
           </div>
         ) : (
-        <KanbanBoard
-          categories={categories}
-          created={created}
-          inProgress={inProgress}
-          finished={finished}
-          createdLoading={createdLoading}
-          inProgressLoading={inProgressLoading}
-          finishedLoading={finishedLoading}
-          onCardClick={handleCardClick}
-          onStatusChange={handleStatusChange}
-          selectedCategoryIds={selectedCategoryIds}
-          onCategoryFilterChange={handleCategoryFilterChange}
-          onDuplicate={handleDuplicate}
-          onArchive={handleArchive}
-          onDelete={handleDelete}
-          onAddNew={handleAddNew}
-        />
+          <KanbanBoard
+            categories={categories}
+            created={created}
+            inProgress={inProgress}
+            finished={finished}
+            createdLoading={createdLoading}
+            inProgressLoading={inProgressLoading}
+            finishedLoading={finishedLoading}
+            onCardClick={handleCardClick}
+            onStatusChange={handleStatusChange}
+            selectedCategoryIds={selectedCategoryIds}
+            onCategoryFilterChange={handleCategoryFilterChange}
+            onDuplicate={handleDuplicate}
+            onArchive={handleArchive}
+            onDelete={handleDelete}
+            onAddNew={handleAddNew}
+            selectedIds={selectedWorkIds}
+            onToggleSelect={handleToggleSelectWork}
+            selectedStatus={selectedStatus}
+          />
         )}
       </div>
 
@@ -447,6 +614,14 @@ const TasksBoardPage = () => {
         open={createWorkModalOpen}
         onOpenChange={setCreateWorkModalOpen}
         onSuccess={handleCreateWorkSuccess}
+      />
+
+      {/* RequestMoneyModal - Пул сўраш */}
+      <RequestMoneyModal
+        open={requestMoneyModalOpen}
+        onOpenChange={setRequestMoneyModalOpen}
+        selectedWorks={selectedWorks}
+        onSuccess={handleRequestMoneySuccess}
       />
     </div>
   );

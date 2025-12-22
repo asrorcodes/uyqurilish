@@ -811,8 +811,10 @@ export const getWorkReportByRequiredWorkId = async (
 // CREATE WORK (POST /works/boards/requires)
 // ==========================================
 
+export type CreateWorkResourceType = 'MATERIAL' | 'INSTRUMENT' | 'TECHNIQUE';
+
 export interface CreateWorkResource {
-  type: 'WORK';
+  type: CreateWorkResourceType;
   resourceCode: string;
   resourceName: string;
   unit: string;
@@ -919,4 +921,30 @@ export const getResourceSelections = async (
       total: 0,
     },
   };
+};
+
+// ==========================================
+// REQUEST MONEY FOR SELECTED WORKS
+// ==========================================
+
+export interface RequestMoneyItem {
+  id: number;
+  amount: number;
+  comment?: string;
+}
+
+export interface RequestMoneyResponse {
+  data: any;
+  message: string | null;
+  statusCode: number;
+}
+
+export const requestMoneyForSelectedWorks = async (
+  requests: RequestMoneyItem[]
+): Promise<RequestMoneyResponse> => {
+  const res = await api.post<RequestMoneyResponse>(
+    '/works/boards/orders/requests',
+    requests
+  );
+  return res.data;
 };

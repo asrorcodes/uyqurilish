@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import MainLayout from '../layouts/MainLayout';
 import AuthLayout from '../layouts/AuthLayout';
+import { BoardHeaderProvider } from '@/features/tasks/pages/board/context/BoardHeaderContext';
 
 import {
   ContractorsPage,
@@ -43,7 +44,11 @@ export const router = createBrowserRouter(
       element: <ProtectedRoute />,
       children: [
         {
-          element: <MainLayout />,
+          element: (
+            <BoardHeaderProvider>
+              <MainLayout />
+            </BoardHeaderProvider>
+          ),
           children: [
             {
               index: true,

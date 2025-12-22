@@ -369,7 +369,7 @@ export const CreateWorkModal = ({
       const resources = selectedResources
         .filter((r) => r.amount > 0)
         .map((r) => ({
-          type: 'WORK' as const,
+          type: (r.tab || 'MATERIAL') as 'MATERIAL' | 'INSTRUMENT' | 'TECHNIQUE',
           resourceCode: r.code || '',
           resourceName: r.name || '',
           unit: r.unit || '',
