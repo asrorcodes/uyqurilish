@@ -68,6 +68,7 @@ const TasksBoardPage = () => {
 
   // Filters'larni localStorage'да сақлаш / ўқиш
   // Key: 'board-filters'
+  // Initial load - localStorage'dan filterlarni yuklash
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
@@ -83,21 +84,89 @@ const TasksBoardPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Filters o'zgarganda localStorage'ga saqlash
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
     try {
-      window.localStorage.setItem('board-filters', JSON.stringify(filters));
+      // Faqat bo'sh bo'lmagan filterlarni saqlash
+      const hasFilters = Object.keys(filters).length > 0;
+      if (hasFilters) {
+        window.localStorage.setItem('board-filters', JSON.stringify(filters));
+      } else {
+        // Agar filterlar bo'sh bo'lsa, localStorage'dan o'chirish
+        window.localStorage.removeItem('board-filters');
+      }
     } catch (error) {
       console.error('Error saving board filters to localStorage:', error);
     }
   }, [filters]);
 
+  // selectedCategoryIds'ni localStorage'da saqlash va yuklash
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    try {
+      const stored = window.localStorage.getItem('board-selected-category-ids');
+      if (stored) {
+        const parsed = JSON.parse(stored) as number[];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setSelectedCategoryIds(parsed);
+          setCategoryFilterInitialized(true);
+        }
+      }
+    } catch (error) {
+      console.error('Error reading selected category IDs from localStorage:', error);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // selectedCategoryIds o'zgarganda localStorage'ga saqlash
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (!categoryFilterInitialized) return; // Avtomatik to'ldirilgunga qadar saqlamaymiz
+
+    try {
+      if (selectedCategoryIds.length > 0) {
+        window.localStorage.setItem(
+          'board-selected-category-ids',
+          JSON.stringify(selectedCategoryIds)
+        );
+      } else {
+        window.localStorage.removeItem('board-selected-category-ids');
+      }
+    } catch (error) {
+      console.error('Error saving selected category IDs to localStorage:', error);
+    }
+  }, [selectedCategoryIds, categoryFilterInitialized]);
+
   // CREATED ustunidagi kategoriya filtri uchun default holat:
-  // birinchi marta kategoriyalar kelganda, barcha kategoriyalar tanlab qo'yiladi.
+  // birinchi marta kategoriyalar kelganda, agar localStorage'da saqlangan kategoriyalar bo'lmasa,
+  // barcha kategoriyalar tanlab qo'yiladi.
   // Keyin foydalanuvchi o'zgartirgandan so'ng, qayta avtomatik to'ldirilmaydi.
   useEffect(() => {
     if (!categoryFilterInitialized && categories && categories.length > 0) {
+      // localStorage'da saqlangan kategoriyalar bo'lsa, ularni ishlatamiz
+      const stored = window.localStorage.getItem('board-selected-category-ids');
+      if (stored) {
+        try {
+          const parsed = JSON.parse(stored) as number[];
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            // localStorage'dan yuklangan kategoriyalar mavjud kategoriyalar ichida bo'lishi kerak
+            const validIds = parsed.filter((id) =>
+              categories.some((c) => c.id === id)
+            );
+            if (validIds.length > 0) {
+              setSelectedCategoryIds(validIds);
+              setCategoryFilterInitialized(true);
+              return;
+            }
+          }
+        } catch (error) {
+          console.error('Error parsing stored category IDs:', error);
+        }
+      }
+      // Agar localStorage'da ma'lumot bo'lmasa yoki noto'g'ri bo'lsa, barcha kategoriyalarni tanlaymiz
       setSelectedCategoryIds(categories.map((c) => c.id));
       setCategoryFilterInitialized(true);
     }

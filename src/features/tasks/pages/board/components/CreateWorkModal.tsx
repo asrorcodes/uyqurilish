@@ -374,7 +374,8 @@ export const CreateWorkModal = ({
           resourceName: r.name || '',
           unit: r.unit || '',
           amount: r.amount,
-          unitPrice: r.tab === 'TECHNIQUE' && r.unitPrice ? r.unitPrice : 0,
+          // Material va Instrument uchun null, Technique uchun unitPrice
+          unitPrice: r.tab === 'TECHNIQUE' ? (r.unitPrice || 0) : null,
           moneyTypeId: r.moneyTypeId,
         }));
 

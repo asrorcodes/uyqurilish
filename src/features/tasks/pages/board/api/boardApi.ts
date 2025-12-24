@@ -819,7 +819,7 @@ export interface CreateWorkResource {
   resourceName: string;
   unit: string;
   amount: number;
-  unitPrice: number;
+  unitPrice: number | null; // null for MATERIAL and INSTRUMENT, number for TECHNIQUE
   moneyTypeId: number;
 }
 
