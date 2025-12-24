@@ -948,3 +948,28 @@ export const requestMoneyForSelectedWorks = async (
   );
   return res.data;
 };
+
+// ==========================================
+// ARCHIVE CREATED WORKS (PATCH /works/boards/requires/status/all?status=ARCHIVED)
+// ==========================================
+
+export interface ArchiveCreatedWorksResponse {
+  data: any;
+  message: string | null;
+  statusCode: number;
+}
+
+export const archiveCreatedWorks = async (
+  workIds: number[]
+): Promise<ArchiveCreatedWorksResponse> => {
+  const res = await api.patch<ArchiveCreatedWorksResponse>(
+    '/works/boards/requires/status/all',
+    workIds,
+    {
+      params: {
+        status: 'ARCHIVED',
+      },
+    }
+  );
+  return res.data;
+};

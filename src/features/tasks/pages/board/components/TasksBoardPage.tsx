@@ -7,7 +7,7 @@ import { ViewCreatedWorkModal } from './ViewCreatedWorkModal';
 import { CreateWorkModal } from './CreateWorkModal';
 import { RequestMoneyModal } from './RequestMoneyModal';
 import { useAppToast } from '@/components/common/Toast';
-import { updateWorkStatus } from '../api/boardApi';
+import { updateWorkStatus, archiveCreatedWorks } from '../api/boardApi';
 import { permissions } from '@/shared/common/permissionApi';
 import type {
   BoardFilters as BoardFiltersType,
@@ -471,15 +471,26 @@ const TasksBoardPage = () => {
       return;
     }
 
-    if (selectedStatus !== 'IN_PROGRESS' && selectedStatus !== 'FINISHED') {
-      toast.error(
-        'Xatolik',
-        'Фақат "Жараёнда" ва "Якунланди" ишларни архивлаш мумкин'
-      );
-      return;
-    }
-
     try {
+      // CREATED status uchun alohida API endpoint
+      if (selectedStatus === 'CREATED') {
+        await archiveCreatedWorks(selectedWorkIds);
+        toast.success('Muvaffaqiyatli', `${selectedWorkIds.length} ta иш архивланди`);
+        setSelectedWorkIds([]);
+        setSelectedStatus(null);
+        await refetch();
+        return;
+      }
+
+      // IN_PROGRESS va FINISHED status uchun eski logika
+      if (selectedStatus !== 'IN_PROGRESS' && selectedStatus !== 'FINISHED') {
+        toast.error(
+          'Xatolik',
+          'Фақат "Яратилди", "Жараёнда" ва "Якунланди" ишларни архивлаш мумкин'
+        );
+        return;
+      }
+
       // Barcha tanlangan ishlarni ARCHIVED statusiga o'zgartirish
       const worksToArchive =
         selectedStatus === 'IN_PROGRESS'
