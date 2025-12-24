@@ -1,7 +1,13 @@
-
-import { GripVertical, ChevronRight, ChevronDown, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
-import { useState, useRef, useEffect, useMemo } from "react";
-import React from "react";
+import {
+  GripVertical,
+  ChevronRight,
+  ChevronDown,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+} from 'lucide-react';
+import { useState, useRef, useEffect, useMemo } from 'react';
+import React from 'react';
 
 import {
   Table,
@@ -118,9 +124,8 @@ export function DataTree<
     actions = [],
     enablePagination = true,
     itemsPerPage = 10,
-    emptyMessage = "Маълумот топилмади",
+    emptyMessage = 'Маълумот топилмади',
     onSortChange,
-
   } = config;
 
   // Pagination
@@ -395,12 +400,12 @@ export function DataTree<
   const handleSort = (columnId: string) => {
     const column = columns.find((col) => col.id === columnId);
     if (!column || column.sortable === false || !onSortChange) return;
-    
+
     const accessor = String(column.accessor);
     const existingSort = currentSorts.find((s) => s.field === accessor);
-    
+
     let newSorts: Array<{ field: string; direction: 'asc' | 'desc' }>;
-    
+
     if (!existingSort) {
       // Add new sort (ascending)
       newSorts = [{ field: accessor, direction: 'asc' }];
@@ -411,7 +416,7 @@ export function DataTree<
       // Remove sort
       newSorts = [];
     }
-    
+
     onSortChange(newSorts);
   };
 
@@ -419,18 +424,18 @@ export function DataTree<
   const getSortIcon = (columnId: string) => {
     const column = columns.find((col) => col.id === columnId);
     if (!column || column.sortable === false) return null;
-    
+
     const accessor = String(column.accessor);
     const currentSort = currentSorts.find((s) => s.field === accessor);
-    
+
     if (!currentSort) {
       return <ArrowUpDown size={14} className="text-gray-400" />;
     }
-    
+
     if (currentSort.direction === 'asc') {
       return <ArrowUp size={14} className="text-blue-500" />;
     }
-    
+
     return <ArrowDown size={14} className="text-blue-500" />;
   };
 
@@ -638,9 +643,9 @@ export function DataTree<
 
   return (
     <div
-        className="space-y-4 w-full"
-        style={{ maxWidth: windowWidth >= 1024 ? calculateMaxWidth() : '100%' }}
-      >
+      className="space-y-4 w-full"
+      style={{ maxWidth: windowWidth >= 1024 ? calculateMaxWidth() : '100%' }}
+    >
       <div className="border border-gray-200 rounded-md w-full overflow-x-auto ">
         <div className="min-w-full inline-block align-middle overflow-x-auto">
           <Table
@@ -669,10 +674,17 @@ export function DataTree<
                   <TableHead
                     key={col.id}
                     className="border border-gray-200 font-bold text-black text-left pl-3 relative select-none"
+                    style={{
+                      maxWidth: `${columnWidths[col.id] || col.width || 150}px`,
+                      minWidth: `${columnWidths[col.id] || col.width || 150}px`,
+                    }}
                   >
                     <div className="flex items-center justify-between pr-2">
                       <div className="flex items-center gap-2 flex-1 min-w-0">
-                        <span className="truncate">{col.label}</span>
+                        <span className="truncate" title={col.label}>
+                          {col.label}
+                        </span>{' '}
+                        {/* title qo'shish */}
                         {col.sortable !== false && onSortChange && (
                           <button
                             onClick={() => handleSort(col.id)}
@@ -695,6 +707,35 @@ export function DataTree<
                       </div>
                     </div>
                   </TableHead>
+                  //   <TableHead
+                  //     key={col.id}
+                  //     className="border border-gray-200 font-bold text-black text-left pl-3 relative select-none"
+                  //   >
+                  //     <div className="flex items-center justify-between pr-2">
+                  //       <div className="flex items-center gap-2 flex-1 min-w-0">
+                  //         <span className="truncate">{col.label}</span>
+                  //         {col.sortable !== false && onSortChange && (
+                  //           <button
+                  //             onClick={() => handleSort(col.id)}
+                  //             className="flex items-center justify-center p-1 hover:bg-gray-100 rounded transition-colors flex-shrink-0"
+                  //             title="Sort"
+                  //           >
+                  //             {getSortIcon(col.id)}
+                  //           </button>
+                  //         )}
+                  //       </div>
+                  //       <div
+                  //         onMouseDown={(e) => handleResizeStart(e, col.id, index)}
+                  //         className="absolute right-0 top-0 bottom-0 flex items-center justify-center w-3 cursor-col-resize hover:bg-blue-100 transition-colors z-10"
+                  //         style={{ userSelect: 'none' }}
+                  //       >
+                  //         <GripVertical
+                  //           size={14}
+                  //           className="text-gray-400 hover:text-blue-500 transition-colors"
+                  //         />
+                  //       </div>
+                  //     </div>
+                  //   </TableHead>
                 ))}
                 {actions.length > 0 && (
                   <TableHead className="border border-gray-200 font-bold text-black text-center">

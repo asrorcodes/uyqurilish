@@ -1,19 +1,64 @@
-import { api } from "@/shared/lib/axios";
-import type { WorkResponse, WorkItem, ResourceItem, ResourceResponse } from "../types/workPlan";
+import { api } from '@/shared/lib/axios';
+import type {
+  WorkResponse,
+  WorkItem,
+  ResourceItem,
+  ResourceResponse,
+} from '../types/workPlan';
 
 // ======================================
 // WORKS REQUIRED API
 // ======================================
 
 // GET - Barcha ishlarni olish (filterlash bilan)
+// export interface WorksRequiredParams {
+//   page?: number;
+//   size?: number;
+//   buildingId?: number[] | null;
+//   buildingSectionId?: number[] | null;
+//   workCategoryId?: number[] | null;
+//   status?: string[] | null;
+//   search?: string;
+//   dateTo?: string;
+//   dateFrom?: string;
+// }
+
+// export const worksRequiredGet = async (
+//   params: WorksRequiredParams
+// ): Promise<WorkResponse> => {
+//   const query = new URLSearchParams();
+
+//   query.append("page", String(params.page || 0));
+//   query.append("size", String(params.size || 10));
+
+//   if (params.dateTo) query.append("start", String(params.dateFrom));
+//   if (params.dateFrom) query.append("end", String(params.dateTo));
+//   if (params.buildingId) query.append("buildingId", String(params.buildingId));
+//   if (params.buildingSectionId)
+//     query.append("buildingSectionId", String(params.buildingSectionId));
+//   if (params.workCategoryId)
+//     query.append("workCategoryId", String(params.workCategoryId));
+//   if (params.status) query.append("status", params.status);
+//   if (params.search && params.search.trim() !== "")
+//     query.append("search", params.search);
+
+//   const res = await api.get<WorkResponse>(
+//     `/pto/works/required?${query.toString()}`
+//   );
+//   return res.data;
+// };
+
+// GET - Barcha ishlarni olish (filterlash bilan)
 export interface WorksRequiredParams {
   page?: number;
   size?: number;
-  buildingId?: number | null;
-  buildingSectionId?: number | null;
-  workCategoryId?: number | null;
-  status?: string | null;
+  buildingId?: number[];
+  buildingSectionId?: number[];
+  workCategoryId?: number[];
+  status?: string[];
   search?: string;
+  dateTo?: string;
+  dateFrom?: string;
 }
 
 export const worksRequiredGet = async (
@@ -21,17 +66,40 @@ export const worksRequiredGet = async (
 ): Promise<WorkResponse> => {
   const query = new URLSearchParams();
 
-  query.append("page", String(params.page || 0));
-  query.append("size", String(params.size || 10));
+  query.append('page', String(params.page || 0));
+  query.append('size', String(params.size || 10));
 
-  if (params.buildingId) query.append("buildingId", String(params.buildingId));
-  if (params.buildingSectionId)
-    query.append("buildingSectionId", String(params.buildingSectionId));
-  if (params.workCategoryId)
-    query.append("workCategoryId", String(params.workCategoryId));
-  if (params.status) query.append("status", params.status);
-  if (params.search && params.search.trim() !== "")
-    query.append("search", params.search);
+  if (params.dateFrom) query.append('start', params.dateFrom);
+  if (params.dateTo) query.append('end', params.dateTo);
+
+  // Array parametrlarni har bir qiymat uchun alohida qo'shish
+  if (params.buildingId && params.buildingId.length > 0) {
+    params.buildingId.forEach((id) => {
+      query.append('buildingId', String(id));
+    });
+  }
+
+  if (params.buildingSectionId && params.buildingSectionId.length > 0) {
+    params.buildingSectionId.forEach((id) => {
+      query.append('buildingSectionId', String(id));
+    });
+  }
+
+  if (params.workCategoryId && params.workCategoryId.length > 0) {
+    params.workCategoryId.forEach((id) => {
+      query.append('workCategoryId', String(id));
+    });
+  }
+
+  if (params.status && params.status.length > 0) {
+    params.status.forEach((status) => {
+      query.append('status', status);
+    });
+  }
+
+  if (params.search && params.search.trim() !== '') {
+    query.append('search', params.search);
+  }
 
   const res = await api.get<WorkResponse>(
     `/pto/works/required?${query.toString()}`
@@ -58,7 +126,7 @@ export interface WorkCreateRequest {
 export const worksRequiredCreate = async (
   data: WorkCreateRequest
 ): Promise<WorkItem> => {
-  const res = await api.post<WorkItem>("/pto/works/required", data);
+  const res = await api.post<WorkItem>('/pto/works/required', data);
   return res.data;
 };
 
@@ -117,10 +185,21 @@ export interface ResourceUpdateRequest {
 export const getRequiredResources = async (
   requiredWorkId: number,
   page: number = 0,
-  size: number = 100
+  size: number = 100,
+  start?: string,
+  end?: string
 ): Promise<ResourceResponse> => {
+  const query = new URLSearchParams();
+
+  query.append('requiredWorkId', String(requiredWorkId));
+  query.append('page', String(page));
+  query.append('size', String(size));
+
+  if (start) query.append('start', start);
+  if (end) query.append('end', end);
+
   const res = await api.get<ResourceResponse>(
-    `/pto/works/required/resources?requiredWorkId=${requiredWorkId}&page=${page}&size=${size}`
+    `/pto/works/required/resources?${query.toString()}`
   );
   return res.data;
 };
@@ -128,7 +207,10 @@ export const getRequiredResources = async (
 export const createResource = async (
   data: ResourceCreateRequest
 ): Promise<ResourceItem> => {
-  const res = await api.post<ResourceItem>("/pto/works/required/resources", data);
+  const res = await api.post<ResourceItem>(
+    '/pto/works/required/resources',
+    data
+  );
   return res.data;
 };
 
@@ -136,7 +218,10 @@ export const updateResource = async (
   id: number,
   data: ResourceUpdateRequest
 ): Promise<ResourceItem> => {
-  const res = await api.put<ResourceItem>(`/pto/works/required/resources/${id}`, data);
+  const res = await api.put<ResourceItem>(
+    `/pto/works/required/resources/${id}`,
+    data
+  );
   return res.data;
 };
 
@@ -170,7 +255,7 @@ export interface UnitResponse {
 
 export const getWorkTypeUnits = async (): Promise<UnitResponse> => {
   const res = await api.get<UnitResponse>(
-    "/resources/units?page=0&size=100&unitType=WORK"
+    '/resources/units?page=0&size=100&unitType=WORK'
   );
   return res.data;
 };
@@ -193,20 +278,17 @@ export interface MoneyTypesResponse {
 }
 
 export const getMoneyTypes = async (): Promise<MoneyTypesResponse> => {
-  const res = await api.get<MoneyTypesResponse>("/moneys/types");
+  const res = await api.get<MoneyTypesResponse>('/moneys/types');
   return res.data;
 };
 
+// Brigadirlar API
 
-
-
-// Brigadirlar API 
-
-export const getBrigadirs = async (requiredWorkId?: number)=> {
-  let url = "/me/staffs?role=CHIEF";
+export const getBrigadirs = async (requiredWorkId?: number) => {
+  let url = '/me/staffs?role=CHIEF';
   if (requiredWorkId) {
     url += `&requiredWorkId=${requiredWorkId}`;
   }
   const res = await api.get(url);
   return res.data;
-}
+};

@@ -1,7 +1,8 @@
 export const STATUS_OPTIONS = [
-  { label: 'Boshlanmagan', value: 'NOT_STARTED' },
-  { label: 'Jarayonda', value: 'PROGRESS' },
-  { label: 'Tugallangan', value: 'COMPLETED' },
+  { label: 'Яратилган', value: 'CREATED' },
+  { label: 'Архивланган', value: 'ARCHIVED' },
+  { label: 'Жараёнда', value: 'IN_PROGRESS' },
+  { label: 'Тугалланган', value: 'COMPLETED' },
 ];
 
 export type StatusDisplayConfig = {
@@ -18,8 +19,8 @@ export const STATUS_DISPLAY_MAP: Record<string, StatusDisplayConfig> = {
     color: '#000000',
     border: '1px solid #E5E7EB',
   },
-  CHECKING: {
-    label: 'Якунланди',
+  ARCHIVED: {
+    label: 'Архивланган',
     background: '#FF9800',
     color: '#FFFFFF',
   },
@@ -71,4 +72,5 @@ export const RESOURCE_TYPE_OPTIONS = [
   { label: 'Асбоб', value: 'INSTRUMENT' },
   { label: 'Техника', value: 'TECHNIQUE' },
   { label: 'Бошқа', value: 'OTHER' },
+  { label: 'Маош', value: 'SALARY' },
 ];

@@ -3,6 +3,7 @@ import type { WorkItem } from "../types/workPlan";
 export interface TableWorkItem extends WorkItem {
   isFavorite?: boolean;
   isModified?: boolean;
+  usedAmount?: number | null;
 }
 
 export const parseNumericValue = (val: any): number => {
