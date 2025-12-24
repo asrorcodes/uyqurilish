@@ -607,10 +607,8 @@ export const CreateWorkModal = ({
                                 );
                                 const qty =
                                   resourcesQuantities[item.resourceTypeId] ?? 0;
-                                const isDisabled =
-                                  resourcesTab === 'TECHNIQUE'
-                                    ? false
-                                    : item.amount === 0;
+                                // Input doim enabled bo'ladi
+                                const isDisabled = false;
 
                                 return (
                                   <div
@@ -618,8 +616,6 @@ export const CreateWorkModal = ({
                                     className={`px-4 py-3 rounded-md transition ${
                                       checked
                                         ? 'bg-blue-50/40'
-                                        : isDisabled
-                                        ? 'bg-gray-100 cursor-not-allowed opacity-60'
                                         : 'hover:bg-gray-50'
                                     }`}
                                   >
@@ -698,23 +694,21 @@ export const CreateWorkModal = ({
                                             <FormattedNumberInput
                                               value={qty}
                                               onChange={(value) => {
-                                                if (!isDisabled) {
-                                                  updateResourceQuantity(
+                                                updateResourceQuantity(
+                                                  item.resourceTypeId,
+                                                  value
+                                                );
+                                                // Auto-select if value > 0, auto-deselect if value === 0
+                                                if (value > 0 && !checked) {
+                                                  toggleResourceSelect(
                                                     item.resourceTypeId,
-                                                    value
+                                                    item
                                                   );
-                                                  // Auto-select if value > 0, auto-deselect if value === 0
-                                                  if (value > 0 && !checked) {
-                                                    toggleResourceSelect(
-                                                      item.resourceTypeId,
-                                                      item
-                                                    );
-                                                  } else if (value === 0 && checked) {
-                                                    toggleResourceSelect(
-                                                      item.resourceTypeId,
-                                                      item
-                                                    );
-                                                  }
+                                                } else if (value === 0 && checked) {
+                                                  toggleResourceSelect(
+                                                    item.resourceTypeId,
+                                                    item
+                                                  );
                                                 }
                                               }}
                                               disabled={isDisabled}
@@ -734,12 +728,10 @@ export const CreateWorkModal = ({
                                                 ] ?? item.price ?? 0
                                               }
                                               onChange={(value) => {
-                                                if (!isDisabled) {
-                                                  updateResourceUnitPrice(
-                                                    item.resourceTypeId,
-                                                    value
-                                                  );
-                                                }
+                                                updateResourceUnitPrice(
+                                                  item.resourceTypeId,
+                                                  value
+                                                );
                                               }}
                                               disabled={isDisabled}
                                               className="h-9 text-right border border-gray-400"
@@ -757,17 +749,15 @@ export const CreateWorkModal = ({
                                           <FormattedNumberInput
                                             value={qty}
                                             onChange={(value) => {
-                                              if (!isDisabled) {
-                                                updateResourceQuantity(
+                                              updateResourceQuantity(
+                                                item.resourceTypeId,
+                                                value
+                                              );
+                                              if (value > 0) {
+                                                toggleResourceSelect(
                                                   item.resourceTypeId,
-                                                  value
+                                                  item
                                                 );
-                                                if (value > 0) {
-                                                  toggleResourceSelect(
-                                                    item.resourceTypeId,
-                                                    item
-                                                  );
-                                                }
                                               }
                                             }}
                                             disabled={isDisabled}
