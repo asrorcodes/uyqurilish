@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState } from 'react';
 import {
   worksRequiredGet,
   worksRequiredCreate,
@@ -16,8 +16,13 @@ import {
   type ResourceCreateRequest,
   type ResourceUpdateRequest,
   getBrigadirs,
-} from "../api/workplanApi";
-import type { WorkItem, UnitItem, MoneyTypeItem, ResourceItem } from "../types/workPlan";
+} from '../api/workplanApi';
+import type {
+  WorkItem,
+  UnitItem,
+  MoneyTypeItem,
+  ResourceItem,
+} from '../types/workPlan';
 
 // ======================================
 // WORKS REQUIRED HOOK
@@ -41,7 +46,7 @@ export const useWorksRequired = (params: WorksRequiredParams) => {
       setWorks(res.data || []);
       setMetadata(res.metadata);
     } catch (err: any) {
-      console.error("API Error:", err);
+      console.error('API Error:', err);
       setError(err.message || "Ma'lumot yuklashda xatolik yuz berdi");
       setWorks([]);
     } finally {
@@ -63,7 +68,7 @@ export const useWorksRequired = (params: WorksRequiredParams) => {
       await fetchWorks();
       return { success: true };
     } catch (err: any) {
-      console.error("Create Error:", err);
+      console.error('Create Error:', err);
       return { success: false, error: err.message };
     }
   };
@@ -74,7 +79,7 @@ export const useWorksRequired = (params: WorksRequiredParams) => {
       await fetchWorks();
       return { success: true };
     } catch (err: any) {
-      console.error("Update Error:", err);
+      console.error('Update Error:', err);
       return { success: false, error: err.message };
     }
   };
@@ -85,7 +90,7 @@ export const useWorksRequired = (params: WorksRequiredParams) => {
       await fetchWorks();
       return { success: true };
     } catch (err: any) {
-      console.error("Delete Error:", err);
+      console.error('Delete Error:', err);
       return { success: false, error: err.message };
     }
   };
@@ -95,31 +100,47 @@ export const useWorksRequired = (params: WorksRequiredParams) => {
   // ======================================
 
   // GET Resources
-  const getResources = async (requiredWorkId: number) => {
+  const getResources = async (
+    requiredWorkId: number,
+    start?: string,
+    end?: string
+  ) => {
     try {
-      const res = await getRequiredResources(requiredWorkId);
-      return (res.data as ResourceItem[] || []).map((resource: ResourceItem) => ({
-        id: resource.id,
-        categoryName: resource.type,
-        workCode: resource.resourceCode,
-        workTypeName: resource.resourceName,
-        workTypeUnit: resource.unit || "",
-        amount: resource.amount,
-        moneyType: resource.moneyType,
-        moneyTypeId: resource.moneyTypeId,
-        unitPrice: resource.unitPrice,
-        total: resource.amount * resource.unitPrice,
-        status: "",
-        buildingSectionName: "",
-        buildingSectionId: 0,
-        start: "",
-        end: "",
-        comment: null,
-        isResource: true,
-        requiredWorkId: resource.requiredWorkId,
-      } as WorkItem));
+      const res = await getRequiredResources(
+        requiredWorkId,
+        0,
+        100,
+        start,
+        end
+      );
+      return ((res.data as ResourceItem[]) || []).map(
+        (resource: ResourceItem) =>
+          ({
+            id: resource.id,
+            categoryName: resource.type,
+            workCode: resource.resourceCode,
+            workTypeName: resource.resourceName,
+            workTypeUnit: resource.unit || '',
+            amount: resource.amount,
+            moneyType: resource.moneyType,
+            moneyTypeId: resource.moneyTypeId,
+            unitPrice: resource.unitPrice,
+            total: resource.amount * resource.unitPrice,
+            status: '',
+            buildingSectionName: '',
+            buildingSectionId: 0,
+            start: '',
+            end: '',
+            comment: null,
+            isResource: true,
+            requiredWorkId: resource.requiredWorkId,
+            usedAmount: resource.usedAmount,
+            totalUsedPrice: resource.totalUsedPrice,
+            diffTotalPrice: resource.diffTotalPrice,
+          } as WorkItem)
+      );
     } catch (err: any) {
-      console.error("Resources Error:", err);
+      console.error('Resources Error:', err);
       return [];
     }
   };
@@ -131,19 +152,22 @@ export const useWorksRequired = (params: WorksRequiredParams) => {
       await fetchWorks(); // Refresh parent works
       return { success: true };
     } catch (err: any) {
-      console.error("Create Resource Error:", err);
+      console.error('Create Resource Error:', err);
       return { success: false, error: err.message };
     }
   };
 
   // 🆕 UPDATE Resource
-  const updateResourceItem = async (id: number, data: ResourceUpdateRequest) => {
+  const updateResourceItem = async (
+    id: number,
+    data: ResourceUpdateRequest
+  ) => {
     try {
       await updateResource(id, data);
       await fetchWorks(); // Refresh parent works
       return { success: true };
     } catch (err: any) {
-      console.error("Update Resource Error:", err);
+      console.error('Update Resource Error:', err);
       return { success: false, error: err.message };
     }
   };
@@ -155,7 +179,7 @@ export const useWorksRequired = (params: WorksRequiredParams) => {
       await fetchWorks(); // Refresh parent works
       return { success: true };
     } catch (err: any) {
-      console.error("Delete Resource Error:", err);
+      console.error('Delete Resource Error:', err);
       return { success: false, error: err.message };
     }
   };
@@ -171,9 +195,9 @@ export const useWorksRequired = (params: WorksRequiredParams) => {
     deleteWork,
     // Resources CRUD
     getResources,
-    createResourceItem,  // 🆕
-    updateResourceItem,  // 🆕
-    deleteResourceItem,  // 🆕
+    createResourceItem, // 🆕
+    updateResourceItem, // 🆕
+    deleteResourceItem, // 🆕
     refetch: fetchWorks,
   };
 };
@@ -195,8 +219,8 @@ export const useWorkTypeUnits = () => {
         const res = await getWorkTypeUnits();
         setUnits(res.data || []);
       } catch (err: any) {
-        console.error("Units API Error:", err);
-        setError(err.message || "Birliklar yuklashda xatolik");
+        console.error('Units API Error:', err);
+        setError(err.message || 'Birliklar yuklashda xatolik');
         setUnits([]);
       } finally {
         setLoading(false);
@@ -226,8 +250,8 @@ export const useMoneyTypes = () => {
         const res = await getMoneyTypes();
         setMoneyTypes(res.data || []);
       } catch (err: any) {
-        console.error("Money Types API Error:", err);
-        setError(err.message || "Pul birliklari yuklashda xatolik");
+        console.error('Money Types API Error:', err);
+        setError(err.message || 'Pul birliklari yuklashda xatolik');
         setMoneyTypes([]);
       } finally {
         setLoading(false);
@@ -240,7 +264,6 @@ export const useMoneyTypes = () => {
   return { moneyTypes, loading, error };
 };
 
-
 export const useBrigadirs = (requiredWorkId?: number) => {
   const [brigadirs, setBrigadirs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -250,11 +273,11 @@ export const useBrigadirs = (requiredWorkId?: number) => {
     setLoading(true);
     setError(null);
     try {
-      const res = await getBrigadirs(requiredWorkId); 
+      const res = await getBrigadirs(requiredWorkId);
       setBrigadirs(res.data || []);
     } catch (err: any) {
-      console.error("Brigadirs API Error:", err);
-      setError(err.message || "Brigadirlar yuklashda xatolik");
+      console.error('Brigadirs API Error:', err);
+      setError(err.message || 'Brigadirlar yuklashda xatolik');
       setBrigadirs([]);
     } finally {
       setLoading(false);
