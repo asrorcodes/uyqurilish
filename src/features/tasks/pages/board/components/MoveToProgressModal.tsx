@@ -663,8 +663,7 @@ export const MoveToProgressModal = ({
                               item.resourceTypeId
                             );
                             const qty = quantities[item.resourceTypeId];
-                            const isDisabled =
-                              tab === 'TECHNIQUE' ? false : item.amount === 0;
+                            // Input doim enabled bo'ladi
 
                             return (
                               <div
@@ -672,8 +671,6 @@ export const MoveToProgressModal = ({
                                 className={`px-4 py-3 rounded-md transition ${
                                   checked
                                     ? 'bg-blue-50/40'
-                                    : isDisabled
-                                    ? 'bg-gray-100 cursor-not-allowed opacity-60'
                                     : 'hover:bg-gray-50'
                                 }`}
                               >
@@ -746,118 +743,6 @@ export const MoveToProgressModal = ({
                                               : item.estimateAmount || 0
                                           }
                                           onChange={(value) => {
-                                            if (!isDisabled) {
-                                              // Format value to 2 decimal places before saving
-                                              const formattedValue =
-                                                typeof value === 'number'
-                                                  ? Number(value.toFixed(2))
-                                                  : value;
-
-                                              // Avval miqdor kiritilganda avtomatik tanlash (checkbox o'rniga)
-                                              if (
-                                                formattedValue > 0 &&
-                                                !selectedIds.includes(
-                                                  item.resourceTypeId
-                                                )
-                                              ) {
-                                                toggleSelect(
-                                                  item.resourceTypeId,
-                                                  item
-                                                );
-                                              }
-                                              // Miqdor 0 bo'lsa, tanlashdan olib tashlash
-                                              if (
-                                                formattedValue === 0 &&
-                                                selectedIds.includes(
-                                                  item.resourceTypeId
-                                                )
-                                              ) {
-                                                toggleSelect(
-                                                  item.resourceTypeId,
-                                                  item
-                                                );
-                                              }
-
-                                              // Keyin quantity ni yangilash
-                                              updateQuantity(
-                                                item.resourceTypeId,
-                                                formattedValue
-                                              );
-                                            }
-                                          }}
-                                          onKeyDown={(
-                                            e: React.KeyboardEvent
-                                          ) => {
-                                            if (
-                                              e.key === 'Enter' &&
-                                              !isDisabled
-                                            ) {
-                                              e.preventDefault();
-                                              const currentIndex =
-                                                items.findIndex(
-                                                  (i) =>
-                                                    i.resourceTypeId ===
-                                                    item.resourceTypeId
-                                                );
-                                              const nextItem =
-                                                items[currentIndex + 1];
-                                              if (nextItem) {
-                                                const nextInput =
-                                                  document.querySelector(
-                                                    `input[data-resource-id="${nextItem.resourceTypeId}"]`
-                                                  ) as HTMLInputElement;
-                                                nextInput?.focus();
-                                              }
-                                            }
-                                          }}
-                                          disabled={isDisabled}
-                                          className="h-9 text-right"
-                                          allowDecimals={true}
-                                          emptyWhenZero={true}
-                                          data-resource-id={item.resourceTypeId}
-                                        />
-                                      </div>
-                                      <div className="w-[160px]">
-                                        <div className="text-xs text-gray-500 mb-1">
-                                          Бирлик нарх
-                                        </div>
-                                        <FormattedNumberInput
-                                          // @ts-ignore unitPrices from hook
-                                          value={
-                                            unitPrices?.[item.resourceTypeId] ??
-                                            item.price ??
-                                            0
-                                          }
-                                          onChange={(value) => {
-                                            if (!isDisabled) {
-                                              // @ts-ignore updateUnitPrice from hook
-                                              updateUnitPrice(
-                                                item.resourceTypeId,
-                                                value
-                                              );
-                                            }
-                                          }}
-                                          disabled={isDisabled}
-                                          className="h-9 text-right"
-                                          allowDecimals={true}
-                                          emptyWhenZero={true}
-                                          placeholder="0"
-                                        />
-                                      </div>
-                                    </div>
-                                  ) : (
-                                    <div className="w-[160px]">
-                                      <div className="text-xs text-gray-500 mb-1">
-                                        Миқдор
-                                      </div>
-                                      <FormattedNumberInput
-                                        value={
-                                          qty !== undefined && qty !== null
-                                            ? qty
-                                            : item.estimateAmount || 0
-                                        }
-                                        onChange={(value) => {
-                                          if (!isDisabled) {
                                             // Format value to 2 decimal places before saving
                                             const formattedValue =
                                               typeof value === 'number'
@@ -894,13 +779,113 @@ export const MoveToProgressModal = ({
                                               item.resourceTypeId,
                                               formattedValue
                                             );
+                                          }}
+                                          onKeyDown={(
+                                            e: React.KeyboardEvent
+                                          ) => {
+                                            if (e.key === 'Enter') {
+                                              e.preventDefault();
+                                              const currentIndex =
+                                                items.findIndex(
+                                                  (i) =>
+                                                    i.resourceTypeId ===
+                                                    item.resourceTypeId
+                                                );
+                                              const nextItem =
+                                                items[currentIndex + 1];
+                                              if (nextItem) {
+                                                const nextInput =
+                                                  document.querySelector(
+                                                    `input[data-resource-id="${nextItem.resourceTypeId}"]`
+                                                  ) as HTMLInputElement;
+                                                nextInput?.focus();
+                                              }
+                                            }
+                                          }}
+                                          disabled={false}
+                                          className="h-9 text-right"
+                                          allowDecimals={true}
+                                          emptyWhenZero={true}
+                                          data-resource-id={item.resourceTypeId}
+                                        />
+                                      </div>
+                                      <div className="w-[160px]">
+                                        <div className="text-xs text-gray-500 mb-1">
+                                          Бирлик нарх
+                                        </div>
+                                        <FormattedNumberInput
+                                          // @ts-ignore unitPrices from hook
+                                          value={
+                                            unitPrices?.[item.resourceTypeId] ??
+                                            item.price ??
+                                            0
                                           }
+                                          onChange={(value) => {
+                                            // @ts-ignore updateUnitPrice from hook
+                                            updateUnitPrice(
+                                              item.resourceTypeId,
+                                              value
+                                            );
+                                          }}
+                                          disabled={false}
+                                          className="h-9 text-right"
+                                          allowDecimals={true}
+                                          emptyWhenZero={true}
+                                          placeholder="0"
+                                        />
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <div className="w-[160px]">
+                                      <div className="text-xs text-gray-500 mb-1">
+                                        Миқдор
+                                      </div>
+                                      <FormattedNumberInput
+                                        value={
+                                          qty !== undefined && qty !== null
+                                            ? qty
+                                            : item.estimateAmount || 0
+                                        }
+                                        onChange={(value) => {
+                                          // Format value to 2 decimal places before saving
+                                          const formattedValue =
+                                            typeof value === 'number'
+                                              ? Number(value.toFixed(2))
+                                              : value;
+
+                                          // Avval miqdor kiritilganda avtomatik tanlash (checkbox o'rniga)
+                                          if (
+                                            formattedValue > 0 &&
+                                            !selectedIds.includes(
+                                              item.resourceTypeId
+                                            )
+                                          ) {
+                                            toggleSelect(
+                                              item.resourceTypeId,
+                                              item
+                                            );
+                                          }
+                                          // Miqdor 0 bo'lsa, tanlashdan olib tashlash
+                                          if (
+                                            formattedValue === 0 &&
+                                            selectedIds.includes(
+                                              item.resourceTypeId
+                                            )
+                                          ) {
+                                            toggleSelect(
+                                              item.resourceTypeId,
+                                              item
+                                            );
+                                          }
+
+                                          // Keyin quantity ni yangilash
+                                          updateQuantity(
+                                            item.resourceTypeId,
+                                            formattedValue
+                                          );
                                         }}
                                         onKeyDown={(e: React.KeyboardEvent) => {
-                                          if (
-                                            e.key === 'Enter' &&
-                                            !isDisabled
-                                          ) {
+                                          if (e.key === 'Enter') {
                                             e.preventDefault();
                                             const currentIndex =
                                               items.findIndex(
@@ -919,7 +904,7 @@ export const MoveToProgressModal = ({
                                             }
                                           }
                                         }}
-                                        disabled={isDisabled}
+                                        disabled={false}
                                         className="h-9 text-right"
                                         allowDecimals={true}
                                         emptyWhenZero={true}

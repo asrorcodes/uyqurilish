@@ -1174,10 +1174,8 @@ export const EditWorkOrderModal = ({
                                   typeof qtyRaw === 'number'
                                     ? Number(qtyRaw.toFixed(2))
                                     : qtyRaw;
-                                const isDisabled =
-                                  tab === 'TECHNIQUE'
-                                    ? false
-                                    : item.amount === 0;
+                                // Input doim enabled bo'ladi
+                                const isDisabled = false;
 
                                 return (
                                   <div
