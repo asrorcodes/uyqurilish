@@ -335,10 +335,8 @@ export const CreateWorkModal = ({
     if (!start) {
       newErrors.start = 'Бошланиш санаси мажбурий';
     }
-    if (!end) {
-      newErrors.end = 'Тугаш санаси мажбурий';
-    }
-    if (start && end && new Date(start) > new Date(end)) {
+    // Тугаш сана optional - agar kiritilgan bo'lsa tekshirish
+    if (end && start && new Date(start) > new Date(end)) {
       newErrors.end = 'Тугаш санаси бошланиш санасидан кейин бўлиши керак';
     }
 
@@ -442,8 +440,7 @@ export const CreateWorkModal = ({
       amount > 0 &&
       unitPrice > 0 &&
       start &&
-      end &&
-      new Date(start) <= new Date(end)
+      (!end || new Date(start) <= new Date(end))
     );
   }, [
     buildingId,
@@ -473,6 +470,26 @@ export const CreateWorkModal = ({
     },
     []
   );
+
+  // Format number with all decimal places
+  const formatNumberWithDecimals = (value: number) => {
+    const num = Number(value || 0);
+    const parts = num.toString().split('.');
+    const integerPart = parts[0];
+    const decimalPart = parts[1] || '';
+    const formattedInteger = parseInt(integerPart, 10).toLocaleString('en-US', {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 3,
+    });
+    return decimalPart
+      ? `${formattedInteger}.${decimalPart}`
+      : formattedInteger;
+  };
+
+  const getDisplayName = (name: string, max = 28) => {
+    if (!name) return '-';
+    return name.length > max ? name.slice(0, max) + '…' : name;
+  };
 
   return (
     <>
@@ -888,33 +905,39 @@ export const CreateWorkModal = ({
                             Танланган ресурслар:
                           </div>
                           <div className="space-y-2 max-h-[120px] overflow-y-auto">
-                            {selectedResources.map((r, index) => {
-                              const totalPrice = r.amount * (r.unitPrice || 0);
+                            {selectedResources.map((r) => {
+                              const qty = r.amount;
+                              const price = r.unitPrice || 0;
+                              const totalPrice = qty * price;
                               return (
                                 <div
-                                  key={`${r.resourceTypeId}-${index}`}
+                                  key={r.resourceTypeId}
                                   className="flex items-center justify-between text-sm bg-white px-3 py-2 rounded border group"
                                 >
                                   <div className="flex items-center gap-2 flex-1">
                                     <span className="font-medium">
-                                      {r.name || '-'}
+                                      {getDisplayName(r.name || '-', 30)}
                                     </span>
                                     <span className="text-gray-500">
-                                      {formatNumber(r.amount)} {r.unit || 'дона'}
+                                      {qty.toLocaleString('en-US', {
+                                        minimumFractionDigits: 0,
+                                        maximumFractionDigits: 3,
+                                      })}{' '}
+                                      {r.unit || 'дона'}
                                     </span>
-                                    {r.unitPrice && (
+                                    {price > 0 && (
                                       <>
                                         <span className="text-gray-400">×</span>
                                         <span className="text-gray-500">
-                                          {formatNumber(r.unitPrice)}
+                                          {formatNumberWithDecimals(price)}
                                         </span>
                                       </>
                                     )}
                                   </div>
                                   <div className="flex items-center gap-3">
-                                    {r.unitPrice && (
+                                    {price > 0 && (
                                       <span className="font-semibold text-blue-600">
-                                        = {formatNumber(totalPrice)}
+                                        = {formatNumberWithDecimals(totalPrice)}{' '}
                                       </span>
                                     )}
                                     <button
@@ -1011,7 +1034,7 @@ export const CreateWorkModal = ({
                     </div>
                   </div>
 
-                  {/* Row 2: Категория, Иш бирлиги */}
+                  {/* Row 2: Категория, Иш тури */}
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs text-gray-600 mb-1">
@@ -1050,27 +1073,6 @@ export const CreateWorkModal = ({
 
                     <div>
                       <label className="block text-xs text-gray-600 mb-1">
-                        Иш бирлиги *
-                      </label>
-                      <EditableCombobox
-                        value={unit}
-                        options={unitOptions}
-                        onChange={handleUnitChange}
-                        placeholder="Бирликни танланг"
-                        searchPlaceholder="Қидириш..."
-                        emptyMessage="Топилмади"
-                        allowCustomValue={true}
-                      />
-                      {errors.unit && (
-                        <p className="text-xs text-red-500 mt-1">{errors.unit}</p>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Row 3: Иш тури, Иш коди */}
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs text-gray-600 mb-1">
                         Иш тури *
                       </label>
                       <EditableCombobox
@@ -1102,6 +1104,27 @@ export const CreateWorkModal = ({
                         <p className="text-xs text-red-500 mt-1">
                           {errors.workTypeName}
                         </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Row 3: Иш бирлиги, Иш коди */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs text-gray-600 mb-1">
+                        Иш бирлиги *
+                      </label>
+                      <EditableCombobox
+                        value={unit}
+                        options={unitOptions}
+                        onChange={handleUnitChange}
+                        placeholder="Бирликни танланг"
+                        searchPlaceholder="Қидириш..."
+                        emptyMessage="Топилмади"
+                        allowCustomValue={true}
+                      />
+                      {errors.unit && (
+                        <p className="text-xs text-red-500 mt-1">{errors.unit}</p>
                       )}
                     </div>
 
@@ -1186,7 +1209,7 @@ export const CreateWorkModal = ({
 
                     <div>
                       <label className="block text-xs text-gray-600 mb-1">
-                        Тугаш сана *
+                        Тугаш сана
                       </label>
                       <Input
                         type="date"
