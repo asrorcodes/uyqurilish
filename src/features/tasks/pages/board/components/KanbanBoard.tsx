@@ -22,6 +22,9 @@ interface KanbanBoardProps {
   createdLoading?: boolean;
   inProgressLoading?: boolean;
   finishedLoading?: boolean;
+  selectedIds?: number[];
+  onToggleSelect?: (work: BoardWorkItem, selected: boolean) => void;
+  selectedStatus?: BoardStatus | null;
 }
 
 export const KanbanBoard = memo(({
@@ -41,6 +44,9 @@ export const KanbanBoard = memo(({
   onDuplicate,
   onArchive,
   onDelete,
+  selectedIds,
+  onToggleSelect,
+  selectedStatus,
 }: KanbanBoardProps) => {
   const handleCardClick = useCallback((work: BoardWorkItem) => {
     if (work.status === 'CREATED' && onMoveToProgress) {
@@ -113,6 +119,9 @@ export const KanbanBoard = memo(({
             onDuplicate={onDuplicate}
             onArchive={onArchive}
             onDelete={onDelete}
+            selectedIds={selectedIds}
+            onToggleSelect={onToggleSelect}
+            selectedStatus={selectedStatus}
           />
         );
       })}

@@ -64,6 +64,29 @@ export const ChiefCreateModal = ({
             </div>
           </div>
 
+          {/* Row 3: Статус va Объектлар */}
+          <div className="grid grid-cols-1 gap-4">
+            {/* Объектлар */}
+            <div>
+              <Label htmlFor="buildings">Объектлар</Label>
+              <div className="mt-1">
+                <MultiSelectEditableCombobox
+                  values={modalData.buildingIds.map((id) => String(id))}
+                  options={buildingOptions}
+                  onChange={(vals) =>
+                    onModalDataChange({
+                      ...modalData,
+                      buildingIds: vals.map((v) => Number(v)),
+                    })
+                  }
+                  placeholder="Объектлар"
+                  searchPlaceholder="Қидириш..."
+                  allowCustomValue={false}
+                />
+              </div>
+            </div>
+          </div>
+
           {/* Row 1: Ф.И.Ш va Телефон рақами */}
           <div className="grid grid-cols-2 gap-4">
             {/* Ф.И.Ш */}
@@ -129,29 +152,6 @@ export const ChiefCreateModal = ({
                   <SelectItem value="INACTIVE">Фаол эмас</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
-          </div>
-
-          {/* Row 3: Статус va Объектлар */}
-          <div className="grid grid-cols-1 gap-4">
-            {/* Объектлар */}
-            <div>
-              <Label htmlFor="buildings">Объектлар</Label>
-              <div className="mt-1">
-                <MultiSelectEditableCombobox
-                  values={modalData.buildingIds.map((id) => String(id))}
-                  options={buildingOptions}
-                  onChange={(vals) =>
-                    onModalDataChange({
-                      ...modalData,
-                      buildingIds: vals.map((v) => Number(v)),
-                    })
-                  }
-                  placeholder="Объектлар"
-                  searchPlaceholder="Қидириш..."
-                  allowCustomValue={false}
-                />
-              </div>
             </div>
           </div>
 

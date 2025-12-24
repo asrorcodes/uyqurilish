@@ -25,6 +25,7 @@ import {
   ChevronUp,
   Check,
   ChevronsUpDown,
+  Plus,
 } from 'lucide-react';
 import {
   Popover,
@@ -33,6 +34,7 @@ import {
 } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import { FormattedNumberInput } from '@/components/common/inputs/FormattedNumberInput';
+import { PhoneNumberInput } from '@/components/common/inputs/PhoneNumberInput';
 import { useBrigadirs } from '../../work-plan/hooks/useWorkPlan';
 import {
   useEstimateResources,
@@ -41,6 +43,10 @@ import {
 import { useBuildings } from '@/hooks/common/useBuildings';
 import { useBuildingSection } from '@/hooks/common/useBuildingSection';
 import { createWorkOrder, type CreateWorkOrderRequest } from '../api/boardApi';
+import { chiefCreate } from '@/features/chiefs/api/chiefApi';
+import { useRoles } from '@/features/chiefs/hooks/useChiefs';
+import type { ChiefCreateRequest } from '@/features/chiefs/types';
+import { useAppToast } from '@/components/common/Toast';
 import type { BoardWorkItem, MoveToProgressRequest } from '../types';
 
 interface MoveToProgressModalProps {
@@ -85,6 +91,20 @@ export const MoveToProgressModal = ({
   const [brigadirOpen, setBrigadirOpen] = useState(false);
   const [brigadirSearch, setBrigadirSearch] = useState('');
   const [workAmount, setWorkAmount] = useState<number>(0);
+  const [showCreateBrigadir, setShowCreateBrigadir] = useState(false);
+  const [creatingBrigadir, setCreatingBrigadir] = useState(false);
+  const [newBrigadirData, setNewBrigadirData] = useState<ChiefCreateRequest>({
+    fullName: '',
+    phoneNumber: '',
+    password: 'default123@',
+    buildingIds: buildingId ? [buildingId] : [],
+    salary: null,
+    moneyTypeId: 1,
+    jobTitle: '',
+    roles: [],
+    comment: null,
+  });
+  const toast = useAppToast();
 
   // Track if estimateAmount items have been auto-selected
   const hasAutoSelectedRef = useRef<boolean>(false);
@@ -98,7 +118,8 @@ export const MoveToProgressModal = ({
   // Dropdown states
   const [resourcesOpen, setResourcesOpen] = useState(true);
 
-  const { brigadirs } = useBrigadirs(work?.requiredWorkId);
+  const { brigadirs, refetch: refetchBrigadirs } = useBrigadirs(work?.requiredWorkId);
+  const { chiefRole } = useRoles();
 
   // Get selected brigadir for display
   const selectedBrigadir = brigadirs.find((chief: any) => chief.id === bossId);
@@ -147,6 +168,11 @@ export const MoveToProgressModal = ({
         const building = buildings.find((b) => b.name === work.buildingName);
         if (building) {
           setBuildingId(building.id);
+          // Building ID o'zgarganda newBrigadirData ni yangilash
+          setNewBrigadirData((prev) => ({
+            ...prev,
+            buildingIds: [building.id],
+          }));
         }
       } else {
         setBuildingId(null);
@@ -165,6 +191,9 @@ export const MoveToProgressModal = ({
       setStartDate(today);
       setEndDate('');
       setComment('');
+      // Reset brigadir create form
+      setShowCreateBrigadir(false);
+      setBrigadirSearch('');
     }
   }, [work, open, buildings]);
 
@@ -179,6 +208,16 @@ export const MoveToProgressModal = ({
       }
     }
   }, [work?.buildingSectionName, buildingId, buildingSection]);
+
+  // Update newBrigadirData when buildingId changes
+  useEffect(() => {
+    if (buildingId) {
+      setNewBrigadirData((prev) => ({
+        ...prev,
+        buildingIds: [buildingId],
+      }));
+    }
+  }, [buildingId]);
 
   // estimateAmount bilan avtomatik to'ldirilganda tanlashni qo'shish
   // Faqat birinchi marta items yuklanganda yoki refetch qilinganda
@@ -421,6 +460,91 @@ export const MoveToProgressModal = ({
     const date = new Date(dateString);
     return date.toISOString().split('T')[0];
   };
+
+  // Handle create brigadir
+  const handleCreateBrigadir = useCallback(async () => {
+    if (!newBrigadirData.fullName?.trim()) {
+      toast.error('Xatolik', 'F.I.SH majburiy');
+      return;
+    }
+
+    if (!newBrigadirData.phoneNumber?.trim()) {
+      toast.error('Xatolik', 'Telefon raqam majburiy');
+      return;
+    }
+
+    if (!/^\+998\d{9}$/.test(newBrigadirData.phoneNumber)) {
+      toast.error('Xatolik', 'Telefon raqam formati: +998XXXXXXXXX');
+      return;
+    }
+
+    if (!newBrigadirData.jobTitle?.trim()) {
+      toast.error('Xatolik', 'Kasbi majburiy');
+      return;
+    }
+
+    if (!chiefRole) {
+      toast.error('Xatolik', 'Chief roli topilmadi');
+      return;
+    }
+
+    setCreatingBrigadir(true);
+    try {
+      const createdChief = await chiefCreate({
+        ...newBrigadirData,
+        roles: [chiefRole],
+      });
+      
+      toast.success('Muvaffaqiyatli', "Birgador qo'shildi");
+      
+      // Yangi brigadirni tanlash
+      setBossId(createdChief.id);
+      setBrigadirOpen(false);
+      setShowCreateBrigadir(false);
+      setBrigadirSearch('');
+      
+      // Formani tozalash
+      setNewBrigadirData({
+        fullName: '',
+        phoneNumber: '',
+        password: 'default123@',
+        buildingIds: buildingId ? [buildingId] : [],
+        salary: null,
+        moneyTypeId: 1,
+        jobTitle: '',
+        roles: [],
+        comment: null,
+      });
+      
+      // Brigadirlar ro'yxatini yangilash
+      await refetchBrigadirs();
+    } catch (error: any) {
+      console.error('Error creating brigadir:', error);
+      toast.error(
+        'Xatolik',
+        error?.response?.data?.message || "Birgador qo'shishda xatolik"
+      );
+    } finally {
+      setCreatingBrigadir(false);
+    }
+  }, [newBrigadirData, chiefRole, buildingId, toast, refetchBrigadirs]);
+
+  // Filter brigadirs based on search
+  const filteredBrigadirs = useMemo(() => {
+    if (!brigadirSearch.trim()) return brigadirs;
+    
+    const searchLower = brigadirSearch.toLowerCase();
+    return brigadirs.filter((chief: any) => {
+      const name = (chief.fullName || chief.name || '').toLowerCase();
+      const jobTitle = (chief.jobTitle || '').toLowerCase();
+      const phone = (chief.phoneNumber || '').toLowerCase();
+      return (
+        name.includes(searchLower) ||
+        jobTitle.includes(searchLower) ||
+        phone.includes(searchLower)
+      );
+    });
+  }, [brigadirs, brigadirSearch]);
 
   if (!work) return null;
 
@@ -1146,96 +1270,163 @@ export const MoveToProgressModal = ({
                           </div>
                         </div>
                         <div className="overflow-y-auto flex-1 min-h-0">
-                          {brigadirs
-                            .filter((chief: any) => {
-                              if (!brigadirSearch.trim()) return true;
-                              const searchLower = brigadirSearch.toLowerCase();
-                              const name = (
-                                chief.fullName ||
-                                chief.name ||
-                                ''
-                              ).toLowerCase();
-                              const jobTitle = (
-                                chief.jobTitle || ''
-                              ).toLowerCase();
-                              const phone = (
-                                chief.phoneNumber || ''
-                              ).toLowerCase();
-                              return (
-                                name.includes(searchLower) ||
-                                jobTitle.includes(searchLower) ||
-                                phone.includes(searchLower)
-                              );
-                            })
-                            .map((chief: any) => {
-                              const name = chief.fullName || chief.name || '';
-                              const jobTitle = chief.jobTitle || '';
-                              const phone = chief.phoneNumber || '';
-                              const firstLetter = name.charAt(0).toUpperCase();
-                              const isSelected = bossId === chief.id;
+                          {!showCreateBrigadir ? (
+                            <>
+                              {filteredBrigadirs.length > 0 ? (
+                                filteredBrigadirs.map((chief: any) => {
+                                  const name = chief.fullName || chief.name || '';
+                                  const jobTitle = chief.jobTitle || '';
+                                  const phone = chief.phoneNumber || '';
+                                  const firstLetter = name.charAt(0).toUpperCase();
+                                  const isSelected = bossId === chief.id;
 
-                              return (
-                                <button
-                                  key={chief.id}
-                                  type="button"
-                                  onClick={() => {
-                                    setBossId(chief.id);
-                                    setBrigadirOpen(false);
-                                    setBrigadirSearch('');
-                                  }}
-                                  className={cn(
-                                    'w-full flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-gray-100 transition-colors text-left',
-                                    isSelected && 'bg-blue-50'
-                                  )}
-                                >
-                                  <div className="flex-shrink-0 w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white font-semibold">
-                                    {firstLetter}
-                                  </div>
-                                  <div className="flex-1 min-w-0">
-                                    <div className="flex items-center gap-2">
-                                      <span className="font-semibold text-gray-900 truncate">
-                                        {name}
-                                      </span>
-                                      {jobTitle && (
-                                        <span className="text-gray-500 text-sm whitespace-nowrap">
-                                          ({jobTitle})
-                                        </span>
+                                  return (
+                                    <button
+                                      key={chief.id}
+                                      type="button"
+                                      onClick={() => {
+                                        setBossId(chief.id);
+                                        setBrigadirOpen(false);
+                                        setBrigadirSearch('');
+                                      }}
+                                      className={cn(
+                                        'w-full flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-gray-100 transition-colors text-left',
+                                        isSelected && 'bg-blue-50'
                                       )}
-                                    </div>
-                                    {phone && (
-                                      <div className="text-gray-500 text-sm mt-0.5">
-                                        {phone}
+                                    >
+                                      <div className="flex-shrink-0 w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white font-semibold">
+                                        {firstLetter}
                                       </div>
-                                    )}
+                                      <div className="flex-1 min-w-0">
+                                        <div className="flex items-center gap-2">
+                                          <span className="font-semibold text-gray-900 truncate">
+                                            {name}
+                                          </span>
+                                          {jobTitle && (
+                                            <span className="text-gray-500 text-sm whitespace-nowrap">
+                                              ({jobTitle})
+                                            </span>
+                                          )}
+                                        </div>
+                                        {phone && (
+                                          <div className="text-gray-500 text-sm mt-0.5">
+                                            {phone}
+                                          </div>
+                                        )}
+                                      </div>
+                                      {isSelected && (
+                                        <Check className="h-4 w-4 text-blue-600 flex-shrink-0" />
+                                      )}
+                                    </button>
+                                  );
+                                })
+                              ) : (
+                                <div className="p-4 text-center space-y-3">
+                                  <div className="text-sm text-gray-500">
+                                    Натижа топилмади
                                   </div>
-                                  {isSelected && (
-                                    <Check className="h-4 w-4 text-blue-600 flex-shrink-0" />
-                                  )}
-                                </button>
-                              );
-                            })}
-                          {brigadirs.filter((chief: any) => {
-                            if (!brigadirSearch.trim()) return true;
-                            const searchLower = brigadirSearch.toLowerCase();
-                            const name = (
-                              chief.fullName ||
-                              chief.name ||
-                              ''
-                            ).toLowerCase();
-                            const jobTitle = (
-                              chief.jobTitle || ''
-                            ).toLowerCase();
-                            const phone = (
-                              chief.phoneNumber || ''
-                            ).toLowerCase();
-                            return (
-                              name.includes(searchLower) ||
-                              jobTitle.includes(searchLower) ||
-                              phone.includes(searchLower)
-                            );
-                          }).length === 0 && (
-                            <div className="p-4 text-center text-sm text-gray-500">
-                              Натижа топилмади
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => setShowCreateBrigadir(true)}
+                                    className="w-full"
+                                  >
+                                    <Plus className="h-4 w-4 mr-2" />
+                                    Янги биргадир қўшиш
+                                  </Button>
+                                </div>
+                              )}
+                            </>
+                          ) : (
+                            <div className="p-4 space-y-3">
+                              <div className="flex items-center justify-between mb-2">
+                                <h4 className="font-semibold text-sm text-gray-900">
+                                  Янги биргадир қўшиш
+                                </h4>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => {
+                                    setShowCreateBrigadir(false);
+                                    setNewBrigadirData({
+                                      fullName: '',
+                                      phoneNumber: '',
+                                      password: 'default123@',
+                                      buildingIds: buildingId ? [buildingId] : [],
+                                      salary: null,
+                                      moneyTypeId: 1,
+                                      jobTitle: '',
+                                      roles: [],
+                                      comment: null,
+                                    });
+                                  }}
+                                  className="h-6 w-6 p-0"
+                                >
+                                  <X className="h-4 w-4" />
+                                </Button>
+                              </div>
+                              
+                              <div className="space-y-2">
+                                <div>
+                                  <label className="block text-xs text-gray-600 mb-1">
+                                    Ф.И.Ш <span className="text-red-500">*</span>
+                                  </label>
+                                  <Input
+                                    value={newBrigadirData.fullName}
+                                    onChange={(e) =>
+                                      setNewBrigadirData({
+                                        ...newBrigadirData,
+                                        fullName: e.target.value,
+                                      })
+                                    }
+                                    placeholder="Тўлиқ исм"
+                                    className="h-8 text-sm"
+                                  />
+                                </div>
+                                
+                                <div>
+                                  <label className="block text-xs text-gray-600 mb-1">
+                                    Телефон рақами <span className="text-red-500">*</span>
+                                  </label>
+                                  <PhoneNumberInput
+                                    value={newBrigadirData.phoneNumber}
+                                    onChange={(val) =>
+                                      setNewBrigadirData({
+                                        ...newBrigadirData,
+                                        phoneNumber: val,
+                                      })
+                                    }
+                                    placeholder="+998 (XX) XXX-XX-XX"
+                                    className="h-8 text-sm"
+                                  />
+                                </div>
+                                
+                                <div>
+                                  <label className="block text-xs text-gray-600 mb-1">
+                                    Касби <span className="text-red-500">*</span>
+                                  </label>
+                                  <Input
+                                    value={newBrigadirData.jobTitle}
+                                    onChange={(e) =>
+                                      setNewBrigadirData({
+                                        ...newBrigadirData,
+                                        jobTitle: e.target.value,
+                                      })
+                                    }
+                                    placeholder="Касби"
+                                    className="h-8 text-sm"
+                                  />
+                                </div>
+                              </div>
+                              
+                              <Button
+                                size="sm"
+                                onClick={handleCreateBrigadir}
+                                disabled={creatingBrigadir}
+                                className="w-full bg-[#635bff] hover:bg-[#5548e6] text-white"
+                              >
+                                {creatingBrigadir ? 'Сакланилмоқда...' : 'Қўшиш'}
+                              </Button>
                             </div>
                           )}
                         </div>
