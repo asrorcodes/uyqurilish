@@ -30,6 +30,9 @@ interface KanbanColumnProps {
   onArchive?: (work: BoardWorkItem) => void;
   onDelete?: (work: BoardWorkItem) => void;
   color?: string;
+  selectedIds?: number[];
+  onToggleSelect?: (work: BoardWorkItem, selected: boolean) => void;
+  selectedStatus?: BoardStatus | null;
 }
 
 export const KanbanColumn = memo(
@@ -49,6 +52,9 @@ export const KanbanColumn = memo(
     onArchive,
     onDelete,
     color,
+    selectedIds,
+    onToggleSelect,
+    selectedStatus,
   }: KanbanColumnProps) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
@@ -234,6 +240,18 @@ export const KanbanColumn = memo(
             <span className="inline-flex items-center justify-center rounded-full bg-gray-200 text-gray-700 text-xs font-semibold min-w-[24px] h-6">
               {works.length}
             </span>
+            {status === 'CREATED' && onAddNew && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onAddNew();
+                }}
+                className="p-1 rounded hover:bg-gray-100 transition-colors text-gray-500 hover:text-gray-700"
+                title="Янги иш яратиш"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+            )}
           </div>
           <div className="flex items-center gap-2">
             {isLoading && (
@@ -376,6 +394,11 @@ export const KanbanColumn = memo(
                   onDuplicate={onDuplicate}
                   onArchive={onArchive}
                   onDelete={onDelete}
+                  isSelected={selectedIds?.includes(work.id)}
+                  onToggleSelect={onToggleSelect}
+                  isCheckboxDisabled={
+                    selectedStatus !== null && selectedStatus !== status
+                  }
                 />
               </div>
               {/* Drop indicator - ghost card after last card */}

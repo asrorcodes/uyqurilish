@@ -127,19 +127,22 @@ const ChiefsPage = () => {
 
   // Modal handlers
   const handleOpenModal = useCallback(() => {
+    const defBuildingId = buildings?.[0]?.id;
+
     setModalData({
       fullName: '',
       phoneNumber: '',
       password: 'default123@',
-      buildingIds: [],
+      buildingIds: defBuildingId ? [defBuildingId] : [],
       salary: null,
       moneyTypeId: 1,
       jobTitle: '',
       roles: [],
       comment: null,
     });
+
     setIsModalOpen(true);
-  }, []);
+  }, [buildings]);
 
   const handleCloseModal = useCallback(() => {
     setIsModalOpen(false);

@@ -12,6 +12,8 @@ import {
   Send,
   X,
 } from 'lucide-react';
+import { useBoardHeader } from '@/features/tasks/pages/board/context/BoardHeaderContext';
+import { Button } from '@/components/ui/button';
 import {
   Popover,
   PopoverContent,
@@ -78,6 +80,8 @@ const MainLayout = memo(function MainLayout() {
   const sidebarRef = useRef<HTMLDivElement>(null);
   const [sidebarWidth, setSidebarWidth] = useState(0);
   const [chatVisibility, setChatVisibility] = useState(false);
+  const boardHeader = useBoardHeader();
+  const isBoardPage = location.pathname === '/tasks/board';
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       who: 'dev',
@@ -261,7 +265,94 @@ const MainLayout = memo(function MainLayout() {
             )}
           </button>
 
-          <h1 className="text-xl font-semibold">{pageTitle}</h1>
+          <div className="flex items-center gap-4 flex-1">
+            <h1 className="text-xl font-semibold">{pageTitle}</h1>
+            
+            {/* Board page selection actions */}
+            {isBoardPage && boardHeader && boardHeader.selectedCount > 0 && (
+              <div className="flex items-center gap-3 ml-auto">
+                <span className="text-sm text-gray-700">
+                  <span className="font-semibold">{boardHeader.selectedCount}</span>{' '}
+                  ta иш танланган
+                </span>
+                <div className="flex items-center gap-2">
+                  {/* CREATED ustuni: faqat Pul so'rash */}
+                  {boardHeader.selectedStatus === 'CREATED' && boardHeader.onRequestMoney && (
+                    <Button
+                      size="sm"
+                      variant="default"
+                      className="bg-[#635bff] hover:bg-[#5548d9]"
+                      onClick={boardHeader.onRequestMoney}
+                    >
+                      💸 Pul so'rash
+                    </Button>
+                  )}
+                  
+                  {/* IN_PROGRESS ustuni: Pul so'rash, Yakunlash va Arxivlash */}
+                  {boardHeader.selectedStatus === 'IN_PROGRESS' && (
+                    <>
+                      {boardHeader.onRequestMoney && (
+                        <Button
+                          size="sm"
+                          variant="default"
+                          className="bg-[#635bff] hover:bg-[#5548d9]"
+                          onClick={boardHeader.onRequestMoney}
+                        >
+                          💸 Pul so'rash
+                        </Button>
+                      )}
+                      {boardHeader.onComplete && (
+                        <Button
+                          size="sm"
+                          variant="default"
+                          className="bg-emerald-500 hover:bg-emerald-600"
+                          onClick={boardHeader.onComplete}
+                        >
+                          ✓ Yakunlash
+                        </Button>
+                      )}
+                      {boardHeader.onArchive && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="border-gray-300"
+                          onClick={boardHeader.onArchive}
+                        >
+                          📦 Arxivlash
+                        </Button>
+                      )}
+                    </>
+                  )}
+                  
+                  {/* FINISHED ustuni: Pul so'rash va Arxivlash */}
+                  {boardHeader.selectedStatus === 'FINISHED' && (
+                    <>
+                      {boardHeader.onRequestMoney && (
+                        <Button
+                          size="sm"
+                          variant="default"
+                          className="bg-[#635bff] hover:bg-[#5548d9]"
+                          onClick={boardHeader.onRequestMoney}
+                        >
+                          💸 Pul so'rash
+                        </Button>
+                      )}
+                      {boardHeader.onArchive && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="border-gray-300"
+                          onClick={boardHeader.onArchive}
+                        >
+                          📦 Arxivlash
+                        </Button>
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
         </header>
 
         {/* Sahifalar chiqadigan joy */}
