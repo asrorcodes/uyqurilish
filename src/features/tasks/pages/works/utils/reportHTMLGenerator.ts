@@ -78,7 +78,7 @@ export const generateReportHTML = async (
       <div class="header-top">
         <div>${dateStr}, ${timeStr}</div>
       </div>
-      <div class="company-name">QURILISH INVEST</div>
+      <div class="company-name">${data.organizationName}</div>
       <div class="header-title">
         <div class="subtitle">Masul Shaxs Hisoboti - ${bossName}</div>
       </div>
