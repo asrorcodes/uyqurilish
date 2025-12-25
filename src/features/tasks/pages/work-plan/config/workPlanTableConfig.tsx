@@ -129,6 +129,20 @@ export const createWorkPlanTableConfig = ({
         width: 100,
         editable: isAdmin || !isReadOnly,
         maxLength: 10,
+        render: (value: number | string | null) => {
+          const numValue = parseNumericValue(value);
+          // Verguldan so'ng 3 xonaga kesish (yaxlitlash emas)
+          const multiplier = Math.pow(10, 3);
+          const truncated = Math.floor(numValue * multiplier) / multiplier;
+          // Formatlash va keraksiz nollarni olib tashlash
+          const formatted = truncated.toFixed(3);
+          const trimmed = formatted.replace(/\.?0+$/, '');
+          return (
+            <div className="text-right">
+              {trimmed}
+            </div>
+          );
+        },
       },
       {
         id: 'unitPrice',
