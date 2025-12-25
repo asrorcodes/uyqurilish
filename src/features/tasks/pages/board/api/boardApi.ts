@@ -973,3 +973,51 @@ export const archiveCreatedWorks = async (
   );
   return res.data;
 };
+
+// ==========================================
+// PAY WORK ORDER (POST /foreman/works/orders/pay)
+// ==========================================
+
+export interface PayWorkOrderRequest {
+  id: number;
+  comment: string;
+  amount: number;
+}
+
+export interface PayWorkOrderResponse {
+  data: any;
+  message: string | null;
+  statusCode: number;
+}
+
+export const payWorkOrder = async (
+  data: PayWorkOrderRequest
+): Promise<PayWorkOrderResponse> => {
+  const res = await api.post<PayWorkOrderResponse>(
+    '/foreman/works/orders/pay',
+    data
+  );
+  return res.data;
+};
+
+// ==========================================
+// GET BALANCE (GET /transactions/balance)
+// ==========================================
+
+export interface BalanceItem {
+  moneyType: string;
+  totalIncome: number;
+  totalExpense: number;
+}
+
+export interface BalanceResponse {
+  data: BalanceItem[];
+  message: string | null;
+  statusCode: number;
+  metadata: null;
+}
+
+export const getBalance = async (): Promise<BalanceResponse> => {
+  const res = await api.get<BalanceResponse>('/transactions/balance');
+  return res.data;
+};

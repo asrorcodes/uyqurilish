@@ -54,12 +54,13 @@ import {
   getWorkOrderResources,
   getWorkOrderPrePayments,
   updateWorkStatus,
-  requestMoneyForWorkOrder,
+  payWorkOrder,
   type UpdateWorkOrderRequest,
   type WorkOrderDetail,
   type WorkOrderResourceHistoryItem,
   type PrePaymentItem,
   type Files,
+  type PayWorkOrderRequest,
 } from '../api/boardApi';
 import type { BoardWorkItem } from '../types';
 import { useAppToast } from '@/components/common/Toast';
@@ -734,25 +735,25 @@ export const EditWorkOrderModal = ({
   const handleMoneyRequestSubmit = async (amount: number, comment: string) => {
     // Permission tekshiruvi: isRequestMoney true bo'lishi kerak
     if (!permissions || !permissions.isRequestMoney) {
-      toast.error('Xatolik', 'Пул сўровлари учун рухсат йўқ');
+      toast.error('Xatolik', 'Пул бериш учун рухсат йўқ');
       return;
     }
 
-    if (!work?.id || !workOrderDetail?.requisitionId) {
-      toast.error('Xatolik', 'Requisition ID topilmadi');
+    if (!work?.id) {
+      toast.error('Xatolik', 'Иш ID топилмади');
       return;
     }
 
     try {
-      await requestMoneyForWorkOrder(
-        workOrderDetail.requisitionId,
-        work.id, // sourceId = work.id
-        {
-          amount,
-          moneyTypeId: moneyTypeId || 1,
-          comment,
-        }
-      );
+      // Use new payWorkOrder API
+      const payRequest: PayWorkOrderRequest = {
+        id: work.id,
+        amount,
+        comment: comment || '',
+      };
+
+      await payWorkOrder(payRequest);
+      
       // Refresh work order detail to get updated remainAmount
       if (work?.id) {
         const updatedDetail = await getWorkOrder(work.id);
@@ -762,7 +763,7 @@ export const EditWorkOrderModal = ({
         onSuccess();
       }
     } catch (error: any) {
-      console.error('Error requesting money:', error);
+      console.error('Error paying work order:', error);
       throw error; // Re-throw so MoneyRequestDialog can handle it
     }
   };
@@ -1044,7 +1045,7 @@ export const EditWorkOrderModal = ({
                         className="bg-[#635bff] text-white hover:bg-[#5548e6] hover:text-white border-[#635bff] h-8 px-3 text-sm font-medium rounded-md flex items-center gap-2"
                       >
                         <Wallet className="w-4 h-4" />
-                        Пул сўраш
+                        Пул бериш
                       </Button>
                     )}
                   {/* <div className="h-6 w-px bg-gray-300 mx-1"></div> */}

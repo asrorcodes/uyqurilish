@@ -1,4 +1,4 @@
-import { Save, X, Search, Plus, Pencil, Settings2, Trash2 } from 'lucide-react';
+import { Save, X, Search, Plus, Pencil, Settings2, Trash2, Eye } from 'lucide-react';
 import {
   useState,
   useEffect,
@@ -30,6 +30,7 @@ import {
 import { TablePagination } from '@/components/common/TablePagination';
 import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 import { MoneyReqCreateModal } from './MoneyReqCreateModal';
+import { RequestMoneyDetailModal } from './RequestMoneyDetailModal';
 import { useAppToast } from '@/components/common/Toast';
 import { payRequisition, type PayRequestPayload } from '../api/requestMoneyApi';
 
@@ -102,6 +103,10 @@ const RequestMoney = memo(function RequestMoney() {
     madeAmount: 0,
     comment: '',
   });
+
+  // Detail Modal States
+  const [detailModalOpen, setDetailModalOpen] = useState(false);
+  const [selectedRequestMoneyId, setSelectedRequestMoneyId] = useState<number | null>(null);
 
   const toast = useAppToast();
 
@@ -739,6 +744,24 @@ const RequestMoney = memo(function RequestMoney() {
             return canDelete;
           },
         },
+        {
+          label: 'Деталлар',
+          icon: <Eye size={16} className="text-blue-600" />,
+          variant: 'outline',
+          onClick: (row) => {
+            // Detail ma'lumotlarni ko'rsatish uchun row.id ishlatiladi
+            // Faqat mavjud qatorlar uchun (id >= 0) va detail bor bo'lsa ko'rsatiladi
+            if (row.id >= 0) {
+              setSelectedRequestMoneyId(row.id);
+              setDetailModalOpen(true);
+            }
+          },
+          show: (row) => {
+            // Faqat mavjud qatorlar uchun (id >= 0) ko'rsatish
+            // Backend'dan kelgan ma'lumotlar uchun detail mavjud bo'lishi mumkin
+            return row.id >= 0;
+          },
+        },
       ],
       enableSelection: false,
       enablePagination: true,
@@ -940,6 +963,13 @@ const RequestMoney = memo(function RequestMoney() {
         moneysOptions={moneysOptions}
         onCreate={handleCreateSubmit}
         onClose={handleCloseModal}
+      />
+
+      {/* Detail Modal */}
+      <RequestMoneyDetailModal
+        open={detailModalOpen}
+        onOpenChange={setDetailModalOpen}
+        requestMoneyId={selectedRequestMoneyId}
       />
 
       {/* Delete Confirmation Dialog */}
