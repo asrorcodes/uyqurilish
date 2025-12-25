@@ -286,13 +286,10 @@ export const CreateWorkModal = ({
     return Object.values(resourcesAllSelectedItems)
       .map(({ item, tab }) => {
         const amount = resourcesQuantities[item.resourceTypeId] ?? 0;
-        const price =
-          tab === 'TECHNIQUE'
-            ? resourcesUnitPrices[item.resourceTypeId] ?? item.price ?? 0
-            : 0;
+        const price = resourcesUnitPrices[item.resourceTypeId] ?? (tab === 'TECHNIQUE' ? (item.price ?? 0) : 0);
         return {
           resourceTypeId: item.resourceTypeId,
-          unitPrice: tab === 'TECHNIQUE' && price > 0 ? price : null,
+          unitPrice: price > 0 ? price : null,
           amount: amount,
           moneyTypeId: item.moneyTypeId || 1,
           tab: tab,
@@ -372,8 +369,8 @@ export const CreateWorkModal = ({
           resourceName: r.name || '',
           unit: r.unit || '',
           amount: r.amount,
-          // Material va Instrument uchun null, Technique uchun unitPrice
-          unitPrice: r.tab === 'TECHNIQUE' ? (r.unitPrice || 0) : null,
+          // Barcha turlar uchun unitPrice yuboriladi
+          unitPrice: r.unitPrice || 0,
           moneyTypeId: r.moneyTypeId,
         }));
 
@@ -759,29 +756,60 @@ export const CreateWorkModal = ({
                                           </div>
                                         </div>
                                       ) : (
-                                        <div className="w-[100px]">
-                                          <div className="text-xs text-gray-500 mb-1">
-                                            Миқдор
-                                          </div>
-                                          <FormattedNumberInput
-                                            value={qty}
-                                            onChange={(value) => {
-                                              updateResourceQuantity(
-                                                item.resourceTypeId,
-                                                value
-                                              );
-                                              if (value > 0) {
-                                                toggleResourceSelect(
-                                                  item.resourceTypeId,
-                                                  item
-                                                );
+                                        <div className="flex items-end gap-3">
+                                          <div className="w-[100px]">
+                                            <div className="text-xs text-gray-500 mb-1">
+                                              Бирлик нарх
+                                            </div>
+                                            <FormattedNumberInput
+                                              value={
+                                                resourcesUnitPrices[
+                                                  item.resourceTypeId
+                                                ] ?? 0
                                               }
-                                            }}
-                                            disabled={isDisabled}
-                                            className="h-9 text-right border border-gray-400"
-                                            allowDecimals={true}
-                                            emptyWhenZero={true}
-                                          />
+                                              onChange={(value) => {
+                                                updateResourceUnitPrice(
+                                                  item.resourceTypeId,
+                                                  value
+                                                );
+                                              }}
+                                              disabled={isDisabled}
+                                              className="h-9 text-right border border-gray-400"
+                                              allowDecimals={true}
+                                              emptyWhenZero={true}
+                                              placeholder="0"
+                                            />
+                                          </div>
+                                          <div className="w-[80px]">
+                                            <div className="text-xs text-gray-500 mb-1">
+                                              Миқдор
+                                            </div>
+                                            <FormattedNumberInput
+                                              value={qty}
+                                              onChange={(value) => {
+                                                updateResourceQuantity(
+                                                  item.resourceTypeId,
+                                                  value
+                                                );
+                                                // Auto-select if value > 0, auto-deselect if value === 0
+                                                if (value > 0 && !checked) {
+                                                  toggleResourceSelect(
+                                                    item.resourceTypeId,
+                                                    item
+                                                  );
+                                                } else if (value === 0 && checked) {
+                                                  toggleResourceSelect(
+                                                    item.resourceTypeId,
+                                                    item
+                                                  );
+                                                }
+                                              }}
+                                              disabled={isDisabled}
+                                              className="h-9 text-right border border-gray-400"
+                                              allowDecimals={true}
+                                              emptyWhenZero={true}
+                                            />
+                                          </div>
                                         </div>
                                       )}
                                     </div>
