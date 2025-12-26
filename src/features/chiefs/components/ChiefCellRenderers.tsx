@@ -1,4 +1,4 @@
-import { Copy, Check, Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { PhoneNumberInput } from '@/components/common/inputs/PhoneNumberInput';
 import { MultiSelectEditableCombobox } from '@/components/common/MultiSelectEditableCombobox';
@@ -65,12 +65,9 @@ export const FullNameCell = ({
 
 export const PhoneCell = ({
   value,
-  row,
   isEditing,
   editingData,
   onCellEdit,
-  copiedPhone,
-  onCopyPhone,
 }: PhoneCellProps) => {
   if (isEditing) {
     return (
@@ -84,24 +81,10 @@ export const PhoneCell = ({
     );
   }
   return (
-    <div className="w-[180px] flex items-center justify-between gap-2 group">
+    <div className="w-[160px] flex items-center">
       <span className="text-sm cursor-pointer hover:bg-gray-100 px-2 py-1 rounded">
         {formatPhoneDisplay(value)}
       </span>
-      <button
-        onClick={(e) => {
-          e.stopPropagation();
-          onCopyPhone(value, row.id, row.password);
-        }}
-        className="transition-opacity p-1 hover:bg-[#8300ff]/20 rounded"
-        title="Telefon va parolni nusxalash"
-      >
-        {copiedPhone === row.id ? (
-          <Check size={14} className="text-green-600" />
-        ) : (
-          <Copy size={14} className="text-gray-500" />
-        )}
-      </button>
     </div>
   );
 };
@@ -260,7 +243,7 @@ export const BuildingCell = ({
 
   return (
     <div
-      className="flex flex-wrap gap-1 w-[150px] truncate cursor-pointer hover:bg-gray-100 px-2 py-1 rounded"
+      className="flex flex-wrap gap-1 truncate cursor-pointer hover:bg-gray-100 px-2 py-1 rounded"
       title={buildingNames.join(', ')}
     >
       {buildingNames.slice(0, 1).map((name: string, idx: number) => (

@@ -52,19 +52,17 @@ export const routePermissions: Record<string, RoleType[]> = {
     'ADMIN',
     'PTO',
     'ACCOUNTANT',
-    'FOREMAN',
     'SUPPLIER',
-    'CHIEF',
   ],
 
   // Кирим-чиқим
-  '/finance': ['ADMIN', 'PTO', 'ACCOUNTANT', 'SUPPLIER'],
+  '/finance': ['ADMIN', 'ACCOUNTANT', 'SUPPLIER'],
 
   // Рухсатлар
   '/permissions': ['ADMIN'],
 
   // Заявкалар
-  '/requests': ['ADMIN', 'PTO', 'ACCOUNTANT', 'FOREMAN', 'SUPPLIER', 'CHIEF'],
+  '/requests': ['ADMIN', 'ACCOUNTANT', 'FOREMAN', 'SUPPLIER', 'CHIEF', 'WAREHOUSEMAN'],
 
   // Хисоботлар
   '/reports': ['ADMIN', 'ACCOUNTANT', 'FOREMAN'],

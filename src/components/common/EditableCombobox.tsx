@@ -14,6 +14,7 @@ interface EditableComboboxProps {
   emptyMessage?: string;
   allowCustomValue?: boolean;
   disabled?: boolean;
+  searchEnabled?: boolean;
 }
 
 export function EditableCombobox({
@@ -25,6 +26,7 @@ export function EditableCombobox({
   emptyMessage = 'Natija topilmadi',
   allowCustomValue = true,
   disabled = false,
+  searchEnabled = true,
 }: EditableComboboxProps) {
   const [open, setOpen] = useState(false);
   const [searchValue, setSearchValue] = useState('');
@@ -98,7 +100,7 @@ export function EditableCombobox({
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          className="w-full justify-between h-9 text-sm"
+          className="w-full justify-between h-6 text-sm"
           disabled={disabled}
         >
           <span className="truncate">{displayValue}</span>
@@ -113,7 +115,11 @@ export function EditableCombobox({
       >
         <div className="flex flex-col max-h-[300px]">
           {/* Search Input */}
-          <div className="p-2 border-b flex-shrink-0 bg-white z-10">
+          <div
+            className={`${
+              !searchEnabled ? 'hidden' : ''
+            } p-2 border-b flex-shrink-0 bg-white z-10`}
+          >
             <Input
               ref={searchInputRef}
               placeholder={searchPlaceholder}

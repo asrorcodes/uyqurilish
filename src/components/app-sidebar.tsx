@@ -299,7 +299,7 @@ export const AppSidebar = memo(function AppSidebar({
     if (isForeman) {
       permissions['resourcerequest'] = true;
       permissions['workrequest'] = false;
-      permissions['moneyrequest'] = false;
+      permissions['moneyrequest'] = true;
       permissions['requestmoneyfromcounterparties'] = false;
       permissions['paymoneytocounterparties'] = false;
     }

@@ -17,13 +17,13 @@ import { createWorkPlanTableConfig } from '../config/workPlanTableConfig';
 import { WorkPlanFilters } from './WorkPlanFilters';
 import { ImportStep1Dialog } from './ImportStep1Dialog';
 import { ImportStep2Dialog } from './ImportStep2Dialog';
-import { ExportDialog } from './ExportDialog';
 import { WorkTypeModal } from './WorkTypeModal';
 import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
 import type { TableWorkItem } from '../utils/workPlanUtils';
 import { permissions } from '@/shared/common/permissionApi';
 import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 import { useExcelImport } from '../hooks/useExcel';
+import { exportExcelBySection } from '../api/excelApi';
 
 const WorkPlan = () => {
   // Basic state
@@ -37,8 +37,8 @@ const WorkPlan = () => {
   }>({ open: false, row: null });
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(20);
-  const [selectedBuilding, setSelectedBuilding] = useState<string | null>(null);
-  const [selectedSection, setSelectedSection] = useState<string | null>(null);
+  const [selectedBuilding, setSelectedBuilding] = useState<string[]>([]);
+  const [selectedSection, setSelectedSection] = useState<string[]>([]);
   const filtersRef = useRef<HTMLDivElement>(null);
   const tableHeight = useDynamicHeight(
     filtersRef as React.RefObject<HTMLElement>,
@@ -51,13 +51,15 @@ const WorkPlan = () => {
   const { setCells, reset } = useExcelImport();
 
   // Obyekt o'zgarganda, bo'lim tanlovini tozalash
-  const handleBuildingChange = useCallback((value: string | null) => {
+  const handleBuildingChange = useCallback((value: string[]) => {
     setSelectedBuilding(value);
-    setSelectedSection(null); // Obyekt o'zgarganda bo'lim tanlovini tozalash
+    setSelectedSection([]); // Obyekt o'zgarganda bo'lim tanlovini tozalash
   }, []);
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [selectedStatus, setSelectedStatus] = useState<string | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<string[]>([]);
+  const [selectedStatus, setSelectedStatus] = useState<string[]>([]);
   const [search, setSearch] = useState<string>('');
+  const [dateFrom, setDateFrom] = useState<string>('');
+  const [dateTo, setDateTo] = useState<string>('');
   const [canCreate, setCanCreate] = useState<boolean>(false);
 
   // Dialog uchun alohida state'lar (sahifadagi filterlarga ta'sir qilmasligi uchun)
@@ -67,6 +69,14 @@ const WorkPlan = () => {
   const [dialogSelectedSection, setDialogSelectedSection] = useState<
     string | null
   >(null);
+
+  const handleDateFrom = useCallback((value: string) => {
+    setDateFrom(value);
+  }, []);
+
+  const handleDateTo = useCallback((value: string) => {
+    setDateTo(value);
+  }, []);
 
   // Hooks
   const toast = useAppToast();
@@ -104,17 +114,24 @@ const WorkPlan = () => {
   } = useWorksRequired({
     page,
     size: pageSize,
-    buildingId: selectedBuilding ? Number(selectedBuilding) : null,
-    buildingSectionId: selectedSection ? Number(selectedSection) : null,
-    workCategoryId: selectedCategory ? Number(selectedCategory) : null,
-    status: selectedStatus || null,
+    buildingId:
+      selectedBuilding.length > 0 ? selectedBuilding.map(Number) : undefined,
+    buildingSectionId:
+      selectedSection.length > 0 ? selectedSection.map(Number) : undefined,
+    workCategoryId:
+      selectedCategory.length > 0 ? selectedCategory.map(Number) : undefined,
+    status: selectedStatus.length > 0 ? selectedStatus : undefined,
     search,
+    dateTo,
+    dateFrom,
   });
 
   // Data management
   const { data, setData, loadChildren } = useWorkPlanData({
     works,
     getResources,
+    start: dateFrom,
+    end: dateTo,
   });
 
   // Handlers
@@ -164,6 +181,58 @@ const WorkPlan = () => {
     onFileSet: setFile,
     onRefetch: refetch,
   });
+  // ('CREATED' | 'IN_PROGRESS' | 'COMPLETED' | 'ARCHIVED')
+  const handleExport = async () => {
+    try {
+      const query = new URLSearchParams();
+
+      if (selectedBuilding.length > 0) {
+        selectedBuilding.forEach((id) => {
+          query.append('buildingId', String(id));
+        });
+      }
+
+      if (selectedSection.length > 0) {
+        selectedSection.forEach((id) => {
+          query.append('buildingSectionId', String(id));
+        });
+      }
+
+      if (selectedStatus.length > 0) {
+        selectedStatus.forEach((status) => {
+          query.append('status', status);
+        });
+      }
+
+      if (selectedCategory.length > 0) {
+        selectedCategory.forEach((id) => {
+          query.append('workCategoryId', String(id));
+        });
+      }
+
+      if (dateFrom) {
+        query.append('start', dateFrom);
+      }
+
+      if (dateTo) {
+        query.append('end', dateTo);
+      }
+
+      const blob = await exportExcelBySection(query);
+
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'works-report.xlsx';
+      link.click();
+      window.URL.revokeObjectURL(url);
+      toast.success('Муффақиятли', 'Экспорт юкланди');
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.message || err.message || 'Экспортда хатолик';
+      toast.error('Хатолик', msg);
+    }
+  };
 
   // Excel error handling
   useEffect(() => {
@@ -285,6 +354,10 @@ const WorkPlan = () => {
         className="flex-shrink-0 flex items-center w-full gap-2 py-2 sticky top-0 z-10 bg-white border-b-2 border-gray-400"
       >
         <WorkPlanFilters
+          filterTo={dateTo}
+          filterFrom={dateFrom}
+          onFilterFromChange={handleDateFrom}
+          onFilterToChange={handleDateTo}
           searchText={search}
           onSearchChange={setSearch}
           selectedBuilding={selectedBuilding}
@@ -302,7 +375,7 @@ const WorkPlan = () => {
             if (!ensureCanModify()) return;
             modals.setOpenImportStep1(true);
           }}
-          onExportClick={() => modals.setOpenExport(true)}
+          onExportClick={handleExport}
           onAddNewClick={handleAddNew}
           onColumnSettingsClick={() =>
             modals.setColumnVisibilityDialogOpen(true)
@@ -408,13 +481,6 @@ const WorkPlan = () => {
         onUpload={handleConfirmExcel}
         buildingSection={allBuildingSections}
         buildings={buildings}
-      />
-
-      <ExportDialog
-        open={modals.openExport}
-        onOpenChange={modals.setOpenExport}
-        buildingSection={buildingSection}
-        selectedSection={selectedSection}
       />
 
       <ConfirmDialog

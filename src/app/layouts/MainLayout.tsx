@@ -276,15 +276,15 @@ const MainLayout = memo(function MainLayout() {
                   ta иш танланган
                 </span>
                 <div className="flex items-center gap-2">
-                  {/* CREATED ustuni: faqat Pul so'rash */}
-                  {boardHeader.selectedStatus === 'CREATED' && boardHeader.onRequestMoney && (
+                  {/* CREATED ustuni: faqat Arxivlash */}
+                  {boardHeader.selectedStatus === 'CREATED' && boardHeader.onArchive && (
                     <Button
                       size="sm"
-                      variant="default"
-                      className="bg-[#635bff] hover:bg-[#5548d9]"
-                      onClick={boardHeader.onRequestMoney}
+                      variant="outline"
+                      className="border-gray-300"
+                      onClick={boardHeader.onArchive}
                     >
-                      💸 Pul so'rash
+                      📦 Arxivlash
                     </Button>
                   )}
                   

@@ -2,12 +2,12 @@ import { useState, lazy, Suspense, useMemo, memo, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 
 // Lazy load komponentlar - faqat kerak bo'lganda yuklanadi
-const All = lazy(() => import("../pages/all/components/All"));
-const Materials = lazy(() => import("../pages/materials/components/Materials"));
-const Instruments = lazy(() => import("../pages/instruments/components/Instruments"));
-const Technologies = lazy(() => import("../pages/technologies/components/Technologies"));
-const Salaries = lazy(() => import("../pages/salaries/components/Salaries"));
-const Others = lazy(() => import("../pages/other/components/Others"));
+const All = lazy(() => import("@/features/resource-estimates/pages/all/components/All"));
+const Materials = lazy(() => import("@/features/resource-estimates/pages/materials/components/Materials"));
+const Instruments = lazy(() => import("@/features/resource-estimates/pages/instruments/components/Instruments"));
+const Technologies = lazy(() => import("@/features/resource-estimates/pages/technologies/components/Technologies"));
+const Salaries = lazy(() => import("@/features/resource-estimates/pages/salaries/components/Salaries"));
+const Others = lazy(() => import("@/features/resource-estimates/pages/other/components/Others"));
 
 // Loading fallback komponenti
 const ComponentLoader = memo(() => (

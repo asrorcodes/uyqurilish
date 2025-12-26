@@ -11,7 +11,7 @@ export interface WorkItem {
   moneyTypeId: number | null;
   unitPrice: number | null;
   total?: number | null;
-  status: "NOT_STARTED" | "PROGRESS" | "COMPLETED" | string;
+  status: 'NOT_STARTED' | 'PROGRESS' | 'COMPLETED' | string;
   buildingSectionName: string;
   buildingSectionId: number;
   start: string;
@@ -22,6 +22,9 @@ export interface WorkItem {
   requiredWorkId?: number; // FIXED: Added for resources
   isFavorite?: boolean;
   isModified?: boolean;
+  totalUsedPrice: number;
+  totalUsedAmount?: number | null;
+  diffTotalPrice: number;
 }
 
 // Resource Item (API'dan keladigan)
@@ -36,6 +39,11 @@ export interface ResourceItem {
   moneyType: string;
   moneyTypeId: number;
   requiredWorkId: number;
+  workCategoryId: number;
+  isFavorite: boolean;
+  usedAmount: number | null;
+  totalUsedPrice: number | null;
+  diffTotalPrice: number;
 }
 
 // Metadata for pagination
@@ -93,10 +101,9 @@ export type DataTableAction<T> = {
   label: string;
   icon?: React.ReactNode;
   onClick: (row: T) => void;
-  variant?: "default" | "destructive" | "outline" | "ghost";
+  variant?: 'default' | 'destructive' | 'outline' | 'ghost';
   show?: (row: T) => boolean;
 };
-
 
 export type DataTableConfig<T> = {
   columns: DataTableColumn<T>[];

@@ -187,7 +187,7 @@ export const KanbanCard = memo(
                   <div className="flex flex-col">
                     <button
                       onClick={handleDuplicate}
-                      className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded transition-colors"
+                      className="hidden items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded transition-colors"
                     >
                       <Copy className="h-4 w-4 text-gray-500" />
                       <span>Дубликат қилиш</span>
