@@ -978,7 +978,7 @@ export const EditWorkOrderModal = ({
                     </span>
                   )}
                   {workTypeName && (
-                    <span className="text-gray-900 font-semibold">
+                    <span className="text-gray-900 font-semibold truncate">
                       {workTypeName}
                     </span>
                   )}
@@ -1966,6 +1966,7 @@ export const EditWorkOrderModal = ({
                             type="file"
                             id="file-upload"
                             className="hidden"
+                            accept="image/*"
                             onChange={handleFileSelect}
                           />
                           <label

@@ -1,24 +1,27 @@
 const formatCurrency = (amount: number, currency: string) =>
-  `${(amount || 0).toLocaleString("uz-UZ")} ${currency || ""}`;
+  `${(amount || 0).toLocaleString('en-US', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 3,
+  })} ${currency || ''}`;
 
 const formatDate = (dateString: string) => {
-  if (!dateString) return "";
+  if (!dateString) return '';
   const d = new Date(dateString);
   if (isNaN(d.getTime())) return dateString;
-  const day = String(d.getDate()).padStart(2, "0");
-  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, '0');
+  const month = String(d.getMonth() + 1).padStart(2, '0');
   const year = d.getFullYear();
   return `${day}-${month} ${year}`;
 };
 
 const formatDateFull = (dateString: string) => {
-  if (!dateString) return "";
+  if (!dateString) return '';
   const d = new Date(dateString);
   if (isNaN(d.getTime())) return dateString;
-  return d.toLocaleDateString("uz-UZ", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
+  return d.toLocaleDateString('uz-UZ', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
   });
 };
 
@@ -27,16 +30,16 @@ export const generateReportHTML = async (
   workOrderId: number,
   bossInfo: string | null
 ): Promise<string> => {
-  const bossName = bossInfo || "";
+  const bossName = bossInfo || '';
   const currentDate = new Date();
-  const dateStr = currentDate.toLocaleDateString("uz-UZ", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
+  const dateStr = currentDate.toLocaleDateString('uz-UZ', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
   });
-  const timeStr = currentDate.toLocaleTimeString("uz-UZ", {
-    hour: "2-digit",
-    minute: "2-digit",
+  const timeStr = currentDate.toLocaleTimeString('uz-UZ', {
+    hour: '2-digit',
+    minute: '2-digit',
   });
 
   return `<!DOCTYPE html><html lang="uz"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
@@ -90,7 +93,10 @@ export const generateReportHTML = async (
         <div class="person-info-item"><span class="person-info-label">Бригадир касби:</span><span>__________________________</span></div>
         <div class="person-info-item"><span class="person-info-label">Бригадир теле номери:</span><span>__________________________</span></div>
       </div>
-      <div class="naryad-header">Наряд № ${String(workOrderId).padStart(3, "0")}</div>
+      <div class="naryad-header">Наряд № ${String(workOrderId).padStart(
+        3,
+        '0'
+      )}</div>
       ${
         data.works && data.works.length
           ? `
@@ -99,7 +105,13 @@ export const generateReportHTML = async (
             ${data.works
               .map(
                 (w: any, i: number) => `
-              <tr><td class="number">${i + 1}</td><td>${w.name}</td><td style="text-align:center;">${w.unit}</td><td class="amount">${w.amount}</td><td class="price">${formatCurrency(
+              <tr><td class="number">${i + 1}</td><td>${
+                  w.name
+                }</td><td style="text-align:center;">${
+                  w.unit
+                }</td><td class="amount">${
+                  w.amount
+                }</td><td class="price">${formatCurrency(
                   w.price,
                   w.moneyType
                 )}</td><td class="total">${formatCurrency(
@@ -108,14 +120,14 @@ export const generateReportHTML = async (
                 )}</td></tr>
             `
               )
-              .join("")}
+              .join('')}
           </tbody></table>
           <div class="total-summary">ЖАМИ бажарган суммаси: ${formatCurrency(
             data.totalWorks,
             data.moneyType
           )}</div>
         </div>`
-          : ""
+          : ''
       }
       ${
         data.prePayments && data.prePayments.length
@@ -126,15 +138,17 @@ export const generateReportHTML = async (
             ${data.prePayments
               .map(
                 (p: any, i: number) => `
-              <tr><td class="number">${i + 1}</td><td style="text-align:center;">${formatDateFull(
+              <tr><td class="number">${
+                i + 1
+              }</td><td style="text-align:center;">${formatDateFull(
                   p.date
                 )}</td><td class="total">${formatCurrency(
                   p.amount,
                   p.moneyType
-                )}</td><td>${p.comment || ""}</td></tr>
+                )}</td><td>${p.comment || ''}</td></tr>
             `
               )
-              .join("")}
+              .join('')}
           </tbody></table>
           <div class="total-summary">ЖАМИ бериладиган сумма: ${formatCurrency(
             data.totalMadeAmount,
@@ -145,7 +159,7 @@ export const generateReportHTML = async (
             data.moneyType
           )}</div>
         </div>`
-          : ""
+          : ''
       }
       ${
         data.instruments && data.instruments.length
@@ -156,7 +170,13 @@ export const generateReportHTML = async (
             ${data.instruments
               .map(
                 (it: any, i: number) => `
-              <tr><td class="number">${i + 1}</td><td>${it.resourceTypeName}</td><td style="text-align:center;">${it.code}</td><td class="amount">${it.amount}</td><td class="price">${formatCurrency(
+              <tr><td class="number">${i + 1}</td><td>${
+                  it.resourceTypeName
+                }</td><td style="text-align:center;">${
+                  it.code
+                }</td><td class="amount">${
+                  it.amount
+                }</td><td class="price">${formatCurrency(
                   it.price,
                   it.moneyTypeName
                 )}</td><td class="total">${formatCurrency(
@@ -167,14 +187,14 @@ export const generateReportHTML = async (
                 )}</td></tr>
             `
               )
-              .join("")}
+              .join('')}
           </tbody></table>
           <div class="total-summary">Умумий: ${formatCurrency(
             data.totalInstrument,
             data.moneyType
           )}</div>
         </div>`
-          : ""
+          : ''
       }
         <table><thead><tr><th>ЖАМИ бериладиган сумма:</th><th>${formatCurrency(
           data.totalWorks - data.totalPrePayment - data.totalInstrument,
@@ -210,11 +230,10 @@ export const generateReportHTML = async (
                 (img: any) =>
                   `<div class="image-item"><img src="${img.url}" alt="${img.name}"/></div>`
               )
-              .join("")}
+              .join('')}
           </div>
         </div>`
-          : ""
+          : ''
       }
     </div></body></html>`;
 };
-
