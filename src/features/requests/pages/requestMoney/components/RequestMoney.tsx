@@ -750,16 +750,15 @@ const RequestMoney = memo(function RequestMoney() {
           variant: 'outline',
           onClick: (row) => {
             // Detail ma'lumotlarni ko'rsatish uchun row.id ishlatiladi
-            // Faqat mavjud qatorlar uchun (id >= 0) va detail bor bo'lsa ko'rsatiladi
-            if (row.id >= 0) {
+            // Faqat mavjud qatorlar uchun (id >= 0) va hasDetail true bo'lsa ko'rsatiladi
+            if (row.id >= 0 && row.hasDetail) {
               setSelectedRequestMoneyId(row.id);
               setDetailModalOpen(true);
             }
           },
           show: (row) => {
-            // Faqat mavjud qatorlar uchun (id >= 0) ko'rsatish
-            // Backend'dan kelgan ma'lumotlar uchun detail mavjud bo'lishi mumkin
-            return row.id >= 0;
+            // Faqat mavjud qatorlar uchun (id >= 0) va hasDetail true bo'lsa ko'rsatish
+            return row.id >= 0 && row.hasDetail === true;
           },
         },
       ],
