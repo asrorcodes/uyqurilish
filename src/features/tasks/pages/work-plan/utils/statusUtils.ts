@@ -25,7 +25,7 @@ export const STATUS_DISPLAY_MAP: Record<string, StatusDisplayConfig> = {
     color: '#FFFFFF',
   },
   COMPLETED: {
-    label: 'Тасдиқланди',
+    label: 'Якунланди',
     background: '#2196F3',
     color: '#FFFFFF',
   },
@@ -69,7 +69,7 @@ export const getStatusDisplayConfig = (
 
 export const RESOURCE_TYPE_OPTIONS = [
   { label: 'Материал', value: 'MATERIAL' },
-  { label: 'Асбоб', value: 'INSTRUMENT' },
+  { label: 'Инструмент', value: 'INSTRUMENT' },
   { label: 'Техника', value: 'TECHNIQUE' },
   { label: 'Бошқа', value: 'OTHER' },
   { label: 'Маош', value: 'SALARY' },

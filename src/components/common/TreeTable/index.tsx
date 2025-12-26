@@ -551,7 +551,7 @@ export function DataTree<
               return (
                 <TableCell
                   key={col.id}
-                  className={`border border-gray-200 p-1 ${
+                  className={`border border-gray-200 ${
                     level > 0 ? 'bg-blue-50/20' : ''
                   }`}
                 >
@@ -571,7 +571,7 @@ export function DataTree<
                         )
                       }
                       onBlur={handleInputBlur}
-                      className="w-full px-2 py-1 border border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
+                      className="w-full px-2 border border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
                       autoFocus
                     />
                   ) : (
@@ -579,7 +579,7 @@ export function DataTree<
                       onClick={() =>
                         handleCellClick(childRow.id, col.accessor, isEditable)
                       }
-                      className={`w-full px-2 py-1 min-h-[10px] ${
+                      className={`w-full px-2 min-h-[10px] ${
                         isEditable ? 'cursor-text hover:bg-blue-50' : ''
                       } truncate`}
                       title={cellValue}
@@ -707,35 +707,6 @@ export function DataTree<
                       </div>
                     </div>
                   </TableHead>
-                  //   <TableHead
-                  //     key={col.id}
-                  //     className="border border-gray-200 font-bold text-black text-left pl-3 relative select-none"
-                  //   >
-                  //     <div className="flex items-center justify-between pr-2">
-                  //       <div className="flex items-center gap-2 flex-1 min-w-0">
-                  //         <span className="truncate">{col.label}</span>
-                  //         {col.sortable !== false && onSortChange && (
-                  //           <button
-                  //             onClick={() => handleSort(col.id)}
-                  //             className="flex items-center justify-center p-1 hover:bg-gray-100 rounded transition-colors flex-shrink-0"
-                  //             title="Sort"
-                  //           >
-                  //             {getSortIcon(col.id)}
-                  //           </button>
-                  //         )}
-                  //       </div>
-                  //       <div
-                  //         onMouseDown={(e) => handleResizeStart(e, col.id, index)}
-                  //         className="absolute right-0 top-0 bottom-0 flex items-center justify-center w-3 cursor-col-resize hover:bg-blue-100 transition-colors z-10"
-                  //         style={{ userSelect: 'none' }}
-                  //       >
-                  //         <GripVertical
-                  //           size={14}
-                  //           className="text-gray-400 hover:text-blue-500 transition-colors"
-                  //         />
-                  //       </div>
-                  //     </div>
-                  //   </TableHead>
                 ))}
                 {actions.length > 0 && (
                   <TableHead className="border border-gray-200 font-bold text-black text-center">
@@ -828,7 +799,7 @@ export function DataTree<
                                     )
                                   }
                                   onBlur={handleInputBlur}
-                                  className="w-full px-2 py-1 border border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
+                                  className="w-full px-2 border border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
                                   autoFocus
                                 />
                               ) : (
@@ -840,7 +811,7 @@ export function DataTree<
                                       isEditable
                                     )
                                   }
-                                  className={`w-full px-2 py-1 min-h-[10px] ${
+                                  className={`w-full px-2 min-h-[10px] ${
                                     isEditable
                                       ? 'cursor-text hover:bg-blue-50'
                                       : ''
