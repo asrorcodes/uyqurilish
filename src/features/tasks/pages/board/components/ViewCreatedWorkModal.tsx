@@ -342,7 +342,12 @@ export const ViewCreatedWorkModal = ({
                   </span>
                 )}
                 {workDetail?.workType && (
-                  <span className="text-gray-700">{workDetail.workType}</span>
+                  <span
+                    className="text-gray-700 truncate"
+                    title={workDetail.workType}
+                  >
+                    {workDetail.workType}
+                  </span>
                 )}
                 {workDetail?.unit && (
                   <span className="text-gray-500">({workDetail.unit})</span>
@@ -479,56 +484,58 @@ export const ViewCreatedWorkModal = ({
                                         <img
                                           src={item.url}
                                           alt={item.name}
-                                          className="w-12 h-12 rounded-md object-cover border"
+                                          className="w-12 h-12 rounded-md object-cover border flex-shrink-0"
                                           onError={(e) => {
-                                            // @ts-ignore
                                             e.currentTarget.style.display =
                                               'none';
                                           }}
                                         />
                                       ) : (
-                                        <div className="w-12 h-12 rounded-md bg-gray-100 border flex items-center justify-center text-xs text-gray-400">
+                                        <div className="w-12 h-12 rounded-md bg-gray-100 border flex items-center justify-center text-xs text-gray-400 flex-shrink-0">
                                           {item.name?.[0] || '—'}
                                         </div>
                                       )}
 
-                                      <div className="flex-1">
-                                        <div className="flex items-center gap-2">
+                                      <div className="flex-1 min-w-0">
+                                        {' '}
+                                        {/* min-w-0 qo'shildi */}
+                                        <div className="flex items-center gap-2 flex-wrap">
+                                          {' '}
+                                          {/* flex-wrap qo'shildi */}
                                           <div
-                                            className="font-semibold truncate"
+                                            className="font-semibold truncate max-w-[250px]" // max-width qo'shildi
                                             title={item.name}
                                           >
                                             {item.name}
                                           </div>
-                                          <span className="text-xs bg-gray-100 border rounded px-2 py-0.5">
+                                          <span className="text-xs bg-gray-100 border rounded px-2 py-0.5 flex-shrink-0">
                                             {item.unit || '-'}
                                           </span>
-                                          <span className="text-xs text-gray-500">
+                                          <span className="text-xs text-gray-500 flex-shrink-0">
                                             {item.code}
                                           </span>
                                         </div>
-
                                         <div className="flex flex-wrap items-center gap-3 text-sm mt-1">
                                           {resourcesTab !== 'TECHNIQUE' && (
-                                            <span className="text-blue-600 font-medium">
+                                            <span className="text-blue-600 font-medium whitespace-nowrap">
                                               Режада:{' '}
                                               {formatNumber(item?.amount)}
                                             </span>
                                           )}
                                           {resourcesTab === 'TECHNIQUE' && (
-                                            <span className="text-blue-600 font-medium">
+                                            <span className="text-blue-600 font-medium whitespace-nowrap">
                                               Бирлик нарх:{' '}
                                               {formatNumber(item?.price)}
                                             </span>
                                           )}
-                                          <span className="text-gray-500">
+                                          <span className="text-gray-500 whitespace-nowrap">
                                             • Ишлатилган:{' '}
                                             {formatNumber(
                                               item?.usedAmount || 0
                                             )}
                                           </span>
                                           {item.totalUsedPrice != null && (
-                                            <span className="text-gray-500">
+                                            <span className="text-gray-500 whitespace-nowrap">
                                               • Миқдор фарқи:{' '}
                                               {formatNumber(
                                                 item.amount - item.usedAmount

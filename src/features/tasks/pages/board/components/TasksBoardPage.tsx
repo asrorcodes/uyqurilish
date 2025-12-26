@@ -38,7 +38,9 @@ const TasksBoardPage = () => {
   const [categoryFilterInitialized, setCategoryFilterInitialized] =
     useState(false);
   const [selectedWorkIds, setSelectedWorkIds] = useState<number[]>([]);
-  const [selectedStatus, setSelectedStatus] = useState<BoardStatus | null>(null);
+  const [selectedStatus, setSelectedStatus] = useState<BoardStatus | null>(
+    null
+  );
 
   // Permissions state
   const [workRequestPermissions, setWorkRequestPermissions] = useState<{
@@ -116,7 +118,10 @@ const TasksBoardPage = () => {
         }
       }
     } catch (error) {
-      console.error('Error reading selected category IDs from localStorage:', error);
+      console.error(
+        'Error reading selected category IDs from localStorage:',
+        error
+      );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -136,7 +141,10 @@ const TasksBoardPage = () => {
         window.localStorage.removeItem('board-selected-category-ids');
       }
     } catch (error) {
-      console.error('Error saving selected category IDs to localStorage:', error);
+      console.error(
+        'Error saving selected category IDs to localStorage:',
+        error
+      );
     }
   }, [selectedCategoryIds, categoryFilterInitialized]);
 
@@ -172,7 +180,6 @@ const TasksBoardPage = () => {
     }
   }, [categories, categoryFilterInitialized]);
 
-
   // Fetch permissions for workrequest
   useEffect(() => {
     const fetchPermissions = async () => {
@@ -188,7 +195,9 @@ const TasksBoardPage = () => {
             isRequestMoney: Boolean(workRequestItem.permission.isRequestMoney),
             isCreate: Boolean(workRequestItem.permission.isCreate),
             isUpdateStatus: Boolean(workRequestItem.permission.isUpdateStatus),
-            isUpdateChildStatus: Boolean(workRequestItem.permission.isUpdateChildStatus),
+            isUpdateChildStatus: Boolean(
+              workRequestItem.permission.isUpdateChildStatus
+            ),
             isUpdate: Boolean(workRequestItem.permission.isUpdate),
             isDelete: Boolean(workRequestItem.permission.isDelete),
           });
@@ -223,26 +232,23 @@ const TasksBoardPage = () => {
   const hasActiveFilters = useMemo(
     () =>
       !!(
-      filters.search ||
-      filters.buildingIds ||
-      filters.buildingSectionIds ||
-      filters.workCategoryIds ||
-      filters.startDate ||
-      filters.endDate
+        filters.search ||
+        filters.buildingIds ||
+        filters.buildingSectionIds ||
+        filters.workCategoryIds ||
+        filters.startDate ||
+        filters.endDate
       ),
     [filters]
-    );
+  );
 
   const handleClearFilters = useCallback(() => {
     setFilters({});
   }, []);
 
-  const handleFiltersChange = useCallback(
-    (nextFilters: BoardFiltersType) => {
-      setFilters(nextFilters);
-    },
-    []
-  );
+  const handleFiltersChange = useCallback((nextFilters: BoardFiltersType) => {
+    setFilters(nextFilters);
+  }, []);
 
   const handleCardClick = useCallback((work: BoardWorkItem) => {
     // CREATED ustunidagi kartalar uchun ViewCreatedWorkModal ochiladi (faqat ko'rish)
@@ -320,12 +326,12 @@ const TasksBoardPage = () => {
         if (
           !workRequestPermissions ||
           !workRequestPermissions.isUpdateChildStatus
-      ) {
-        toast.error(
-          'Xatolik',
+        ) {
+          toast.error(
+            'Xatolik',
             "Жараёнда <-> Якунланди o'zgartirishlar uchun ruxsat yo'q"
-        );
-        return;
+          );
+          return;
         }
       }
       handleStatusChangeApi(work, newStatus, insertIndex);
@@ -385,10 +391,9 @@ const TasksBoardPage = () => {
           toast.success('Muvaffaqiyatli', 'Иш архивланди');
           await refetch();
         } else {
-          toast.error(
-            'Xatolik',
-            'Фақат "Жараёнда" ва "Якунланди" ишларни архивлаш мумкин'
-          );
+          await archiveCreatedWorks([work.id]);
+          toast.success('Muvaffaqiyatli', 'Иш архивланди');
+          await refetch();
         }
       } catch (error: any) {
         console.error('Error archiving work:', error);
@@ -452,7 +457,10 @@ const TasksBoardPage = () => {
           }
         })
       );
-      toast.success('Muvaffaqiyatli', `${selectedWorkIds.length} ta иш якунланди`);
+      toast.success(
+        'Muvaffaqiyatli',
+        `${selectedWorkIds.length} ta иш якунланди`
+      );
       setSelectedWorkIds([]);
       setSelectedStatus(null);
       await refetch();
@@ -463,7 +471,14 @@ const TasksBoardPage = () => {
         error?.response?.data?.message || 'Якунлашда хатолик'
       );
     }
-  }, [selectedWorkIds, selectedStatus, inProgress, handleStatusChangeApi, refetch, toast]);
+  }, [
+    selectedWorkIds,
+    selectedStatus,
+    inProgress,
+    handleStatusChangeApi,
+    refetch,
+    toast,
+  ]);
 
   // Handle archive selected works
   const handleArchiveSelected = useCallback(async () => {
@@ -475,7 +490,10 @@ const TasksBoardPage = () => {
       // CREATED status uchun alohida API endpoint
       if (selectedStatus === 'CREATED') {
         await archiveCreatedWorks(selectedWorkIds);
-        toast.success('Muvaffaqiyatli', `${selectedWorkIds.length} ta иш архивланди`);
+        toast.success(
+          'Muvaffaqiyatli',
+          `${selectedWorkIds.length} ta иш архивланди`
+        );
         setSelectedWorkIds([]);
         setSelectedStatus(null);
         await refetch();
@@ -500,7 +518,10 @@ const TasksBoardPage = () => {
       await Promise.all(
         worksToArchive.map((work) => updateWorkStatus(work.id, 'ARCHIVED'))
       );
-      toast.success('Muvaffaqiyatli', `${selectedWorkIds.length} ta иш архивланди`);
+      toast.success(
+        'Muvaffaqiyatli',
+        `${selectedWorkIds.length} ta иш архивланди`
+      );
       setSelectedWorkIds([]);
       setSelectedStatus(null);
       await refetch();
@@ -528,13 +549,13 @@ const TasksBoardPage = () => {
   // Get selected works based on selected IDs and status
   const selectedWorks = useMemo(() => {
     if (!selectedStatus || selectedWorkIds.length === 0) return [];
-    
+
     const allWorks = [
       ...(selectedStatus === 'CREATED' ? created : []),
       ...(selectedStatus === 'IN_PROGRESS' ? inProgress : []),
       ...(selectedStatus === 'FINISHED' ? finished : []),
     ];
-    
+
     return allWorks.filter((work) => selectedWorkIds.includes(work.id));
   }, [selectedWorkIds, selectedStatus, created, inProgress, finished]);
 
@@ -566,7 +587,12 @@ const TasksBoardPage = () => {
     handleArchiveSelectedRef.current = handleArchiveSelected;
     handleRequestMoneyRef.current = handleRequestMoney;
     toastRef.current = toast;
-  }, [handleCompleteSelected, handleArchiveSelected, handleRequestMoney, toast]);
+  }, [
+    handleCompleteSelected,
+    handleArchiveSelected,
+    handleRequestMoney,
+    toast,
+  ]);
 
   // Set action handlers in context (only when boardHeader.setActions changes)
   useEffect(() => {
