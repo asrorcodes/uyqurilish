@@ -65,6 +65,8 @@ const TasksBoardPage = () => {
     error,
     handleStatusChange: handleStatusChangeApi,
     handleReorder: handleReorderApi,
+    handleDeleteCreatedWork,
+    handleDeleteWorkOrder,
     refetch,
   } = useBoardData(filters);
 
@@ -408,9 +410,13 @@ const TasksBoardPage = () => {
 
   // Handle delete work
   const handleDelete = useCallback(
-    async (_work: BoardWorkItem) => {
-      // TODO: Implement delete API call
-      toast.error('Xatolik', 'Ўчириш функционали хали амалга оширилмаган');
+    async (work: BoardWorkItem) => {
+      if (work.status === 'CREATED') {
+        await handleDeleteCreatedWork(work.id);
+      } else {
+        await handleDeleteWorkOrder(work.id);
+      }
+      refetch();
     },
     [toast]
   );

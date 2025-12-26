@@ -168,7 +168,10 @@ const transformActiveBoardItem = (item: ActiveBoardApiItem): BoardWorkItem => {
 
 // "Яратилди" (requires) uchun order'ni yangilash
 // PATCH /works/boards/requires/{id}/order?order={orderId}
-export const updateCreatedOrder = async (id: number, order: number): Promise<void> => {
+export const updateCreatedOrder = async (
+  id: number,
+  order: number
+): Promise<void> => {
   await api.patch(
     `/works/boards/requires/${id}/order`,
     {},
@@ -178,9 +181,42 @@ export const updateCreatedOrder = async (id: number, order: number): Promise<voi
   );
 };
 
+export const deleteCreatedOrder = async (id: Number) => {
+  try {
+    await api.delete(`/pto/works/required/${id}`);
+    return {
+      success: true,
+    };
+  } catch (error: any) {
+    return {
+      success: false,
+      message: error?.response?.data?.message || 'Xatolik yuz berdi',
+      status: error?.response?.status,
+    };
+  }
+};
+
+export const deleteWorkOrder = async (id: Number) => {
+  try {
+    await api.delete(`/foreman/works/orders/${id}`);
+    return {
+      success: true,
+    };
+  } catch (error: any) {
+    return {
+      success: false,
+      message: error?.response?.data?.message || 'Xatolik yuz berdi',
+      status: error?.response?.status,
+    };
+  }
+};
+
 // "Жараёнда" va "Якунланди" (orders) uchun order'ni yangilash
 // PATCH /works/boards/orders/{id}/order?order={orderId}
-export const updateOrdersOrder = async (id: number, order: number): Promise<void> => {
+export const updateOrdersOrder = async (
+  id: number,
+  order: number
+): Promise<void> => {
   await api.patch(
     `/works/boards/orders/${id}/order`,
     {},
@@ -227,7 +263,7 @@ const transformWorksItem = (item: WorksItem): BoardWorkItem => {
     progress,
     completedAmount,
     totalAmount,
-    totalPrice: 0
+    totalPrice: 0,
   };
 };
 
@@ -561,7 +597,7 @@ export interface WorkOrderResourceHistoryItem {
   moneyTypeName: string;
   moneyTypeId: number;
   requisitionStatus: string | null;
-  usedDate: string
+  usedDate: string;
 }
 
 // Pre-payment (avans) item
@@ -587,11 +623,23 @@ export interface PrePaymentsResponse {
   };
 }
 
-export const createWorkOrder = async (
-  data: CreateWorkOrderRequest
-): Promise<any> => {
-  const res = await api.post('/works/boards/orders', data);
-  return res.data;
+export const createWorkOrder = async (data: CreateWorkOrderRequest) => {
+  try {
+    const res = await api.post('/works/boards/orders', data);
+
+    // success
+    return {
+      success: true,
+      data: res.data,
+    };
+  } catch (error: any) {
+    // fail
+    return {
+      success: false,
+      message: error?.response?.data?.message || 'Xatolik yuz berdi',
+      status: error?.response?.status,
+    };
+  }
 };
 
 // GET work order by ID
@@ -765,16 +813,16 @@ export const getRequiredResourcesForCreatedWork = async (
   } = {}
 ): Promise<RequiredResourcesResponse> => {
   const { type, page = 0, size = 10, search } = params;
-  
+
   const queryParams = new URLSearchParams();
   queryParams.append('requiredWorkId', String(requiredWorkId));
   queryParams.append('page', String(page));
   queryParams.append('size', String(size));
-  
+
   if (type) {
     queryParams.append('type', type);
   }
-  
+
   if (search && search.trim()) {
     queryParams.append('search', search.trim());
   }
@@ -847,7 +895,10 @@ export interface CreateWorkResponse {
 export const createWork = async (
   data: CreateWorkRequest
 ): Promise<CreateWorkResponse> => {
-  const res = await api.post<CreateWorkResponse>('/works/boards/requires', data);
+  const res = await api.post<CreateWorkResponse>(
+    '/works/boards/requires',
+    data
+  );
   return res.data;
 };
 
@@ -888,13 +939,13 @@ export const getResourceSelections = async (
   } = {}
 ): Promise<ResourceSelectionsResponse> => {
   const { type = 'MATERIAL', page = 0, size = 10, search } = params;
-  
+
   const queryParams = new URLSearchParams();
   queryParams.append('buildingId', String(buildingId));
   queryParams.append('type', type);
   queryParams.append('page', String(page));
   queryParams.append('size', String(size));
-  
+
   if (search && search.trim()) {
     queryParams.append('search', search.trim());
   }

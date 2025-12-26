@@ -81,7 +81,7 @@ export const PhoneCell = ({
     );
   }
   return (
-    <div className="w-[150px] flex items-center">
+    <div className="w-[160px] flex items-center">
       <span className="text-sm cursor-pointer hover:bg-gray-100 px-2 py-1 rounded">
         {formatPhoneDisplay(value)}
       </span>
