@@ -368,8 +368,16 @@ export const MoveToProgressModal = ({
   };
 
   // Get all selected items for summary - useMemo bilan optimizatsiya
+  // Faqat item.amount > 0 bo'lganlarni ko'rsatish (Омборда: 0 bo'lganlarni olib tashlash)
   const summaryItems = useMemo(() => {
-    return getAllSelectedItems();
+    return getAllSelectedItems().filter((item) => {
+      // Technique uchun amount tekshirilmaydi, Material va Instrument uchun tekshiriladi
+      if (item.tab === 'TECHNIQUE') {
+        return true;
+      }
+      // Material va Instrument uchun item.amount > 0 bo'lishi kerak
+      return item.amount > 0;
+    });
   }, [getAllSelectedItems, selectedIds, quantities]);
 
   const handleSubmit = async () => {
@@ -745,46 +753,46 @@ export const MoveToProgressModal = ({
                                               ? qty
                                               : item.estimateAmount || 0
                                           }
-                                          onChange={(value) => {
-                                            if (!isDisabled) {
-                                              // Format value to 2 decimal places before saving
-                                              const formattedValue =
-                                                typeof value === 'number'
-                                                  ? Number(value.toFixed(2))
-                                                  : value;
+                                        onChange={(value) => {
+                                          if (!isDisabled) {
+                                            // Format value to 2 decimal places before saving
+                                            const formattedValue =
+                                              typeof value === 'number'
+                                                ? Number(value.toFixed(2))
+                                                : value;
 
-                                              // Avval miqdor kiritilganda avtomatik tanlash (checkbox o'rniga)
-                                              if (
-                                                formattedValue > 0 &&
-                                                !selectedIds.includes(
-                                                  item.resourceTypeId
-                                                )
-                                              ) {
-                                                toggleSelect(
-                                                  item.resourceTypeId,
-                                                  item
-                                                );
-                                              }
-                                              // Miqdor 0 bo'lsa, tanlashdan olib tashlash
-                                              if (
-                                                formattedValue === 0 &&
-                                                selectedIds.includes(
-                                                  item.resourceTypeId
-                                                )
-                                              ) {
-                                                toggleSelect(
-                                                  item.resourceTypeId,
-                                                  item
-                                                );
-                                              }
-
-                                              // Keyin quantity ni yangilash
-                                              updateQuantity(
+                                            // Avval miqdor kiritilganda avtomatik tanlash (checkbox o'rniga)
+                                            if (
+                                              formattedValue > 0 &&
+                                              !selectedIds.includes(
+                                                item.resourceTypeId
+                                              )
+                                            ) {
+                                              toggleSelect(
                                                 item.resourceTypeId,
-                                                formattedValue
+                                                item
                                               );
                                             }
-                                          }}
+                                            // Miqdor 0 bo'lsa, tanlashdan olib tashlash
+                                            if (
+                                              formattedValue === 0 &&
+                                              selectedIds.includes(
+                                                item.resourceTypeId
+                                              )
+                                            ) {
+                                              toggleSelect(
+                                                item.resourceTypeId,
+                                                item
+                                              );
+                                            }
+
+                                            // Keyin quantity ni yangilash
+                                            updateQuantity(
+                                              item.resourceTypeId,
+                                              formattedValue
+                                            );
+                                          }
+                                        }}
                                           onKeyDown={(
                                             e: React.KeyboardEvent
                                           ) => {
@@ -863,6 +871,17 @@ export const MoveToProgressModal = ({
                                               typeof value === 'number'
                                                 ? Number(value.toFixed(2))
                                                 : value;
+
+                                            // Material va Instrument uchun: agar item.amount === 0 bo'lsa, tanlashni oldini olish
+                                            // (tab === 'MATERIAL' || tab === 'INSTRUMENT')
+                                            if ((tab === 'MATERIAL' || tab === 'INSTRUMENT') && item.amount === 0) {
+                                              // Омборда: 0 bo'lsa, tanlashni oldini olish va quantity ni 0 qilish
+                                              if (selectedIds.includes(item.resourceTypeId)) {
+                                                toggleSelect(item.resourceTypeId, item);
+                                              }
+                                              updateQuantity(item.resourceTypeId, 0);
+                                              return;
+                                            }
 
                                             // Avval miqdor kiritilganda avtomatik tanlash (checkbox o'rniga)
                                             if (
