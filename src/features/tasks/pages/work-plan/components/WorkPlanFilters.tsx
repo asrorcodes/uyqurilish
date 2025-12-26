@@ -130,7 +130,7 @@ export const WorkPlanFilters = ({
           placeholder="Қидириш..."
           value={searchText}
           onChange={(e) => onSearchChange(e.target.value)}
-          className="min-w-[150px] max-w-[400px]"
+          className="min-w-[150px] max-w-[300px]"
         />
 
         <div className="w-[130px]">
