@@ -449,15 +449,21 @@ export const MoveToProgressModal = ({
         resources,
       };
 
-      await createWorkOrder(requestData);
-      await onConfirm({
-        requiredWorkId: work.requiredWorkId || work.id,
-        bossId,
-        start: startDate,
-        end: endDate,
-        comment: comment || null,
-      });
-      onOpenChange(false);
+      const res = await createWorkOrder(requestData);
+      if (res.success) {
+        toast.success('Муваффақиятли');
+
+        await onConfirm({
+          requiredWorkId: work.requiredWorkId || work.id,
+          bossId,
+          start: startDate,
+          end: endDate,
+          comment: comment || null,
+        });
+        onOpenChange(false);
+      } else {
+        toast.error('Хатолик', res.message);
+      }
     } catch (error) {
       console.error('Error creating work order:', error);
     } finally {
