@@ -1,6 +1,5 @@
 import { memo, useCallback, useRef, useState } from 'react';
 import { Plus, MoreVertical, Loader2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import {
   Popover,
   PopoverContent,
@@ -429,16 +428,7 @@ export const KanbanColumn = memo(
         </div>
 
         {/* Add new button */}
-        {onAddNew && (
-          <Button
-            variant="ghost"
-            className="w-full mt-3 justify-start px-2 text-gray-500 hover:text-gray-900 hover:bg-transparent text-sm font-medium"
-            onClick={onAddNew}
-          >
-            <Plus className="size-4 mr-2" />
-            Янги қўшиш
-          </Button>
-        )}
+       
       </div>
     );
   }

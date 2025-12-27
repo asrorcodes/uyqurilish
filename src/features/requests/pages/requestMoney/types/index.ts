@@ -20,6 +20,7 @@ export interface MoneyRequestItem {
     request: number;
   };
   comment?: string | null;
+  hasDetail?: boolean; // Backend'dan keladigan detail mavjudligini ko'rsatadi
 }
 
 export interface MoneyRequestCreateRequest {

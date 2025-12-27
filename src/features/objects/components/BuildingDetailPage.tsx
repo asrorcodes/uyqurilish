@@ -1,0 +1,532 @@
+import { useState, useEffect, useCallback } from 'react';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import {
+  Home,
+  Folder,
+  Plus,
+  Trash2,
+  Upload,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { useAppToast } from '@/components/common/Toast';
+import { buildingsGet } from '../api/buildingApi';
+import type { BuildingItem } from '../types/building';
+import {
+  getBuildingSectionsByBuildingId,
+  createBuildingSection,
+  deleteBuildingSection,
+  type BuildingSectionCreateRequest,
+} from '@/shared/common/buildingSectionApi';
+import { uploadBuildingImage } from '../api/buildingApi';
+import type { BuildingSection } from '@/types/buildSection';
+import { useMoneyTypes } from '@/features/employees/hooks/useEmployees';
+import { BuildingSectionDialog } from './BuildingSectionDialog';
+
+const BuildingDetailPage = () => {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const toast = useAppToast();
+  const { moneyTypes } = useMoneyTypes();
+
+  const buildingId = id ? parseInt(id) : null;
+
+  // States
+  const [sections, setSections] = useState<BuildingSection[]>([]);
+  const [sectionsLoading, setSectionsLoading] = useState(false);
+  const [sectionDialogOpen, setSectionDialogOpen] = useState(false);
+  const [editingSection, setEditingSection] = useState<BuildingSection | null>(null);
+
+  // File upload states
+  const [, setUploadingImage] = useState(false);
+  const [, setUploadingDocument] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
+
+  // States for building
+  const [building, setBuilding] = useState<BuildingItem | null>(null);
+  const [buildingLoading, setBuildingLoading] = useState(true);
+  const [buildingError, setBuildingError] = useState<string | null>(null);
+
+  // Load building by ID
+  useEffect(() => {
+    const loadBuilding = async () => {
+      if (!buildingId) {
+        setBuildingLoading(false);
+        return;
+      }
+
+      setBuildingLoading(true);
+      setBuildingError(null);
+      try {
+        // Get all buildings and find the one with matching ID
+        const response = await buildingsGet({
+          page: 0,
+          size: 1000, // Get enough to find the building
+        });
+        
+        const foundBuilding = response.data?.find((b) => b.id === buildingId);
+        
+        if (foundBuilding) {
+          setBuilding(foundBuilding);
+        } else {
+          setBuildingError('Obyekt topilmadi');
+        }
+      } catch (error: any) {
+        console.error('Error loading building:', error);
+        setBuildingError(error?.message || 'Obyekt yuklashda xatolik');
+      } finally {
+        setBuildingLoading(false);
+      }
+    };
+
+    loadBuilding();
+  }, [buildingId]);
+
+  // Load sections
+  useEffect(() => {
+    if (buildingId) {
+      loadSections();
+    }
+  }, [buildingId]);
+
+  const loadSections = async () => {
+    if (!buildingId) return;
+    setSectionsLoading(true);
+    try {
+      const response = await getBuildingSectionsByBuildingId(buildingId);
+      setSections(response.data || []);
+    } catch (error) {
+      console.error('Error loading sections:', error);
+      toast.error('Xatolik', "Bo'limlarni yuklashda xatolik");
+    } finally {
+      setSectionsLoading(false);
+    }
+  };
+
+  const formatCurrency = (amount: number, moneyType: string) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: moneyType === 'USD' ? 'USD' : 'UZS',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    }).format(amount);
+  };
+
+  const formatDate = (dateString: string) => {
+    if (!dateString) return '';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+  };
+
+  const handleAddSection = () => {
+    setEditingSection(null);
+    setSectionDialogOpen(true);
+  };
+
+  const handleDeleteSection = async (section: BuildingSection) => {
+    try {
+      await deleteBuildingSection(section.id);
+      toast.success('Muvaffaqiyatli', "Bo'lim o'chirildi");
+      await loadSections();
+    } catch (error: any) {
+      console.error('Section delete error:', error);
+      toast.error('Xatolik', error?.response?.data?.message || "O'chirishda xatolik");
+    }
+  };
+
+  const handleImageUpload = async (file: File) => {
+    if (!buildingId) return;
+    setUploadingImage(true);
+    try {
+      await uploadBuildingImage(buildingId, file);
+      toast.success('Muvaffaqiyatli', 'Rasm muvaffaqiyatli yuklandi');
+      // Reload building to get updated imageUrl
+      const response = await buildingsGet({
+        page: 0,
+        size: 1000,
+      });
+      const updatedBuilding = response.data?.find((b) => b.id === buildingId);
+      if (updatedBuilding) {
+        setBuilding(updatedBuilding);
+      }
+    } catch (error: any) {
+      console.error('Image upload error:', error);
+      toast.error('Xatolik', error?.response?.data?.message || 'Rasm yuklashda xatolik');
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
+  const handleDocumentUpload = async (_file: File) => {
+    // TODO: Implement document upload API
+    setUploadingDocument(true);
+    try {
+      // await uploadDocument(buildingId, _file);
+      toast.success('Muvaffaqiyatli', 'Ҳужжат muvaffaqiyatli yuklandi');
+    } catch (error: any) {
+      console.error('Document upload error:', error);
+      toast.error('Xatolik', error?.response?.data?.message || 'Ҳужжат yuklashda xatolik');
+    } finally {
+      setUploadingDocument(false);
+    }
+  };
+
+  const handleDrag = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === 'dragenter' || e.type === 'dragover') {
+      setDragActive(true);
+    } else if (e.type === 'dragleave') {
+      setDragActive(false);
+    }
+  }, []);
+
+  const handleDrop = useCallback(
+    (e: React.DragEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setDragActive(false);
+
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        const file = e.dataTransfer.files[0];
+        if (file.type.startsWith('image/')) {
+          handleImageUpload(file);
+        } else {
+          handleDocumentUpload(file);
+        }
+      }
+    },
+    [buildingId]
+  );
+
+  const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      if (file.type.startsWith('image/')) {
+        handleImageUpload(file);
+      } else {
+        handleDocumentUpload(file);
+      }
+    }
+  };
+
+  if (buildingLoading) {
+    return (
+      <div className="w-full h-96 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Yuklanmoqda...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (buildingError || !building) {
+    return (
+      <div className="w-full h-96 flex items-center justify-center">
+        <div className="text-center text-red-600">
+          <p className="text-lg font-semibold mb-2">Xatolik yuz berdi</p>
+          <p>{buildingError || 'Obyekt topilmadi'}</p>
+          <Button onClick={() => navigate('/objects')} className="mt-4">
+            Orqaga
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const completionPercent = building.completionPercent || 0;
+  const remaining = building.difference || 0;
+
+  return (
+    <div className="w-full h-full flex flex-col bg-white overflow-y-auto">
+      {/* Breadcrumb */}
+      <div className="flex-shrink-0 border-b bg-white px-6 py-3">
+        <div className="flex items-center gap-2 text-sm text-gray-600">
+          <Link to="/" className="hover:text-gray-900">
+            <Home size={16} />
+          </Link>
+          <span>/</span>
+          <Link to="/objects" className="hover:text-gray-900">
+            Buildings
+          </Link>
+          <span>/</span>
+          <span className="text-gray-900 font-medium">{building.name}</span>
+        </div>
+      </div>
+
+      {/* Content */}
+      <div className="flex-1 py-2 px-6 space-y-6">
+        {/* Header and Financial Info Row */}
+        <div className="flex flex-col lg:flex-row lg:items-start gap-6 border-b border-gray-200">
+          {/* Left: Header */}
+          <div className="flex-1">
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">
+              {building.name}
+            </h1>
+            <p className="text-gray-600">
+              Шартнома: {building.contractNumber || '-'}
+            </p>
+          </div>
+
+          {/* Right: Financial Info */}
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-6 lg:flex-shrink-0">
+            <div>
+              <p className="text-sm text-gray-600 mb-1">Бошланиш санаси</p>
+              <p className="font-medium text-gray-900">{formatDate(building.startDate)}</p>
+            </div>
+            <div>
+              <p className="text-sm text-gray-600 mb-1">Тугаш санаси</p>
+              <p className="font-medium text-gray-900">{formatDate(building.endDate)}</p>
+            </div>
+            <div>
+              <p className="text-sm text-gray-600 mb-1">Жами</p>
+              <p className="font-medium text-gray-900">
+                {formatCurrency(
+                  building.totalAmount || 0,
+                  building.totalAmountMoney || 'UZS'
+                )}
+              </p>
+            </div>
+            <div>
+              <p className="text-sm text-gray-600 mb-1">Ишлатилган</p>
+              <p className="font-medium text-blue-600">
+                {formatCurrency(
+                  building.usedAmount || 0,
+                  building.usedAmountMoney || 'UZS'
+                )}
+              </p>
+            </div>
+            <div>
+              <p className="text-sm text-gray-600 mb-1">Қолган</p>
+              <p className="font-medium text-green-600">
+                {formatCurrency(remaining, building.totalAmountMoney || 'UZS')}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Completion Bar */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-sm text-gray-600">
+            <span className="font-medium">Completion</span>
+            <span className="font-semibold text-orange-600">
+              {completionPercent}%
+            </span>
+          </div>
+          <div className="w-full bg-gray-200 rounded-full h-2">
+            <div
+              className="bg-orange-500 h-2 rounded-full transition-all"
+              style={{ width: `${completionPercent}%` }}
+            />
+          </div>
+        </div>
+
+        {/* Sections */}
+        <div>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-xl font-semibold text-gray-900">Бўлимлар</h2>
+            <Button
+              onClick={handleAddSection}
+              className="flex items-center gap-2 bg-[#635bff] hover:bg-[#5548e6] text-white"
+            >
+              <Plus size={16} />
+              Янги бўлим
+            </Button>
+          </div>
+
+          {sectionsLoading ? (
+            <div className="text-center py-8">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+            </div>
+          ) : sections.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {sections.map((section) => (
+                <div
+                  key={section.id}
+                  onClick={() => navigate(`/objects/${buildingId}/sections/${section.id}`)}
+                  className="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow cursor-pointer"
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="flex-shrink-0">
+                      <Folder className="text-blue-600" size={24} strokeWidth={2} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-semibold text-gray-900 mb-1">
+                        {section.name}
+                      </h3>
+                      <p className="text-sm text-gray-500">
+                        {/* TODO: Get document count from API when available */}
+                        0 ҳужжат
+                      </p>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteSection(section);
+                      }}
+                      className="flex-shrink-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                    >
+                      <Trash2 size={16} />
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-8 text-gray-500">
+              Бўлимлар топилмади
+            </div>
+          )}
+        </div>
+
+        {/* Documents Upload */}
+        <div>
+          <h2 className="text-xl font-semibold text-gray-900 mb-4">
+            Ҳужжатлар
+          </h2>
+          <div
+            onDragEnter={handleDrag}
+            onDragLeave={handleDrag}
+            onDragOver={handleDrag}
+            onDrop={handleDrop}
+            className={`border-2 border-dashed rounded-lg p-12 text-center transition-colors ${
+              dragActive
+                ? 'border-blue-500 bg-blue-50'
+                : 'border-gray-300 bg-gray-50'
+            }`}
+          >
+            <input
+              type="file"
+              id="file-upload"
+              className="hidden"
+              onChange={handleFileInput}
+              accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.gif"
+              multiple
+            />
+            <label
+              htmlFor="file-upload"
+              className="cursor-pointer flex flex-col items-center gap-3"
+            >
+              <Upload
+                className={`${dragActive ? 'text-blue-500' : 'text-gray-400'}`}
+                size={32}
+              />
+              <div>
+                <p className="text-sm font-medium text-gray-700">
+                  Drop files here or click to upload
+                </p>
+                <p className="text-xs text-gray-500 mt-1">
+                  PDF, Images, Documents
+                </p>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        {/* Images */}
+        {building.imageUrl && (
+          <div>
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">
+              Расмлар
+            </h2>
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+              <div className="relative group">
+                <img
+                  src={building.imageUrl}
+                  alt={building.name}
+                  className="w-full h-48 object-cover rounded-lg border border-gray-200"
+                />
+                <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 transition-all rounded-lg flex items-center justify-center">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="opacity-0 group-hover:opacity-100 text-white hover:text-white hover:bg-white/20"
+                  >
+                    <Trash2 size={16} />
+                  </Button>
+                </div>
+                <div className="mt-2 text-xs text-gray-500">
+                  {/* TODO: Get filename and size from API */}
+                  IMG_3924.HEIC • 3.6 MB
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Documents List */}
+        {/* <div>
+          <h2 className="text-xl font-semibold text-gray-900 mb-4">
+            Ҳужжатлар
+          </h2>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
+              <div className="flex items-center gap-3 flex-1 min-w-0">
+                <FileText className="text-gray-400 flex-shrink-0" size={20} />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-gray-900 truncate">
+                    Shartnoma_274 (2).pdf
+                  </p>
+                  <p className="text-xs text-gray-500">3.1 MB</p>
+                </div>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="flex-shrink-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+              >
+                <Trash2 size={16} />
+              </Button>
+            </div>
+          </div>
+        </div> */}
+      </div>
+
+      {/* Section Dialog */}
+      <BuildingSectionDialog
+        open={sectionDialogOpen}
+        onClose={() => {
+          setSectionDialogOpen(false);
+          setEditingSection(null);
+        }}
+        onSubmit={async (data) => {
+          if (!buildingId) return { success: false, error: 'Building ID topilmadi' };
+          
+          const createData: BuildingSectionCreateRequest = {
+            name: data.name,
+            buildingId: buildingId,
+            totalValue: data.totalValue || null,
+            moneyTypeId: data.moneyTypeId || null,
+            contractNumber: data.contractNumber || null,
+            startedDate: data.startedDate || null,
+            endedDate: data.endedDate || null,
+          };
+
+          try {
+            await createBuildingSection(createData);
+            toast.success('Muvaffaqiyatli', "Bo'lim qo'shildi");
+            await loadSections();
+            return { success: true };
+          } catch (error: any) {
+            console.error('Section create error:', error);
+            return {
+              success: false,
+              error: error?.response?.data?.message || "Qo'shishda xatolik",
+            };
+          }
+        }}
+        section={editingSection}
+        moneyTypes={moneyTypes}
+      />
+    </div>
+  );
+};
+
+export default BuildingDetailPage;
+

@@ -66,6 +66,7 @@ export const createWorkPlanTableConfig = ({
                 placeholder="Тур"
                 allowCustomValue={false}
                 disabled={!isAdmin && isReadOnly}
+                searchEnabled={false}
               />
             );
           } else {
@@ -104,11 +105,11 @@ export const createWorkPlanTableConfig = ({
         id: 'workTypeUnit',
         label: 'Иш бирлиги',
         accessor: 'workTypeUnit' as keyof TableWorkItem,
-        width: 120,
+        width: 100,
         editable: isAdmin || !isReadOnly,
         maxLength: 15,
         render: (value: string, row: TableWorkItem) => (
-          <div className="w-[120px]">
+          <div className="w-[100px]">
             <EditableCombobox
               value={String(value || '')}
               options={unitOptions}
@@ -129,14 +130,48 @@ export const createWorkPlanTableConfig = ({
         width: 100,
         editable: isAdmin || !isReadOnly,
         maxLength: 10,
+        render: (value: number) => {
+          return (
+            <div className="text-right">
+              {value.toLocaleString('en-US', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 3,
+              })}
+            </div>
+          );
+        },
       },
       {
         id: 'unitPrice',
         label: 'Бирлик нарх',
         accessor: 'unitPrice' as keyof TableWorkItem,
-        width: 120,
-        editable: isAdmin || !isReadOnly,
+        width: 100,
+        editable: (row: TableWorkItem) => row.isResource || false,
         maxLength: 15,
+        render: (value: string | number, row: TableWorkItem) => {
+          if (row.isResource) {
+            const numValue =
+              typeof value === 'string' ? parseFloat(value) || 0 : value || 0;
+
+            return (
+              <input
+                type="text"
+                value={numValue.toLocaleString('en-US', {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 3,
+                })}
+                onChange={(e) => {
+                  const rawValue = e.target.value.replace(/,/g, '');
+                  onCellEdit(row.id, 'unitPrice', rawValue);
+                }}
+                className="w-full text-right border-none outline-none p-1"
+                disabled={!isAdmin && isReadOnly}
+              />
+            );
+          } else {
+            return <></>;
+          }
+        },
       },
       {
         id: 'total',
@@ -153,7 +188,77 @@ export const createWorkPlanTableConfig = ({
               : amount * unitPrice;
           return (
             <div className="text-right font-semibold">
-              {parseNumericValue(totalValue).toLocaleString()}
+              {parseNumericValue(totalValue).toLocaleString('en-US', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 3,
+              })}
+            </div>
+          );
+        },
+      },
+      {
+        id: 'totalUsedAmount',
+        label: 'Бажарилган миқдор',
+        accessor: 'totalUsedAmount' as keyof TableWorkItem,
+        width: 100,
+        editable: false,
+        render: (value: number | null, row: TableWorkItem) => {
+          const usedAmount = row.isResource
+            ? parseNumericValue(row.usedAmount)
+            : parseNumericValue(value);
+          return (
+            <div className="text-right font-medium text-blue-600">
+              {usedAmount.toLocaleString('en-US', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 3,
+              })}
+            </div>
+          );
+        },
+      },
+      {
+        id: 'totalUsedPrice',
+        label: 'Ишлатилган сумма',
+        accessor: 'totalUsedPrice' as keyof TableWorkItem,
+        width: 100,
+        editable: false,
+        render: (value: number | null) => {
+          const usedPrice = parseNumericValue(value);
+          return (
+            <div className="text-right font-medium text-green-600">
+              {usedPrice.toLocaleString('en-US', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 3,
+              })}
+            </div>
+          );
+        },
+      },
+      {
+        id: 'diffTotalPrice',
+        label: 'Пул фарқи',
+        accessor: 'diffTotalPrice' as keyof TableWorkItem,
+        width: 100,
+        editable: false,
+        render: (value: number | null) => {
+          const diff = parseNumericValue(value);
+          const isNegative = diff < 0;
+          const isPositive = diff > 0;
+
+          return (
+            <div
+              className={`text-right font-semibold ${
+                isNegative
+                  ? 'text-red-600'
+                  : isPositive
+                  ? 'text-green-600'
+                  : 'text-gray-600'
+              }`}
+            >
+              {diff.toLocaleString('en-US', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 3,
+              })}
             </div>
           );
         },
@@ -221,32 +326,6 @@ export const createWorkPlanTableConfig = ({
           );
         },
       },
-      {
-        id: 'start',
-        label: 'Бошланиш',
-        accessor: 'start' as keyof TableWorkItem,
-        width: 120,
-        editable: (row: TableWorkItem) =>
-          (isAdmin || !isReadOnly) && !row.isResource,
-        maxLength: 10,
-      },
-      {
-        id: 'end',
-        label: 'Тугаш',
-        accessor: 'end' as keyof TableWorkItem,
-        width: 120,
-        editable: (row: TableWorkItem) =>
-          (isAdmin || !isReadOnly) && !row.isResource,
-        maxLength: 10,
-      },
-      {
-        id: 'comment',
-        label: 'Изоҳ',
-        accessor: 'comment' as keyof TableWorkItem,
-        width: 150,
-        editable: isAdmin || !isReadOnly,
-        maxLength: 100,
-      },
     ],
     actions: [
       {
@@ -254,11 +333,9 @@ export const createWorkPlanTableConfig = ({
         icon: <UserPlus size={16} />,
         onClick: onStartWork,
         show: (row: TableWorkItem) => {
-          // Faqat resource bo'lmagan va mavjud qatorlar uchun (id >= 0)
           if (row.isResource || row.id < 0) {
             return false;
           }
-          // canCreate true bo'lsa, icon ko'rinadi
           return canCreate;
         },
         variant: 'ghost' as const,
@@ -268,11 +345,9 @@ export const createWorkPlanTableConfig = ({
         icon: <Plus size={16} />,
         onClick: onAddResource,
         show: (row: TableWorkItem) => {
-          // Admin uchun har doim ko'rinadi (agar shartlar bajarilsa)
           if (isAdmin) {
             return !row.isResource && row.id >= 0;
           }
-          // Yangi qator (id < 0) uchun "Ресурс қўшиш" action'i ko'rinmaydi
           return !row.isResource && !isReadOnly && row.id >= 0;
         },
         variant: 'ghost' as const,

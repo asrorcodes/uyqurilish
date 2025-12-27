@@ -54,12 +54,13 @@ import {
   getWorkOrderResources,
   getWorkOrderPrePayments,
   updateWorkStatus,
-  requestMoneyForWorkOrder,
+  payWorkOrder,
   type UpdateWorkOrderRequest,
   type WorkOrderDetail,
   type WorkOrderResourceHistoryItem,
   type PrePaymentItem,
   type Files,
+  type PayWorkOrderRequest,
 } from '../api/boardApi';
 import type { BoardWorkItem } from '../types';
 import { useAppToast } from '@/components/common/Toast';
@@ -178,7 +179,9 @@ export const EditWorkOrderModal = ({
   // Details bo'limида ўзгариш бор-йўқлигини кузатиш
   const [isDetailsDirty, setIsDetailsDirty] = useState(false);
 
-  const { brigadirs, refetch: refetchBrigadirs } = useBrigadirs(requiredWorkId || undefined);
+  const { brigadirs, refetch: refetchBrigadirs } = useBrigadirs(
+    requiredWorkId || undefined
+  );
   const { chiefRole } = useRoles();
 
   // Get selected brigadir for display
@@ -187,7 +190,7 @@ export const EditWorkOrderModal = ({
   // Filter brigadirs based on search
   const filteredBrigadirs = useMemo(() => {
     if (!brigadirSearch.trim()) return brigadirs;
-    
+
     const searchLower = brigadirSearch.toLowerCase();
     return brigadirs.filter((chief: any) => {
       const name = (chief.fullName || chief.name || '').toLowerCase();
@@ -731,43 +734,89 @@ export const EditWorkOrderModal = ({
     };
   }, [work, workOrderDetail, workCode, moneyTypeId]);
 
+  //   const handleMoneyRequestSubmit = async (amount: number, comment: string) => {
+  //     // Permission tekshiruvi: isRequestMoney true bo'lishi kerak
+  //     if (!permissions || !permissions.isRequestMoney) {
+  //       toast.error('Xatolik', 'Пул бериш учун рухсат йўқ');
+  //       return;
+  //     }
+
+  //     if (!work?.id) {
+  //       toast.error('Xatolik', 'Иш ID топилмади');
+  //       return;
+  //     }
+
+  //     try {
+  //       // Use new payWorkOrder API
+  //       const payRequest: PayWorkOrderRequest = {
+  //         id: work.id,
+  //         amount,
+  //         comment: comment || '',
+  //       };
+
+  //       await payWorkOrder(payRequest);
+
+  //       // Refresh work order detail to get updated remainAmount
+  //       if (work?.id) {
+  //         const updatedDetail = await getWorkOrder(work.id);
+  //         setWorkOrderDetail(updatedDetail);
+  //       }
+  //       if (onSuccess) {
+  //         onSuccess();
+  //       }
+  //     } catch (error: any) {
+  //       console.error('Error paying work order:', error);
+  //       throw error; // Re-throw so MoneyRequestDialog can handle it
+  //     }
+  //   };
+
+  // Handle spend resources - same as handleSubmit but with selected resources
   const handleMoneyRequestSubmit = async (amount: number, comment: string) => {
     // Permission tekshiruvi: isRequestMoney true bo'lishi kerak
     if (!permissions || !permissions.isRequestMoney) {
-      toast.error('Xatolik', 'Пул сўровлари учун рухсат йўқ');
+      toast.error('Xatolik', 'Пул бериш учун рухсат йўқ');
       return;
     }
 
-    if (!work?.id || !workOrderDetail?.requisitionId) {
-      toast.error('Xatolik', 'Requisition ID topilmadi');
+    if (!work?.id) {
+      toast.error('Xatolik', 'Иш ID топилмади');
       return;
     }
 
     try {
-      await requestMoneyForWorkOrder(
-        workOrderDetail.requisitionId,
-        work.id, // sourceId = work.id
-        {
-          amount,
-          moneyTypeId: moneyTypeId || 1,
-          comment,
-        }
-      );
+      // Use new payWorkOrder API
+      const payRequest: PayWorkOrderRequest = {
+        id: work.id,
+        amount,
+        comment: comment || '',
+      };
+
+      await payWorkOrder(payRequest);
       // Refresh work order detail to get updated remainAmount
       if (work?.id) {
         const updatedDetail = await getWorkOrder(work.id);
         setWorkOrderDetail(updatedDetail);
+
+        // Pre-payments ro'yxatini ham yangilash
+        try {
+          const response = await getWorkOrderPrePayments(work.id);
+          setPrePayments(response.data || []);
+          setPrePaymentsSum(response.metadata?.other?.sum || 0);
+          setPrePaymentsRest(response.metadata?.other?.rest || 0);
+        } catch (error) {
+          console.error('Error refreshing pre-payments:', error);
+        }
       }
+
       if (onSuccess) {
         onSuccess();
       }
     } catch (error: any) {
-      console.error('Error requesting money:', error);
+      console.error('Error paying work order:', error);
       throw error; // Re-throw so MoneyRequestDialog can handle it
     }
   };
 
-  // Handle spend resources - same as handleSubmit but with selected resources
   const handleSpendResources = async () => {
     if (
       !work ||
@@ -925,16 +974,16 @@ export const EditWorkOrderModal = ({
         ...newBrigadirData,
         roles: [chiefRole],
       });
-      
+
       toast.success('Muvaffaqiyatli', "Birgador qo'shildi");
-      
+
       // Yangi brigadirni tanlash
       setBossId(createdChief.id);
       setBrigadirOpen(false);
       setShowCreateBrigadir(false);
       setBrigadirSearch('');
       setIsDetailsDirty(true);
-      
+
       // Formani tozalash
       setNewBrigadirData({
         fullName: '',
@@ -947,7 +996,7 @@ export const EditWorkOrderModal = ({
         roles: [],
         comment: null,
       });
-      
+
       // Brigadirlar ro'yxatini yangilash
       await refetchBrigadirs();
     } catch (error: any) {
@@ -977,7 +1026,7 @@ export const EditWorkOrderModal = ({
                     </span>
                   )}
                   {workTypeName && (
-                    <span className="text-gray-900 font-semibold">
+                    <span className="text-gray-900 font-semibold truncate">
                       {workTypeName}
                     </span>
                   )}
@@ -1044,7 +1093,7 @@ export const EditWorkOrderModal = ({
                         className="bg-[#635bff] text-white hover:bg-[#5548e6] hover:text-white border-[#635bff] h-8 px-3 text-sm font-medium rounded-md flex items-center gap-2"
                       >
                         <Wallet className="w-4 h-4" />
-                        Пул сўраш
+                        Пул бериш
                       </Button>
                     )}
                   {/* <div className="h-6 w-px bg-gray-300 mx-1"></div> */}
@@ -1595,63 +1644,42 @@ export const EditWorkOrderModal = ({
                           !prePaymentsError &&
                           prePayments.length > 0 && (
                             <div className="border rounded-lg overflow-hidden">
-                              <table className="w-full">
+                              <table className="w-full table-fixed">
                                 <thead className="bg-gray-50">
                                   <tr>
-                                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-600">
-                                      Сўралган сана
-                                    </th>
-                                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-600">
+                                    <th className="w-1/3 px-4 py-2 text-left text-xs font-medium text-gray-600">
                                       Берилган сана
                                     </th>
-                                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-600">
-                                      Ҳолати
-                                    </th>
-                                    <th className="px-4 py-2 text-right text-xs font-medium text-gray-600">
+                                    <th className="w-1/3 px-4 py-2 text-right text-xs font-medium text-gray-600">
                                       Пул миқдори (UZS)
                                     </th>
-                                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-600">
+                                    <th className="w-1/3 px-4 py-2 text-left text-xs font-medium text-gray-600">
                                       Изоҳ
                                     </th>
                                   </tr>
                                 </thead>
                                 <tbody className="divide-y">
                                   {prePayments.map((payment) => {
-                                    const requestedDate = payment.requestDate
-                                      ? new Date(payment.requestDate)
-                                          .toISOString()
-                                          .split('T')[0]
-                                      : '—';
                                     const givenDate = payment.createdAt
                                       ? new Date(payment.createdAt)
                                           .toISOString()
                                           .split('T')[0]
                                       : '—';
-                                    const statusLabel =
-                                      payment.status === 'ACCEPTED'
-                                        ? 'Берилган'
-                                        : 'Берилмаган';
 
                                     return (
                                       <tr
                                         key={payment.id}
                                         className="hover:bg-gray-50 transition-colors"
                                       >
-                                        <td className="px-4 py-3 text-sm text-gray-700">
-                                          {requestedDate}
-                                        </td>
-                                        <td className="px-4 py-3 text-sm text-gray-700">
+                                        <td className="w-1/3 px-4 py-3 text-sm text-gray-700">
                                           {givenDate}
                                         </td>
-                                        <td className="px-4 py-3 text-sm text-gray-700">
-                                          {statusLabel}
-                                        </td>
-                                        <td className="px-4 py-3 text-sm text-gray-700 text-right">
+                                        <td className="w-1/3 px-4 py-3 text-sm text-gray-700 text-right">
                                           {formatNumberWithDecimals(
                                             payment.amount
                                           )}
                                         </td>
-                                        <td className="px-4 py-3 text-sm text-gray-700">
+                                        <td className="w-1/3 px-4 py-3 text-sm text-gray-700">
                                           {payment.comment || '—'}
                                         </td>
                                       </tr>
@@ -1965,6 +1993,7 @@ export const EditWorkOrderModal = ({
                             type="file"
                             id="file-upload"
                             className="hidden"
+                            accept="image/*"
                             onChange={handleFileSelect}
                           />
                           <label
@@ -2415,7 +2444,9 @@ export const EditWorkOrderModal = ({
                                       <Button
                                         size="sm"
                                         variant="outline"
-                                        onClick={() => setShowCreateBrigadir(true)}
+                                        onClick={() =>
+                                          setShowCreateBrigadir(true)
+                                        }
                                         className="w-full"
                                       >
                                         <Plus className="h-4 w-4 mr-2" />
@@ -2439,7 +2470,9 @@ export const EditWorkOrderModal = ({
                                           fullName: '',
                                           phoneNumber: '',
                                           password: 'default123@',
-                                          buildingIds: buildingId ? [buildingId] : [],
+                                          buildingIds: buildingId
+                                            ? [buildingId]
+                                            : [],
                                           salary: null,
                                           moneyTypeId: 1,
                                           jobTitle: '',
@@ -2452,11 +2485,12 @@ export const EditWorkOrderModal = ({
                                       <X className="h-4 w-4" />
                                     </Button>
                                   </div>
-                                  
+
                                   <div className="space-y-2">
                                     <div>
                                       <label className="block text-xs text-gray-600 mb-1">
-                                        Ф.И.Ш <span className="text-red-500">*</span>
+                                        Ф.И.Ш{' '}
+                                        <span className="text-red-500">*</span>
                                       </label>
                                       <Input
                                         value={newBrigadirData.fullName}
@@ -2470,10 +2504,11 @@ export const EditWorkOrderModal = ({
                                         className="h-8 text-sm"
                                       />
                                     </div>
-                                    
+
                                     <div>
                                       <label className="block text-xs text-gray-600 mb-1">
-                                        Телефон рақами <span className="text-red-500">*</span>
+                                        Телефон рақами{' '}
+                                        <span className="text-red-500">*</span>
                                       </label>
                                       <PhoneNumberInput
                                         value={newBrigadirData.phoneNumber}
@@ -2487,10 +2522,11 @@ export const EditWorkOrderModal = ({
                                         className="h-8 text-sm"
                                       />
                                     </div>
-                                    
+
                                     <div>
                                       <label className="block text-xs text-gray-600 mb-1">
-                                        Касби <span className="text-red-500">*</span>
+                                        Касби{' '}
+                                        <span className="text-red-500">*</span>
                                       </label>
                                       <Input
                                         value={newBrigadirData.jobTitle}
@@ -2505,14 +2541,16 @@ export const EditWorkOrderModal = ({
                                       />
                                     </div>
                                   </div>
-                                  
+
                                   <Button
                                     size="sm"
                                     onClick={handleCreateBrigadir}
                                     disabled={creatingBrigadir}
                                     className="w-full bg-[#635bff] hover:bg-[#5548e6] text-white"
                                   >
-                                    {creatingBrigadir ? 'Сакланилмоқда...' : 'Қўшиш'}
+                                    {creatingBrigadir
+                                      ? 'Сакланилмоқда...'
+                                      : 'Қўшиш'}
                                   </Button>
                                 </div>
                               )}

@@ -1,9 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useCallback } from 'react';
-import {
-  getCreatedWorks,
-  getActiveWorks,
-} from '../api/boardApi';
+import { getCreatedWorks, getActiveWorks } from '../api/boardApi';
 import type { BoardFilters, BoardWorkItem } from '../types';
 import { workCategoriesGet } from '@/features/tasks/pages/work-categories/api/workCategoryApi';
 import type { WorkCategoryItem } from '../../work-categories/types/workCategory';
@@ -15,8 +12,10 @@ export const boardDataKeys = {
   createdBase: () => [...boardDataKeys.all, 'created', 'base'] as const,
   activeBase: () => [...boardDataKeys.all, 'active', 'base'] as const,
   // Filter bilan ma'lumotlar - filter o'zgarganda yangilanadi
-  created: (filters: BoardFilters) => [...boardDataKeys.all, 'created', filters] as const,
-  active: (filters: BoardFilters) => [...boardDataKeys.all, 'active', filters] as const,
+  created: (filters: BoardFilters) =>
+    [...boardDataKeys.all, 'created', filters] as const,
+  active: (filters: BoardFilters) =>
+    [...boardDataKeys.all, 'active', filters] as const,
   categories: () => [...boardDataKeys.all, 'categories'] as const,
 };
 
@@ -77,7 +76,6 @@ const filterItems = <T extends BoardWorkItem>(
 
 // Hook for board data with React Query
 export const useBoardDataQuery = (filters: BoardFilters) => {
-
   // Prepare API params
   const apiParams = useMemo(() => {
     const buildingIds =
@@ -168,7 +166,7 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
   // - IN_PROGRESS: /works/boards/orders?status=IN_PROGRESS
   // - COMPLETED: /works/boards/orders?status=COMPLETED
   const hasBuildingFilter = useMemo(() => {
-    return !!(apiParams.buildingIds || apiParams.buildingSectionIds);
+    return !!(apiParams.buildingIds || apiParams.buildingSectionIds || apiParams.search);
   }, [apiParams]);
 
   // Filter bilan query'lar - har doim chaqiriladi, lekin enabled prop'i bilan boshqariladi
@@ -221,8 +219,14 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
     placeholderData: (previousData) => {
       // Agar asosiy cache'da ma'lumot bo'lsa, frontend'da filter qilib ko'rsatamiz
       if (activeBaseQuery.data) {
-        const filteredInProgress = filterItems(activeBaseQuery.data.inProgress, filters);
-        const filteredFinished = filterItems(activeBaseQuery.data.finished, filters);
+        const filteredInProgress = filterItems(
+          activeBaseQuery.data.inProgress,
+          filters
+        );
+        const filteredFinished = filterItems(
+          activeBaseQuery.data.finished,
+          filters
+        );
         return {
           inProgress: filteredInProgress,
           finished: filteredFinished,
@@ -253,7 +257,12 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
       return createdBaseQuery.data;
     }
     return [];
-  }, [hasBuildingFilter, createdQuery.data, createdBaseQuery.data, filters.buildingIds]);
+  }, [
+    hasBuildingFilter,
+    createdQuery.data,
+    createdBaseQuery.data,
+    filters.buildingIds,
+  ]);
 
   const active = useMemo(() => {
     if (hasFilters && activeQuery.data) {
@@ -261,8 +270,14 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
     }
     // Filter yo'q bo'lsa, asosiy ma'lumotlardan frontend'da filter qilamiz
     if (activeBaseQuery.data) {
-      const filteredInProgress = filterItems(activeBaseQuery.data.inProgress, filters);
-      const filteredFinished = filterItems(activeBaseQuery.data.finished, filters);
+      const filteredInProgress = filterItems(
+        activeBaseQuery.data.inProgress,
+        filters
+      );
+      const filteredFinished = filterItems(
+        activeBaseQuery.data.finished,
+        filters
+      );
       return {
         inProgress: filteredInProgress,
         finished: filteredFinished,
@@ -286,14 +301,12 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
 
   // Error state
   const error = useMemo(() => {
-    return (
-      createdBaseQuery.error ||
+    return createdBaseQuery.error ||
       activeBaseQuery.error ||
       (hasBuildingFilter && createdQuery.error) ||
       (hasFilters && activeQuery.error) ||
       categoriesQuery.error
-    )
-      ? 'Ma\'lumot yuklashda xatolik'
+      ? "Ma'lumot yuklashda xatolik"
       : null;
   }, [
     createdBaseQuery.error,
@@ -313,21 +326,29 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
         activeBaseQuery.refetch(),
         categoriesQuery.refetch(),
       ];
-      
+
       // Building filter bo'lsa, createdQuery ni ham refetch qilamiz
       if (hasBuildingFilter) {
         promises.push(createdQuery.refetch());
       }
-      
+
       // Barcha filterlar bo'lsa, activeQuery ni ham refetch qilamiz
       if (hasFilters) {
         promises.push(activeQuery.refetch());
       }
-      
+
       const results = await Promise.all(promises);
       return results;
     },
-    [createdBaseQuery, activeBaseQuery, createdQuery, activeQuery, categoriesQuery, hasBuildingFilter, hasFilters]
+    [
+      createdBaseQuery,
+      activeBaseQuery,
+      createdQuery,
+      activeQuery,
+      categoriesQuery,
+      hasBuildingFilter,
+      hasFilters,
+    ]
   );
 
   return {
@@ -348,4 +369,3 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
     activeQuery: hasFilters ? activeQuery : activeBaseQuery,
   };
 };
-

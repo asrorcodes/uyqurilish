@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState } from 'react';
 import {
   chiefsGet,
   chiefCreate,
@@ -7,21 +7,21 @@ import {
   getMoneyTypes,
   getRoles,
   type ChiefsParams,
-} from "../api/chiefApi";
+} from '../api/chiefApi';
 import type {
-  ChiefItem,
   MoneyTypeItem,
   ChiefCreateRequest,
   ChiefUpdateRequest,
   RoleItem,
-} from "../types/index";
+  ChiefDisplayItem,
+} from '../types/index';
 
 // ======================================
 // CHIEFS HOOK
 // ======================================
 
 export const useChiefs = (params: ChiefsParams) => {
-  const [chiefs, setChiefs] = useState<ChiefItem[]>([]);
+  const [chiefs, setChiefs] = useState<ChiefDisplayItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [metadata, setMetadata] = useState({
@@ -36,13 +36,15 @@ export const useChiefs = (params: ChiefsParams) => {
     try {
       const res = await chiefsGet(params);
       setChiefs(res.data || []);
-      setMetadata(res.metadata || {
-        page: 0,
-        size: 10,
-        total: 0,
-      });
+      setMetadata(
+        res.metadata || {
+          page: 0,
+          size: 10,
+          total: 0,
+        }
+      );
     } catch (err: any) {
-      console.error("API Error:", err);
+      console.error('API Error:', err);
       const errorMessage =
         err?.response?.data?.message ||
         err.message ||
@@ -65,6 +67,8 @@ export const useChiefs = (params: ChiefsParams) => {
     params.buildingId,
     params.roleId,
     params.sorts,
+    params.start,
+    params.end,
   ]);
 
   // ======================================
@@ -77,9 +81,11 @@ export const useChiefs = (params: ChiefsParams) => {
       await fetchChiefs();
       return { success: true };
     } catch (err: any) {
-      console.error("Create Error:", err);
+      console.error('Create Error:', err);
       const errorMessage =
-        err?.response?.data?.message || err.message || "Birgador qo'shishda xatolik";
+        err?.response?.data?.message ||
+        err.message ||
+        "Birgador qo'shishda xatolik";
       return { success: false, error: errorMessage };
     }
   };
@@ -90,9 +96,11 @@ export const useChiefs = (params: ChiefsParams) => {
       await fetchChiefs();
       return { success: true };
     } catch (err: any) {
-      console.error("Update Error:", err);
+      console.error('Update Error:', err);
       const errorMessage =
-        err?.response?.data?.message || err.message || "Birgador yangilashda xatolik";
+        err?.response?.data?.message ||
+        err.message ||
+        'Birgador yangilashda xatolik';
       return { success: false, error: errorMessage };
     }
   };
@@ -103,9 +111,11 @@ export const useChiefs = (params: ChiefsParams) => {
       await fetchChiefs();
       return { success: true };
     } catch (err: any) {
-      console.error("Delete Error:", err);
+      console.error('Delete Error:', err);
       const errorMessage =
-        err?.response?.data?.message || err.message || "Birgador o'chirishda xatolik";
+        err?.response?.data?.message ||
+        err.message ||
+        "Birgador o'chirishda xatolik";
       return { success: false, error: errorMessage };
     }
   };
@@ -140,11 +150,11 @@ export const useMoneyTypes = () => {
         const res = await getMoneyTypes();
         setMoneyTypes(res.data || []);
       } catch (err: any) {
-        console.error("Money Types API Error:", err);
+        console.error('Money Types API Error:', err);
         const errorMessage =
           err?.response?.data?.message ||
           err.message ||
-          "Pul birliklari yuklashda xatolik";
+          'Pul birliklari yuklashda xatolik';
         setError(errorMessage);
         setMoneyTypes([]);
       } finally {
@@ -176,16 +186,18 @@ export const useRoles = () => {
         const res = await getRoles();
         const rolesData = res.data || [];
         setRoles(rolesData);
-        
+
         // app_chief rolini topish
-        const chief = rolesData.find((role) => role.name === "app_chief");
+        const chief = rolesData.find((role) => role.name === 'app_chief');
         if (chief) {
           setChiefRole(chief);
         }
       } catch (err: any) {
-        console.error("Roles API Error:", err);
+        console.error('Roles API Error:', err);
         const errorMessage =
-          err?.response?.data?.message || err.message || "Rollarni yuklashda xatolik";
+          err?.response?.data?.message ||
+          err.message ||
+          'Rollarni yuklashda xatolik';
         setError(errorMessage);
         setRoles([]);
       } finally {
@@ -198,4 +210,3 @@ export const useRoles = () => {
 
   return { roles, chiefRole, loading, error };
 };
-

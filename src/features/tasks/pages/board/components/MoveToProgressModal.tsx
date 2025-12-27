@@ -118,7 +118,9 @@ export const MoveToProgressModal = ({
   // Dropdown states
   const [resourcesOpen, setResourcesOpen] = useState(true);
 
-  const { brigadirs, refetch: refetchBrigadirs } = useBrigadirs(work?.requiredWorkId);
+  const { brigadirs, refetch: refetchBrigadirs } = useBrigadirs(
+    work?.requiredWorkId
+  );
   const { chiefRole } = useRoles();
 
   // Get selected brigadir for display
@@ -368,8 +370,16 @@ export const MoveToProgressModal = ({
   };
 
   // Get all selected items for summary - useMemo bilan optimizatsiya
+  // Faqat item.amount > 0 bo'lganlarni ko'rsatish (Омборда: 0 bo'lganlarni olib tashlash)
   const summaryItems = useMemo(() => {
-    return getAllSelectedItems();
+    return getAllSelectedItems().filter((item) => {
+      // Technique uchun amount tekshirilmaydi, Material va Instrument uchun tekshiriladi
+      if (item.tab === 'TECHNIQUE') {
+        return true;
+      }
+      // Material va Instrument uchun item.amount > 0 bo'lishi kerak
+      return item.amount > 0;
+    });
   }, [getAllSelectedItems, selectedIds, quantities]);
 
   const handleSubmit = async () => {
@@ -439,15 +449,21 @@ export const MoveToProgressModal = ({
         resources,
       };
 
-      await createWorkOrder(requestData);
-      await onConfirm({
-        requiredWorkId: work.requiredWorkId || work.id,
-        bossId,
-        start: startDate,
-        end: endDate,
-        comment: comment || null,
-      });
-      onOpenChange(false);
+      const res = await createWorkOrder(requestData);
+      if (res.success) {
+        toast.success('Муваффақиятли');
+
+        await onConfirm({
+          requiredWorkId: work.requiredWorkId || work.id,
+          bossId,
+          start: startDate,
+          end: endDate,
+          comment: comment || null,
+        });
+        onOpenChange(false);
+      } else {
+        toast.error('Хатолик', res.message);
+      }
     } catch (error) {
       console.error('Error creating work order:', error);
     } finally {
@@ -494,15 +510,15 @@ export const MoveToProgressModal = ({
         ...newBrigadirData,
         roles: [chiefRole],
       });
-      
+
       toast.success('Muvaffaqiyatli', "Birgador qo'shildi");
-      
+
       // Yangi brigadirni tanlash
       setBossId(createdChief.id);
       setBrigadirOpen(false);
       setShowCreateBrigadir(false);
       setBrigadirSearch('');
-      
+
       // Formani tozalash
       setNewBrigadirData({
         fullName: '',
@@ -515,7 +531,7 @@ export const MoveToProgressModal = ({
         roles: [],
         comment: null,
       });
-      
+
       // Brigadirlar ro'yxatini yangilash
       await refetchBrigadirs();
     } catch (error: any) {
@@ -532,7 +548,7 @@ export const MoveToProgressModal = ({
   // Filter brigadirs based on search
   const filteredBrigadirs = useMemo(() => {
     if (!brigadirSearch.trim()) return brigadirs;
-    
+
     const searchLower = brigadirSearch.toLowerCase();
     return brigadirs.filter((chief: any) => {
       const name = (chief.fullName || chief.name || '').toLowerCase();
@@ -553,7 +569,7 @@ export const MoveToProgressModal = ({
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
           <DialogHeader>
-            <DialogTitle className="text-xl">
+            <DialogTitle className="text-xl truncate">
               {work.workType} ({work.unit})
             </DialogTitle>
           </DialogHeader>
@@ -864,6 +880,31 @@ export const MoveToProgressModal = ({
                                                 ? Number(value.toFixed(2))
                                                 : value;
 
+                                            // Material va Instrument uchun: agar item.amount === 0 bo'lsa, tanlashni oldini olish
+                                            // (tab === 'MATERIAL' || tab === 'INSTRUMENT')
+                                            if (
+                                              (tab === 'MATERIAL' ||
+                                                tab === 'INSTRUMENT') &&
+                                              item.amount === 0
+                                            ) {
+                                              // Омборда: 0 bo'lsa, tanlashni oldini olish va quantity ni 0 qilish
+                                              if (
+                                                selectedIds.includes(
+                                                  item.resourceTypeId
+                                                )
+                                              ) {
+                                                toggleSelect(
+                                                  item.resourceTypeId,
+                                                  item
+                                                );
+                                              }
+                                              updateQuantity(
+                                                item.resourceTypeId,
+                                                0
+                                              );
+                                              return;
+                                            }
+
                                             // Avval miqdor kiritilganda avtomatik tanlash (checkbox o'rniga)
                                             if (
                                               formattedValue > 0 &&
@@ -1071,12 +1112,12 @@ export const MoveToProgressModal = ({
 
                   <div>
                     <label className="block text-xs text-gray-600 mb-1">
-                      Иш бирлиги <span className="text-red-500">*</span>
+                      Иш номи <span className="text-red-500">*</span>
                     </label>
                     <Input
-                      value={unit}
-                      onChange={(e) => setUnit(e.target.value)}
-                      placeholder="Иш бирлиги"
+                      value={workTypeName}
+                      onChange={(e) => setWorkTypeName(e.target.value)}
+                      placeholder="Иш номи"
                       className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
                       readOnly
                     />
@@ -1087,12 +1128,12 @@ export const MoveToProgressModal = ({
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs text-gray-600 mb-1">
-                      Иш номи <span className="text-red-500">*</span>
+                      Иш бирлиги <span className="text-red-500">*</span>
                     </label>
                     <Input
-                      value={workTypeName}
-                      onChange={(e) => setWorkTypeName(e.target.value)}
-                      placeholder="Иш номи"
+                      value={unit}
+                      onChange={(e) => setUnit(e.target.value)}
+                      placeholder="Иш бирлиги"
                       className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
                       readOnly
                     />
@@ -1274,10 +1315,13 @@ export const MoveToProgressModal = ({
                             <>
                               {filteredBrigadirs.length > 0 ? (
                                 filteredBrigadirs.map((chief: any) => {
-                                  const name = chief.fullName || chief.name || '';
+                                  const name =
+                                    chief.fullName || chief.name || '';
                                   const jobTitle = chief.jobTitle || '';
                                   const phone = chief.phoneNumber || '';
-                                  const firstLetter = name.charAt(0).toUpperCase();
+                                  const firstLetter = name
+                                    .charAt(0)
+                                    .toUpperCase();
                                   const isSelected = bossId === chief.id;
 
                                   return (
@@ -1352,7 +1396,9 @@ export const MoveToProgressModal = ({
                                       fullName: '',
                                       phoneNumber: '',
                                       password: 'default123@',
-                                      buildingIds: buildingId ? [buildingId] : [],
+                                      buildingIds: buildingId
+                                        ? [buildingId]
+                                        : [],
                                       salary: null,
                                       moneyTypeId: 1,
                                       jobTitle: '',
@@ -1365,11 +1411,12 @@ export const MoveToProgressModal = ({
                                   <X className="h-4 w-4" />
                                 </Button>
                               </div>
-                              
+
                               <div className="space-y-2">
                                 <div>
                                   <label className="block text-xs text-gray-600 mb-1">
-                                    Ф.И.Ш <span className="text-red-500">*</span>
+                                    Ф.И.Ш{' '}
+                                    <span className="text-red-500">*</span>
                                   </label>
                                   <Input
                                     value={newBrigadirData.fullName}
@@ -1383,10 +1430,11 @@ export const MoveToProgressModal = ({
                                     className="h-8 text-sm"
                                   />
                                 </div>
-                                
+
                                 <div>
                                   <label className="block text-xs text-gray-600 mb-1">
-                                    Телефон рақами <span className="text-red-500">*</span>
+                                    Телефон рақами{' '}
+                                    <span className="text-red-500">*</span>
                                   </label>
                                   <PhoneNumberInput
                                     value={newBrigadirData.phoneNumber}
@@ -1400,10 +1448,11 @@ export const MoveToProgressModal = ({
                                     className="h-8 text-sm"
                                   />
                                 </div>
-                                
+
                                 <div>
                                   <label className="block text-xs text-gray-600 mb-1">
-                                    Касби <span className="text-red-500">*</span>
+                                    Касби{' '}
+                                    <span className="text-red-500">*</span>
                                   </label>
                                   <Input
                                     value={newBrigadirData.jobTitle}
@@ -1418,14 +1467,16 @@ export const MoveToProgressModal = ({
                                   />
                                 </div>
                               </div>
-                              
+
                               <Button
                                 size="sm"
                                 onClick={handleCreateBrigadir}
                                 disabled={creatingBrigadir}
                                 className="w-full bg-[#635bff] hover:bg-[#5548e6] text-white"
                               >
-                                {creatingBrigadir ? 'Сакланилмоқда...' : 'Қўшиш'}
+                                {creatingBrigadir
+                                  ? 'Сакланилмоқда...'
+                                  : 'Қўшиш'}
                               </Button>
                             </div>
                           )}

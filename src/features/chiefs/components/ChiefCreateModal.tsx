@@ -29,6 +29,7 @@ interface ChiefCreateModalProps {
   buildingOptions: Array<{ label: string; value: string }>;
   onCreate: () => void;
   onClose: () => void;
+  isEditing: boolean;
 }
 
 export const ChiefCreateModal = ({
@@ -39,6 +40,7 @@ export const ChiefCreateModal = ({
   buildingOptions,
   onCreate,
   onClose,
+  isEditing,
 }: ChiefCreateModalProps) => {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -143,7 +145,15 @@ export const ChiefCreateModal = ({
             {/* Статус */}
             <div>
               <Label htmlFor="status">Статус</Label>
-              <Select value="ACTIVE">
+              <Select
+                value={modalData.status || 'ACTIVE'}
+                onValueChange={(v) => {
+                  onModalDataChange({
+                    ...modalData,
+                    status: v as 'ACTIVE' | 'INACTIVE',
+                  });
+                }}
+              >
                 <SelectTrigger className="mt-1">
                   <SelectValue />
                 </SelectTrigger>
@@ -179,7 +189,7 @@ export const ChiefCreateModal = ({
             onClick={onCreate}
             className="bg-[#635bff] hover:bg-[#7200e0] text-white"
           >
-            Қўшиш
+            {isEditing ? 'Ўзгартириш' : 'Қўшиш'}
           </Button>
         </DialogFooter>
       </DialogContent>
