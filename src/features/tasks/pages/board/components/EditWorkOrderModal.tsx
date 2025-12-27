@@ -734,6 +734,43 @@ export const EditWorkOrderModal = ({
     };
   }, [work, workOrderDetail, workCode, moneyTypeId]);
 
+  //   const handleMoneyRequestSubmit = async (amount: number, comment: string) => {
+  //     // Permission tekshiruvi: isRequestMoney true bo'lishi kerak
+  //     if (!permissions || !permissions.isRequestMoney) {
+  //       toast.error('Xatolik', 'Пул бериш учун рухсат йўқ');
+  //       return;
+  //     }
+
+  //     if (!work?.id) {
+  //       toast.error('Xatolik', 'Иш ID топилмади');
+  //       return;
+  //     }
+
+  //     try {
+  //       // Use new payWorkOrder API
+  //       const payRequest: PayWorkOrderRequest = {
+  //         id: work.id,
+  //         amount,
+  //         comment: comment || '',
+  //       };
+
+  //       await payWorkOrder(payRequest);
+
+  //       // Refresh work order detail to get updated remainAmount
+  //       if (work?.id) {
+  //         const updatedDetail = await getWorkOrder(work.id);
+  //         setWorkOrderDetail(updatedDetail);
+  //       }
+  //       if (onSuccess) {
+  //         onSuccess();
+  //       }
+  //     } catch (error: any) {
+  //       console.error('Error paying work order:', error);
+  //       throw error; // Re-throw so MoneyRequestDialog can handle it
+  //     }
+  //   };
+
+  // Handle spend resources - same as handleSubmit but with selected resources
   const handleMoneyRequestSubmit = async (amount: number, comment: string) => {
     // Permission tekshiruvi: isRequestMoney true bo'lishi kerak
     if (!permissions || !permissions.isRequestMoney) {
@@ -755,12 +792,22 @@ export const EditWorkOrderModal = ({
       };
 
       await payWorkOrder(payRequest);
-
       // Refresh work order detail to get updated remainAmount
       if (work?.id) {
         const updatedDetail = await getWorkOrder(work.id);
         setWorkOrderDetail(updatedDetail);
+
+        // Pre-payments ro'yxatini ham yangilash
+        try {
+          const response = await getWorkOrderPrePayments(work.id);
+          setPrePayments(response.data || []);
+          setPrePaymentsSum(response.metadata?.other?.sum || 0);
+          setPrePaymentsRest(response.metadata?.other?.rest || 0);
+        } catch (error) {
+          console.error('Error refreshing pre-payments:', error);
+        }
       }
+
       if (onSuccess) {
         onSuccess();
       }
@@ -770,7 +817,6 @@ export const EditWorkOrderModal = ({
     }
   };
 
-  // Handle spend resources - same as handleSubmit but with selected resources
   const handleSpendResources = async () => {
     if (
       !work ||

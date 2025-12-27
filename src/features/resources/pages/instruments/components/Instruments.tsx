@@ -8,8 +8,8 @@ import { useBuildings } from '@/hooks/common/useBuildings';
 import { useUnits } from '@/hooks/common/useUnits';
 import type { DataTableConfig } from '@/components/common/DataTable/types';
 import type {
-    DataTableAction,
-    DataTableColumn,
+  DataTableAction,
+  DataTableColumn,
   InstrumentCreateRequest,
   InstrumentItem,
 } from '../types/instrumentTypes';
@@ -700,28 +700,28 @@ const Instruments = () => {
           </div>
         ),
       },
-    //   {
-    //     id: 'sourceName',
-    //     label: 'Манба',
-    //     accessor: 'sourceName',
-    //     width: 15,
-    //     sortable: false,
-    //     render: (v) => <div className="px-2 py-1">{v}</div>,
-    //   },
-    //   {
-    //     id: 'createdAt',
-    //     label: 'Яратилган',
-    //     accessor: 'createdAt',
-    //     width: 10,
-    //     sortable: true,
-    //     render: (v) => (
-    //       <div className="px-2 py-1">
-    //         {v && v !== '9999-12-31T00:00:00'
-    //           ? new Date(v).toLocaleDateString('uz-UZ')
-    //           : '-'}
-    //       </div>
-    //     ),
-    //   },
+      //   {
+      //     id: 'sourceName',
+      //     label: 'Манба',
+      //     accessor: 'sourceName',
+      //     width: 15,
+      //     sortable: false,
+      //     render: (v) => <div className="px-2 py-1">{v}</div>,
+      //   },
+      //   {
+      //     id: 'createdAt',
+      //     label: 'Яратилган',
+      //     accessor: 'createdAt',
+      //     width: 10,
+      //     sortable: true,
+      //     render: (v) => (
+      //       <div className="px-2 py-1">
+      //         {v && v !== '9999-12-31T00:00:00'
+      //           ? new Date(v).toLocaleDateString('uz-UZ')
+      //           : '-'}
+      //       </div>
+      //     ),
+      //   },
     ],
     [
       editingId,
@@ -931,6 +931,7 @@ const Instruments = () => {
       };
 
       await api.post('/requisitions', payload);
+      toast.success('Муваффақиятли', 'Заявка юборилди');
       setRequestOpen(false);
       setRequestItems([]);
       setRequestQty({});

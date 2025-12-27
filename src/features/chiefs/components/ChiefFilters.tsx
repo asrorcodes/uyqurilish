@@ -2,27 +2,21 @@ import { Search, X, Settings2, Plus, Calendar } from 'lucide-react';
 import { forwardRef, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { TablePagination } from '@/components/common/TablePagination';
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from '@radix-ui/react-popover';
+import { MultiSelectEditableCombobox } from '@/components/common/MultiSelectEditableCombobox';
 
 interface ChiefFiltersProps {
   searchText: string;
   onSearchChange: (value: string) => void;
   filterStatus: string | null;
   onStatusChange: (value: string | null) => void;
-  filterBuildingId: number | null;
-  onBuildingChange: (value: number | null) => void;
+  filterBuildingId: number[] | null;
+  onBuildingChange: (value: number[] | null) => void;
   buildings: Array<{ id: number; name: string }>;
   page: number;
   size: number;
@@ -44,9 +38,6 @@ export const ChiefFilters = forwardRef<HTMLDivElement, ChiefFiltersProps>(
     {
       searchText,
       onSearchChange,
-      filterStatus,
-      onStatusChange,
-      filterBuildingId,
       onBuildingChange,
       buildings,
       page,
@@ -79,12 +70,29 @@ export const ChiefFilters = forwardRef<HTMLDivElement, ChiefFiltersProps>(
       return 'Сана';
     }, [filterFrom, filterTo]);
 
+    const [selectedBuildingIds, setSelectedBuildingIds] = useState<number[]>(
+      []
+    );
+
+    // Buildings options for MultiSelect
+    const buildingOptions = buildings.map((building) => ({
+      label: building.name,
+      value: building.id.toString(),
+    }));
+
+    // Handle building selection change
+    const handleBuildingsChange = (values: string[]) => {
+      const ids = values.map(Number);
+      setSelectedBuildingIds(ids);
+      onBuildingChange(ids);
+    };
+
     return (
-      <div ref={ref} className="flex-shrink-0 bg-white ">
-        <div className="px-4">
-          <div className="flex flex-wrap items-center gap-2">
+      <div ref={ref} className="flex-shrink-0 bg-white">
+        <div className="px-4 py-2">
+          <div className="flex items-center justify-start gap-2">
             {/* Search */}
-            <div className="relative flex-1 min-w-[100px]">
+            <div className="relative w-[200px]">
               <Search
                 className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
                 size={18}
@@ -98,47 +106,24 @@ export const ChiefFilters = forwardRef<HTMLDivElement, ChiefFiltersProps>(
             </div>
 
             {/* Building Filter */}
-            <Select
-              value={filterBuildingId?.toString() || 'all'}
-              onValueChange={(value) =>
-                onBuildingChange(value === 'all' ? null : Number(value))
-              }
-            >
-              <SelectTrigger className="h-9 w-[120px]">
-                <SelectValue placeholder="Объект" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Объект</SelectItem>
-                {buildings.map((building) => (
-                  <SelectItem key={building.id} value={building.id.toString()}>
-                    {building.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <div className="w-[180px]">
+              <MultiSelectEditableCombobox
+                values={selectedBuildingIds.map(String)}
+                options={buildingOptions}
+                onChange={handleBuildingsChange}
+                placeholder="Объект"
+                searchPlaceholder="Объектни қидириш..."
+                emptyMessage="Объект топилмади"
+                allowCustomValue={false}
+              />
+            </div>
 
-            {/* Status Filter */}
-            <Select
-              value={filterStatus || 'all'}
-              onValueChange={(value) =>
-                onStatusChange(value === 'all' ? null : value)
-              }
-            >
-              <SelectTrigger className="h-9 w-[120px]">
-                <SelectValue placeholder="Статус" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Статус</SelectItem>
-                <SelectItem value="ACTIVE">Фаол</SelectItem>
-                <SelectItem value="INACTIVE">Нофаол</SelectItem>
-              </SelectContent>
-            </Select>
-
+            {/* Date Range */}
             <Popover open={dateRangeOpen} onOpenChange={setDateRangeOpen}>
               <PopoverTrigger asChild>
                 <Button
                   variant="outline"
-                  className="h-9 text-xs flex items-center gap-1 w-[120px]"
+                  className="h-9 text-xs flex items-center gap-1 w-[140px]"
                 >
                   <Calendar className="h-3 w-3 text-gray-400" />
                   <span className="truncate text-xs">{dateRangeDisplay}</span>
@@ -198,7 +183,7 @@ export const ChiefFilters = forwardRef<HTMLDivElement, ChiefFiltersProps>(
                 variant="ghost"
                 size="sm"
                 onClick={onClearFilters}
-                className="h-9 text-gray-600 hover:text-gray-900"
+                className="h-9 text-gray-600 hover:text-gray-900 px-3"
               >
                 <X size={16} className="mr-1" />
                 Тозалаш
@@ -210,7 +195,7 @@ export const ChiefFilters = forwardRef<HTMLDivElement, ChiefFiltersProps>(
               variant="outline"
               size="sm"
               onClick={onColumnSettingsClick}
-              className="h-9 flex items-center gap-2"
+              className="h-9 flex items-center gap-2 px-3"
             >
               <Settings2 size={16} />
               Устунлар
@@ -231,7 +216,7 @@ export const ChiefFilters = forwardRef<HTMLDivElement, ChiefFiltersProps>(
             {/* Add New Button */}
             <Button
               onClick={onAddNew}
-              className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-9"
+              className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-9 px-3"
             >
               <Plus size={16} />
               Янги қўшиш

@@ -18,7 +18,7 @@ export interface ChiefsParams {
   size?: number;
   search?: string;
   status?: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED' | null;
-  buildingId?: number | null;
+  buildingId?: number[] | null;
   roleId?: string | null;
   sorts?: Array<{ field: string; direction: 'asc' | 'desc' }>; // Sort parameters
   start: string;
@@ -38,7 +38,9 @@ export const chiefsGet = async (
     query.append('search', params.search);
   if (params.start) query.append('start', params.start);
   if (params.end) query.append('end', params.end);
-  if (params.buildingId) query.append('buildingId', String(params.buildingId));
+  if (params.buildingId?.length) {
+    params.buildingId.forEach((id) => query.append('buildingIds', String(id)));
+  }
 
   // Add sort parameters
   if (params.sorts && params.sorts.length > 0) {
@@ -68,7 +70,9 @@ export const getOneChief = async (id: number): Promise<ChiefItem> => {
 };
 
 export const getHistory = async (id: number): Promise<HistoryItem> => {
-  const res = await api.get<ApiResponse<HistoryItem>>(`/reports/chiefs/${id}/histories`);
+  const res = await api.get<ApiResponse<HistoryItem>>(
+    `/reports/chiefs/${id}/histories`
+  );
   return res.data.data;
 };
 

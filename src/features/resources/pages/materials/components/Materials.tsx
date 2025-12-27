@@ -892,7 +892,7 @@ const Materials = () => {
       };
 
       await api.post('/requisitions', payload);
-      console.log('✅ Submitted requisition', payload);
+      toast.success('Муваффақиятли', 'Заявка юборилди');
       setRequestOpen(false);
       setRequestItems([]);
       setRequestQty({});
