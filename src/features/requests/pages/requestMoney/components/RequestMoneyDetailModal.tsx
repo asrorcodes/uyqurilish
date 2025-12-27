@@ -12,6 +12,7 @@ import {
   type RequestMoneyDetailWork,
 } from '../api/requestMoneyApi';
 import { X } from 'lucide-react';
+import { formatPhoneDisplay } from '@/features/employees/utils/employeeUtils';
 
 interface RequestMoneyDetailModalProps {
   open: boolean;
@@ -112,7 +113,7 @@ export const RequestMoneyDetailModal = ({
                             {work.username}
                           </div>
                           <div className="text-sm text-gray-500 mt-1">
-                            {work.phoneNumber}
+                            {formatPhoneDisplay(work.phoneNumber)}
                           </div>
                         </div>
                       </td>
@@ -123,13 +124,13 @@ export const RequestMoneyDetailModal = ({
                         {formatCurrency(work.totalAmount)} {work.moneyType}
                       </td>
                       <td className="px-4 py-3 text-right text-gray-900">
-                        {formatCurrency(work.madeAmount)} {work.moneyType}
+                        {formatCurrency(work.madeAmount)}
                       </td>
                       <td className="px-4 py-3 text-right text-red-600 font-semibold">
-                        {formatCurrency(work.restAmount)} {work.moneyType}
+                        {formatCurrency(work.restAmount)}
                       </td>
                       <td className="px-4 py-3 text-right text-gray-900">
-                        {formatCurrency(work.requestAmount)} {work.moneyType}
+                        {formatCurrency(work.requestAmount)}
                       </td>
                     </tr>
                   ))}
@@ -153,4 +154,3 @@ export const RequestMoneyDetailModal = ({
     </Dialog>
   );
 };
-

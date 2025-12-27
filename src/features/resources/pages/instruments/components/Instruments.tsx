@@ -700,28 +700,28 @@ const Instruments = () => {
           </div>
         ),
       },
-      {
-        id: 'sourceName',
-        label: 'Манба',
-        accessor: 'sourceName',
-        width: 15,
-        sortable: false,
-        render: (v) => <div className="px-2 py-1">{v}</div>,
-      },
-      {
-        id: 'createdAt',
-        label: 'Яратилган',
-        accessor: 'createdAt',
-        width: 10,
-        sortable: true,
-        render: (v) => (
-          <div className="px-2 py-1">
-            {v && v !== '9999-12-31T00:00:00'
-              ? new Date(v).toLocaleDateString('uz-UZ')
-              : '-'}
-          </div>
-        ),
-      },
+    //   {
+    //     id: 'sourceName',
+    //     label: 'Манба',
+    //     accessor: 'sourceName',
+    //     width: 15,
+    //     sortable: false,
+    //     render: (v) => <div className="px-2 py-1">{v}</div>,
+    //   },
+    //   {
+    //     id: 'createdAt',
+    //     label: 'Яратилган',
+    //     accessor: 'createdAt',
+    //     width: 10,
+    //     sortable: true,
+    //     render: (v) => (
+    //       <div className="px-2 py-1">
+    //         {v && v !== '9999-12-31T00:00:00'
+    //           ? new Date(v).toLocaleDateString('uz-UZ')
+    //           : '-'}
+    //       </div>
+    //     ),
+    //   },
     ],
     [
       editingId,
