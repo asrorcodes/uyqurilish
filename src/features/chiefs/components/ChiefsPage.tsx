@@ -50,7 +50,9 @@ const ChiefsPage = () => {
   // Filter States
   const [searchText, setSearchText] = useState('');
   const [filterStatus, setFilterStatus] = useState<string | null>(null);
-  const [filterBuildingId, setFilterBuildingId] = useState<number | null>(null);
+  const [filterBuildingId, setFilterBuildingId] = useState<number[] | null>(
+    null
+  );
 
   // Sort States
   const [sorts, setSorts] = useState<
@@ -253,7 +255,7 @@ const ChiefsPage = () => {
   const handleHistoryClick = useCallback(async (row: ChiefDisplayItem) => {
     try {
       const res = await getHistory(row.id);
-      setHistoryData({...res, fullName: row.fullName, job: row.job});
+      setHistoryData({ ...res, fullName: row.fullName, job: row.job });
       setOpenHistory(true);
     } catch (error) {
       toast.error('Хатолик', 'Тарихни олиб бўлмади');
@@ -315,14 +317,13 @@ const ChiefsPage = () => {
   );
 
   const hasActiveFilters = useMemo(
-    () => !!searchText || !!filterStatus || !!filterBuildingId,
+    () => !!searchText || (!!filterBuildingId && filterBuildingId.length > 0),
     [searchText, filterStatus, filterBuildingId]
   );
 
   const handleClearFilters = useCallback(() => {
     setSearchText('');
-    setFilterStatus(null);
-    setFilterBuildingId(null);
+    setFilterBuildingId([]);
   }, []);
 
   // Render
