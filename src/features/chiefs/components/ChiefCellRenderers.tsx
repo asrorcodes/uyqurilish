@@ -1,13 +1,12 @@
 import { Eye, EyeOff } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { PhoneNumberInput } from '@/components/common/inputs/PhoneNumberInput';
-import { MultiSelectEditableCombobox } from '@/components/common/MultiSelectEditableCombobox';
-import type { ChiefItem } from '../types/index';
+import type { ChiefDisplayItem, ChiefItem } from '../types/index';
 import { formatPhoneDisplay } from '../utils/chiefUtils';
 
 interface CellRendererProps {
   value: any;
-  row: ChiefItem;
+  row: ChiefDisplayItem;
   isEditing: boolean;
   editingData: Partial<ChiefItem>;
   onCellEdit: (field: keyof ChiefItem, value: any) => void;
@@ -33,9 +32,9 @@ interface PasswordCellProps extends CellRendererProps {
   onTogglePasswordEdit: () => void;
 }
 
-interface BuildingCellProps extends CellRendererProps {
-  buildingOptions: Array<{ label: string; value: string }>;
-}
+// interface BuildingCellProps extends CellRendererProps {
+//   buildingOptions: Array<{ label: string; value: string }>;
+// }
 
 export const FullNameCell = ({
   value,
@@ -173,95 +172,95 @@ export const JobTitleCell = ({
   );
 };
 
-export const BuildingCell = ({
-  value,
-  row,
-  isEditing,
-  editingData,
-  onCellEdit,
-  buildingOptions,
-}: BuildingCellProps) => {
-  // Agar editingData bo'lsa, undan olish, aks holda value yoki row.buildings dan
-  const currentBuildingIds =
-    (isEditing && editingData.buildingIds) ||
-    row.buildingIds ||
-    (row.buildings && row.buildings.length > 0
-      ? row.buildings.map((b) => b.id)
-      : []) ||
-    [];
+// export const BuildingCell = ({
+//   value,
+//   row,
+//   isEditing,
+//   editingData,
+//   onCellEdit,
+//   buildingOptions,
+// }: BuildingCellProps) => {
+//   // Agar editingData bo'lsa, undan olish, aks holda value yoki row.buildings dan
+//   const currentBuildingIds =
+//     (isEditing && editingData.buildingIds) ||
+//     row.buildingIds ||
+//     (row.buildings && row.buildings.length > 0
+//       ? row.buildings.map((b) => b.id)
+//       : []) ||
+//     [];
 
-  // Building names for display - first try row.buildings, then fallback to value
-  let buildingNames: string[] = [];
-  if (row.buildings && row.buildings.length > 0) {
-    buildingNames = row.buildings.map((b) => b.name);
-  } else if (value && Array.isArray(value) && value.length > 0) {
-    // Fallback: value dan building names'ni string array'ga aylantirish
-    buildingNames = value.map((item: any) => {
-      // Agar string bo'lsa, to'g'ridan-to'g'ri qaytarish
-      if (typeof item === 'string') return item;
+//   // Building names for display - first try row.buildings, then fallback to value
+//   let buildingNames: string[] = [];
+//   if (row.buildings && row.buildings.length > 0) {
+//     buildingNames = row.buildings.map((b) => b.name);
+//   } else if (value && Array.isArray(value) && value.length > 0) {
+//     // Fallback: value dan building names'ni string array'ga aylantirish
+//     buildingNames = value.map((item: any) => {
+//       // Agar string bo'lsa, to'g'ridan-to'g'ri qaytarish
+//       if (typeof item === 'string') return item;
 
-      // Agar object bo'lsa, name property'sini olish
-      if (typeof item === 'object' && item !== null) {
-        const name = item.name;
-        return typeof name === 'string'
-          ? name
-          : typeof name === 'object'
-          ? String(name || '')
-          : String(item?.id || '');
-      }
+//       // Agar object bo'lsa, name property'sini olish
+//       if (typeof item === 'object' && item !== null) {
+//         const name = item.name;
+//         return typeof name === 'string'
+//           ? name
+//           : typeof name === 'object'
+//           ? String(name || '')
+//           : String(item?.id || '');
+//       }
 
-      // Boshqa holatda string'ga aylantirish
-      return String(item || '');
-    });
-  }
+//       // Boshqa holatda string'ga aylantirish
+//       return String(item || '');
+//     });
+//   }
 
-  if (isEditing) {
-    return (
-      <MultiSelectEditableCombobox
-        values={currentBuildingIds.map((id: number) => String(id))}
-        options={buildingOptions}
-        onChange={(vals: string[]) => {
-          onCellEdit(
-            'buildingIds',
-            vals.map((v) => Number(v))
-          );
-        }}
-        placeholder="Объектлар"
-        searchPlaceholder="Қидириш..."
-        allowCustomValue={false}
-      />
-    );
-  }
+//   if (isEditing) {
+//     return (
+//       <MultiSelectEditableCombobox
+//         values={currentBuildingIds.map((id: number) => String(id))}
+//         options={buildingOptions}
+//         onChange={(vals: string[]) => {
+//           onCellEdit(
+//             'buildingIds',
+//             vals.map((v) => Number(v))
+//           );
+//         }}
+//         placeholder="Объектлар"
+//         searchPlaceholder="Қидириш..."
+//         allowCustomValue={false}
+//       />
+//     );
+//   }
 
-  if (buildingNames.length === 0) {
-    return (
-      <span className="text-gray-400 italic cursor-pointer hover:bg-gray-100 px-2 py-1 rounded">
-        Bo'sh
-      </span>
-    );
-  }
+//   if (buildingNames.length === 0) {
+//     return (
+//       <span className="text-gray-400 italic cursor-pointer hover:bg-gray-100 px-2 py-1 rounded">
+//         Bo'sh
+//       </span>
+//     );
+//   }
 
-  return (
-    <div
-      className="flex flex-wrap gap-1 truncate cursor-pointer hover:bg-gray-100 px-2 py-1 rounded"
-      title={buildingNames.join(', ')}
-    >
-      {buildingNames.slice(0, 1).map((name: string, idx: number) => (
-        <span
-          key={idx}
-          className="px-2 py-0.5 bg-blue-100 text-blue-700 rounded text-xs"
-        >
-          {name}
-        </span>
-      ))}
-      {buildingNames.length > 1 && (
-        <span className="px-2 py-0.5 bg-gray-100 text-gray-600 rounded text-xs">
-          +{buildingNames.length - 1}
-        </span>
-      )}
-    </div>
-  );
-};
+//   return (
+//     <div
+//       className="flex flex-wrap gap-1 truncate cursor-pointer hover:bg-gray-100 px-2 py-1 rounded"
+//       title={buildingNames.join(', ')}
+//     >
+//       {buildingNames.slice(0, 1).map((name: string, idx: number) => (
+//         <span
+//           key={idx}
+//           className="px-2 py-0.5 bg-blue-100 text-blue-700 rounded text-xs"
+//         >
+//           {name}
+//         </span>
+//       ))}
+//       {buildingNames.length > 1 && (
+//         <span className="px-2 py-0.5 bg-gray-100 text-gray-600 rounded text-xs">
+//           +{buildingNames.length - 1}
+//         </span>
+//       )}
+//     </div>
+//   );
+// };
 
 export const StatusCell = ({
   value,

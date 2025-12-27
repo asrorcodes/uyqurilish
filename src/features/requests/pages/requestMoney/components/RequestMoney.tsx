@@ -1,4 +1,13 @@
-import { Save, X, Search, Plus, Pencil, Settings2, Trash2, Eye } from 'lucide-react';
+import {
+  Save,
+  X,
+  Search,
+  Plus,
+  Pencil,
+  Settings2,
+  Trash2,
+  Eye,
+} from 'lucide-react';
 import {
   useState,
   useEffect,
@@ -106,7 +115,9 @@ const RequestMoney = memo(function RequestMoney() {
 
   // Detail Modal States
   const [detailModalOpen, setDetailModalOpen] = useState(false);
-  const [selectedRequestMoneyId, setSelectedRequestMoneyId] = useState<number | null>(null);
+  const [selectedRequestMoneyId, setSelectedRequestMoneyId] = useState<
+    number | null
+  >(null);
 
   const toast = useAppToast();
 
@@ -728,23 +739,6 @@ const RequestMoney = memo(function RequestMoney() {
           },
         },
         {
-          label: 'O‘zgartirish',
-          icon: <Pencil size={16} className="text-gray-600" />,
-          variant: 'outline',
-          onClick: (row) => handleEdit(row),
-          show: (_row) => canMadeMoney,
-        },
-        {
-          label: "O'chirish",
-          icon: <Trash2 size={16} className="text-red-600" />,
-          variant: 'outline',
-          onClick: (row) => handleDeleteClick(row),
-          show: () => {
-            // isDelete=true bo'lsa ko'rsatish
-            return canDelete;
-          },
-        },
-        {
           label: 'Деталлар',
           icon: <Eye size={16} className="text-blue-600" />,
           variant: 'outline',
@@ -759,6 +753,23 @@ const RequestMoney = memo(function RequestMoney() {
           show: (row) => {
             // Faqat mavjud qatorlar uchun (id >= 0) va hasDetail true bo'lsa ko'rsatish
             return row.id >= 0 && row.hasDetail === true;
+          },
+        },
+        {
+          label: 'O‘zgartirish',
+          icon: <Pencil size={16} className="text-gray-600" />,
+          variant: 'outline',
+          onClick: (row) => handleEdit(row),
+          show: (_row) => canMadeMoney,
+        },
+        {
+          label: "O'chirish",
+          icon: <Trash2 size={16} className="text-red-600" />,
+          variant: 'outline',
+          onClick: (row) => handleDeleteClick(row),
+          show: () => {
+            // isDelete=true bo'lsa ko'rsatish
+            return canDelete;
           },
         },
       ],

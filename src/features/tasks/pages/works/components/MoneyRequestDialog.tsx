@@ -10,7 +10,10 @@ import { Button } from '@/components/ui/button';
 import { useAppToast } from '@/components/common/Toast';
 import type { WorkItem } from '../types/works';
 import { validateMoneyAmount } from '../utils/workValidation';
-import { getBalance, type BalanceItem } from '@/features/tasks/pages/board/api/boardApi';
+import {
+  getBalance,
+  type BalanceItem,
+} from '@/features/tasks/pages/board/api/boardApi';
 
 interface MoneyRequestDialogProps {
   open: boolean;
@@ -121,7 +124,9 @@ export const MoneyRequestDialog = ({
                 })}
               </div>
             ) : (
-              <div className="text-sm text-gray-500">Баланс маълумотлари топилмади</div>
+              <div className="text-sm text-gray-500">
+                Баланс маълумотлари топилмади
+              </div>
             )}
           </div>
 
@@ -182,7 +187,7 @@ export const MoneyRequestDialog = ({
                 setComment(e.target.value);
               }}
               id="comment"
-              className="w-full h-28 border border-gray-300 resize-none rounded-lg px-2 text-sm"
+              className="w-full h-28 border border-gray-300 resize-none rounded-lg p-2 text-sm"
             ></textarea>
           </div>
         </div>
@@ -193,7 +198,7 @@ export const MoneyRequestDialog = ({
           <Button
             onClick={handleSubmit}
             className="bg-[#635bff] text-white"
-            disabled={isSubmitting}
+            disabled={isSubmitting || !moneyAmount.trim()}
           >
             {isSubmitting ? 'Юкланмоқда...' : 'Пул бериш'}
           </Button>

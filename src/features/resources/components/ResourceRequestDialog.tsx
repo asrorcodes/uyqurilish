@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo } from "react";
+import { memo, useCallback, useMemo } from 'react';
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -7,17 +7,17 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
+} from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
-import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
+} from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
+import { FormattedNumberInput } from '@/components/common/inputs/FormattedNumberInput';
 
 interface FilterOption {
   id: number;
@@ -71,242 +71,238 @@ interface ResourceRequestDialogProps {
   selectedCount: number;
 }
 
-export const ResourceRequestDialog = memo(({
-  open,
-  onOpenChange,
-  title,
-  description,
-  itemLabel,
-  requestSource,
-  onSourceChange,
-  buildingOptions,
-  requestItems,
-  requestQty,
-  onQtyChange,
-  requestLoading,
-  requestError,
-  requestNote,
-  onNoteChange,
-  requestDate,
-  onDateChange,
-  onSubmit,
-  submitLoading,
-  selectedCount,
-}: ResourceRequestDialogProps) => {
-  const handleQtyChange = useCallback(
-    (key: number) => (value: number) => {
-      onQtyChange(key, value);
-    },
-    [onQtyChange]
-  );
-
-  const handleSubmit = useCallback(async () => {
-    await onSubmit();
-  }, [onSubmit]);
-
-  const handleClose = useCallback(
-    (open: boolean) => {
-      onOpenChange(open);
-    },
-    [onOpenChange]
-  );
-
-  // Get today's date in YYYY-MM-DD format
-  const getTodayDate = useCallback(() => {
-    const today = new Date();
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, '0');
-    const day = String(today.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  }, []);
-
-  // Validation: Check if all required fields are filled
-  const isFormValid = useMemo(() => {
-    // Check if source is selected
-    if (!requestSource) return false;
-
-    // Check if there are any items
-    if (requestItems.length === 0) return false;
-
-    // Check if ALL items have quantity > 0
-    const allItemsHaveQuantity = requestItems.every((item) => {
-      const key = Number(
-        item.id ?? item.resourceTypeId ?? item.resourceId ?? 0
-      );
-      const qty = requestQty[key] || 0;
-      return qty > 0;
-    });
-
-    return allItemsHaveQuantity;
-  }, [requestSource, requestItems, requestQty]);
-
-  const renderTableRows = useMemo(() => {
-    if (requestLoading) {
-      return (
-        <tr>
-          <td
-            className="px-4 py-6 text-center text-gray-500"
-            colSpan={4}
-          >
-            Юкланмоқда...
-          </td>
-        </tr>
-      );
-    }
-
-    if (requestError && !requestLoading) {
-      return (
-        <tr>
-          <td
-            className="px-4 py-6 text-center text-red-600"
-            colSpan={4}
-          >
-            {requestError}
-          </td>
-        </tr>
-      );
-    }
-
-    if (requestItems.length === 0) {
-      return (
-        <tr>
-          <td
-            className="px-4 py-6 text-center text-gray-500"
-            colSpan={4}
-          >
-            {itemLabel} танланмаган
-          </td>
-        </tr>
-      );
-    }
-
-    return requestItems.map((item) => {
-      const key = Number(
-        item.id ?? item.resourceTypeId ?? item.resourceId ?? 0
-      );
-      const name =
-        item.materialType ||
-        item.name ||
-        item.resourceTypeName ||
-        "—";
-      const unit = item.unit || item.unitCode || "";
-      const code = item.code || item.resourceCode || "";
-      const available = item.available ?? item.amount ?? 0;
-
-      // Slice name if too long (max 40 characters)
-      const displayName = name.length > 40 ? `${name.slice(0, 40)}...` : name;
-
-      return (
-        <tr key={`${key}-${code}`} className="border-t">
-          <td className="px-4 py-3">
-            <div className="font-medium" title={name}>
-              {displayName}
-            </div>
-            <div className="text-xs text-gray-500">{code}</div>
-          </td>
-          <td className="px-4 py-3 text-center">{unit}</td>
-          <td className="px-4 py-3 text-center tabular-nums">{available}</td>
-          <td className="px-4 py-3 text-center">
-            <FormattedNumberInput
-              value={requestQty[key] || 0}
-              onChange={handleQtyChange(key)}
-              placeholder="Миқдор"
-              className="h-9 w-32 mx-auto text-right"
-              allowDecimals={true}
-              emptyWhenZero={true}
-            />
-          </td>
-        </tr>
-      );
-    });
-  }, [
-    requestLoading,
-    requestError,
+export const ResourceRequestDialog = memo(
+  ({
+    open,
+    onOpenChange,
+    title,
+    description,
+    itemLabel,
+    requestSource,
+    onSourceChange,
+    buildingOptions,
     requestItems,
     requestQty,
-    itemLabel,
-    handleQtyChange,
-  ]);
+    onQtyChange,
+    requestLoading,
+    requestError,
+    requestNote,
+    onNoteChange,
+    requestDate,
+    onDateChange,
+    onSubmit,
+    submitLoading,
+    selectedCount,
+  }: ResourceRequestDialogProps) => {
+    const handleQtyChange = useCallback(
+      (key: number) => (value: number) => {
+        onQtyChange(key, value);
+      },
+      [onQtyChange]
+    );
 
-  return (
-    <AlertDialog open={open} onOpenChange={handleClose}>
-      <AlertDialogContent className="max-w-3xl overflow-y-auto max-h-[80vh]">
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
-        </AlertDialogHeader>
+    const handleSubmit = useCallback(async () => {
+      await onSubmit();
+    }, [onSubmit]);
 
-        {/* Source */}
-        <div className="space-y-2">
-          <label className="text-sm font-medium">Манба</label>
-          <Select value={requestSource} onValueChange={onSourceChange}>
-            <SelectTrigger className="w-60">
-              <SelectValue placeholder="Манба танланг" />
-            </SelectTrigger>
-            <SelectContent>
-              {buildingOptions.map((item) => (
-                <SelectItem key={item.id} value={item.value}>
-                  {item.name || String(item.id)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+    const handleClose = useCallback(
+      (open: boolean) => {
+        onOpenChange(open);
+      },
+      [onOpenChange]
+    );
 
-        {/* Table */}
-        <div className="mt-4 rounded-lg border overflow-hidden">
-          <table className="min-w-full table-auto text-sm">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-4 py-2 text-left">{itemLabel}</th>
-                <th className="px-4 py-2 text-center">Бирлик</th>
-                <th className="px-4 py-2 text-center">Мавжуд миқдор</th>
-                <th className="px-4 py-2 text-center">Сўралаётган миқдор</th>
-              </tr>
-            </thead>
-            <tbody>{renderTableRows}</tbody>
-          </table>
-        </div>
+    // Get today's date in YYYY-MM-DD format
+    const getTodayDate = useCallback(() => {
+      const today = new Date();
+      const year = today.getFullYear();
+      const month = String(today.getMonth() + 1).padStart(2, '0');
+      const day = String(today.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }, []);
 
-        {/* Note */}
-        <div className="mt-4">
-          <label className="text-sm font-medium">Изоҳ</label>
-          <textarea
-            value={requestNote}
-            onChange={(e) => onNoteChange(e.target.value)}
-            placeholder="Сўров учун қўшимча маълумот киритинг..."
-            className="mt-2 w-full h-20 border rounded-md px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-gray-300"
-          />
-        </div>
+    // Validation: Check if all required fields are filled
+    const isFormValid = useMemo(() => {
+      // Check if source is selected
+      if (!requestSource) return false;
 
-        {/* Expected date */}
-        <div className="mt-2">
-          <label className="text-sm font-medium">
-            Кутилаётган етказиб бериш санаси
-          </label>
-          <Input
-            type="date"
-            value={requestDate}
-            onChange={(e) => onDateChange(e.target.value)}
-            min={getTodayDate()}
-            className="mt-2 w-60"
-          />
-        </div>
+      // Check if there are any items
+      if (requestItems.length === 0) return false;
 
-        <AlertDialogFooter className="mt-4">
-          <AlertDialogCancel>Бекор қилиш</AlertDialogCancel>
-          <Button
-            onClick={handleSubmit}
-            disabled={!isFormValid || submitLoading || selectedCount === 0}
-            className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white"
-          >
-            {submitLoading ? "Юкланмоқда..." : "Юбориш"}
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  );
-});
+      // Check if ALL items have quantity > 0
+      const allItemsHaveQuantity = requestItems.every((item) => {
+        const key = Number(
+          item.id ?? item.resourceTypeId ?? item.resourceId ?? 0
+        );
+        const qty = requestQty[key] || 0;
+        return qty > 0;
+      });
 
-ResourceRequestDialog.displayName = "ResourceRequestDialog";
+      return allItemsHaveQuantity;
+    }, [requestSource, requestItems, requestQty]);
 
+    const renderTableRows = useMemo(() => {
+      if (requestLoading) {
+        return (
+          <tr>
+            <td className="px-4 py-6 text-center text-gray-500" colSpan={4}>
+              Юкланмоқда...
+            </td>
+          </tr>
+        );
+      }
+
+      if (requestError && !requestLoading) {
+        return (
+          <tr>
+            <td className="px-4 py-6 text-center text-red-600" colSpan={4}>
+              {requestError}
+            </td>
+          </tr>
+        );
+      }
+
+      if (requestItems.length === 0) {
+        return (
+          <tr>
+            <td className="px-4 py-6 text-center text-gray-500" colSpan={4}>
+              {itemLabel} танланмаган
+            </td>
+          </tr>
+        );
+      }
+
+      return requestItems.map((item) => {
+        const key = Number(
+          item.id ?? item.resourceTypeId ?? item.resourceId ?? 0
+        );
+        const name =
+          item.materialType || item.name || item.resourceTypeName || '—';
+        const unit = item.unit || item.unitCode || '';
+        const code = item.code || item.resourceCode || '';
+        const available = item.available ?? item.amount ?? 0;
+
+        // Slice name if too long (max 40 characters)
+        const displayName = name.length > 40 ? `${name.slice(0, 40)}...` : name;
+
+        return (
+          <tr key={`${key}-${code}`} className="border-t">
+            <td className="px-4 py-3">
+              <div className="font-medium" title={name}>
+                {displayName}
+              </div>
+              <div className="text-xs text-gray-500">{code}</div>
+            </td>
+            <td className="px-4 py-3 text-center">{unit}</td>
+            <td className="px-4 py-3 text-center tabular-nums">
+              {available.toLocaleString('en-US', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 3,
+              })}
+            </td>
+            <td className="px-4 py-3 text-center">
+              <FormattedNumberInput
+                value={requestQty[key] || 0}
+                onChange={handleQtyChange(key)}
+                placeholder="Миқдор"
+                className="h-9 w-32 mx-auto text-right"
+                allowDecimals={true}
+                emptyWhenZero={true}
+              />
+            </td>
+          </tr>
+        );
+      });
+    }, [
+      requestLoading,
+      requestError,
+      requestItems,
+      requestQty,
+      itemLabel,
+      handleQtyChange,
+    ]);
+
+    return (
+      <AlertDialog open={open} onOpenChange={handleClose}>
+        <AlertDialogContent className="max-w-3xl overflow-y-auto max-h-[80vh]">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{title}</AlertDialogTitle>
+            <AlertDialogDescription>{description}</AlertDialogDescription>
+          </AlertDialogHeader>
+
+          <div className='flex items-center justify-between'>
+            {/* Source */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Манба</label>
+              <Select value={requestSource} onValueChange={onSourceChange}>
+                <SelectTrigger className="w-60">
+                  <SelectValue placeholder="Манба танланг" />
+                </SelectTrigger>
+                <SelectContent>
+                  {buildingOptions.map((item) => (
+                    <SelectItem key={item.id} value={item.value}>
+                      {item.name || String(item.id)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Expected date */}
+            <div className="">
+              <label className="text-sm font-medium">
+                Кутилаётган етказиб бериш санаси
+              </label>
+              <Input
+                type="date"
+                value={requestDate}
+                onChange={(e) => onDateChange(e.target.value)}
+                min={getTodayDate()}
+                className="mt-2 w-60"
+              />
+            </div>
+          </div>
+
+          {/* Table */}
+          <div className="mt-4 rounded-lg border overflow-hidden">
+            <table className="min-w-full table-auto text-sm">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-4 py-2 text-left">{itemLabel}</th>
+                  <th className="px-4 py-2 text-center">Бирлик</th>
+                  <th className="px-4 py-2 text-center">Мавжуд миқдор</th>
+                  <th className="px-4 py-2 text-center">Сўралаётган миқдор</th>
+                </tr>
+              </thead>
+              <tbody>{renderTableRows}</tbody>
+            </table>
+          </div>
+
+          {/* Note */}
+          <div className="mt-4">
+            <label className="text-sm font-medium">Изоҳ</label>
+            <textarea
+              value={requestNote}
+              onChange={(e) => onNoteChange(e.target.value)}
+              placeholder="Сўров учун қўшимча маълумот киритинг..."
+              className="mt-2 w-full h-20 border rounded-md px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-gray-300"
+            />
+          </div>
+
+          <AlertDialogFooter className="mt-4">
+            <AlertDialogCancel>Бекор қилиш</AlertDialogCancel>
+            <Button
+              onClick={handleSubmit}
+              disabled={!isFormValid || submitLoading || selectedCount === 0}
+              className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white"
+            >
+              {submitLoading ? 'Юкланмоқда...' : 'Юбориш'}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    );
+  }
+);
+
+ResourceRequestDialog.displayName = 'ResourceRequestDialog';

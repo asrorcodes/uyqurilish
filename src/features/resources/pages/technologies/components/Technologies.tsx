@@ -21,6 +21,7 @@ import { ResourceFilterBar } from '@/features/resources/components/ResourceFilte
 import { ImageUploadDialog } from '@/features/resources/components/ImageUploadDialog';
 import { ImagePreviewDialog } from '@/features/resources/components/ImagePreviewDialog';
 import { useDynamicHeight } from '@/hooks/useDynamicHeight';
+import { MaterialDeleteDialog } from '../../materials/components/MaterialDeleteDialog';
 
 const Technologies = () => {
   // Filter States (localStorage'da saqlanmaydi)
@@ -74,6 +75,10 @@ const Technologies = () => {
   const [selectedImageRow, setSelectedImageRow] =
     useState<TechniqueItem | null>(null);
   const [imageFile, setImageFile] = useState<File | null>(null);
+
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [selectedMaterial, setSelectedMaterial] =
+    useState<TechniqueItem | null>(null);
 
   const toast = useAppToast();
   const { categoriesAll } = useCategories();
@@ -301,10 +306,21 @@ const Technologies = () => {
 
   const handleDeleteClick = useCallback(
     async (item: TechniqueItem) => {
-      await deleteTechnique(item.resourceTypeId);
+      setSelectedMaterial(item);
+      setIsDeleteDialogOpen(true);
     },
     [deleteTechnique]
   );
+
+  const handleDeleteConfirm = async () => {
+    if (!selectedMaterial) return { success: false };
+    return await deleteTechnique(selectedMaterial.resourceTypeId);
+  };
+
+  const handleCloseDeleteDialog = () => {
+    setIsDeleteDialogOpen(false);
+    setSelectedMaterial(null);
+  };
 
   // Handle sort change
   const handleSortChange = useCallback(
@@ -615,28 +631,28 @@ const Technologies = () => {
             </div>
           ),
         },
-        {
-          id: 'sourceName',
-          label: 'Манба',
-          accessor: 'sourceName',
-          width: 15,
-          sortable: false,
-          render: (v) => <div className="px-2 py-1">{v}</div>,
-        },
-        {
-          id: 'createdAt',
-          label: 'Яратилган',
-          accessor: 'createdAt',
-          width: 10,
-          sortable: true,
-          render: (v) => (
-            <div className="px-2 py-1">
-              {v && v !== '9999-12-31T00:00:00'
-                ? new Date(v).toLocaleDateString('uz-UZ')
-                : '-'}
-            </div>
-          ),
-        },
+        // {
+        //   id: 'sourceName',
+        //   label: 'Манба',
+        //   accessor: 'sourceName',
+        //   width: 15,
+        //   sortable: false,
+        //   render: (v) => <div className="px-2 py-1">{v}</div>,
+        // },
+        // {
+        //   id: 'createdAt',
+        //   label: 'Яратилган',
+        //   accessor: 'createdAt',
+        //   width: 10,
+        //   sortable: true,
+        //   render: (v) => (
+        //     <div className="px-2 py-1">
+        //       {v && v !== '9999-12-31T00:00:00'
+        //         ? new Date(v).toLocaleDateString('uz-UZ')
+        //         : '-'}
+        //     </div>
+        //   ),
+        // },
       ],
       actions: [
         {
@@ -904,6 +920,15 @@ const Technologies = () => {
         onFileSelect={handleImageFileSelect}
         onUpload={handleImageUpload}
         resourceType="technique"
+      />
+
+      {/* Delete Confirmation Dialog */}
+      <MaterialDeleteDialog
+        type="TECHNIQUE"
+        open={isDeleteDialogOpen}
+        onClose={handleCloseDeleteDialog}
+        onConfirm={handleDeleteConfirm}
+        material={selectedMaterial}
       />
     </div>
   );
