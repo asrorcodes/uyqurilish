@@ -6,21 +6,25 @@ import {
   Plus,
   Trash2,
   Upload,
+  Edit,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAppToast } from '@/components/common/Toast';
-import { buildingsGet } from '../api/buildingApi';
-import type { BuildingItem } from '../types/building';
+import { buildingsGet, buildingDelete, buildingUpdate } from '../api/buildingApi';
+import type { BuildingItem, BuildingUpdateRequest } from '../types/building';
 import {
   getBuildingSectionsByBuildingId,
   createBuildingSection,
   deleteBuildingSection,
+  updateBuildingSection,
   type BuildingSectionCreateRequest,
+  type BuildingSectionUpdateRequest,
 } from '@/shared/common/buildingSectionApi';
 import { uploadBuildingImage } from '../api/buildingApi';
 import type { BuildingSection } from '@/types/buildSection';
 import { useMoneyTypes } from '@/features/employees/hooks/useEmployees';
 import { BuildingSectionDialog } from './BuildingSectionDialog';
+import { BuildingDialog } from './BuildingDialog';
 
 const BuildingDetailPage = () => {
   const { id } = useParams<{ id: string }>();
@@ -35,6 +39,7 @@ const BuildingDetailPage = () => {
   const [sectionsLoading, setSectionsLoading] = useState(false);
   const [sectionDialogOpen, setSectionDialogOpen] = useState(false);
   const [editingSection, setEditingSection] = useState<BuildingSection | null>(null);
+  const [buildingDialogOpen, setBuildingDialogOpen] = useState(false);
 
   // File upload states
   const [, setUploadingImage] = useState(false);
@@ -126,6 +131,11 @@ const BuildingDetailPage = () => {
     setSectionDialogOpen(true);
   };
 
+  const handleEditSection = (section: BuildingSection) => {
+    setEditingSection(section);
+    setSectionDialogOpen(true);
+  };
+
   const handleDeleteSection = async (section: BuildingSection) => {
     try {
       await deleteBuildingSection(section.id);
@@ -134,6 +144,41 @@ const BuildingDetailPage = () => {
     } catch (error: any) {
       console.error('Section delete error:', error);
       toast.error('Xatolik', error?.response?.data?.message || "O'chirishda xatolik");
+    }
+  };
+
+  const handleEditBuilding = () => {
+    setBuildingDialogOpen(true);
+  };
+
+  const handleDeleteBuilding = async () => {
+    if (!building || !buildingId) return;
+    
+    if (window.confirm(`"${building.name}" obyektini o'chirishni tasdiqlaysizmi?`)) {
+      try {
+        await buildingDelete(buildingId);
+        toast.success('Muvaffaqiyatli', 'Obyekt o\'chirildi');
+        navigate('/objects');
+      } catch (error: any) {
+        console.error('Building delete error:', error);
+        toast.error('Xatolik', error?.response?.data?.message || 'O\'chirishda xatolik');
+      }
+    }
+  };
+
+  const reloadBuilding = async () => {
+    if (!buildingId) return;
+    try {
+      const response = await buildingsGet({
+        page: 0,
+        size: 1000,
+      });
+      const updatedBuilding = response.data?.find((b) => b.id === buildingId);
+      if (updatedBuilding) {
+        setBuilding(updatedBuilding);
+      }
+    } catch (error) {
+      console.error('Error reloading building:', error);
     }
   };
 
@@ -245,16 +290,38 @@ const BuildingDetailPage = () => {
     <div className="w-full h-full flex flex-col bg-white overflow-y-auto">
       {/* Breadcrumb */}
       <div className="flex-shrink-0 border-b bg-white px-6 py-3">
-        <div className="flex items-center gap-2 text-sm text-gray-600">
-          <Link to="/" className="hover:text-gray-900">
-            <Home size={16} />
-          </Link>
-          <span>/</span>
-          <Link to="/objects" className="hover:text-gray-900">
-            Buildings
-          </Link>
-          <span>/</span>
-          <span className="text-gray-900 font-medium">{building.name}</span>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 text-sm text-gray-600">
+            <Link to="/" className="hover:text-gray-900">
+              <Home size={16} />
+            </Link>
+            <span>/</span>
+            <Link to="/objects" className="hover:text-gray-900">
+              Buildings
+            </Link>
+            <span>/</span>
+            <span className="text-gray-900 font-medium">{building.name}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleEditBuilding}
+              className="flex items-center gap-2"
+            >
+              <Edit size={16} />
+              Tahrirlash
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleDeleteBuilding}
+              className="flex items-center gap-2 text-red-600 hover:text-red-700 hover:bg-red-50"
+            >
+              <Trash2 size={16} />
+              O'chirish
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -363,17 +430,32 @@ const BuildingDetailPage = () => {
                         0 ҳужжат
                       </p>
                     </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDeleteSection(section);
-                      }}
-                      className="flex-shrink-0 text-red-600 hover:text-red-700 hover:bg-red-50"
-                    >
-                      <Trash2 size={16} />
-                    </Button>
+                    <div className="flex items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleEditSection(section);
+                        }}
+                        className="flex-shrink-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                        title="Tahrirlash"
+                      >
+                        <Edit size={16} />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeleteSection(section);
+                        }}
+                        className="flex-shrink-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                        title="O'chirish"
+                      >
+                        <Trash2 size={16} />
+                      </Button>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -498,30 +580,83 @@ const BuildingDetailPage = () => {
         onSubmit={async (data) => {
           if (!buildingId) return { success: false, error: 'Building ID topilmadi' };
           
-          const createData: BuildingSectionCreateRequest = {
-            name: data.name,
-            buildingId: buildingId,
-            totalValue: data.totalValue || null,
-            moneyTypeId: data.moneyTypeId || null,
-            contractNumber: data.contractNumber || null,
-            startedDate: data.startedDate || null,
-            endedDate: data.endedDate || null,
-          };
-
           try {
-            await createBuildingSection(createData);
-            toast.success('Muvaffaqiyatli', "Bo'lim qo'shildi");
+            if (editingSection) {
+              // Update existing section
+              const updateData: BuildingSectionUpdateRequest = {
+                name: data.name,
+                buildingId: buildingId,
+                totalValue: data.totalValue || null,
+                moneyTypeId: data.moneyTypeId || null,
+                contractNumber: data.contractNumber || null,
+                startedDate: data.startedDate || null,
+                endedDate: data.endedDate || null,
+              };
+              await updateBuildingSection(editingSection.id, updateData);
+              toast.success('Muvaffaqiyatli', "Bo'lim yangilandi");
+            } else {
+              // Create new section
+              const createData: BuildingSectionCreateRequest = {
+                name: data.name,
+                buildingId: buildingId,
+                totalValue: data.totalValue || null,
+                moneyTypeId: data.moneyTypeId || null,
+                contractNumber: data.contractNumber || null,
+                startedDate: data.startedDate || null,
+                endedDate: data.endedDate || null,
+              };
+              await createBuildingSection(createData);
+              toast.success('Muvaffaqiyatli', "Bo'lim qo'shildi");
+            }
             await loadSections();
             return { success: true };
           } catch (error: any) {
-            console.error('Section create error:', error);
+            console.error('Section save error:', error);
             return {
               success: false,
-              error: error?.response?.data?.message || "Qo'shishda xatolik",
+              error: error?.response?.data?.message || "Saqlashda xatolik",
             };
           }
         }}
         section={editingSection}
+        moneyTypes={moneyTypes}
+      />
+
+      {/* Building Dialog */}
+      <BuildingDialog
+        open={buildingDialogOpen}
+        onClose={() => {
+          setBuildingDialogOpen(false);
+        }}
+        onSubmit={async (data) => {
+          if (!buildingId) return { success: false, error: 'Building ID topilmadi' };
+          
+          try {
+            const updateData: BuildingUpdateRequest = {
+              name: data.name,
+              status: data.status,
+              totalValue: data.totalValue,
+              moneyTypeId: data.moneyTypeId,
+              contractNumber: data.contractNumber,
+              startedDate: data.startedDate,
+              endedDate: data.endedDate,
+              lat: data.lat,
+              lang: data.lang,
+              comment: data.comment,
+            };
+            await buildingUpdate(buildingId, updateData);
+            toast.success('Muvaffaqiyatli', 'Obyekt yangilandi');
+            await reloadBuilding();
+            return { success: true };
+          } catch (error: any) {
+            console.error('Building update error:', error);
+            return {
+              success: false,
+              error: error?.response?.data?.message || 'Yangilashda xatolik',
+            };
+          }
+        }}
+        building={building}
         moneyTypes={moneyTypes}
       />
     </div>

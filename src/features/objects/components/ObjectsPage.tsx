@@ -1,4 +1,4 @@
-import { Plus, Folder } from 'lucide-react';
+import { Plus, Folder, Edit, Trash2 } from 'lucide-react';
 import { useState, useCallback, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,7 +7,7 @@ import { useBuildings } from '../hooks/useBuildings';
 import { useNavigate } from 'react-router-dom';
 import { BuildingDialog } from './BuildingDialog';
 import { useMoneyTypes } from '@/features/employees/hooks/useEmployees';
-import { buildingCreate, buildingUpdate } from '../api/buildingApi';
+import { buildingCreate, buildingUpdate, buildingDelete } from '../api/buildingApi';
 import { getBuildingSectionsByBuildingId } from '@/shared/common/buildingSectionApi';
 import type { BuildingItem } from '../types/building';
 
@@ -45,6 +45,26 @@ const ObjectsPage = () => {
       setEditingBuilding(null);
       setDialogOpen(true);
   }, []);
+
+  const handleEdit = useCallback((building: BuildingItem, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setEditingBuilding(building);
+    setDialogOpen(true);
+  }, []);
+
+  const handleDelete = useCallback(async (building: BuildingItem, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (window.confirm(`"${building.name}" obyektini o'chirishni tasdiqlaysizmi?`)) {
+      try {
+        await buildingDelete(building.id);
+        toast.success('Muvaffaqiyatli', 'Obyekt o\'chirildi');
+        await refetch();
+      } catch (error: any) {
+        console.error('Delete error:', error);
+        toast.error('Xatolik', error?.response?.data?.message || 'O\'chirishda xatolik');
+      }
+    }
+  }, [toast, refetch]);
 
   const handleCardClick = (buildingId: number) => {
     navigate(`/objects/${buildingId}`);
@@ -160,8 +180,30 @@ const ObjectsPage = () => {
               <div
                 key={building.id}
                 onClick={() => handleCardClick(building.id)}
-                className="bg-white border border-gray-200 rounded-lg p-5 cursor-pointer hover:shadow-md transition-shadow"
+                className="bg-white border border-gray-200 rounded-lg p-5 cursor-pointer hover:shadow-md transition-shadow relative group"
               >
+                {/* Action Buttons */}
+                <div className="absolute top-3 right-3 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={(e) => handleEdit(building, e)}
+                    className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                    title="Tahrirlash"
+                  >
+                    <Edit size={16} />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={(e) => handleDelete(building, e)}
+                    className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                    title="O'chirish"
+                  >
+                    <Trash2 size={16} />
+                  </Button>
+                </div>
+
                 {/* Top Section: Icon and Text */}
                 <div className="flex items-start gap-4 mb-4">
                   {/* Folder Icon in Light Blue Square */}
