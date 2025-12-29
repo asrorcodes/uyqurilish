@@ -1,14 +1,14 @@
-import { memo, useCallback, useEffect, useState } from 'react';
+import { memo, useCallback, useMemo } from 'react';
 import { Search, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import type { BoardFilters as BoardFiltersType } from '../types';
-import { buildingsGet } from '@/features/objects/api/buildingApi';
-import { workCategoriesGet } from '@/features/tasks/pages/work-categories/api/workCategoryApi';
-import { useBrigadirs } from '../../work-plan/hooks/useWorkPlan';
 import { MultiSelectEditableCombobox } from '@/components/common/MultiSelectEditableCombobox';
-import type { BuildingItem } from '@/features/employees/types';
-import type { WorkCategoryItem } from '../../work-categories/types/workCategory';
+import {
+  useBuildings,
+  useWorkCategories,
+  useBrigadirsQuery,
+} from '../hooks/useBoardFilters';
 
 interface BoardFiltersProps {
   filters: BoardFiltersType;
@@ -24,41 +24,20 @@ export const BoardFilters = memo(
     onClearFilters,
     hasActiveFilters,
   }: BoardFiltersProps) => {
-    // API data
-    const [buildings, setBuildings] = useState<BuildingItem[]>([]);
-    const [categories, setCategories] = useState<WorkCategoryItem[]>([]);
+    // React Query hooks - ma'lumotlar cache'lanadi va avtomatik yangilanadi
+    const {
+      data: buildings = [],
+      isLoading: buildingsLoading,
+    } = useBuildings();
 
-    const [buildingsLoading, setBuildingsLoading] = useState(false);
-    const [categoriesLoading, setCategoriesLoading] = useState(false);
+    const {
+      data: categories = [],
+      isLoading: categoriesLoading,
+    } = useWorkCategories();
 
-    // Brigadir state
-    const { brigadirs } = useBrigadirs(undefined);
-
-    useEffect(() => {
-      const fetchData = async () => {
-        setBuildingsLoading(true);
-        try {
-          const res = await buildingsGet({ page: 0, size: 1000 });
-          setBuildings(res.data);
-        } finally {
-          setBuildingsLoading(false);
-        }
-      };
-      fetchData();
-    }, []);
-
-    useEffect(() => {
-      const fetchData = async () => {
-        setCategoriesLoading(true);
-        try {
-          const res = await workCategoriesGet({ page: 0, size: 1000 });
-          setCategories(res.data);
-        } finally {
-          setCategoriesLoading(false);
-        }
-      };
-      fetchData();
-    }, []);
+    const {
+      data: brigadirs = [],
+    } = useBrigadirsQuery(undefined);
 
     const updateFilter = useCallback(
       (k: keyof BoardFiltersType, v: any) => {
@@ -67,29 +46,39 @@ export const BoardFilters = memo(
       [filters, onFiltersChange]
     );
 
-    const buildingOptions = [
-      { label: 'Барчаси', value: '__ALL__' },
-      ...buildings.map((b: any) => ({
-        label: b.name,
-        value: String(b.id),
-      })),
-    ];
+    // Options for dropdowns - useMemo bilan optimizatsiya
+    const buildingOptions = useMemo(
+      () => [
+        { label: 'Объектлар', value: '__ALL__' },
+        ...buildings.map((b: any) => ({
+          label: b.name,
+          value: String(b.id),
+        })),
+      ],
+      [buildings]
+    );
 
-    const categoryOptions = [
-      { label: 'Барчаси', value: '__ALL__' },
-      ...categories.map((c: any) => ({
-        label: c.name,
-        value: String(c.id),
-      })),
-    ];
+    const categoryOptions = useMemo(
+      () => [
+        { label: 'Категориялар', value: '__ALL__' },
+        ...categories.map((c: any) => ({
+          label: c.name,
+          value: String(c.id),
+        })),
+      ],
+      [categories]
+    );
 
-    const brigadirOptions = [
-      { label: 'Барчаси', value: '__ALL__' },
-      ...brigadirs.map((b: any) => ({
-        value: String(b.id),
-        label: b.fullName || b.name,
-      })),
-    ];
+    const brigadirOptions = useMemo(
+      () => [
+        { label: 'Биргадирлар', value: '__ALL__' },
+        ...brigadirs.map((b: any) => ({
+          value: String(b.id),
+          label: b.fullName || b.name,
+        })),
+      ],
+      [brigadirs]
+    );
 
     return (
       <div className="bg-white border-b border-gray-200 px-4 py-3">
@@ -201,8 +190,7 @@ export const BoardFilters = memo(
                 }
 
                 if (vals.includes('__ALL__')) {
-                  const hadPrev =
-                    !!filters.bossId && filters.bossId.length > 0;
+                  const hadPrev = !!filters.bossId && filters.bossId.length > 0;
 
                   if (!hadPrev) {
                     const clean = vals.filter((v) => v !== '__ALL__');

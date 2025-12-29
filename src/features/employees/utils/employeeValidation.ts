@@ -1,4 +1,8 @@
-import type { EmployeeItem, EmployeeCreateRequest, EmployeeUpdateRequest } from "../types/index";
+import type {
+  EmployeeItem,
+  EmployeeCreateRequest,
+  EmployeeUpdateRequest,
+} from '../types/index';
 
 export interface ValidationResult {
   isValid: boolean;
@@ -13,23 +17,23 @@ export const validateEmployee = (
   isNew: boolean = false
 ): ValidationResult => {
   if (!data.fullName?.trim()) {
-    return { isValid: false, error: "F.I.O majburiy" };
+    return { isValid: false, error: 'F.I.O majburiy' };
   }
 
   if (!data.phoneNumber?.trim()) {
-    return { isValid: false, error: "Telefon raqam majburiy" };
+    return { isValid: false, error: 'Telefon raqam majburiy' };
   }
 
   if (!/^\+998\d{9}$/.test(data.phoneNumber)) {
-    return { isValid: false, error: "Telefon raqam formati: +998XXXXXXXXX" };
+    return { isValid: false, error: 'Telefon raqam formati: +998XXXXXXXXX' };
   }
 
   if (!data.roles || data.roles.length === 0) {
-    return { isValid: false, error: "Kamida bitta rol tanlang" };
+    return { isValid: false, error: 'Kamida bitta rol tanlang' };
   }
 
   if (isNew && !data.password?.trim()) {
-    return { isValid: false, error: "Yangi xodim uchun parol majburiy" };
+    return { isValid: false, error: 'Yangi xodim uchun parol majburiy' };
   }
 
   return { isValid: true };
@@ -48,7 +52,7 @@ export const prepareCreateRequest = (
     buildingIds: data.buildingIds || [],
     salary: data.salary || 0,
     moneyTypeId: data.moneyTypeId || 1,
-    jobTitle: data.jobTitle || "",
+    jobTitle: data.jobTitle || '',
     roles: data.roles!,
     comment: data.comment || null,
   };
@@ -61,20 +65,30 @@ export const prepareUpdateRequest = (
   data: Partial<EmployeeItem>,
   editedData: Partial<EmployeeItem>
 ): EmployeeUpdateRequest => {
+  const buildingIds: number[] =
+    editedData.buildings && editedData.buildings.length > 0
+      ? editedData.buildings.map((b) => b.id)
+      : editedData.buildingIds && editedData.buildingIds.length > 0
+      ? editedData.buildingIds
+      : data.buildings && data.buildings.length > 0
+      ? data.buildings.map((b) => b.id)
+      : data.buildingIds || [];
+
   return {
     fullName: data.fullName!,
     phoneNumber: data.phoneNumber!,
-    buildingIds: data.buildingIds || [],
-    salary: data.salary || null,
-    moneyTypeId: data.moneyTypeId || 1,
-    jobTitle: data.jobTitle || "",
+    buildingIds,
+    salary: data.salary ?? null,
+    moneyTypeId: data.moneyTypeId ?? 1,
+    jobTitle: data.jobTitle ?? '',
     roles: data.roles!,
-    comment: data.comment || null,
-    ...(editedData.password &&
-      editedData.password.trim() && { password: editedData.password }),
+    comment: data.comment ?? null,
+    ...(editedData.password?.trim() && {
+      password: editedData.password,
+    }),
     ...(editedData.status &&
-      (editedData.status === "ACTIVE" || editedData.status === "DISABLED" || editedData.status === "DELETED") &&
-      { status: editedData.status as "ACTIVE" | "DISABLED" | "DELETED" }),
+      ['ACTIVE', 'DISABLED', 'DELETED'].includes(editedData.status) && {
+        status: editedData.status as 'ACTIVE' | 'DISABLED' | 'DELETED',
+      }),
   };
 };
-

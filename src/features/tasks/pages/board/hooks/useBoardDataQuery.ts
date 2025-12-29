@@ -1,0 +1,371 @@
+import { useQuery } from '@tanstack/react-query';
+import { useMemo, useCallback } from 'react';
+import { getCreatedWorks, getActiveWorks } from '../api/boardApi';
+import type { BoardFilters, BoardWorkItem } from '../types';
+import { workCategoriesGet } from '@/features/tasks/pages/work-categories/api/workCategoryApi';
+import type { WorkCategoryItem } from '../../work-categories/types/workCategory';
+
+// Query keys
+export const boardDataKeys = {
+  all: ['boardData'] as const,
+  // Asosiy ma'lumotlar (filter yo'q) - bir marta yuklanadi va cache'lanadi
+  createdBase: () => [...boardDataKeys.all, 'created', 'base'] as const,
+  activeBase: () => [...boardDataKeys.all, 'active', 'base'] as const,
+  // Filter bilan ma'lumotlar - filter o'zgarganda yangilanadi
+  created: (filters: BoardFilters) =>
+    [...boardDataKeys.all, 'created', filters] as const,
+  active: (filters: BoardFilters) =>
+    [...boardDataKeys.all, 'active', filters] as const,
+  categories: () => [...boardDataKeys.all, 'categories'] as const,
+};
+
+// Frontend filter function - ma'lumotlarni frontend'da filter qilish
+const filterItems = <T extends BoardWorkItem>(
+  items: T[],
+  filters: BoardFilters
+): T[] => {
+  let filtered = [...items];
+
+  // Search filter
+  if (filters.search) {
+    const searchLower = filters.search.toLowerCase();
+    filtered = filtered.filter(
+      (item) =>
+        item.workType?.toLowerCase().includes(searchLower) ||
+        item.workCode?.toLowerCase().includes(searchLower) ||
+        item.buildingName?.toLowerCase().includes(searchLower) ||
+        item.categoryName?.toLowerCase().includes(searchLower)
+    );
+  }
+
+  // Building IDs filter
+  if (filters.buildingIds && filters.buildingIds.length > 0) {
+    filtered = filtered.filter((item) =>
+      filters.buildingIds!.includes(String(item.buildingId))
+    );
+  }
+
+  // Category IDs filter
+  if (filters.workCategoryIds && filters.workCategoryIds.length > 0) {
+    // Note: categoryName bilan solishtirish kerak, lekin bizda categoryId yo'q
+    // Shu sababli bu filterni backend'ga yuboramiz
+  }
+
+  // Boss ID filter
+  if (filters.bossId && filters.bossId.length > 0) {
+    // Note: bossId bilan solishtirish kerak
+  }
+
+  // Date range filter
+  if (filters.startDate) {
+    filtered = filtered.filter((item) => {
+      const itemDate = item.start || item.createdAt;
+      return itemDate && itemDate >= filters.startDate!;
+    });
+  }
+
+  if (filters.endDate) {
+    filtered = filtered.filter((item) => {
+      const itemDate = item.end || item.createdAt;
+      return itemDate && itemDate <= filters.endDate!;
+    });
+  }
+
+  return filtered;
+};
+
+// Hook for board data with React Query
+export const useBoardDataQuery = (filters: BoardFilters) => {
+  // Prepare API params
+  const apiParams = useMemo(() => {
+    const buildingIds =
+      filters.buildingIds && filters.buildingIds.length > 0
+        ? filters.buildingIds
+        : undefined;
+    const buildingSectionIds =
+      filters.buildingSectionIds && filters.buildingSectionIds.length > 0
+        ? filters.buildingSectionIds
+        : undefined;
+    const workCategoryIds =
+      filters.workCategoryIds && filters.workCategoryIds.length > 0
+        ? filters.workCategoryIds
+        : undefined;
+    const categoryIds =
+      filters.categoryIds && filters.categoryIds.length > 0
+        ? filters.categoryIds
+        : undefined;
+    const bossIds =
+      filters.bossId && filters.bossId.length > 0 ? filters.bossId : undefined;
+
+    return {
+      buildingIds,
+      buildingSectionIds,
+      workCategoryIds: categoryIds || workCategoryIds,
+      bossIds,
+      search: filters.search || undefined,
+      startDate: filters.startDate || undefined,
+      endDate: filters.endDate || undefined,
+    };
+  }, [filters]);
+
+  // Asosiy ma'lumotlar (filter yo'q) - bir marta yuklanadi va uzoq vaqt cache'da saqlanadi
+  const createdBaseQuery = useQuery<BoardWorkItem[]>({
+    queryKey: boardDataKeys.createdBase(),
+    queryFn: async () => {
+      const data = await getCreatedWorks({});
+      return data;
+    },
+    staleTime: 2 * 60 * 1000, // 2 minut - asosiy ma'lumotlar kam o'zgaradi
+    gcTime: 10 * 60 * 1000, // 10 minut cache
+  });
+
+  const activeBaseQuery = useQuery<{
+    inProgress: BoardWorkItem[];
+    finished: BoardWorkItem[];
+  }>({
+    queryKey: boardDataKeys.activeBase(),
+    queryFn: async () => {
+      const data = await getActiveWorks({
+        page: 0,
+        size: 1000, // Barcha ma'lumotlarni olish
+      });
+      return data;
+    },
+    staleTime: 2 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+  });
+
+  // Categories query - har doim bir xil tartibda chaqirilishi kerak
+  const categoriesQuery = useQuery<WorkCategoryItem[]>({
+    queryKey: boardDataKeys.categories(),
+    queryFn: async () => {
+      const res = await workCategoriesGet({});
+      return res.data;
+    },
+    staleTime: 10 * 60 * 1000, // 10 minut - categories kam o'zgaradi
+  });
+
+  // Filter bilan ma'lumotlar - filter o'zgarganda background'da yangilanadi
+  // hasFilters ni categoriesQuery dan keyin hisoblaymiz (Hook tartibini saqlash uchun)
+  // hasFilters - barcha filterlar (building, category, boss, sana, search) mavjudligini tekshiradi
+  const hasFilters = useMemo(() => {
+    return !!(
+      apiParams.buildingIds ||
+      apiParams.buildingSectionIds ||
+      apiParams.workCategoryIds ||
+      apiParams.bossIds ||
+      apiParams.search ||
+      apiParams.startDate ||
+      apiParams.endDate
+    );
+  }, [apiParams]);
+
+  // hasBuildingFilter - faqat buildingIds yoki buildingSectionIds bo'lsa true
+  // Agar building filter bo'lsa, barcha API'larga so'rov yuboriladi:
+  // - CREATED: /works/boards/requires?status=CREATED
+  // - IN_PROGRESS: /works/boards/orders?status=IN_PROGRESS
+  // - COMPLETED: /works/boards/orders?status=COMPLETED
+  const hasBuildingFilter = useMemo(() => {
+    return !!(apiParams.buildingIds || apiParams.buildingSectionIds || apiParams.search);
+  }, [apiParams]);
+
+  // Filter bilan query'lar - har doim chaqiriladi, lekin enabled prop'i bilan boshqariladi
+  // placeholderData: asosiy cache'dan ma'lumotni ko'rsatadi, background'da yangi so'rov yuboriladi
+  // CREATED query - faqat buildingIds bo'lsa so'rov yuboriladi
+  const createdQuery = useQuery<BoardWorkItem[]>({
+    queryKey: boardDataKeys.created(filters),
+    queryFn: async () => {
+      const data = await getCreatedWorks(apiParams);
+      return data;
+    },
+    enabled: hasBuildingFilter, // Faqat buildingIds bo'lsa so'rov yuboriladi
+    placeholderData: (previousData) => {
+      // Agar asosiy cache'da ma'lumot bo'lsa, faqat buildingIds filterini qo'llaymiz
+      // Sana, category, boss filterlari CREATED ustuniga ta'sir qilmaydi
+      if (createdBaseQuery.data) {
+        if (filters.buildingIds && filters.buildingIds.length > 0) {
+          return createdBaseQuery.data.filter((item) =>
+            filters.buildingIds!.includes(String(item.buildingId))
+          );
+        }
+        return createdBaseQuery.data;
+      }
+      return previousData;
+    },
+    staleTime: 2 * 60 * 1000, // 2 minut - cache'dan tez ko'rsatish uchun
+    gcTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
+  // ACTIVE query - barcha filterlar bo'lsa so'rov yuboriladi
+  // enabled: hasFilters - bu quyidagilarni anglatadi:
+  // 1. Agar faqat category, boss, sana, search bo'lsa (hasOtherFilters) → faqat orders API'ga so'rov
+  // 2. Agar buildingIds bo'lsa (hasBuildingFilter) → orders API'ga ham so'rov
+  // 3. Agar buildingIds + boshqa filterlar bo'lsa → orders API'ga ham so'rov
+  const activeQuery = useQuery<{
+    inProgress: BoardWorkItem[];
+    finished: BoardWorkItem[];
+  }>({
+    queryKey: boardDataKeys.active(filters),
+    queryFn: async () => {
+      const data = await getActiveWorks({
+        ...apiParams,
+        page: 0,
+        size: 100,
+      });
+      return data;
+    },
+    enabled: hasFilters, // Barcha filterlar bo'lsa so'rov yuboriladi (building yoki boshqa filterlar)
+    placeholderData: (previousData) => {
+      // Agar asosiy cache'da ma'lumot bo'lsa, frontend'da filter qilib ko'rsatamiz
+      if (activeBaseQuery.data) {
+        const filteredInProgress = filterItems(
+          activeBaseQuery.data.inProgress,
+          filters
+        );
+        const filteredFinished = filterItems(
+          activeBaseQuery.data.finished,
+          filters
+        );
+        return {
+          inProgress: filteredInProgress,
+          finished: filteredFinished,
+        };
+      }
+      return previousData;
+    },
+    staleTime: 2 * 60 * 1000, // 2 minut - cache'dan tez ko'rsatish uchun
+    gcTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
+  // Ma'lumotlarni tanlash: filter bo'lsa filter natijasini, aks holda asosiy ma'lumotlarni
+  // useMemo Hook'lar har doim bir xil tartibda chaqirilishi kerak
+  const created = useMemo(() => {
+    // Agar building filter bo'lsa va createdQuery.data mavjud bo'lsa, backend natijasini ishlatamiz
+    if (hasBuildingFilter && createdQuery.data) {
+      return createdQuery.data;
+    }
+    // Agar building filter bo'lmasa, asosiy ma'lumotlarni qaytaramiz (sana, category, boss filterlari CREATED ustuniga ta'sir qilmaydi)
+    if (createdBaseQuery.data) {
+      // Faqat buildingIds filterini qo'llaymiz (agar mavjud bo'lsa)
+      if (filters.buildingIds && filters.buildingIds.length > 0) {
+        return createdBaseQuery.data.filter((item) =>
+          filters.buildingIds!.includes(String(item.buildingId))
+        );
+      }
+      return createdBaseQuery.data;
+    }
+    return [];
+  }, [
+    hasBuildingFilter,
+    createdQuery.data,
+    createdBaseQuery.data,
+    filters.buildingIds,
+  ]);
+
+  const active = useMemo(() => {
+    if (hasFilters && activeQuery.data) {
+      return activeQuery.data;
+    }
+    // Filter yo'q bo'lsa, asosiy ma'lumotlardan frontend'da filter qilamiz
+    if (activeBaseQuery.data) {
+      const filteredInProgress = filterItems(
+        activeBaseQuery.data.inProgress,
+        filters
+      );
+      const filteredFinished = filterItems(
+        activeBaseQuery.data.finished,
+        filters
+      );
+      return {
+        inProgress: filteredInProgress,
+        finished: filteredFinished,
+      };
+    }
+    return { inProgress: [], finished: [] };
+  }, [hasFilters, activeQuery.data, activeBaseQuery.data, filters]);
+
+  // Loading state - faqat asosiy (initial) yuklanish uchun
+  const loading = useMemo(() => {
+    return (
+      createdBaseQuery.isLoading ||
+      activeBaseQuery.isLoading ||
+      categoriesQuery.isLoading
+    );
+  }, [
+    createdBaseQuery.isLoading,
+    activeBaseQuery.isLoading,
+    categoriesQuery.isLoading,
+  ]);
+
+  // Error state
+  const error = useMemo(() => {
+    return createdBaseQuery.error ||
+      activeBaseQuery.error ||
+      (hasBuildingFilter && createdQuery.error) ||
+      (hasFilters && activeQuery.error) ||
+      categoriesQuery.error
+      ? "Ma'lumot yuklashda xatolik"
+      : null;
+  }, [
+    createdBaseQuery.error,
+    activeBaseQuery.error,
+    hasBuildingFilter,
+    createdQuery.error,
+    hasFilters,
+    activeQuery.error,
+    categoriesQuery.error,
+  ]);
+
+  // Refetch function - barcha query'larni refetch qilish
+  const refetch = useCallback(
+    async (_showLoading = true) => {
+      const promises = [
+        createdBaseQuery.refetch(),
+        activeBaseQuery.refetch(),
+        categoriesQuery.refetch(),
+      ];
+
+      // Building filter bo'lsa, createdQuery ni ham refetch qilamiz
+      if (hasBuildingFilter) {
+        promises.push(createdQuery.refetch());
+      }
+
+      // Barcha filterlar bo'lsa, activeQuery ni ham refetch qilamiz
+      if (hasFilters) {
+        promises.push(activeQuery.refetch());
+      }
+
+      const results = await Promise.all(promises);
+      return results;
+    },
+    [
+      createdBaseQuery,
+      activeBaseQuery,
+      createdQuery,
+      activeQuery,
+      categoriesQuery,
+      hasBuildingFilter,
+      hasFilters,
+    ]
+  );
+
+  return {
+    // Backend filtered data (asosiy ma'lumot yoki filter natijasi)
+    created,
+    inProgress: active.inProgress,
+    finished: active.finished,
+    categories: categoriesQuery.data || [],
+    // Frontend filtered data (optimistic UI) - hozircha ishlatilmaydi
+    frontendFilteredCreated: created,
+    frontendFilteredActive: active,
+    // States
+    loading,
+    error: error ? String(error) : null,
+    refetch,
+    // Individual query states
+    createdQuery: hasBuildingFilter ? createdQuery : createdBaseQuery,
+    activeQuery: hasFilters ? activeQuery : activeBaseQuery,
+  };
+};

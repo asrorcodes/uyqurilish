@@ -6,15 +6,15 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Search, Package, Wrench, Truck, X } from "lucide-react";
-import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
+} from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Search, Package, Wrench, Truck, X } from 'lucide-react';
+import { FormattedNumberInput } from '@/components/common/inputs/FormattedNumberInput';
 import {
   useWorkOrderResourcePoolingForRequest,
   type WorkOrderResourceItemForRequest,
-} from "../hooks/useWorkOrderResourcePoolingForRequest";
+} from '../hooks/useWorkOrderResourcePoolingForRequest';
 
 type WorkOrderResourcePoolingForRequestProps = {
   open: boolean;
@@ -27,6 +27,7 @@ type WorkOrderResourcePoolingForRequestProps = {
   workName?: string;
   /** Tanlangan obyekt ID (resources/selections uchun filter) */
   buildingId?: number;
+  maxWidth?: string;
 };
 
 const WorkOrderResourcePoolingForRequest = ({
@@ -35,6 +36,7 @@ const WorkOrderResourcePoolingForRequest = ({
   onSave,
   workName,
   buildingId,
+  maxWidth = 'max-w-4xl',
 }: WorkOrderResourcePoolingForRequestProps) => {
   const {
     tab,
@@ -48,13 +50,11 @@ const WorkOrderResourcePoolingForRequest = ({
     selectedIds,
     quantities,
     unitPrices,
-    allSelected,
     setTab,
     setSearch,
     setPage,
     setSize,
     toggleSelect,
-    toggleSelectAll,
     updateQuantity,
     updateUnitPrice,
     getAllSelectedItems,
@@ -64,51 +64,80 @@ const WorkOrderResourcePoolingForRequest = ({
   const formatNumberWithDecimals = (value: number) => {
     const num = Number(value || 0);
     // Barcha decimal sonlarni ko'rsatish uchun
-    const parts = num.toString().split(".");
+    const parts = num.toString().split('.');
     const integerPart = parts[0];
-    const decimalPart = parts[1] || "";
+    const decimalPart = parts[1] || '';
 
     // Integer qismni formatlash (3 xonali guruhlar)
-    const formattedInteger = parseInt(integerPart, 10).toLocaleString("uz-UZ");
+    const formattedInteger = parseInt(integerPart, 10).toLocaleString('uz-UZ');
 
     // Agar decimal qism bo'lsa, uni qo'shish
-    return decimalPart ? `${formattedInteger}.${decimalPart}` : formattedInteger;
+    return decimalPart
+      ? `${formattedInteger}.${decimalPart}`
+      : formattedInteger;
   };
 
   const handleSave = () => {
     const allSelected = getAllSelectedItems();
     // Group by type
     const materials = allSelected
-      .filter((item: WorkOrderResourceItemForRequest & { tab?: string }) => item.tab === "MATERIAL")
-      .map(({ tab, ...item }: WorkOrderResourceItemForRequest & { tab?: string }) => item); // Remove tab from returned items
+      .filter(
+        (item: WorkOrderResourceItemForRequest & { tab?: string }) =>
+          item.tab === 'MATERIAL'
+      )
+      .map(
+        ({
+          tab,
+          ...item
+        }: WorkOrderResourceItemForRequest & { tab?: string }) => item
+      ); // Remove tab from returned items
     const instruments = allSelected
-      .filter((item: WorkOrderResourceItemForRequest & { tab?: string }) => item.tab === "INSTRUMENT")
-      .map(({ tab, ...item }: WorkOrderResourceItemForRequest & { tab?: string }) => item); // Remove tab from returned items
+      .filter(
+        (item: WorkOrderResourceItemForRequest & { tab?: string }) =>
+          item.tab === 'INSTRUMENT'
+      )
+      .map(
+        ({
+          tab,
+          ...item
+        }: WorkOrderResourceItemForRequest & { tab?: string }) => item
+      ); // Remove tab from returned items
     const techniques = allSelected
-      .filter((item: WorkOrderResourceItemForRequest & { tab?: string }) => item.tab === "TECHNIQUE")
-      .map(({ tab, ...item }: WorkOrderResourceItemForRequest & { tab?: string }) => item); // Remove tab from returned items
+      .filter(
+        (item: WorkOrderResourceItemForRequest & { tab?: string }) =>
+          item.tab === 'TECHNIQUE'
+      )
+      .map(
+        ({
+          tab,
+          ...item
+        }: WorkOrderResourceItemForRequest & { tab?: string }) => item
+      ); // Remove tab from returned items
 
     // Return all types in one call
     onSave?.({ materials, instruments, techniques });
     onOpenChange?.(false);
   };
 
-  const getDisplayName = (name: string, max = 28) => {
-    if (!name) return "-";
-    return name.length > max ? name.slice(0, max) + "…" : name;
+  const getDisplayName = (name: string, max = 15) => {
+    if (!name) return '-';
+    return name.length > max ? name.slice(0, max) + '…' : name;
   };
 
   // Get all selected items for summary
   const summaryItems = getAllSelectedItems();
-  const totalAmount = summaryItems.reduce((sum: number, item: WorkOrderResourceItemForRequest) => {
-    const qty = quantities[item.resourceTypeId] ?? 0;
-    const price = item.price || 0;
-    return sum + qty * price;
-  }, 0);
+  const totalAmount = summaryItems.reduce(
+    (sum: number, item: WorkOrderResourceItemForRequest) => {
+      const qty = quantities[item.resourceTypeId] ?? 0;
+      const price = item.price || 0;
+      return sum + qty * price;
+    },
+    0
+  );
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+      <AlertDialogContent className={`${maxWidth} max-h-[90vh] overflow-y-auto`}>
         <AlertDialogHeader>
           <AlertDialogTitle className="text-xl">
             Ресурсларни бириктириш
@@ -128,29 +157,27 @@ const WorkOrderResourcePoolingForRequest = ({
           <div className="flex gap-2 bg-gray-100 rounded-full p-1">
             <button
               className={`flex items-center gap-2 px-4 py-2 rounded-full ${
-                tab === "MATERIAL" ? "bg-white shadow border" : "text-gray-600"
+                tab === 'MATERIAL' ? 'bg-white shadow border' : 'text-gray-600'
               }`}
-              onClick={() => setTab("MATERIAL")}
+              onClick={() => setTab('MATERIAL')}
             >
               <Package size={16} /> Материал
             </button>
             <button
               className={`flex items-center gap-2 px-4 py-2 rounded-full ${
-                tab === "INSTRUMENT"
-                  ? "bg-white shadow border"
-                  : "text-gray-600"
+                tab === 'INSTRUMENT'
+                  ? 'bg-white shadow border'
+                  : 'text-gray-600'
               }`}
-              onClick={() => setTab("INSTRUMENT")}
+              onClick={() => setTab('INSTRUMENT')}
             >
               <Wrench size={16} /> Инструмент
             </button>
             <button
               className={`flex items-center gap-2 px-4 py-2 rounded-full ${
-                tab === "TECHNIQUE"
-                  ? "bg-white shadow border"
-                  : "text-gray-600"
+                tab === 'TECHNIQUE' ? 'bg-white shadow border' : 'text-gray-600'
               }`}
-              onClick={() => setTab("TECHNIQUE")}
+              onClick={() => setTab('TECHNIQUE')}
             >
               <Truck size={16} /> Техника
             </button>
@@ -173,7 +200,7 @@ const WorkOrderResourcePoolingForRequest = ({
         {/* List */}
         <div className="border rounded-xl overflow-hidden">
           <div className="flex items-center justify-between px-4 py-2 bg-gray-50 border-b">
-            <div className="flex items-center gap-2">
+            {/* <div className="flex items-center gap-2">
               <input
                 type="checkbox"
                 checked={allSelected}
@@ -182,7 +209,7 @@ const WorkOrderResourcePoolingForRequest = ({
               <span className="text-sm text-gray-600">
                 Саҳифадаги ҳаммасини танлаш
               </span>
-            </div>
+            </div> */}
             <div className="text-sm text-gray-600">Жами: {total}</div>
           </div>
 
@@ -203,26 +230,28 @@ const WorkOrderResourcePoolingForRequest = ({
 
             {!loading &&
               !error &&
-              items.map((item: WorkOrderResourceItemForRequest, index: number) => {
-                const checked = selectedIds.includes(item.resourceTypeId);
-                const qty = quantities[item.resourceTypeId] ?? 0;
-                // TECHNIQUE tabida omborda tekshirilmaydi, faqat birlik narx bo'ladi
-                const isDisabled = tab === "TECHNIQUE" ? false : item.amount === 0;
+              items.map(
+                (item: WorkOrderResourceItemForRequest, index: number) => {
+                  const checked = selectedIds.includes(item.resourceTypeId);
+                  const qty = quantities[item.resourceTypeId] ?? 0;
+                  // TECHNIQUE tabida omborda tekshirilmaydi, faqat birlik narx bo'ladi
+                  const isDisabled =
+                    tab === 'TECHNIQUE' ? false : item.amount === 0;
 
-                return (
-                  <div
-                    key={`${item.resourceTypeId}-${item.code}-${index}`}
-                    className={`px-4 py-3 rounded-md transition ${
-                      checked
-                        ? "bg-blue-50/40"
-                        : isDisabled
-                        ? "bg-gray-100 cursor-not-allowed opacity-60"
-                        : "hover:bg-gray-50"
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      {/* ✅ Checkbox disable bo'ladi */}
-                      <input
+                  return (
+                    <div
+                      key={`${item.resourceTypeId}-${item.code}-${index}`}
+                      className={`px-4 py-3 rounded-md transition ${
+                        checked
+                          ? 'bg-blue-50/40'
+                          : isDisabled
+                          ? 'bg-gray-100 cursor-not-allowed opacity-60'
+                          : 'hover:bg-gray-50'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        {/* ✅ Checkbox disable bo'ladi */}
+                        {/* <input
                         className="mt-1"
                         type="checkbox"
                         checked={checked}
@@ -230,68 +259,138 @@ const WorkOrderResourcePoolingForRequest = ({
                         onChange={() =>
                           !isDisabled && toggleSelect(item.resourceTypeId, item)
                         }
-                      />
+                      /> */}
 
-                      {/* Image yoki fallback */}
-                      {item.url ? (
-                        <img
-                          src={item.url}
-                          alt={item.name || item.materialType}
-                          className="w-12 h-12 rounded-md object-cover border"
-                          onError={(e) => {
-                            // @ts-ignore
-                            e.currentTarget.style.display = "none";
-                          }}
-                        />
-                      ) : (
-                        <div className="w-12 h-12 rounded-md bg-gray-100 border flex items-center justify-center text-xs text-gray-400">
-                          {(item.name || item.materialType || "—")
-                            .toString()
-                            .charAt(0) || "—"}
-                        </div>
-                      )}
-
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2">
-                          <div
-                            className="font-semibold truncate"
-                            title={item.name || item.materialType}
-                          >
-                            {getDisplayName(item.name || item.materialType || "-")}
+                        {/* Image yoki fallback */}
+                        {item.url ? (
+                          <img
+                            src={item.url}
+                            alt={item.name || item.materialType}
+                            className="w-12 h-12 rounded-md object-cover border"
+                            onError={(e) => {
+                              // @ts-ignore
+                              e.currentTarget.style.display = 'none';
+                            }}
+                          />
+                        ) : (
+                          <div className="w-12 h-12 rounded-md bg-gray-100 border flex items-center justify-center text-xs text-gray-400">
+                            {(item.name || item.materialType || '—')
+                              .toString()
+                              .charAt(0) || '—'}
                           </div>
-                          <span className="text-xs bg-gray-100 border rounded px-2 py-0.5">
-                            {item.unit || "-"}
-                          </span>
-                          <span className="text-xs text-gray-500">
-                            {item.code}
-                          </span>
-                        </div>
+                        )}
 
-                        <div className="flex flex-wrap items-center gap-3 text-sm mt-1">
-                          {tab !== "TECHNIQUE" && (
-                            <span className="text-blue-600 font-medium">
-                              Омборда: {item?.amount || 0}
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2">
+                            <div
+                              className="font-semibold truncate"
+                              title={item.name || item.materialType}
+                            >
+                              {getDisplayName(
+                                item.name || item.materialType || '-'
+                              )}
+                            </div>
+                            <span className="text-xs bg-gray-100 border rounded px-2 py-0.5">
+                              {item.unit || '-'}
                             </span>
-                          )}
-                          {tab === "TECHNIQUE" && (
-                            <span className="text-blue-600 font-medium">
-                              Бирлик нарх: {item?.price?.toLocaleString() || 0}
+                            <span className="text-xs text-gray-500">
+                              {item.code}
                             </span>
-                          )}
-                          {/* <span className="text-gray-500">
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-3 text-sm mt-1">
+                            {tab !== 'TECHNIQUE' && (
+                              <span className="text-blue-600 font-medium">
+                                Омборда:{' '}
+                                {item?.amount.toLocaleString('en-US', {
+                                  minimumFractionDigits: 0,
+                                  maximumFractionDigits: 3,
+                                }) || 0}
+                              </span>
+                            )}
+                            {tab === 'TECHNIQUE' && (
+                              <span className="text-blue-600 font-medium">
+                                Бирлик нарх:{' '}
+                                {item?.price?.toLocaleString('en-US', {
+                                  minimumFractionDigits: 0,
+                                  maximumFractionDigits: 3,
+                                }) || 0}
+                              </span>
+                            )}
+                            {/* <span className="text-gray-500">
                             • Режада: {Number(item?.planAmount || 0).toFixed(2)}
                           </span>
                           <span className="text-gray-500">
                             • Ишлатилган: {item?.usedAmount || 0}
                           </span> */}
+                          </div>
                         </div>
-                      </div>
 
-                      {/* ✅ Input ham disable bo'ladi */}
-                      {tab === "TECHNIQUE" ? (
-                        <div className="flex items-end gap-3">
-                          <div className="w-[120px]">
-                            <div className="text-xs text-gray-500 mb-1">Миқдор</div>
+                        {/* ✅ Input ham disable bo'ladi */}
+                        {tab === 'TECHNIQUE' ? (
+                          <div className="flex items-end gap-3">
+                            <div className="w-[80px]">
+                              <div className="text-xs text-gray-500 mb-1">
+                                Миқдор
+                              </div>
+                              <FormattedNumberInput
+                                value={qty}
+                                onChange={(value) => {
+                                  if (!isDisabled) {
+                                    updateQuantity(item.resourceTypeId, value);
+                                  }
+                                }}
+                                onKeyDown={(e: React.KeyboardEvent) => {
+                                  if (e.key === 'Enter' && !isDisabled) {
+                                    e.preventDefault();
+                                    const currentIndex = items.findIndex(
+                                      (i: WorkOrderResourceItemForRequest) =>
+                                        i.resourceTypeId === item.resourceTypeId
+                                    );
+                                    const nextItem = items[currentIndex + 1];
+                                    if (nextItem) {
+                                      const nextInput = document.querySelector(
+                                        `input[data-resource-id="${nextItem.resourceTypeId}"]`
+                                      ) as HTMLInputElement;
+                                      nextInput?.focus();
+                                    }
+                                  }
+                                }}
+                                disabled={isDisabled}
+                                className="h-9 text-right border border-gray-400"
+                                allowDecimals={true}
+                                emptyWhenZero={true}
+                                data-resource-id={item.resourceTypeId}
+                              />
+                            </div>
+                            <div className="w-[100px]">
+                              <div className="text-xs text-gray-500 mb-1">
+                                Бирлик нарх
+                              </div>
+                              <FormattedNumberInput
+                                value={
+                                  unitPrices[item.resourceTypeId] ??
+                                  item.price ??
+                                  0
+                                }
+                                onChange={(value) => {
+                                  if (!isDisabled) {
+                                    updateUnitPrice(item.resourceTypeId, value);
+                                  }
+                                }}
+                                disabled={isDisabled}
+                                className="h-9 text-right border border-gray-400"
+                                allowDecimals={true}
+                                emptyWhenZero={true}
+                                placeholder="0"
+                              />
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="w-[100px]">
+                            <div className="text-xs text-gray-500 mb-1">
+                              Миқдор
+                            </div>
                             <FormattedNumberInput
                               value={qty}
                               onChange={(value) => {
@@ -300,10 +399,11 @@ const WorkOrderResourcePoolingForRequest = ({
                                 }
                               }}
                               onKeyDown={(e: React.KeyboardEvent) => {
-                                if (e.key === "Enter" && !isDisabled) {
+                                if (e.key === 'Enter' && !isDisabled) {
                                   e.preventDefault();
                                   const currentIndex = items.findIndex(
-                                    (i: WorkOrderResourceItemForRequest) => i.resourceTypeId === item.resourceTypeId
+                                    (i: WorkOrderResourceItemForRequest) =>
+                                      i.resourceTypeId === item.resourceTypeId
                                   );
                                   const nextItem = items[currentIndex + 1];
                                   if (nextItem) {
@@ -315,66 +415,18 @@ const WorkOrderResourcePoolingForRequest = ({
                                 }
                               }}
                               disabled={isDisabled}
-                              className="h-9 text-right"
+                              className="h-9 text-right border border-gray-400"
                               allowDecimals={true}
                               emptyWhenZero={true}
                               data-resource-id={item.resourceTypeId}
                             />
                           </div>
-                          <div className="w-[160px]">
-                            <div className="text-xs text-gray-500 mb-1">Бирлик нарх</div>
-                            <FormattedNumberInput
-                              value={unitPrices[item.resourceTypeId] ?? item.price ?? 0}
-                              onChange={(value) => {
-                                if (!isDisabled) {
-                                  updateUnitPrice(item.resourceTypeId, value);
-                                }
-                              }}
-                              disabled={isDisabled}
-                              className="h-9 text-right"
-                              allowDecimals={true}
-                              emptyWhenZero={true}
-                              placeholder="0"
-                            />
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="w-[160px]">
-                          <div className="text-xs text-gray-500 mb-1">Миқдор</div>
-                          <FormattedNumberInput
-                            value={qty}
-                            onChange={(value) => {
-                              if (!isDisabled) {
-                                updateQuantity(item.resourceTypeId, value);
-                              }
-                            }}
-                            onKeyDown={(e: React.KeyboardEvent) => {
-                              if (e.key === "Enter" && !isDisabled) {
-                                e.preventDefault();
-                                const currentIndex = items.findIndex(
-                                  (i: WorkOrderResourceItemForRequest) => i.resourceTypeId === item.resourceTypeId
-                                );
-                                const nextItem = items[currentIndex + 1];
-                                if (nextItem) {
-                                  const nextInput = document.querySelector(
-                                    `input[data-resource-id="${nextItem.resourceTypeId}"]`
-                                  ) as HTMLInputElement;
-                                  nextInput?.focus();
-                                }
-                              }
-                            }}
-                            disabled={isDisabled}
-                            className="h-9 text-right"
-                            allowDecimals={true}
-                            emptyWhenZero={true}
-                            data-resource-id={item.resourceTypeId}
-                          />
-                        </div>
-                      )}
+                        )}
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                }
+              )}
           </div>
 
           {/* Pagination */}
@@ -425,10 +477,10 @@ const WorkOrderResourcePoolingForRequest = ({
                         <span className="px-2 text-gray-400">...</span>
                       )}
                       <Button
-                        variant={page === i ? "default" : "outline"}
+                        variant={page === i ? 'default' : 'outline'}
                         size="sm"
                         onClick={() => setPage(i)}
-                        className={page === i ? "bg-blue-600 text-white" : ""}
+                        className={page === i ? 'bg-blue-600 text-white' : ''}
                       >
                         {i + 1}
                       </Button>
@@ -456,42 +508,46 @@ const WorkOrderResourcePoolingForRequest = ({
               Танланган ресурслар:
             </div>
             <div className="space-y-2 max-h-[120px] overflow-y-auto">
-              {summaryItems.map((item: WorkOrderResourceItemForRequest, index: number) => {
-                const qty = quantities[item.resourceTypeId] ?? 0;
-                const price = item.price || 0;
-                const totalPrice = qty * price;
-                return (
-                  <div
-                    key={`${item.resourceTypeId}-${index}`}
-                    className="flex items-center justify-between text-sm bg-white px-3 py-2 rounded border group"
-                  >
-                    <div className="flex items-center gap-2 flex-1">
-                      <span className="font-medium">
-                        {getDisplayName(item.materialType, 30)}
-                      </span>
-                      <span className="text-gray-500">
-                        {formatNumberWithDecimals(qty)} {item.unit || "дона"}
-                      </span>
-                      <span className="text-gray-400">×</span>
-                      <span className="text-gray-500">
-                        {formatNumberWithDecimals(price)}
-                      </span>
+              {summaryItems.map(
+                (item: WorkOrderResourceItemForRequest, index: number) => {
+                  const qty = quantities[item.resourceTypeId] ?? 0;
+                  const price = item.price || 0;
+                  const totalPrice = qty * price;
+                  return (
+                    <div
+                      key={`${item.resourceTypeId}-${index}`}
+                      className="flex items-center justify-between text-sm bg-white px-3 py-2 rounded border group"
+                    >
+                      <div className="flex items-center gap-2 flex-1">
+                        <span className="font-medium">
+                          {getDisplayName(item.materialType, 30)}
+                        </span>
+                        <span className="text-gray-500">
+                          {formatNumberWithDecimals(qty)} {item.unit || 'дона'}
+                        </span>
+                        <span className="text-gray-400">×</span>
+                        <span className="text-gray-500">
+                          {formatNumberWithDecimals(price)}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <span className="font-semibold text-blue-600">
+                          = {formatNumberWithDecimals(totalPrice)}
+                        </span>
+                        <button
+                          onClick={() =>
+                            toggleSelect(item.resourceTypeId, item)
+                          }
+                          className="opacity-0 group-hover:opacity-100 transition-opacity text-red-500 hover:text-red-700"
+                          title="Ўчириш"
+                        >
+                          <X size={16} />
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-3">
-                      <span className="font-semibold text-blue-600">
-                        = {formatNumberWithDecimals(totalPrice)}
-                      </span>
-                      <button
-                        onClick={() => toggleSelect(item.resourceTypeId, item)}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity text-red-500 hover:text-red-700"
-                        title="Ўчириш"
-                      >
-                        <X size={16} />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
+                  );
+                }
+              )}
             </div>
             <div className="mt-3 pt-3 border-t flex items-center justify-between">
               <span className="text-sm font-medium text-gray-700">Жами:</span>
@@ -518,4 +574,3 @@ const WorkOrderResourcePoolingForRequest = ({
 };
 
 export default WorkOrderResourcePoolingForRequest;
-

@@ -39,6 +39,7 @@ export const useAuthStore = create<AuthState>()(
             accessToken: data.accessToken,
             refreshToken: data.refreshToken,
             loading: false,
+            error: null
           });
 
           localStorage.setItem("token", data.accessToken);
@@ -88,6 +89,7 @@ export const useAuthStore = create<AuthState>()(
           user: null,
           accessToken: null,
           refreshToken: null,
+          error: null
         });
       },
     }),

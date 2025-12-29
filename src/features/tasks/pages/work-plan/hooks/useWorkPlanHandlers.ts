@@ -287,6 +287,9 @@ export const useWorkPlanHandlers = ({
       requiredWorkId: 0,
       isFavorite: false,
       isModified: true,
+      totalUsedAmount: 0,
+      totalUsedPrice: 0,
+      diffTotalPrice: 0,
     };
     setData((prev) => [newRow, ...prev]);
     setModifiedRows((prev) => new Set(prev).add(tempIdCounter));
@@ -333,6 +336,9 @@ export const useWorkPlanHandlers = ({
         requiredWorkId: workId,
         isFavorite: false,
         isModified: true,
+        usedAmount: 0,
+        totalUsedPrice: 0,
+        diffTotalPrice: 0,
       };
       setData((prev) =>
         prev.map((item) => {

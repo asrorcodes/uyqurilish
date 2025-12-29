@@ -68,6 +68,8 @@ export const useTariffs = () => {
       setError(error.message || "Ma'lumot yuklashda xatolik yuz berdi");
       setTariffs([]);
       return { success: false, message: error.message };
+    } finally {
+      setLoading(false);
     }
   };
 

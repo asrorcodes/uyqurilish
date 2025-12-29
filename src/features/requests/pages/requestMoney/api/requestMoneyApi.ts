@@ -92,3 +92,34 @@ export const updateRequisitionStatus = async (
   const res = await api.patch(`/requisitions/moneys/requests/${requisitionId}/status?status=${status}`);
   return res.data;
 };
+
+// GET - Request money details
+export interface RequestMoneyDetailWork {
+  id: number;
+  username: string;
+  phoneNumber: string;
+  workType: string;
+  totalAmount: number;
+  madeAmount: number;
+  restAmount: number;
+  requestAmount: number;
+  moneyType: string;
+}
+
+export interface RequestMoneyDetailResponse {
+  data: {
+    works: RequestMoneyDetailWork[];
+  };
+  message: string | null;
+  statusCode: number;
+  metadata: any;
+}
+
+export const getRequestMoneyDetails = async (
+  requestMoneyId: number
+): Promise<RequestMoneyDetailResponse> => {
+  const res = await api.get<RequestMoneyDetailResponse>(
+    `/accountant/requisitions/request-moneys/${requestMoneyId}`
+  );
+  return res.data;
+};

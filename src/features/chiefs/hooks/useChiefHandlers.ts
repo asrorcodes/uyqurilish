@@ -6,7 +6,9 @@ import type {
   ChiefCreateRequest,
   ChiefUpdateRequest,
   RoleItem,
+  ChiefDisplayItem,
 } from '../types';
+import { getOneChief } from '../api/chiefApi';
 
 interface UseChiefHandlersProps {
   editingRowId: number | null;
@@ -105,25 +107,16 @@ export const useChiefHandlers = ({
   );
 
   const handleRowEdit = useCallback(
-    (row: ChiefItem) => {
+    async (row: ChiefDisplayItem) => {
       if (editingRowId === row.id) return;
-      setEditingRowId(row.id);
-      setOriginalData(row);
-      const buildingIds =
-        row.buildingIds && row.buildingIds.length > 0
-          ? row.buildingIds
-          : row.buildings && row.buildings.length > 0
-          ? row.buildings.map((b) => b.id)
-          : [];
-      setEditingData({
-        fullName: row.fullName,
-        phoneNumber: row.phoneNumber,
-        password: row.password || '',
-        jobTitle: row.jobTitle,
-        buildingIds,
-        comment: row.comment || null,
-        status: row.status,
-      });
+      //   setEditingRowId(row.id);
+      try {
+        const res = await getOneChief(row.id);
+        setOriginalData(res);
+        setEditingData(res);
+      } catch (error) {
+        toast.error('Xatolik', 'Nusxalashda xatolik yuz berdi');
+      }
       setShowPasswordEdit(false);
     },
     [

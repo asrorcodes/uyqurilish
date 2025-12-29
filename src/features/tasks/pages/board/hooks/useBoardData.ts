@@ -1,11 +1,12 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
-  getCreatedWorks,
-  getActiveWorks,
   moveToProgress,
   updateWorkStatus,
   updateCreatedOrder,
   updateOrdersOrder,
+  deleteCreatedOrder,
+  deleteWorkOrder,
 } from '../api/boardApi';
 import type {
   BoardWorkItem,
@@ -14,194 +15,103 @@ import type {
   MoveToProgressRequest,
 } from '../types';
 import { useAppToast } from '@/components/common/Toast';
-import { workCategoriesGet } from '@/features/tasks/pages/work-categories/api/workCategoryApi';
-import type { WorkCategoryItem } from '../../work-categories/types/workCategory';
+import { useBoardDataQuery, boardDataKeys } from './useBoardDataQuery';
 
 export const useBoardData = (filters: BoardFilters) => {
-  const [created, setCreated] = useState<BoardWorkItem[]>([]);
-  const [inProgress, setInProgress] = useState<BoardWorkItem[]>([]);
-  const [finished, setFinished] = useState<BoardWorkItem[]>([]);
-  const [categories, setCategories] = useState<WorkCategoryItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const toast = useAppToast();
+  const queryClient = useQueryClient();
 
-  useEffect(() => {
-    const fetchData = async () => {
-      setLoading(true);
-      setError(null);
+  // React Query hook - ma'lumotlarni cache'laydi va avtomatik yangilaydi
+  // To'g'ridan-to'g'ri cache'dan foydalanamiz, local state yo'q!
+  const {
+    created,
+    inProgress,
+    finished,
+    categories,
+    loading,
+    error,
+    refetch: queryRefetch,
+    createdQuery,
+    activeQuery,
+  } = useBoardDataQuery(filters);
 
-      try {
-        // Multi-select filterlar: backend бир неча buildingId, sectionId, categoryId, bossId ни қабул қилади
-        const buildingIds =
-          filters.buildingIds && filters.buildingIds.length > 0
-            ? filters.buildingIds
-            : undefined;
-        const buildingSectionIds =
-          filters.buildingSectionIds && filters.buildingSectionIds.length > 0
-            ? filters.buildingSectionIds
-            : undefined;
-        const workCategoryIds =
-          filters.workCategoryIds && filters.workCategoryIds.length > 0
-            ? filters.workCategoryIds
-            : undefined;
-        const bossIds =
-          filters.bossId && filters.bossId.length > 0 ? filters.bossId : undefined;
-
-        // Fetch CREATED items (requires API)
-        const createdData = await getCreatedWorks({
-          buildingIds,
-          buildingSectionIds,
-          workCategoryIds,
-          bossIds,
-          search: filters.search || undefined,
-          startDate: filters.startDate || undefined,
-          endDate: filters.endDate || undefined,
-        });
-
-        // Fetch IN_PROGRESS and FINISHED items (orders API)
-        const activeData = await getActiveWorks({
-          buildingIds,
-          buildingSectionIds,
-          workCategoryIds,
-          bossIds,
-          search: filters.search || undefined,
-          startDate: filters.startDate || undefined,
-          endDate: filters.endDate || undefined,
-          page: 0,
-          size: 20,
-        });
-
-        const categories = await workCategoriesGet({});
-
-        setCreated(createdData);
-        setInProgress(activeData.inProgress);
-        setFinished(activeData.finished);
-        setCategories(categories.data);
-      } catch (err: any) {
-        console.error('Board data fetch error:', err);
-        const errorMessage =
-          err?.response?.data?.message ||
-          err.message ||
-          "Ma'lumot yuklashda xatolik";
-        setError(errorMessage);
-        toast.error('Xatolik', errorMessage);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    filters.buildingIds,
-    filters.buildingSectionIds,
-    filters.workCategoryIds,
-    filters.bossId,
-    filters.search,
-    filters.startDate,
-    filters.endDate,
-  ]);
-
+  // Refetch function - React Query refetch'ni chaqiramiz
   const refetch = useCallback(
     async (showLoading = true) => {
-      if (showLoading) {
-        setLoading(true);
-      }
-      setError(null);
-
       try {
-        const buildingIds =
-          filters.buildingIds && filters.buildingIds.length > 0
-            ? filters.buildingIds
-            : undefined;
-        const buildingSectionIds =
-          filters.buildingSectionIds && filters.buildingSectionIds.length > 0
-            ? filters.buildingSectionIds
-            : undefined;
-        const workCategoryIds =
-          filters.workCategoryIds && filters.workCategoryIds.length > 0
-            ? filters.workCategoryIds
-            : undefined;
-        const bossIds =
-          filters.bossId && filters.bossId.length > 0 ? filters.bossId : undefined;
-
-        // Fetch CREATED items
-        const createdData = await getCreatedWorks({
-          buildingIds,
-          buildingSectionIds,
-          workCategoryIds,
-          bossIds,
-          search: filters.search || undefined,
-          startDate: filters.startDate || undefined,
-          endDate: filters.endDate || undefined,
-        });
-
-        // Fetch IN_PROGRESS and FINISHED items
-        const activeData = await getActiveWorks({
-          buildingIds,
-          buildingSectionIds,
-          workCategoryIds,
-          bossIds,
-          search: filters.search || undefined,
-          startDate: filters.startDate || undefined,
-          endDate: filters.endDate || undefined,
-          page: 0,
-          size: 20,
-        });
-
-        const categories = await workCategoriesGet({});
-
-        setCreated(createdData);
-        setInProgress(activeData.inProgress);
-        setFinished(activeData.finished);
-        setCategories(categories.data);
+        await queryRefetch(showLoading);
       } catch (err: any) {
-        console.error('Board data fetch error:', err);
+        console.error('Board data refetch error:', err);
         const errorMessage =
           err?.response?.data?.message ||
           err.message ||
           "Ma'lumot yuklashda xatolik";
-        setError(errorMessage);
         if (showLoading) {
           toast.error('Xatolik', errorMessage);
         }
-      } finally {
-        if (showLoading) {
-          setLoading(false);
-        }
       }
     },
-    [
-      filters.buildingIds,
-      filters.buildingSectionIds,
-      filters.workCategoryIds,
-      filters.bossId,
-      filters.search,
-      filters.startDate,
-      filters.endDate,
-      toast,
-    ]
+    [queryRefetch, toast]
   );
 
   const handleMoveToProgress = useCallback(
     async (data: MoveToProgressRequest) => {
       try {
         const newWork = await moveToProgress(data);
-        // Remove from created and add to inProgress
-        setCreated((prev) => prev.filter((w) => w.id !== data.requiredWorkId));
-        setInProgress((prev) => [...prev, newWork]);
+
+        // Optimistic update: Cache'ni yangilaymiz
+        // 1. CREATED dan olib tashlash (base va filter cache'larini)
+        const updateCreatedCache = (old: BoardWorkItem[] | undefined) =>
+          old?.filter((w) => w.id !== data.requiredWorkId) || [];
+
+        queryClient.setQueryData<BoardWorkItem[]>(
+          boardDataKeys.createdBase(),
+          updateCreatedCache
+        );
+        queryClient.setQueryData<BoardWorkItem[]>(
+          boardDataKeys.created(filters),
+          updateCreatedCache
+        );
+
+        // 2. IN_PROGRESS ga qo'shish (base va filter cache'larini)
+        const updateActiveCache = (
+          old:
+            | { inProgress: BoardWorkItem[]; finished: BoardWorkItem[] }
+            | undefined
+        ) => {
+          if (!old) return { inProgress: [newWork], finished: [] };
+          return {
+            ...old,
+            inProgress: [...old.inProgress, newWork],
+          };
+        };
+
+        queryClient.setQueryData<{
+          inProgress: BoardWorkItem[];
+          finished: BoardWorkItem[];
+        }>(boardDataKeys.activeBase(), updateActiveCache);
+        queryClient.setQueryData<{
+          inProgress: BoardWorkItem[];
+          finished: BoardWorkItem[];
+        }>(boardDataKeys.active(filters), updateActiveCache);
+
         toast.success('Muvaffaqiyatli', 'Иш жараёнга олиб келди');
+
+        // Background'da cache'ni yangilaymiz
+        queryRefetch(false).catch(() => {});
+
         return newWork;
       } catch (err: any) {
         console.error('Move to progress error:', err);
+        // Xatolik bo'lsa, cache'ni qayta yuklaymiz
+        queryRefetch(false).catch(() => {});
         const errorMessage =
           err?.response?.data?.message || err.message || 'Олиб келишда хатолик';
         toast.error('Xatolik', errorMessage);
         throw err;
       }
     },
-    [toast]
+    [toast, queryClient, filters, queryRefetch]
   );
 
   const handleStatusChange = useCallback(
@@ -210,128 +120,142 @@ export const useBoardData = (filters: BoardFilters) => {
       newStatus: BoardStatus,
       insertIndex?: number
     ) => {
-      // Optimistic update - avval UI'ni yangilaymiz
-      const oldInProgress = [...inProgress];
-      const oldFinished = [...finished];
+      // Eski cache ma'lumotlarini saqlaymiz (xatolik bo'lsa qaytarish uchun)
+      const activeCacheKey = boardDataKeys.active(filters);
+      const activeBaseKey = boardDataKeys.activeBase();
+      const oldActiveData = queryClient.getQueryData<{
+        inProgress: BoardWorkItem[];
+        finished: BoardWorkItem[];
+      }>(activeCacheKey);
+      const oldActiveBaseData = queryClient.getQueryData<{
+        inProgress: BoardWorkItem[];
+        finished: BoardWorkItem[];
+      }>(activeBaseKey);
 
-      // Remove from old status
-      if (work.status === 'IN_PROGRESS') {
-        setInProgress((prev) => prev.filter((w) => w.id !== work.id));
-      } else if (work.status === 'FINISHED') {
-        setFinished((prev) => prev.filter((w) => w.id !== work.id));
-      }
-
-      // Add to new status with updated status
+      // Optimistic update - cache'ni yangilaymiz
       let updatedWork: BoardWorkItem = { ...work, status: newStatus };
-
-      // Agar IN_PROGRESS yoki FINISHED ichida reorder bo'layotgan bo'lsa,
-      // backend order qiymatini ham yangilaymiz.
       let newOrderForOrders: number | undefined;
 
-      // If same status (reordering within column), use insertIndex
+      // Cache'dan joriy ma'lumotlarni olamiz
+      const currentActiveData = queryClient.getQueryData<{
+        inProgress: BoardWorkItem[];
+        finished: BoardWorkItem[];
+      }>(activeCacheKey) || { inProgress: [], finished: [] };
+
+      // If same status (reordering within column)
       if (work.status === newStatus && insertIndex !== undefined) {
-        if (newStatus === 'IN_PROGRESS') {
-          // Eski massiv bo'yicha target index va orderni hisoblaymiz
-          const fromIndex = inProgress.findIndex((w) => w.id === work.id);
-          if (fromIndex !== -1) {
-            const targetIndex =
-              insertIndex <= fromIndex ? insertIndex : Math.max(insertIndex - 1, 0);
-            const targetItem = inProgress[targetIndex];
-            if (targetItem && typeof targetItem.order === 'number') {
-              newOrderForOrders = targetItem.order;
-              updatedWork = { ...updatedWork, order: newOrderForOrders };
-            }
-          }
+        const currentArray =
+          newStatus === 'IN_PROGRESS'
+            ? currentActiveData.inProgress
+            : currentActiveData.finished;
 
-          setInProgress((prev) => {
-            const filtered = prev.filter((w) => w.id !== work.id);
-            const newArray = [...filtered];
-            const clampedIndex = Math.max(
-              0,
-              Math.min(insertIndex, newArray.length)
-            );
-            newArray.splice(clampedIndex, 0, updatedWork);
-            return newArray;
-          });
-        } else if (newStatus === 'FINISHED') {
-          const fromIndex = finished.findIndex((w) => w.id === work.id);
-          if (fromIndex !== -1) {
-            const targetIndex =
-              insertIndex <= fromIndex ? insertIndex : Math.max(insertIndex - 1, 0);
-            const targetItem = finished[targetIndex];
-            if (targetItem && typeof targetItem.order === 'number') {
-              newOrderForOrders = targetItem.order;
-              updatedWork = { ...updatedWork, order: newOrderForOrders };
-            }
+        const fromIndex = currentArray.findIndex((w) => w.id === work.id);
+        if (fromIndex !== -1) {
+          const targetIndex =
+            insertIndex <= fromIndex
+              ? insertIndex
+              : Math.max(insertIndex - 1, 0);
+          const targetItem = currentArray[targetIndex];
+          if (targetItem && typeof targetItem.order === 'number') {
+            newOrderForOrders = targetItem.order;
+            updatedWork = { ...updatedWork, order: newOrderForOrders };
           }
-
-          setFinished((prev) => {
-            const filtered = prev.filter((w) => w.id !== work.id);
-            const newArray = [...filtered];
-            const clampedIndex = Math.max(
-              0,
-              Math.min(insertIndex, newArray.length)
-            );
-            newArray.splice(clampedIndex, 0, updatedWork);
-            return newArray;
-          });
         }
+
+        // Cache'ni yangilaymiz (base va filter)
+        const updateActiveCache = (old: any) => {
+          if (!old) return old;
+          const filtered =
+            newStatus === 'IN_PROGRESS'
+              ? old.inProgress.filter((w: BoardWorkItem) => w.id !== work.id)
+              : old.finished.filter((w: BoardWorkItem) => w.id !== work.id);
+          const newArray = [...filtered];
+          const clampedIndex = Math.max(
+            0,
+            Math.min(insertIndex, newArray.length)
+          );
+          newArray.splice(clampedIndex, 0, updatedWork);
+          return {
+            ...old,
+            [newStatus === 'IN_PROGRESS' ? 'inProgress' : 'finished']: newArray,
+          };
+        };
+
+        queryClient.setQueryData(activeCacheKey, updateActiveCache);
+        queryClient.setQueryData(activeBaseKey, updateActiveCache);
       } else {
-        // Different status - add to end or at specific index
-        if (newStatus === 'IN_PROGRESS') {
-          if (insertIndex !== undefined) {
-            // Yangi IN_PROGRESS kolonkasida target orderni topamiz
-            if (inProgress.length > 0) {
+        // Different status - remove from old, add to new
+        const updateActiveCacheForStatusChange = (old: any) => {
+          if (!old) return old;
+          const newData = { ...old };
+
+          // Remove from old status
+          if (work.status === 'IN_PROGRESS') {
+            newData.inProgress = old.inProgress.filter(
+              (w: BoardWorkItem) => w.id !== work.id
+            );
+          } else if (work.status === 'FINISHED') {
+            newData.finished = old.finished.filter(
+              (w: BoardWorkItem) => w.id !== work.id
+            );
+          }
+
+          // Add to new status
+          if (newStatus === 'IN_PROGRESS') {
+            if (insertIndex !== undefined && old.inProgress.length > 0) {
               const targetIndex = Math.max(
                 0,
-                Math.min(insertIndex, inProgress.length - 1)
+                Math.min(insertIndex, old.inProgress.length - 1)
               );
-              const targetItem = inProgress[targetIndex];
+              const targetItem = old.inProgress[targetIndex];
               if (targetItem && typeof targetItem.order === 'number') {
                 newOrderForOrders = targetItem.order;
                 updatedWork = { ...updatedWork, order: newOrderForOrders };
               }
-            }
-
-            setInProgress((prev) => {
-              const newArray = [...prev];
+              const newArray = [...newData.inProgress];
               const clampedIndex = Math.max(
                 0,
                 Math.min(insertIndex, newArray.length)
               );
               newArray.splice(clampedIndex, 0, updatedWork);
-              return newArray;
-            });
-          } else {
-            setInProgress((prev) => [...prev, updatedWork]);
-          }
-        } else if (newStatus === 'FINISHED') {
-          if (insertIndex !== undefined) {
-            if (finished.length > 0) {
+              newData.inProgress = newArray;
+            } else {
+              newData.inProgress = [...newData.inProgress, updatedWork];
+            }
+          } else if (newStatus === 'FINISHED') {
+            if (insertIndex !== undefined && old.finished.length > 0) {
               const targetIndex = Math.max(
                 0,
-                Math.min(insertIndex, finished.length - 1)
+                Math.min(insertIndex, old.finished.length - 1)
               );
-              const targetItem = finished[targetIndex];
+              const targetItem = old.finished[targetIndex];
               if (targetItem && typeof targetItem.order === 'number') {
                 newOrderForOrders = targetItem.order;
                 updatedWork = { ...updatedWork, order: newOrderForOrders };
               }
-            }
-
-            setFinished((prev) => {
-              const newArray = [...prev];
+              const newArray = [...newData.finished];
               const clampedIndex = Math.max(
                 0,
                 Math.min(insertIndex, newArray.length)
               );
               newArray.splice(clampedIndex, 0, updatedWork);
-              return newArray;
-            });
-          } else {
-            setFinished((prev) => [...prev, updatedWork]);
+              newData.finished = newArray;
+            } else {
+              newData.finished = [...newData.finished, updatedWork];
+            }
           }
-        }
+
+          return newData;
+        };
+
+        queryClient.setQueryData(
+          activeCacheKey,
+          updateActiveCacheForStatusChange
+        );
+        queryClient.setQueryData(
+          activeBaseKey,
+          updateActiveCacheForStatusChange
+        );
       }
 
       try {
@@ -351,12 +275,12 @@ export const useBoardData = (filters: BoardFilters) => {
           updateOrdersOrder(work.id, newOrderForOrders).catch((err) => {
             console.error('updateOrdersOrder error:', err);
             // Backenddagi tartibni qayta yuklab olish
-            refetch(false);
+            queryRefetch(false).catch(() => {});
           });
         }
 
         // Background'da yangi ma'lumotlarni yuklaymiz (loading ko'rsatmasdan)
-        refetch(false).catch((err) => {
+        queryRefetch(false).catch((err) => {
           console.error('Background refetch error:', err);
         });
 
@@ -364,9 +288,17 @@ export const useBoardData = (filters: BoardFilters) => {
           toast.success('Muvaffaqiyatli', 'Статус янгиланди');
         }
       } catch (err: any) {
-        // Xatolik bo'lsa, eski holatga qaytaramiz
-        setInProgress(oldInProgress);
-        setFinished(oldFinished);
+        // Xatolik bo'lsa, eski cache'ga qaytaramiz
+        if (oldActiveData) {
+          queryClient.setQueryData(activeCacheKey, oldActiveData);
+        }
+        if (oldActiveBaseData) {
+          queryClient.setQueryData(activeBaseKey, oldActiveBaseData);
+        }
+        if (!oldActiveData && !oldActiveBaseData) {
+          // Agar eski cache yo'q bo'lsa, refetch qilamiz
+          queryRefetch(false).catch(() => {});
+        }
 
         console.error('Status change error:', err);
         const errorMessage =
@@ -376,32 +308,38 @@ export const useBoardData = (filters: BoardFilters) => {
         toast.error('Xatolik', errorMessage);
       }
     },
-    [toast, refetch, inProgress, finished]
+    [toast, queryClient, filters, queryRefetch]
   );
 
   const handleReorder = useCallback(
     (status: BoardStatus, workId: number, insertIndex: number) => {
       if (status === 'CREATED') {
-        const prev = created;
-        const work = prev.find((w) => w.id === workId);
+        const createdCacheKey = boardDataKeys.created(filters);
+        const createdBaseKey = boardDataKeys.createdBase();
+        // Avval base cache'dan o'qiymiz, agar yo'q bo'lsa filter cache'dan
+        const currentCreated =
+          queryClient.getQueryData<BoardWorkItem[]>(createdBaseKey) ||
+          queryClient.getQueryData<BoardWorkItem[]>(createdCacheKey) ||
+          [];
+
+        const work = currentCreated.find((w) => w.id === workId);
         if (!work) return;
 
-        const fromIndex = prev.findIndex((w) => w.id === workId);
+        const fromIndex = currentCreated.findIndex((w) => w.id === workId);
         if (fromIndex === -1) return;
 
         // Target indexni eski massiv bo'yicha hisoblaymiz
         const targetIndex =
           insertIndex <= fromIndex ? insertIndex : Math.max(insertIndex - 1, 0);
-        const targetItem = prev[targetIndex];
+        const targetItem = currentCreated[targetIndex];
         const targetOrder = targetItem?.order ?? 0;
 
-        // Optimistic UI: lokal massivni qayta tartiblaymiz
-        setCreated((prevArr) => {
-          const current = prevArr;
-          const item = current.find((w) => w.id === workId);
-          if (!item) return current;
+        // Optimistic update: Cache'ni yangilaymiz (base va filter)
+        const updateCreatedCache = (old: BoardWorkItem[] = []) => {
+          const item = old.find((w) => w.id === workId);
+          if (!item) return old;
 
-          const filtered = current.filter((w) => w.id !== workId);
+          const filtered = old.filter((w) => w.id !== workId);
           const newArray = [...filtered];
           const clampedIndex = Math.max(
             0,
@@ -414,47 +352,93 @@ export const useBoardData = (filters: BoardFilters) => {
           });
 
           return newArray;
-        });
+        };
+
+        queryClient.setQueryData(createdCacheKey, updateCreatedCache);
+        queryClient.setQueryData(createdBaseKey, updateCreatedCache);
 
         // Backend order'ni yangilaymiz; xatolik bo'lsa qayta yuklaymiz
         updateCreatedOrder(workId, targetOrder).catch((err) => {
           console.error('updateCreatedOrder error:', err);
-          // UI ni backend holatiga qaytarish uchun refetch (loading ko'rsatmasdan)
-          refetch(false);
+          // Cache'ni backend holatiga qaytarish uchun refetch
+          queryRefetch(false).catch(() => {});
         });
-      } else if (status === 'IN_PROGRESS') {
-        setInProgress((prev) => {
-          const work = prev.find((w) => w.id === workId);
-          if (!work) return prev;
-          const filtered = prev.filter((w) => w.id !== workId);
+      } else if (status === 'IN_PROGRESS' || status === 'FINISHED') {
+        const activeCacheKey = boardDataKeys.active(filters);
+        const activeBaseKey = boardDataKeys.activeBase();
+        // Avval base cache'dan o'qiymiz, agar yo'q bo'lsa filter cache'dan
+        const currentActive = queryClient.getQueryData<{
+          inProgress: BoardWorkItem[];
+          finished: BoardWorkItem[];
+        }>(activeBaseKey) ||
+          queryClient.getQueryData<{
+            inProgress: BoardWorkItem[];
+            finished: BoardWorkItem[];
+          }>(activeCacheKey) || { inProgress: [], finished: [] };
+
+        const currentArray =
+          status === 'IN_PROGRESS'
+            ? currentActive.inProgress
+            : currentActive.finished;
+
+        const work = currentArray.find((w) => w.id === workId);
+        if (!work) return;
+
+        // Optimistic update: Cache'ni yangilaymiz (base va filter)
+        const updateActiveCache = (old: any) => {
+          if (!old) return old;
+          const filtered = currentArray.filter((w) => w.id !== workId);
           const newArray = [...filtered];
           newArray.splice(insertIndex, 0, work);
-          return newArray;
-        });
-      } else if (status === 'FINISHED') {
-        setFinished((prev) => {
-          const work = prev.find((w) => w.id === workId);
-          if (!work) return prev;
-          const filtered = prev.filter((w) => w.id !== workId);
-          const newArray = [...filtered];
-          newArray.splice(insertIndex, 0, work);
-          return newArray;
-        });
+
+          return {
+            ...old,
+            [status === 'IN_PROGRESS' ? 'inProgress' : 'finished']: newArray,
+          };
+        };
+
+        queryClient.setQueryData(activeCacheKey, updateActiveCache);
+        queryClient.setQueryData(activeBaseKey, updateActiveCache);
       }
     },
-    [created, refetch]
+    [queryClient, filters, queryRefetch]
   );
+
+  const handleDeleteCreatedWork = useCallback(async (id: number) => {
+    const res = await deleteCreatedOrder(id);
+    if (res.success) {
+      toast.success('Муваффақиятли', 'Ўчирилди');
+    } else {
+      toast.error('Хатолик', res.message);
+    }
+  }, []);
+
+  const handleDeleteWorkOrder = useCallback(async (id: number) => {
+    const res = await deleteWorkOrder(id);
+    if (res.success) {
+      toast.success('Муваффақиятли', 'Ўчирилди');
+    } else {
+      toast.error('Хатолик', res.message);
+    }
+  }, []);
 
   return {
     created,
     inProgress,
     finished,
+    // Global loading (initial yuklanish uchun)
     loading,
     error,
+    // Column-level loading (filter paytida har bir ustun uchun)
+    createdLoading: createdQuery?.isFetching ?? false,
+    inProgressLoading: activeQuery?.isFetching ?? false,
+    finishedLoading: activeQuery?.isFetching ?? false,
     refetch,
     handleMoveToProgress,
     handleStatusChange,
     handleReorder,
+    handleDeleteCreatedWork,
+    handleDeleteWorkOrder,
     categories,
   };
 };

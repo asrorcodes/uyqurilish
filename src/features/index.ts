@@ -1,4 +1,6 @@
 export { default as ObjectsPage } from "@/features/objects/components/ObjectsPage";
+export { default as BuildingDetailPage } from "@/features/objects/components/BuildingDetailPage";
+export { default as BuildingSectionDetailPage } from "@/features/objects/components/BuildingSectionDetailPage";
 export { default as TasksPage } from "@/features/tasks/components/TasksPage";
 export { default as ResourcesPage } from "@/features/resources/components/ResourcesPage";
 export { default as ResourceEstimatesPage } from "@/features/resource-estimates/components/ResourceEstimatesPage";

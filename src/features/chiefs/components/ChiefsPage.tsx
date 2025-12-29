@@ -6,12 +6,21 @@ import { useChiefs, useRoles } from '../hooks/useChiefs';
 import { useBuildings } from '@/hooks/common/useBuildings';
 import { useChiefColumns } from '../hooks/useChiefColumns';
 import { useChiefHandlers } from '../hooks/useChiefHandlers';
-import type { ChiefItem, ChiefCreateRequest } from '../types/index';
+import type {
+  ChiefItem,
+  ChiefCreateRequest,
+  ChiefDisplayItem,
+  ChiefUpdateRequest,
+  HistoryItem,
+} from '../types/index';
 import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
 import { createChiefsTableConfig } from '../config/chiefsTableConfig';
 import { ChiefFilters } from './ChiefFilters';
 import { ChiefCreateModal } from './ChiefCreateModal';
 import { useDynamicHeight } from '@/hooks/useDynamicHeight';
+import { getHistory, getOneChief } from '../api/chiefApi';
+import { useAppToast } from '@/components/common/Toast';
+import { ChiefHistoryDialog } from './ChiefHistoryModal';
 
 const ChiefsPage = () => {
   // States
@@ -28,22 +37,33 @@ const ChiefsPage = () => {
     filtersRef as React.RefObject<HTMLElement>,
     {
       minHeight: 400,
-      topOffset: 40,
+      topOffset: 0,
     }
   );
+  const [historyData, setHistoryData] = useState<HistoryItem>({
+    fullName: '',
+    job: '',
+    prePayments: [],
+    instruments: [],
+  });
 
   // Filter States
   const [searchText, setSearchText] = useState('');
   const [filterStatus, setFilterStatus] = useState<string | null>(null);
-  const [filterBuildingId, setFilterBuildingId] = useState<number | null>(null);
+  const [filterBuildingId, setFilterBuildingId] = useState<number[] | null>(
+    null
+  );
 
   // Sort States
   const [sorts, setSorts] = useState<
     Array<{ field: string; direction: 'asc' | 'desc' }>
   >([]);
-
+  const [dateFrom, setDateFrom] = useState<string>('');
+  const [dateTo, setDateTo] = useState<string>('');
   // Modal States
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [openHistory, setOpenHistory] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
   const [modalData, setModalData] = useState<ChiefCreateRequest>({
     fullName: '',
     phoneNumber: '',
@@ -73,10 +93,21 @@ const ChiefsPage = () => {
     status: filterStatus as 'ACTIVE' | 'INACTIVE' | null,
     buildingId: filterBuildingId,
     sorts: sorts.length > 0 ? sorts : undefined,
+    start: dateFrom,
+    end: dateTo,
   });
 
   const { buildings } = useBuildings();
   const { chiefRole } = useRoles();
+  const toast = useAppToast();
+
+  const handleDateFrom = useCallback((value: string) => {
+    setDateFrom(value);
+  }, []);
+
+  const handleDateTo = useCallback((value: string) => {
+    setDateTo(value);
+  }, []);
 
   // Building options
   const buildingOptions = useMemo(
@@ -127,22 +158,26 @@ const ChiefsPage = () => {
 
   // Modal handlers
   const handleOpenModal = useCallback(() => {
+    const defBuildingId = buildings?.[0]?.id;
+
     setModalData({
       fullName: '',
       phoneNumber: '',
       password: 'default123@',
-      buildingIds: [],
+      buildingIds: defBuildingId ? [defBuildingId] : [],
       salary: null,
       moneyTypeId: 1,
       jobTitle: '',
       roles: [],
       comment: null,
     });
+
     setIsModalOpen(true);
-  }, []);
+  }, [buildings]);
 
   const handleCloseModal = useCallback(() => {
     setIsModalOpen(false);
+    setIsEditing(false);
     setModalData({
       fullName: '',
       phoneNumber: '',
@@ -156,12 +191,76 @@ const ChiefsPage = () => {
     });
   }, []);
 
+  const handleRowClick = useCallback(async (row: ChiefDisplayItem) => {
+    try {
+      const res = await getOneChief(row.id);
+
+      setModalData({
+        fullName: res.fullName,
+        phoneNumber: res.phoneNumber,
+        password: res.password || '',
+        buildingIds: res.buildings?.map((b) => b.id) || [],
+        salary: res.salary,
+        moneyTypeId: res.moneyTypeId,
+        jobTitle: res.jobTitle,
+        roles: res.roles,
+        comment: res.comment,
+        status: res.status,
+      });
+      setOriginalData(res);
+      setEditingData(res);
+      setIsEditing(true);
+      setIsModalOpen(true);
+    } catch (error) {
+      console.error('Xatolik:', error);
+      toast.error("Ma'lumot yuklanmadi");
+    }
+  }, []);
+
   const handleCreateSubmit = useCallback(async () => {
-    const success = await handleCreate(modalData);
-    if (success) {
-      handleCloseModal();
+    if (isEditing) {
+      const updateData: ChiefUpdateRequest = {
+        fullName: modalData.fullName,
+        phoneNumber: modalData.phoneNumber,
+        password: originalData!.password,
+        buildingIds: modalData.buildingIds,
+        salary: originalData!.salary,
+        moneyTypeId: originalData!.moneyTypeId,
+        jobTitle: editingData.jobTitle || '',
+        roles: originalData!.roles || [],
+        comment: editingData.comment || '',
+        status:
+          modalData.status !== undefined
+            ? modalData.status
+            : originalData!.status,
+      };
+
+      const result = await updateChief(editingData.id!!, updateData);
+      if (result.success) {
+        toast.success('Muvaffaqiyatli', 'Birgador yangilandi');
+        setEditingData({});
+        setOriginalData(null);
+        handleCloseModal();
+      } else {
+        toast.error('Xatolik', result.error || 'Yangilashda xatolik');
+      }
+    } else {
+      const success = await handleCreate(modalData);
+      if (success) {
+        handleCloseModal();
+      }
     }
   }, [modalData, handleCreate, handleCloseModal]);
+
+  const handleHistoryClick = useCallback(async (row: ChiefDisplayItem) => {
+    try {
+      const res = await getHistory(row.id);
+      setHistoryData({ ...res, fullName: row.fullName, job: row.job });
+      setOpenHistory(true);
+    } catch (error) {
+      toast.error('Хатолик', 'Тарихни олиб бўлмади');
+    }
+  }, []);
 
   // Table config
   const tableConfigBase = useMemo(
@@ -180,8 +279,9 @@ const ChiefsPage = () => {
         onSaveEdit: handleSaveEdit,
         onCancelEdit: handleCancelEdit,
         onDeleteClick: handleDeleteClick,
-        onRowClick: handleRowEdit,
+        onRowClick: handleRowClick,
         onSortChange: handleSortChange,
+        onHistoryClick: handleHistoryClick,
       }),
     [
       editingRowId,
@@ -217,14 +317,13 @@ const ChiefsPage = () => {
   );
 
   const hasActiveFilters = useMemo(
-    () => !!searchText || !!filterStatus || !!filterBuildingId,
+    () => !!searchText || (!!filterBuildingId && filterBuildingId.length > 0),
     [searchText, filterStatus, filterBuildingId]
   );
 
   const handleClearFilters = useCallback(() => {
     setSearchText('');
-    setFilterStatus(null);
-    setFilterBuildingId(null);
+    setFilterBuildingId([]);
   }, []);
 
   // Render
@@ -257,6 +356,10 @@ const ChiefsPage = () => {
     <div className="w-full flex flex-col">
       <div ref={filtersRef} className="sticky top-0 z-10 pb-4 bg-white">
         <ChiefFilters
+          filterTo={dateTo}
+          filterFrom={dateFrom}
+          onFilterFromChange={handleDateFrom}
+          onFilterToChange={handleDateTo}
           searchText={searchText}
           onSearchChange={setSearchText}
           filterStatus={filterStatus}
@@ -264,10 +367,10 @@ const ChiefsPage = () => {
           filterBuildingId={filterBuildingId}
           onBuildingChange={setFilterBuildingId}
           buildings={buildings}
-              page={page}
-              size={size}
-              total={metadata.total}
-              onPageChange={setPage}
+          page={page}
+          size={size}
+          total={metadata.total}
+          onPageChange={setPage}
           onSizeChange={setSize}
           onAddNew={handleOpenModal}
           onColumnSettingsClick={() => setColumnVisibilityDialogOpen(true)}
@@ -308,6 +411,7 @@ const ChiefsPage = () => {
       )}
 
       <ChiefCreateModal
+        isEditing={isEditing}
         open={isModalOpen}
         onOpenChange={setIsModalOpen}
         modalData={modalData}
@@ -326,6 +430,12 @@ const ChiefsPage = () => {
         confirmText="Ўчириш"
         cancelText="Бекор қилиш"
         variant="destructive"
+      />
+
+      <ChiefHistoryDialog
+        open={openHistory}
+        onOpenChange={setOpenHistory}
+        data={historyData}
       />
     </div>
   );

@@ -1,14 +1,7 @@
-import { Save, X, Trash2 } from 'lucide-react';
+import { Save, X, Trash2, History, PencilLine } from 'lucide-react';
 import type { DataTableConfig } from '@/components/common/DataTable/types';
-import type { ChiefItem } from '../types/index';
-import {
-  FullNameCell,
-  PhoneCell,
-  JobTitleCell,
-  BuildingCell,
-  StatusCell,
-  CommentCell,
-} from '../components/ChiefCellRenderers';
+import type { ChiefDisplayItem, ChiefItem } from '../types/index';
+import { FullNameCell, PhoneCell } from '../components/ChiefCellRenderers';
 
 interface TableConfigProps {
   editingRowId: number | null;
@@ -24,17 +17,17 @@ interface TableConfigProps {
   onSaveEdit: () => void;
   onCancelEdit: () => void;
   onDeleteClick: (id: number) => void;
-  onRowClick: (row: ChiefItem) => void;
+  onRowClick: (row: ChiefDisplayItem) => void;
   onSortChange?: (
     sorts: Array<{ field: string; direction: 'asc' | 'desc' }>
   ) => void;
+  onHistoryClick: (row: ChiefDisplayItem) => void;
 }
 
 export const createChiefsTableConfig = ({
   editingRowId,
   editingData,
   copiedPhone,
-  buildingOptions,
   onCellEdit,
   onCopyPhone,
   onSaveEdit,
@@ -42,7 +35,8 @@ export const createChiefsTableConfig = ({
   onDeleteClick,
   onRowClick,
   onSortChange,
-}: TableConfigProps): DataTableConfig<ChiefItem> => {
+  onHistoryClick,
+}: TableConfigProps): DataTableConfig<ChiefDisplayItem> => {
   return {
     columns: [
       {
@@ -50,7 +44,7 @@ export const createChiefsTableConfig = ({
         label: 'Ф.И.Ш',
         accessor: 'fullName',
         width: 20,
-        editable: true,
+        editable: false,
         sortable: true,
         render: (value, row) => (
           <FullNameCell
@@ -67,7 +61,7 @@ export const createChiefsTableConfig = ({
         label: 'Телефон',
         accessor: 'phoneNumber',
         width: 15,
-        editable: true,
+        editable: false,
         sortable: true,
         render: (value, row) => (
           <PhoneCell
@@ -84,69 +78,63 @@ export const createChiefsTableConfig = ({
       {
         id: 'jobTitle',
         label: 'Касби',
-        accessor: 'jobTitle',
+        accessor: 'job',
         width: 15,
-        editable: true,
+        editable: false,
         sortable: true,
-        render: (value, row) => (
-          <JobTitleCell
-            value={value}
-            row={row}
-            isEditing={editingRowId === row.id}
-            editingData={editingData}
-            onCellEdit={onCellEdit}
-          />
-        ),
       },
       {
-        id: 'buildings',
-        label: 'Объектлар',
-        accessor: 'buildings',
+        id: 'total',
+        label: 'Жами сумма',
+        accessor: 'total',
         width: 15,
-        editable: true,
+        editable: false,
         sortable: false,
-        render: (value, row) => (
-          <BuildingCell
-            value={value}
-            row={row}
-            isEditing={editingRowId === row.id}
-            editingData={editingData}
-            onCellEdit={onCellEdit}
-            buildingOptions={buildingOptions}
-          />
+        render: (value) => (
+          <span>
+            {value
+              ? value.toLocaleString('en-US', {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 3,
+                })
+              : 0}
+          </span>
         ),
       },
       {
-        id: 'status',
-        label: 'Статус',
-        accessor: 'status',
+        id: 'made',
+        label: 'Олган сумма',
+        accessor: 'made',
         width: 10,
-        editable: true,
+        editable: false,
         sortable: true,
-        render: (value, row) => (
-          <StatusCell
-            isEditing={editingRowId === row.id}
-            value={value}
-            row={row}
-            editingData={editingData}
-            onCellEdit={onCellEdit}
-          />
+        render: (value) => (
+          <span>
+            {value
+              ? value.toLocaleString('en-US', {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 3,
+                })
+              : 0}
+          </span>
         ),
       },
       {
-        id: 'comment',
-        label: 'Изоҳ',
-        accessor: 'comment',
+        id: 'rest',
+        label: 'Қолган сумма',
+        accessor: 'rest',
         width: 15,
-        editable: true,
-        render: (value, row) => (
-          <CommentCell
-            value={value}
-            row={row}
-            isEditing={editingRowId === row.id}
-            editingData={editingData}
-            onCellEdit={onCellEdit}
-          />
+        editable: false,
+        sortable: true,
+        render: (value) => (
+          <span>
+            {value
+              ? value.toLocaleString('en-US', {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 3,
+                })
+              : 0}
+          </span>
         ),
       },
     ],
@@ -164,6 +152,20 @@ export const createChiefsTableConfig = ({
         variant: 'ghost',
         onClick: onCancelEdit,
         show: (row) => editingRowId === row.id,
+      },
+      {
+        label: 'Ўзгартириш',
+        icon: <PencilLine size={16} className="text-black" />,
+        variant: 'destructive',
+        onClick: onRowClick,
+        show: (row) => editingRowId !== row.id,
+      },
+      {
+        label: 'Тарих',
+        icon: <History size={16} className="text-black" />,
+        variant: 'destructive',
+        onClick: onHistoryClick,
+        show: (row) => editingRowId !== row.id,
       },
       {
         label: 'Ўчириш',

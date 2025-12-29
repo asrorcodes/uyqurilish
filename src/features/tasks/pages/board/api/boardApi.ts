@@ -168,7 +168,10 @@ const transformActiveBoardItem = (item: ActiveBoardApiItem): BoardWorkItem => {
 
 // "Яратилди" (requires) uchun order'ni yangilash
 // PATCH /works/boards/requires/{id}/order?order={orderId}
-export const updateCreatedOrder = async (id: number, order: number): Promise<void> => {
+export const updateCreatedOrder = async (
+  id: number,
+  order: number
+): Promise<void> => {
   await api.patch(
     `/works/boards/requires/${id}/order`,
     {},
@@ -178,9 +181,42 @@ export const updateCreatedOrder = async (id: number, order: number): Promise<voi
   );
 };
 
+export const deleteCreatedOrder = async (id: Number) => {
+  try {
+    await api.delete(`/pto/works/required/${id}`);
+    return {
+      success: true,
+    };
+  } catch (error: any) {
+    return {
+      success: false,
+      message: error?.response?.data?.message || 'Xatolik yuz berdi',
+      status: error?.response?.status,
+    };
+  }
+};
+
+export const deleteWorkOrder = async (id: Number) => {
+  try {
+    await api.delete(`/foreman/works/orders/${id}`);
+    return {
+      success: true,
+    };
+  } catch (error: any) {
+    return {
+      success: false,
+      message: error?.response?.data?.message || 'Xatolik yuz berdi',
+      status: error?.response?.status,
+    };
+  }
+};
+
 // "Жараёнда" va "Якунланди" (orders) uchun order'ni yangilash
 // PATCH /works/boards/orders/{id}/order?order={orderId}
-export const updateOrdersOrder = async (id: number, order: number): Promise<void> => {
+export const updateOrdersOrder = async (
+  id: number,
+  order: number
+): Promise<void> => {
   await api.patch(
     `/works/boards/orders/${id}/order`,
     {},
@@ -227,7 +263,7 @@ const transformWorksItem = (item: WorksItem): BoardWorkItem => {
     progress,
     completedAmount,
     totalAmount,
-    totalPrice: 0
+    totalPrice: 0,
   };
 };
 
@@ -561,6 +597,7 @@ export interface WorkOrderResourceHistoryItem {
   moneyTypeName: string;
   moneyTypeId: number;
   requisitionStatus: string | null;
+  usedDate: string;
 }
 
 // Pre-payment (avans) item
@@ -586,11 +623,23 @@ export interface PrePaymentsResponse {
   };
 }
 
-export const createWorkOrder = async (
-  data: CreateWorkOrderRequest
-): Promise<any> => {
-  const res = await api.post('/works/boards/orders', data);
-  return res.data;
+export const createWorkOrder = async (data: CreateWorkOrderRequest) => {
+  try {
+    const res = await api.post('/works/boards/orders', data);
+
+    // success
+    return {
+      success: true,
+      data: res.data,
+    };
+  } catch (error: any) {
+    // fail
+    return {
+      success: false,
+      message: error?.response?.data?.message || 'Xatolik yuz berdi',
+      status: error?.response?.status,
+    };
+  }
 };
 
 // GET work order by ID
@@ -764,16 +813,16 @@ export const getRequiredResourcesForCreatedWork = async (
   } = {}
 ): Promise<RequiredResourcesResponse> => {
   const { type, page = 0, size = 10, search } = params;
-  
+
   const queryParams = new URLSearchParams();
   queryParams.append('requiredWorkId', String(requiredWorkId));
   queryParams.append('page', String(page));
   queryParams.append('size', String(size));
-  
+
   if (type) {
     queryParams.append('type', type);
   }
-  
+
   if (search && search.trim()) {
     queryParams.append('search', search.trim());
   }
@@ -803,5 +852,223 @@ export const getWorkReportByRequiredWorkId = async (
       requiredWorkId,
     },
   });
+  return res.data;
+};
+
+// ==========================================
+// CREATE WORK (POST /works/boards/requires)
+// ==========================================
+
+export type CreateWorkResourceType = 'MATERIAL' | 'INSTRUMENT' | 'TECHNIQUE';
+
+export interface CreateWorkResource {
+  type: CreateWorkResourceType;
+  resourceCode: string;
+  resourceName: string;
+  unit: string;
+  amount: number;
+  unitPrice: number | null; // null for MATERIAL and INSTRUMENT, number for TECHNIQUE
+  moneyTypeId: number;
+}
+
+export interface CreateWorkRequest {
+  categoryName: string;
+  workCode: string;
+  workTypeName: string;
+  workTypeUnit: string;
+  amount: number;
+  unitPrice: number;
+  moneyTypeId: number;
+  buildingSectionId: number;
+  start: string;
+  end: string;
+  comment?: string;
+  resources?: CreateWorkResource[];
+}
+
+export interface CreateWorkResponse {
+  data: any;
+  message: string | null;
+  statusCode: number;
+}
+
+export const createWork = async (
+  data: CreateWorkRequest
+): Promise<CreateWorkResponse> => {
+  const res = await api.post<CreateWorkResponse>(
+    '/works/boards/requires',
+    data
+  );
+  return res.data;
+};
+
+// ==========================================
+// GET RESOURCE SELECTIONS (for CreateWorkModal)
+// ==========================================
+
+export interface ResourceSelectionItem {
+  materialType: string;
+  code: string;
+  amount: number;
+  resourceTypeId: number;
+  unit: string;
+  url: string;
+  isFavorite: boolean;
+  planAmount: number | null;
+  usedAmount: number;
+}
+
+export interface ResourceSelectionsResponse {
+  data: ResourceSelectionItem[];
+  message: string | null;
+  statusCode: number;
+  metadata: {
+    page: number;
+    size: number;
+    total: number;
+  };
+}
+
+export const getResourceSelections = async (
+  buildingId: number,
+  params: {
+    type?: 'MATERIAL' | 'INSTRUMENT' | 'TECHNIQUE';
+    page?: number;
+    size?: number;
+    search?: string;
+  } = {}
+): Promise<ResourceSelectionsResponse> => {
+  const { type = 'MATERIAL', page = 0, size = 10, search } = params;
+
+  const queryParams = new URLSearchParams();
+  queryParams.append('buildingId', String(buildingId));
+  queryParams.append('type', type);
+  queryParams.append('page', String(page));
+  queryParams.append('size', String(size));
+
+  if (search && search.trim()) {
+    queryParams.append('search', search.trim());
+  }
+
+  const response = await api.get<{
+    data: ResourceSelectionItem[];
+    message: string | null;
+    statusCode: number;
+    metadata: {
+      page: number;
+      size: number;
+      total: number;
+    };
+  }>(`/foreman/works/orders/resources/selections?${queryParams.toString()}`);
+
+  // Return response in expected format
+  return {
+    data: response.data.data || [],
+    message: response.data.message,
+    statusCode: response.data.statusCode,
+    metadata: response.data.metadata || {
+      page,
+      size,
+      total: 0,
+    },
+  };
+};
+
+// ==========================================
+// REQUEST MONEY FOR SELECTED WORKS
+// ==========================================
+
+export interface RequestMoneyItem {
+  id: number;
+  amount: number;
+  comment?: string;
+}
+
+export interface RequestMoneyResponse {
+  data: any;
+  message: string | null;
+  statusCode: number;
+}
+
+export const requestMoneyForSelectedWorks = async (
+  requests: RequestMoneyItem[]
+): Promise<RequestMoneyResponse> => {
+  const res = await api.post<RequestMoneyResponse>(
+    '/works/boards/orders/requests',
+    requests
+  );
+  return res.data;
+};
+
+// ==========================================
+// ARCHIVE CREATED WORKS (PATCH /works/boards/requires/status/all?status=ARCHIVED)
+// ==========================================
+
+export interface ArchiveCreatedWorksResponse {
+  data: any;
+  message: string | null;
+  statusCode: number;
+}
+
+export const archiveCreatedWorks = async (
+  workIds: number[]
+): Promise<ArchiveCreatedWorksResponse> => {
+  const res = await api.patch<ArchiveCreatedWorksResponse>(
+    '/works/boards/requires/status/all',
+    workIds,
+    {
+      params: {
+        status: 'ARCHIVED',
+      },
+    }
+  );
+  return res.data;
+};
+
+// ==========================================
+// PAY WORK ORDER (POST /foreman/works/orders/pay)
+// ==========================================
+
+export interface PayWorkOrderRequest {
+  id: number;
+  comment: string;
+  amount: number;
+}
+
+export interface PayWorkOrderResponse {
+  data: any;
+  message: string | null;
+  statusCode: number;
+}
+
+export const payWorkOrder = async (
+  data: PayWorkOrderRequest
+): Promise<PayWorkOrderResponse> => {
+  const res = await api.post<PayWorkOrderResponse>(
+    '/foreman/works/orders/pay',
+    data
+  );
+  return res.data;
+};
+
+// ==========================================
+// GET BALANCE (GET /transactions/balance)
+// ==========================================
+
+export interface BalanceItem {
+  moneyType: string;
+  totalIncome: number;
+  totalExpense: number;
+}
+
+export interface BalanceResponse {
+  data: BalanceItem[];
+  message: string | null;
+  statusCode: number;
+  metadata: null;
+}
+
+export const getBalance = async (): Promise<BalanceResponse> => {
+  const res = await api.get<BalanceResponse>('/transactions/balance');
   return res.data;
 };

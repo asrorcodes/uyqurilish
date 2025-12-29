@@ -283,6 +283,8 @@ export const AppSidebar = memo(function AppSidebar({
       'paymoneytocounterparties',
     ];
 
+    const isForeman = user?.roles.includes('FOREMAN');
+
     tabIds.forEach((tabId) => {
       const permissionItem = permissionsData.find((p: any) => p.name === tabId);
 
@@ -293,6 +295,14 @@ export const AppSidebar = memo(function AppSidebar({
         permissionItem.permission !== null &&
         permissionItem.permission !== undefined;
     });
+
+    if (isForeman) {
+      permissions['resourcerequest'] = true;
+      permissions['workrequest'] = false;
+      permissions['moneyrequest'] = true;
+      permissions['requestmoneyfromcounterparties'] = false;
+      permissions['paymoneytocounterparties'] = false;
+    }
 
     return permissions;
   }, [permissionsData]);
@@ -329,7 +339,7 @@ export const AppSidebar = memo(function AppSidebar({
                 <Building2 className="size-4" />
               </div>
               <div className="flex flex-col leading-tight flex-1 min-w-0">
-                <span className="font-semibold truncate">BuildPro ERP</span>
+                <span className="font-semibold truncate">Build ERP</span>
                 <span className="text-xs text-muted-foreground">v1.0.0</span>
               </div>
             </SidebarMenuButton>
@@ -866,55 +876,84 @@ export const AppSidebar = memo(function AppSidebar({
                         <ChevronRight className="size-4" />
                       )}
                     </SidebarMenuButton>
+
+                    {/* 
+                    
+                    <SidebarMenuSubButton
+                            asChild
+                            isActive={
+                              location.pathname === '/resource-estimates' &&
+                              searchParams.get('tab') === 'all'
+                            }
+                          >
+                            <NavLink
+                              to="/resource-estimates?tab=all"
+                              className="flex items-center gap-2"
+                            >
+                              <PackageSearch className="size-4" />
+                              <span>Барчаси</span>
+                            </NavLink>
+                          </SidebarMenuSubButton>
+                    
+                    */}
+
                     {isSettingsDropdownOpen && (
                       <SidebarMenuSub>
                         <SidebarMenuSubItem>
-                          <NavLink to="/settings?tab=currency">
-                            {({ isActive }) => (
-                              <SidebarMenuSubButton asChild isActive={isActive}>
-                                <span className="flex items-center gap-2">
-                                  <DollarSign className="size-4" />
-                                  <span>Пул турлари</span>
-                                </span>
-                              </SidebarMenuSubButton>
-                            )}
-                          </NavLink>
+                          <SidebarMenuSubButton
+                            asChild
+                            isActive={
+                              location.pathname == '/settings' &&
+                              searchParams.get('tab') === 'currency'
+                            }
+                          >
+                            <NavLink to="/settings?tab=currency">
+                              <DollarSign className="size-4" />
+                              <span>Пул турлари</span>
+                            </NavLink>
+                          </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
                         <SidebarMenuSubItem>
-                          <NavLink to="/settings?tab=measurements">
-                            {({ isActive }) => (
-                              <SidebarMenuSubButton asChild isActive={isActive}>
-                                <span className="flex items-center gap-2">
-                                  <Ruler className="size-4" />
-                                  <span>Бирликлар</span>
-                                </span>
-                              </SidebarMenuSubButton>
-                            )}
-                          </NavLink>
+                          <SidebarMenuSubButton
+                            asChild
+                            isActive={
+                              location.pathname == '/settings' &&
+                              searchParams.get('tab') === 'measurements'
+                            }
+                          >
+                            <NavLink to="/settings?tab=measurements">
+                              <Ruler className="size-4" />
+                              <span>Бирликлар</span>
+                            </NavLink>
+                          </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
                         <SidebarMenuSubItem>
-                          <NavLink to="/settings?tab=tags">
-                            {({ isActive }) => (
-                              <SidebarMenuSubButton asChild isActive={isActive}>
-                                <span className="flex items-center gap-2">
-                                  <Tag className="size-4" />
-                                  <span>Теглар</span>
-                                </span>
-                              </SidebarMenuSubButton>
-                            )}
-                          </NavLink>
+                          <SidebarMenuSubButton
+                            asChild
+                            isActive={
+                              location.pathname == '/settings' &&
+                              searchParams.get('tab') === 'tags'
+                            }
+                          >
+                            <NavLink to="/settings?tab=tags">
+                              <Tag className="size-4" />
+                              <span>Теглар</span>
+                            </NavLink>
+                          </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
                         <SidebarMenuSubItem>
-                          <NavLink to="/settings?tab=warehouses">
-                            {({ isActive }) => (
-                              <SidebarMenuSubButton asChild isActive={isActive}>
-                                <span className="flex items-center gap-2">
-                                  <Warehouse className="size-4" />
-                                  <span>Омборхоналар</span>
-                                </span>
-                              </SidebarMenuSubButton>
-                            )}
-                          </NavLink>
+                          <SidebarMenuSubButton
+                            asChild
+                            isActive={
+                              location.pathname == '/settings' &&
+                              searchParams.get('tab') === 'warehouses'
+                            }
+                          >
+                            <NavLink to="/settings?tab=warehouses">
+                              <Warehouse className="size-4" />
+                              <span>Омборхоналар</span>
+                            </NavLink>
+                          </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
                       </SidebarMenuSub>
                     )}

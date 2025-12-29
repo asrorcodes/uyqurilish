@@ -36,6 +36,32 @@ const formatDate = (iso: string | null | undefined) => {
   return `${dd}.${mm}.${yyyy}`;
 };
 
+const STATUS_CONFIG: Record<
+  'Tasdiqlandi' | 'Rad etildi' | 'Kutilmoqda' | "Jo‘natildi",
+  { color: string; bg: string; border: string }
+> = {
+  Tasdiqlandi: {
+    color: 'text-green-700',
+    bg: 'bg-green-50',
+    border: 'border-green-200',
+  },
+  'Rad etildi': {
+    color: 'text-red-700',
+    bg: 'bg-red-50',
+    border: 'border-red-200',
+  },
+  Kutilmoqda: {
+    color: 'text-amber-700',
+    bg: 'bg-amber-50',
+    border: 'border-amber-200',
+  },
+  "Jo‘natildi": {
+    color: 'text-blue-700',
+    bg: 'bg-blue-50',
+    border: 'border-blue-200',
+  },
+};
+
 const CounterpartiesPay = () => {
   // Pagination states
   const [page, setPage] = useState(0);
@@ -57,7 +83,9 @@ const CounterpartiesPay = () => {
         const res = await permissions();
         const list = res?.data || [];
         // paymoneytocounterparties permission ni topish
-        const item = list.find((p: any) => p?.name === 'paymoneytocounterparties');
+        const item = list.find(
+          (p: any) => p?.name === 'paymoneytocounterparties'
+        );
         // paymoneytocounterparties->permission->isMadeMoney
         const isMadeMoney = Boolean(item?.permission?.isMadeMoney);
         setCanMadeMoney(isMadeMoney);
@@ -127,6 +155,7 @@ const CounterpartiesPay = () => {
         accessor: 'deliveryDate' as any,
       },
       { id: 'givenDate', label: 'БЕРИЛГАН САНА', accessor: 'givenDate' as any },
+      { id: 'status', label: 'СТАТУС', accessor: 'status' as any },
       { id: 'comment', label: 'ИЗОҲ', accessor: 'note' as any },
       { id: 'total', label: 'ЖАМИ', accessor: 'total' as any },
     ],
@@ -282,8 +311,7 @@ const CounterpartiesPay = () => {
                 col.id === 'source' ||
                 col.id === 'requestedDate' ||
                 col.id === 'deliveryDate' ||
-                col.id === 'givenDate' ||
-                col.id === 'total'
+                col.id === 'givenDate'
                   ? 'col-span-2'
                   : 'col-span-1';
               const textAlign = col.id === 'total' ? 'text-right' : '';
@@ -306,6 +334,7 @@ const CounterpartiesPay = () => {
             {sources.map((source, idx) => {
               const isSourceOpen = !!expandedSources[source.id];
               const total = sourceTotal(source);
+              const statusConfig = STATUS_CONFIG[source.status];
 
               return (
                 <div
@@ -321,8 +350,7 @@ const CounterpartiesPay = () => {
                         col.id === 'source' ||
                         col.id === 'requestedDate' ||
                         col.id === 'deliveryDate' ||
-                        col.id === 'givenDate' ||
-                        col.id === 'total'
+                        col.id === 'givenDate'
                           ? 'col-span-2'
                           : 'col-span-1';
                       const borderRight =
@@ -393,6 +421,21 @@ const CounterpartiesPay = () => {
                             className={`${colSpan} text-sm text-gray-700 ${borderRight} px-4 truncate min-w-0`}
                           >
                             {formatDate(source.givenDate || null)}
+                          </div>
+                        );
+                      }
+
+                      if (col.id === 'status') {
+                        return (
+                          <div
+                            key={col.id}
+                            className={`${colSpan} ${borderRight} px-4 min-w-0`}
+                          >
+                            <span
+                              className={`inline-block px-2.5 py-1 text-xs font-medium rounded ${statusConfig.bg} ${statusConfig.color} ${statusConfig.border}`}
+                            >
+                              {source.status}
+                            </span>
                           </div>
                         );
                       }
@@ -591,7 +634,10 @@ const CounterpartiesPay = () => {
                                       <Button
                                         className="h-8 text-xs px-3 bg-green-500 hover:bg-green-600 text-white border-0"
                                         size="sm"
-                                        disabled={!canMadeMoney || requestingPay[contractorKey]}
+                                        disabled={
+                                          !canMadeMoney ||
+                                          requestingPay[contractorKey]
+                                        }
                                         onClick={() =>
                                           handlePay(
                                             source.id,

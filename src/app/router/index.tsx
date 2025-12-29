@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import MainLayout from '../layouts/MainLayout';
 import AuthLayout from '../layouts/AuthLayout';
+import { BoardHeaderProvider } from '@/features/tasks/pages/board/context/BoardHeaderContext';
 
 import {
   ContractorsPage,
@@ -8,6 +9,8 @@ import {
   FinancePage,
   LoginPage,
   ObjectsPage,
+  BuildingDetailPage,
+  BuildingSectionDetailPage,
   PermissionsPage,
   ProtectedRoute,
   ReportsPage,
@@ -43,7 +46,11 @@ export const router = createBrowserRouter(
       element: <ProtectedRoute />,
       children: [
         {
-          element: <MainLayout />,
+          element: (
+            <BoardHeaderProvider>
+              <MainLayout />
+            </BoardHeaderProvider>
+          ),
           children: [
             {
               index: true,
@@ -53,6 +60,8 @@ export const router = createBrowserRouter(
             { path: 'admins', element: <AdminsPage /> },
             { path: 'tariffs', element: <TariffsPage /> },
             { path: 'objects', element: <ObjectsPage /> },
+            { path: 'objects/:id', element: <BuildingDetailPage /> },
+            { path: 'objects/:id/sections/:sectionId', element: <BuildingSectionDetailPage /> },
             { path: 'employees', element: <EmployeesPage /> },
             { path: 'chiefs', element: <ChiefsPage /> },
             { path: 'tasks/board', element: <TasksBoardPage /> },

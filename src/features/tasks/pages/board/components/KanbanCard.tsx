@@ -13,6 +13,13 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import type { BoardWorkItem } from '../types';
 import {
   formatDate,
@@ -27,6 +34,9 @@ interface KanbanCardProps {
   onDuplicate?: (work: BoardWorkItem) => void;
   onArchive?: (work: BoardWorkItem) => void;
   onDelete?: (work: BoardWorkItem) => void;
+  isSelected?: boolean;
+  onToggleSelect?: (work: BoardWorkItem, selected: boolean) => void;
+  isCheckboxDisabled?: boolean;
 }
 
 export const KanbanCard = memo(
@@ -36,8 +46,12 @@ export const KanbanCard = memo(
     onDuplicate,
     onArchive,
     onDelete,
+    isSelected = false,
+    onToggleSelect,
+    isCheckboxDisabled = false,
   }: KanbanCardProps) => {
     const [menuOpen, setMenuOpen] = useState(false);
+    const [infoOpen, setInfoOpen] = useState(false);
 
     // Memoize computed values
     const progress = useMemo(() => work.progress || 0, [work.progress]);
@@ -78,7 +92,7 @@ export const KanbanCard = memo(
         // Kasr qismini 3 xonaga yaxlitlash
         const rounded = Math.round(num * 1000) / 1000;
         // 3 xonali formatda ko'rsatish
-        return rounded.toLocaleString('en-En', {
+        return rounded.toLocaleString('en-US', {
           minimumFractionDigits: 0,
           maximumFractionDigits: 3,
         });
@@ -151,11 +165,11 @@ export const KanbanCard = memo(
                   </span>
                   <span
                     className="text-blue-600 truncate"
-                    title={`${work.amount.toLocaleString('en-En')} ${
+                    title={`${work.amount.toLocaleString('en-US')} ${
                       work.unit
                     }`}
                   >
-                    {work.amount.toLocaleString('en-En')}{' '}
+                    {work.amount.toLocaleString('en-US')}{' '}
                     <span className="text-xs">{work.unit}</span>
                   </span>
                 </div>
@@ -173,7 +187,7 @@ export const KanbanCard = memo(
                   <div className="flex flex-col">
                     <button
                       onClick={handleDuplicate}
-                      className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded transition-colors"
+                      className="hidden items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded transition-colors"
                     >
                       <Copy className="h-4 w-4 text-gray-500" />
                       <span>Дубликат қилиш</span>
@@ -229,7 +243,7 @@ export const KanbanCard = memo(
                   </div>
                 </div>
                 <span className="font-medium text-sm mr-8">
-                  {work.totalPrice.toLocaleString('en-En')} UZS
+                  {work.totalPrice.toLocaleString('en-US')} UZS
                 </span>
               </div>
             )}
@@ -292,6 +306,44 @@ export const KanbanCard = memo(
         {/* Bo'lim nomi va kategoriya — pastki qatorda */}
         {(work.buildingSectionName || work.categoryName) && (
           <div className="flex items-center justify-start text-gray-500 gap-4">
+            <span
+              onClick={(e) => {
+                e.stopPropagation();
+                if (isCheckboxDisabled) {
+                  setInfoOpen(true);
+                  return;
+                }
+                if (onToggleSelect) {
+                  onToggleSelect(work, !isSelected);
+                }
+              }}
+              onMouseDown={(e) => {
+                if (isCheckboxDisabled) {
+                  e.stopPropagation();
+                  e.preventDefault();
+                  setInfoOpen(true);
+                }
+              }}
+              className={`flex items-center gap-1 ${
+                isCheckboxDisabled
+                  ? 'cursor-not-allowed opacity-50'
+                  : 'cursor-pointer'
+              }`}
+            >
+              <input
+                type="checkbox"
+                className={`size-4 ${isCheckboxDisabled ? 'pointer-events-none' : 'cursor-pointer'}`}
+                checked={isSelected}
+                disabled={isCheckboxDisabled}
+                onChange={(e) => {
+                  e.stopPropagation();
+                  if (!isCheckboxDisabled) {
+                    onToggleSelect?.(work, e.target.checked);
+                  }
+                }}
+              />
+              <span className="text-xs"></span>
+            </span>
             <span className="flex items-center gap-1 truncate max-w-[140px] px-2 py-1 rounded-full font-medium text-xs bg-blue-100/40 text-blue-600">
               <Building size={14} className="text-blue-600" />
               {work.buildingSectionName || ''}
@@ -303,6 +355,54 @@ export const KanbanCard = memo(
             </span>
           </div>
         )}
+
+        {/* Info modal: boshqa ustunlarda tanlash mumkin emasligi haqida */}
+        <Dialog
+          open={infoOpen}
+          onOpenChange={(open) => {
+            // Faqat yopish icon bosilganda yopiladi
+            if (!open) {
+              setInfoOpen(false);
+            }
+          }}
+        >
+          <DialogContent
+            className="sm:max-w-md"
+            onClick={(e) => {
+              // Ichkarida bosilganda kartochka onClick'i ishga tushmasin
+              e.stopPropagation();
+            }}
+            onPointerDown={(e) => {
+              // Pointer bosilganda ham kartochka eventlarini bloklaymiz
+              e.stopPropagation();
+            }}
+            onInteractOutside={(e) => {
+              // Modal tashqarisiga bosganda yopilmasligi uchun
+              e.preventDefault();
+            }}
+            onEscapeKeyDown={(e) => {
+              // Escape bosganda yopilmasligi uchun
+              e.preventDefault();
+            }}
+          >
+            <DialogHeader>
+              <DialogTitle className="text-base">
+                Танлаш мумкин эмас
+              </DialogTitle>
+              <DialogDescription className="text-sm">
+                Бошқа устунда аллақачон ишлар танланган. Бир вақтнинг ўзида
+                фақат <span className="font-semibold">бирта устун</span>{' '}
+                бўйича ишларни танлаш мумкин.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="mt-2 text-xs text-gray-500 space-y-1">
+              <p>
+                Янги устундан танлаш учун аввал жорий устундаги танланган
+                ишларни бекор қилинг.
+              </p>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
     );
   }

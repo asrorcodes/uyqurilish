@@ -25,7 +25,7 @@ import type { DataTableAction } from '@/components/common/DataTable/types';
 import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
 import { useFinanceColumns } from '../hooks/useFinanceColumns';
 import { useDynamicHeight } from '@/hooks/useDynamicHeight';
-import { useEmployees } from "@/features/employees/hooks/useEmployees";
+import { useEmployees } from '@/features/employees/hooks/useEmployees';
 
 const FinancePage = () => {
   const toast = useAppToast();
@@ -36,7 +36,7 @@ const FinancePage = () => {
     filtersRef as React.RefObject<HTMLElement>,
     {
       minHeight: 400,
-      topOffset: 40,
+      topOffset: 30,
     }
   );
 

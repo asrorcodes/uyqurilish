@@ -17,7 +17,7 @@ const SettingsPage = () => {
   }, [tabFromUrl]);
 
   return (
-    <div className="p-2 bg-white">
+    <div className="bg-white">
       {/* Dynamic content */}
       <div className="rounded-lg shadow-sm">
         {activeTab === "currency" && <Currency />}

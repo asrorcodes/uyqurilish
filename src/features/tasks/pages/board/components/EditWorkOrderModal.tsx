@@ -31,9 +31,14 @@ import {
   Wallet,
   Trash2,
   Eye,
+  Plus,
 } from 'lucide-react';
 import { FormattedNumberInput } from '@/components/common/inputs/FormattedNumberInput';
+import { PhoneNumberInput } from '@/components/common/inputs/PhoneNumberInput';
 import { useBrigadirs } from '../../work-plan/hooks/useWorkPlan';
+import { chiefCreate } from '@/features/chiefs/api/chiefApi';
+import { useRoles } from '@/features/chiefs/hooks/useChiefs';
+import type { ChiefCreateRequest } from '@/features/chiefs/types';
 import { useEstimateResources } from '../hooks/useEstimateResources';
 import { useBuildings } from '@/hooks/common/useBuildings';
 import { useBuildingSection } from '@/hooks/common/useBuildingSection';
@@ -49,12 +54,13 @@ import {
   getWorkOrderResources,
   getWorkOrderPrePayments,
   updateWorkStatus,
-  requestMoneyForWorkOrder,
+  payWorkOrder,
   type UpdateWorkOrderRequest,
   type WorkOrderDetail,
   type WorkOrderResourceHistoryItem,
   type PrePaymentItem,
   type Files,
+  type PayWorkOrderRequest,
 } from '../api/boardApi';
 import type { BoardWorkItem } from '../types';
 import { useAppToast } from '@/components/common/Toast';
@@ -125,6 +131,19 @@ export const EditWorkOrderModal = ({
   const [filesOpen, setFilesOpen] = useState(false);
   const [brigadirOpen, setBrigadirOpen] = useState(false);
   const [brigadirSearch, setBrigadirSearch] = useState('');
+  const [showCreateBrigadir, setShowCreateBrigadir] = useState(false);
+  const [creatingBrigadir, setCreatingBrigadir] = useState(false);
+  const [newBrigadirData, setNewBrigadirData] = useState<ChiefCreateRequest>({
+    fullName: '',
+    phoneNumber: '',
+    password: 'default123@',
+    buildingIds: buildingId ? [buildingId] : [],
+    salary: null,
+    moneyTypeId: 1,
+    jobTitle: '',
+    roles: [],
+    comment: null,
+  });
 
   // Files state
   const [files, setFiles] = useState<Files[]>([]);
@@ -160,10 +179,30 @@ export const EditWorkOrderModal = ({
   // Details bo'limида ўзгариш бор-йўқлигини кузатиш
   const [isDetailsDirty, setIsDetailsDirty] = useState(false);
 
-  const { brigadirs } = useBrigadirs(requiredWorkId || undefined);
+  const { brigadirs, refetch: refetchBrigadirs } = useBrigadirs(
+    requiredWorkId || undefined
+  );
+  const { chiefRole } = useRoles();
 
   // Get selected brigadir for display
   const selectedBrigadir = brigadirs.find((chief: any) => chief.id === bossId);
+
+  // Filter brigadirs based on search
+  const filteredBrigadirs = useMemo(() => {
+    if (!brigadirSearch.trim()) return brigadirs;
+
+    const searchLower = brigadirSearch.toLowerCase();
+    return brigadirs.filter((chief: any) => {
+      const name = (chief.fullName || chief.name || '').toLowerCase();
+      const jobTitle = (chief.jobTitle || '').toLowerCase();
+      const phone = (chief.phoneNumber || '').toLowerCase();
+      return (
+        name.includes(searchLower) ||
+        jobTitle.includes(searchLower) ||
+        phone.includes(searchLower)
+      );
+    });
+  }, [brigadirs, brigadirSearch]);
 
   // Format number: 3 xonali format va kasr qismi faqat 3 xona
   const formatNumber = useCallback(
@@ -175,7 +214,7 @@ export const EditWorkOrderModal = ({
       // Kasr qismini 3 xonaga yaxlitlash
       const rounded = Math.round(num * 1000) / 1000;
       // 3 xonali formatda ko'rsatish
-      return rounded.toLocaleString('en-En', {
+      return rounded.toLocaleString('en-US', {
         minimumFractionDigits: 0,
         maximumFractionDigits: 3,
       });
@@ -327,8 +366,31 @@ export const EditWorkOrderModal = ({
       setRequiredWorkId(null);
       setCurrentStatus(null);
       setIsDetailsDirty(false);
+      setShowCreateBrigadir(false);
+      setBrigadirSearch('');
+      setNewBrigadirData({
+        fullName: '',
+        phoneNumber: '',
+        password: 'default123@',
+        buildingIds: [],
+        salary: null,
+        moneyTypeId: 1,
+        jobTitle: '',
+        roles: [],
+        comment: null,
+      });
     }
   }, [open]);
+
+  // Update newBrigadirData when buildingId changes
+  useEffect(() => {
+    if (buildingId) {
+      setNewBrigadirData((prev) => ({
+        ...prev,
+        buildingIds: [buildingId],
+      }));
+    }
+  }, [buildingId]);
 
   const handleViewReport = useCallback(
     async (id: number, boosId: number, bossName: string) => {
@@ -499,7 +561,7 @@ export const EditWorkOrderModal = ({
   // Fetch pre-payments for "Olingan avanslar"
   // Dropdown ochilganda (prePaymentsOpen === true) so'rov yuboriladi
   useEffect(() => {
-    if (!prePaymentsOpen || !work?.id) return;
+    if (!work?.id) return;
 
     const fetchPrePayments = async () => {
       try {
@@ -523,7 +585,7 @@ export const EditWorkOrderModal = ({
     };
 
     fetchPrePayments();
-  }, [prePaymentsOpen, work?.id]);
+  }, [work?.id]);
 
   // File upload handlers
   const formatFileSize = (bytes: number): string => {
@@ -672,43 +734,89 @@ export const EditWorkOrderModal = ({
     };
   }, [work, workOrderDetail, workCode, moneyTypeId]);
 
+  //   const handleMoneyRequestSubmit = async (amount: number, comment: string) => {
+  //     // Permission tekshiruvi: isRequestMoney true bo'lishi kerak
+  //     if (!permissions || !permissions.isRequestMoney) {
+  //       toast.error('Xatolik', 'Пул бериш учун рухсат йўқ');
+  //       return;
+  //     }
+
+  //     if (!work?.id) {
+  //       toast.error('Xatolik', 'Иш ID топилмади');
+  //       return;
+  //     }
+
+  //     try {
+  //       // Use new payWorkOrder API
+  //       const payRequest: PayWorkOrderRequest = {
+  //         id: work.id,
+  //         amount,
+  //         comment: comment || '',
+  //       };
+
+  //       await payWorkOrder(payRequest);
+
+  //       // Refresh work order detail to get updated remainAmount
+  //       if (work?.id) {
+  //         const updatedDetail = await getWorkOrder(work.id);
+  //         setWorkOrderDetail(updatedDetail);
+  //       }
+  //       if (onSuccess) {
+  //         onSuccess();
+  //       }
+  //     } catch (error: any) {
+  //       console.error('Error paying work order:', error);
+  //       throw error; // Re-throw so MoneyRequestDialog can handle it
+  //     }
+  //   };
+
+  // Handle spend resources - same as handleSubmit but with selected resources
   const handleMoneyRequestSubmit = async (amount: number, comment: string) => {
     // Permission tekshiruvi: isRequestMoney true bo'lishi kerak
     if (!permissions || !permissions.isRequestMoney) {
-      toast.error('Xatolik', 'Пул сўровлари учун рухсат йўқ');
+      toast.error('Xatolik', 'Пул бериш учун рухсат йўқ');
       return;
     }
 
-    if (!work?.id || !workOrderDetail?.requisitionId) {
-      toast.error('Xatolik', 'Requisition ID topilmadi');
+    if (!work?.id) {
+      toast.error('Xatolik', 'Иш ID топилмади');
       return;
     }
 
     try {
-      await requestMoneyForWorkOrder(
-        workOrderDetail.requisitionId,
-        work.id, // sourceId = work.id
-        {
-          amount,
-          moneyTypeId: moneyTypeId || 1,
-          comment,
-        }
-      );
+      // Use new payWorkOrder API
+      const payRequest: PayWorkOrderRequest = {
+        id: work.id,
+        amount,
+        comment: comment || '',
+      };
+
+      await payWorkOrder(payRequest);
       // Refresh work order detail to get updated remainAmount
       if (work?.id) {
         const updatedDetail = await getWorkOrder(work.id);
         setWorkOrderDetail(updatedDetail);
+
+        // Pre-payments ro'yxatini ham yangilash
+        try {
+          const response = await getWorkOrderPrePayments(work.id);
+          setPrePayments(response.data || []);
+          setPrePaymentsSum(response.metadata?.other?.sum || 0);
+          setPrePaymentsRest(response.metadata?.other?.rest || 0);
+        } catch (error) {
+          console.error('Error refreshing pre-payments:', error);
+        }
       }
+
       if (onSuccess) {
         onSuccess();
       }
     } catch (error: any) {
-      console.error('Error requesting money:', error);
+      console.error('Error paying work order:', error);
       throw error; // Re-throw so MoneyRequestDialog can handle it
     }
   };
 
-  // Handle spend resources - same as handleSubmit but with selected resources
   const handleSpendResources = async () => {
     if (
       !work ||
@@ -833,6 +941,75 @@ export const EditWorkOrderModal = ({
     }
   };
 
+  // Handle create brigadir
+  const handleCreateBrigadir = useCallback(async () => {
+    if (!newBrigadirData.fullName?.trim()) {
+      toast.error('Xatolik', 'F.I.SH majburiy');
+      return;
+    }
+
+    if (!newBrigadirData.phoneNumber?.trim()) {
+      toast.error('Xatolik', 'Telefon raqam majburiy');
+      return;
+    }
+
+    if (!/^\+998\d{9}$/.test(newBrigadirData.phoneNumber)) {
+      toast.error('Xatolik', 'Telefon raqam formati: +998XXXXXXXXX');
+      return;
+    }
+
+    if (!newBrigadirData.jobTitle?.trim()) {
+      toast.error('Xatolik', 'Kasbi majburiy');
+      return;
+    }
+
+    if (!chiefRole) {
+      toast.error('Xatolik', 'Chief roli topilmadi');
+      return;
+    }
+
+    setCreatingBrigadir(true);
+    try {
+      const createdChief = await chiefCreate({
+        ...newBrigadirData,
+        roles: [chiefRole],
+      });
+
+      toast.success('Muvaffaqiyatli', "Birgador qo'shildi");
+
+      // Yangi brigadirni tanlash
+      setBossId(createdChief.id);
+      setBrigadirOpen(false);
+      setShowCreateBrigadir(false);
+      setBrigadirSearch('');
+      setIsDetailsDirty(true);
+
+      // Formani tozalash
+      setNewBrigadirData({
+        fullName: '',
+        phoneNumber: '',
+        password: 'default123@',
+        buildingIds: buildingId ? [buildingId] : [],
+        salary: null,
+        moneyTypeId: 1,
+        jobTitle: '',
+        roles: [],
+        comment: null,
+      });
+
+      // Brigadirlar ro'yxatini yangilash
+      await refetchBrigadirs();
+    } catch (error: any) {
+      console.error('Error creating brigadir:', error);
+      toast.error(
+        'Xatolik',
+        error?.response?.data?.message || "Birgador qo'shishda xatolik"
+      );
+    } finally {
+      setCreatingBrigadir(false);
+    }
+  }, [newBrigadirData, chiefRole, buildingId, toast, refetchBrigadirs]);
+
   if (!work) return null;
   return (
     <>
@@ -849,7 +1026,7 @@ export const EditWorkOrderModal = ({
                     </span>
                   )}
                   {workTypeName && (
-                    <span className="text-gray-900 font-semibold">
+                    <span className="text-gray-900 font-semibold truncate">
                       {workTypeName}
                     </span>
                   )}
@@ -916,7 +1093,7 @@ export const EditWorkOrderModal = ({
                         className="bg-[#635bff] text-white hover:bg-[#5548e6] hover:text-white border-[#635bff] h-8 px-3 text-sm font-medium rounded-md flex items-center gap-2"
                       >
                         <Wallet className="w-4 h-4" />
-                        Пул сўраш
+                        Пул бериш
                       </Button>
                     )}
                   {/* <div className="h-6 w-px bg-gray-300 mx-1"></div> */}
@@ -1424,13 +1601,10 @@ export const EditWorkOrderModal = ({
                     >
                       <div className="flex items-center gap-2 flex-1">
                         <Wallet size={18} className="text-gray-600" />
-                        <span className="font-medium text-gray-900">
-                          Аванслар
-                        </span>
-                        {prePaymentsOpen && prePaymentsSum > 0 && (
+                        {!prePaymentsLoading && (
                           <>
-                            <span className="text-green-600 font-medium ml-4">
-                              Олинган аванслр:{' '}
+                            <span className="text-green-600 font-medium">
+                              Олинган аванслар:{' '}
                               {formatNumberWithDecimals(prePaymentsSum)} сўм
                             </span>
                             <span className="text-blue-600 font-medium ml-4">
@@ -1470,63 +1644,42 @@ export const EditWorkOrderModal = ({
                           !prePaymentsError &&
                           prePayments.length > 0 && (
                             <div className="border rounded-lg overflow-hidden">
-                              <table className="w-full">
+                              <table className="w-full table-fixed">
                                 <thead className="bg-gray-50">
                                   <tr>
-                                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-600">
-                                      Сўралган сана
-                                    </th>
-                                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-600">
+                                    <th className="w-1/3 px-4 py-2 text-left text-xs font-medium text-gray-600">
                                       Берилган сана
                                     </th>
-                                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-600">
-                                      Ҳолати
-                                    </th>
-                                    <th className="px-4 py-2 text-right text-xs font-medium text-gray-600">
+                                    <th className="w-1/3 px-4 py-2 text-right text-xs font-medium text-gray-600">
                                       Пул миқдори (UZS)
                                     </th>
-                                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-600">
+                                    <th className="w-1/3 px-4 py-2 text-left text-xs font-medium text-gray-600">
                                       Изоҳ
                                     </th>
                                   </tr>
                                 </thead>
                                 <tbody className="divide-y">
                                   {prePayments.map((payment) => {
-                                    const requestedDate = payment.requestDate
-                                      ? new Date(payment.requestDate)
-                                          .toISOString()
-                                          .split('T')[0]
-                                      : '—';
                                     const givenDate = payment.createdAt
                                       ? new Date(payment.createdAt)
                                           .toISOString()
                                           .split('T')[0]
                                       : '—';
-                                    const statusLabel =
-                                      payment.status === 'ACCEPTED'
-                                        ? 'Берилган'
-                                        : 'Берилмаган';
 
                                     return (
                                       <tr
                                         key={payment.id}
                                         className="hover:bg-gray-50 transition-colors"
                                       >
-                                        <td className="px-4 py-3 text-sm text-gray-700">
-                                          {requestedDate}
-                                        </td>
-                                        <td className="px-4 py-3 text-sm text-gray-700">
+                                        <td className="w-1/3 px-4 py-3 text-sm text-gray-700">
                                           {givenDate}
                                         </td>
-                                        <td className="px-4 py-3 text-sm text-gray-700">
-                                          {statusLabel}
-                                        </td>
-                                        <td className="px-4 py-3 text-sm text-gray-700 text-right">
+                                        <td className="w-1/3 px-4 py-3 text-sm text-gray-700 text-right">
                                           {formatNumberWithDecimals(
                                             payment.amount
                                           )}
                                         </td>
-                                        <td className="px-4 py-3 text-sm text-gray-700">
+                                        <td className="w-1/3 px-4 py-3 text-sm text-gray-700">
                                           {payment.comment || '—'}
                                         </td>
                                       </tr>
@@ -1778,8 +1931,9 @@ export const EditWorkOrderModal = ({
                                           {getTypeBadge()}
                                         </td>
                                         <td className="px-4 py-3 text-sm text-gray-700">
-                                          {/* API sanani qaytarmaydi, hozircha bo'sh qoldiriladi */}
-                                          —
+                                          {item.usedDate
+                                            ? formatDate(item.usedDate)
+                                            : '—'}
                                         </td>
                                         <td className="px-4 py-3 text-sm text-gray-700">
                                           {item.resourceTypeName}
@@ -1839,6 +1993,7 @@ export const EditWorkOrderModal = ({
                             type="file"
                             id="file-upload"
                             className="hidden"
+                            accept="image/*"
                             onChange={handleFileSelect}
                           />
                           <label
@@ -2227,102 +2382,176 @@ export const EditWorkOrderModal = ({
                               </div>
                             </div>
                             <div className="overflow-y-auto flex-1 min-h-0">
-                              {brigadirs
-                                .filter((chief: any) => {
-                                  if (!brigadirSearch.trim()) return true;
-                                  const searchLower =
-                                    brigadirSearch.toLowerCase();
-                                  const name = (
-                                    chief.fullName ||
-                                    chief.name ||
-                                    ''
-                                  ).toLowerCase();
-                                  const jobTitle = (
-                                    chief.jobTitle || ''
-                                  ).toLowerCase();
-                                  const phone = (
-                                    chief.phoneNumber || ''
-                                  ).toLowerCase();
-                                  return (
-                                    name.includes(searchLower) ||
-                                    jobTitle.includes(searchLower) ||
-                                    phone.includes(searchLower)
-                                  );
-                                })
-                                .map((chief: any) => {
-                                  const name =
-                                    chief.fullName || chief.name || '';
-                                  const jobTitle = chief.jobTitle || '';
-                                  const phone = chief.phoneNumber || '';
-                                  const firstLetter = name
-                                    .charAt(0)
-                                    .toUpperCase();
-                                  const isSelected = bossId === chief.id;
+                              {!showCreateBrigadir ? (
+                                <>
+                                  {filteredBrigadirs.length > 0 ? (
+                                    filteredBrigadirs.map((chief: any) => {
+                                      const name =
+                                        chief.fullName || chief.name || '';
+                                      const jobTitle = chief.jobTitle || '';
+                                      const phone = chief.phoneNumber || '';
+                                      const firstLetter = name
+                                        .charAt(0)
+                                        .toUpperCase();
+                                      const isSelected = bossId === chief.id;
 
-                                  return (
-                                    <button
-                                      key={chief.id}
-                                      type="button"
-                                      onClick={() => {
-                                        setBossId(chief.id);
-                                        setBrigadirOpen(false);
-                                        setBrigadirSearch('');
-                                        setIsDetailsDirty(true);
-                                      }}
-                                      className={cn(
-                                        'w-full flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-gray-100 transition-colors text-left',
-                                        isSelected && 'bg-blue-50'
-                                      )}
-                                    >
-                                      <div className="flex-shrink-0 w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white font-semibold">
-                                        {firstLetter}
-                                      </div>
-                                      <div className="flex-1 min-w-0">
-                                        <div className="flex items-center gap-2">
-                                          <span className="font-semibold text-gray-900 truncate">
-                                            {name}
-                                          </span>
-                                          {jobTitle && (
-                                            <span className="text-gray-500 text-sm whitespace-nowrap">
-                                              ({jobTitle})
-                                            </span>
+                                      return (
+                                        <button
+                                          key={chief.id}
+                                          type="button"
+                                          onClick={() => {
+                                            setBossId(chief.id);
+                                            setBrigadirOpen(false);
+                                            setBrigadirSearch('');
+                                            setIsDetailsDirty(true);
+                                          }}
+                                          className={cn(
+                                            'w-full flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-gray-100 transition-colors text-left',
+                                            isSelected && 'bg-blue-50'
                                           )}
-                                        </div>
-                                        {phone && (
-                                          <div className="text-gray-500 text-sm mt-0.5">
-                                            {phone}
+                                        >
+                                          <div className="flex-shrink-0 w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white font-semibold">
+                                            {firstLetter}
                                           </div>
-                                        )}
+                                          <div className="flex-1 min-w-0">
+                                            <div className="flex items-center gap-2">
+                                              <span className="font-semibold text-gray-900 truncate">
+                                                {name}
+                                              </span>
+                                              {jobTitle && (
+                                                <span className="text-gray-500 text-sm whitespace-nowrap">
+                                                  ({jobTitle})
+                                                </span>
+                                              )}
+                                            </div>
+                                            {phone && (
+                                              <div className="text-gray-500 text-sm mt-0.5">
+                                                {phone}
+                                              </div>
+                                            )}
+                                          </div>
+                                          {isSelected && (
+                                            <Check className="h-4 w-4 text-blue-600 flex-shrink-0" />
+                                          )}
+                                        </button>
+                                      );
+                                    })
+                                  ) : (
+                                    <div className="p-4 text-center space-y-3">
+                                      <div className="text-sm text-gray-500">
+                                        Натижа топилмади
                                       </div>
-                                      {isSelected && (
-                                        <Check className="h-4 w-4 text-blue-600 flex-shrink-0" />
-                                      )}
-                                    </button>
-                                  );
-                                })}
-                              {brigadirs.filter((chief: any) => {
-                                if (!brigadirSearch.trim()) return true;
-                                const searchLower =
-                                  brigadirSearch.toLowerCase();
-                                const name = (
-                                  chief.fullName ||
-                                  chief.name ||
-                                  ''
-                                ).toLowerCase();
-                                const jobTitle = (
-                                  chief.jobTitle || ''
-                                ).toLowerCase();
-                                const phone = (
-                                  chief.phoneNumber || ''
-                                ).toLowerCase();
-                                return (
-                                  name.includes(searchLower) ||
-                                  jobTitle.includes(searchLower) ||
-                                  phone.includes(searchLower)
-                                );
-                              }).length === 0 && (
-                                <div className="p-4 text-center text-sm text-gray-500">
-                                  Натижа топилмади
+                                      <Button
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() =>
+                                          setShowCreateBrigadir(true)
+                                        }
+                                        className="w-full"
+                                      >
+                                        <Plus className="h-4 w-4 mr-2" />
+                                        Янги биргадир қўшиш
+                                      </Button>
+                                    </div>
+                                  )}
+                                </>
+                              ) : (
+                                <div className="p-4 space-y-3">
+                                  <div className="flex items-center justify-between mb-2">
+                                    <h4 className="font-semibold text-sm text-gray-900">
+                                      Янги биргадир қўшиш
+                                    </h4>
+                                    <Button
+                                      size="sm"
+                                      variant="ghost"
+                                      onClick={() => {
+                                        setShowCreateBrigadir(false);
+                                        setNewBrigadirData({
+                                          fullName: '',
+                                          phoneNumber: '',
+                                          password: 'default123@',
+                                          buildingIds: buildingId
+                                            ? [buildingId]
+                                            : [],
+                                          salary: null,
+                                          moneyTypeId: 1,
+                                          jobTitle: '',
+                                          roles: [],
+                                          comment: null,
+                                        });
+                                      }}
+                                      className="h-6 w-6 p-0"
+                                    >
+                                      <X className="h-4 w-4" />
+                                    </Button>
+                                  </div>
+
+                                  <div className="space-y-2">
+                                    <div>
+                                      <label className="block text-xs text-gray-600 mb-1">
+                                        Ф.И.Ш{' '}
+                                        <span className="text-red-500">*</span>
+                                      </label>
+                                      <Input
+                                        value={newBrigadirData.fullName}
+                                        onChange={(e) =>
+                                          setNewBrigadirData({
+                                            ...newBrigadirData,
+                                            fullName: e.target.value,
+                                          })
+                                        }
+                                        placeholder="Тўлиқ исм"
+                                        className="h-8 text-sm"
+                                      />
+                                    </div>
+
+                                    <div>
+                                      <label className="block text-xs text-gray-600 mb-1">
+                                        Телефон рақами{' '}
+                                        <span className="text-red-500">*</span>
+                                      </label>
+                                      <PhoneNumberInput
+                                        value={newBrigadirData.phoneNumber}
+                                        onChange={(val) =>
+                                          setNewBrigadirData({
+                                            ...newBrigadirData,
+                                            phoneNumber: val,
+                                          })
+                                        }
+                                        placeholder="+998 (XX) XXX-XX-XX"
+                                        className="h-8 text-sm"
+                                      />
+                                    </div>
+
+                                    <div>
+                                      <label className="block text-xs text-gray-600 mb-1">
+                                        Касби{' '}
+                                        <span className="text-red-500">*</span>
+                                      </label>
+                                      <Input
+                                        value={newBrigadirData.jobTitle}
+                                        onChange={(e) =>
+                                          setNewBrigadirData({
+                                            ...newBrigadirData,
+                                            jobTitle: e.target.value,
+                                          })
+                                        }
+                                        placeholder="Касби"
+                                        className="h-8 text-sm"
+                                      />
+                                    </div>
+                                  </div>
+
+                                  <Button
+                                    size="sm"
+                                    onClick={handleCreateBrigadir}
+                                    disabled={creatingBrigadir}
+                                    className="w-full bg-[#635bff] hover:bg-[#5548e6] text-white"
+                                  >
+                                    {creatingBrigadir
+                                      ? 'Сакланилмоқда...'
+                                      : 'Қўшиш'}
+                                  </Button>
                                 </div>
                               )}
                             </div>

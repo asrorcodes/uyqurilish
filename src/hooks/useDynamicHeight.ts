@@ -7,7 +7,7 @@ export function useDynamicHeight<T extends HTMLElement>(
     topOffset?: number;
   }
 ) {
-  const minHeight = options?.minHeight ?? 400;
+  const minHeight = options?.minHeight ?? 300;
   const topOffset = options?.topOffset ?? 40;
 
   const [height, setHeight] = useState(`${minHeight}px`);

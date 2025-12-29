@@ -164,13 +164,11 @@ const Technologies = () => {
           return (
             <div className="px-2 py-1">
               {usedAmount
-                ? Number(usedAmount)
-                    .toLocaleString('en-En', {
-                      minimumFractionDigits: 3,
-                      maximumFractionDigits: 3,
-                    })
-                    .replace(/,/g, '.')
-                : '0.000'}
+                ? Number(usedAmount).toLocaleString('en-US', {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 3,
+                  })
+                : '0'}
             </div>
           );
         },
@@ -188,13 +186,11 @@ const Technologies = () => {
           return (
             <div className="px-2 py-1 font-semibold">
               {difference
-                ? Number(difference)
-                    .toLocaleString('en-En', {
-                      minimumFractionDigits: 3,
-                      maximumFractionDigits: 3,
-                    })
-                    .replace(/,/g, '.')
-                : '0.000'}
+                ? Number(difference).toLocaleString('en-US', {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 3,
+                  })
+                : '0'}
             </div>
           );
         },
@@ -210,13 +206,11 @@ const Technologies = () => {
           return (
             <div className="px-2 py-1">
               {totalUsedPrice
-                ? Number(totalUsedPrice)
-                    .toLocaleString('en-En', {
-                      minimumFractionDigits: 3,
-                      maximumFractionDigits: 3,
-                    })
-                    .replace(/,/g, '.')
-                : '0.000'}
+                ? Number(totalUsedPrice).toLocaleString('en-US', {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 3,
+                  })
+                : '0'}
             </div>
           );
         },
@@ -234,13 +228,11 @@ const Technologies = () => {
           return (
             <div className="px-2 py-1 font-semibold">
               {priceDifference
-                ? Number(priceDifference)
-                    .toLocaleString('en-En', {
-                      minimumFractionDigits: 3,
-                      maximumFractionDigits: 3,
-                    })
-                    .replace(/,/g, '.')
-                : '0.000'}
+                ? Number(priceDifference).toLocaleString('en-US', {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 3,
+                  })
+                : '0'}
             </div>
           );
         },
@@ -269,7 +261,7 @@ const Technologies = () => {
     filtersRef as React.RefObject<HTMLElement>,
     {
       minHeight: 400,
-      topOffset: 40,
+      topOffset: 0,
     }
   );
 

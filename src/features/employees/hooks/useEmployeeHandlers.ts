@@ -18,9 +18,7 @@ interface UseEmployeeHandlersProps {
     React.SetStateAction<Record<number, Partial<EmployeeItem>>>
   >;
   setModifiedRows: React.Dispatch<React.SetStateAction<number[]>>;
-  createEmployee: (
-    data: any
-  ) => Promise<{
+  createEmployee: (data: any) => Promise<{
     success: boolean;
     message?: string;
     data?: any;
@@ -201,6 +199,8 @@ export const useEmployeeHandlers = ({
         }
       } else {
         const updateData = prepareUpdateRequest(mergedData, editedData);
+        console.log('updateData', updateData);
+
         const result = await updateEmployee(id, updateData);
         if (result.success) {
           toast.success('Muvaffaqiyatli', 'Xodim yangilandi');

@@ -38,33 +38,31 @@ export const routePermissions: Record<string, RoleType[]> = {
   '/objects': ['ADMIN', 'PTO'],
 
   // Ишлар
-  '/tasks/works': ['ADMIN', 'PTO', 'FOREMAN', 'CHIEF'],
-  '/tasks/work-plan': ['ADMIN', 'PTO', 'FOREMAN', 'CHIEF'],
-  '/tasks/work-types': ['ADMIN', 'PTO', 'FOREMAN', 'CHIEF'],
-  '/tasks/work-categories': ['ADMIN', 'PTO', 'FOREMAN', 'CHIEF'],
+  '/tasks/works': ['ADMIN', 'PTO'],
+  '/tasks/work-plan': ['ADMIN', 'PTO'],
+  '/tasks/work-types': ['ADMIN', 'PTO'],
+  '/tasks/work-categories': ['ADMIN', 'PTO'],
   '/tasks/board': ['ADMIN', 'PTO', 'FOREMAN', 'ACCOUNTANT',],
 
   // Ресурслар
-  '/resources': ['ADMIN', 'WAREHOUSEMAN', 'CHIEF', 'FOREMAN', 'SUPPLIER'],
+  '/resources': ['ADMIN', 'WAREHOUSEMAN', 'CHIEF', 'SUPPLIER'],
 
   // Ресурслар сметаси
   '/resource-estimates': [
     'ADMIN',
     'PTO',
     'ACCOUNTANT',
-    'FOREMAN',
     'SUPPLIER',
-    'CHIEF',
   ],
 
   // Кирим-чиқим
-  '/finance': ['ADMIN', 'PTO', 'ACCOUNTANT', 'SUPPLIER'],
+  '/finance': ['ADMIN', 'ACCOUNTANT', 'SUPPLIER'],
 
   // Рухсатлар
   '/permissions': ['ADMIN'],
 
   // Заявкалар
-  '/requests': ['ADMIN', 'PTO', 'ACCOUNTANT', 'FOREMAN', 'SUPPLIER', 'CHIEF'],
+  '/requests': ['ADMIN', 'ACCOUNTANT', 'FOREMAN', 'SUPPLIER', 'CHIEF', 'WAREHOUSEMAN'],
 
   // Хисоботлар
   '/reports': ['ADMIN', 'ACCOUNTANT', 'FOREMAN'],

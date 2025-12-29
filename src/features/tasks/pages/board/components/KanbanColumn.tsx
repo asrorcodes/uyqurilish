@@ -1,6 +1,5 @@
 import { memo, useCallback, useRef, useState } from 'react';
-import { Plus, MoreVertical } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Plus, MoreVertical, Loader2 } from 'lucide-react';
 import {
   Popover,
   PopoverContent,
@@ -15,6 +14,7 @@ interface KanbanColumnProps {
   title: string;
   works: BoardWorkItem[];
   categories: WorkCategoryItem[];
+  isLoading?: boolean;
   onCardClick?: (work: BoardWorkItem) => void;
   onAddNew?: () => void;
   onDrop?: (
@@ -29,6 +29,9 @@ interface KanbanColumnProps {
   onArchive?: (work: BoardWorkItem) => void;
   onDelete?: (work: BoardWorkItem) => void;
   color?: string;
+  selectedIds?: number[];
+  onToggleSelect?: (work: BoardWorkItem, selected: boolean) => void;
+  selectedStatus?: BoardStatus | null;
 }
 
 export const KanbanColumn = memo(
@@ -37,6 +40,7 @@ export const KanbanColumn = memo(
     title,
     works,
     categories,
+    isLoading,
     onCardClick,
     onAddNew,
     onDrop,
@@ -47,6 +51,9 @@ export const KanbanColumn = memo(
     onArchive,
     onDelete,
     color,
+    selectedIds,
+    onToggleSelect,
+    selectedStatus,
   }: KanbanColumnProps) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
@@ -232,102 +239,104 @@ export const KanbanColumn = memo(
             <span className="inline-flex items-center justify-center rounded-full bg-gray-200 text-gray-700 text-xs font-semibold min-w-[24px] h-6">
               {works.length}
             </span>
+            {status === 'CREATED' && onAddNew && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onAddNew();
+                }}
+                className="p-1 rounded hover:bg-gray-100 transition-colors text-gray-500 hover:text-gray-700"
+                title="Янги иш яратиш"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+            )}
           </div>
-          {status === 'CREATED' && onCategoryFilterChange && (
-            <Popover open={filterOpen} onOpenChange={setFilterOpen}>
-              <PopoverTrigger asChild>
-                <button
-                  className="p-1.5 rounded hover:bg-gray-100 transition-colors text-gray-500 hover:text-gray-700"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                  }}
-                >
-                  <MoreVertical className="h-4 w-4" />
-                </button>
-              </PopoverTrigger>
-              <PopoverContent className="w-64 p-0" align="end">
-                <div className="p-3 border-b">
-                  <h3 className="text-sm font-semibold text-gray-900">
-                    Категориялар филтри
-                  </h3>
-                </div>
-                <div className="max-h-[300px] overflow-y-auto">
-                  {categories.map((category) => {
-                    // Agar selectedCategoryIds bo'sh bo'lsa, barcha kategoriyalar tanlangan deb ko'rsatish
-                    const isSelected =
-                      selectedCategoryIds.length === 0
-                        ? true
-                        : selectedCategoryIds.includes(category.id);
-                    return (
-                      <button
-                        key={category.id}
-                        onClick={() => {
-                          // Agar selectedCategoryIds bo'sh bo'lsa (barcha tanlangan),
-                          // birinchi marta bosilganda faqat shu kategoriyani tanlashdan olib tashlash
-                          if (selectedCategoryIds.length === 0) {
-                            // Barcha kategoriyalardan faqat shu kategoriyani olib tashlash
-                            const allCategoryIds = categories.map((c) => c.id);
-                            const newIds = allCategoryIds.filter(
-                              (id) => id !== category.id
-                            );
-                            onCategoryFilterChange(newIds);
-                          } else {
-                            // Oddiy toggle
+          <div className="flex items-center gap-2">
+            {isLoading && (
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-500" />
+            )}
+            {status === 'CREATED' && onCategoryFilterChange && (
+              <Popover open={filterOpen} onOpenChange={setFilterOpen}>
+                <PopoverTrigger asChild>
+                  <button
+                    className="p-1.5 rounded hover:bg-gray-100 transition-colors text-gray-500 hover:text-gray-700"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                    }}
+                  >
+                    <MoreVertical className="h-4 w-4" />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent className="w-64 p-0" align="end">
+                  <div className="p-3 border-b">
+                    <h3 className="text-sm font-semibold text-gray-900">
+                      Категориялар филтри
+                    </h3>
+                  </div>
+                  <div className="max-h-[300px] overflow-y-auto">
+                    {categories.map((category) => {
+                      // selectedCategoryIds bo'sh bo'lsa, UI'da hech biri tanlanmagan bo'lib ko'rinadi,
+                      // lekin KanbanBoard ichida filter qo'llanmaydi (hamma ko'rinadi)
+                      const isSelected = selectedCategoryIds.includes(category.id);
+                      return (
+                        <button
+                          key={category.id}
+                          onClick={() => {
+                            // Oddiy toggle: bor bo'lsa olib tashlaymiz, bo'lmasa qo'shamiz
                             const newIds = isSelected
-                              ? selectedCategoryIds.filter(
-                                  (id) => id !== category.id
-                                )
+                              ? selectedCategoryIds.filter((id) => id !== category.id)
                               : [...selectedCategoryIds, category.id];
                             onCategoryFilterChange(newIds);
-                          }
-                        }}
-                        className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-gray-50 transition-colors text-left"
-                      >
-                        <div className="flex items-center gap-2 flex-1">
-                          {isSelected ? (
-                            <div className="w-4 h-4 bg-blue-600 rounded flex items-center justify-center flex-shrink-0">
-                              <svg
-                                className="w-3 h-3 text-white"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={3}
-                                  d="M5 13l4 4L19 7"
-                                />
-                              </svg>
-                            </div>
-                          ) : (
-                            <div className="w-4 h-4 border-2 border-gray-300 rounded flex-shrink-0" />
-                          )}
-                          {/* <div className={`w-2 h-2 rounded-full ${dotColor} flex-shrink-0`} /> */}
-                          <span className="text-sm text-gray-700">
-                            {category.name}
-                          </span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-                {selectedCategoryIds.length > 0 && (
-                  <div className="p-3 border-t">
-                    <button
-                      onClick={() => {
-                        // Barcha kategoriyalarni tanlash (bo'sh array yuborish)
-                        onCategoryFilterChange([]);
-                      }}
-                      className="w-full text-sm text-blue-600 hover:text-blue-700 font-medium"
-                    >
-                      Тозалаш
-                    </button>
+                          }}
+                          className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-gray-50 transition-colors text-left"
+                        >
+                          <div className="flex items-center gap-2 flex-1">
+                            {isSelected ? (
+                              <div className="w-4 h-4 bg-blue-600 rounded flex items-center justify-center flex-shrink-0">
+                                <svg
+                                  className="w-3 h-3 text-white"
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                  stroke="currentColor"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={3}
+                                    d="M5 13l4 4L19 7"
+                                  />
+                                </svg>
+                              </div>
+                            ) : (
+                              <div className="w-4 h-4 border-2 border-gray-300 rounded flex-shrink-0" />
+                            )}
+                            <span className="text-sm text-gray-700">
+                              {category.name}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
                   </div>
-                )}
-              </PopoverContent>
-            </Popover>
-          )}
+                {selectedCategoryIds.length > 0 && (
+                    <div className="p-3 border-t">
+                      <button
+                        onClick={() => {
+                        // \"Тозалаш\" bosilganda: barcha kategoriyalarni qayta tanlash
+                        const allIds = categories.map((c) => c.id);
+                        onCategoryFilterChange(allIds);
+                        }}
+                        className="w-full text-sm text-blue-600 hover:text-blue-700 font-medium"
+                      >
+                        Тозалаш
+                      </button>
+                    </div>
+                  )}
+                </PopoverContent>
+              </Popover>
+            )}
+          </div>
         </div>
 
         {/* Cards container (drop zone) */}
@@ -340,6 +349,22 @@ export const KanbanColumn = memo(
           onDragLeave={canDrop ? handleDragLeave : undefined}
           onDrop={canDrop ? handleDrop : undefined}
         >
+          {/* Empty / loading states */}
+          {works.length === 0 && dragOverIndex === null && (
+            <div className="flex items-center justify-center py-6">
+              {isLoading ? (
+                <div className="flex items-center gap-2 text-xs text-gray-500">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-500" />
+                  <span>Қидирилмоқда...</span>
+                </div>
+              ) : (
+                <span className="text-xs text-gray-400">
+                  Маʼlumot мавжуд эмас
+                </span>
+              )}
+            </div>
+          )}
+
           {works.map((work, index) => (
             <div key={work.id} className="relative">
               {/* Drop indicator - ghost card (before card) */}
@@ -368,6 +393,11 @@ export const KanbanColumn = memo(
                   onDuplicate={onDuplicate}
                   onArchive={onArchive}
                   onDelete={onDelete}
+                  isSelected={selectedIds?.includes(work.id)}
+                  onToggleSelect={onToggleSelect}
+                  isCheckboxDisabled={
+                    selectedStatus !== null && selectedStatus !== status
+                  }
                 />
               </div>
               {/* Drop indicator - ghost card after last card */}
@@ -398,16 +428,7 @@ export const KanbanColumn = memo(
         </div>
 
         {/* Add new button */}
-        {onAddNew && (
-          <Button
-            variant="ghost"
-            className="w-full mt-3 justify-start px-2 text-gray-500 hover:text-gray-900 hover:bg-transparent text-sm font-medium"
-            onClick={onAddNew}
-          >
-            <Plus className="size-4 mr-2" />
-            Янги қўшиш
-          </Button>
-        )}
+       
       </div>
     );
   }

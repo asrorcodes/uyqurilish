@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -10,6 +10,10 @@ import { Button } from '@/components/ui/button';
 import { useAppToast } from '@/components/common/Toast';
 import type { WorkItem } from '../types/works';
 import { validateMoneyAmount } from '../utils/workValidation';
+import {
+  getBalance,
+  type BalanceItem,
+} from '@/features/tasks/pages/board/api/boardApi';
 
 interface MoneyRequestDialogProps {
   open: boolean;
@@ -28,6 +32,8 @@ export const MoneyRequestDialog = ({
   const [moneyAmount, setMoneyAmount] = useState<string>('');
   const [comment, setComment] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [balance, setBalance] = useState<BalanceItem[]>([]);
+  const [balanceLoading, setBalanceLoading] = useState(false);
 
   const remainingAmount = useMemo(() => {
     if (!work) return 0;
@@ -35,6 +41,30 @@ export const MoneyRequestDialog = ({
     const total = work.amount * work.unitPrice;
     return Math.max(total, 0);
   }, [work]);
+
+  // Fetch balance when modal opens
+  useEffect(() => {
+    if (open) {
+      const fetchBalance = async () => {
+        setBalanceLoading(true);
+        try {
+          const response = await getBalance();
+          setBalance(response.data || []);
+        } catch (error: any) {
+          console.error('Error fetching balance:', error);
+          // Use toast without adding it to dependencies to avoid infinite loop
+          toast.error(
+            'Xatolik',
+            error?.response?.data?.message || 'Баланс юклашда хатолик'
+          );
+        } finally {
+          setBalanceLoading(false);
+        }
+      };
+      fetchBalance();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   const handleSubmit = async () => {
     if (!work) return;
@@ -62,9 +92,44 @@ export const MoneyRequestDialog = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Пул сўраш</DialogTitle>
+          <DialogTitle>Пул бериш</DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
+          {/* Balance Information */}
+          <div className="bg-gray-50 rounded-lg p-3 border">
+            <div className="text-xs font-semibold text-gray-700 mb-2">
+              Баланс
+            </div>
+            {balanceLoading ? (
+              <div className="text-sm text-gray-500">Юкланмоқда...</div>
+            ) : balance.length > 0 ? (
+              <div className="space-y-1">
+                {balance.map((item) => {
+                  const available = item.totalIncome - item.totalExpense;
+                  return (
+                    <div
+                      key={item.moneyType}
+                      className="flex items-center justify-between text-sm"
+                    >
+                      <span className="text-gray-600">{item.moneyType}:</span>
+                      <span
+                        className={`font-semibold ${
+                          available >= 0 ? 'text-green-600' : 'text-red-600'
+                        }`}
+                      >
+                        {available.toLocaleString()} {item.moneyType}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="text-sm text-gray-500">
+                Баланс маълумотлари топилмади
+              </div>
+            )}
+          </div>
+
           <div className="grid grid-cols-2 gap-2 text-sm">
             <div className="text-gray-600">Объект:</div>
             <div className="text-right font-medium">{work.buildingName}</div>
@@ -122,7 +187,7 @@ export const MoneyRequestDialog = ({
                 setComment(e.target.value);
               }}
               id="comment"
-              className="w-full h-28 border border-gray-300 resize-none rounded-lg px-2 text-sm"
+              className="w-full h-28 border border-gray-300 resize-none rounded-lg p-2 text-sm"
             ></textarea>
           </div>
         </div>
@@ -133,9 +198,9 @@ export const MoneyRequestDialog = ({
           <Button
             onClick={handleSubmit}
             className="bg-[#635bff] text-white"
-            disabled={isSubmitting}
+            disabled={isSubmitting || !moneyAmount.trim()}
           >
-            {isSubmitting ? 'Юкланмоқда...' : 'Сақлаш'}
+            {isSubmitting ? 'Юкланмоқда...' : 'Пул бериш'}
           </Button>
         </DialogFooter>
       </DialogContent>
