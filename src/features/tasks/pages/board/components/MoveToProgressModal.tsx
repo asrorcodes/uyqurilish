@@ -408,10 +408,9 @@ export const MoveToProgressModal = ({
 
     setLoading(true);
     try {
-      // Get selected resources
-      const selectedResources: Array<
-        ResourceItem & { tab: 'MATERIAL' | 'INSTRUMENT' | 'TECHNIQUE' }
-      > = getAllSelectedItems();
+      // Get selected resources - faqat "Танланган ресурслар:" bo'limidagi resurslar
+      // summaryItems allaqachon filter qilingan: tanlangan va amount > 0 bo'lganlar
+      const selectedResources = summaryItems;
       const resources = selectedResources.map(
         (
           item: ResourceItem & { tab: 'MATERIAL' | 'INSTRUMENT' | 'TECHNIQUE' }
