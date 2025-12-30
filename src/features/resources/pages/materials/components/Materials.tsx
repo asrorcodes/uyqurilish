@@ -21,6 +21,7 @@ import { ResourceRequestDialog } from '@/features/resources/components/ResourceR
 import { ImageUploadDialog } from '@/features/resources/components/ImageUploadDialog';
 import { ImagePreviewDialog } from '@/features/resources/components/ImagePreviewDialog';
 import { useDynamicHeight } from '@/hooks/useDynamicHeight';
+import { useAuthStore } from '@/features/auth/store/useAuthStore';
 
 const Materials = () => {
   // ======================================
@@ -28,7 +29,7 @@ const Materials = () => {
   // ======================================
   // Permission state
   const [canCreate, setCanCreate] = useState<boolean>(false);
-
+  const { user } = useAuthStore();
   // Filter States (localStorage'da saqlanmaydi)
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
@@ -216,17 +217,19 @@ const Materials = () => {
       ? ([
           {
             id: 'new' as any,
-            favorite: false,
-            code: newMaterial.code,
             materialType: newMaterial.name,
-            categoryName: '',
+            code: newMaterial.code,
             unit: '',
+            planAmount: 0,
+            usedAmount: 0,
             amount: 0,
-            price: 0,
-            moneyType: '',
-            sourceName: '',
-            createdAt: '',
+            progressAmount: 0,
+            pendingAmount: 0,
+            planRestAmount: 0,
             resourceTypeId: 0,
+            unitId: 0,
+            url: '',
+            favorite: false,
           } as unknown as MaterialItem,
           ...materials,
         ] as MaterialItem[])
@@ -343,7 +346,7 @@ const Materials = () => {
     setEditingData({
       name: material.materialType,
       code: material.code,
-      category: material.categoryName || '',
+      category: '',
       unit: material.unit || '',
       type: 'MATERIAL',
     });
@@ -421,7 +424,7 @@ const Materials = () => {
   const handleSelectAll = useCallback(
     (checked: boolean) => {
       if (checked) {
-        const allIds = materials.map((m) => Number(m.id));
+        const allIds = materials.map((m) => Number(m.resourceTypeId));
         setSelectedIds(allIds);
         setSelectAll(true);
       } else {
@@ -431,7 +434,7 @@ const Materials = () => {
     },
     [materials]
   );
-
+  // show: () => user && user?.roles.includes('FOREMAN'),
   const config: DataTableConfig<MaterialItem> = useMemo(
     () => ({
       columns: [
@@ -510,43 +513,6 @@ const Materials = () => {
           },
         },
         {
-          id: 'code',
-          label: 'Код',
-          accessor: 'code',
-          width: 15,
-          sortable: true,
-          render: (v, row) => {
-            const isNew = (row as any).id === ('new' as any);
-            const isEditing = editingId === (row as any).resourceTypeId;
-            if (isNew) {
-              return (
-                <Input
-                  value={newMaterial.code}
-                  onClick={(e) => e.stopPropagation()}
-                  onChange={(e) =>
-                    setNewMaterial({ ...newMaterial, code: e.target.value })
-                  }
-                  className={`h-8 ${errors.code ? 'border-red-500' : ''}`}
-                  placeholder="Код"
-                />
-              );
-            }
-            if (isEditing) {
-              return (
-                <Input
-                  value={editingData?.code || ''}
-                  onClick={(e) => e.stopPropagation()}
-                  onChange={(e) =>
-                    setEditingData({ ...editingData!, code: e.target.value })
-                  }
-                  className={`h-8 ${errors.code ? 'border-red-500' : ''}`}
-                />
-              );
-            }
-            return <div className="px-2 py-1">{v}</div>;
-          },
-        },
-        {
           id: 'materialType',
           label: 'Материал номи',
           accessor: 'materialType',
@@ -589,50 +555,6 @@ const Materials = () => {
           },
         },
         {
-          id: 'categoryName',
-          label: 'Категория',
-          accessor: 'categoryName',
-          width: 15,
-          sortable: false,
-          render: (_v, row) => {
-            const isNew = (row as any).id === ('new' as any);
-            const isEditing = editingId === (row as any).resourceTypeId;
-            if (isNew) {
-              return (
-                <EditableCombobox
-                  value={newMaterial.category || ''}
-                  options={categoryOptions}
-                  onChange={(value) =>
-                    setNewMaterial({
-                      ...newMaterial,
-                      category: value,
-                    })
-                  }
-                  placeholder="Танланг"
-                  allowCustomValue={true}
-                />
-              );
-            }
-            if (isEditing) {
-              return (
-                <EditableCombobox
-                  value={editingData?.category || ''}
-                  options={categoryOptions}
-                  onChange={(value) =>
-                    setEditingData({
-                      ...editingData!,
-                      category: value,
-                    })
-                  }
-                  placeholder="Танланг"
-                  allowCustomValue={true}
-                />
-              );
-            }
-            return <div className="px-2 py-1">{(row as any).categoryName}</div>;
-          },
-        },
-        {
           id: 'unit',
           label: 'Бирлик',
           accessor: 'unit',
@@ -671,70 +593,109 @@ const Materials = () => {
           },
         },
         {
+          id: 'planAmount',
+          label: 'Смета',
+          accessor: 'planAmount',
+          width: 10,
+          sortable: true,
+          render: (v) => (
+            <div className="px-2 py-1">
+              {v != null
+                ? Number(v).toLocaleString('en-US', {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 3,
+                  })
+                : 0}
+            </div>
+          ),
+        },
+        {
+          id: 'usedAmount',
+          label: 'Ишлатилган',
+          accessor: 'usedAmount',
+          width: 10,
+          sortable: true,
+          render: (v) => (
+            <div className="px-2 py-1">
+              {v != null
+                ? Number(v).toLocaleString('en-US', {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 3,
+                  })
+                : 0}
+            </div>
+          ),
+        },
+        {
           id: 'amount',
-          label: 'Миқдор',
+          label: 'Омборда',
           accessor: 'amount',
           width: 10,
           sortable: true,
           render: (v) => (
             <div className="px-2 py-1">
-              {v != null ? Number(v).toLocaleString() : 0}
+              {v != null
+                ? Number(v).toLocaleString('en-US', {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 3,
+                  })
+                : 0}
             </div>
           ),
         },
         {
-          id: 'price',
-          label: 'Нарх',
-          accessor: 'price',
+          id: 'progressAmount',
+          label: 'Жараёнда',
+          accessor: 'progressAmount',
+          width: 10,
+          sortable: true,
+          visible: user ? user.roles.includes('CHIEF') : false,
+          render: (v) => (
+            <div className="px-2 py-1">
+              {v != null
+                ? Number(v).toLocaleString('en-US', {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 3,
+                  })
+                : 0}
+            </div>
+          ),
+        },
+        {
+          id: 'pendingAmount',
+          label: 'Кутилмоқда',
+          accessor: 'pendingAmount',
+          width: 10,
+          sortable: true,
+          visible: user ? user.roles.includes('SUPPLIER') : false,
+          render: (v) => (
+            <div className="px-2 py-1">
+              {v != null
+                ? Number(v).toLocaleString('en-US', {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 3,
+                  })
+                : 0}
+            </div>
+          ),
+        },
+        {
+          id: 'planRestAmount',
+          label: 'Смета қолдиғи',
+          accessor: 'planRestAmount',
           width: 10,
           sortable: true,
           render: (v) => (
             <div className="px-2 py-1">
-              {v != null ? Number(v).toLocaleString() : 0}
+              {v != null
+                ? Number(v).toLocaleString('en-US', {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 3,
+                  })
+                : 0}
             </div>
           ),
         },
-        {
-          id: 'totalPrice',
-          label: 'Умумий нарх',
-          accessor: 'amount',
-          width: 12,
-          sortable: false,
-          render: (_v, r) => {
-            const amount =
-              (r as any).amount != null ? Number((r as any).amount) : 0;
-            const price =
-              (r as any).price != null ? Number((r as any).price) : 0;
-            const total = amount * price;
-            return (
-              <div className="px-2 py-1">
-                {total != null ? Number(total).toLocaleString() : 0}
-              </div>
-            );
-          },
-        },
-        // {
-        //   id: 'sourceName',
-        //   label: 'Манба',
-        //   accessor: 'sourceName',
-        //   width: 15,
-        //   sortable: false,
-        //   render: (v) => <div className="px-2 py-1">{v}</div>,
-        // },
-        // {
-        //   id: 'createdAt',
-        //   label: 'Яратилган',
-        //   accessor: 'createdAt',
-        //   width: 10,
-        //   sortable: true,
-        //   render: (v) => (
-        //     <div className="px-2 py-1">
-        //       {v && v !== '9999-12-31T00:00:00'
-        //         ? new Date(v).toLocaleDateString('uz-UZ')
-        //         : '-'}
-        //     </div>
-        //   ),
-        // },
       ],
       actions: [
         {
@@ -1080,12 +1041,12 @@ const Materials = () => {
               onVisibleColumnsChange={onVisibleColumnsChange}
               onColumnOrderChange={onColumnOrderChange}
               currentSorts={sorts}
-              rowClassName={(row: MaterialItem) => {
-                // Agar red maydoni true bo'lsa, qatorni qizil rangga bo'yash
-                return (row as any).red
-                  ? 'bg-red-50 hover:bg-red-100 text-red-900'
-                  : '';
-              }}
+              //   rowClassName={(row: MaterialItem) => {
+              //     // Agar red maydoni true bo'lsa, qatorni qizil rangga bo'yash
+              //     return (row as any).red
+              //       ? 'bg-red-50 hover:bg-red-100 text-red-900'
+              //       : '';
+              //   }}
             />
           </div>
 
