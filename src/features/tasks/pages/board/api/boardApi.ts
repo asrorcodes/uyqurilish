@@ -702,6 +702,19 @@ export const getWorkOrderResourcesByRequiredWorkId = async (
   return res.data.data || [];
 };
 
+// Return resources API
+export interface ReturnResourceRequest {
+  id: number;
+  amount: number;
+}
+
+export const returnResources = async (
+  data: ReturnResourceRequest[]
+): Promise<any> => {
+  const res = await api.put('/foreman/works/orders/resources/returns', data);
+  return res.data;
+};
+
 // Get pre-payments (avanslar) for a work order
 export const getWorkOrderPrePayments = async (
   workOrderId: number

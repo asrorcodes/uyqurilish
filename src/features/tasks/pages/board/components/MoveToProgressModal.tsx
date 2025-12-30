@@ -42,7 +42,10 @@ import {
 } from '../hooks/useEstimateResources';
 import { useBuildings } from '@/hooks/common/useBuildings';
 import { useBuildingSection } from '@/hooks/common/useBuildingSection';
-import { createWorkOrder, type CreateWorkOrderRequest } from '../api/boardApi';
+import {
+  createWorkOrder,
+  type CreateWorkOrderRequest,
+} from '../api/boardApi';
 import { chiefCreate } from '@/features/chiefs/api/chiefApi';
 import { useRoles } from '@/features/chiefs/hooks/useChiefs';
 import type { ChiefCreateRequest } from '@/features/chiefs/types';
@@ -331,6 +334,7 @@ export const MoveToProgressModal = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [amount, open, work]);
 
+
   // Format number: 3 xonali format va kasr qismi faqat 3 xona
   const formatNumber = useCallback(
     (value: number | null | undefined): string => {
@@ -475,6 +479,7 @@ export const MoveToProgressModal = ({
     const date = new Date(dateString);
     return date.toISOString().split('T')[0];
   };
+
 
   // Handle create brigadir
   const handleCreateBrigadir = useCallback(async () => {
@@ -1564,6 +1569,7 @@ export const MoveToProgressModal = ({
           </div>
         </DialogContent>
       </Dialog>
+
     </>
   );
 };

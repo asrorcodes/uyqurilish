@@ -32,6 +32,7 @@ import {
   Trash2,
   Eye,
   Plus,
+  Undo2,
 } from 'lucide-react';
 import { FormattedNumberInput } from '@/components/common/inputs/FormattedNumberInput';
 import { PhoneNumberInput } from '@/components/common/inputs/PhoneNumberInput';
@@ -55,12 +56,14 @@ import {
   getWorkOrderPrePayments,
   updateWorkStatus,
   payWorkOrder,
+  returnResources,
   type UpdateWorkOrderRequest,
   type WorkOrderDetail,
   type WorkOrderResourceHistoryItem,
   type PrePaymentItem,
   type Files,
   type PayWorkOrderRequest,
+  type ReturnResourceRequest,
 } from '../api/boardApi';
 import type { BoardWorkItem } from '../types';
 import { useAppToast } from '@/components/common/Toast';
@@ -175,6 +178,13 @@ export const EditWorkOrderModal = ({
   const [prePaymentsRest, setPrePaymentsRest] = useState<number>(0);
 
   const [moneyRequestOpen, setMoneyRequestOpen] = useState(false);
+
+  // Return resource modal state
+  const [returnModalOpen, setReturnModalOpen] = useState(false);
+  const [selectedReturnItem, setSelectedReturnItem] =
+    useState<WorkOrderResourceHistoryItem | null>(null);
+  const [returnAmount, setReturnAmount] = useState<number>(0);
+  const [returning, setReturning] = useState(false);
 
   // Details bo'limида ўзгариш бор-йўқлигини кузатиш
   const [isDetailsDirty, setIsDetailsDirty] = useState(false);
@@ -529,6 +539,62 @@ export const EditWorkOrderModal = ({
     if (!dateString) return '';
     const date = new Date(dateString);
     return date.toISOString().split('T')[0];
+  };
+
+  const formatDateDisplay = (dateString: string) => {
+    if (!dateString) return '—';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+  };
+
+  const handleOpenReturnModal = (item: WorkOrderResourceHistoryItem) => {
+    setSelectedReturnItem(item);
+    setReturnAmount(0);
+    setReturnModalOpen(true);
+  };
+
+  const handleReturnResource = async () => {
+    if (!selectedReturnItem || returnAmount <= 0) {
+      toast.error('Xatolik', 'Миқдор киритилмади');
+      return;
+    }
+
+    if (returnAmount > selectedReturnItem.amount) {
+      toast.error('Xatolik', 'Қайтариш миқдори жами миқдордан ошмаслиги керак');
+      return;
+    }
+
+    setReturning(true);
+    try {
+      const requestData: ReturnResourceRequest[] = [
+        {
+          id: selectedReturnItem.id,
+          amount: returnAmount,
+        },
+      ];
+      await returnResources(requestData);
+      toast.success('Muvaffaqiyatli', 'Ресурс қайтарилди');
+      setReturnModalOpen(false);
+      setSelectedReturnItem(null);
+      setReturnAmount(0);
+      // Refresh history
+      if (work?.id) {
+        const data = await getWorkOrderResources(work.id);
+        setHistoryItems(data || []);
+      }
+    } catch (error: any) {
+      console.error('Error returning resource:', error);
+      toast.error(
+        'Xatolik',
+        error?.response?.data?.message || 'Қайтаришда хатолик'
+      );
+    } finally {
+      setReturning(false);
+    }
   };
 
   // Fetch resource usage history for "Ресурслар ишлатиш тарихи"
@@ -1816,13 +1882,16 @@ export const EditWorkOrderModal = ({
                                 <th className="px-4 py-2 text-right text-xs font-medium text-gray-600">
                                   Жами сумма
                                 </th>
+                                <th className="px-4 py-2 text-right text-xs font-medium text-gray-600">
+                                  Қайтариш
+                                </th>
                               </tr>
                             </thead>
                             <tbody className="divide-y">
                               {historyLoading && (
                                 <tr>
                                   <td
-                                    colSpan={6}
+                                    colSpan={7}
                                     className="px-4 py-4 text-center text-sm text-gray-500"
                                   >
                                     Маълумот юкланмоқда...
@@ -1832,7 +1901,7 @@ export const EditWorkOrderModal = ({
                               {historyError && !historyLoading && (
                                 <tr>
                                   <td
-                                    colSpan={6}
+                                    colSpan={7}
                                     className="px-4 py-4 text-center text-sm text-red-600"
                                   >
                                     {historyError}
@@ -1844,7 +1913,7 @@ export const EditWorkOrderModal = ({
                                 historyItems.length === 0 && (
                                   <tr>
                                     <td
-                                      colSpan={6}
+                                      colSpan={7}
                                       className="px-4 py-4 text-center text-sm text-gray-500"
                                     >
                                       Ресурслар тарихи топилмади
@@ -1932,20 +2001,31 @@ export const EditWorkOrderModal = ({
                                         </td>
                                         <td className="px-4 py-3 text-sm text-gray-700">
                                           {item.usedDate
-                                            ? formatDate(item.usedDate)
+                                            ? formatDateDisplay(item.usedDate)
                                             : '—'}
                                         </td>
                                         <td className="px-4 py-3 text-sm text-gray-700">
                                           {item.resourceTypeName}
                                         </td>
                                         <td className="px-4 py-3 text-sm text-gray-700 text-right">
-                                          {item.amount} {item.unit}
+                                          {formatNumber(item.amount)} {item.unit}
                                         </td>
                                         <td className="px-4 py-3 text-sm text-gray-700 text-right">
-                                          {(item.price || 0).toLocaleString()}
+                                          {formatNumber(item.price || 0)}
                                         </td>
                                         <td className="px-4 py-3 text-sm font-medium text-gray-900 text-right">
-                                          {total.toLocaleString()}
+                                          {formatNumber(total)}
+                                        </td>
+                                        <td className="px-4 py-3 text-right">
+                                          <button
+                                            onClick={() =>
+                                              handleOpenReturnModal(item)
+                                            }
+                                            className="flex items-center gap-1.5 text-blue-600 hover:text-blue-700 hover:underline text-sm"
+                                          >
+                                            <Undo2 size={16} />
+                                            Қайтариб олиш
+                                          </button>
                                         </td>
                                       </tr>
                                     );
@@ -2675,6 +2755,77 @@ export const EditWorkOrderModal = ({
         reportLoading={reportLoading}
         bossName={bossName}
       />
+
+      {/* Return Resource Modal */}
+      <Dialog open={returnModalOpen} onOpenChange={setReturnModalOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Қайтариш</DialogTitle>
+          </DialogHeader>
+          {selectedReturnItem && (
+            <div className="space-y-4 py-4">
+              <div>
+                <p className="text-sm text-gray-600 mb-1">Ресурс:</p>
+                <p className="font-medium text-gray-900">
+                  {selectedReturnItem.resourceTypeName}
+                </p>
+              </div>
+              <div>
+                <p className="text-sm text-gray-600 mb-1">Жами миқдор:</p>
+                <p className="font-medium text-gray-900">
+                  {formatNumber(selectedReturnItem.amount)}{' '}
+                  {selectedReturnItem.unit}
+                </p>
+              </div>
+              <div>
+                <label className="block text-sm text-gray-600 mb-2">
+                  Қайтариш миқдори <span className="text-red-500">*</span>
+                </label>
+                <FormattedNumberInput
+                  value={returnAmount}
+                  onChange={(value) => {
+                    const numValue = value || 0;
+                    // Максимум миқдорни cheklash
+                    if (numValue > selectedReturnItem.amount) {
+                      setReturnAmount(selectedReturnItem.amount);
+                    } else {
+                      setReturnAmount(numValue);
+                    }
+                  }}
+                  placeholder="0"
+                  className="w-full h-10"
+                  allowDecimals={true}
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  Максимум: {formatNumber(selectedReturnItem.amount)}{' '}
+                  {selectedReturnItem.unit}
+                </p>
+              </div>
+            </div>
+          )}
+          <div className="flex justify-end gap-2 pt-4 border-t">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setReturnModalOpen(false);
+                setSelectedReturnItem(null);
+                setReturnAmount(0);
+              }}
+              disabled={returning}
+            >
+              <X size={16} className="mr-2" />
+              Бекор қилиш
+            </Button>
+            <Button
+              onClick={handleReturnResource}
+              disabled={returning || returnAmount <= 0}
+              className="bg-[#635bff] text-white"
+            >
+              {returning ? 'Қайтарилмоқда...' : 'Тасдиқлаш'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
   );
 };
