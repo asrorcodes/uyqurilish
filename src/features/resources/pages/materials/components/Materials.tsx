@@ -649,7 +649,6 @@ const Materials = () => {
           accessor: 'progressAmount',
           width: 10,
           sortable: true,
-          visible: user ? user.roles.includes('CHIEF') : false,
           render: (v) => (
             <div className="px-2 py-1">
               {v != null
@@ -667,7 +666,6 @@ const Materials = () => {
           accessor: 'pendingAmount',
           width: 10,
           sortable: true,
-          visible: user ? user.roles.includes('SUPPLIER') : false,
           render: (v) => (
             <div className="px-2 py-1">
               {v != null
