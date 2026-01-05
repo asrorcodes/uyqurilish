@@ -21,7 +21,6 @@ import { ImageUploadDialog } from '@/features/resources/components/ImageUploadDi
 import { ImagePreviewDialog } from '@/features/resources/components/ImagePreviewDialog';
 import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 import { MaterialDeleteDialog } from '../../materials/components/MaterialDeleteDialog';
-import { useAuthStore } from '@/features/auth/store/useAuthStore';
 
 const Technologies = () => {
   // Filter States (localStorage'da saqlanmaydi)
@@ -32,8 +31,6 @@ const Technologies = () => {
   const [selectedUnit, setSelectedUnit] = useState<string>('all');
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);
-
-  const { user } = useAuthStore();
 
   // Debounce search query - API so'rovlarni kamaytirish uchun
   useEffect(() => {

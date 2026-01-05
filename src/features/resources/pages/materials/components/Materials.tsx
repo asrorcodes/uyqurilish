@@ -21,7 +21,6 @@ import { ResourceRequestDialog } from '@/features/resources/components/ResourceR
 import { ImageUploadDialog } from '@/features/resources/components/ImageUploadDialog';
 import { ImagePreviewDialog } from '@/features/resources/components/ImagePreviewDialog';
 import { useDynamicHeight } from '@/hooks/useDynamicHeight';
-import { useAuthStore } from '@/features/auth/store/useAuthStore';
 
 const Materials = () => {
   // ======================================
@@ -29,7 +28,6 @@ const Materials = () => {
   // ======================================
   // Permission state
   const [canCreate, setCanCreate] = useState<boolean>(false);
-  const { user } = useAuthStore();
   // Filter States (localStorage'da saqlanmaydi)
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
