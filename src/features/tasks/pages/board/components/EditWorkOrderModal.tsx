@@ -853,7 +853,7 @@ export const EditWorkOrderModal = ({
       // Use new payWorkOrder API
       const payRequest: PayWorkOrderRequest = {
         id: work.id,
-        amount,
+          amount,
         comment: comment || '',
       };
 
@@ -2466,60 +2466,60 @@ export const EditWorkOrderModal = ({
                                 <>
                                   {filteredBrigadirs.length > 0 ? (
                                     filteredBrigadirs.map((chief: any) => {
-                                      const name =
-                                        chief.fullName || chief.name || '';
-                                      const jobTitle = chief.jobTitle || '';
-                                      const phone = chief.phoneNumber || '';
-                                      const firstLetter = name
-                                        .charAt(0)
-                                        .toUpperCase();
-                                      const isSelected = bossId === chief.id;
+                                  const name =
+                                    chief.fullName || chief.name || '';
+                                  const jobTitle = chief.jobTitle || '';
+                                  const phone = chief.phoneNumber || '';
+                                  const firstLetter = name
+                                    .charAt(0)
+                                    .toUpperCase();
+                                  const isSelected = bossId === chief.id;
 
-                                      return (
-                                        <button
-                                          key={chief.id}
-                                          type="button"
-                                          onClick={() => {
-                                            setBossId(chief.id);
-                                            setBrigadirOpen(false);
-                                            setBrigadirSearch('');
-                                            setIsDetailsDirty(true);
-                                          }}
-                                          className={cn(
-                                            'w-full flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-gray-100 transition-colors text-left',
-                                            isSelected && 'bg-blue-50'
+                                  return (
+                                    <button
+                                      key={chief.id}
+                                      type="button"
+                                      onClick={() => {
+                                        setBossId(chief.id);
+                                        setBrigadirOpen(false);
+                                        setBrigadirSearch('');
+                                        setIsDetailsDirty(true);
+                                      }}
+                                      className={cn(
+                                        'w-full flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-gray-100 transition-colors text-left',
+                                        isSelected && 'bg-blue-50'
+                                      )}
+                                    >
+                                      <div className="flex-shrink-0 w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white font-semibold">
+                                        {firstLetter}
+                                      </div>
+                                      <div className="flex-1 min-w-0">
+                                        <div className="flex items-center gap-2">
+                                          <span className="font-semibold text-gray-900 truncate">
+                                            {name}
+                                          </span>
+                                          {jobTitle && (
+                                            <span className="text-gray-500 text-sm whitespace-nowrap">
+                                              ({jobTitle})
+                                            </span>
                                           )}
-                                        >
-                                          <div className="flex-shrink-0 w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white font-semibold">
-                                            {firstLetter}
+                                        </div>
+                                        {phone && (
+                                          <div className="text-gray-500 text-sm mt-0.5">
+                                            {phone}
                                           </div>
-                                          <div className="flex-1 min-w-0">
-                                            <div className="flex items-center gap-2">
-                                              <span className="font-semibold text-gray-900 truncate">
-                                                {name}
-                                              </span>
-                                              {jobTitle && (
-                                                <span className="text-gray-500 text-sm whitespace-nowrap">
-                                                  ({jobTitle})
-                                                </span>
-                                              )}
-                                            </div>
-                                            {phone && (
-                                              <div className="text-gray-500 text-sm mt-0.5">
-                                                {phone}
-                                              </div>
-                                            )}
-                                          </div>
-                                          {isSelected && (
-                                            <Check className="h-4 w-4 text-blue-600 flex-shrink-0" />
-                                          )}
-                                        </button>
-                                      );
+                                        )}
+                                      </div>
+                                      {isSelected && (
+                                        <Check className="h-4 w-4 text-blue-600 flex-shrink-0" />
+                                      )}
+                                    </button>
+                                  );
                                     })
                                   ) : (
                                     <div className="p-4 text-center space-y-3">
                                       <div className="text-sm text-gray-500">
-                                        Натижа топилмади
+                                  Натижа топилмади
                                       </div>
                                       <Button
                                         size="sm"
@@ -2532,8 +2532,8 @@ export const EditWorkOrderModal = ({
                                         <Plus className="h-4 w-4 mr-2" />
                                         Янги биргадир қўшиш
                                       </Button>
-                                    </div>
-                                  )}
+                                </div>
+                              )}
                                 </>
                               ) : (
                                 <div className="p-4 space-y-3">

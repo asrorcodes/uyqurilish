@@ -331,68 +331,68 @@ export const ViewCreatedWorkModal = ({
 
   return (
     <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
-          <DialogHeader>
-            <DialogTitle className="text-xl">
-              <div className="flex items-center gap-2 flex-wrap">
-                {workDetail?.workCode && (
-                  <span className="font-semibold text-gray-900">
-                    {workDetail.workCode}
-                  </span>
-                )}
-                {workDetail?.workType && (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
+        <DialogHeader>
+          <DialogTitle className="text-xl">
+            <div className="flex items-center gap-2 flex-wrap">
+              {workDetail?.workCode && (
+                <span className="font-semibold text-gray-900">
+                  {workDetail.workCode}
+                </span>
+              )}
+              {workDetail?.workType && (
                   <span
                     className="text-gray-700 truncate"
                     title={workDetail.workType}
                   >
                     {workDetail.workType}
                   </span>
-                )}
-                {workDetail?.unit && (
-                  <span className="text-gray-500">({workDetail.unit})</span>
-                )}
-                {workDetail?.status && (
-                  <span className="px-2 py-1 rounded text-xs font-medium bg-gray-100 text-gray-700">
-                    Яратилди
-                  </span>
-                )}
-              </div>
-            </DialogTitle>
-          </DialogHeader>
-
-          {fetching && (
-            <div className="p-10 text-center text-gray-500">
-              Маълумот юкланмоқда...
+              )}
+              {workDetail?.unit && (
+                <span className="text-gray-500">({workDetail.unit})</span>
+              )}
+              {workDetail?.status && (
+                <span className="px-2 py-1 rounded text-xs font-medium bg-gray-100 text-gray-700">
+                  Яратилди
+                </span>
+              )}
             </div>
-          )}
+          </DialogTitle>
+        </DialogHeader>
 
-          {!fetching && workDetail && (
-            <>
-              <div className="flex-1 overflow-y-auto flex gap-4">
-                {/* Main Content */}
-                <div className="flex-1 space-y-4">
+        {fetching && (
+          <div className="p-10 text-center text-gray-500">
+            Маълумот юкланмоқда...
+          </div>
+        )}
+
+        {!fetching && workDetail && (
+          <>
+            <div className="flex-1 overflow-y-auto flex gap-4">
+              {/* Main Content */}
+              <div className="flex-1 space-y-4">
                   {/* Resources Section */}
-                  <div className="border rounded-lg overflow-hidden">
-                    <button
-                      onClick={() => setResourcesOpen(!resourcesOpen)}
-                      className="w-full flex items-center justify-between px-4 py-3 bg-gray-50 hover:bg-gray-100 transition-colors"
-                    >
-                      <div className="flex items-center gap-2">
-                        <Package size={18} className="text-gray-600" />
-                        <span className="font-medium text-gray-900">
-                          Ресурслар
-                        </span>
-                      </div>
-                      {resourcesOpen ? (
-                        <ChevronUp size={20} className="text-gray-500" />
-                      ) : (
-                        <ChevronDown size={20} className="text-gray-500" />
-                      )}
-                    </button>
+                <div className="border rounded-lg overflow-hidden">
+                  <button
+                    onClick={() => setResourcesOpen(!resourcesOpen)}
+                    className="w-full flex items-center justify-between px-4 py-3 bg-gray-50 hover:bg-gray-100 transition-colors"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Package size={18} className="text-gray-600" />
+                      <span className="font-medium text-gray-900">
+                        Ресурслар
+                      </span>
+                    </div>
+                    {resourcesOpen ? (
+                      <ChevronUp size={20} className="text-gray-500" />
+                    ) : (
+                      <ChevronDown size={20} className="text-gray-500" />
+                    )}
+                  </button>
 
                     {resourcesOpen && (
-                      <div className="p-4">
+                    <div className="p-4">
                         {/* Tabs + Search */}
                         <div className="flex items-center gap-3 mb-3">
                           <div className="flex gap-2 bg-gray-100 rounded-full p-1">
@@ -550,31 +550,31 @@ export const ViewCreatedWorkModal = ({
                               })}
                           </div>
                         </div>
-                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Resource Usage History Dropdown */}
+                <div className="border rounded-lg overflow-hidden">
+                  <button
+                    onClick={() => setHistoryOpen(!historyOpen)}
+                    className="w-full flex items-center justify-between px-4 py-3 bg-gray-50 hover:bg-gray-100 transition-colors"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Calendar size={18} className="text-gray-600" />
+                      <span className="font-medium text-gray-900">
+                        Ресурслар ишлатиш тарихи
+                      </span>
+                    </div>
+                    {historyOpen ? (
+                      <ChevronUp size={20} className="text-gray-500" />
+                    ) : (
+                      <ChevronDown size={20} className="text-gray-500" />
                     )}
-                  </div>
+                  </button>
 
-                  {/* Resource Usage History Dropdown */}
-                  <div className="border rounded-lg overflow-hidden">
-                    <button
-                      onClick={() => setHistoryOpen(!historyOpen)}
-                      className="w-full flex items-center justify-between px-4 py-3 bg-gray-50 hover:bg-gray-100 transition-colors"
-                    >
-                      <div className="flex items-center gap-2">
-                        <Calendar size={18} className="text-gray-600" />
-                        <span className="font-medium text-gray-900">
-                          Ресурслар ишлатиш тарихи
-                        </span>
-                      </div>
-                      {historyOpen ? (
-                        <ChevronUp size={20} className="text-gray-500" />
-                      ) : (
-                        <ChevronDown size={20} className="text-gray-500" />
-                      )}
-                    </button>
-
-                    {historyOpen && (
-                      <div className="p-4">
+                  {historyOpen && (
+                    <div className="p-4">
                         {/* Filter Tabs */}
                         <div className="flex gap-2 mb-4 border-b pb-2">
                           <button
@@ -844,30 +844,30 @@ export const ViewCreatedWorkModal = ({
                             </tbody>
                           </table>
                         </div>
-                      </div>
-                    )}
-                  </div>
+                    </div>
+                  )}
+                </div>
 
-                  {/* Files Dropdown */}
-                  <div className="border rounded-lg overflow-hidden">
-                    <button
-                      onClick={() => setFilesOpen(!filesOpen)}
-                      className="w-full flex items-center justify-between px-4 py-3 bg-gray-50 hover:bg-gray-100 transition-colors"
-                    >
-                      <div className="flex items-center gap-2">
-                        <Paperclip size={18} className="text-gray-600" />
-                        <span className="font-medium text-gray-900">
+                {/* Files Dropdown */}
+                <div className="border rounded-lg overflow-hidden">
+                  <button
+                    onClick={() => setFilesOpen(!filesOpen)}
+                    className="w-full flex items-center justify-between px-4 py-3 bg-gray-50 hover:bg-gray-100 transition-colors"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Paperclip size={18} className="text-gray-600" />
+                      <span className="font-medium text-gray-900">
                           Файллар
-                        </span>
-                      </div>
-                      {filesOpen ? (
-                        <ChevronUp size={20} className="text-gray-500" />
-                      ) : (
-                        <ChevronDown size={20} className="text-gray-500" />
-                      )}
-                    </button>
+                      </span>
+                    </div>
+                    {filesOpen ? (
+                      <ChevronUp size={20} className="text-gray-500" />
+                    ) : (
+                      <ChevronDown size={20} className="text-gray-500" />
+                    )}
+                  </button>
 
-                    {filesOpen && (
+                  {filesOpen && (
                       <div className="p-4 space-y-4">
                         {filesLoading && (
                           <div className="p-10 text-center text-gray-500">
@@ -880,9 +880,9 @@ export const ViewCreatedWorkModal = ({
                           </div>
                         )}
                         {!filesLoading && !filesError && files.length === 0 && (
-                          <div className="text-center text-gray-500 py-10">
-                            Файллар мавжуд эмас
-                          </div>
+                      <div className="text-center text-gray-500 py-10">
+                        Файллар мавжуд эмас
+                      </div>
                         )}
 
                         {/* Uploaded Files List */}
@@ -947,187 +947,187 @@ export const ViewCreatedWorkModal = ({
                           >
                             <Eye className="text-gray-500" size={20} /> Иш
                             бўйича ҳисобот.pdf
-                          </div>
-                        )}
+                    </div>
+                  )}
                       </div>
                     )}
                   </div>
-                </div>
+              </div>
 
-                {/* Details Sidebar */}
-                <div className="w-80 border-l pl-4">
-                  <h3 className="font-semibold text-gray-900 mb-4">Детали</h3>
+              {/* Details Sidebar */}
+              <div className="w-80 border-l pl-4">
+                <h3 className="font-semibold text-gray-900 mb-4">Детали</h3>
 
-                  <div className="space-y-4">
-                    {/* Row 1: Объект номи, Объект бўлими */}
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs text-gray-600 mb-1">
-                          Объект номи
-                        </label>
-                        <Select value={buildingId?.toString() || ''} disabled>
-                          <SelectTrigger className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed">
-                            <SelectValue>
-                              {workDetail.buildingName || 'Танланмаган'}
-                            </SelectValue>
-                          </SelectTrigger>
-                          <SelectContent>
-                            {buildings.map((building) => (
-                              <SelectItem
-                                key={building.id}
-                                value={String(building.id)}
-                              >
-                                {building.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs text-gray-600 mb-1">
-                          Объект бўлими
-                        </label>
-                        <Select
-                          value={buildingSectionId?.toString() || ''}
-                          disabled
-                        >
-                          <SelectTrigger className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed">
-                            <SelectValue>
-                              {workDetail.buildingSectionName || 'Танланмаган'}
-                            </SelectValue>
-                          </SelectTrigger>
-                          <SelectContent>
-                            {buildingSection.map((section) => (
-                              <SelectItem
-                                key={section.id}
-                                value={String(section.id)}
-                              >
-                                {section.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    </div>
-
-                    {/* Row 2: Иш категорияси, Иш бирлиги */}
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs text-gray-600 mb-1">
-                          Иш категорияси
-                        </label>
-                        <Input
-                          value={workDetail.workCategory || ''}
-                          readOnly
-                          className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs text-gray-600 mb-1">
-                          Иш бирлиги
-                        </label>
-                        <Input
-                          value={workDetail.unit || ''}
-                          readOnly
-                          className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Row 3: Иш миқдори, Бирлик нархи */}
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs text-gray-600 mb-1">
-                          Иш миқдори
-                        </label>
-                        <Input
-                          value={formatNumber(workDetail.amount)}
-                          readOnly
-                          className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs text-gray-600 mb-1">
-                          Бирлик нархи
-                        </label>
-                        <Input
-                          value={formatNumber(workDetail.unitPrice)}
-                          readOnly
-                          className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Row 4: Бошланиш сана, Тугаш сана */}
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs text-gray-600 mb-1">
-                          Бошланиш сана
-                        </label>
-                        <Input
-                          type="date"
-                          value={formatDate(workDetail.startDate)}
-                          readOnly
-                          className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs text-gray-600 mb-1">
-                          Тугаш сана
-                        </label>
-                        <Input
-                          type="date"
-                          value={formatDate(workDetail.endDate)}
-                          readOnly
-                          className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Row 5: Умумий сумма (full width) */}
+                <div className="space-y-4">
+                  {/* Row 1: Объект номи, Объект бўлими */}
+                  <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs text-gray-600 mb-1">
-                        Умумий сумма
+                        Объект номи
+                      </label>
+                      <Select value={buildingId?.toString() || ''} disabled>
+                        <SelectTrigger className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed">
+                          <SelectValue>
+                            {workDetail.buildingName || 'Танланмаган'}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          {buildings.map((building) => (
+                            <SelectItem
+                              key={building.id}
+                              value={String(building.id)}
+                            >
+                              {building.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs text-gray-600 mb-1">
+                        Объект бўлими
+                      </label>
+                      <Select
+                        value={buildingSectionId?.toString() || ''}
+                        disabled
+                      >
+                        <SelectTrigger className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed">
+                          <SelectValue>
+                            {workDetail.buildingSectionName || 'Танланмаган'}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          {buildingSection.map((section) => (
+                            <SelectItem
+                              key={section.id}
+                              value={String(section.id)}
+                            >
+                              {section.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  {/* Row 2: Иш категорияси, Иш бирлиги */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs text-gray-600 mb-1">
+                        Иш категорияси
                       </label>
                       <Input
-                        value={`${formatNumber(
-                          (workDetail.amount || 0) * (workDetail.unitPrice || 0)
-                        )} UZS`}
+                        value={workDetail.workCategory || ''}
                         readOnly
-                        className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed font-semibold"
+                        className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
                       />
                     </div>
 
-                    {/* Row 6: Изоҳ (full width) */}
                     <div>
                       <label className="block text-xs text-gray-600 mb-1">
-                        Изоҳ
+                        Иш бирлиги
                       </label>
-                      <Textarea
-                        value={workDetail.comment || ''}
+                      <Input
+                        value={workDetail.unit || ''}
                         readOnly
-                        placeholder="Изоҳ мавжуд эмас"
-                        className="min-h-[80px] text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
+                        className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
                       />
                     </div>
                   </div>
+
+                  {/* Row 3: Иш миқдори, Бирлик нархи */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs text-gray-600 mb-1">
+                        Иш миқдори
+                      </label>
+                      <Input
+                        value={formatNumber(workDetail.amount)}
+                        readOnly
+                        className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs text-gray-600 mb-1">
+                        Бирлик нархи
+                      </label>
+                      <Input
+                        value={formatNumber(workDetail.unitPrice)}
+                        readOnly
+                        className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Row 4: Бошланиш сана, Тугаш сана */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs text-gray-600 mb-1">
+                        Бошланиш сана
+                      </label>
+                      <Input
+                        type="date"
+                        value={formatDate(workDetail.startDate)}
+                        readOnly
+                        className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs text-gray-600 mb-1">
+                        Тугаш сана
+                      </label>
+                      <Input
+                        type="date"
+                        value={formatDate(workDetail.endDate)}
+                        readOnly
+                        className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Row 5: Умумий сумма (full width) */}
+                  <div>
+                    <label className="block text-xs text-gray-600 mb-1">
+                      Умумий сумма
+                    </label>
+                    <Input
+                      value={`${formatNumber(
+                        (workDetail.amount || 0) * (workDetail.unitPrice || 0)
+                      )} UZS`}
+                      readOnly
+                      className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed font-semibold"
+                    />
+                  </div>
+
+                  {/* Row 6: Изоҳ (full width) */}
+                  <div>
+                    <label className="block text-xs text-gray-600 mb-1">
+                      Изоҳ
+                    </label>
+                    <Textarea
+                      value={workDetail.comment || ''}
+                      readOnly
+                      placeholder="Изоҳ мавжуд эмас"
+                      className="min-h-[80px] text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
+                    />
+                  </div>
                 </div>
               </div>
+            </div>
 
-              {/* Footer */}
-              <div className="flex justify-end items-center pt-4 border-t">
-                <Button variant="outline" onClick={() => onOpenChange(false)}>
-                  Ёпиш
-                </Button>
-              </div>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
+            {/* Footer */}
+            <div className="flex justify-end items-center pt-4 border-t">
+              <Button variant="outline" onClick={() => onOpenChange(false)}>
+                Ёпиш
+              </Button>
+            </div>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
 
       {/* Image Preview Dialog */}
       <ImagePreviewDialog

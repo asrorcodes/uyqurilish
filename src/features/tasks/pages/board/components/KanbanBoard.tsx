@@ -83,8 +83,8 @@ export const KanbanBoard = memo(({
   const columnData = useMemo(
     () => ({
       CREATED: filteredCreated,
-      IN_PROGRESS: inProgress,
-      FINISHED: finished,
+    IN_PROGRESS: inProgress,
+    FINISHED: finished,
     }),
     [filteredCreated, inProgress, finished]
   );
