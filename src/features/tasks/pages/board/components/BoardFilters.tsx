@@ -50,10 +50,10 @@ export const BoardFilters = memo(
     const buildingOptions = useMemo(
       () => [
         { label: 'Объектлар', value: '__ALL__' },
-        ...buildings.map((b: any) => ({
-          label: b.name,
-          value: String(b.id),
-        })),
+      ...buildings.map((b: any) => ({
+      label: b.name,
+      value: String(b.id),
+      })),
       ],
       [buildings]
     );
@@ -61,10 +61,10 @@ export const BoardFilters = memo(
     const categoryOptions = useMemo(
       () => [
         { label: 'Категориялар', value: '__ALL__' },
-        ...categories.map((c: any) => ({
-          label: c.name,
-          value: String(c.id),
-        })),
+      ...categories.map((c: any) => ({
+      label: c.name,
+      value: String(c.id),
+      })),
       ],
       [categories]
     );
@@ -72,10 +72,10 @@ export const BoardFilters = memo(
     const brigadirOptions = useMemo(
       () => [
         { label: 'Биргадирлар', value: '__ALL__' },
-        ...brigadirs.map((b: any) => ({
-          value: String(b.id),
-          label: b.fullName || b.name,
-        })),
+      ...brigadirs.map((b: any) => ({
+        value: String(b.id),
+        label: b.fullName || b.name,
+      })),
       ],
       [brigadirs]
     );
