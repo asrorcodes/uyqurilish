@@ -130,16 +130,20 @@ export const createWorkPlanTableConfig = ({
         width: 100,
         editable: isAdmin || !isReadOnly,
         maxLength: 10,
-        render: (value: number) => {
-          return (
-            <div className="text-right">
-              {value.toLocaleString('en-US', {
-                minimumFractionDigits: 0,
-                maximumFractionDigits: 3,
-              })}
-            </div>
-          );
-        },
+        render: (value: number, row: TableWorkItem) => (
+          <input
+            type="number"
+            step="0.001"
+            value={value || ''}
+            onChange={(e) => {
+              const newValue =
+                e.target.value === '' ? 0 : parseFloat(e.target.value);
+              onCellEdit(row.id, 'amount', isNaN(newValue) ? 0 : newValue);
+            }}
+            disabled={isReadOnly}
+            className="w-full px-2 py-1 border border-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm text-right disabled:bg-gray-50 disabled:cursor-not-allowed [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          />
+        ),
       },
       {
         id: 'unitPrice',
