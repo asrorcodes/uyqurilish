@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo, useCallback } from 'react';
 import { X } from 'lucide-react';
 import type { HistoryItem } from '../types';
 
@@ -8,16 +8,19 @@ interface ChiefHistoryDialogProps {
   data: HistoryItem;
 }
 
-export const ChiefHistoryDialog: React.FC<ChiefHistoryDialogProps> = ({
+const ChiefHistoryDialogComponent: React.FC<ChiefHistoryDialogProps> = ({
   open,
   onOpenChange,
   data,
 }) => {
-  if (!open) return null;
+  const handleClose = useCallback(() => {
+    onOpenChange(false);
+  }, [onOpenChange]);
 
-  const formatNumber = (num: number) => {
+  const formatNumber = useCallback((num: number) => {
     return new Intl.NumberFormat('uz-UZ').format(num);
-  };
+  }, []);
+  if (!open) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
@@ -32,7 +35,7 @@ export const ChiefHistoryDialog: React.FC<ChiefHistoryDialogProps> = ({
               <p className="text-sm text-gray-500 mt-1">{data.job}</p>
             </div>
             <button
-              onClick={() => onOpenChange(false)}
+              onClick={handleClose}
               className="text-gray-400 hover:text-gray-600 transition-colors"
             >
               <X size={24} />
@@ -169,7 +172,7 @@ export const ChiefHistoryDialog: React.FC<ChiefHistoryDialogProps> = ({
         {/* Footer */}
         <div className="px-6 py-4 border-t flex justify-end">
           <button
-            onClick={() => onOpenChange(false)}
+            onClick={handleClose}
             className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
           >
             Ёпиш
@@ -179,3 +182,5 @@ export const ChiefHistoryDialog: React.FC<ChiefHistoryDialogProps> = ({
     </div>
   );
 };
+
+export const ChiefHistoryDialog = memo(ChiefHistoryDialogComponent);

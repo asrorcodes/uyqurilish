@@ -7,10 +7,20 @@ import type {
 // GET list of resource requisitions (dropdown rows)
 export const getResourceRequisitions = async (
   page = 0,
-  size = 10
+  size = 10,
+  search?: string
 ): Promise<ResourceRequisitionListResponse> => {
+  const params = new URLSearchParams({
+    page: page.toString(),
+    size: size.toString(),
+  });
+  
+  if (search && search.trim()) {
+    params.append('search', search.trim());
+  }
+  
   const res = await api.get<ResourceRequisitionListResponse>(
-    `/resource-requisitions?page=${page}&size=${size}`
+    `/resource-requisitions?${params.toString()}`
   );
   return res.data;
 };
