@@ -13,33 +13,41 @@ export const SummaryCards = memo(function SummaryCards({
   doneCount,
 }: SummaryCardsProps) {
   return (
-    <div className="grid grid-cols-3 gap-4 mt-4">
-      <div className="bg-gradient-to-br from-orange-50 to-orange-100/50 border border-orange-200/50 p-5 rounded-xl shadow-sm hover:shadow-md transition-all">
-        <div className="flex items-center gap-3 mb-2">
-          <div className="p-2 bg-orange-200/50 rounded-lg">
+    <div className="grid grid-cols-3 gap-4">
+      <div className="bg-gradient-to-br from-orange-50 to-orange-100/50 border border-orange-200/50 p-3 rounded-xl shadow-sm hover:shadow-md transition-all">
+        <div className="flex items-center gap-2">
+          <div className="p-1.5 bg-orange-200/50 rounded-lg">
             <Clock className="size-5 text-orange-600" />
           </div>
           <p className="text-sm font-semibold text-orange-700">Requests</p>
+          <p className="text-2xl font-bold text-orange-900 ml-auto">
+            {requestsCount}
+          </p>
         </div>
-        <p className="text-3xl font-bold text-orange-900 ml-11">{requestsCount}</p>
       </div>
-      <div className="bg-gradient-to-br from-blue-50 to-blue-100/50 border border-blue-200/50 p-5 rounded-xl shadow-sm hover:shadow-md transition-all">
-        <div className="flex items-center gap-3 mb-2">
-          <div className="p-2 bg-blue-200/50 rounded-lg">
+
+      <div className="bg-gradient-to-br from-blue-50 to-blue-100/50 border border-blue-200/50 p-3 rounded-xl shadow-sm hover:shadow-md transition-all">
+        <div className="flex items-center gap-2">
+          <div className="p-1.5 bg-blue-200/50 rounded-lg">
             <Package className="size-5 text-blue-600" />
           </div>
           <p className="text-sm font-semibold text-blue-700">Assigned</p>
+          <p className="text-2xl font-bold text-blue-900 ml-auto">
+            {assignedCount}
+          </p>
         </div>
-        <p className="text-3xl font-bold text-blue-900 ml-11">{assignedCount}</p>
       </div>
-      <div className="bg-gradient-to-br from-green-50 to-green-100/50 border border-green-200/50 p-5 rounded-xl shadow-sm hover:shadow-md transition-all">
-        <div className="flex items-center gap-3 mb-2">
-          <div className="p-2 bg-green-200/50 rounded-lg">
+
+      <div className="bg-gradient-to-br from-green-50 to-green-100/50 border border-green-200/50 p-3 rounded-xl shadow-sm hover:shadow-md transition-all">
+        <div className="flex items-center gap-2">
+          <div className="p-1.5 bg-green-200/50 rounded-lg">
             <CheckCircle2 className="size-5 text-green-600" />
           </div>
           <p className="text-sm font-semibold text-green-700">Done</p>
+          <p className="text-2xl font-bold text-green-900 ml-auto">
+            {doneCount}
+          </p>
         </div>
-        <p className="text-3xl font-bold text-green-900 ml-11">{doneCount}</p>
       </div>
     </div>
   );

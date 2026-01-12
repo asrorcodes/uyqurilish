@@ -69,7 +69,7 @@ export const RequisitionCard = memo(function RequisitionCard({
   return (
     <div className="bg-white border border-gray-200 rounded-xl overflow-hidden w-full shadow-sm hover:shadow-md transition-all duration-200">
       {/* Header */}
-      <div className="flex items-center justify-between p-5 hover:bg-gradient-to-r hover:from-gray-50 hover:to-white transition-all cursor-pointer">
+      <div className="flex items-center justify-between px-5 py-1.5 hover:bg-gradient-to-r hover:from-gray-50 hover:to-white transition-all cursor-pointer">
         <div className="flex items-center gap-4 flex-1">
           <button
             className="text-gray-400 hover:text-gray-600 transition-all hover:scale-110"
