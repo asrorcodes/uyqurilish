@@ -247,7 +247,7 @@ const ResourceBoardPage = () => {
         onPageSizeChange={setPageSize}
       />
       
-      <div className="sticky top-[73px] z-10 bg-white/95 backdrop-blur-sm border-b border-gray-200 shadow-sm px-6 py-4">
+      <div className="sticky top-[73px] z-10 bg-white/95 backdrop-blur-sm border-b border-gray-200 shadow-sm px-6 py-2">
         <SummaryCards
           requestsCount={summaryCounts.requests}
           assignedCount={summaryCounts.assigned}
@@ -256,8 +256,8 @@ const ResourceBoardPage = () => {
       </div>
 
       {/* Static list - full width rows */}
-      <div className="flex-1 overflow-y-auto px-6 py-6">
-        <div className="space-y-3">
+      <div className="flex-1 overflow-y-auto px-6 py-2">
+        <div className="space-y-2">
           {requisitions.map((req) => (
             <RequisitionCard
               key={req.id}
