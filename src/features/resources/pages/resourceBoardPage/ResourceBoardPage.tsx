@@ -256,8 +256,8 @@ const ResourceBoardPage = () => {
       </div>
 
       {/* Static list - full width rows */}
-      <div className="flex-1 overflow-y-auto px-6 py-2">
-        <div className="space-y-2">
+      <div className="flex-1 overflow-y-auto px-6 py-1">
+        <div className="space-y-1">
           {requisitions.map((req) => (
             <RequisitionCard
               key={req.id}

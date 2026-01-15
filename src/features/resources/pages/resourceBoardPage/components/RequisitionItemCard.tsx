@@ -8,9 +8,18 @@ interface RequisitionItemCardProps {
   requisitionId: number;
   onDragStart: (e: React.DragEvent, item: ResourceRequisitionItem) => void;
   onDragEnd: () => void;
-  onMoveToPending: (requisitionId: number, item: ResourceRequisitionItem) => void;
-  onAcceptPending?: (requisitionId: number, item: ResourceRequisitionItem) => void;
-  onRejectPending?: (requisitionId: number, item: ResourceRequisitionItem) => void;
+  onMoveToPending: (
+    requisitionId: number,
+    item: ResourceRequisitionItem
+  ) => void;
+  onAcceptPending?: (
+    requisitionId: number,
+    item: ResourceRequisitionItem
+  ) => void;
+  onRejectPending?: (
+    requisitionId: number,
+    item: ResourceRequisitionItem
+  ) => void;
   canMoveToPending?: boolean;
   draggedItem: {
     item: ResourceRequisitionItem;
@@ -35,20 +44,17 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
     () => draggedItem?.item.id === item.id,
     [draggedItem?.item.id, item.id]
   );
-  
-  const isDraggable = useMemo(
-    () => {
-      if (fromStatus === 'request') {
-        return canMoveToPending;
-      }
-      return fromStatus === 'pending';
-    },
-    [fromStatus, canMoveToPending]
-  );
+
+  const isDraggable = useMemo(() => {
+    if (fromStatus === 'request') {
+      return canMoveToPending;
+    }
+    return fromStatus === 'pending';
+  }, [fromStatus, canMoveToPending]);
 
   const getStatusStyles = useMemo(() => {
     const status = item.status?.toUpperCase();
-    
+
     switch (status) {
       case 'REJECTED':
         return {
@@ -87,7 +93,9 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
 
   const cardClassName = useMemo(
     () =>
-      `${getStatusStyles.bg} ${getStatusStyles.border} rounded-lg p-3.5 shadow-sm transition-all duration-200 ${
+      `${getStatusStyles.bg} ${
+        getStatusStyles.border
+      } rounded-lg p-2.5 shadow-sm transition-all duration-200 ${
         isDraggable
           ? `cursor-move hover:shadow-md ${getStatusStyles.hoverBorder} hover:-translate-y-0.5 active:opacity-50`
           : fromStatus === 'request' && !canMoveToPending
@@ -138,8 +146,10 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
       className={cardClassName}
       onClick={handleClick}
     >
-      <div className="flex items-start gap-3 mb-2">
-        <div className={`p-1.5 ${getStatusStyles.iconBg} rounded-md mt-0.5 flex-shrink-0`}>
+      <div className="flex items-start gap-2.5 mb-1.5">
+        <div
+          className={`p-1 ${getStatusStyles.iconBg} rounded-md mt-0.5 flex-shrink-0`}
+        >
           <Wrench className={`size-3.5 ${getStatusStyles.iconColor}`} />
         </div>
         <div className="flex-1 min-w-0">
@@ -148,38 +158,58 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
           </div>
         </div>
       </div>
-      <div className={`flex items-center justify-between mt-2 pt-2 border-t ${
-        item.status?.toUpperCase() === 'REJECTED' 
-          ? 'border-red-200' 
-          : item.status?.toUpperCase() === 'ACCEPTED'
-          ? 'border-green-200'
-          : item.status?.toUpperCase() === 'PENDING'
-          ? 'border-blue-200'
-          : 'border-gray-100'
-      }`}>
-        <div className="text-xs font-medium text-gray-600">
-          {item.requestAmount} <span className="text-gray-500">{item.unit}</span>
+      <div
+        className={`flex items-center justify-between mt-1.5 pt-1.5 border-t ${
+          item.status?.toUpperCase() === 'REJECTED'
+            ? 'border-red-200'
+            : item.status?.toUpperCase() === 'ACCEPTED'
+            ? 'border-green-200'
+            : item.status?.toUpperCase() === 'PENDING'
+            ? 'border-blue-200'
+            : 'border-gray-100'
+        }`}
+      >
+        <div className="flex items-center gap-2.5">
+          <div className="text-xs">
+            <span className="text-gray-500">Request:</span>
+            <span className="font-semibold text-gray-900 ml-1">
+              {item.requestAmount} {item.unit}
+            </span>
+          </div>
+          {item.madeAmount > 0 && (
+            <>
+              <span className="text-gray-300">•</span>
+              <div className="text-xs">
+                <span className="text-gray-500">Made:</span>
+                <span className="font-semibold text-green-600 ml-1">
+                  {item.madeAmount} {item.unit}
+                </span>
+              </div>
+            </>
+          )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 flex-shrink-0">
           {fromStatus === 'pending' && (
             <>
               <button
                 onClick={handleAccept}
-                className="p-1.5 rounded-md bg-green-50 hover:bg-green-100 transition-colors group"
+                className="p-1 rounded-md bg-green-50 hover:bg-green-100 transition-colors group"
                 title="Tasdiqlash"
               >
-                <Check className="size-4 text-green-600 group-hover:text-green-700" />
+                <Check className="size-3.5 text-green-600 group-hover:text-green-700" />
               </button>
               <button
                 onClick={handleReject}
-                className="p-1.5 rounded-md bg-red-50 hover:bg-red-100 transition-colors group"
+                className="p-1 rounded-md bg-red-50 hover:bg-red-100 transition-colors group"
                 title="Rad etish"
               >
-                <X className="size-4 text-red-600 group-hover:text-red-700" />
+                <X className="size-3.5 text-red-600 group-hover:text-red-700" />
               </button>
             </>
           )}
-          {fromStatus === 'done' && <CheckCircle2 className="size-4 text-green-500" />}
+          {fromStatus === 'done' && (
+            <CheckCircle2 className="size-3.5 text-green-500" />
+          )}
         </div>
       </div>
     </div>
