@@ -1,6 +1,7 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
-import { BoardFilters } from './BoardFilters';
+import { BoardFilters, type ViewMode } from './BoardFilters';
 import { KanbanBoard } from './KanbanBoard';
+import { WorksTable } from './WorksTable';
 import { MoveToProgressModal } from './MoveToProgressModal';
 import { EditWorkOrderModal } from './EditWorkOrderModal';
 import { ViewCreatedWorkModal } from './ViewCreatedWorkModal';
@@ -41,6 +42,14 @@ const TasksBoardPage = () => {
   const [selectedStatus, setSelectedStatus] = useState<BoardStatus | null>(
     null
   );
+  
+  // View mode state
+  const [viewMode, setViewMode] = useState<ViewMode>('board');
+  const [tablePage, setTablePage] = useState(0);
+  const [tableSize, setTableSize] = useState(10);
+  
+  // Archived column visibility state
+  const [showArchived, setShowArchived] = useState(false);
 
   // Permissions state
   const [workRequestPermissions, setWorkRequestPermissions] = useState<{
@@ -57,18 +66,20 @@ const TasksBoardPage = () => {
     created,
     inProgress,
     finished,
+    archived,
     categories,
     loading,
     createdLoading,
     inProgressLoading,
     finishedLoading,
+    archivedLoading,
     error,
     handleStatusChange: handleStatusChangeApi,
     handleReorder: handleReorderApi,
     handleDeleteCreatedWork,
     handleDeleteWorkOrder,
     refetch,
-  } = useBoardData(filters);
+  } = useBoardData(filters, showArchived);
 
   // Filters'larni localStorage'да сақлаш / ўқиш
   // Key: 'board-filters'
@@ -620,12 +631,21 @@ const TasksBoardPage = () => {
           onFiltersChange={handleFiltersChange}
           onClearFilters={handleClearFilters}
           hasActiveFilters={hasActiveFilters}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
         />
       </div>
 
-      {/* Kanban board yoki loader */}
+      {/* Kanban board yoki Table view yoki loader */}
       <div className="flex-1 overflow-hidden px-4 pb-4 pt-3 relative">
-        {loading ? (
+        {viewMode === 'table' ? (
+          <WorksTable
+            page={tablePage}
+            size={tableSize}
+            onPageChange={setTablePage}
+            onSizeChange={setTableSize}
+          />
+        ) : loading ? (
           <div className="h-full flex items-center justify-center">
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 px-8 py-6 flex flex-col items-center gap-4 max-w-md w-full">
               <div className="flex items-center justify-center w-12 h-12 rounded-full bg-blue-50">
@@ -667,9 +687,11 @@ const TasksBoardPage = () => {
             created={created}
             inProgress={inProgress}
             finished={finished}
+            archived={archived}
             createdLoading={createdLoading}
             inProgressLoading={inProgressLoading}
             finishedLoading={finishedLoading}
+            archivedLoading={archivedLoading}
             onCardClick={handleCardClick}
             onStatusChange={handleStatusChange}
             selectedCategoryIds={selectedCategoryIds}
@@ -681,6 +703,9 @@ const TasksBoardPage = () => {
             selectedIds={selectedWorkIds}
             onToggleSelect={handleToggleSelectWork}
             selectedStatus={selectedStatus}
+            searchQuery={filters.search}
+            showArchived={showArchived}
+            onShowArchivedChange={setShowArchived}
           />
         )}
       </div>

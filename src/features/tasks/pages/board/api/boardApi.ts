@@ -502,6 +502,71 @@ export const getActiveWorks = async (
   };
 };
 
+// Get ARCHIVED items (from board orders API)
+export const getArchivedWorks = async (
+  params: ActiveWorksParams = {}
+): Promise<BoardWorkItem[]> => {
+  const {
+    page = 0,
+    size = 20,
+    buildingIds,
+    buildingSectionIds,
+    workCategoryIds,
+    bossIds,
+    search,
+    startDate,
+    endDate,
+  } = params;
+
+  const sp = new URLSearchParams();
+  sp.append('status', 'ARCHIVED');
+  sp.append('page', String(page));
+  sp.append('size', String(size));
+
+  if (buildingIds && buildingIds.length > 0) {
+    buildingIds.forEach((id) => {
+      if (id) sp.append('buildingId', id);
+    });
+  }
+
+  if (buildingSectionIds && buildingSectionIds.length > 0) {
+    buildingSectionIds.forEach((id) => {
+      if (id) sp.append('sectionId', id);
+    });
+  }
+
+  if (workCategoryIds && workCategoryIds.length > 0) {
+    workCategoryIds.forEach((id) => {
+      if (id) sp.append('categoryId', id);
+    });
+  }
+
+  if (bossIds && bossIds.length > 0) {
+    bossIds.forEach((id) => {
+      if (id) sp.append('bossId', id);
+    });
+  }
+
+  if (search && search.trim()) {
+    sp.append('search', search.trim());
+  }
+  if (startDate) {
+    sp.append('start', startDate);
+  }
+  if (endDate) {
+    sp.append('end', endDate);
+  }
+
+  const response = await api.get<{
+    data: ActiveBoardApiItem[];
+    statusCode: number;
+    message: string | null;
+    metadata?: { page: number; size: number; total: number };
+  }>(`/works/boards/orders?${sp.toString()}`);
+
+  return (response.data.data || []).map(transformActiveBoardItem);
+};
+
 // Create work order (POST request to /works/boards/orders)
 export interface CreateWorkOrderRequest {
   categoryName: string;
@@ -1083,5 +1148,50 @@ export interface BalanceResponse {
 
 export const getBalance = async (): Promise<BalanceResponse> => {
   const res = await api.get<BalanceResponse>('/transactions/balance');
+  return res.data;
+};
+
+// ==========================================
+// GET WORKS TABLE DATA (GET /works/tables/requires)
+// ==========================================
+
+export interface WorksTableItem {
+  id: number;
+  workType: string;
+  unit: string;
+  amount: number;
+  completeAmount: number | null;
+  progressAmount: number | null;
+  restPlanAmount: number;
+}
+
+export interface WorksTableResponse {
+  data: WorksTableItem[];
+  message: string | null;
+  statusCode: number;
+  metadata: {
+    page: number;
+    size: number;
+    total: number;
+  };
+}
+
+export interface WorksTableParams {
+  page?: number;
+  size?: number;
+}
+
+export const getWorksTable = async (
+  params: WorksTableParams = {}
+): Promise<WorksTableResponse> => {
+  const { page = 0, size = 10 } = params;
+  const searchParams = new URLSearchParams({
+    page: String(page),
+    size: String(size),
+  });
+
+  const res = await api.get<WorksTableResponse>(
+    `/works/tables/requires?${searchParams.toString()}`
+  );
   return res.data;
 };

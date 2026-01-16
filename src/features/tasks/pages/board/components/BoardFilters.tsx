@@ -1,5 +1,5 @@
 import { memo, useCallback, useMemo } from 'react';
-import { Search, X } from 'lucide-react';
+import { Search, X, LayoutGrid, Table2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import type { BoardFilters as BoardFiltersType } from '../types';
@@ -10,11 +10,15 @@ import {
   useBrigadirsQuery,
 } from '../hooks/useBoardFilters';
 
+export type ViewMode = 'board' | 'table';
+
 interface BoardFiltersProps {
   filters: BoardFiltersType;
   onFiltersChange: (filters: BoardFiltersType) => void;
   onClearFilters: () => void;
   hasActiveFilters: boolean;
+  viewMode?: ViewMode;
+  onViewModeChange?: (mode: ViewMode) => void;
 }
 
 export const BoardFilters = memo(
@@ -23,6 +27,8 @@ export const BoardFilters = memo(
     onFiltersChange,
     onClearFilters,
     hasActiveFilters,
+    viewMode = 'board',
+    onViewModeChange,
   }: BoardFiltersProps) => {
     // React Query hooks - ma'lumotlar cache'lanadi va avtomatik yangilanadi
     const {
@@ -49,7 +55,7 @@ export const BoardFilters = memo(
     // Options for dropdowns - useMemo bilan optimizatsiya
     const buildingOptions = useMemo(
       () => [
-        { label: 'Объектлар', value: '__ALL__' },
+        { label: 'Barchasi', value: '__ALL__' },
       ...buildings.map((b: any) => ({
       label: b.name,
       value: String(b.id),
@@ -60,7 +66,7 @@ export const BoardFilters = memo(
 
     const categoryOptions = useMemo(
       () => [
-        { label: 'Категориялар', value: '__ALL__' },
+        { label: 'Barchasi', value: '__ALL__' },
       ...categories.map((c: any) => ({
       label: c.name,
       value: String(c.id),
@@ -71,7 +77,7 @@ export const BoardFilters = memo(
 
     const brigadirOptions = useMemo(
       () => [
-        { label: 'Биргадирлар', value: '__ALL__' },
+        { label: 'Barchasi', value: '__ALL__' },
       ...brigadirs.map((b: any) => ({
         value: String(b.id),
         label: b.fullName || b.name,
@@ -82,22 +88,30 @@ export const BoardFilters = memo(
 
     return (
       <div className="bg-white border-b border-gray-200 px-4 py-3">
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-end gap-3">
           {/* Search */}
-          <div className="relative flex-1 min-w-[200px]">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 size-4" />
-            <Input
-              placeholder="Қидириш..."
-              value={filters.search || ''}
-              onChange={(e) =>
-                updateFilter('search', e.target.value || undefined)
-              }
-              className="pl-10 h-9 text-sm"
-            />
+          <div className="flex flex-col flex-1 min-w-[200px]">
+            <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+              Қидириш
+            </label>
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 size-4" />
+              <Input
+                placeholder="Қидириш..."
+                value={filters.search || ''}
+                onChange={(e) =>
+                  updateFilter('search', e.target.value || undefined)
+                }
+                className="pl-10 h-9 text-sm"
+              />
+            </div>
           </div>
 
           {/* Obyektlar (bir nechta tanlash mumkin) */}
-          <div className="max-w-[130px]">
+          <div className="flex flex-col max-w-[130px]">
+            <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+              Объектлар
+            </label>
             <MultiSelectEditableCombobox
               values={
                 !filters.buildingIds || filters.buildingIds.length === 0
@@ -138,7 +152,10 @@ export const BoardFilters = memo(
           </div>
 
           {/* Kategoriyalar (bir nechta tanlash mumkin) */}
-          <div className="max-w-[130px]">
+          <div className="flex flex-col max-w-[130px]">
+            <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+              Категориялар
+            </label>
             <MultiSelectEditableCombobox
               values={
                 !filters.workCategoryIds || filters.workCategoryIds.length === 0
@@ -175,7 +192,10 @@ export const BoardFilters = memo(
           </div>
 
           {/* Бригадир (bir nechta tanlash mumkin) */}
-          <div className="max-w-[130px]">
+          <div className="flex flex-col max-w-[130px]">
+            <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+              Биргадирлар
+            </label>
             <MultiSelectEditableCombobox
               values={
                 !filters.bossId || filters.bossId.length === 0
@@ -209,19 +229,31 @@ export const BoardFilters = memo(
             />
           </div>
 
-          <Input
-            type="date"
-            value={filters.startDate || ''}
-            onChange={(e) => updateFilter('startDate', e.target.value || null)}
-            className="w-[160px] h-9 text-sm min-w-[160px]"
-          />
+          {/* Start Date */}
+          <div className="flex flex-col">
+            <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+              Dan
+            </label>
+            <Input
+              type="date"
+              value={filters.startDate || ''}
+              onChange={(e) => updateFilter('startDate', e.target.value || null)}
+              className="w-[160px] h-9 text-sm min-w-[160px]"
+            />
+          </div>
 
-          <Input
-            type="date"
-            value={filters.endDate || ''}
-            onChange={(e) => updateFilter('endDate', e.target.value || null)}
-            className="w-[160px] h-9 text-sm min-w-[160px]"
-          />
+          {/* End Date */}
+          <div className="flex flex-col">
+            <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+              Gacha
+            </label>
+            <Input
+              type="date"
+              value={filters.endDate || ''}
+              onChange={(e) => updateFilter('endDate', e.target.value || null)}
+              className="w-[160px] h-9 text-sm min-w-[160px]"
+            />
+          </div>
 
           {hasActiveFilters && (
             <Button
@@ -233,6 +265,37 @@ export const BoardFilters = memo(
               <X className="size-4 mr-1" /> Тозалаш
             </Button>
           )}
+
+          {/* View Toggle */}
+          {onViewModeChange && (
+            <div className="flex items-center gap-1 border border-gray-300 rounded-md p-0.5 bg-gray-50">
+              <Button
+                variant={viewMode === 'board' ? 'default' : 'ghost'}
+                size="sm"
+                onClick={() => onViewModeChange('board')}
+                className={`h-8 px-3 ${
+                  viewMode === 'board'
+                    ? 'bg-[#635bff] text-white hover:bg-[#5548d9]'
+                    : 'hover:bg-gray-100'
+                }`}
+              >
+                <LayoutGrid className="size-4" />
+              </Button>
+              <Button
+                variant={viewMode === 'table' ? 'default' : 'ghost'}
+                size="sm"
+                onClick={() => onViewModeChange('table')}
+                className={`h-8 px-3 ${
+                  viewMode === 'table'
+                    ? 'bg-[#635bff] text-white hover:bg-[#5548d9]'
+                    : 'hover:bg-gray-100'
+                }`}
+              >
+                <Table2 className="size-4" />
+              </Button>
+            </div>
+          )}
+
         </div>
       </div>
     );

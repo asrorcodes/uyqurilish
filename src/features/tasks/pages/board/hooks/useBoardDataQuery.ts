@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useCallback } from 'react';
-import { getCreatedWorks, getActiveWorks } from '../api/boardApi';
+import { getCreatedWorks, getActiveWorks, getArchivedWorks } from '../api/boardApi';
 import type { BoardFilters, BoardWorkItem } from '../types';
 import { workCategoriesGet } from '@/features/tasks/pages/work-categories/api/workCategoryApi';
 import type { WorkCategoryItem } from '../../work-categories/types/workCategory';
@@ -16,6 +16,9 @@ export const boardDataKeys = {
     [...boardDataKeys.all, 'created', filters] as const,
   active: (filters: BoardFilters) =>
     [...boardDataKeys.all, 'active', filters] as const,
+  archivedBase: () => [...boardDataKeys.all, 'archived', 'base'] as const,
+  archived: (filters: BoardFilters) =>
+    [...boardDataKeys.all, 'archived', filters] as const,
   categories: () => [...boardDataKeys.all, 'categories'] as const,
 };
 
@@ -75,7 +78,7 @@ const filterItems = <T extends BoardWorkItem>(
 };
 
 // Hook for board data with React Query
-export const useBoardDataQuery = (filters: BoardFilters) => {
+export const useBoardDataQuery = (filters: BoardFilters, showArchived = false) => {
   // Prepare API params
   const apiParams = useMemo(() => {
     const buildingIds =
@@ -131,6 +134,21 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
       });
       return data;
     },
+    staleTime: 2 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+  });
+
+  // Archived base query - faqat showArchived true bo'lsa yuklanadi
+  const archivedBaseQuery = useQuery<BoardWorkItem[]>({
+    queryKey: boardDataKeys.archivedBase(),
+    queryFn: async () => {
+      const data = await getArchivedWorks({
+        page: 0,
+        size: 1000, // Barcha ma'lumotlarni olish
+      });
+      return data;
+    },
+    enabled: showArchived, // Faqat showArchived true bo'lsa yuklanadi
     staleTime: 2 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
   });
@@ -239,6 +257,30 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
     refetchOnWindowFocus: false,
   });
 
+  // Archived query - faqat showArchived true bo'lsa va filterlar bo'lsa yuklanadi
+  const archivedQuery = useQuery<BoardWorkItem[]>({
+    queryKey: boardDataKeys.archived(filters),
+    queryFn: async () => {
+      const data = await getArchivedWorks({
+        ...apiParams,
+        page: 0,
+        size: 100,
+      });
+      return data;
+    },
+    enabled: showArchived && hasFilters, // Faqat showArchived true bo'lsa va filterlar bo'lsa
+    placeholderData: (previousData) => {
+      // Agar asosiy cache'da ma'lumot bo'lsa, frontend'da filter qilib ko'rsatamiz
+      if (archivedBaseQuery.data) {
+        return filterItems(archivedBaseQuery.data, filters);
+      }
+      return previousData;
+    },
+    staleTime: 2 * 60 * 1000,
+    gcTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
   // Ma'lumotlarni tanlash: filter bo'lsa filter natijasini, aks holda asosiy ma'lumotlarni
   // useMemo Hook'lar har doim bir xil tartibda chaqirilishi kerak
   const created = useMemo(() => {
@@ -286,17 +328,34 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
     return { inProgress: [], finished: [] };
   }, [hasFilters, activeQuery.data, activeBaseQuery.data, filters]);
 
+  // Archived data
+  const archived = useMemo(() => {
+    if (showArchived) {
+      if (hasFilters && archivedQuery.data) {
+        return archivedQuery.data;
+      }
+      // Filter yo'q bo'lsa, asosiy ma'lumotlardan frontend'da filter qilamiz
+      if (archivedBaseQuery.data) {
+        return filterItems(archivedBaseQuery.data, filters);
+      }
+    }
+    return [];
+  }, [showArchived, hasFilters, archivedQuery.data, archivedBaseQuery.data, filters]);
+
   // Loading state - faqat asosiy (initial) yuklanish uchun
   const loading = useMemo(() => {
     return (
       createdBaseQuery.isLoading ||
       activeBaseQuery.isLoading ||
-      categoriesQuery.isLoading
+      categoriesQuery.isLoading ||
+      (showArchived && archivedBaseQuery.isLoading)
     );
   }, [
     createdBaseQuery.isLoading,
     activeBaseQuery.isLoading,
     categoriesQuery.isLoading,
+    showArchived,
+    archivedBaseQuery.isLoading,
   ]);
 
   // Error state
@@ -305,6 +364,8 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
       activeBaseQuery.error ||
       (hasBuildingFilter && createdQuery.error) ||
       (hasFilters && activeQuery.error) ||
+      (showArchived && archivedBaseQuery.error) ||
+      (showArchived && hasFilters && archivedQuery.error) ||
       categoriesQuery.error
       ? "Ma'lumot yuklashda xatolik"
       : null;
@@ -315,6 +376,9 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
     createdQuery.error,
     hasFilters,
     activeQuery.error,
+    showArchived,
+    archivedBaseQuery.error,
+    archivedQuery.error,
     categoriesQuery.error,
   ]);
 
@@ -337,6 +401,14 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
         promises.push(activeQuery.refetch());
       }
 
+      // Archived query'larini ham refetch qilamiz (agar showArchived true bo'lsa)
+      if (showArchived) {
+        promises.push(archivedBaseQuery.refetch());
+        if (hasFilters) {
+          promises.push(archivedQuery.refetch());
+        }
+      }
+
       const results = await Promise.all(promises);
       return results;
     },
@@ -348,6 +420,9 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
       categoriesQuery,
       hasBuildingFilter,
       hasFilters,
+      showArchived,
+      archivedBaseQuery,
+      archivedQuery,
     ]
   );
 
@@ -356,6 +431,7 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
     created,
     inProgress: active.inProgress,
     finished: active.finished,
+    archived,
     categories: categoriesQuery.data || [],
     // Frontend filtered data (optimistic UI) - hozircha ishlatilmaydi
     frontendFilteredCreated: created,
@@ -367,5 +443,6 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
     // Individual query states
     createdQuery: hasBuildingFilter ? createdQuery : createdBaseQuery,
     activeQuery: hasFilters ? activeQuery : activeBaseQuery,
+    archivedQuery: showArchived ? (hasFilters ? archivedQuery : archivedBaseQuery) : null,
   };
 };

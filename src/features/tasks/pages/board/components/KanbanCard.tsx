@@ -25,6 +25,7 @@ import {
   formatDate,
   getUserInitial,
   getCategoryColor,
+  highlightText,
 } from '../utils/kanbanCardUtils';
 import { Separator } from '@radix-ui/react-separator';
 
@@ -37,6 +38,7 @@ interface KanbanCardProps {
   isSelected?: boolean;
   onToggleSelect?: (work: BoardWorkItem, selected: boolean) => void;
   isCheckboxDisabled?: boolean;
+  searchQuery?: string;
 }
 
 export const KanbanCard = memo(
@@ -49,6 +51,7 @@ export const KanbanCard = memo(
     isSelected = false,
     onToggleSelect,
     isCheckboxDisabled = false,
+    searchQuery,
   }: KanbanCardProps) => {
     const [menuOpen, setMenuOpen] = useState(false);
     const [infoOpen, setInfoOpen] = useState(false);
@@ -156,12 +159,12 @@ export const KanbanCard = memo(
             <div className="flex items-center justify-between w-full">
               {work.status === 'CREATED' ? (
                 <h3 className="font-semibold text-sm text-gray-900 leading-snug line-clamp-2 flex-1">
-                  {work.workType}
+                  {highlightText(work.workType, searchQuery)}
                 </h3>
               ) : (
                 <div className="flex justify-between truncate font-semibold text-sm text-gray-900 leading-snug flex-1">
                   <span className="w-[80%] truncate" title={`${work.workType}`}>
-                    {work.workType}
+                    {highlightText(work.workType, searchQuery)}
                   </span>
                   <span
                     className="text-blue-600 truncate"
@@ -291,7 +294,9 @@ export const KanbanCard = memo(
                 <div className="size-5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs font-semibold shadow-sm flex-shrink-0">
                   {userInitial}
                 </div>
-                <span className="truncate text-xs ">{work.bossName}</span>
+                <span className="truncate text-xs ">
+                  {highlightText(work.bossName, searchQuery)}
+                </span>
               </div>
             )}
           </div>
@@ -346,12 +351,12 @@ export const KanbanCard = memo(
             </span>
             <span className="flex items-center gap-1 truncate max-w-[140px] px-2 py-1 rounded-full font-medium text-xs bg-blue-100/40 text-blue-600">
               <Building size={14} className="text-blue-600" />
-              {work.buildingSectionName || ''}
+              {highlightText(work.buildingSectionName || '', searchQuery)}
             </span>
             <span
               className={`inline-block px-2 py-1 rounded-full font-medium text-xs ${categoryColor}`}
             >
-              {work.categoryName}
+              {highlightText(work.categoryName, searchQuery)}
             </span>
           </div>
         )}

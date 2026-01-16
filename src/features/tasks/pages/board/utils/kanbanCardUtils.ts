@@ -1,4 +1,5 @@
 // Utility functions for KanbanCard - extracted to prevent recreation
+import React from 'react';
 
 export const formatDate = (dateString: string): string => {
   if (!dateString) return '-';
@@ -30,3 +31,43 @@ export const getCategoryColor = (category: string): string => {
   return colors[category] || 'bg-gray-100 text-gray-700 border-gray-200';
 };
 
+/**
+ * Highlights search query in text
+ * @param text - The text to highlight
+ * @param searchQuery - The search query to highlight
+ * @returns JSX element with highlighted text
+ */
+export const highlightText = (
+  text: string,
+  searchQuery?: string
+): React.ReactNode => {
+  if (!searchQuery || !text) {
+    return text;
+  }
+
+  const query = searchQuery.trim();
+  if (!query) {
+    return text;
+  }
+
+  // Escape special regex characters
+  const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const regex = new RegExp(`(${escapedQuery})`, 'gi');
+  const parts = text.split(regex);
+
+  return parts.map((part, index) => {
+    // Check if this part matches the query (case-insensitive)
+    const partRegex = new RegExp(`^${escapedQuery}$`, 'i');
+    if (partRegex.test(part)) {
+      return React.createElement(
+        'mark',
+        {
+          key: index,
+          className: 'bg-yellow-300 text-gray-900 font-semibold px-0.5 rounded',
+        },
+        part
+      );
+    }
+    return React.createElement('span', { key: index }, part);
+  });
+};

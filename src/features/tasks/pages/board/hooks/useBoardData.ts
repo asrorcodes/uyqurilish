@@ -17,7 +17,7 @@ import type {
 import { useAppToast } from '@/components/common/Toast';
 import { useBoardDataQuery, boardDataKeys } from './useBoardDataQuery';
 
-export const useBoardData = (filters: BoardFilters) => {
+export const useBoardData = (filters: BoardFilters, showArchived = false) => {
   const toast = useAppToast();
   const queryClient = useQueryClient();
 
@@ -27,13 +27,15 @@ export const useBoardData = (filters: BoardFilters) => {
     created,
     inProgress,
     finished,
+    archived,
     categories,
     loading,
     error,
     refetch: queryRefetch,
     createdQuery,
     activeQuery,
-  } = useBoardDataQuery(filters);
+    archivedQuery,
+  } = useBoardDataQuery(filters, showArchived);
 
   // Refetch function - React Query refetch'ni chaqiramiz
   const refetch = useCallback(
@@ -433,6 +435,8 @@ export const useBoardData = (filters: BoardFilters) => {
     createdLoading: createdQuery?.isFetching ?? false,
     inProgressLoading: activeQuery?.isFetching ?? false,
     finishedLoading: activeQuery?.isFetching ?? false,
+    archived,
+    archivedLoading: archivedQuery?.isFetching ?? false,
     refetch,
     handleMoveToProgress,
     handleStatusChange,
