@@ -710,7 +710,7 @@ export function DataTable<
                                   onMouseDown={(e) => e.stopPropagation()}
                                 >
                                   <Checkbox
-                                    className="size-5"
+                                    className="size-4"
                                     checked={selectedRows.includes(row.id)}
                                     onCheckedChange={() => {
                                       if (onSelectRow) {

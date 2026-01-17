@@ -1,7 +1,7 @@
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
 import { EditableCombobox } from '@/components/common/EditableCombobox';
-import { Trash2, X, Check, Star, Eye, Upload } from 'lucide-react';
+import { Star, Eye, Upload } from 'lucide-react';
 import { updateFavorite } from '@/features/resource-estimates/api/resourcesapi';
 import { useCategories } from '@/hooks/common/useCategories';
 import { useBuildings } from '@/hooks/common/useBuildings';
@@ -21,6 +21,7 @@ import { ResourceRequestDialog } from '@/features/resources/components/ResourceR
 import { ImageUploadDialog } from '@/features/resources/components/ImageUploadDialog';
 import { ImagePreviewDialog } from '@/features/resources/components/ImagePreviewDialog';
 import { useDynamicHeight } from '@/hooks/useDynamicHeight';
+import { useAuthStore } from '@/features/auth/store/useAuthStore';
 
 const Materials = () => {
   // ======================================
@@ -117,6 +118,7 @@ const Materials = () => {
   const { buildings } = useBuildings();
   const { unit } = useUnits();
   const toast = useAppToast();
+  const { user } = useAuthStore();
 
   // Memoize filter options to prevent unnecessary re-renders
   const buildingOptions = useMemo(
@@ -448,11 +450,11 @@ const Materials = () => {
                 e.stopPropagation();
                 handleFavoriteToggle(row as any);
               }}
-              className="flex items-center justify-center py-6"
+              className="flex items-center justify-center py-1"
             >
               {(row as any).id === ('new' as any) ? null : (
                 <Star
-                  className={`size-5 cursor-pointer ${
+                  className={`size-4 cursor-pointer ${
                     row.favorite
                       ? 'text-yellow-500 fill-yellow-500'
                       : 'text-gray-400'
@@ -471,12 +473,13 @@ const Materials = () => {
           label: 'Расм',
           accessor: 'url' as any,
           width: 6,
+          visible: (user && !user.roles.includes('FOREMAN')) ?? false,
           render: (url: string, row: MaterialItem) => {
             const hasImage = url && url.trim() !== '';
             return (
-              <div className="flex items-center justify-center py-1">
+              <div className="flex items-center justify-center py-0.5">
                 <div
-                  className="w-[60px] h-[60px] border border-gray-300 rounded-md overflow-hidden cursor-pointer group relative bg-gray-50 flex items-center justify-center"
+                  className="w-[40px] h-[40px] border border-gray-300 rounded-md overflow-hidden cursor-pointer group relative bg-gray-50 flex items-center justify-center"
                   onClick={(e) => {
                     e.stopPropagation();
                     if (hasImage) {
@@ -494,14 +497,14 @@ const Materials = () => {
                         className="w-full h-full object-cover"
                       />
                       <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100">
-                        <Eye className="text-white" size={24} />
+                        <Eye className="text-white" size={20} />
                       </div>
                     </>
                   ) : (
                     <>
-                      <Upload className="text-gray-400" size={24} />
+                      <Upload className="text-gray-400" size={20} />
                       <div className="absolute inset-0 bg-gray-200 bg-opacity-0 group-hover:bg-opacity-30 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100">
-                        <Upload className="text-gray-600" size={24} />
+                        <Upload className="text-gray-600" size={20} />
                       </div>
                     </>
                   )}
@@ -514,7 +517,6 @@ const Materials = () => {
           id: 'materialType',
           label: 'Материал номи',
           accessor: 'materialType',
-          width: 20,
           sortable: true,
           render: (v, row) => {
             const isNew = (row as any).id === ('new' as any);
@@ -545,7 +547,7 @@ const Materials = () => {
               );
             }
             return (
-              <div className="px-2 py-1" title={v}>
+              <div className="px-2 py-0.5" title={v}>
                 {String(v).slice(0, 30)}
                 {String(v).length > 30 ? '...' : ''}
               </div>
@@ -587,7 +589,7 @@ const Materials = () => {
                 />
               );
             }
-            return <div className="px-2 py-1">{(row as any).unit}</div>;
+            return <div className="px-2 py-0.5">{(row as any).unit}</div>;
           },
         },
         {
@@ -597,7 +599,7 @@ const Materials = () => {
           width: 10,
           sortable: true,
           render: (v) => (
-            <div className="px-2 py-1">
+            <div className="px-2 py-0.5">
               {v != null
                 ? Number(v).toLocaleString('en-US', {
                     minimumFractionDigits: 0,
@@ -611,10 +613,9 @@ const Materials = () => {
           id: 'usedAmount',
           label: 'Ишлатилган',
           accessor: 'usedAmount',
-          width: 10,
           sortable: true,
           render: (v) => (
-            <div className="px-2 py-1">
+            <div className="px-2 py-0.5">
               {v != null
                 ? Number(v).toLocaleString('en-US', {
                     minimumFractionDigits: 0,
@@ -631,7 +632,7 @@ const Materials = () => {
           width: 10,
           sortable: true,
           render: (v) => (
-            <div className="px-2 py-1">
+            <div className="px-2 py-0.5">
               {v != null
                 ? Number(v).toLocaleString('en-US', {
                     minimumFractionDigits: 0,
@@ -648,7 +649,7 @@ const Materials = () => {
           width: 10,
           sortable: true,
           render: (v) => (
-            <div className="px-2 py-1">
+            <div className="px-2 py-0.5">
               {v != null
                 ? Number(v).toLocaleString('en-US', {
                     minimumFractionDigits: 0,
@@ -665,7 +666,7 @@ const Materials = () => {
           width: 10,
           sortable: true,
           render: (v) => (
-            <div className="px-2 py-1">
+            <div className="px-2 py-0.5">
               {v != null
                 ? Number(v).toLocaleString('en-US', {
                     minimumFractionDigits: 0,
@@ -682,7 +683,7 @@ const Materials = () => {
           width: 10,
           sortable: true,
           render: (v) => (
-            <div className="px-2 py-1">
+            <div className="px-2 py-0.5">
               {v != null
                 ? Number(v).toLocaleString('en-US', {
                     minimumFractionDigits: 0,
@@ -693,51 +694,11 @@ const Materials = () => {
           ),
         },
       ],
-      actions: [
-        {
-          label: 'Сақлаш',
-          icon: <Check className="w-4 h-4 text-green-600" />,
-          onClick: () => handleSaveNew(),
-          show: (row) => (row as any).id === ('new' as any),
-          variant: 'ghost',
-        },
-        {
-          label: 'Бекор қилиш',
-          icon: <X className="w-4 h-4 text-red-600" />,
-          onClick: () => handleCancelNew(),
-          show: (row) => (row as any).id === ('new' as any),
-          variant: 'ghost',
-        },
-        {
-          label: 'Сақлаш',
-          icon: <Check className="w-4 h-4 text-green-600" />,
-          onClick: (row) => handleSaveEdit((row as any).resourceTypeId),
-          show: (row) => editingId === (row as any).resourceTypeId,
-          variant: 'ghost',
-        },
-        {
-          label: 'Бекор қилиш',
-          icon: <X className="w-4 h-4 text-red-600" />,
-          onClick: () => handleCancelEdit(),
-          show: (row) => editingId === (row as any).resourceTypeId,
-          variant: 'ghost',
-        },
-        {
-          label: 'Ўчириш',
-          icon: <Trash2 className="w-4 h-4 text-red-600" />,
-          onClick: (row) => handleDeleteClick(row as any),
-          show: (row) =>
-            editingId !== (row as any).resourceTypeId &&
-            (row as any).id !== ('new' as any) &&
-            ((row as any).amount || 0) === 0,
-          variant: 'destructive',
-        },
-      ],
       enableSelection: true,
       enablePagination: false,
       emptyMessage: 'Ҳеч қандай материал топилмади',
       onSortChange: handleSortChange,
-      onRowClick: handleRowClick,
+      onRowClick: () => {},
     }),
     [
       handleSortChange,
