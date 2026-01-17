@@ -26,6 +26,7 @@ import { ResourceRequestDialog } from '@/features/resources/components/ResourceR
 import { ImageUploadDialog } from '@/features/resources/components/ImageUploadDialog';
 import { ImagePreviewDialog } from '@/features/resources/components/ImagePreviewDialog';
 import { useDynamicHeight } from '@/hooks/useDynamicHeight';
+import { useAuthStore } from '@/features/auth/store/useAuthStore';
 
 const Instruments = () => {
   // ======================================
@@ -42,6 +43,7 @@ const Instruments = () => {
   const [selectedUnit, setSelectedUnit] = useState<string>('all');
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);
+  const { user } = useAuthStore();
 
   // Debounce search query - API so'rovlarni kamaytirish uchun
   useEffect(() => {
@@ -446,11 +448,11 @@ const Instruments = () => {
                 e.stopPropagation();
                 handleFavoriteToggle(row as any);
               }}
-              className="flex items-center justify-center py-6"
+              className="flex items-center justify-center py-1"
             >
               {isNew ? null : (
                 <Star
-                  className={`size-5 cursor-pointer ${
+                  className={`size-4 cursor-pointer ${
                     row.favorite
                       ? 'text-yellow-500 fill-yellow-500'
                       : 'text-gray-400'
@@ -470,12 +472,13 @@ const Instruments = () => {
         label: 'Расм',
         accessor: 'url' as any,
         width: 6,
+        visible: (user && !user.roles.includes('FOREMAN')) ?? false,
         render: (url: string, row: InstrumentItem) => {
           const hasImage = url && url.trim() !== '';
           return (
-            <div className="flex items-center justify-center py-1">
+            <div className="flex items-center justify-center py-0.5">
               <div
-                className="w-[60px] h-[60px] border border-gray-300 rounded-md overflow-hidden cursor-pointer group relative bg-gray-50 flex items-center justify-center"
+                className="w-[40px] h-[40px] border border-gray-300 rounded-md overflow-hidden cursor-pointer group relative bg-gray-50 flex items-center justify-center"
                 onClick={(e) => {
                   e.stopPropagation();
                   if (hasImage) {
@@ -493,14 +496,14 @@ const Instruments = () => {
                       className="w-full h-full object-cover"
                     />
                     <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100">
-                      <Eye className="text-white" size={24} />
+                      <Eye className="text-white" size={20} />
                     </div>
                   </>
                 ) : (
                   <>
-                    <Upload className="text-gray-400" size={24} />
+                    <Upload className="text-gray-400" size={20} />
                     <div className="absolute inset-0 bg-gray-200 bg-opacity-0 group-hover:bg-opacity-30 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100">
-                      <Upload className="text-gray-600" size={24} />
+                      <Upload className="text-gray-600" size={20} />
                     </div>
                   </>
                 )}
@@ -544,7 +547,7 @@ const Instruments = () => {
             );
           }
           return (
-            <div className="px-2 py-1" title={v}>
+            <div className="px-2 py-0.5" title={v}>
               {String(v).slice(0, 30)}
               {String(v).length > 30 ? '...' : ''}
             </div>
@@ -586,7 +589,7 @@ const Instruments = () => {
               />
             );
           }
-          return <div className="px-2 py-1">{(row as any).unit}</div>;
+          return <div className="px-2 py-0.5">{(row as any).unit}</div>;
         },
       },
       {
@@ -596,7 +599,7 @@ const Instruments = () => {
         width: 10,
         sortable: true,
         render: (v) => (
-          <div className="px-2 py-1">
+          <div className="px-2 py-0.5">
             {v != null
               ? Number(v).toLocaleString('en-US', {
                   minimumFractionDigits: 0,
@@ -613,7 +616,7 @@ const Instruments = () => {
         width: 10,
         sortable: true,
         render: (v) => (
-          <div className="px-2 py-1">
+          <div className="px-2 py-0.5">
             {v != null
               ? Number(v).toLocaleString('en-US', {
                   minimumFractionDigits: 0,
@@ -630,7 +633,7 @@ const Instruments = () => {
         width: 10,
         sortable: true,
         render: (v) => (
-          <div className="px-2 py-1">
+          <div className="px-2 py-0.5">
             {v != null
               ? Number(v).toLocaleString('en-US', {
                   minimumFractionDigits: 0,
@@ -647,7 +650,7 @@ const Instruments = () => {
         width: 10,
         sortable: true,
         render: (v) => (
-          <div className="px-2 py-1">
+          <div className="px-2 py-0.5">
             {v != null
               ? Number(v).toLocaleString('en-US', {
                   minimumFractionDigits: 0,
@@ -664,7 +667,7 @@ const Instruments = () => {
         width: 10,
         sortable: true,
         render: (v) => (
-          <div className="px-2 py-1">
+          <div className="px-2 py-0.5">
             {v != null
               ? Number(v).toLocaleString('en-US', {
                   minimumFractionDigits: 0,
@@ -681,7 +684,7 @@ const Instruments = () => {
         width: 10,
         sortable: true,
         render: (v) => (
-          <div className="px-2 py-1">
+          <div className="px-2 py-0.5">
             {v != null
               ? Number(v).toLocaleString('en-US', {
                   minimumFractionDigits: 0,
@@ -763,12 +766,11 @@ const Instruments = () => {
   const config: DataTableConfig<InstrumentItem> = useMemo(
     () => ({
       columns,
-      actions,
       enableSelection: true,
       enablePagination: false,
       emptyMessage: 'Ҳеч қандай инструмент топилмади',
       onSortChange: handleSortChange,
-      onRowClick: handleRowClick,
+      onRowClick: () => {},
     }),
     [columns, actions, handleSortChange, handleRowClick]
   );
