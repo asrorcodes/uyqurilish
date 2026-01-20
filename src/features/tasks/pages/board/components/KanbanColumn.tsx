@@ -276,7 +276,9 @@ export const KanbanColumn = memo(
                 title={showArchived ? 'Arxivni yashirish' : 'Arxivni ko\'rsatish'}
               >
                 <Archive className="h-3.5 w-3.5" />
-                <span className="whitespace-nowrap">Arxivni ko'rish</span>
+                <span className="whitespace-nowrap">
+                  {showArchived ? 'Arxivni berkitish' : 'Arxivni ko\'rish'}
+                </span>
               </button>
             )}
             {status === 'CREATED' && onCategoryFilterChange && (

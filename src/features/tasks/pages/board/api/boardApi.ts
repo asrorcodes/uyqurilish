@@ -690,7 +690,7 @@ export interface PrePaymentsResponse {
 
 export const createWorkOrder = async (data: CreateWorkOrderRequest) => {
   try {
-    const res = await api.post('/works/boards/orders', data);
+  const res = await api.post('/works/boards/orders', data);
 
     // success
     return {

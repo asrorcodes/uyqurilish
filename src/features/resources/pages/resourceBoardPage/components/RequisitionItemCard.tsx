@@ -20,7 +20,16 @@ interface RequisitionItemCardProps {
     requisitionId: number,
     item: ResourceRequisitionItem
   ) => void;
+  onEditInProgress?: (
+    requisitionId: number,
+    item: ResourceRequisitionItem
+  ) => void;
   canMoveToPending?: boolean;
+  canMoveFromInProgress?: boolean;
+  canMoveFromSendToDone?: boolean;
+  canEditInProgress?: boolean;
+  canAcceptSend?: boolean;
+  canRejectSend?: boolean;
   draggedItem: {
     item: ResourceRequisitionItem;
     requisitionId: number;
@@ -37,7 +46,13 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
   onMoveToPending,
   onAcceptPending,
   onRejectPending,
+  onEditInProgress,
   canMoveToPending = true,
+  canMoveFromInProgress,
+  canMoveFromSendToDone,
+  canEditInProgress,
+  canAcceptSend,
+  canRejectSend,
   draggedItem,
 }: RequisitionItemCardProps) {
   const isDragging = useMemo(
@@ -47,10 +62,18 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
 
   const isDraggable = useMemo(() => {
     if (fromStatus === 'request') {
+      // So'rovlar -> Jarayonda (modal orqali)
       return canMoveToPending;
     }
-    return fromStatus === 'pending';
-  }, [fromStatus, canMoveToPending]);
+    // Jarayonda va Yuborildi ustunlaridan keyingi bosqichga ko'chirish mumkin
+    if (fromStatus === 'inProgress') {
+      return !!canMoveFromInProgress;
+    }
+    if (fromStatus === 'send') {
+      return !!canMoveFromSendToDone;
+    }
+    return false;
+  }, [fromStatus, canMoveToPending, canMoveFromInProgress, canMoveFromSendToDone]);
 
   const getStatusStyles = useMemo(() => {
     const status = item.status?.toUpperCase();
@@ -108,8 +131,18 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
   const handleClick = useCallback(() => {
     if (fromStatus === 'request' && canMoveToPending) {
       onMoveToPending(requisitionId, item);
+    } else if (fromStatus === 'inProgress' && onEditInProgress && canEditInProgress) {
+      onEditInProgress(requisitionId, item);
     }
-  }, [fromStatus, requisitionId, item, onMoveToPending, canMoveToPending]);
+  }, [
+    fromStatus,
+    requisitionId,
+    item,
+    onMoveToPending,
+    canMoveToPending,
+    onEditInProgress,
+    canEditInProgress,
+  ]);
 
   const handleAccept = useCallback(
     (e: React.MouseEvent) => {
@@ -171,7 +204,7 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
       >
         <div className="flex items-center gap-2.5">
           <div className="text-xs">
-            <span className="text-gray-500">Request:</span>
+            <span className="text-gray-500">Сўров:</span>
             <span className="font-semibold text-gray-900 ml-1">
               {item.requestAmount} {item.unit}
             </span>
@@ -180,7 +213,7 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
             <>
               <span className="text-gray-300">•</span>
               <div className="text-xs">
-                <span className="text-gray-500">Made:</span>
+                <span className="text-gray-500">Бажарилган:</span>
                 <span className="font-semibold text-green-600 ml-1">
                   {item.madeAmount} {item.unit}
                 </span>
@@ -189,22 +222,26 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
           )}
         </div>
         <div className="flex items-center gap-1.5 flex-shrink-0">
-          {fromStatus === 'pending' && (
+          {fromStatus === 'send' && (canAcceptSend || canRejectSend) && (
             <>
-              <button
-                onClick={handleAccept}
-                className="p-1 rounded-md bg-green-50 hover:bg-green-100 transition-colors group"
-                title="Tasdiqlash"
-              >
-                <Check className="size-3.5 text-green-600 group-hover:text-green-700" />
-              </button>
-              <button
-                onClick={handleReject}
-                className="p-1 rounded-md bg-red-50 hover:bg-red-100 transition-colors group"
-                title="Rad etish"
-              >
-                <X className="size-3.5 text-red-600 group-hover:text-red-700" />
-              </button>
+              {canAcceptSend && (
+                <button
+                  onClick={handleAccept}
+                  className="p-1 rounded-md bg-green-50 hover:bg-green-100 transition-colors group"
+                  title="Тасдиқлаш"
+                >
+                  <Check className="size-3.5 text-green-600 group-hover:text-green-700" />
+                </button>
+              )}
+              {canRejectSend && (
+                <button
+                  onClick={handleReject}
+                  className="p-1 rounded-md bg-red-50 hover:bg-red-100 transition-colors group"
+                  title="Рад этиш"
+                >
+                  <X className="size-3.5 text-red-600 group-hover:text-red-700" />
+                </button>
+              )}
             </>
           )}
           {fromStatus === 'done' && (

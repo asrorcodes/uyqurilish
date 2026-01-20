@@ -16,12 +16,20 @@ interface RequisitionCardProps {
     requisitionId: number,
     item: ResourceRequisitionItem
   ) => void;
-  onMoveToDone: (requisitionId: number, item: ResourceRequisitionItem) => void;
+  onMoveToDone: (
+    requisitionId: number,
+    item: ResourceRequisitionItem,
+    targetStatus: ColumnStatus
+  ) => void;
   onAcceptPending?: (
     requisitionId: number,
     item: ResourceRequisitionItem
   ) => void;
   onRejectPending?: (
+    requisitionId: number,
+    item: ResourceRequisitionItem
+  ) => void;
+  onEditInProgress?: (
     requisitionId: number,
     item: ResourceRequisitionItem
   ) => void;
@@ -50,6 +58,7 @@ export const RequisitionCard = memo(function RequisitionCard({
   onMoveToDone,
   onAcceptPending,
   onRejectPending,
+  onEditInProgress,
   canMoveToPending = true,
   draggedItem,
   dragOverColumn,
@@ -60,12 +69,12 @@ export const RequisitionCard = memo(function RequisitionCard({
     () =>
       requisition.comment && requisition.comment.trim()
         ? requisition.comment
-        : `Request #${requisition.id}`,
+        : `Сўров #${requisition.id}`,
     [requisition.comment, requisition.id]
   );
 
   const subtitle = useMemo(
-    () => `${requisition.date ?? ''} • ${requisition.count} requests`,
+    () => `${requisition.date ?? ''} • ${requisition.count} та сўров`,
     [requisition.date, requisition.count]
   );
 
@@ -106,7 +115,7 @@ export const RequisitionCard = memo(function RequisitionCard({
             <div className="font-semibold text-gray-900 text-base">
               {title} <span className="text-gray-400 font-normal">|</span>{' '}
               <span className="text-sm text-gray-500 font-normal">
-                {subtitle}
+                {subtitle}  
               </span>
             </div>
           </div>
@@ -129,6 +138,7 @@ export const RequisitionCard = memo(function RequisitionCard({
               onMoveToDone={onMoveToDone}
               onAcceptPending={onAcceptPending}
               onRejectPending={onRejectPending}
+              onEditInProgress={onEditInProgress}
               canMoveToPending={canMoveToPending}
               draggedItem={draggedItem}
               dragOverColumn={dragOverColumn}

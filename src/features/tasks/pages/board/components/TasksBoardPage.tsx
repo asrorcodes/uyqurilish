@@ -304,8 +304,8 @@ const TasksBoardPage = () => {
           !workRequestPermissions.isUpdateStatus
         ) {
           toast.error(
-            'Xatolik',
-            "Яратилди -> Жараёнда o'tkazish uchun ruxsat yo'q"
+            'Хатолик',
+            "Яратилди -> Жараёнда ўтказиш учун рухсат йўқ"
           );
           return;
         }
@@ -341,8 +341,8 @@ const TasksBoardPage = () => {
           !workRequestPermissions.isUpdateChildStatus
         ) {
           toast.error(
-            'Xatolik',
-            "Жараёнда <-> Якунланди o'zgartirishlar uchun ruxsat yo'q"
+            'Хатолик',
+            "Жараёнда <-> Якунланди ўзгартиришлар учун рухсат йўқ"
           );
           return;
         }
@@ -401,17 +401,17 @@ const TasksBoardPage = () => {
         // Use updateWorkStatus to archive (only for IN_PROGRESS and FINISHED)
         if (work.status === 'IN_PROGRESS' || work.status === 'FINISHED') {
           await updateWorkStatus(work.id, 'ARCHIVED');
-          toast.success('Muvaffaqiyatli', 'Иш архивланди');
+          toast.success('Муваффақиятли', 'Иш архивланди');
           await refetch();
         } else {
           await archiveCreatedWorks([work.id]);
-          toast.success('Muvaffaqiyatli', 'Иш архивланди');
+          toast.success('Муваффақиятли', 'Иш архивланди');
           await refetch();
         }
       } catch (error: any) {
         console.error('Error archiving work:', error);
         toast.error(
-          'Xatolik',
+          'Хатолик',
           error?.response?.data?.message || 'Архивлашда хатолик'
         );
       }
@@ -475,8 +475,8 @@ const TasksBoardPage = () => {
         })
       );
       toast.success(
-        'Muvaffaqiyatli',
-        `${selectedWorkIds.length} ta иш якунланди`
+        'Муваффақиятли',
+        `${selectedWorkIds.length} та иш якунланди`
       );
       setSelectedWorkIds([]);
       setSelectedStatus(null);
@@ -484,7 +484,7 @@ const TasksBoardPage = () => {
     } catch (error: any) {
       console.error('Error completing works:', error);
       toast.error(
-        'Xatolik',
+        'Хатолик',
         error?.response?.data?.message || 'Якунлашда хатолик'
       );
     }
@@ -508,8 +508,8 @@ const TasksBoardPage = () => {
       if (selectedStatus === 'CREATED') {
         await archiveCreatedWorks(selectedWorkIds);
         toast.success(
-          'Muvaffaqiyatli',
-          `${selectedWorkIds.length} ta иш архивланди`
+          'Муваффақиятли',
+          `${selectedWorkIds.length} та иш архивланди`
         );
         setSelectedWorkIds([]);
         setSelectedStatus(null);
@@ -520,7 +520,7 @@ const TasksBoardPage = () => {
       // IN_PROGRESS va FINISHED status uchun eski logika
       if (selectedStatus !== 'IN_PROGRESS' && selectedStatus !== 'FINISHED') {
         toast.error(
-          'Xatolik',
+          'Хатолик',
           'Фақат "Яратилди", "Жараёнда" ва "Якунланди" ишларни архивлаш мумкин'
         );
         return;
@@ -536,8 +536,8 @@ const TasksBoardPage = () => {
         worksToArchive.map((work) => updateWorkStatus(work.id, 'ARCHIVED'))
       );
       toast.success(
-        'Muvaffaqiyatli',
-        `${selectedWorkIds.length} ta иш архивланди`
+        'Муваффақиятли',
+        `${selectedWorkIds.length} та иш архивланди`
       );
       setSelectedWorkIds([]);
       setSelectedStatus(null);
@@ -545,7 +545,7 @@ const TasksBoardPage = () => {
     } catch (error: any) {
       console.error('Error archiving works:', error);
       toast.error(
-        'Xatolik',
+        'Хатолик',
         error?.response?.data?.message || 'Архивлашда хатолик'
       );
     }
@@ -579,7 +579,7 @@ const TasksBoardPage = () => {
   // Handle request money
   const handleRequestMoney = useCallback(() => {
     if (selectedWorks.length === 0) {
-      toast.error('Xatolik', 'Ишлар танланмаган');
+      toast.error('Хатолик', 'Ишлар танланмаган');
       return;
     }
     setRequestMoneyModalOpen(true);
@@ -670,14 +670,14 @@ const TasksBoardPage = () => {
           <div className="h-full flex items-center justify-center">
             <div className="text-center space-y-4">
               <div className="text-red-600 text-lg font-semibold">
-                Xatolik yuz berdi
+                Хатолик юз берди
               </div>
               <div className="text-sm text-gray-600">{error}</div>
               <button
                 onClick={() => refetch()}
                 className="px-4 py-2 bg-[#635bff] text-white rounded-lg hover:bg-[#5548d9] transition-colors text-sm font-medium"
               >
-                Qayta yuklash
+                Қайта юклаш
               </button>
             </div>
           </div>

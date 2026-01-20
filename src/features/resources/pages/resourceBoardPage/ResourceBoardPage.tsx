@@ -7,6 +7,7 @@ import {
   moveItemToDone,
   acceptPendingItem,
   rejectPendingItem,
+  getResourceRequisitionItemDetail,
 } from './api/resourceBoardApi';
 import { useContractors } from '@/features/contractors/hooks/useContractors';
 import { permissions } from '@/shared/common/permissionApi';
@@ -14,7 +15,12 @@ import { ResourceBoardHeader } from './components/ResourceBoardHeader';
 import { SummaryCards } from './components/SummaryCards';
 import { RequisitionCard } from './components/RequisitionCard';
 import { MoveToPendingModal } from './components/MoveToPendingModal';
-import type { ResourceRequisitionItem, ResourceRequisitionWithUI, ColumnStatus, ResourceRequestPermission } from './types';
+import type {
+  ResourceRequisitionItem,
+  ResourceRequisitionWithUI,
+  ColumnStatus,
+  ResourceRequestPermission,
+} from './types';
 
 const ResourceBoardPage = () => {
   const toast = useAppToast();
@@ -28,7 +34,8 @@ const ResourceBoardPage = () => {
   const debouncedSearch = useDebounce(search, 500);
   const [summaryCounts, setSummaryCounts] = useState({
     requests: 0,
-    assigned: 0,
+    inProgress: 0,
+    send: 0,
     done: 0,
   });
   
@@ -55,7 +62,11 @@ const ResourceBoardPage = () => {
   const [dragOverColumn, setDragOverColumn] = useState<ColumnStatus | null>(null);
   
   // Load vendors
-  const { contractors: vendors, loading: vendorsLoading } = useContractors({ page: 0, size: 100 });
+  const {
+    contractors: vendors,
+    loading: vendorsLoading,
+    refetch: refetchVendors,
+  } = useContractors({ page: 0, size: 100 });
   
   const { fetchRequisitions, loadItems } = useResourceBoard(
     page,
@@ -127,7 +138,7 @@ const ResourceBoardPage = () => {
   const handleMoveToPending = useCallback(
     (requisitionId: number, item: ResourceRequisitionItem) => {
       if (!canMoveToPending) {
-        toast.error('Xatolik', 'Sizda bu amalni bajarish uchun ruxsat yo\'q');
+        toast.error('Хатолик', 'Сизда бу амални бажариш учун рухсат йўқ');
         return;
       }
       setSelectedMoveItem({ requisitionId, item });
@@ -141,7 +152,7 @@ const ResourceBoardPage = () => {
 
   const handleMoveToPendingConfirm = useCallback(async () => {
     if (!selectedMoveItem || !selectedVendorId || !givenAmount || !unitPrice) {
-      toast.error('Xatolik', "Barcha maydonlarni to'ldiring");
+      toast.error('Хатолик', 'Барча майдонларни тўлдиринг');
       return;
     }
 
@@ -155,8 +166,9 @@ const ResourceBoardPage = () => {
         sourceId: selectedVendorId,
       });
 
-      toast.success('Muvaffaqiyatli', 'Resurs Pending ga ko\'chirildi');
+      toast.success('Муваффақиятли', 'Ресурс «Жараёнда» устунига кўчирилди');
       await loadItems(selectedMoveItem.requisitionId);
+      await fetchRequisitions();
       setMoveModalOpen(false);
       setSelectedMoveItem(null);
       setSelectedVendorId(null);
@@ -165,8 +177,8 @@ const ResourceBoardPage = () => {
     } catch (error: any) {
       console.error('Error moving item to pending:', error);
       const errorMessage =
-        error?.response?.data?.message || 'Resurs ko\'chirishda xatolik';
-      toast.error('Xatolik', errorMessage);
+        error?.response?.data?.message || 'Ресурс кўчиришда хатолик';
+      toast.error('Хатолик', errorMessage);
     } finally {
       setMoving(false);
     }
@@ -176,55 +188,108 @@ const ResourceBoardPage = () => {
     givenAmount,
     unitPrice,
     loadItems,
+    fetchRequisitions,
     toast,
   ]);
 
-  const handleMoveToDone = useCallback(
+  // Jarayonda ustunidagi kartochka bosilganda modalni ochish (detal ma'lumot bilan)
+  const handleEditInProgressItem = useCallback(
     async (requisitionId: number, item: ResourceRequisitionItem) => {
       try {
-        await moveItemToDone(item.id, 'ACCEPTED');
-        toast.success('Muvaffaqiyatli', 'Resurs Done ga ko\'chirildi');
-        await loadItems(requisitionId);
+        const res = await getResourceRequisitionItemDetail(item.id);
+        const detail = res.data;
+
+        // Asosiy item ma'lumotlarini yangilab, modalga uzatamiz
+        const enrichedItem: ResourceRequisitionItem = {
+          ...item,
+          name: detail.name,
+          unit: detail.unit,
+          imageUrl: detail.imageUrl,
+          requestAmount: detail.requestAmount,
+          madeAmount: detail.madeAmount,
+        };
+
+        setSelectedMoveItem({ requisitionId, item: enrichedItem });
+        // Default sifatida berilgan miqdor sifatida madeAmount (yoki requestAmount)
+        setGivenAmount(detail.madeAmount ?? detail.requestAmount);
+        setUnitPrice(0);
+        setSelectedVendorId(detail.counterpartyId ?? null);
+        setMoveModalOpen(true);
       } catch (error: any) {
-        console.error('Error moving item to done:', error);
-        const errorMessage =
-          error?.response?.data?.message || 'Resurs ko\'chirishda xatolik';
-        toast.error('Xatolik', errorMessage);
+        // eslint-disable-next-line no-console
+        console.error('Error loading item detail:', error);
+        const message =
+          error?.response?.data?.message ||
+          'Маълумотларни юклашда хатолик';
+        toast.error('Хатолик', message);
       }
     },
-    [loadItems, toast]
+    [toast]
+  );
+
+  const handleMoveToDone = useCallback(
+    async (
+      requisitionId: number,
+      item: ResourceRequisitionItem,
+      targetStatus: ColumnStatus
+    ) => {
+      try {
+        if (targetStatus === 'send') {
+          // Jarayonda -> Yuborildi: status = SEND
+          await moveItemToDone(item.id, 'SEND');
+          toast.success('Муваффақиятли', 'Ресурс юборилди');
+        } else if (targetStatus === 'done') {
+          // Yuborildi -> Yakunlandi: backend talabi bo'yicha ham ACCEPTED yuboriladi
+          await moveItemToDone(item.id, 'ACCEPTED');
+          toast.success('Муваффақиятли', 'Ресурс якунланди');
+        } else {
+          return;
+        }
+
+        await loadItems(requisitionId);
+        await fetchRequisitions();
+      } catch (error: any) {
+        console.error('Error moving item to next status:', error);
+        const errorMessage =
+          error?.response?.data?.message || 'Ресурс кўчиришда хатолик';
+        toast.error('Хатолик', errorMessage);
+      }
+    },
+    [loadItems, fetchRequisitions, toast]
   );
 
   const handleAcceptPending = useCallback(
     async (requisitionId: number, item: ResourceRequisitionItem) => {
       try {
         await acceptPendingItem(item.id);
-        toast.success('Muvaffaqiyatli', 'Resurs tasdiqlandi');
+        toast.success('Муваффақиятли', 'Ресурс тасдиқланди');
         await loadItems(requisitionId);
+        await fetchRequisitions();
       } catch (error: any) {
         console.error('Error accepting pending item:', error);
         const errorMessage =
-          error?.response?.data?.message || 'Resurs tasdiqlashda xatolik';
-        toast.error('Xatolik', errorMessage);
+          error?.response?.data?.message || 'Ресурс тасдиқлашда хатолик';
+        toast.error('Хатолик', errorMessage);
       }
     },
-    [loadItems, toast]
+    [loadItems, fetchRequisitions, toast]
   );
 
   const handleRejectPending = useCallback(
     async (requisitionId: number, item: ResourceRequisitionItem) => {
       try {
         await rejectPendingItem(item.id);
-        toast.success('Muvaffaqiyatli', 'Resurs rad etildi');
+        toast.success('Муваффақиятли', 'Ресурс рад этилди');
         await loadItems(requisitionId);
+        await fetchRequisitions();
       } catch (error: any) {
         console.error('Error rejecting pending item:', error);
         const errorMessage =
-          error?.response?.data?.message || 'Resurs rad etishda xatolik';
-        toast.error('Xatolik', errorMessage);
+          error?.response?.data?.message || 'Ресурс рад этишда хатолик';
+        toast.error('Хатолик', errorMessage);
       }
     },
-    [loadItems, toast]
+    [loadItems, fetchRequisitions, toast]
   );
 
   const handleCloseModal = useCallback(() => {
@@ -250,7 +315,8 @@ const ResourceBoardPage = () => {
       <div className="sticky top-[73px] z-10 bg-white/95 backdrop-blur-sm border-b border-gray-200 shadow-sm px-6 py-2">
         <SummaryCards
           requestsCount={summaryCounts.requests}
-          assignedCount={summaryCounts.assigned}
+          inProgressCount={summaryCounts.inProgress}
+          sendCount={summaryCounts.send}
           doneCount={summaryCounts.done}
         />
       </div>
@@ -268,6 +334,7 @@ const ResourceBoardPage = () => {
               onMoveToDone={handleMoveToDone}
               onAcceptPending={canUpdateChildStatus ? handleAcceptPending : undefined}
               onRejectPending={canUpdateChildStatus ? handleRejectPending : undefined}
+              onEditInProgress={handleEditInProgressItem}
               canMoveToPending={canMoveToPending}
               draggedItem={draggedItem}
               dragOverColumn={dragOverColumn}
@@ -287,6 +354,7 @@ const ResourceBoardPage = () => {
         moving={moving}
         vendors={vendors}
         vendorsLoading={vendorsLoading}
+        onRefreshVendors={refetchVendors}
         onClose={handleCloseModal}
         onConfirm={handleMoveToPendingConfirm}
         onVendorChange={setSelectedVendorId}

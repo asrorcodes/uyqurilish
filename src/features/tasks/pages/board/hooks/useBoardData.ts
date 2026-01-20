@@ -171,7 +171,7 @@ export const useBoardData = (filters: BoardFilters, showArchived = false) => {
             newStatus === 'IN_PROGRESS'
               ? old.inProgress.filter((w: BoardWorkItem) => w.id !== work.id)
               : old.finished.filter((w: BoardWorkItem) => w.id !== work.id);
-          const newArray = [...filtered];
+            const newArray = [...filtered];
           const clampedIndex = Math.max(
             0,
             Math.min(insertIndex, newArray.length)
@@ -203,7 +203,7 @@ export const useBoardData = (filters: BoardFilters, showArchived = false) => {
           }
 
           // Add to new status
-          if (newStatus === 'IN_PROGRESS') {
+        if (newStatus === 'IN_PROGRESS') {
             if (insertIndex !== undefined && old.inProgress.length > 0) {
               const targetIndex = Math.max(
                 0,
@@ -221,10 +221,10 @@ export const useBoardData = (filters: BoardFilters, showArchived = false) => {
               );
               newArray.splice(clampedIndex, 0, updatedWork);
               newData.inProgress = newArray;
-            } else {
+          } else {
               newData.inProgress = [...newData.inProgress, updatedWork];
-            }
-          } else if (newStatus === 'FINISHED') {
+          }
+        } else if (newStatus === 'FINISHED') {
             if (insertIndex !== undefined && old.finished.length > 0) {
               const targetIndex = Math.max(
                 0,
@@ -242,10 +242,10 @@ export const useBoardData = (filters: BoardFilters, showArchived = false) => {
               );
               newArray.splice(clampedIndex, 0, updatedWork);
               newData.finished = newArray;
-            } else {
+          } else {
               newData.finished = [...newData.finished, updatedWork];
-            }
           }
+        }
 
           return newData;
         };

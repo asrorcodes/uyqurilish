@@ -34,7 +34,7 @@ const pageTitles: Record<string, string> = {
   '/chiefs': 'Бригадирлар',
   '/objects': 'Объектлар',
   '/tasks/board': 'Ишлар доскаси',
-  '/resource-board': 'Resurs board',
+  '/resource-board': 'Ресурс борд',
   '/tasks/work-plan': 'Ишлар режаси',
   '/tasks/work-types': 'Иш турлари рўйхати',
   '/tasks/works': 'Ишлар',
