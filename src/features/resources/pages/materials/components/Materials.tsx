@@ -762,7 +762,7 @@ const Materials = () => {
         setRequestError(null);
         setRequestItems([]);
         const qs = ids.map((id: number) => `resourceTypeIds=${id}`).join('&');
-        const res = await api.get(`/resources/all/selections?${qs}`);
+        const res = await api.get(`/resources/all?${qs}`);
         const list = res?.data?.data ?? res?.data ?? [];
         setRequestItems(Array.isArray(list) ? list : []);
       } catch (e: any) {
