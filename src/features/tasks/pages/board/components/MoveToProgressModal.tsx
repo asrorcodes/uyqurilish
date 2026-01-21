@@ -568,6 +568,24 @@ export const MoveToProgressModal = ({
 
   if (!work) return null;
 
+  // Estimation progress: "Режа бўйича миқдор" = 100%, "Иш миқдори" шундан неча фоиз
+  const plannedAmount = work.amount || 0;
+  const currentProgressPercent = Math.max(
+    0,
+    Math.min(100, work.progress || 0)
+  );
+  const estimationPercent = (() => {
+    if (!plannedAmount || !amount) return 0;
+    const raw = (amount / plannedAmount) * 100;
+    return Math.max(0, Math.min(100, raw));
+  })();
+
+  // Жами эҳтимолий фоиз: ҳозирги бажарилган + ушбу "Иш миқдори" қўшилганда
+  // const totalPotentialPercent = Math.max(
+  //   0,
+  //   Math.min(100, currentProgressPercent + estimationPercent)
+  // );
+
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
@@ -1211,28 +1229,31 @@ export const MoveToProgressModal = ({
                     {/* Progress bar */}
                     <div className="mb-3">
                       <div
-                        className={`h-2 bg-gray-100 rounded-full overflow-hidden border-2 transition-all ${
-                          (work.progress || 0) >= 100
+                        className={`relative h-2 bg-gray-100 rounded-full overflow-hidden border-2 transition-all ${
+                          currentProgressPercent >= 100
                             ? 'border-green-500'
-                            : (work.progress || 0) >= 20
+                            : currentProgressPercent >= 20
                             ? 'border-yellow-500'
                             : 'border-red-500'
                         }`}
                       >
+                        {/* Estimation layer: "Иш миқдори" бўйича бўлиши мумкин бўлган фоиз */}
+                        {estimationPercent > 0 && (
+                          <div
+                            className="absolute inset-y-0 left-0 bg-red-500 transition-all"
+                            style={{ width: `${estimationPercent}%` }}
+                          />
+                        )}
+                        {/* Actual progress layer */}
                         <div
-                          className={`h-full transition-all ${
-                            (work.progress || 0) >= 100
+                          className={`relative h-full transition-all ${
+                            currentProgressPercent >= 100
                               ? 'bg-green-500'
-                              : (work.progress || 0) >= 20
+                              : currentProgressPercent >= 20
                               ? 'bg-yellow-500'
                               : 'bg-red-500'
                           }`}
-                          style={{
-                            width: `${Math.min(
-                              100,
-                              Math.max(0, work.progress || 0)
-                            )}%`,
-                          }}
+                          style={{ width: `${currentProgressPercent}%` }}
                         />
                       </div>
                     </div>
@@ -1241,7 +1262,17 @@ export const MoveToProgressModal = ({
                       <div className="flex items-center justify-between">
                         <span className="text-gray-500">Бажарилган фоиз:</span>
                         <span className="font-semibold text-gray-900">
-                          {formatNumber(work.progress || 0)}%
+                          {formatNumber(currentProgressPercent)}%
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-gray-500">Эҳтимолий фоиз:</span>
+                        <span className="font-semibold text-indigo-600">
+                          {estimationPercent.toLocaleString('uz-UZ', {
+                            minimumFractionDigits: 1,
+                            maximumFractionDigits: 1,
+                          })}
+                          %
                         </span>
                       </div>
                       <div className="flex items-center justify-between">
@@ -1261,6 +1292,7 @@ export const MoveToProgressModal = ({
                           {formatNumber(work.amount || 0)} {work.unit || ''}
                         </span>
                       </div>
+                     
                     </div>
                   </div>
                 </div>
