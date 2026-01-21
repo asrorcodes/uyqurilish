@@ -74,8 +74,8 @@ export const WorksTable = memo(function WorksTable({
             <Loader2 className="h-10 w-10 animate-spin text-[#635bff] relative" />
           </div>
           <div className="text-center space-y-1">
-            <p className="text-sm font-medium text-gray-900">Ma'lumotlar yuklanmoqda...</p>
-            <p className="text-xs text-gray-500">Iltimos, biroz kuting</p>
+            <p className="text-sm font-medium text-gray-900">Маълумотлар юкланмоқда...</p>
+            <p className="text-xs text-gray-500">Илтимос, бироз кутинг</p>
           </div>
         </div>
       </div>
@@ -83,18 +83,17 @@ export const WorksTable = memo(function WorksTable({
   }
 
   return (
-    <div className="h-full flex flex-col bg-gradient-to-br from-slate-50 to-white rounded-xl border border-gray-200 shadow-lg overflow-hidden">
+    <div className="h-full flex flex-col bg-gradient-to-br rounded-xl border border-gray-200 shadow-lg overflow-hidden">
       {/* Header */}
-      <div className="bg-gradient-to-r from-[#635bff] to-[#5548d9] px-6 py-4 border-b border-[#635bff]/20">
-        <div className="flex items-center gap-3">
+      <div className="bg-gradient-to-r p-1 border-b border-[#635bff]/20">
+        <div className="flex items-center gap-1">
           <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
-            <Package className="h-5 w-5 text-white" />
+            <Package className="h-4 w-4 " />
           </div>
-          <div>
-            <h2 className="text-lg font-semibold text-white">Ishlar jadvali</h2>
-            <p className="text-xs text-white/80">
-              Jami: <span className="font-medium">{total}</span> ta ish
-            </p>
+          <div >
+            <h1 className="font-bold">
+              Жами: {total}
+            </h1>
           </div>
         </div>
       </div>
@@ -105,29 +104,29 @@ export const WorksTable = memo(function WorksTable({
           <Table>
             <TableHeader className="sticky top-0 z-10 bg-gradient-to-b from-gray-50 to-white">
               <TableRow className="border-b-2 border-gray-200 hover:bg-transparent">
-                <TableHead className="w-[70px] px-1 font-semibold text-gray-700 text-xs uppercase tracking-wider">
+                <TableHead className="w-[70px] px-3 font-semibold text-gray-700 text-xs uppercase tracking-wider">
                   ID
                 </TableHead>
                 <TableHead className="font-semibold text-gray-700 text-xs uppercase tracking-wider">
-                  Ish turi
+                  Иш тури
                 </TableHead>
                 <TableHead className="text-right font-semibold text-gray-700 text-xs uppercase tracking-wider">
-                  Reja
+                  Режа
                 </TableHead>
                 <TableHead className="text-right font-semibold text-gray-700 text-xs uppercase tracking-wider">
-                  Bajarildi
+                  Бажарилди
                 </TableHead>
                 <TableHead className="text-right font-semibold text-gray-700 text-xs uppercase tracking-wider">
-                  Jarayonda
+                  Жараёнда
                 </TableHead>
                 <TableHead className="text-right font-semibold text-gray-700 text-xs uppercase tracking-wider">
-                  Qoldiq
+                  Қолдиқ
                 </TableHead>
                 <TableHead className="w-[100px] font-semibold text-gray-700 text-xs uppercase tracking-wider">
-                  Birlik
+                  Бирлик
                 </TableHead>
                 <TableHead className="w-[120px] font-semibold text-gray-700 text-xs uppercase tracking-wider">
-                  Progress
+                  Прогресс
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -137,28 +136,28 @@ export const WorksTable = memo(function WorksTable({
                   <TableCell colSpan={8} className="text-center py-16">
                     <div className="flex flex-col items-center gap-4">
                       <div className="p-4 bg-gray-100 rounded-full">
-                        <Package className="h-8 w-8 text-gray-400" /> 
+                        <Package className="h-8 w-8 text-gray-400" />
                       </div>
                       <div className="text-center space-y-1">
-                        <p className="text-sm font-medium text-gray-900">Ma'lumot topilmadi</p>
-                        <p className="text-xs text-gray-500">Jadvalda ko'rsatish uchun ma'lumot yo'q</p>
+                        <p className="text-sm font-medium text-gray-900">Маълумот топилмади</p>
+                        <p className="text-xs text-gray-500">Жадвалда кўрсатиш учун маълумот йўқ</p>
                       </div>
                     </div>
                   </TableCell>
                 </TableRow>
               ) : (
-                data.map((item) => {
+                data.map((item, index) => {
                   const progress = calculateProgress(item);
                   const progressColor = getProgressColor(progress);
-                  
+
                   return (
                     <TableRow
                       key={item.id}
                       className="border-b border-gray-100 hover:bg-gradient-to-r hover:from-blue-50/50 hover:to-transparent transition-all duration-200 group"
                     >
-                      <TableCell className="font-semibold text-gray-600">
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs text-gray-400">#{item.id}</span>
+                      <TableCell className="font-semibold pl-3">
+                        <div className="flex items-center">
+                          <span className="text-xs">{index + 1}</span>
                         </div>
                       </TableCell>
                       <TableCell>

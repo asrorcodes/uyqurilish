@@ -82,7 +82,7 @@ const allMenuItems = [
   { title: 'Тарифлар', url: '/tariffs', icon: DollarSign },
   { title: 'Ишлар доскаси', url: '/tasks/board', icon: LayoutDashboard },
   {
-    title: 'Resurs board',
+    title: 'Ресурс борд',
     url: '/resource-board',
     icon: Columns3,
   },
@@ -362,7 +362,7 @@ export const AppSidebar = memo(function AppSidebar({
               const isTasks = item.title === 'Ишлар';
               const isResources = item.title === 'Ресурслар';
               const isResourceEstimates = item.title === 'Ресурслар сметаси';
-              const isResourceBoard = item.title === 'Resurs board';
+              const isResourceBoard = item.url === '/resource-board';
               const isRequests = item.title === 'Заявкалар';
               const isSettings = item.title === 'Созламалар';
               const Icon = item.icon;

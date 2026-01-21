@@ -1,19 +1,24 @@
 import { memo, useCallback, useMemo } from 'react';
-import { Clock, Package, CheckCircle2, Package as PackageIcon } from 'lucide-react';
-import type { ResourceRequisitionItem, ColumnStatus } from '../types';
+import { Clock, Package, CheckCircle2, Send, Package as PackageIcon } from 'lucide-react';
+import type {
+  ResourceRequisitionItem,
+  ColumnStatus,
+  ResourceRequisitionItemsGroups,
+} from '../types';
 import { RequisitionItemCard } from './RequisitionItemCard';
 
 interface RequisitionColumnsProps {
   requisitionId: number;
-  groups: {
-    request?: ResourceRequisitionItem[];
-    pending?: ResourceRequisitionItem[];
-    done?: ResourceRequisitionItem[];
-  };
+  groups: ResourceRequisitionItemsGroups;
   onMoveToPending: (requisitionId: number, item: ResourceRequisitionItem) => void;
-  onMoveToDone: (requisitionId: number, item: ResourceRequisitionItem) => void;
+  onMoveToDone: (
+    requisitionId: number,
+    item: ResourceRequisitionItem,
+    targetStatus: ColumnStatus
+  ) => void;
   onAcceptPending?: (requisitionId: number, item: ResourceRequisitionItem) => void;
   onRejectPending?: (requisitionId: number, item: ResourceRequisitionItem) => void;
+  onEditInProgress?: (requisitionId: number, item: ResourceRequisitionItem) => void;
   canMoveToPending?: boolean;
   draggedItem: {
     item: ResourceRequisitionItem;
@@ -36,18 +41,51 @@ export const RequisitionColumns = memo(function RequisitionColumns({
   onMoveToDone,
   onAcceptPending,
   onRejectPending,
+  onEditInProgress,
   canMoveToPending = true,
   draggedItem,
   dragOverColumn,
   onDragItemChange,
   onDragOverColumnChange,
 }: RequisitionColumnsProps) {
+  // Permissions from backend per column
+  const canRequestToInProgress = useMemo(
+    () => !!groups.request.permissions?.made_resources && canMoveToPending,
+    [groups.request.permissions?.made_resources, canMoveToPending]
+  );
+
+  const canInProgressToSend = useMemo(
+    () => !!groups.inProgress.permissions?.to_send,
+    [groups.inProgress.permissions?.to_send]
+  );
+
+  const canInProgressEdit = useMemo(
+    () => !!groups.inProgress.permissions?.made_resources,
+    [groups.inProgress.permissions?.made_resources]
+  );
+
+  const canSendToDoneAccept = useMemo(
+    () => !!groups.send.permissions?.to_accepted,
+    [groups.send.permissions?.to_accepted]
+  );
+
+  const canSendToDoneReject = useMemo(
+    () => !!groups.send.permissions?.to_rejected,
+    [groups.send.permissions?.to_rejected]
+  );
+
   const totalItems = useMemo(
     () =>
-      (groups.request?.length || 0) +
-      (groups.pending?.length || 0) +
-      (groups.done?.length || 0),
-    [groups.request?.length, groups.pending?.length, groups.done?.length]
+      (groups.request?.items?.length || 0) +
+      (groups.inProgress?.items?.length || 0) +
+      (groups.send?.items?.length || 0) +
+      (groups.done?.items?.length || 0),
+    [
+      groups.request?.items?.length,
+      groups.inProgress?.items?.length,
+      groups.send?.items?.length,
+      groups.done?.items?.length,
+    ]
   );
 
   const renderColumn = useCallback(
@@ -78,13 +116,34 @@ export const RequisitionColumns = memo(function RequisitionColumns({
         if (draggedItem) {
           const { fromStatus: sourceStatus } = draggedItem;
 
-          if (sourceStatus === 'request' && fromStatus === 'pending' && canMoveToPending) {
+          // So'rovlar -> Jarayonda (modal ochiladi)
+          if (
+            sourceStatus === 'request' &&
+            fromStatus === 'inProgress' &&
+            canRequestToInProgress
+          ) {
             e.dataTransfer.dropEffect = 'move';
             onDragOverColumnChange(fromStatus);
             return;
           }
 
-          if (sourceStatus === 'pending' && fromStatus === 'done') {
+          // Jarayonda -> Yuborildi
+          if (
+            sourceStatus === 'inProgress' &&
+            fromStatus === 'send' &&
+            canInProgressToSend
+          ) {
+            e.dataTransfer.dropEffect = 'move';
+            onDragOverColumnChange(fromStatus);
+            return;
+          }
+
+          // Yuborildi -> Yakunlandi
+          if (
+            sourceStatus === 'send' &&
+            fromStatus === 'done' &&
+            canSendToDoneAccept
+          ) {
             e.dataTransfer.dropEffect = 'move';
             onDragOverColumnChange(fromStatus);
             return;
@@ -128,10 +187,24 @@ export const RequisitionColumns = memo(function RequisitionColumns({
             return;
           }
 
-          if (sourceStatus === 'request' && fromStatus === 'pending' && canMoveToPending) {
+          if (
+            sourceStatus === 'request' &&
+            fromStatus === 'inProgress' &&
+            canRequestToInProgress
+          ) {
             onMoveToPending(reqId, item);
-          } else if (sourceStatus === 'pending' && fromStatus === 'done') {
-            onMoveToDone(reqId, item);
+          } else if (
+            sourceStatus === 'inProgress' &&
+            fromStatus === 'send' &&
+            canInProgressToSend
+          ) {
+            onMoveToDone(reqId, item, 'send');
+          } else if (
+            sourceStatus === 'send' &&
+            fromStatus === 'done' &&
+            canSendToDoneAccept
+          ) {
+            onMoveToDone(reqId, item, 'done');
           }
 
           onDragItemChange(null);
@@ -144,14 +217,23 @@ export const RequisitionColumns = memo(function RequisitionColumns({
       const isDragOver = dragOverColumn === fromStatus;
       const canAcceptDrop =
         draggedItem &&
-        ((draggedItem.fromStatus === 'request' && fromStatus === 'pending' && canMoveToPending) ||
-          (draggedItem.fromStatus === 'pending' && fromStatus === 'done'));
+        ((draggedItem.fromStatus === 'request' &&
+          fromStatus === 'inProgress' &&
+          canRequestToInProgress) ||
+          (draggedItem.fromStatus === 'inProgress' &&
+            fromStatus === 'send' &&
+            canInProgressToSend) ||
+          (draggedItem.fromStatus === 'send' &&
+            fromStatus === 'done' &&
+            canSendToDoneAccept));
 
       const getColumnIcon = () => {
         if (fromStatus === 'request') {
           return <Clock className="size-4 text-orange-500" />;
-        } else if (fromStatus === 'pending') {
+        } else if (fromStatus === 'inProgress') {
           return <Package className="size-4 text-blue-500" />;
+        } else if (fromStatus === 'send') {
+          return <Send className="size-4 text-purple-500" />;
         } else {
           return <CheckCircle2 className="size-4 text-green-500" />;
         }
@@ -163,8 +245,10 @@ export const RequisitionColumns = memo(function RequisitionColumns({
         }
         if (fromStatus === 'request') {
           return 'bg-orange-50/50 border border-orange-200/50';
-        } else if (fromStatus === 'pending') {
+        } else if (fromStatus === 'inProgress') {
           return 'bg-blue-50/50 border border-blue-200/50';
+        } else if (fromStatus === 'send') {
+          return 'bg-purple-50/50 border border-purple-200/50';
         } else {
           return 'bg-green-50/50 border border-green-200/50';
         }
@@ -198,7 +282,21 @@ export const RequisitionColumns = memo(function RequisitionColumns({
                 onMoveToPending={onMoveToPending}
                 onAcceptPending={onAcceptPending}
                 onRejectPending={onRejectPending}
-                canMoveToPending={canMoveToPending}
+                onEditInProgress={onEditInProgress}
+                canMoveToPending={
+                  fromStatus === 'request' ? canRequestToInProgress : canMoveToPending
+                }
+                canMoveFromInProgress={
+                  fromStatus === 'inProgress' ? canInProgressToSend : undefined
+                }
+                canMoveFromSendToDone={
+                  fromStatus === 'send' ? canSendToDoneAccept : undefined
+                }
+                canEditInProgress={
+                  fromStatus === 'inProgress' ? canInProgressEdit : undefined
+                }
+                canAcceptSend={fromStatus === 'send' ? canSendToDoneAccept : undefined}
+                canRejectSend={fromStatus === 'send' ? canSendToDoneReject : undefined}
                 draggedItem={draggedItem}
               />
             ))
@@ -228,16 +326,17 @@ export const RequisitionColumns = memo(function RequisitionColumns({
     return (
       <div className="text-center py-8">
         <PackageIcon className="size-12 text-gray-300 mx-auto mb-3" />
-        <p className="text-sm text-gray-500 font-medium">Ma&apos;lumotlar topilmadi</p>
+        <p className="text-sm text-gray-500 font-medium">Ма&apos;lumotлар топилмади</p>
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-3 gap-5">
-      {renderColumn('Request', groups.request, 'request')}
-      {renderColumn('Pending', groups.pending, 'pending')}
-      {renderColumn('Done', groups.done, 'done')}
+    <div className="grid grid-cols-4 gap-5">
+      {renderColumn('Сўровлар', groups.request.items, 'request')}
+      {renderColumn('Жараёнда', groups.inProgress.items, 'inProgress')}
+      {renderColumn('Юборилди', groups.send.items, 'send')}
+      {renderColumn('Якунланди', groups.done.items, 'done')}
     </div>
   );
 });

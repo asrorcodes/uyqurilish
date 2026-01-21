@@ -9,7 +9,7 @@ export interface ResourceRequisition {
 }
 
 export interface ResourceRequisitionListMetadataOther {
-  type: 'REQUESTS' | 'ASSIGNED' | 'DONE';
+  type: 'REQUESTS' | 'IN_PROGRESS' | 'SEND' | 'DONE';
   count: number;
 }
 
@@ -39,14 +39,45 @@ export interface ResourceRequisitionItem {
   status: ResourceRequisitionItemStatus;
 }
 
+export interface ResourceRequisitionColumnPermissions {
+  made_resources?: boolean;
+  to_send?: boolean;
+  to_accepted?: boolean;
+  to_rejected?: boolean;
+}
+
+export interface ResourceRequisitionItemsColumn {
+  items: ResourceRequisitionItem[];
+  permissions: ResourceRequisitionColumnPermissions | null;
+}
+
 export interface ResourceRequisitionItemsGroups {
-  request: ResourceRequisitionItem[];
-  pending: ResourceRequisitionItem[];
-  done: ResourceRequisitionItem[];
+  request: ResourceRequisitionItemsColumn;
+  inProgress: ResourceRequisitionItemsColumn;
+  send: ResourceRequisitionItemsColumn;
+  done: ResourceRequisitionItemsColumn;
 }
 
 export interface ResourceRequisitionItemsResponse {
   data: ResourceRequisitionItemsGroups;
+  message: string | null;
+  statusCode: number;
+  metadata: null;
+}
+
+export interface ResourceRequisitionItemDetail {
+  id: number;
+  name: string;
+  unit: string;
+  imageUrl: string;
+  requestAmount: number;
+  madeAmount: number;
+  counterpartyName?: string | null;
+  counterpartyId?: number | null;
+}
+
+export interface ResourceRequisitionItemDetailResponse {
+  data: ResourceRequisitionItemDetail;
   message: string | null;
   statusCode: number;
   metadata: null;
@@ -57,7 +88,7 @@ export type ResourceRequisitionWithUI = ResourceRequisition & {
   groups?: ResourceRequisitionItemsGroups;
 };
 
-export type ColumnStatus = 'request' | 'pending' | 'done';
+export type ColumnStatus = 'request' | 'inProgress' | 'send' | 'done';
 
 export interface ResourceRequestPermission {
   isMadeResources?: boolean;

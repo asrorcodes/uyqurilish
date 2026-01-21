@@ -55,7 +55,7 @@ export const BoardFilters = memo(
     // Options for dropdowns - useMemo bilan optimizatsiya
     const buildingOptions = useMemo(
       () => [
-        { label: 'Barchasi', value: '__ALL__' },
+        { label: 'Барчаси', value: '__ALL__' },
       ...buildings.map((b: any) => ({
       label: b.name,
       value: String(b.id),
@@ -66,7 +66,7 @@ export const BoardFilters = memo(
 
     const categoryOptions = useMemo(
       () => [
-        { label: 'Barchasi', value: '__ALL__' },
+        { label: 'Барчаси', value: '__ALL__' },
       ...categories.map((c: any) => ({
       label: c.name,
       value: String(c.id),
@@ -77,7 +77,7 @@ export const BoardFilters = memo(
 
     const brigadirOptions = useMemo(
       () => [
-        { label: 'Barchasi', value: '__ALL__' },
+        { label: 'Барчаси', value: '__ALL__' },
       ...brigadirs.map((b: any) => ({
         value: String(b.id),
         label: b.fullName || b.name,
@@ -232,7 +232,7 @@ export const BoardFilters = memo(
           {/* Start Date */}
           <div className="flex flex-col">
             <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-              Dan
+              Дан
             </label>
             <Input
               type="date"
@@ -245,7 +245,7 @@ export const BoardFilters = memo(
           {/* End Date */}
           <div className="flex flex-col">
             <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-              Gacha
+              Гача
             </label>
             <Input
               type="date"

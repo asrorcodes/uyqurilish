@@ -2,6 +2,7 @@ import { api } from '@/shared/lib/axios';
 import type {
   ResourceRequisitionListResponse,
   ResourceRequisitionItemsResponse,
+  ResourceRequisitionItemDetailResponse,
 } from '../types';
 
 // GET list of resource requisitions (dropdown rows)
@@ -35,6 +36,16 @@ export const getResourceRequisitionItems = async (
   return res.data;
 };
 
+// GET single item detail by ID (for Jarayonda column click)
+export const getResourceRequisitionItemDetail = async (
+  itemId: number
+): Promise<ResourceRequisitionItemDetailResponse> => {
+  const res = await api.get<ResourceRequisitionItemDetailResponse>(
+    `/resource-requisitions/items/${itemId}`
+  );
+  return res.data;
+};
+
 // PUT - Move item from Request to Pending (with vendor assignment)
 export interface MoveToPendingRequest {
   id: number;
@@ -53,7 +64,7 @@ export const moveItemToPending = async (
 // PATCH - Move item from Pending to Done (status change only)
 export const moveItemToDone = async (
   itemId: number,
-  status: 'PENDING' | 'ACCEPTED' | 'DONE' = 'ACCEPTED'
+  status: 'PENDING' | 'ACCEPTED' | 'DONE' | 'SEND' = 'ACCEPTED'
 ): Promise<void> => {
   await api.patch(
     `/resource-requisitions/items/${itemId}/status?status=${status}&id=${itemId}`

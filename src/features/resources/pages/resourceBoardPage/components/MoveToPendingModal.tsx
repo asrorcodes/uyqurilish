@@ -1,4 +1,4 @@
-import { memo, useMemo, useCallback } from 'react';
+import { memo, useMemo, useCallback, useState } from 'react';
 import { Plus, Wrench } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -17,7 +17,14 @@ import {
 import { FormattedNumberInput } from '@/components/common/inputs/FormattedNumberInput';
 import { utils } from '../utils';
 import type { ResourceRequisitionItem } from '../types';
-import type { CounterPartyItem } from '@/features/contractors/api/contractorsApi';
+import type {
+  CounterPartyItem,
+  CounterPartyCreateRequest,
+} from '@/features/contractors/api/contractorsApi';
+import { createCounterParty } from '@/features/contractors/api/contractorsApi';
+import { Input } from '@/components/ui/input';
+import { PhoneNumberInput } from '@/components/common/inputs/PhoneNumberInput';
+import { useAppToast } from '@/components/common/Toast';
 
 interface MoveToPendingModalProps {
   open: boolean;
@@ -31,6 +38,7 @@ interface MoveToPendingModalProps {
   moving: boolean;
   vendors: CounterPartyItem[];
   vendorsLoading: boolean;
+  onRefreshVendors?: () => void | Promise<void>;
   onClose: () => void;
   onConfirm: () => void;
   onVendorChange: (id: number | null) => void;
@@ -47,12 +55,25 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
   moving,
   vendors,
   vendorsLoading,
+  onRefreshVendors,
   onClose,
   onConfirm,
   onVendorChange,
   onGivenAmountChange,
   onUnitPriceChange,
 }: MoveToPendingModalProps) {
+  const toast = useAppToast();
+  const [createVendorOpen, setCreateVendorOpen] = useState(false);
+  const [creatingVendor, setCreatingVendor] = useState(false);
+  const [newVendorData, setNewVendorData] = useState<{
+    name: string;
+    responsiblePerson: string;
+    phone: string;
+  }>({
+    name: '',
+    responsiblePerson: '',
+    phone: '',
+  });
   const totalPrice = useMemo(() => {
     if (!givenAmount || !unitPrice) return 0;
     return givenAmount * unitPrice;
@@ -89,14 +110,74 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
     [onUnitPriceChange]
   );
 
+  const handleOpenCreateVendor = useCallback(() => {
+    setNewVendorData({
+      name: '',
+      responsiblePerson: '',
+      phone: '',
+    });
+    setCreateVendorOpen(true);
+  }, []);
+
+  const handleCreateVendor = useCallback(
+    async (e: React.FormEvent) => {
+      e.preventDefault();
+      if (
+        !newVendorData.name.trim() ||
+        !newVendorData.responsiblePerson.trim() ||
+        !newVendorData.phone.trim()
+      ) {
+        toast.error('Хатолик', 'Барча майдонларни тўлдиринг');
+        return;
+      }
+
+      const payload: CounterPartyCreateRequest = {
+        name: newVendorData.name.trim(),
+        responsiblePerson: newVendorData.responsiblePerson.trim(),
+        phone: newVendorData.phone.trim(),
+        address: null,
+        email: null,
+        debit: null,
+        moneyTypeId: null,
+        credit: null,
+        tin: null,
+        oked: null,
+        mfi: null,
+        accountNumber: null,
+      };
+
+      setCreatingVendor(true);
+      try {
+        const created = await createCounterParty(payload);
+        toast.success('Муваффақиятли', 'Контрагент яратилди');
+        // Yangi контрагентни tanlangan qilib qo'yamiz
+        onVendorChange(created.id);
+        if (onRefreshVendors) {
+          await onRefreshVendors();
+        }
+        setCreateVendorOpen(false);
+      } catch (error: any) {
+        // eslint-disable-next-line no-console
+        console.error('Error creating contractor:', error);
+        const message =
+          error?.response?.data?.message || 'Контрагент яратишда хатолик';
+        toast.error('Хатолик', message);
+      } finally {
+        setCreatingVendor(false);
+      }
+    },
+    [newVendorData, toast, onVendorChange]
+  );
+
   if (!selectedMoveItem) return null;
 
   return (
-    <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-md rounded-2xl shadow-xl">
+    <>
+      <Dialog open={open} onOpenChange={onClose}>
+        <DialogContent className="max-w-md rounded-2xl shadow-xl">
         <DialogHeader className="pb-4 border-b border-gray-200">
           <DialogTitle className="text-xl font-bold text-gray-900">
-            Assign to Vendor
+            Контрагентга бириктириш
           </DialogTitle>
         </DialogHeader>
 
@@ -111,7 +192,7 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
                 {selectedMoveItem.item.name}
               </div>
               <div className="text-sm text-gray-600 mt-1">
-                Needed:{' '}
+                Керакли миқдор:{' '}
                 <span className="font-medium">{selectedMoveItem.item.requestAmount}</span>{' '}
                 {selectedMoveItem.item.unit}
               </div>
@@ -121,7 +202,7 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
           {/* Vendor Selection */}
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-2.5">
-              Vendor
+              Контрагент танлаш
             </label>
             <div className="flex items-center gap-2">
               <Select
@@ -129,16 +210,16 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
                 onValueChange={handleVendorChange}
               >
                 <SelectTrigger className="flex-1 h-10 border-gray-300 focus:border-blue-400 focus:ring-blue-400">
-                  <SelectValue placeholder="Choose a vendor" />
+                  <SelectValue placeholder="Контрагентни танланг" />
                 </SelectTrigger>
                 <SelectContent>
                   {vendorsLoading ? (
                     <div className="p-4 text-center text-sm text-gray-500">
-                      Loading vendors...
+                      Контрагентлар юкланмоқда...
                     </div>
                   ) : vendors.length === 0 ? (
                     <div className="p-4 text-center text-sm text-gray-500">
-                      No vendors available
+                      Контрагентлар топилмади
                     </div>
                   ) : (
                     vendors.map((vendor) => (
@@ -153,6 +234,8 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
                 size="sm"
                 variant="outline"
                 className="gap-2 border-gray-300 hover:bg-gray-50"
+                type="button"
+                onClick={handleOpenCreateVendor}
               >
                 <Plus className="size-4" />
               </Button>
@@ -163,7 +246,7 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-semibold text-gray-700 mb-2.5">
-                Given Quantity
+                Берилган миқдор
               </label>
               <FormattedNumberInput
                 value={givenAmount}
@@ -175,7 +258,7 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
             </div>
             <div>
               <label className="block text-sm font-semibold text-gray-700 mb-2.5">
-                Unit Price 
+                Нархи
               </label>
               <FormattedNumberInput
                 value={unitPrice}
@@ -189,9 +272,9 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
 
           {/* Total Price */}
           <div className="flex items-center justify-between p-4 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200/50 rounded-xl">
-            <span className="text-sm font-semibold text-gray-700">Total Price</span>
+            <span className="text-sm font-semibold text-gray-700">Жами</span>
             <span className="text-xl font-bold text-blue-700">
-              {formattedTotalPrice}
+              {formattedTotalPrice.replace('$', '').trim()} сўм
             </span>
           </div>
 
@@ -203,18 +286,98 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
               disabled={moving}
               className="px-6 border-gray-300 hover:bg-gray-50"
             >
-              Cancel
+              Бекор қилиш
             </Button>
             <Button
               onClick={onConfirm}
               disabled={isConfirmDisabled}
               className="px-6 bg-[#635bff] hover:bg-[#5548e6] text-white shadow-md hover:shadow-lg transition-all"
             >
-              {moving ? 'Assigning...' : 'Confirm'}
+              {moving ? 'Бириктирилмоқда...' : 'Тасдиқлаш'}
             </Button>
           </div>
         </div>
-      </DialogContent>
-    </Dialog>
+        </DialogContent>
+      </Dialog>
+
+      {/* Контрагент яратиш учун кичик модал */}
+      <Dialog open={createVendorOpen} onOpenChange={setCreateVendorOpen}>
+        <DialogContent className="max-w-sm rounded-2xl shadow-xl">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-bold text-gray-900">
+              Янги контрагент
+            </DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleCreateVendor} className="space-y-4 pt-2">
+            <div className="space-y-2">
+              <label className="block text-sm font-semibold text-gray-700">
+                Компания номи
+              </label>
+              <Input
+                value={newVendorData.name}
+                onChange={(e) =>
+                  setNewVendorData((prev) => ({
+                    ...prev,
+                    name: e.target.value,
+                  }))
+                }
+                placeholder="Компания номи"
+                className="h-9 text-sm"
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="block text-sm font-semibold text-gray-700">
+                Жавобгар шахс
+              </label>
+              <Input
+                value={newVendorData.responsiblePerson}
+                onChange={(e) =>
+                  setNewVendorData((prev) => ({
+                    ...prev,
+                    responsiblePerson: e.target.value,
+                  }))
+                }
+                placeholder="Жавобгар шахс"
+                className="h-9 text-sm"
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="block text-sm font-semibold text-gray-700">
+                Телефон
+              </label>
+            <PhoneNumberInput
+              value={newVendorData.phone}
+              onChange={(value) =>
+                setNewVendorData((prev) => ({
+                  ...prev,
+                  phone: value,
+                }))
+              }
+              className="h-9 text-sm"
+              inputProps={{ placeholder: '+998 XX XXX XX XX' }}
+            />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="px-4"
+                onClick={() => setCreateVendorOpen(false)}
+                disabled={creatingVendor}
+              >
+                Бекор қилиш
+              </Button>
+              <Button
+                type="submit"
+                className="px-4 bg-[#635bff] hover:bg-[#5548e6] text-white"
+                disabled={creatingVendor}
+              >
+                {creatingVendor ? 'Сақланмоқда...' : 'Сақлаш'}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 });
