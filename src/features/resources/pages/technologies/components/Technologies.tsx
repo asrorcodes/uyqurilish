@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
-import { Star, Eye, Upload } from 'lucide-react';
+import { Star, Eye, Upload, Check, X, Trash2 } from 'lucide-react';
 import { updateFavorite } from '@/features/resource-estimates/api/resourcesapi';
 import { useCategories } from '@/hooks/common/useCategories';
 import { useBuildings } from '@/hooks/common/useBuildings';
@@ -595,45 +595,48 @@ const Technologies = () => {
           ),
         },
       ],
-      //   actions: [
-      //     {
-      //       label: 'Сақлаш',
-      //       icon: <Check className="w-4 h-4 text-green-600" />,
-      //       onClick: () => handleSaveNew(),
-      //       show: (row) => (row as any).id === ('new' as any),
-      //       variant: 'ghost',
-      //     },
-      //     {
-      //       label: 'Бекор қилиш',
-      //       icon: <X className="w-4 h-4 text-red-600" />,
-      //       onClick: () => handleCancelNew(),
-      //       show: (row) => (row as any).id === ('new' as any),
-      //       variant: 'ghost',
-      //     },
-      //     {
-      //       label: 'Сақлаш',
-      //       icon: <Check className="w-4 h-4 text-green-600" />,
-      //       onClick: (row) => handleSaveEdit((row as any).resourceTypeId),
-      //       show: (row) => editingId === (row as any).resourceTypeId,
-      //       variant: 'ghost',
-      //     },
-      //     {
-      //       label: 'Бекор қилиш',
-      //       icon: <X className="w-4 h-4 text-red-600" />,
-      //       onClick: () => handleCancelEdit(),
-      //       show: (row) => editingId === (row as any).resourceTypeId,
-      //       variant: 'ghost',
-      //     },
-      //     {
-      //       label: 'Ўчириш',
-      //       icon: <Trash2 className="w-4 h-4 text-red-600" />,
-      //       onClick: (row) => handleDeleteClick(row as any),
-      //       show: (row) =>
-      //         editingId !== (row as any).resourceTypeId &&
-      //         (row as any).id !== ('new' as any),
-      //       variant: 'destructive',
-      //     },
-      //   ],
+      actions:
+        user && !user.roles.includes('FOREMAN')
+          ? [
+              {
+                label: 'Сақлаш',
+                icon: <Check className="w-4 h-4 text-green-600" />,
+                onClick: () => handleSaveNew(),
+                show: (row) => (row as any).id === ('new' as any),
+                variant: 'ghost',
+              },
+              {
+                label: 'Бекор қилиш',
+                icon: <X className="w-4 h-4 text-red-600" />,
+                onClick: () => handleCancelNew(),
+                show: (row) => (row as any).id === ('new' as any),
+                variant: 'ghost',
+              },
+              {
+                label: 'Сақлаш',
+                icon: <Check className="w-4 h-4 text-green-600" />,
+                onClick: (row) => handleSaveEdit((row as any).resourceTypeId),
+                show: (row) => editingId === (row as any).resourceTypeId,
+                variant: 'ghost',
+              },
+              {
+                label: 'Бекор қилиш',
+                icon: <X className="w-4 h-4 text-red-600" />,
+                onClick: () => handleCancelEdit(),
+                show: (row) => editingId === (row as any).resourceTypeId,
+                variant: 'ghost',
+              },
+              {
+                label: 'Ўчириш',
+                icon: <Trash2 className="w-4 h-4 text-red-600" />,
+                onClick: (row) => handleDeleteClick(row as any),
+                show: (row) =>
+                  editingId !== (row as any).resourceTypeId &&
+                  (row as any).id !== ('new' as any),
+                variant: 'destructive',
+              },
+            ]
+          : [],
       enableSelection: true,
       enablePagination: false,
       emptyMessage: 'Ҳеч қандай техника топилмади',
@@ -743,12 +746,13 @@ const Technologies = () => {
     setSelectedUnit(value);
     setPage(0);
   }, []);
-
+  const isForeman = user?.roles?.includes('FOREMAN') ?? false;
   return (
     <div className="w-full flex flex-col">
       {/* Filters */}
       <div ref={filtersRef} className="sticky top-0 z-10 bg-white">
         <ResourceFilterBar
+          isForeman={isForeman}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           searchPlaceholder="Технологияларни қидириш..."

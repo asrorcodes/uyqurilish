@@ -1,5 +1,5 @@
 import { memo, useCallback, useMemo } from 'react';
-import { Clock, Package, CheckCircle2, Send, Package as PackageIcon } from 'lucide-react';
+import { Package as PackageIcon } from 'lucide-react';
 import type {
   ResourceRequisitionItem,
   ColumnStatus,
@@ -90,7 +90,7 @@ export const RequisitionColumns = memo(function RequisitionColumns({
 
   const renderColumn = useCallback(
     (
-      label: string,
+      _label: string,
       items: ResourceRequisitionItem[] | undefined,
       fromStatus: ColumnStatus
     ) => {
@@ -227,17 +227,17 @@ export const RequisitionColumns = memo(function RequisitionColumns({
             fromStatus === 'done' &&
             canSendToDoneAccept));
 
-      const getColumnIcon = () => {
-        if (fromStatus === 'request') {
-          return <Clock className="size-4 text-orange-500" />;
-        } else if (fromStatus === 'inProgress') {
-          return <Package className="size-4 text-blue-500" />;
-        } else if (fromStatus === 'send') {
-          return <Send className="size-4 text-purple-500" />;
-        } else {
-          return <CheckCircle2 className="size-4 text-green-500" />;
-        }
-      };
+    //   const getColumnIcon = () => {
+    //     if (fromStatus === 'request') {
+    //       return <Clock className="size-4 text-orange-500" />;
+    //     } else if (fromStatus === 'inProgress') {
+    //       return <Package className="size-4 text-blue-500" />;
+    //     } else if (fromStatus === 'send') {
+    //       return <Send className="size-4 text-purple-500" />;
+    //     } else {
+    //       return <CheckCircle2 className="size-4 text-green-500" />;
+    //     }
+    //   };
 
       const getColumnBg = () => {
         if (isDragOver && canAcceptDrop) {
@@ -261,7 +261,7 @@ export const RequisitionColumns = memo(function RequisitionColumns({
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
         >
-          <div className="flex items-center gap-2 mb-2">
+          {/* <div className="flex items-center gap-2 mb-2">
             {getColumnIcon()}
             <p className="text-sm font-semibold text-gray-700">{label}</p>
             {items && items.length > 0 && (
@@ -269,7 +269,7 @@ export const RequisitionColumns = memo(function RequisitionColumns({
                 {items.length}
               </span>
             )}
-          </div>
+          </div> */}
           {items && items.length > 0 ? (
             items.map((item) => (
               <RequisitionItemCard

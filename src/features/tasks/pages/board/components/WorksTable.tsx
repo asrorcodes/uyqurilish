@@ -65,6 +65,37 @@ export const WorksTable = memo(function WorksTable({
     return 'bg-gray-300';
   }, []);
 
+  const getCellBgColor = useCallback((percentage: number) => {
+    if (percentage >= 70) return 'bg-green-100';
+    if (percentage >= 40) return 'bg-yellow-100';
+    return 'bg-red-100';
+  }, []);
+
+  const getTextColor = useCallback((percentage: number) => {
+    if (percentage >= 70) return 'text-green-700';
+    if (percentage >= 40) return 'text-yellow-700';
+    return 'text-red-700';
+  }, []);
+
+  const calculateCompletePercentage = useCallback((item: WorksTableItem) => {
+    if (!item.amount || item.amount === 0) return 0;
+    const completed = item.completeAmount || 0;
+    return Math.round((completed / item.amount) * 100);
+  }, []);
+
+  const calculateProgressPercentage = useCallback((item: WorksTableItem) => {
+    if (!item.restPlanAmount || item.restPlanAmount === 0) return 0;
+    const progress = item.progressAmount || 0;
+    return Math.round((progress / item.restPlanAmount) * 100);
+  }, []);
+
+  const calculateRestPercentage = useCallback((item: WorksTableItem) => {
+    if (!item.amount || item.amount === 0) return 0;
+    const completed = item.completeAmount || 0;
+    const rest = item.amount - completed;
+    return Math.round((rest / item.amount) * 100);
+  }, []);
+
   if (loading) {
     return (
       <div className="h-full flex items-center justify-center bg-gradient-to-br from-slate-50 to-white rounded-xl border border-gray-200 shadow-sm">
@@ -149,6 +180,10 @@ export const WorksTable = memo(function WorksTable({
                 data.map((item, index) => {
                   const progress = calculateProgress(item);
                   const progressColor = getProgressColor(progress);
+                  
+                  const completePercentage = calculateCompletePercentage(item);
+                  const progressPercentage = calculateProgressPercentage(item);
+                  const restPercentage = calculateRestPercentage(item);
 
                   return (
                     <TableRow
@@ -172,9 +207,9 @@ export const WorksTable = memo(function WorksTable({
                       </TableCell>
                       <TableCell className="text-right">
                         {item.completeAmount !== null ? (
-                          <div className="flex items-center justify-end gap-1.5">
+                          <div className={`flex items-center justify-end gap-1.5 px-2 py-1 rounded ${getCellBgColor(completePercentage)}`}>
                             <CheckCircle2 className="h-3.5 w-3.5 text-green-500" />
-                            <span className="font-semibold text-green-700">
+                            <span className={`font-semibold ${getTextColor(completePercentage)}`}>
                               {formatNumber(item.completeAmount)}
                             </span>
                           </div>
@@ -184,9 +219,9 @@ export const WorksTable = memo(function WorksTable({
                       </TableCell>
                       <TableCell className="text-right">
                         {item.progressAmount !== null ? (
-                          <div className="flex items-center justify-end gap-1.5">
+                          <div className={`flex items-center justify-end gap-1.5 px-2 py-1 rounded ${getCellBgColor(progressPercentage)}`}>
                             <Clock className="h-3.5 w-3.5 text-blue-500" />
-                            <span className="font-semibold text-blue-700">
+                            <span className={`font-semibold ${getTextColor(progressPercentage)}`}>
                               {formatNumber(item.progressAmount)}
                             </span>
                           </div>
@@ -195,9 +230,9 @@ export const WorksTable = memo(function WorksTable({
                         )}
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-1.5">
+                        <div className={`flex items-center justify-end gap-1.5 px-2 py-1 rounded ${getCellBgColor(100 - restPercentage)}`}>
                           <TrendingUp className="h-3.5 w-3.5 text-orange-500" />
-                          <span className="font-semibold text-orange-700">
+                          <span className={`font-semibold ${getTextColor(100 - restPercentage)}`}>
                             {formatNumber(item.restPlanAmount)}
                           </span>
                         </div>
