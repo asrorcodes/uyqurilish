@@ -22,6 +22,7 @@ interface ResourceFilterBarProps {
   searchQuery: string;
   onSearchChange: (value: string) => void;
   searchPlaceholder?: string;
+  isForeman: boolean;
 
   // Filters
   selectedBuilding: string;
@@ -83,6 +84,7 @@ export const ResourceFilterBar = memo(
     total,
     onPageChange,
     onSizeChange,
+    isForeman,
   }: ResourceFilterBarProps) => {
     const handleSearchInputChange = useCallback(
       (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -155,13 +157,15 @@ export const ResourceFilterBar = memo(
           </Select>
 
           {/* Add button */}
-          <Button
-            className="flex items-center gap-1 bg-[#635bff] text-white h-9 text-xs"
-            onClick={onAddClick}
-            disabled={isAddingNew}
-          >
-            <Plus className="w-2 h-2" /> {addButtonLabel}
-          </Button>
+          {!isForeman && (
+            <Button
+              className="flex items-center gap-1 bg-[#635bff] text-white h-9 text-xs"
+              onClick={onAddClick}
+              disabled={isAddingNew}
+            >
+              <Plus className="w-2 h-2" /> {addButtonLabel}
+            </Button>
+          )}
 
           {/* Request button */}
           {canCreate && (
@@ -192,7 +196,7 @@ export const ResourceFilterBar = memo(
           {/* Pagination */}
           {total > 0 && (
             <TablePagination
-            className='col-span-2'
+              className="col-span-2"
               page={page}
               size={size}
               total={total}

@@ -766,6 +766,7 @@ const Instruments = () => {
   const config: DataTableConfig<InstrumentItem> = useMemo(
     () => ({
       columns,
+      actions: user && !user.roles.includes('FOREMAN') ? actions : [],
       enableSelection: true,
       enablePagination: false,
       emptyMessage: 'Ҳеч қандай инструмент топилмади',
@@ -993,11 +994,13 @@ const Instruments = () => {
   // ======================================
   // RENDER
   // ======================================
+  const isForeman = user?.roles?.includes('FOREMAN') ?? false;
   return (
     <div className="w-full flex flex-col">
       {/* Filters */}
       <div ref={filtersRef} className="sticky top-0 z-10 bg-white">
         <ResourceFilterBar
+          isForeman={isForeman}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           searchPlaceholder="Инструментларни қидириш..."
