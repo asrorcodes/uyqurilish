@@ -23,7 +23,7 @@ interface RequestMoneyDetailModalProps {
 }
 
 const formatCurrency = (value: number) =>
-  new Intl.NumberFormat('uz-UZ').format(value);
+  new Intl.NumberFormat('en-US').format(value);
 
 export const RequestMoneyDetailModal = ({
   open,
@@ -210,7 +210,7 @@ export const RequestMoneyDetailModal = ({
                           className="w-32 border rounded px-2 py-1 text-sm text-right"
                           value={
                             payments[work.id] !== undefined
-                              ? String(payments[work.id])
+                              ? formatCurrency(payments[work.id])
                               : ''
                           }
                           onChange={(e) =>
