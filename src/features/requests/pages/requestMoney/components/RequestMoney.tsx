@@ -1,13 +1,4 @@
-import {
-  Save,
-  X,
-  Search,
-  Plus,
-  Pencil,
-  Settings2,
-  Trash2,
-  Eye,
-} from 'lucide-react';
+import { Save, X, Search, Plus, Pencil, Settings2, Trash2 } from 'lucide-react';
 import {
   useState,
   useEffect,
@@ -739,27 +730,19 @@ const RequestMoney = memo(function RequestMoney() {
           },
         },
         {
-          label: 'Деталлар',
-          icon: <Eye size={16} className="text-blue-600" />,
-          variant: 'outline',
-          onClick: (row) => {
-            // Detail ma'lumotlarni ko'rsatish uchun row.id ishlatiladi
-            // Faqat mavjud qatorlar uchun (id >= 0) va hasDetail true bo'lsa ko'rsatiladi
-            if (row.id >= 0 && row.hasDetail) {
-              setSelectedRequestMoneyId(row.id);
-              setDetailModalOpen(true);
-            }
-          },
-          show: (row) => {
-            // Faqat mavjud qatorlar uchun (id >= 0) va hasDetail true bo'lsa ko'rsatish
-            return row.id >= 0 && row.hasDetail === true;
-          },
-        },
-        {
           label: 'O‘zgartirish',
           icon: <Pencil size={16} className="text-gray-600" />,
           variant: 'outline',
-          onClick: (row) => handleEdit(row),
+          onClick: (row) => {
+            // Agar backend hasDetail=true yuborsa, деталлар модалини очамиз
+            if (row.id >= 0 && row.hasDetail) {
+              setSelectedRequestMoneyId(row.id);
+              setDetailModalOpen(true);
+              return;
+            }
+            // Aкс ҳолда эски MoneyReqCreateModal (пул бериш/ўзгартириш) очилади
+            handleEdit(row);
+          },
           show: (_row) => canMadeMoney,
         },
         {
@@ -980,6 +963,7 @@ const RequestMoney = memo(function RequestMoney() {
         open={detailModalOpen}
         onOpenChange={setDetailModalOpen}
         requestMoneyId={selectedRequestMoneyId}
+        onSuccess={refetch}
       />
 
       {/* Delete Confirmation Dialog */}

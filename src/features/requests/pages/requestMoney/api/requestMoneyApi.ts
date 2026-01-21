@@ -123,3 +123,20 @@ export const getRequestMoneyDetails = async (
   );
   return res.data;
 };
+
+// POST - Accountant pay by works from details modal
+export interface RequestMoneyPayItem {
+  amount: number;
+  sourceId: number;
+}
+
+export const payRequestMoneyDetails = async (
+  requestMoneyId: number,
+  items: RequestMoneyPayItem[]
+) => {
+  const res = await api.post(
+    `/accountant/requisitions/request-moneys/${requestMoneyId}/pay`,
+    items
+  );
+  return res.data;
+};
