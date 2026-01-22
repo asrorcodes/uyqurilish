@@ -150,6 +150,10 @@ export const getFirstAllowedRoute = (
     return '/tasks/board';
   }
 
+  if (userRoles.includes('SUPPLIER')) {
+    return '/resource-board';
+  }
+
   // User'ning role'i uchun birinchi ruxsatli sahifani topish
   for (const route of routesToCheck) {
     if (hasRoutePermission(route, userRoles)) {

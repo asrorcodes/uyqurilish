@@ -74,6 +74,7 @@ export interface ResourceRequisitionItemDetail {
   madeAmount: number;
   counterpartyName?: string | null;
   counterpartyId?: number | null;
+  unitPrice?: number | null;
 }
 
 export interface ResourceRequisitionItemDetailResponse {

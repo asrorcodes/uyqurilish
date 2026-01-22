@@ -215,7 +215,7 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
               <div className="text-xs">
                 <span className="text-gray-500">Бажарилган:</span>
                 <span className="font-semibold text-green-600 ml-1">
-                  {item.madeAmount} {item.unit}
+                  {item.madeAmount} {item.unit} 
                 </span>
               </div>
             </>

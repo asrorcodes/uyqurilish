@@ -256,7 +256,7 @@ export const RequisitionColumns = memo(function RequisitionColumns({
 
       return (
         <div
-          className={`space-y-3 min-h-[120px] transition-all duration-200 rounded-xl p-4 ${getColumnBg()}`}
+          className={`space-y-1 min-h-[120px] transition-all duration-200 rounded-xl p-1 ${getColumnBg()}`}
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
@@ -326,7 +326,7 @@ export const RequisitionColumns = memo(function RequisitionColumns({
     return (
       <div className="text-center py-8">
         <PackageIcon className="size-12 text-gray-300 mx-auto mb-3" />
-        <p className="text-sm text-gray-500 font-medium">Ма&apos;lumotлар топилмади</p>
+        <p className="text-sm text-gray-500 font-medium">Маълумотлар йўқ</p>
       </div>
     );
   }

@@ -640,10 +640,8 @@ const TasksBoardPage = () => {
       <div className="flex-1 overflow-hidden px-4 pb-4 pt-3 relative">
         {viewMode === 'table' ? (
           <WorksTable
-            page={tablePage}
             size={tableSize}
-            onPageChange={setTablePage}
-            onSizeChange={setTableSize}
+            searchQuery={filters.search}
           />
         ) : loading ? (
           <div className="h-full flex items-center justify-center">

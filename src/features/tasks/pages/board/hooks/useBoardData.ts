@@ -431,12 +431,13 @@ export const useBoardData = (filters: BoardFilters, showArchived = false) => {
     // Global loading (initial yuklanish uchun)
     loading,
     error,
-    // Column-level loading (filter paytida har bir ustun uchun)
-    createdLoading: createdQuery?.isFetching ?? false,
-    inProgressLoading: activeQuery?.isFetching ?? false,
-    finishedLoading: activeQuery?.isFetching ?? false,
+    // Column-level loading (faqat initial loading uchun, background refetch uchun emas)
+    // isFetching background refetch paytida true bo'lib qoladi, shuning uchun isLoading ishlatamiz
+    createdLoading: createdQuery?.isLoading ?? false,
+    inProgressLoading: activeQuery?.isLoading ?? false,
+    finishedLoading: activeQuery?.isLoading ?? false,
     archived,
-    archivedLoading: archivedQuery?.isFetching ?? false,
+    archivedLoading: archivedQuery?.isLoading ?? false,
     refetch,
     handleMoveToProgress,
     handleStatusChange,

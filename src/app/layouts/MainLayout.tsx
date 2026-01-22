@@ -267,7 +267,7 @@ const MainLayout = memo(function MainLayout() {
           </button>
 
           <div className="flex items-center gap-4 flex-1">
-            <h1 className="text-xl font-semibold">{pageTitle}</h1>
+          <h1 className="text-xl font-semibold">{pageTitle}</h1>
             
             {/* Board page selection actions */}
             {isBoardPage && boardHeader && boardHeader.selectedCount > 0 && (

@@ -1,7 +1,6 @@
-import { memo, useCallback, useEffect, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, Package, TrendingUp, CheckCircle2, Clock } from 'lucide-react';
 import { getWorksTable, type WorksTableItem } from '../api/boardApi';
-import { TablePagination } from '@/components/common/TablePagination';
 import {
   Table,
   TableBody,
@@ -12,40 +11,91 @@ import {
 } from '@/components/ui/table';
 
 interface WorksTableProps {
-  page: number;
-  size: number;
-  onPageChange: (page: number) => void;
-  onSizeChange: (size: number) => void;
+  size?: number;
+  searchQuery?: string;
 }
 
 export const WorksTable = memo(function WorksTable({
-  page,
-  size,
-  onPageChange,
-  onSizeChange,
+  size = 10,
+  searchQuery,
 }: WorksTableProps) {
-  const [data, setData] = useState<WorksTableItem[]>([]);
+  const [allData, setAllData] = useState<WorksTableItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
+  const [currentPage, setCurrentPage] = useState(0);
   const [total, setTotal] = useState(0);
+  const observerTarget = useRef<HTMLTableRowElement>(null);
 
-  const fetchData = useCallback(async () => {
-    setLoading(true);
+  const fetchData = useCallback(async (pageNum: number, append = false) => {
+    if (append) {
+      setLoadingMore(true);
+    } else {
+      setLoading(true);
+    }
+    
     try {
-      const res = await getWorksTable({ page, size });
-      setData(res.data || []);
-      setTotal(res.metadata?.total || 0);
+      const res = await getWorksTable({ page: pageNum, size, search: searchQuery });
+      const newData = res.data || [];
+      const totalCount = res.metadata?.total || 0;
+      
+      if (append) {
+        setAllData((prev) => {
+          const updated = [...prev, ...newData];
+          setHasMore(updated.length < totalCount);
+          return updated;
+        });
+      } else {
+        setAllData(newData);
+        setHasMore(newData.length < totalCount);
+      }
+      
+      setTotal(totalCount);
+      setCurrentPage(pageNum);
     } catch (error) {
       console.error('Error fetching works table:', error);
-      setData([]);
-      setTotal(0);
+      if (!append) {
+        setAllData([]);
+        setTotal(0);
+        setHasMore(false);
+      }
     } finally {
       setLoading(false);
+      setLoadingMore(false);
     }
-  }, [page, size]);
+  }, [size, searchQuery]);
 
+  // Initial load
   useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+    setAllData([]);
+    setCurrentPage(0);
+    setHasMore(true);
+    fetchData(0, false);
+  }, [size, searchQuery]); // Size yoki searchQuery o'zgarganda qayta yuklash
+
+  // Intersection Observer for infinite scroll
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && hasMore && !loading && !loadingMore) {
+          const nextPage = currentPage + 1;
+          fetchData(nextPage, true);
+        }
+      },
+      { threshold: 0.1 }
+    );
+
+    const currentTarget = observerTarget.current;
+    if (currentTarget) {
+      observer.observe(currentTarget);
+    }
+
+    return () => {
+      if (currentTarget) {
+        observer.unobserve(currentTarget);
+      }
+    };
+  }, [hasMore, loading, loadingMore, currentPage, fetchData]);
 
   const formatNumber = useCallback((num: number | null) => {
     if (num === null || num === undefined) return '-';
@@ -62,7 +112,7 @@ export const WorksTable = memo(function WorksTable({
     if (progress >= 100) return 'bg-green-500';
     if (progress >= 50) return 'bg-blue-500';
     if (progress > 0) return 'bg-yellow-500';
-    return 'bg-gray-300';
+    return 'bg-red-500'; // 0% yoki ish boshlanmagan bo'lsa qizil
   }, []);
 
   const getCellBgColor = useCallback((percentage: number) => {
@@ -162,7 +212,7 @@ export const WorksTable = memo(function WorksTable({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {data.length === 0 ? (
+              {allData.length === 0 && !loading ? (
                 <TableRow>
                   <TableCell colSpan={8} className="text-center py-16">
                     <div className="flex flex-col items-center gap-4">
@@ -177,7 +227,8 @@ export const WorksTable = memo(function WorksTable({
                   </TableCell>
                 </TableRow>
               ) : (
-                data.map((item, index) => {
+                <>
+                  {allData.map((item, index) => {
                   const progress = calculateProgress(item);
                   const progressColor = getProgressColor(progress);
                   
@@ -257,26 +308,41 @@ export const WorksTable = memo(function WorksTable({
                       </TableCell>
                     </TableRow>
                   );
-                })
+                  })}
+                  
+                  {/* Loading more indicator */}
+                  {hasMore && (
+                    <TableRow ref={observerTarget}>
+                      <TableCell colSpan={8} className="text-center py-8">
+                        {loadingMore && (
+                          <div className="flex items-center justify-center gap-2">
+                            <Loader2 className="h-4 w-4 animate-spin text-[#635bff]" />
+                            <span className="text-sm text-gray-600">Юкланмоқда...</span>
+                          </div>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </>
               )}
             </TableBody>
           </Table>
         </div>
       </div>
 
-      {/* Pagination */}
+      {/* Footer with total count */}
       {total > 0 && (
         <div className="border-t border-gray-200 bg-white/80 backdrop-blur-sm px-6 py-4">
-          <TablePagination
-            page={page}
-            size={size}
-            total={total}
-            onPageChange={onPageChange}
-            onSizeChange={(newSize) => {
-              onSizeChange(newSize);
-              onPageChange(0);
-            }}
-          />
+          <div className="flex items-center justify-between">
+            <div className="text-sm text-gray-600">
+              Кўрсатилмоқда: <span className="font-semibold text-gray-900">{allData.length}</span> / <span className="font-semibold text-gray-900">{total}</span>
+            </div>
+            {!hasMore && allData.length > 0 && (
+              <div className="text-xs text-gray-500">
+                Барча маълумотлар кўрсатилди
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>

@@ -1179,16 +1179,21 @@ export interface WorksTableResponse {
 export interface WorksTableParams {
   page?: number;
   size?: number;
+  search?: string;
 }
 
 export const getWorksTable = async (
   params: WorksTableParams = {}
 ): Promise<WorksTableResponse> => {
-  const { page = 0, size = 10 } = params;
+  const { page = 0, size = 10, search } = params;
   const searchParams = new URLSearchParams({
     page: String(page),
     size: String(size),
   });
+
+  if (search && search.trim()) {
+    searchParams.append('search', search.trim());
+  }
 
   const res = await api.get<WorksTableResponse>(
     `/works/tables/requires?${searchParams.toString()}`

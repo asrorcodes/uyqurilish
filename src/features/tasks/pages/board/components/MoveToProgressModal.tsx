@@ -456,14 +456,14 @@ export const MoveToProgressModal = ({
       if (res.success) {
         toast.success('Муваффақиятли');
 
-        await onConfirm({
-          requiredWorkId: work.requiredWorkId || work.id,
-          bossId,
-          start: startDate,
-          end: endDate,
-          comment: comment || null,
-        });
-        onOpenChange(false);
+      await onConfirm({
+        requiredWorkId: work.requiredWorkId || work.id,
+        bossId,
+        start: startDate,
+        end: endDate,
+        comment: comment || null,
+      });
+      onOpenChange(false);
       } else {
         toast.error('Хатолик', res.message);
       }
@@ -577,7 +577,7 @@ export const MoveToProgressModal = ({
   const estimationPercent = (() => {
     if (!plannedAmount || !amount) return 0;
     const raw = (amount / plannedAmount) * 100;
-    return Math.max(0, Math.min(100, raw));
+    return Math.max(0, raw); // Allow values over 100%
   })();
 
   // Жами эҳтимолий фоиз: ҳозирги бажарилган + ушбу "Иш миқдори" қўшилганда
@@ -1230,9 +1230,11 @@ export const MoveToProgressModal = ({
                     <div className="mb-3">
                       <div
                         className={`relative h-2 bg-gray-100 rounded-full overflow-hidden border-2 transition-all ${
-                          currentProgressPercent >= 100
+                          estimationPercent > 100
+                            ? 'border-amber-500'
+                            : currentProgressPercent >= 100
                             ? 'border-green-500'
-                            : currentProgressPercent >= 20
+                            : estimationPercent > 20 || currentProgressPercent >= 20
                             ? 'border-yellow-500'
                             : 'border-red-500'
                         }`}
@@ -1240,8 +1242,12 @@ export const MoveToProgressModal = ({
                         {/* Estimation layer: "Иш миқдори" бўйича бўлиши мумкин бўлган фоиз */}
                         {estimationPercent > 0 && (
                           <div
-                            className="absolute inset-y-0 left-0 bg-red-500 transition-all"
-                            style={{ width: `${estimationPercent}%` }}
+                            className={`absolute inset-y-0 left-0 transition-all ${
+                              estimationPercent > 100
+                                ? 'bg-amber-400/50'
+                                : 'bg-cyan-400/50'
+                            }`}
+                            style={{ width: `${Math.min(100, estimationPercent)}%` }}
                           />
                         )}
                         {/* Actual progress layer */}
@@ -1353,57 +1359,57 @@ export const MoveToProgressModal = ({
                                 filteredBrigadirs.map((chief: any) => {
                                   const name =
                                     chief.fullName || chief.name || '';
-                                  const jobTitle = chief.jobTitle || '';
-                                  const phone = chief.phoneNumber || '';
+                              const jobTitle = chief.jobTitle || '';
+                              const phone = chief.phoneNumber || '';
                                   const firstLetter = name
                                     .charAt(0)
                                     .toUpperCase();
-                                  const isSelected = bossId === chief.id;
+                              const isSelected = bossId === chief.id;
 
-                                  return (
-                                    <button
-                                      key={chief.id}
-                                      type="button"
-                                      onClick={() => {
-                                        setBossId(chief.id);
-                                        setBrigadirOpen(false);
-                                        setBrigadirSearch('');
-                                      }}
-                                      className={cn(
-                                        'w-full flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-gray-100 transition-colors text-left',
-                                        isSelected && 'bg-blue-50'
+                              return (
+                                <button
+                                  key={chief.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setBossId(chief.id);
+                                    setBrigadirOpen(false);
+                                    setBrigadirSearch('');
+                                  }}
+                                  className={cn(
+                                    'w-full flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-gray-100 transition-colors text-left',
+                                    isSelected && 'bg-blue-50'
+                                  )}
+                                >
+                                  <div className="flex-shrink-0 w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white font-semibold">
+                                    {firstLetter}
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <div className="flex items-center gap-2">
+                                      <span className="font-semibold text-gray-900 truncate">
+                                        {name}
+                                      </span>
+                                      {jobTitle && (
+                                        <span className="text-gray-500 text-sm whitespace-nowrap">
+                                          ({jobTitle})
+                                        </span>
                                       )}
-                                    >
-                                      <div className="flex-shrink-0 w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white font-semibold">
-                                        {firstLetter}
+                                    </div>
+                                    {phone && (
+                                      <div className="text-gray-500 text-sm mt-0.5">
+                                        {phone}
                                       </div>
-                                      <div className="flex-1 min-w-0">
-                                        <div className="flex items-center gap-2">
-                                          <span className="font-semibold text-gray-900 truncate">
-                                            {name}
-                                          </span>
-                                          {jobTitle && (
-                                            <span className="text-gray-500 text-sm whitespace-nowrap">
-                                              ({jobTitle})
-                                            </span>
-                                          )}
-                                        </div>
-                                        {phone && (
-                                          <div className="text-gray-500 text-sm mt-0.5">
-                                            {phone}
-                                          </div>
-                                        )}
-                                      </div>
-                                      {isSelected && (
-                                        <Check className="h-4 w-4 text-blue-600 flex-shrink-0" />
-                                      )}
-                                    </button>
-                                  );
+                                    )}
+                                  </div>
+                                  {isSelected && (
+                                    <Check className="h-4 w-4 text-blue-600 flex-shrink-0" />
+                                  )}
+                                </button>
+                              );
                                 })
                               ) : (
                                 <div className="p-4 text-center space-y-3">
                                   <div className="text-sm text-gray-500">
-                                    Натижа топилмади
+                              Натижа топилмади
                                   </div>
                                   <Button
                                     size="sm"
@@ -1414,8 +1420,8 @@ export const MoveToProgressModal = ({
                                     <Plus className="h-4 w-4 mr-2" />
                                     Янги биргадир қўшиш
                                   </Button>
-                                </div>
-                              )}
+                            </div>
+                          )}
                             </>
                           ) : (
                             <div className="p-4 space-y-3">

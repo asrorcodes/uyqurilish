@@ -1,5 +1,5 @@
 import { memo, useMemo, useCallback } from 'react';
-import { ChevronRight, ChevronDown } from 'lucide-react';
+import { ChevronRight, ChevronDown, Archive } from 'lucide-react';
 import type {
   ResourceRequisitionWithUI,
   ColumnStatus,
@@ -33,6 +33,7 @@ interface RequisitionCardProps {
     requisitionId: number,
     item: ResourceRequisitionItem
   ) => void;
+  onArchive?: (requisitionId: number) => void;
   canMoveToPending?: boolean;
   draggedItem: {
     item: ResourceRequisitionItem;
@@ -59,6 +60,7 @@ export const RequisitionCard = memo(function RequisitionCard({
   onAcceptPending,
   onRejectPending,
   onEditInProgress,
+  onArchive,
   canMoveToPending = true,
   draggedItem,
   dragOverColumn,
@@ -81,6 +83,28 @@ export const RequisitionCard = memo(function RequisitionCard({
   const statusBadgeClass = useMemo(
     () => utils.getStatusBadgeClass(requisition.status),
     [requisition.status]
+  );
+
+  // Check if all items are in "done" column
+  const allItemsDone = useMemo(() => {
+    if (!requisition.groups) return false;
+    const { request, inProgress, send, done } = requisition.groups;
+    const totalItems =
+      (request?.items?.length || 0) +
+      (inProgress?.items?.length || 0) +
+      (send?.items?.length || 0) +
+      (done?.items?.length || 0);
+    return totalItems > 0 && totalItems === (done?.items?.length || 0);
+  }, [requisition.groups]);
+
+  const handleArchive = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (onArchive) {
+        onArchive(requisition.id);
+      }
+    },
+    [onArchive, requisition.id]
   );
 
   const handleToggle = useCallback(() => {
@@ -120,17 +144,28 @@ export const RequisitionCard = memo(function RequisitionCard({
             </div>
           </div>
         </div>
-        <span
-          className={`px-2 text-xs font-semibold rounded-full border-2 shadow-sm ${statusBadgeClass}`}
-        >
-          {requisition.status}
-        </span>
+        <div className="flex items-center gap-2">
+          {allItemsDone && onArchive && (
+            <button
+              onClick={handleArchive}
+              className="p-1.5 rounded-md bg-amber-50 hover:bg-amber-100 transition-colors group"
+              title="Архивга ўтказиш"
+            >
+              <Archive className="size-4 text-amber-600 group-hover:text-amber-700" />
+            </button>
+          )}
+          <span
+            className={`px-2 text-xs font-semibold rounded-full border-2 shadow-sm ${statusBadgeClass}`}
+          >
+            {requisition.status}
+          </span>
+        </div>
       </div>
 
       {/* Expanded items by status */}
       {requisition.isExpanded && requisition.groups && (
         <div className="border-t border-gray-200 bg-gradient-to-br from-gray-50/50 to-white">
-          <div className="p-6">
+          <div className="p-3">
             <RequisitionColumns
               requisitionId={requisition.id}
               groups={requisition.groups}

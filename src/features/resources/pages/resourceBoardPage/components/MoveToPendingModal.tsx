@@ -28,6 +28,7 @@ import { useAppToast } from '@/components/common/Toast';
 
 interface MoveToPendingModalProps {
   open: boolean;
+  title?: string;
   selectedMoveItem: {
     requisitionId: number;
     item: ResourceRequisitionItem;
@@ -48,6 +49,7 @@ interface MoveToPendingModalProps {
 
 export const MoveToPendingModal = memo(function MoveToPendingModal({
   open,
+  title = 'Контрагентга бириктириш',
   selectedMoveItem,
   selectedVendorId,
   givenAmount,
@@ -177,7 +179,7 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
         <DialogContent className="max-w-md rounded-2xl shadow-xl">
         <DialogHeader className="pb-4 border-b border-gray-200">
           <DialogTitle className="text-xl font-bold text-gray-900">
-            Контрагентга бириктириш
+            {title}
           </DialogTitle>
         </DialogHeader>
 

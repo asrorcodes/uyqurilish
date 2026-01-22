@@ -3,11 +3,22 @@ import { useResourceBoard } from './hooks/useResourceBoard';
 import { useDebounce } from './hooks/useDebounce';
 import { useAppToast } from '@/components/common/Toast';
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import {
   moveItemToPending,
   moveItemToDone,
   acceptPendingItem,
   rejectPendingItem,
   getResourceRequisitionItemDetail,
+  archiveRequisitionItem,
 } from './api/resourceBoardApi';
 import { useContractors } from '@/features/contractors/hooks/useContractors';
 import { permissions } from '@/shared/common/permissionApi';
@@ -42,7 +53,7 @@ const ResourceBoardPage = () => {
   // Permissions state
   const [permissionsData, setPermissionsData] = useState<ResourceRequestPermission>({});
   
-  // Modal state
+  // Modal state for "So'rovlar" -> "Jarayonda"
   const [moveModalOpen, setMoveModalOpen] = useState(false);
   const [selectedMoveItem, setSelectedMoveItem] = useState<{
     requisitionId: number;
@@ -52,6 +63,25 @@ const ResourceBoardPage = () => {
   const [givenAmount, setGivenAmount] = useState<number>(0);
   const [unitPrice, setUnitPrice] = useState<number>(0);
   const [moving, setMoving] = useState(false);
+
+  // Modal state for "Jarayonda" edit
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [selectedEditItem, setSelectedEditItem] = useState<{
+    requisitionId: number;
+    item: ResourceRequisitionItem;
+  } | null>(null);
+  const [selectedEditVendorId, setSelectedEditVendorId] = useState<number | null>(null);
+  const [editGivenAmount, setEditGivenAmount] = useState<number>(0);
+  const [editUnitPrice, setEditUnitPrice] = useState<number>(0);
+  const [editing, setEditing] = useState(false);
+
+  // Archive confirmation dialog state
+  const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
+  const [itemToArchive, setItemToArchive] = useState<{
+    requisitionId: number;
+    item: ResourceRequisitionItem;
+  } | null>(null);
+  const [archiving, setArchiving] = useState(false);
   
   // Drag state
   const [draggedItem, setDraggedItem] = useState<{
@@ -209,12 +239,12 @@ const ResourceBoardPage = () => {
           madeAmount: detail.madeAmount,
         };
 
-        setSelectedMoveItem({ requisitionId, item: enrichedItem });
+        setSelectedEditItem({ requisitionId, item: enrichedItem });
         // Default sifatida berilgan miqdor sifatida madeAmount (yoki requestAmount)
-        setGivenAmount(detail.madeAmount ?? detail.requestAmount);
-        setUnitPrice(0);
-        setSelectedVendorId(detail.counterpartyId ?? null);
-        setMoveModalOpen(true);
+        setEditGivenAmount(detail.madeAmount ?? detail.requestAmount);
+        setEditUnitPrice(detail.unitPrice ?? 0);
+        setSelectedEditVendorId(detail.counterpartyId ?? null);
+        setEditModalOpen(true);
       } catch (error: any) {
         // eslint-disable-next-line no-console
         console.error('Error loading item detail:', error);
@@ -226,6 +256,48 @@ const ResourceBoardPage = () => {
     },
     [toast]
   );
+
+  const handleEditInProgressConfirm = useCallback(async () => {
+    if (!selectedEditItem || !selectedEditVendorId || !editGivenAmount || !editUnitPrice) {
+      toast.error('Хатолик', 'Барча майдонларни тўлдиринг');
+      return;
+    }
+
+    setEditing(true);
+    try {
+      await moveItemToPending({
+        id: selectedEditItem.item.id,
+        amount: editGivenAmount,
+        moneyTypeId: 1,
+        price: editUnitPrice,
+        sourceId: selectedEditVendorId,
+      });
+
+      toast.success('Муваффақиятли', 'Ресурс маълумотлари янгиланди');
+      await loadItems(selectedEditItem.requisitionId);
+      await fetchRequisitions();
+      setEditModalOpen(false);
+      setSelectedEditItem(null);
+      setSelectedEditVendorId(null);
+      setEditGivenAmount(0);
+      setEditUnitPrice(0);
+    } catch (error: any) {
+      console.error('Error updating item:', error);
+      const errorMessage =
+        error?.response?.data?.message || 'Ресурс янгилашда хатолик';
+      toast.error('Хатолик', errorMessage);
+    } finally {
+      setEditing(false);
+    }
+  }, [
+    selectedEditItem,
+    selectedEditVendorId,
+    editGivenAmount,
+    editUnitPrice,
+    loadItems,
+    fetchRequisitions,
+    toast,
+  ]);
 
   const handleMoveToDone = useCallback(
     async (
@@ -300,6 +372,50 @@ const ResourceBoardPage = () => {
     setUnitPrice(0);
   }, []);
 
+  const handleCloseEditModal = useCallback(() => {
+    setEditModalOpen(false);
+    setSelectedEditItem(null);
+    setSelectedEditVendorId(null);
+    setEditGivenAmount(0);
+    setEditUnitPrice(0);
+  }, []);
+
+  const handleArchive = useCallback(
+    (requisitionId: number) => {
+      const requisition = requisitions.find((r) => r.id === requisitionId);
+      if (!requisition) return;
+      
+      // Get first item from done column for display purposes
+      const doneItem = requisition.groups?.done?.items?.[0];
+      if (!doneItem) return;
+      
+      setItemToArchive({ requisitionId, item: doneItem });
+      setArchiveDialogOpen(true);
+    },
+    [requisitions]
+  );
+
+  const handleArchiveConfirm = useCallback(async () => {
+    if (!itemToArchive) return;
+
+    setArchiving(true);
+    try {
+      await archiveRequisitionItem(itemToArchive.requisitionId);
+      toast.success('Муваффақиятли', 'Ресурс архивга ўтказилди');
+      await loadItems(itemToArchive.requisitionId);
+      await fetchRequisitions();
+      setArchiveDialogOpen(false);
+      setItemToArchive(null);
+    } catch (error: any) {
+      console.error('Error archiving item:', error);
+      const errorMessage =
+        error?.response?.data?.message || 'Ресурсни архивга ўтказишда хатолик';
+      toast.error('Хатолик', errorMessage);
+    } finally {
+      setArchiving(false);
+    }
+  }, [itemToArchive, loadItems, fetchRequisitions, toast]);
+
   return (
     <div className="h-full flex flex-col bg-gradient-to-br from-slate-50 to-slate-100">
       <ResourceBoardHeader
@@ -335,6 +451,7 @@ const ResourceBoardPage = () => {
               onAcceptPending={canUpdateChildStatus ? handleAcceptPending : undefined}
               onRejectPending={canUpdateChildStatus ? handleRejectPending : undefined}
               onEditInProgress={handleEditInProgressItem}
+              onArchive={handleArchive}
               canMoveToPending={canMoveToPending}
               draggedItem={draggedItem}
               dragOverColumn={dragOverColumn}
@@ -345,8 +462,10 @@ const ResourceBoardPage = () => {
         </div>
       </div>
 
+      {/* Modal for "So'rovlar" -> "Jarayonda" */}
       <MoveToPendingModal
         open={moveModalOpen}
+        title="Контрагентга бириктириш"
         selectedMoveItem={selectedMoveItem}
         selectedVendorId={selectedVendorId}
         givenAmount={givenAmount}
@@ -361,6 +480,52 @@ const ResourceBoardPage = () => {
         onGivenAmountChange={setGivenAmount}
         onUnitPriceChange={setUnitPrice}
       />
+
+      {/* Modal for "Jarayonda" edit */}
+      <MoveToPendingModal
+        open={editModalOpen}
+        title="Контрагентни ўзгартириш"
+        selectedMoveItem={selectedEditItem}
+        selectedVendorId={selectedEditVendorId}
+        givenAmount={editGivenAmount}
+        unitPrice={editUnitPrice}
+        moving={editing}
+        vendors={vendors}
+        vendorsLoading={vendorsLoading}
+        onRefreshVendors={refetchVendors}
+        onClose={handleCloseEditModal}
+        onConfirm={handleEditInProgressConfirm}
+        onVendorChange={setSelectedEditVendorId}
+        onGivenAmountChange={setEditGivenAmount}
+        onUnitPriceChange={setEditUnitPrice}
+      />
+
+      {/* Archive confirmation dialog */}
+      <AlertDialog open={archiveDialogOpen} onOpenChange={setArchiveDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Архивга ўтказиш</AlertDialogTitle>
+            <AlertDialogDescription>
+              {itemToArchive && (
+                <>
+                  <span className="font-semibold">{itemToArchive.item.name}</span> ресурсини
+                  архивга ўтказишни тасдиқлайсизми? Бу ресурс бордда кўринади.
+                </>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={archiving}>Бекор қилиш</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleArchiveConfirm}
+              disabled={archiving}
+              className="bg-amber-600 hover:bg-amber-700"
+            >
+              {archiving ? 'Архивга ўтказилмоқда...' : 'Тасдиқлаш'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

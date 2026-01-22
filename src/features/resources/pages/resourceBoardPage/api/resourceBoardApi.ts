@@ -84,3 +84,11 @@ export const rejectPendingItem = async (itemId: number): Promise<void> => {
     `/resource-requisitions/items/${itemId}/status?status=REJECTED&id=${itemId}`
   );
 };
+
+// PATCH - Archive requisition item (status = ARCHIVED)
+// Note: This archives the entire requisition, not just a single item
+export const archiveRequisitionItem = async (requisitionId: number): Promise<void> => {
+  await api.patch(
+    `/resource-requisitions/${requisitionId}/status?status=ARCHIVED`
+  );
+};
