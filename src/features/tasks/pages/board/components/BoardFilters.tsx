@@ -1,5 +1,5 @@
-import { memo, useCallback, useMemo } from 'react';
-import { Search, X, LayoutGrid, Table2 } from 'lucide-react';
+import { memo, useCallback, useMemo, useState, useEffect } from 'react';
+import { Search, LayoutGrid, Table2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import type { BoardFilters as BoardFiltersType } from '../types';
@@ -25,11 +25,29 @@ export const BoardFilters = memo(
   ({
     filters,
     onFiltersChange,
-    onClearFilters,
-    hasActiveFilters,
     viewMode = 'board',
     onViewModeChange,
   }: BoardFiltersProps) => {
+    // Local search state for immediate UI feedback
+    const [localSearch, setLocalSearch] = useState(filters.search || '');
+
+    // Sync local search with filters when filters.search changes externally
+    useEffect(() => {
+      setLocalSearch(filters.search || '');
+    }, [filters.search]);
+
+    // Debounce search - update filters after 500ms delay
+    useEffect(() => {
+      const timer = setTimeout(() => {
+        if (localSearch !== (filters.search || '')) {
+          onFiltersChange({ ...filters, search: localSearch || undefined });
+        }
+      }, 500);
+
+      return () => clearTimeout(timer);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [localSearch]); // Only depend on localSearch for debouncing, filters and onFiltersChange are stable
+
     // React Query hooks - ma'lumotlar cache'lanadi va avtomatik yangilanadi
     const {
       data: buildings = [],
@@ -98,10 +116,8 @@ export const BoardFilters = memo(
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 size-4" />
               <Input
                 placeholder="Қидириш..."
-                value={filters.search || ''}
-                onChange={(e) =>
-                  updateFilter('search', e.target.value || undefined)
-                }
+                value={localSearch}
+                onChange={(e) => setLocalSearch(e.target.value)}
                 className="pl-10 h-9 text-sm"
               />
             </div>
@@ -255,16 +271,7 @@ export const BoardFilters = memo(
             />
           </div>
 
-          {hasActiveFilters && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onClearFilters}
-              className="h-9"
-            >
-              <X className="size-4 mr-1" /> Тозалаш
-            </Button>
-          )}
+        
 
           {/* View Toggle */}
           {onViewModeChange && (

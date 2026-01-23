@@ -198,6 +198,7 @@ export const useBoardDataQuery = (filters: BoardFilters, showArchived = false) =
     },
     enabled: hasBuildingFilter, // Faqat buildingIds bo'lsa so'rov yuboriladi
     placeholderData: (previousData) => {
+      // Optimistic rendering: Avval cache'dan ko'rsatamiz, keyin background'da yangilaymiz
       // Agar asosiy cache'da ma'lumot bo'lsa, faqat buildingIds filterini qo'llaymiz
       // Sana, category, boss filterlari CREATED ustuniga ta'sir qilmaydi
       if (createdBaseQuery.data) {
@@ -208,11 +209,13 @@ export const useBoardDataQuery = (filters: BoardFilters, showArchived = false) =
         }
         return createdBaseQuery.data;
       }
+      // Agar oldingi filter natijasi bo'lsa, uni ko'rsatamiz (optimistic UI)
       return previousData;
     },
-    staleTime: 2 * 60 * 1000, // 2 minut - cache'dan tez ko'rsatish uchun
+    staleTime: 30 * 1000, // 30 soniya - cache'dan tez ko'rsatish uchun
     gcTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
+    refetchOnMount: false, // Mount bo'lganda avtomatik refetch qilmaslik
   });
 
   // ACTIVE query - barcha filterlar bo'lsa so'rov yuboriladi
@@ -235,6 +238,7 @@ export const useBoardDataQuery = (filters: BoardFilters, showArchived = false) =
     },
     enabled: hasFilters, // Barcha filterlar bo'lsa so'rov yuboriladi (building yoki boshqa filterlar)
     placeholderData: (previousData) => {
+      // Optimistic rendering: Avval cache'dan ko'rsatamiz, keyin background'da yangilaymiz
       // Agar asosiy cache'da ma'lumot bo'lsa, frontend'da filter qilib ko'rsatamiz
       if (activeBaseQuery.data) {
         const filteredInProgress = filterItems(
@@ -250,11 +254,13 @@ export const useBoardDataQuery = (filters: BoardFilters, showArchived = false) =
           finished: filteredFinished,
         };
       }
+      // Agar oldingi filter natijasi bo'lsa, uni ko'rsatamiz (optimistic UI)
       return previousData;
     },
-    staleTime: 2 * 60 * 1000, // 2 minut - cache'dan tez ko'rsatish uchun
+    staleTime: 30 * 1000, // 30 soniya - cache'dan tez ko'rsatish uchun
     gcTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
+    refetchOnMount: false, // Mount bo'lganda avtomatik refetch qilmaslik
   });
 
   // Archived query - faqat showArchived true bo'lsa va filterlar bo'lsa yuklanadi
@@ -270,23 +276,28 @@ export const useBoardDataQuery = (filters: BoardFilters, showArchived = false) =
     },
     enabled: showArchived && hasFilters, // Faqat showArchived true bo'lsa va filterlar bo'lsa
     placeholderData: (previousData) => {
+      // Optimistic rendering: Avval cache'dan ko'rsatamiz, keyin background'da yangilaymiz
       // Agar asosiy cache'da ma'lumot bo'lsa, frontend'da filter qilib ko'rsatamiz
       if (archivedBaseQuery.data) {
         return filterItems(archivedBaseQuery.data, filters);
       }
+      // Agar oldingi filter natijasi bo'lsa, uni ko'rsatamiz (optimistic UI)
       return previousData;
     },
-    staleTime: 2 * 60 * 1000,
+    staleTime: 30 * 1000, // 30 soniya - cache'dan tez ko'rsatish uchun
     gcTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
+    refetchOnMount: false, // Mount bo'lganda avtomatik refetch qilmaslik
   });
 
   // Ma'lumotlarni tanlash: filter bo'lsa filter natijasini, aks holda asosiy ma'lumotlarni
   // useMemo Hook'lar har doim bir xil tartibda chaqirilishi kerak
+  // Optimistic rendering: placeholderData orqali cache'dan ko'rsatamiz, keyin background'da yangilaymiz
   const created = useMemo(() => {
-    // Agar building filter bo'lsa va createdQuery.data mavjud bo'lsa, backend natijasini ishlatamiz
-    if (hasBuildingFilter && createdQuery.data) {
-      return createdQuery.data;
+    // Agar building filter bo'lsa, createdQuery'dan foydalanamiz (placeholderData bilan cache'dan ko'rsatadi)
+    if (hasBuildingFilter) {
+      // placeholderData orqali cache'dan ko'rsatiladi, keyin background'da yangilanadi
+      return createdQuery.data ?? [];
     }
     // Agar building filter bo'lmasa, asosiy ma'lumotlarni qaytaramiz (sana, category, boss filterlari CREATED ustuniga ta'sir qilmaydi)
     if (createdBaseQuery.data) {
@@ -307,8 +318,10 @@ export const useBoardDataQuery = (filters: BoardFilters, showArchived = false) =
   ]);
 
   const active = useMemo(() => {
-    if (hasFilters && activeQuery.data) {
-      return activeQuery.data;
+    // Optimistic rendering: placeholderData orqali cache'dan ko'rsatamiz, keyin background'da yangilaymiz
+    if (hasFilters) {
+      // placeholderData orqali cache'dan ko'rsatiladi, keyin background'da yangilanadi
+      return activeQuery.data ?? { inProgress: [], finished: [] };
     }
     // Filter yo'q bo'lsa, asosiy ma'lumotlardan frontend'da filter qilamiz
     if (activeBaseQuery.data) {
@@ -331,8 +344,10 @@ export const useBoardDataQuery = (filters: BoardFilters, showArchived = false) =
   // Archived data
   const archived = useMemo(() => {
     if (showArchived) {
-      if (hasFilters && archivedQuery.data) {
-        return archivedQuery.data;
+      // Optimistic rendering: placeholderData orqali cache'dan ko'rsatamiz, keyin background'da yangilaymiz
+      if (hasFilters) {
+        // placeholderData orqali cache'dan ko'rsatiladi, keyin background'da yangilanadi
+        return archivedQuery.data ?? [];
       }
       // Filter yo'q bo'lsa, asosiy ma'lumotlardan frontend'da filter qilamiz
       if (archivedBaseQuery.data) {

@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, Package, TrendingUp, CheckCircle2, Clock } from 'lucide-react';
-import { getWorksTable, type WorksTableItem } from '../api/boardApi';
+import { getWorksTable, getWorksTableDetail, type WorksTableItem, type WorksTableDetail } from '../api/boardApi';
 import {
   Table,
   TableBody,
@@ -9,6 +9,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { ViewCreatedWorkModal } from './ViewCreatedWorkModal';
+import type { BoardWorkItem } from '../types';
+import { useAppToast } from '@/components/common/Toast';
 
 interface WorksTableProps {
   size?: number;
@@ -19,6 +22,7 @@ export const WorksTable = memo(function WorksTable({
   size = 10,
   searchQuery,
 }: WorksTableProps) {
+  const toast = useAppToast();
   const [allData, setAllData] = useState<WorksTableItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -26,6 +30,10 @@ export const WorksTable = memo(function WorksTable({
   const [currentPage, setCurrentPage] = useState(0);
   const [total, setTotal] = useState(0);
   const observerTarget = useRef<HTMLTableRowElement>(null);
+  
+  // Modal state
+  const [modalOpen, setModalOpen] = useState(false);
+  const [selectedWork, setSelectedWork] = useState<BoardWorkItem | null>(null);
 
   const fetchData = useCallback(async (pageNum: number, append = false) => {
     if (append) {
@@ -146,6 +154,66 @@ export const WorksTable = memo(function WorksTable({
     return Math.round((rest / item.amount) * 100);
   }, []);
 
+  // Transform WorksTableDetail to BoardWorkItem
+  const transformDetailToBoardWorkItem = useCallback((detail: WorksTableDetail): BoardWorkItem => {
+    const progress = detail.amount > 0 
+      ? Math.round((detail.completeAmount / detail.amount) * 100) 
+      : 0;
+    
+    return {
+      id: detail.id,
+      workType: detail.workType,
+      workTypeId: 0,
+      workCode: detail.workCode || undefined,
+      categoryName: detail.workCategory,
+      bossName: detail.username,
+      boosId: undefined,
+      unit: detail.unit,
+      unitId: 0,
+      amount: detail.amount,
+      moneyType: '',
+      moneyTypeId: detail.moneyTypeId,
+      unitPrice: detail.unitPrice,
+      status: 'CREATED',
+      buildingName: detail.buildingName,
+      buildingId: 0,
+      buildingSectionName: detail.buildingSectionName,
+      buildingSectionId: 0,
+      requisitionId: undefined,
+      requiredWorkId: detail.id,
+      start: detail.startDate || new Date().toISOString(),
+      end: detail.endDate || new Date().toISOString(),
+      createdAt: undefined,
+      comment: detail.comment,
+      progress,
+      completedAmount: detail.completeAmount,
+      totalAmount: detail.amount,
+      totalPrice: detail.amount * detail.unitPrice,
+    };
+  }, []);
+
+  // Handle row click
+  const handleRowClick = useCallback(async (item: WorksTableItem) => {
+    try {
+      setModalOpen(true);
+      
+      const detailResponse = await getWorksTableDetail(item.id);
+      const detail = detailResponse.data;
+      
+      // Transform to BoardWorkItem format
+      const boardWorkItem = transformDetailToBoardWorkItem(detail);
+      setSelectedWork(boardWorkItem);
+    } catch (error: any) {
+      console.error('Error fetching work detail:', error);
+      toast.error(
+        'Хатолик',
+        error?.response?.data?.message || "Маълумот юклашда хатолик"
+      );
+      setModalOpen(false);
+      setSelectedWork(null);
+    }
+  }, [transformDetailToBoardWorkItem, toast]);
+
   if (loading) {
     return (
       <div className="h-full flex items-center justify-center bg-gradient-to-br from-slate-50 to-white rounded-xl border border-gray-200 shadow-sm">
@@ -239,7 +307,8 @@ export const WorksTable = memo(function WorksTable({
                   return (
                     <TableRow
                       key={item.id}
-                      className="border-b border-gray-100 hover:bg-gradient-to-r hover:from-blue-50/50 hover:to-transparent transition-all duration-200 group"
+                      onClick={() => handleRowClick(item)}
+                      className="border-b border-gray-100 hover:bg-gradient-to-r hover:from-blue-50/50 hover:to-transparent transition-all duration-200 group cursor-pointer"
                     >
                       <TableCell className="font-semibold pl-3">
                         <div className="flex items-center">
@@ -298,7 +367,7 @@ export const WorksTable = memo(function WorksTable({
                           <div className="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden">
                             <div
                               className={`h-full ${progressColor} transition-all duration-500 rounded-full`}
-                              style={{ width: `${Math.min(progress, 100)}%` }}
+                              style={{ width: `${progress === 0 ? 2 : Math.min(progress, 100)}%` }}
                             />
                           </div>
                           <span className="text-xs font-semibold text-gray-600 min-w-[35px]">
@@ -344,6 +413,20 @@ export const WorksTable = memo(function WorksTable({
             )}
           </div>
         </div>
+      )}
+
+      {/* Detail Modal */}
+      {selectedWork && (
+        <ViewCreatedWorkModal
+          open={modalOpen}
+          onOpenChange={(open) => {
+            setModalOpen(open);
+            if (!open) {
+              setSelectedWork(null);
+            }
+          }}
+          work={selectedWork}
+        />
       )}
     </div>
   );

@@ -111,6 +111,17 @@ const ResourceBoardPage = () => {
     fetchRequisitions();
   }, [fetchRequisitions]);
 
+  // Search o'zgarganda ochiq bo'lgan dropdown'larni qayta yuklash
+  useEffect(() => {
+    const expandedRequisitions = requisitions.filter((req) => req.isExpanded);
+    if (expandedRequisitions.length > 0) {
+      expandedRequisitions.forEach((req) => {
+        loadItems(req.id);
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearch]);
+
   // Fetch permissions on mount
   useEffect(() => {
     const loadPermissions = async () => {

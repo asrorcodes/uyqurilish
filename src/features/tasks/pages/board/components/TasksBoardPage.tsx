@@ -45,8 +45,7 @@ const TasksBoardPage = () => {
   
   // View mode state
   const [viewMode, setViewMode] = useState<ViewMode>('board');
-  const [tablePage, setTablePage] = useState(0);
-  const [tableSize, setTableSize] = useState(10);
+  const tableSize = 10; // Fixed size for lazy loading
   
   // Archived column visibility state
   const [showArchived, setShowArchived] = useState(false);

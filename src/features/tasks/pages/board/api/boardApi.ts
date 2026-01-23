@@ -1200,3 +1200,41 @@ export const getWorksTable = async (
   );
   return res.data;
 };
+
+// ==========================================
+// GET WORKS TABLE DETAIL (GET /works/tables/requires/{id})
+// ==========================================
+
+export interface WorksTableDetail {
+  id: number;
+  workType: string;
+  workCode: string | null;
+  unit: string;
+  amount: number;
+  completeAmount: number;
+  username: string;
+  workCategory: string;
+  buildingName: string;
+  buildingSectionName: string;
+  unitPrice: number;
+  moneyTypeId: number;
+  startDate: string | null;
+  endDate: string | null;
+  comment: string | null;
+}
+
+export interface WorksTableDetailResponse {
+  data: WorksTableDetail;
+  message: string | null;
+  statusCode: number;
+  metadata: null;
+}
+
+export const getWorksTableDetail = async (
+  id: number
+): Promise<WorksTableDetailResponse> => {
+  const res = await api.get<WorksTableDetailResponse>(
+    `/works/tables/requires/${id}`
+  );
+  return res.data;
+};

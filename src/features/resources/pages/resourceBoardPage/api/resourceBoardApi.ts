@@ -28,11 +28,19 @@ export const getResourceRequisitions = async (
 
 // GET items for a single requisition (dropdown inner values)
 export const getResourceRequisitionItems = async (
-  id: number
+  id: number,
+  search?: string
 ): Promise<ResourceRequisitionItemsResponse> => {
-  const res = await api.get<ResourceRequisitionItemsResponse>(
-    `/resource-requisitions/${id}/items`
-  );
+  const params = new URLSearchParams();
+  
+  if (search && search.trim()) {
+    params.append('search', search.trim());
+  }
+  
+  const queryString = params.toString();
+  const url = `/resource-requisitions/${id}/items${queryString ? `?${queryString}` : ''}`;
+  
+  const res = await api.get<ResourceRequisitionItemsResponse>(url);
   return res.data;
 };
 

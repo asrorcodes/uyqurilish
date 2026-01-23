@@ -71,7 +71,7 @@ export const useResourceBoard = (
   const loadItems = useCallback(
     async (id: number) => {
       try {
-        const res = await getResourceRequisitionItems(id);
+        const res = await getResourceRequisitionItems(id, debouncedSearch);
         const raw = res.data || ({} as any);
 
         const groups = {
@@ -91,7 +91,7 @@ export const useResourceBoard = (
       }
       // eslint-disable-next-line react-hooks/exhaustive-deps
     },
-    []
+    [debouncedSearch]
   );
 
   return {
