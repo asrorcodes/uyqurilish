@@ -68,6 +68,7 @@ const TasksBoardPage = () => {
     archived,
     categories,
     loading,
+    isFetching,
     createdLoading,
     inProgressLoading,
     finishedLoading,
@@ -239,23 +240,6 @@ const TasksBoardPage = () => {
     };
 
     fetchPermissions();
-  }, []);
-
-  const hasActiveFilters = useMemo(
-    () =>
-      !!(
-        filters.search ||
-        filters.buildingIds ||
-        filters.buildingSectionIds ||
-        filters.workCategoryIds ||
-        filters.startDate ||
-        filters.endDate
-      ),
-    [filters]
-  );
-
-  const handleClearFilters = useCallback(() => {
-    setFilters({});
   }, []);
 
   const handleFiltersChange = useCallback((nextFilters: BoardFiltersType) => {
@@ -628,10 +612,9 @@ const TasksBoardPage = () => {
         <BoardFilters
           filters={filters}
           onFiltersChange={handleFiltersChange}
-          onClearFilters={handleClearFilters}
-          hasActiveFilters={hasActiveFilters}
           viewMode={viewMode}
           onViewModeChange={setViewMode}
+          isFetching={isFetching}
         />
       </div>
 
@@ -689,6 +672,7 @@ const TasksBoardPage = () => {
             inProgressLoading={inProgressLoading}
             finishedLoading={finishedLoading}
             archivedLoading={archivedLoading}
+            isFetching={isFetching}
             onCardClick={handleCardClick}
             onStatusChange={handleStatusChange}
             selectedCategoryIds={selectedCategoryIds}

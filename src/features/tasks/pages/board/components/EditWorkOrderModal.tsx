@@ -1168,13 +1168,7 @@ export const EditWorkOrderModal = ({
             </DialogTitle>
           </DialogHeader>
 
-          {fetching && (
-            <div className="p-10 text-center text-gray-500">
-              Маълумот юкланмоқда...
-            </div>
-          )}
-
-          {!fetching && (
+          {work && (
             <>
               <div className="flex-1 overflow-y-auto flex gap-4 pr-5">
                 {/* Main Content */}
@@ -2178,7 +2172,14 @@ export const EditWorkOrderModal = ({
 
                 {/* Details Sidebar */}
                 <div className="w-80 border-l pl-4">
-                  <h3 className="font-semibold text-gray-900 mb-4">Детали</h3>
+                  <h3 className="font-semibold text-gray-900 mb-4">
+                    Детали
+                    {fetching && (
+                      <span className="ml-2 text-xs text-gray-500">
+                        (юкланмоқда...)
+                      </span>
+                    )}
+                  </h3>
 
                   <div className="space-y-4">
                     {/* Row 1: Объект номи, Объект бўлими */}

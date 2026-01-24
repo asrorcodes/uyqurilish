@@ -24,6 +24,7 @@ interface KanbanBoardProps {
   inProgressLoading?: boolean;
   finishedLoading?: boolean;
   archivedLoading?: boolean;
+  isFetching?: boolean; // Background fetch indicator (for filters)
   selectedIds?: number[];
   onToggleSelect?: (work: BoardWorkItem, selected: boolean) => void;
   selectedStatus?: BoardStatus | null;
@@ -42,6 +43,7 @@ export const KanbanBoard = memo(({
   inProgressLoading,
   finishedLoading,
   archivedLoading,
+  isFetching,
   onCardClick,
   onMoveToProgress,
   onStatusChange,
@@ -113,15 +115,16 @@ export const KanbanBoard = memo(({
       {visibleColumns.map(({ status, title, color }) => {
         const isCreated = status === 'CREATED';
         const works = columnData[status] || [];
+        // Initial loading yoki background fetching
         const isLoading =
           status === 'CREATED'
-            ? createdLoading
+            ? createdLoading || isFetching
             : status === 'IN_PROGRESS'
-              ? inProgressLoading
+              ? inProgressLoading || isFetching
               : status === 'FINISHED'
-                ? finishedLoading
+                ? finishedLoading || isFetching
                 : status === 'ARCHIVED'
-                  ? archivedLoading
+                  ? archivedLoading || isFetching
                   : false;
         
         return (

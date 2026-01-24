@@ -441,6 +441,28 @@ export const useBoardDataQuery = (filters: BoardFilters, showArchived = false) =
     ]
   );
 
+  // isFetching - background'da API so'rovi ketayotganini ko'rsatish uchun
+  const isFetching = useMemo(() => {
+    return (
+      createdBaseQuery.isFetching ||
+      activeBaseQuery.isFetching ||
+      (hasBuildingFilter && createdQuery.isFetching) ||
+      (hasFilters && activeQuery.isFetching) ||
+      (showArchived && archivedBaseQuery.isFetching) ||
+      (showArchived && hasFilters && archivedQuery.isFetching)
+    );
+  }, [
+    createdBaseQuery.isFetching,
+    activeBaseQuery.isFetching,
+    hasBuildingFilter,
+    createdQuery.isFetching,
+    hasFilters,
+    activeQuery.isFetching,
+    showArchived,
+    archivedBaseQuery.isFetching,
+    archivedQuery.isFetching,
+  ]);
+
   return {
     // Backend filtered data (asosiy ma'lumot yoki filter natijasi)
     created,
@@ -453,6 +475,7 @@ export const useBoardDataQuery = (filters: BoardFilters, showArchived = false) =
     frontendFilteredActive: active,
     // States
     loading,
+    isFetching, // Background fetch indicator
     error: error ? String(error) : null,
     refetch,
     // Individual query states

@@ -110,6 +110,8 @@ export const MoveToProgressModal = ({
   const hasAutoSelectedRef = useRef<boolean>(false);
   // Track previous estimateAmount values to detect changes
   const previousEstimateAmountsRef = useRef<Record<number, number | null>>({});
+  // AbortController for cancelling previous API requests
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   // Hooks for dropdowns
   const { buildings } = useBuildings();
@@ -301,15 +303,22 @@ export const MoveToProgressModal = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, open, resourcesLoading]);
 
-  // Modal yopilganda ref ni reset qilish
+  // Modal yopilganda ref ni reset qilish va eski request'larni bekor qilish
   useEffect(() => {
     if (!open) {
       hasAutoSelectedRef.current = false;
       previousEstimateAmountsRef.current = {};
+      
+      // Cancel any pending API requests
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+        abortControllerRef.current = null;
+      }
     }
   }, [open]);
 
-  // Debounce: amount o'zgarganda 1 soniyadan keyin avtomatik refetch
+  // Debounce + API Request Cancellation: amount o'zgarganda 500ms dan keyin avtomatik refetch
+  // Eski (hali tugamagan) request'lar avtomatik cancel qilinadi
   useEffect(() => {
     if (!open || !work) return;
 
@@ -317,17 +326,43 @@ export const MoveToProgressModal = ({
     if (amount === workAmount) return;
 
     const timeoutId = setTimeout(async () => {
-      // workAmount ni yangilash
-      setWorkAmount(amount);
-      // Auto-select ref ni reset qilish (yangi ma'lumotlar kelganda qayta tanlash uchun)
-      hasAutoSelectedRef.current = false;
-      // API so'rovini yangi workAmount bilan yuborish
-      if (refetchResources) {
-        await refetchResources(amount);
+      // 1. Eski API request'ni bekor qilish (agar hali tugamagan bo'lsa)
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
       }
-    }, 2000); // 2 soniya
 
-    return () => clearTimeout(timeoutId);
+      // 2. Yangi AbortController yaratish
+      const newAbortController = new AbortController();
+      abortControllerRef.current = newAbortController;
+
+      try {
+        // 3. workAmount ni yangilash
+        setWorkAmount(amount);
+        
+        // 4. Auto-select ref ni reset qilish (yangi ma'lumotlar kelganda qayta tanlash uchun)
+        hasAutoSelectedRef.current = false;
+        
+        // 5. API so'rovini yangi workAmount va AbortSignal bilan yuborish
+        if (refetchResources) {
+          await refetchResources(amount, newAbortController.signal);
+        }
+      } catch (error: any) {
+        // AbortError'ni ignore qilamiz - bu normal holat (request cancel qilindi)
+        if (error.name !== 'CanceledError' && error.name !== 'AbortError') {
+          console.error('Error refetching resources:', error);
+        }
+      } finally {
+        // 6. Agar bu hali eng oxirgi request bo'lsa, AbortController'ni tozalash
+        if (abortControllerRef.current === newAbortController) {
+          abortControllerRef.current = null;
+        }
+      }
+    }, 500); // 500ms - tez va samarali ⚡
+
+    // Cleanup: timeout va eski request'ni bekor qilish
+    return () => {
+      clearTimeout(timeoutId);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [amount, open, work]);
 

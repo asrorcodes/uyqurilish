@@ -1183,7 +1183,8 @@ export interface WorksTableParams {
 }
 
 export const getWorksTable = async (
-  params: WorksTableParams = {}
+  params: WorksTableParams = {},
+  signal?: AbortSignal
 ): Promise<WorksTableResponse> => {
   const { page = 0, size = 10, search } = params;
   const searchParams = new URLSearchParams({
@@ -1196,7 +1197,8 @@ export const getWorksTable = async (
   }
 
   const res = await api.get<WorksTableResponse>(
-    `/works/tables/requires?${searchParams.toString()}`
+    `/works/tables/requires?${searchParams.toString()}`,
+    { signal }
   );
   return res.data;
 };

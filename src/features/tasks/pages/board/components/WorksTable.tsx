@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import { Loader2, Package, TrendingUp, CheckCircle2, Clock } from 'lucide-react';
 import { getWorksTable, getWorksTableDetail, type WorksTableItem, type WorksTableDetail } from '../api/boardApi';
 import {
@@ -12,6 +12,7 @@ import {
 import { ViewCreatedWorkModal } from './ViewCreatedWorkModal';
 import type { BoardWorkItem } from '../types';
 import { useAppToast } from '@/components/common/Toast';
+import { useDebounce } from '@/features/resources/pages/resourceBoardPage/hooks/useDebounce';
 
 interface WorksTableProps {
   size?: number;
@@ -25,25 +26,35 @@ export const WorksTable = memo(function WorksTable({
   const toast = useAppToast();
   const [allData, setAllData] = useState<WorksTableItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isFetching, setIsFetching] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const [currentPage, setCurrentPage] = useState(0);
   const [total, setTotal] = useState(0);
   const observerTarget = useRef<HTMLTableRowElement>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  
+  // Debounced search
+  const debouncedSearch = useDebounce(searchQuery || '', 500);
   
   // Modal state
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedWork, setSelectedWork] = useState<BoardWorkItem | null>(null);
 
-  const fetchData = useCallback(async (pageNum: number, append = false) => {
+  const fetchData = useCallback(async (pageNum: number, append = false, signal?: AbortSignal) => {
     if (append) {
       setLoadingMore(true);
     } else {
       setLoading(true);
+      setIsFetching(true);
     }
     
     try {
-      const res = await getWorksTable({ page: pageNum, size, search: searchQuery });
+      const res = await getWorksTable({ 
+        page: pageNum, 
+        size, 
+        search: debouncedSearch 
+      }, signal);
       const newData = res.data || [];
       const totalCount = res.metadata?.total || 0;
       
@@ -60,7 +71,11 @@ export const WorksTable = memo(function WorksTable({
       
       setTotal(totalCount);
       setCurrentPage(pageNum);
-    } catch (error) {
+    } catch (error: any) {
+      // Ignore abort errors
+      if (error.name === 'CanceledError' || error.name === 'AbortError') {
+        return;
+      }
       console.error('Error fetching works table:', error);
       if (!append) {
         setAllData([]);
@@ -69,17 +84,37 @@ export const WorksTable = memo(function WorksTable({
       }
     } finally {
       setLoading(false);
+      setIsFetching(false);
       setLoadingMore(false);
     }
-  }, [size, searchQuery]);
+  }, [size, debouncedSearch]);
 
-  // Initial load
+  // Initial load with abort controller
   useEffect(() => {
+    // Cancel previous request
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    
+    // Create new abort controller
+    const abortController = new AbortController();
+    abortControllerRef.current = abortController;
+    
     setAllData([]);
     setCurrentPage(0);
     setHasMore(true);
-    fetchData(0, false);
-  }, [size, searchQuery]); // Size yoki searchQuery o'zgarganda qayta yuklash
+    
+    const loadData = async () => {
+      await fetchData(0, false, abortController.signal);
+    };
+    loadData();
+    
+    // Cleanup
+    return () => {
+      abortController.abort();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [size, debouncedSearch]);
 
   // Intersection Observer for infinite scroll
   useEffect(() => {
@@ -87,6 +122,7 @@ export const WorksTable = memo(function WorksTable({
       (entries) => {
         if (entries[0].isIntersecting && hasMore && !loading && !loadingMore) {
           const nextPage = currentPage + 1;
+          // Don't pass signal for infinite scroll
           fetchData(nextPage, true);
         }
       },
@@ -103,7 +139,8 @@ export const WorksTable = memo(function WorksTable({
         observer.unobserve(currentTarget);
       }
     };
-  }, [hasMore, loading, loadingMore, currentPage, fetchData]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasMore, loading, loadingMore, currentPage]);
 
   const formatNumber = useCallback((num: number | null) => {
     if (num === null || num === undefined) return '-';
@@ -192,27 +229,88 @@ export const WorksTable = memo(function WorksTable({
     };
   }, []);
 
-  // Handle row click
+  // Transform WorksTableItem to BoardWorkItem (with partial data)
+  const createPartialBoardWorkItem = useCallback((item: WorksTableItem): BoardWorkItem => {
+    const completeAmount = item.completeAmount || 0;
+    const progress = item.amount > 0 
+      ? Math.round((completeAmount / item.amount) * 100) 
+      : 0;
+    
+    return {
+      id: item.id,
+      workType: item.workType,
+      workTypeId: 0,
+      workCode: undefined,
+      categoryName: '', // Will be loaded
+      bossName: '', // Will be loaded
+      boosId: undefined,
+      unit: item.unit,
+      unitId: 0,
+      amount: item.amount,
+      moneyType: '',
+      moneyTypeId: 0,
+      unitPrice: 0, // Will be loaded
+      status: 'CREATED',
+      buildingName: '', // Will be loaded
+      buildingId: 0,
+      buildingSectionName: '', // Will be loaded
+      buildingSectionId: 0,
+      requisitionId: undefined,
+      requiredWorkId: item.id,
+      start: new Date().toISOString(),
+      end: new Date().toISOString(),
+      createdAt: undefined,
+      comment: null,
+      progress,
+      completedAmount: completeAmount,
+      totalAmount: item.amount,
+      totalPrice: 0, // Will be calculated after unitPrice loads
+    };
+  }, []);
+
+  // Handle row click - open modal immediately, load details in background
   const handleRowClick = useCallback(async (item: WorksTableItem) => {
     try {
+      // 1. Open modal immediately with partial data
+      const partialWork = createPartialBoardWorkItem(item);
+      setSelectedWork(partialWork);
       setModalOpen(true);
       
+      // 2. Load full details in background
       const detailResponse = await getWorksTableDetail(item.id);
       const detail = detailResponse.data;
       
-      // Transform to BoardWorkItem format
-      const boardWorkItem = transformDetailToBoardWorkItem(detail);
-      setSelectedWork(boardWorkItem);
+      // 3. Update with full data
+      const fullBoardWorkItem = transformDetailToBoardWorkItem(detail);
+      setSelectedWork(fullBoardWorkItem);
     } catch (error: any) {
       console.error('Error fetching work detail:', error);
-      toast.error(
-        'Хатолик',
-        error?.response?.data?.message || "Маълумот юклашда хатолик"
-      );
-      setModalOpen(false);
-      setSelectedWork(null);
+      // Don't close modal, just show error
+      if (error.name !== 'CanceledError' && error.name !== 'AbortError') {
+        toast.error(
+          'Хатолик',
+          error?.response?.data?.message || "Қўшимча маълумотларни юклашда хатолик"
+        );
+      }
     }
-  }, [transformDetailToBoardWorkItem, toast]);
+  }, [createPartialBoardWorkItem, transformDetailToBoardWorkItem, toast]);
+
+  // Memoize empty state
+  const emptyState = useMemo(() => (
+    <TableRow>
+      <TableCell colSpan={8} className="text-center py-16">
+        <div className="flex flex-col items-center gap-4">
+          <div className="p-4 bg-gray-100 rounded-full">
+            <Package className="h-8 w-8 text-gray-400" />
+          </div>
+          <div className="text-center space-y-1">
+            <p className="text-sm font-medium text-gray-900">Маълумот топилмади</p>
+            <p className="text-xs text-gray-500">Жадвалда кўрсатиш учун маълумот йўқ</p>
+          </div>
+        </div>
+      </TableCell>
+    </TableRow>
+  ), []);
 
   if (loading) {
     return (
@@ -235,15 +333,24 @@ export const WorksTable = memo(function WorksTable({
     <div className="h-full flex flex-col bg-gradient-to-br rounded-xl border border-gray-200 shadow-lg overflow-hidden">
       {/* Header */}
       <div className="bg-gradient-to-r p-1 border-b border-[#635bff]/20">
-        <div className="flex items-center gap-1">
-          <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
-            <Package className="h-4 w-4 " />
+        <div className="flex items-center justify-between gap-1">
+          <div className="flex items-center gap-1">
+            <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+              <Package className="h-4 w-4 " />
+            </div>
+            <div>
+              <h1 className="font-bold">
+                Жами: {total}
+              </h1>
+            </div>
           </div>
-          <div >
-            <h1 className="font-bold">
-              Жами: {total}
-            </h1>
-          </div>
+          {/* Loading indicator */}
+          {isFetching && (
+            <div className="flex items-center gap-2 px-3 py-1 bg-blue-50 rounded-full">
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#635bff]" />
+              <span className="text-xs text-[#635bff] font-medium">Қидирилмоқда...</span>
+            </div>
+          )}
         </div>
       </div>
 
@@ -281,19 +388,7 @@ export const WorksTable = memo(function WorksTable({
             </TableHeader>
             <TableBody>
               {allData.length === 0 && !loading ? (
-                <TableRow>
-                  <TableCell colSpan={8} className="text-center py-16">
-                    <div className="flex flex-col items-center gap-4">
-                      <div className="p-4 bg-gray-100 rounded-full">
-                        <Package className="h-8 w-8 text-gray-400" />
-                      </div>
-                      <div className="text-center space-y-1">
-                        <p className="text-sm font-medium text-gray-900">Маълумот топилмади</p>
-                        <p className="text-xs text-gray-500">Жадвалда кўрсатиш учун маълумот йўқ</p>
-                      </div>
-                    </div>
-                  </TableCell>
-                </TableRow>
+                emptyState
               ) : (
                 <>
                   {allData.map((item, index) => {

@@ -361,13 +361,7 @@ export const ViewCreatedWorkModal = ({
           </DialogTitle>
         </DialogHeader>
 
-        {fetching && (
-          <div className="p-10 text-center text-gray-500">
-            Маълумот юкланмоқда...
-          </div>
-        )}
-
-        {!fetching && workDetail && (
+        {work && (
           <>
             <div className="flex-1 overflow-y-auto flex gap-4">
               {/* Main Content */}
@@ -956,7 +950,14 @@ export const ViewCreatedWorkModal = ({
 
               {/* Details Sidebar */}
               <div className="w-80 border-l pl-4">
-                <h3 className="font-semibold text-gray-900 mb-4">Детали</h3>
+                <h3 className="font-semibold text-gray-900 mb-4">
+                  Детали
+                  {fetching && (
+                    <span className="ml-2 text-xs text-gray-500">
+                      (юкланмоқда...)
+                    </span>
+                  )}
+                </h3>
 
                 <div className="space-y-4">
                   {/* Row 1: Объект номи, Объект бўлими */}
@@ -968,7 +969,7 @@ export const ViewCreatedWorkModal = ({
                       <Select value={buildingId?.toString() || ''} disabled>
                         <SelectTrigger className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed">
                           <SelectValue>
-                            {workDetail.buildingName || 'Танланмаган'}
+                            {workDetail?.buildingName || work.buildingName || 'Танланмаган'}
                           </SelectValue>
                         </SelectTrigger>
                         <SelectContent>
@@ -994,7 +995,7 @@ export const ViewCreatedWorkModal = ({
                       >
                         <SelectTrigger className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed">
                           <SelectValue>
-                            {workDetail.buildingSectionName || 'Танланмаган'}
+                            {workDetail?.buildingSectionName || work.buildingSectionName || 'Танланмаган'}
                           </SelectValue>
                         </SelectTrigger>
                         <SelectContent>
@@ -1018,7 +1019,7 @@ export const ViewCreatedWorkModal = ({
                         Иш категорияси
                       </label>
                       <Input
-                        value={workDetail.workCategory || ''}
+                        value={workDetail?.workCategory || work.categoryName || ''}
                         readOnly
                         className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
                       />
@@ -1029,7 +1030,7 @@ export const ViewCreatedWorkModal = ({
                         Иш бирлиги
                       </label>
                       <Input
-                        value={workDetail.unit || ''}
+                        value={workDetail?.unit || work.unit || ''}
                         readOnly
                         className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
                       />
@@ -1043,7 +1044,7 @@ export const ViewCreatedWorkModal = ({
                         Иш миқдори
                       </label>
                       <Input
-                        value={formatNumber(workDetail.amount)}
+                        value={formatNumber(workDetail?.amount || work.amount)}
                         readOnly
                         className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
                       />
@@ -1054,7 +1055,7 @@ export const ViewCreatedWorkModal = ({
                         Бирлик нархи
                       </label>
                       <Input
-                        value={formatNumber(workDetail.unitPrice)}
+                        value={workDetail ? formatNumber(workDetail.unitPrice) : fetching ? 'Юкланмоқда...' : '—'}
                         readOnly
                         className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
                       />
@@ -1069,7 +1070,7 @@ export const ViewCreatedWorkModal = ({
                       </label>
                       <Input
                         type="date"
-                        value={formatDate(workDetail.startDate)}
+                        value={formatDate(workDetail?.startDate)}
                         readOnly
                         className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
                       />
@@ -1081,7 +1082,7 @@ export const ViewCreatedWorkModal = ({
                       </label>
                       <Input
                         type="date"
-                        value={formatDate(workDetail.endDate)}
+                        value={formatDate(workDetail?.endDate)}
                         readOnly
                         className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
                       />
@@ -1094,9 +1095,9 @@ export const ViewCreatedWorkModal = ({
                       Умумий сумма
                     </label>
                     <Input
-                      value={`${formatNumber(
+                      value={workDetail ? `${formatNumber(
                         (workDetail.amount || 0) * (workDetail.unitPrice || 0)
-                      )} UZS`}
+                      )} UZS` : fetching ? 'Юкланмоқда...' : '—'}
                       readOnly
                       className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed font-semibold"
                     />
@@ -1108,9 +1109,9 @@ export const ViewCreatedWorkModal = ({
                       Изоҳ
                     </label>
                     <Textarea
-                      value={workDetail.comment || ''}
+                      value={workDetail?.comment || ''}
                       readOnly
-                      placeholder="Изоҳ мавжуд эмас"
+                      placeholder={fetching ? 'Юкланмоқда...' : 'Изоҳ мавжуд эмас'}
                       className="min-h-[80px] text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
                     />
                   </div>

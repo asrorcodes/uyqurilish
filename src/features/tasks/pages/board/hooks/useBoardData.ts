@@ -30,6 +30,7 @@ export const useBoardData = (filters: BoardFilters, showArchived = false) => {
     archived,
     categories,
     loading,
+    isFetching,
     error,
     refetch: queryRefetch,
     createdQuery,
@@ -430,6 +431,7 @@ export const useBoardData = (filters: BoardFilters, showArchived = false) => {
     finished,
     // Global loading (initial yuklanish uchun)
     loading,
+    isFetching, // Background fetch indicator
     error,
     // Column-level loading (faqat initial loading uchun, background refetch uchun emas)
     // isFetching background refetch paytida true bo'lib qoladi, shuning uchun isLoading ishlatamiz

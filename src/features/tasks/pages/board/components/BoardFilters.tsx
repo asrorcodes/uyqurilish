@@ -1,5 +1,5 @@
 import { memo, useCallback, useMemo, useState, useEffect } from 'react';
-import { Search, LayoutGrid, Table2 } from 'lucide-react';
+import { Search, LayoutGrid, Table2, Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import type { BoardFilters as BoardFiltersType } from '../types';
@@ -15,10 +15,9 @@ export type ViewMode = 'board' | 'table';
 interface BoardFiltersProps {
   filters: BoardFiltersType;
   onFiltersChange: (filters: BoardFiltersType) => void;
-  onClearFilters: () => void;
-  hasActiveFilters: boolean;
   viewMode?: ViewMode;
   onViewModeChange?: (mode: ViewMode) => void;
+  isFetching?: boolean; // Background fetch indicator
 }
 
 export const BoardFilters = memo(
@@ -27,9 +26,13 @@ export const BoardFilters = memo(
     onFiltersChange,
     viewMode = 'board',
     onViewModeChange,
+    isFetching = false,
   }: BoardFiltersProps) => {
     // Local search state for immediate UI feedback
     const [localSearch, setLocalSearch] = useState(filters.search || '');
+    
+    // Pending state: localSearch !== filters.search (debouncing)
+    const isPending = localSearch !== (filters.search || '');
 
     // Sync local search with filters when filters.search changes externally
     useEffect(() => {
@@ -118,13 +121,19 @@ export const BoardFilters = memo(
                 placeholder="Қидириш..."
                 value={localSearch}
                 onChange={(e) => setLocalSearch(e.target.value)}
-                className="pl-10 h-9 text-sm"
+                className="pl-10 pr-10 h-9 text-sm"
               />
+              {/* Loading indicator - debouncing yoki fetching */}
+              {(isPending || isFetching) && (
+                <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                  <Loader2 className="size-4 animate-spin text-[#635bff]" />
+                </div>
+              )}
             </div>
           </div>
 
           {/* Obyektlar (bir nechta tanlash mumkin) */}
-          <div className="flex flex-col max-w-[130px]">
+          <div className="flex flex-col w-[160px] min-w-[160px]">
             <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
               Объектлар
             </label>
@@ -168,7 +177,7 @@ export const BoardFilters = memo(
           </div>
 
           {/* Kategoriyalar (bir nechta tanlash mumkin) */}
-          <div className="flex flex-col max-w-[130px]">
+          <div className="flex flex-col w-[160px] min-w-[160px]">
             <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
               Категориялар
             </label>
@@ -208,7 +217,7 @@ export const BoardFilters = memo(
           </div>
 
           {/* Бригадир (bir nechta tanlash mumkin) */}
-          <div className="flex flex-col max-w-[130px]">
+          <div className="flex flex-col w-[160px] min-w-[160px]">
             <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
               Биргадирлар
             </label>
@@ -246,7 +255,7 @@ export const BoardFilters = memo(
           </div>
 
           {/* Start Date */}
-          <div className="flex flex-col">
+          <div className="flex flex-col w-[150px] min-w-[150px]">
             <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
               Дан
             </label>
@@ -254,12 +263,12 @@ export const BoardFilters = memo(
               type="date"
               value={filters.startDate || ''}
               onChange={(e) => updateFilter('startDate', e.target.value || null)}
-              className="w-[160px] h-9 text-sm min-w-[160px]"
+              className="h-9 text-sm"
             />
           </div>
 
           {/* End Date */}
-          <div className="flex flex-col">
+          <div className="flex flex-col w-[150px] min-w-[150px]">
             <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
               Гача
             </label>
@@ -267,7 +276,7 @@ export const BoardFilters = memo(
               type="date"
               value={filters.endDate || ''}
               onChange={(e) => updateFilter('endDate', e.target.value || null)}
-              className="w-[160px] h-9 text-sm min-w-[160px]"
+              className="h-9 text-sm"
             />
           </div>
 
@@ -275,7 +284,7 @@ export const BoardFilters = memo(
 
           {/* View Toggle */}
           {onViewModeChange && (
-            <div className="flex items-center gap-1 border border-gray-300 rounded-md p-0.5 bg-gray-50">
+            <div className="flex items-center gap-1 border border-gray-300 rounded-md p-0.5 bg-gray-50 shrink-0">
               <Button
                 variant={viewMode === 'board' ? 'default' : 'ghost'}
                 size="sm"
