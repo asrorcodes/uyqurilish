@@ -445,11 +445,11 @@ export const EditWorkOrderModal = ({
 
   // Get all selected items for summary
   const summaryItems = getAllSelectedItems();
-  const resourcesTotalAmount = summaryItems.reduce((sum, item) => {
-    const qty = quantities[item.resourceTypeId] ?? 0;
-    const price = item.price || 0;
-    return sum + qty * price;
-  }, 0);
+  //   const resourcesTotalAmount = summaryItems.reduce((sum, item) => {
+  //     const qty = quantities[item.resourceTypeId] ?? 0;
+  //     const price = item.price || 0;
+  //     return sum + qty * price;
+  //   }, 0);
 
   const handleSubmit = async () => {
     // Permission tekshiruvi: isUpdate true bo'lishi kerak
@@ -498,8 +498,8 @@ export const EditWorkOrderModal = ({
         work.status === 'FINISHED'
           ? 'COMPLETED'
           : work.status === 'IN_PROGRESS'
-          ? 'IN_PROGRESS'
-          : 'CREATED';
+            ? 'IN_PROGRESS'
+            : 'CREATED';
 
       // Update work order request
       const requestData: UpdateWorkOrderRequest = {
@@ -853,7 +853,7 @@ export const EditWorkOrderModal = ({
       // Use new payWorkOrder API
       const payRequest: PayWorkOrderRequest = {
         id: work.id,
-          amount,
+        amount,
         comment: comment || '',
       };
 
@@ -930,8 +930,8 @@ export const EditWorkOrderModal = ({
         work.status === 'FINISHED'
           ? 'COMPLETED'
           : work.status === 'IN_PROGRESS'
-          ? 'IN_PROGRESS'
-          : 'CREATED';
+            ? 'IN_PROGRESS'
+            : 'CREATED';
 
       // Update work order request with resources
       const requestData: UpdateWorkOrderRequest = {
@@ -989,8 +989,8 @@ export const EditWorkOrderModal = ({
         newStatus === 'COMPLETED'
           ? 'FINISHED'
           : newStatus === 'ARCHIVED'
-          ? 'ARCHIVED'
-          : 'IN_PROGRESS';
+            ? 'ARCHIVED'
+            : 'IN_PROGRESS';
       setCurrentStatus(mappedStatus);
       toast.success('Muvaffaqiyatli', 'Статус ўзгартирилди');
       if (onSuccess) {
@@ -1108,8 +1108,8 @@ export const EditWorkOrderModal = ({
                           (currentStatus || work.status) === 'FINISHED'
                             ? 'COMPLETED'
                             : (currentStatus || work.status) === 'ARCHIVED'
-                            ? 'ARCHIVED'
-                            : currentStatus || work.status || ''
+                              ? 'ARCHIVED'
+                              : currentStatus || work.status || ''
                         }
                         onValueChange={(value) => {
                           if (
@@ -1301,8 +1301,8 @@ export const EditWorkOrderModal = ({
                                       checked
                                         ? 'bg-blue-50/40'
                                         : isDisabled
-                                        ? 'bg-gray-100 cursor-not-allowed opacity-60'
-                                        : 'hover:bg-gray-50'
+                                          ? 'bg-gray-100 cursor-not-allowed opacity-60'
+                                          : 'hover:bg-gray-50'
                                     }`}
                                   >
                                     <div className="flex items-center gap-3">
@@ -1583,8 +1583,8 @@ export const EditWorkOrderModal = ({
                               {summaryItems.map((item) => {
                                 const qty =
                                   quantities[item.resourceTypeId] ?? 0;
-                                const price = item.price || 0;
-                                const totalPrice = qty * price;
+                                // const price = item.price || 0;
+                                // const totalPrice = qty * price;
                                 return (
                                   <div
                                     key={item.resourceTypeId}
@@ -1595,20 +1595,19 @@ export const EditWorkOrderModal = ({
                                         {getDisplayName(item.materialType, 30)}
                                       </span>
                                       <span className="text-gray-500">
-                                        {item.unit || 'дона'}
-                                      </span>
-                                      <span className="text-gray-400">|</span>
-                                      <span className="text-gray-500">
                                         {formatNumberWithDecimals(qty)}
                                       </span>
-                                      <span className="text-gray-400">×</span>
+                                      <span className="text-gray-500">
+                                        {item.unit || 'дона'}
+                                      </span>
+                                      {/* <span className="text-gray-400">×</span>
                                       <span className="text-gray-500">
                                         {formatNumberWithDecimals(price)}
                                       </span>
                                       <span className="text-gray-400">=</span>
                                       <span className="font-semibold text-blue-600">
                                         {formatNumberWithDecimals(totalPrice)}
-                                      </span>
+                                      </span> */}
                                     </div>
                                     <button
                                       onClick={() =>
@@ -1623,7 +1622,7 @@ export const EditWorkOrderModal = ({
                                 );
                               })}
                             </div>
-                            <div className="mt-3 pt-3 border-t flex items-center justify-between">
+                            {/* <div className="mt-3 pt-3 border-t flex items-center justify-between">
                               <span className="text-sm font-medium text-gray-700">
                                 Жами:
                               </span>
@@ -1631,7 +1630,7 @@ export const EditWorkOrderModal = ({
                                 {formatNumberWithDecimals(resourcesTotalAmount)}{' '}
                                 сўм
                               </span>
-                            </div>
+                            </div> */}
                             <div className="mt-4 flex items-center justify-end gap-2">
                               <Button
                                 variant="outline"
@@ -1971,10 +1970,10 @@ export const EditWorkOrderModal = ({
                                         item.type === 'MATERIAL'
                                           ? 'material'
                                           : item.type === 'INSTRUMENT'
-                                          ? 'instrument'
-                                          : item.type === 'TECHNIQUE'
-                                          ? 'technique'
-                                          : 'material';
+                                            ? 'instrument'
+                                            : item.type === 'TECHNIQUE'
+                                              ? 'technique'
+                                              : 'material';
 
                                       const config = configs[typeKey];
                                       const Icon = config.icon;
@@ -2008,7 +2007,8 @@ export const EditWorkOrderModal = ({
                                           {item.resourceTypeName}
                                         </td>
                                         <td className="px-4 py-3 text-sm text-gray-700 text-right">
-                                          {formatNumber(item.amount)} {item.unit}
+                                          {formatNumber(item.amount)}{' '}
+                                          {item.unit}
                                         </td>
                                         <td className="px-4 py-3 text-sm text-gray-700 text-right">
                                           {formatNumber(item.price || 0)}
@@ -2330,10 +2330,10 @@ export const EditWorkOrderModal = ({
                                 0) >= 100
                                 ? 'border-green-500'
                                 : (workOrderDetail?.completedPercent ??
-                                    work.progress ??
-                                    0) >= 20
-                                ? 'border-yellow-500'
-                                : 'border-red-500'
+                                      work.progress ??
+                                      0) >= 20
+                                  ? 'border-yellow-500'
+                                  : 'border-red-500'
                             }`}
                           >
                             <div
@@ -2343,10 +2343,10 @@ export const EditWorkOrderModal = ({
                                   0) >= 100
                                   ? 'bg-green-500'
                                   : (workOrderDetail?.completedPercent ??
-                                      work.progress ??
-                                      0) >= 20
-                                  ? 'bg-yellow-500'
-                                  : 'bg-red-500'
+                                        work.progress ??
+                                        0) >= 20
+                                    ? 'bg-yellow-500'
+                                    : 'bg-red-500'
                               }`}
                               style={{
                                 width: `${Math.min(
@@ -2466,60 +2466,60 @@ export const EditWorkOrderModal = ({
                                 <>
                                   {filteredBrigadirs.length > 0 ? (
                                     filteredBrigadirs.map((chief: any) => {
-                                  const name =
-                                    chief.fullName || chief.name || '';
-                                  const jobTitle = chief.jobTitle || '';
-                                  const phone = chief.phoneNumber || '';
-                                  const firstLetter = name
-                                    .charAt(0)
-                                    .toUpperCase();
-                                  const isSelected = bossId === chief.id;
+                                      const name =
+                                        chief.fullName || chief.name || '';
+                                      const jobTitle = chief.jobTitle || '';
+                                      const phone = chief.phoneNumber || '';
+                                      const firstLetter = name
+                                        .charAt(0)
+                                        .toUpperCase();
+                                      const isSelected = bossId === chief.id;
 
-                                  return (
-                                    <button
-                                      key={chief.id}
-                                      type="button"
-                                      onClick={() => {
-                                        setBossId(chief.id);
-                                        setBrigadirOpen(false);
-                                        setBrigadirSearch('');
-                                        setIsDetailsDirty(true);
-                                      }}
-                                      className={cn(
-                                        'w-full flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-gray-100 transition-colors text-left',
-                                        isSelected && 'bg-blue-50'
-                                      )}
-                                    >
-                                      <div className="flex-shrink-0 w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white font-semibold">
-                                        {firstLetter}
-                                      </div>
-                                      <div className="flex-1 min-w-0">
-                                        <div className="flex items-center gap-2">
-                                          <span className="font-semibold text-gray-900 truncate">
-                                            {name}
-                                          </span>
-                                          {jobTitle && (
-                                            <span className="text-gray-500 text-sm whitespace-nowrap">
-                                              ({jobTitle})
-                                            </span>
+                                      return (
+                                        <button
+                                          key={chief.id}
+                                          type="button"
+                                          onClick={() => {
+                                            setBossId(chief.id);
+                                            setBrigadirOpen(false);
+                                            setBrigadirSearch('');
+                                            setIsDetailsDirty(true);
+                                          }}
+                                          className={cn(
+                                            'w-full flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-gray-100 transition-colors text-left',
+                                            isSelected && 'bg-blue-50'
                                           )}
-                                        </div>
-                                        {phone && (
-                                          <div className="text-gray-500 text-sm mt-0.5">
-                                            {phone}
+                                        >
+                                          <div className="flex-shrink-0 w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white font-semibold">
+                                            {firstLetter}
                                           </div>
-                                        )}
-                                      </div>
-                                      {isSelected && (
-                                        <Check className="h-4 w-4 text-blue-600 flex-shrink-0" />
-                                      )}
-                                    </button>
-                                  );
+                                          <div className="flex-1 min-w-0">
+                                            <div className="flex items-center gap-2">
+                                              <span className="font-semibold text-gray-900 truncate">
+                                                {name}
+                                              </span>
+                                              {jobTitle && (
+                                                <span className="text-gray-500 text-sm whitespace-nowrap">
+                                                  ({jobTitle})
+                                                </span>
+                                              )}
+                                            </div>
+                                            {phone && (
+                                              <div className="text-gray-500 text-sm mt-0.5">
+                                                {phone}
+                                              </div>
+                                            )}
+                                          </div>
+                                          {isSelected && (
+                                            <Check className="h-4 w-4 text-blue-600 flex-shrink-0" />
+                                          )}
+                                        </button>
+                                      );
                                     })
                                   ) : (
                                     <div className="p-4 text-center space-y-3">
                                       <div className="text-sm text-gray-500">
-                                  Натижа топилмади
+                                        Натижа топилмади
                                       </div>
                                       <Button
                                         size="sm"
@@ -2532,8 +2532,8 @@ export const EditWorkOrderModal = ({
                                         <Plus className="h-4 w-4 mr-2" />
                                         Янги биргадир қўшиш
                                       </Button>
-                                </div>
-                              )}
+                                    </div>
+                                  )}
                                 </>
                               ) : (
                                 <div className="p-4 space-y-3">
