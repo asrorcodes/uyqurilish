@@ -120,6 +120,14 @@ export const RequisitionCard = memo(function RequisitionCard({
     onLoadItems,
   ]);
 
+  const statusLabels: Record<string, string> = {
+    REQUEST: 'Яратилган',
+    REJECTED: 'Рад этилган',
+    IN_PROGRESS: 'Жараёнда',
+    SEND: 'Юборилган',
+    ACCEPTED: 'Қабул қилинган',
+  };
+
   return (
     <div className="bg-white border border-gray-200 overflow-hidden w-full shadow-sm hover:shadow-md transition-all duration-200">
       {/* Header */}
@@ -139,7 +147,7 @@ export const RequisitionCard = memo(function RequisitionCard({
             <div className="font-semibold text-gray-900 text-base">
               {title} <span className="text-gray-400 font-normal">|</span>{' '}
               <span className="text-sm text-gray-500 font-normal">
-                {subtitle}  
+                {subtitle}
               </span>
             </div>
           </div>
@@ -157,7 +165,7 @@ export const RequisitionCard = memo(function RequisitionCard({
           <span
             className={`px-2 text-xs font-semibold rounded-full border-2 shadow-sm ${statusBadgeClass}`}
           >
-            {requisition.status}
+            {statusLabels[requisition.status]}
           </span>
         </div>
       </div>
