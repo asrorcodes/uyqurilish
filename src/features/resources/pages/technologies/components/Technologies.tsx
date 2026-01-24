@@ -503,7 +503,7 @@ const Technologies = () => {
               {v != null
                 ? Number(v).toLocaleString('en-US', {
                     minimumFractionDigits: 0,
-                    maximumFractionDigits: 3,
+                    maximumFractionDigits: 0,
                   })
                 : 0}
             </div>
@@ -520,7 +520,7 @@ const Technologies = () => {
               {v != null
                 ? Number(v).toLocaleString('en-US', {
                     minimumFractionDigits: 0,
-                    maximumFractionDigits: 3,
+                    maximumFractionDigits: 0,
                   })
                 : 0}
             </div>
@@ -537,7 +537,7 @@ const Technologies = () => {
               {v != null
                 ? Number(v).toLocaleString('en-US', {
                     minimumFractionDigits: 0,
-                    maximumFractionDigits: 3,
+                    maximumFractionDigits: 0,
                   })
                 : 0}
             </div>
@@ -554,7 +554,7 @@ const Technologies = () => {
               {v != null
                 ? Number(v).toLocaleString('en-US', {
                     minimumFractionDigits: 0,
-                    maximumFractionDigits: 3,
+                    maximumFractionDigits: 0,
                   })
                 : 0}
             </div>
@@ -571,7 +571,7 @@ const Technologies = () => {
               {v != null
                 ? Number(v).toLocaleString('en-US', {
                     minimumFractionDigits: 0,
-                    maximumFractionDigits: 3,
+                    maximumFractionDigits: 0,
                   })
                 : 0}
             </div>
@@ -588,7 +588,7 @@ const Technologies = () => {
               {v != null
                 ? Number(v).toLocaleString('en-US', {
                     minimumFractionDigits: 0,
-                    maximumFractionDigits: 3,
+                    maximumFractionDigits: 0,
                   })
                 : 0}
             </div>
