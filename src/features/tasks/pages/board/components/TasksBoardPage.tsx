@@ -45,10 +45,14 @@ const TasksBoardPage = () => {
   
   // View mode state
   const [viewMode, setViewMode] = useState<ViewMode>('board');
-  const tableSize = 10; // Fixed size for lazy loading
+  const tableSize = 20; // Fixed size for lazy loading
   
   // Archived column visibility state
   const [showArchived, setShowArchived] = useState(false);
+  
+  // Refresh state for WorksTable
+  const [tableRefreshTrigger, setTableRefreshTrigger] = useState(0);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Permissions state
   const [workRequestPermissions, setWorkRequestPermissions] = useState<{
@@ -605,6 +609,27 @@ const TasksBoardPage = () => {
     }
   }, [boardHeader?.setActions]);
 
+  // Handle refresh - works for both board and table views
+  const handleRefresh = useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      if (viewMode === 'board') {
+        // Refresh board data
+        await refetch();
+      } else {
+        // Refresh table data
+        setTableRefreshTrigger((prev) => prev + 1);
+      }
+    } catch (error) {
+      console.error('Error refreshing data:', error);
+    } finally {
+      // Keep loading state for a bit to show feedback
+      setTimeout(() => {
+        setIsRefreshing(false);
+      }, 500);
+    }
+  }, [viewMode, refetch]);
+
   return (
     <div className="h-full flex flex-col bg-slate-50">
       {/* Filters – sticky navbar */}
@@ -614,7 +639,9 @@ const TasksBoardPage = () => {
           onFiltersChange={handleFiltersChange}
           viewMode={viewMode}
           onViewModeChange={setViewMode}
-          isFetching={isFetching}
+          isFetching={isFetching || isRefreshing}
+          onRefresh={handleRefresh}
+          isRefreshing={isRefreshing}
         />
       </div>
 
@@ -624,6 +651,7 @@ const TasksBoardPage = () => {
           <WorksTable
             size={tableSize}
             searchQuery={filters.search}
+            refreshTrigger={tableRefreshTrigger}
           />
         ) : loading ? (
           <div className="h-full flex items-center justify-center">

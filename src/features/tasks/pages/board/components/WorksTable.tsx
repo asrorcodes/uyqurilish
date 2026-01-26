@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import { Loader2, Package, TrendingUp, CheckCircle2, Clock } from 'lucide-react';
-import { getWorksTable, getWorksTableDetail, type WorksTableItem, type WorksTableDetail } from '../api/boardApi';
+import { getWorksTableDetail, type WorksTableItem, type WorksTableDetail } from '../api/boardApi';
 import {
   Table,
   TableBody,
@@ -13,26 +13,21 @@ import { ViewCreatedWorkModal } from './ViewCreatedWorkModal';
 import type { BoardWorkItem } from '../types';
 import { useAppToast } from '@/components/common/Toast';
 import { useDebounce } from '@/features/resources/pages/resourceBoardPage/hooks/useDebounce';
+import { useWorksTableInfiniteQuery } from '../hooks/useWorksTableQuery';
 
 interface WorksTableProps {
   size?: number;
   searchQuery?: string;
+  refreshTrigger?: number; // Trigger refresh when this changes
 }
 
 export const WorksTable = memo(function WorksTable({
-  size = 10,
+  size = 20,
   searchQuery,
+  refreshTrigger,
 }: WorksTableProps) {
   const toast = useAppToast();
-  const [allData, setAllData] = useState<WorksTableItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [isFetching, setIsFetching] = useState(false);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [hasMore, setHasMore] = useState(true);
-  const [currentPage, setCurrentPage] = useState(0);
-  const [total, setTotal] = useState(0);
   const observerTarget = useRef<HTMLTableRowElement>(null);
-  const abortControllerRef = useRef<AbortController | null>(null);
   
   // Debounced search
   const debouncedSearch = useDebounce(searchQuery || '', 500);
@@ -41,106 +36,61 @@ export const WorksTable = memo(function WorksTable({
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedWork, setSelectedWork] = useState<BoardWorkItem | null>(null);
 
-  const fetchData = useCallback(async (pageNum: number, append = false, signal?: AbortSignal) => {
-    if (append) {
-      setLoadingMore(true);
-    } else {
-      setLoading(true);
-      setIsFetching(true);
+  // Use React Query for data fetching with caching
+  const {
+    data: allData,
+    total,
+    loading,
+    isFetching,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    refetch,
+  } = useWorksTableInfiniteQuery(
+    {
+      size,
+      search: debouncedSearch,
+    },
+    {
+      enabled: true,
     }
-    
-    try {
-      const res = await getWorksTable({ 
-        page: pageNum, 
-        size, 
-        search: debouncedSearch 
-      }, signal);
-      const newData = res.data || [];
-      const totalCount = res.metadata?.total || 0;
-      
-      if (append) {
-        setAllData((prev) => {
-          const updated = [...prev, ...newData];
-          setHasMore(updated.length < totalCount);
-          return updated;
-        });
-      } else {
-        setAllData(newData);
-        setHasMore(newData.length < totalCount);
-      }
-      
-      setTotal(totalCount);
-      setCurrentPage(pageNum);
-    } catch (error: any) {
-      // Ignore abort errors
-      if (error.name === 'CanceledError' || error.name === 'AbortError') {
-        return;
-      }
-      console.error('Error fetching works table:', error);
-      if (!append) {
-        setAllData([]);
-        setTotal(0);
-        setHasMore(false);
-      }
-    } finally {
-      setLoading(false);
-      setIsFetching(false);
-      setLoadingMore(false);
-    }
-  }, [size, debouncedSearch]);
+  );
 
-  // Initial load with abort controller
+  // Refresh when refreshTrigger changes
   useEffect(() => {
-    // Cancel previous request
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
+    if (refreshTrigger !== undefined && refreshTrigger > 0) {
+      // Invalidate and refetch the query
+      refetch();
     }
-    
-    // Create new abort controller
-    const abortController = new AbortController();
-    abortControllerRef.current = abortController;
-    
-    setAllData([]);
-    setCurrentPage(0);
-    setHasMore(true);
-    
-    const loadData = async () => {
-      await fetchData(0, false, abortController.signal);
-    };
-    loadData();
-    
-    // Cleanup
-    return () => {
-      abortController.abort();
-    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [size, debouncedSearch]);
+  }, [refreshTrigger]);
 
   // Intersection Observer for infinite scroll
   useEffect(() => {
+    // Wait for observerTarget to be set
+    if (!observerTarget.current || !hasNextPage) {
+      return;
+    }
+
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0].isIntersecting && hasMore && !loading && !loadingMore) {
-          const nextPage = currentPage + 1;
-          // Don't pass signal for infinite scroll
-          fetchData(nextPage, true);
+        const entry = entries[0];
+        if (entry.isIntersecting && hasNextPage && !loading && !isFetchingNextPage) {
+          fetchNextPage();
         }
       },
       { threshold: 0.1 }
     );
 
     const currentTarget = observerTarget.current;
-    if (currentTarget) {
-      observer.observe(currentTarget);
-    }
+    observer.observe(currentTarget);
 
     return () => {
       if (currentTarget) {
         observer.unobserve(currentTarget);
       }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasMore, loading, loadingMore, currentPage]);
+  }, [hasNextPage, loading, isFetchingNextPage, fetchNextPage]);
 
   const formatNumber = useCallback((num: number | null) => {
     if (num === null || num === undefined) return '-';
@@ -475,10 +425,10 @@ export const WorksTable = memo(function WorksTable({
                   })}
                   
                   {/* Loading more indicator */}
-                  {hasMore && (
+                  {hasNextPage && (
                     <TableRow ref={observerTarget}>
                       <TableCell colSpan={8} className="text-center py-8">
-                        {loadingMore && (
+                        {isFetchingNextPage && (
                           <div className="flex items-center justify-center gap-2">
                             <Loader2 className="h-4 w-4 animate-spin text-[#635bff]" />
                             <span className="text-sm text-gray-600">Юкланмоқда...</span>
@@ -501,7 +451,7 @@ export const WorksTable = memo(function WorksTable({
             <div className="text-sm text-gray-600">
               Кўрсатилмоқда: <span className="font-semibold text-gray-900">{allData.length}</span> / <span className="font-semibold text-gray-900">{total}</span>
             </div>
-            {!hasMore && allData.length > 0 && (
+            {!hasNextPage && allData.length > 0 && (
               <div className="text-xs text-gray-500">
                 Барча маълумотлар кўрсатилди
               </div>

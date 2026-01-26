@@ -50,12 +50,12 @@ interface ResourceFilterBarProps {
   // Settings
   onSettingsClick: () => void;
 
-  // Pagination
-  page: number;
-  size: number;
-  total: number;
-  onPageChange: (page: number) => void;
-  onSizeChange: (size: number) => void;
+  // Pagination (optional - for lazy loading)
+  page?: number;
+  size?: number;
+  total?: number;
+  onPageChange?: (page: number) => void;
+  onSizeChange?: (size: number) => void;
 }
 
 export const ResourceFilterBar = memo(
@@ -193,8 +193,8 @@ export const ResourceFilterBar = memo(
             Устунлар
           </Button>
 
-          {/* Pagination */}
-          {total > 0 && (
+          {/* Pagination - only show if pagination props are provided */}
+          {total !== undefined && total > 0 && page !== undefined && size !== undefined && onPageChange && onSizeChange && (
             <TablePagination
               className="col-span-2"
               page={page}

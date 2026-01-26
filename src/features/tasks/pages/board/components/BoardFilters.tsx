@@ -1,5 +1,5 @@
 import { memo, useCallback, useMemo, useState, useEffect } from 'react';
-import { Search, LayoutGrid, Table2, Loader2 } from 'lucide-react';
+import { Search, LayoutGrid, Table2, Loader2, RefreshCw } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import type { BoardFilters as BoardFiltersType } from '../types';
@@ -18,6 +18,8 @@ interface BoardFiltersProps {
   viewMode?: ViewMode;
   onViewModeChange?: (mode: ViewMode) => void;
   isFetching?: boolean; // Background fetch indicator
+  onRefresh?: () => void; // Refresh callback
+  isRefreshing?: boolean; // Refresh loading state
 }
 
 export const BoardFilters = memo(
@@ -27,6 +29,8 @@ export const BoardFilters = memo(
     viewMode = 'board',
     onViewModeChange,
     isFetching = false,
+    onRefresh,
+    isRefreshing = false,
   }: BoardFiltersProps) => {
     // Local search state for immediate UI feedback
     const [localSearch, setLocalSearch] = useState(filters.search || '');
@@ -280,7 +284,21 @@ export const BoardFilters = memo(
             />
           </div>
 
-        
+          {/* Refresh Button */}
+          {onRefresh && (
+            <div className="flex items-center shrink-0">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onRefresh}
+                disabled={isRefreshing}
+                className="h-9 px-4 border-gray-300 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <RefreshCw className={`size-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
+                <span className="text-sm font-medium">Янгилаш</span>
+              </Button>
+            </div>
+          )}
 
           {/* View Toggle */}
           {onViewModeChange && (

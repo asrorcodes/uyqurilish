@@ -127,8 +127,8 @@ export const EditWorkOrderModal = ({
   const { buildings } = useBuildings();
   const { buildingSection } = useBuildingSection(buildingId);
 
-  // Dropdown states
-  const [resourcesOpen, setResourcesOpen] = useState(true);
+  // Dropdown states - all closed by default
+  const [resourcesOpen, setResourcesOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [prePaymentsOpen, setPrePaymentsOpen] = useState(false);
   const [filesOpen, setFilesOpen] = useState(false);
@@ -233,6 +233,7 @@ export const EditWorkOrderModal = ({
   );
 
   // Estimate Resources hook (yangi API endpoint)
+  // open prop: dropdown ochilganda API so'rov yuborish uchun
   const {
     tab,
     search,
@@ -249,8 +250,9 @@ export const EditWorkOrderModal = ({
     updateQuantity,
     updateUnitPrice,
     getAllSelectedItems,
+    refetch: refetchResources,
   } = useEstimateResources({
-    open: open && !!work,
+    open: open && !!work && resourcesOpen, // Dropdown ochilganda API so'rov yuborish
     // Resursлар endpoint'i uchun requiredWorkId:
     // avval local requiredWorkId (API response'dan kelgan), bo'lmasa work.requiredWorkId, bo'lmasa work.id ishlatiladi
     requiredWorkId: requiredWorkId ?? work?.requiredWorkId ?? work?.id,
@@ -389,6 +391,11 @@ export const EditWorkOrderModal = ({
         roles: [],
         comment: null,
       });
+      // Barcha dropdown'larni yopish
+      setResourcesOpen(false);
+      setHistoryOpen(false);
+      setPrePaymentsOpen(false);
+      setFilesOpen(false);
     }
   }, [open]);
 
@@ -627,31 +634,42 @@ export const EditWorkOrderModal = ({
   // Fetch pre-payments for "Olingan avanslar"
   // Dropdown ochilganda (prePaymentsOpen === true) so'rov yuboriladi
   useEffect(() => {
-    if (!work?.id) return;
+    if (prePaymentsOpen && work?.id) {
+      const fetchPrePayments = async () => {
+        try {
+          setPrePaymentsLoading(true);
+          setPrePaymentsError(null);
+          const response = await getWorkOrderPrePayments(work.id);
+          const payments = response.data || [];
+          setPrePayments(payments);
+          const sum = payments.reduce((acc: number, item: PrePaymentItem) => acc + (item.amount || 0), 0);
+          setPrePaymentsSum(sum);
+          // Rest = totalPrice - paidAmount (yoki workOrderDetail'dan)
+          const totalPrice = (workOrderDetail?.amount || 0) * (workOrderDetail?.unitPrice || 0);
+          const paidAmount = workOrderDetail?.prePaymentAmount || 0;
+          setPrePaymentsRest(totalPrice - paidAmount);
+        } catch (error: any) {
+          console.error('Error fetching pre-payments:', error);
+          setPrePayments([]);
+          setPrePaymentsError(
+            error?.response?.data?.message ||
+              error?.message ||
+              'Аванслар юклашда хатолик'
+          );
+        } finally {
+          setPrePaymentsLoading(false);
+        }
+      };
 
-    const fetchPrePayments = async () => {
-      try {
-        setPrePaymentsLoading(true);
-        setPrePaymentsError(null);
-        const response = await getWorkOrderPrePayments(work.id);
-        setPrePayments(response.data || []);
-        setPrePaymentsSum(response.metadata?.other?.sum || 0);
-        setPrePaymentsRest(response.metadata?.other?.rest || 0);
-      } catch (error: any) {
-        console.error('Error fetching pre-payments:', error);
-        setPrePayments([]);
-        setPrePaymentsError(
-          error?.response?.data?.message ||
-            error?.message ||
-            'Аванслар юклашда хатолик'
-        );
-      } finally {
-        setPrePaymentsLoading(false);
-      }
-    };
-
-    fetchPrePayments();
-  }, [work?.id]);
+      fetchPrePayments();
+    } else {
+      // Dropdown yopilganda state'ni tozalash
+      setPrePayments([]);
+      setPrePaymentsError(null);
+      setPrePaymentsSum(0);
+      setPrePaymentsRest(0);
+    }
+  }, [prePaymentsOpen, work?.id, workOrderDetail]);
 
   // File upload handlers
   const formatFileSize = (bytes: number): string => {
@@ -866,9 +884,14 @@ export const EditWorkOrderModal = ({
         // Pre-payments ro'yxatini ham yangilash
         try {
           const response = await getWorkOrderPrePayments(work.id);
-          setPrePayments(response.data || []);
-          setPrePaymentsSum(response.metadata?.other?.sum || 0);
-          setPrePaymentsRest(response.metadata?.other?.rest || 0);
+          const payments = response.data || [];
+          setPrePayments(payments);
+          const sum = payments.reduce((acc: number, item: PrePaymentItem) => acc + (item.amount || 0), 0);
+          setPrePaymentsSum(sum);
+          // Rest = totalPrice - paidAmount
+          const totalPrice = (updatedDetail.amount || 0) * (updatedDetail.unitPrice || 0);
+          const paidAmount = updatedDetail.prePaymentAmount || 0;
+          setPrePaymentsRest(totalPrice - paidAmount);
         } catch (error) {
           console.error('Error refreshing pre-payments:', error);
         }
@@ -1176,7 +1199,14 @@ export const EditWorkOrderModal = ({
                   {/* Resources Section - ResourcePooling UI - Dropdown */}
                   <div className="border rounded-lg overflow-hidden">
                     <button
-                      onClick={() => setResourcesOpen(!resourcesOpen)}
+                      onClick={() => {
+                        const newState = !resourcesOpen;
+                        setResourcesOpen(newState);
+                        // Dropdown ochilganda API so'rov yuborish
+                        if (newState && refetchResources) {
+                          refetchResources();
+                        }
+                      }}
                       className="w-full flex items-center justify-between px-4 py-3 bg-gray-50 hover:bg-gray-100 transition-colors"
                     >
                       <div className="flex items-center gap-2">
@@ -1258,8 +1288,22 @@ export const EditWorkOrderModal = ({
                               </div>
                             )}
                             {resourcesError && !resourcesLoading && (
-                              <div className="p-10 text-center text-red-600">
-                                {resourcesError}
+                              <div className="p-10 text-center space-y-3">
+                                <div className="text-red-600 font-medium">
+                                  {resourcesError}
+                                </div>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => {
+                                    if (refetchResources) {
+                                      refetchResources();
+                                    }
+                                  }}
+                                  className="mt-2"
+                                >
+                                  Қайта уриниш
+                                </Button>
                               </div>
                             )}
                             {!resourcesLoading &&
@@ -1688,8 +1732,44 @@ export const EditWorkOrderModal = ({
                           </div>
                         )}
                         {prePaymentsError && !prePaymentsLoading && (
-                          <div className="p-10 text-center text-red-600">
-                            {prePaymentsError}
+                          <div className="p-10 text-center space-y-3">
+                            <div className="text-red-600 font-medium">
+                              {prePaymentsError}
+                            </div>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={async () => {
+                                if (work?.id) {
+                                  setPrePaymentsLoading(true);
+                                  setPrePaymentsError(null);
+                                  try {
+                                    const response = await getWorkOrderPrePayments(work.id);
+                                    const payments = response.data || [];
+                                    setPrePayments(payments);
+                                    const sum = payments.reduce(
+                                      (acc: number, item: PrePaymentItem) => acc + (item.amount || 0),
+                                      0
+                                    );
+                                    setPrePaymentsSum(sum);
+                                    // Rest = totalPrice - paidAmount
+                                    const totalPrice = (workOrderDetail?.amount || 0) * (workOrderDetail?.unitPrice || 0);
+                                    const paidAmount = workOrderDetail?.prePaymentAmount || 0;
+                                    setPrePaymentsRest(totalPrice - paidAmount);
+                                  } catch (error: any) {
+                                    setPrePaymentsError(
+                                      error?.response?.data?.message ||
+                                        error?.message ||
+                                        'Аванслар юклашда хатолик'
+                                    );
+                                  } finally {
+                                    setPrePaymentsLoading(false);
+                                  }
+                                }
+                              }}
+                            >
+                              Қайта уриниш
+                            </Button>
                           </div>
                         )}
                         {!prePaymentsLoading &&
@@ -1895,9 +1975,37 @@ export const EditWorkOrderModal = ({
                                 <tr>
                                   <td
                                     colSpan={7}
-                                    className="px-4 py-4 text-center text-sm text-red-600"
+                                    className="px-4 py-4 text-center"
                                   >
-                                    {historyError}
+                                    <div className="flex flex-col items-center gap-3">
+                                      <div className="text-sm text-red-600 font-medium">
+                                        {historyError}
+                                      </div>
+                                      <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={async () => {
+                                          if (work?.id) {
+                                            setHistoryLoading(true);
+                                            setHistoryError(null);
+                                            try {
+                                              const data = await getWorkOrderResources(work.id);
+                                              setHistoryItems(data || []);
+                                            } catch (error: any) {
+                                              setHistoryError(
+                                                error?.response?.data?.message ||
+                                                  error?.message ||
+                                                  'Ресурслар тарихи юклашда хатолик'
+                                              );
+                                            } finally {
+                                              setHistoryLoading(false);
+                                            }
+                                          }
+                                        }}
+                                      >
+                                        Қайта уриниш
+                                      </Button>
+                                    </div>
                                   </td>
                                 </tr>
                               )}
