@@ -1,4 +1,4 @@
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from '@/hooks/use-toast';
 
 export type ToastType = 'success' | 'error' | 'info' | 'warning';
 
@@ -21,19 +21,19 @@ export function useAppToast() {
     toast({
       title: `${icons[type]} ${title}`,
       description,
-      duration,
+      duration: type === 'error' ? Infinity : duration,
       variant: type === 'error' ? 'destructive' : 'default',
     });
   };
 
   return {
-    success: (title: string, description?: string) => 
+    success: (title: string, description?: string) =>
       showToast('success', title, description),
-    error: (title: string, description?: string) => 
+    error: (title: string, description?: string) =>
       showToast('error', title, description),
-    info: (title: string, description?: string) => 
+    info: (title: string, description?: string) =>
       showToast('info', title, description),
-    warning: (title: string, description?: string) => 
+    warning: (title: string, description?: string) =>
       showToast('warning', title, description),
   };
 }
