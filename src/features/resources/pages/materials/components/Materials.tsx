@@ -696,7 +696,7 @@ const Materials = () => {
         label: 'Расм',
         accessor: 'url' as any,
         width: 6,
-        visible: (user && !user.roles.includes('FOREMAN')) ?? false,
+        visible: (user && !user.roles.some(role => ['FOREMAN', 'SUPPLIER'].includes(role))) ?? false,
         render: (url: string, row: MaterialItem) => {
           const hasImage = url && url.trim() !== '';
           return (
