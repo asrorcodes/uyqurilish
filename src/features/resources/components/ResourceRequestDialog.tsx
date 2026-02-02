@@ -135,16 +135,15 @@ export const ResourceRequestDialog = memo(
       if (requestItems.length === 0) return false;
 
       // Check if ALL items have quantity > 0
-    //   const allItemsHaveQuantity = requestItems.every((item) => {
-    //     const key = Number(
-    //       item.id ?? item.resourceTypeId ?? item.resourceId ?? 0
-    //     );
-    //     const qty = requestQty[key] || 0;
-    //     return qty > 0;
-    //   });
+      //   const allItemsHaveQuantity = requestItems.every((item) => {
+      //     const key = Number(
+      //       item.id ?? item.resourceTypeId ?? item.resourceId ?? 0
+      //     );
+      //     const qty = requestQty[key] || 0;
+      //     return qty > 0;
+      //   });
 
-    //   console.log('isFormValid: allItemsHaveQuantity', allItemsHaveQuantity);
-      
+      //   console.log('isFormValid: allItemsHaveQuantity', allItemsHaveQuantity);
 
       return true;
     }, [requestSource, requestItems, requestQty]);
@@ -188,10 +187,13 @@ export const ResourceRequestDialog = memo(
           item.materialType || item.name || item.resourceTypeName || '—';
         const unit = item.unit || item.unitCode || '';
         const code = item.code || item.resourceCode || '';
-        const give = item.usedAmount || '';
-        const totalPlan = item.planAmount || '';
+        const give = item.usedAmount || 0;
+        const totalPlan = item.planAmount || 0;
         const restPlan = item.planRestAmount || 0;
         const available = item.available ?? item.amount ?? 0;
+        const currentQty =
+          requestQty[key] !== undefined ? requestQty[key] : item.planRestAmount;
+        console.log('currentQty', currentQty);
 
         // Slice name if too long (max 40 characters)
         const displayName = name.length > 40 ? `${name.slice(0, 40)}...` : name;
@@ -212,13 +214,13 @@ export const ResourceRequestDialog = memo(
               })}
             </td>
             <td className="px-1 py-1 text-center">
-              {restPlan.toLocaleString('en-US', {
+              {give.toLocaleString('en-US', {
                 minimumFractionDigits: 0,
                 maximumFractionDigits: 3,
               })}
             </td>
             <td className="px-1 py-1 text-center">
-              {give.toLocaleString('en-US', {
+              {restPlan.toLocaleString('en-US', {
                 minimumFractionDigits: 0,
                 maximumFractionDigits: 3,
               })}
@@ -231,7 +233,7 @@ export const ResourceRequestDialog = memo(
             </td>
             <td className="px-1 py-1 text-center">
               <FormattedNumberInput
-                value={restPlan}
+                value={currentQty}
                 onChange={handleQtyChange(key)}
                 placeholder="Миқдор"
                 className="h-9 w-32 mx-auto text-right"
