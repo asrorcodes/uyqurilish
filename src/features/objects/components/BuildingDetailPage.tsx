@@ -297,7 +297,7 @@ const BuildingDetailPage = () => {
             </Link>
             <span>/</span>
             <Link to="/objects" className="hover:text-gray-900">
-              Buildings
+              Obyektlar
             </Link>
             <span>/</span>
             <span className="text-gray-900 font-medium">{building.name}</span>

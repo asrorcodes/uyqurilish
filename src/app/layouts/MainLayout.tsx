@@ -240,6 +240,8 @@ const MainLayout = memo(function MainLayout() {
     }
   };
 
+  const isObjectsPage = location.pathname.includes('/objects');
+
   return (
     <div className="w-full min-h-screen flex">
       {/* Sidebar */}
@@ -251,68 +253,38 @@ const MainLayout = memo(function MainLayout() {
         style={{ width: `calc(100% - ${sidebarWidth}px)` }}
       >
         {/* Header */}
-        <header className="relative flex items-center gap-2 px-4 py-1 bg-white dark:bg-gray-950">
-          {/* Sidebar toggle button */}
-          <button
-            onClick={toggleSidebar}
-            className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-1/2 
+        {!isObjectsPage && (
+          <header className="relative flex items-center gap-2 px-4 py-1 bg-white dark:bg-gray-950">
+            {/* Sidebar toggle button */}
+            <button
+              onClick={toggleSidebar}
+              className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-1/2 
              w-5 h-5 flex items-center justify-center bg-white dark:bg-gray-800 
              rounded-full shadow border z-50"
-          >
-            {state === 'expanded' ? (
-              <ArrowLeft className="size-4" />
-            ) : (
-              <ArrowRight className="size-4" />
-            )}
-          </button>
+            >
+              {state === 'expanded' ? (
+                <ArrowLeft className="size-4" />
+              ) : (
+                <ArrowRight className="size-4" />
+              )}
+            </button>
 
-          <div className="flex items-center gap-4 flex-1">
-          <h1 className="text-xl font-semibold">{pageTitle}</h1>
-            
-            {/* Board page selection actions */}
-            {isBoardPage && boardHeader && boardHeader.selectedCount > 0 && (
-              <div className="flex items-center gap-3 ml-auto">
-                <span className="text-sm text-gray-700">
-                  <span className="font-semibold">{boardHeader.selectedCount}</span>{' '}
-                  ta иш танланган
-                </span>
-                <div className="flex items-center gap-2">
-                  {/* CREATED ustuni: faqat Arxivlash */}
-                  {boardHeader.selectedStatus === 'CREATED' && boardHeader.onArchive && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="border-gray-300"
-                      onClick={boardHeader.onArchive}
-                    >
-                      📦 Arxivlash
-                    </Button>
-                  )}
-                  
-                  {/* IN_PROGRESS ustuni: Pul so'rash, Yakunlash va Arxivlash */}
-                  {boardHeader.selectedStatus === 'IN_PROGRESS' && (
-                    <>
-                      {boardHeader.onRequestMoney && (
-                        <Button
-                          size="sm"
-                          variant="default"
-                          className="bg-[#635bff] hover:bg-[#5548d9]"
-                          onClick={boardHeader.onRequestMoney}
-                        >
-                          💸 Pul so'rash
-                        </Button>
-                      )}
-                      {boardHeader.onComplete && (
-                        <Button
-                          size="sm"
-                          variant="default"
-                          className="bg-emerald-500 hover:bg-emerald-600"
-                          onClick={boardHeader.onComplete}
-                        >
-                          ✓ Yakunlash
-                        </Button>
-                      )}
-                      {boardHeader.onArchive && (
+            <div className="flex items-center gap-4 flex-1">
+              <h1 className="text-xl font-semibold">{pageTitle}</h1>
+
+              {/* Board page selection actions */}
+              {isBoardPage && boardHeader && boardHeader.selectedCount > 0 && (
+                <div className="flex items-center gap-3 ml-auto">
+                  <span className="text-sm text-gray-700">
+                    <span className="font-semibold">
+                      {boardHeader.selectedCount}
+                    </span>{' '}
+                    ta иш танланган
+                  </span>
+                  <div className="flex items-center gap-2">
+                    {/* CREATED ustuni: faqat Arxivlash */}
+                    {boardHeader.selectedStatus === 'CREATED' &&
+                      boardHeader.onArchive && (
                         <Button
                           size="sm"
                           variant="outline"
@@ -322,39 +294,74 @@ const MainLayout = memo(function MainLayout() {
                           📦 Arxivlash
                         </Button>
                       )}
-                    </>
-                  )}
-                  
-                  {/* FINISHED ustuni: Pul so'rash va Arxivlash */}
-                  {boardHeader.selectedStatus === 'FINISHED' && (
-                    <>
-                      {boardHeader.onRequestMoney && (
-                        <Button
-                          size="sm"
-                          variant="default"
-                          className="bg-[#635bff] hover:bg-[#5548d9]"
-                          onClick={boardHeader.onRequestMoney}
-                        >
-                          💸 Pul so'rash
-                        </Button>
-                      )}
-                      {boardHeader.onArchive && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="border-gray-300"
-                          onClick={boardHeader.onArchive}
-                        >
-                          📦 Arxivlash
-                        </Button>
-                      )}
-                    </>
-                  )}
+
+                    {/* IN_PROGRESS ustuni: Pul so'rash, Yakunlash va Arxivlash */}
+                    {boardHeader.selectedStatus === 'IN_PROGRESS' && (
+                      <>
+                        {boardHeader.onRequestMoney && (
+                          <Button
+                            size="sm"
+                            variant="default"
+                            className="bg-[#635bff] hover:bg-[#5548d9]"
+                            onClick={boardHeader.onRequestMoney}
+                          >
+                            💸 Pul so'rash
+                          </Button>
+                        )}
+                        {boardHeader.onComplete && (
+                          <Button
+                            size="sm"
+                            variant="default"
+                            className="bg-emerald-500 hover:bg-emerald-600"
+                            onClick={boardHeader.onComplete}
+                          >
+                            ✓ Yakunlash
+                          </Button>
+                        )}
+                        {boardHeader.onArchive && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="border-gray-300"
+                            onClick={boardHeader.onArchive}
+                          >
+                            📦 Arxivlash
+                          </Button>
+                        )}
+                      </>
+                    )}
+
+                    {/* FINISHED ustuni: Pul so'rash va Arxivlash */}
+                    {boardHeader.selectedStatus === 'FINISHED' && (
+                      <>
+                        {boardHeader.onRequestMoney && (
+                          <Button
+                            size="sm"
+                            variant="default"
+                            className="bg-[#635bff] hover:bg-[#5548d9]"
+                            onClick={boardHeader.onRequestMoney}
+                          >
+                            💸 Pul so'rash
+                          </Button>
+                        )}
+                        {boardHeader.onArchive && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="border-gray-300"
+                            onClick={boardHeader.onArchive}
+                          >
+                            📦 Arxivlash
+                          </Button>
+                        )}
+                      </>
+                    )}
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
-        </header>
+              )}
+            </div>
+          </header>
+        )}
 
         {/* Sahifalar chiqadigan joy */}
         <main className="relative flex-1 bg-gray-50 dark:bg-gray-900">

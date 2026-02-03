@@ -75,7 +75,7 @@ export const createEmployeesTableConfig = ({
         id: 'phoneNumber',
         label: 'Телефон',
         accessor: 'phoneNumber',
-        width: 12,
+        width: 18,
         editable: true,
         sortable: true,
         maxLength: 13,

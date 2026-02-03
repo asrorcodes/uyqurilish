@@ -98,7 +98,7 @@ export const PhoneCell = ({
   }
 
   return (
-    <div className="w-[180px] flex items-center justify-between gap-2 group">
+    <div className="w-[170px] flex items-center justify-between gap-2 group">
       <span className="text-sm">{formatPhoneDisplay(value)}</span>
       <button
         onClick={(e) => {
