@@ -10,15 +10,27 @@ import { RequisitionItemCard } from './RequisitionItemCard';
 interface RequisitionColumnsProps {
   requisitionId: number;
   groups: ResourceRequisitionItemsGroups;
-  onMoveToPending: (requisitionId: number, item: ResourceRequisitionItem) => void;
+  onMoveToPending: (
+    requisitionId: number,
+    item: ResourceRequisitionItem
+  ) => void;
   onMoveToDone: (
     requisitionId: number,
     item: ResourceRequisitionItem,
     targetStatus: ColumnStatus
   ) => void;
-  onAcceptPending?: (requisitionId: number, item: ResourceRequisitionItem) => void;
-  onRejectPending?: (requisitionId: number, item: ResourceRequisitionItem) => void;
-  onEditInProgress?: (requisitionId: number, item: ResourceRequisitionItem) => void;
+  onAcceptPending?: (
+    requisitionId: number,
+    item: ResourceRequisitionItem
+  ) => void;
+  onRejectPending?: (
+    requisitionId: number,
+    item: ResourceRequisitionItem
+  ) => void;
+  onEditInProgress?: (
+    requisitionId: number,
+    item: ResourceRequisitionItem
+  ) => void;
   canMoveToPending?: boolean;
   draggedItem: {
     item: ResourceRequisitionItem;
@@ -26,12 +38,15 @@ interface RequisitionColumnsProps {
     fromStatus: ColumnStatus;
   } | null;
   dragOverColumn: ColumnStatus | null;
-  onDragItemChange: (item: {
-    item: ResourceRequisitionItem;
-    requisitionId: number;
-    fromStatus: ColumnStatus;
-  } | null) => void;
+  onDragItemChange: (
+    item: {
+      item: ResourceRequisitionItem;
+      requisitionId: number;
+      fromStatus: ColumnStatus;
+    } | null
+  ) => void;
   onDragOverColumnChange: (column: ColumnStatus | null) => void;
+  handleImageClick?: (imageUrl: string) => void;
 }
 
 export const RequisitionColumns = memo(function RequisitionColumns({
@@ -47,6 +62,7 @@ export const RequisitionColumns = memo(function RequisitionColumns({
   dragOverColumn,
   onDragItemChange,
   onDragOverColumnChange,
+  handleImageClick,
 }: RequisitionColumnsProps) {
   // Permissions from backend per column
   const canRequestToInProgress = useMemo(
@@ -94,7 +110,10 @@ export const RequisitionColumns = memo(function RequisitionColumns({
       items: ResourceRequisitionItem[] | undefined,
       fromStatus: ColumnStatus
     ) => {
-      const handleDragStart = (e: React.DragEvent, item: ResourceRequisitionItem) => {
+      const handleDragStart = (
+        e: React.DragEvent,
+        item: ResourceRequisitionItem
+      ) => {
         e.dataTransfer.setData('itemId', String(item.id));
         e.dataTransfer.setData(
           'application/json',
@@ -160,7 +179,12 @@ export const RequisitionColumns = memo(function RequisitionColumns({
         const x = e.clientX;
         const y = e.clientY;
 
-        if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) {
+        if (
+          x < rect.left ||
+          x > rect.right ||
+          y < rect.top ||
+          y > rect.bottom
+        ) {
           onDragOverColumnChange(null);
         }
       };
@@ -179,7 +203,11 @@ export const RequisitionColumns = memo(function RequisitionColumns({
 
         try {
           const parsed = JSON.parse(raw);
-          const { item, requisitionId: reqId, fromStatus: sourceStatus } = parsed;
+          const {
+            item,
+            requisitionId: reqId,
+            fromStatus: sourceStatus,
+          } = parsed;
 
           if (!item || !reqId || !sourceStatus) {
             console.error('Invalid drag data:', parsed);
@@ -227,17 +255,17 @@ export const RequisitionColumns = memo(function RequisitionColumns({
             fromStatus === 'done' &&
             canSendToDoneAccept));
 
-    //   const getColumnIcon = () => {
-    //     if (fromStatus === 'request') {
-    //       return <Clock className="size-4 text-orange-500" />;
-    //     } else if (fromStatus === 'inProgress') {
-    //       return <Package className="size-4 text-blue-500" />;
-    //     } else if (fromStatus === 'send') {
-    //       return <Send className="size-4 text-purple-500" />;
-    //     } else {
-    //       return <CheckCircle2 className="size-4 text-green-500" />;
-    //     }
-    //   };
+      //   const getColumnIcon = () => {
+      //     if (fromStatus === 'request') {
+      //       return <Clock className="size-4 text-orange-500" />;
+      //     } else if (fromStatus === 'inProgress') {
+      //       return <Package className="size-4 text-blue-500" />;
+      //     } else if (fromStatus === 'send') {
+      //       return <Send className="size-4 text-purple-500" />;
+      //     } else {
+      //       return <CheckCircle2 className="size-4 text-green-500" />;
+      //     }
+      //   };
 
       const getColumnBg = () => {
         if (isDragOver && canAcceptDrop) {
@@ -284,7 +312,9 @@ export const RequisitionColumns = memo(function RequisitionColumns({
                 onRejectPending={onRejectPending}
                 onEditInProgress={onEditInProgress}
                 canMoveToPending={
-                  fromStatus === 'request' ? canRequestToInProgress : canMoveToPending
+                  fromStatus === 'request'
+                    ? canRequestToInProgress
+                    : canMoveToPending
                 }
                 canMoveFromInProgress={
                   fromStatus === 'inProgress' ? canInProgressToSend : undefined
@@ -295,9 +325,14 @@ export const RequisitionColumns = memo(function RequisitionColumns({
                 canEditInProgress={
                   fromStatus === 'inProgress' ? canInProgressEdit : undefined
                 }
-                canAcceptSend={fromStatus === 'send' ? canSendToDoneAccept : undefined}
-                canRejectSend={fromStatus === 'send' ? canSendToDoneReject : undefined}
+                canAcceptSend={
+                  fromStatus === 'send' ? canSendToDoneAccept : undefined
+                }
+                canRejectSend={
+                  fromStatus === 'send' ? canSendToDoneReject : undefined
+                }
                 draggedItem={draggedItem}
+                onClickImage={handleImageClick}
               />
             ))
           ) : (

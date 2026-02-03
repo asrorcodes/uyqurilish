@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo } from 'react';
+import { memo, useCallback, useEffect, useMemo } from 'react';
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -99,6 +99,20 @@ export const ResourceRequestDialog = memo(
     submitLoading,
     selectedCount,
   }: ResourceRequestDialogProps) => {
+    useEffect(() => {
+      if (open && requestItems.length > 0) {
+        requestItems.forEach((item) => {
+          const key = Number(
+            item.id ?? item.resourceTypeId ?? item.resourceId ?? 0
+          );
+
+          if (requestQty[key] === undefined && item.planRestAmount) {
+            onQtyChange(key, item.planRestAmount);
+          }
+        });
+      }
+    }, [open, requestItems]);
+
     const handleQtyChange = useCallback(
       (key: number) => (value: number) => {
         onQtyChange(key, value);
@@ -193,7 +207,6 @@ export const ResourceRequestDialog = memo(
         const available = item.available ?? item.amount ?? 0;
         const currentQty =
           requestQty[key] !== undefined ? requestQty[key] : item.planRestAmount;
-        console.log('currentQty', currentQty);
 
         // Slice name if too long (max 40 characters)
         const displayName = name.length > 40 ? `${name.slice(0, 40)}...` : name;

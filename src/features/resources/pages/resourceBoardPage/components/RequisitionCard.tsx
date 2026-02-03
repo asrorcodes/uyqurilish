@@ -49,6 +49,7 @@ interface RequisitionCardProps {
     } | null
   ) => void;
   onDragOverColumnChange: (column: ColumnStatus | null) => void;
+  handleImageClick?: (imageUrl: string) => void;
 }
 
 export const RequisitionCard = memo(function RequisitionCard({
@@ -66,6 +67,7 @@ export const RequisitionCard = memo(function RequisitionCard({
   dragOverColumn,
   onDragItemChange,
   onDragOverColumnChange,
+  handleImageClick
 }: RequisitionCardProps) {
   const title = useMemo(
     () =>
@@ -187,6 +189,7 @@ export const RequisitionCard = memo(function RequisitionCard({
               dragOverColumn={dragOverColumn}
               onDragItemChange={onDragItemChange}
               onDragOverColumnChange={onDragOverColumnChange}
+              handleImageClick={handleImageClick}
             />
           </div>
         </div>

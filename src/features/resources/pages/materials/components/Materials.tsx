@@ -14,7 +14,12 @@ import type {
   MaterialCreateRequest,
   MaterialUpdateRequest,
 } from '../types/material';
-import { materialsGet, materialCreate, materialUpdate, materialDelete } from '../api/materialApi';
+import {
+  materialsGet,
+  materialCreate,
+  materialUpdate,
+  materialDelete,
+} from '../api/materialApi';
 import { MaterialDeleteDialog } from './MaterialDeleteDialog';
 import { DataTable } from '@/components/common/DataTable';
 import { api } from '@/shared/lib/axios';
@@ -204,110 +209,122 @@ const Materials = () => {
   }, []);
 
   // Fetch materials with lazy loading
-  const fetchMaterials = useCallback(async (pageNum: number, append = false, signal?: AbortSignal) => {
-    console.log('[Materials] fetchMaterials called:', { 
-      pageNum, 
-      append, 
-      size, 
+  const fetchMaterials = useCallback(
+    async (pageNum: number, append = false, signal?: AbortSignal) => {
+      console.log('[Materials] fetchMaterials called:', {
+        pageNum,
+        append,
+        size,
+        debouncedSearchQuery,
+        selectedBuilding,
+        selectedCategory,
+        selectedUnit,
+      });
+
+      if (append) {
+        setLoadingMore(true);
+        // Ensure main loading is false when loading more
+        setLoading(false);
+      } else {
+        setLoading(true);
+        // Ensure loading more is false when initial loading
+        setLoadingMore(false);
+      }
+
+      try {
+        const params: any = {
+          page: pageNum,
+          size,
+          search: debouncedSearchQuery,
+          type: 'MATERIAL',
+          sourceId:
+            selectedBuilding !== 'all' ? Number(selectedBuilding) : undefined,
+          workCategoryId:
+            selectedCategory !== 'all' ? Number(selectedCategory) : undefined,
+          unitId: selectedUnit !== 'all' ? Number(selectedUnit) : undefined,
+          sorts: sorts.length > 0 ? sorts : undefined,
+        };
+
+        const res = await materialsGet(params, signal);
+        const dataWithId = (res.data || []).map((item) => ({
+          ...item,
+          id: item.resourceTypeId,
+        }));
+
+        const total = res.metadata?.total || 0;
+
+        console.log('[Materials] fetchMaterials response:', {
+          pageNum,
+          append,
+          receivedCount: dataWithId.length,
+          totalCount: total,
+          currentDataLength: append ? 'will be updated' : dataWithId.length,
+        });
+
+        setTotalCount(total);
+
+        if (append) {
+          setAllData((prev) => {
+            const updated = [...prev, ...dataWithId];
+            // Check if we have more data to load
+            // If we haven't loaded all items yet, there might be more
+            const hasMoreData = updated.length < total;
+            console.log('[Materials] Append mode - updated data:', {
+              previousLength: prev.length,
+              newItems: dataWithId.length,
+              updatedLength: updated.length,
+              totalCount: total,
+              hasMoreData,
+            });
+            setHasMore(hasMoreData);
+            return updated;
+          });
+          setLoadingMore(false);
+        } else {
+          // Ma'lumotlarni birinchi navbatda yangilash, keyin loading holatini o'zgartirish
+          // Bu emptyMessage ko'rinishini oldini oladi
+          setAllData(dataWithId);
+          // Check if we have more data to load
+          const hasMoreData = dataWithId.length < total;
+          console.log('[Materials] Initial load - set data:', {
+            dataLength: dataWithId.length,
+            totalCount: total,
+            hasMoreData,
+          });
+          setHasMore(hasMoreData);
+          // Ma'lumotlar yangilangandan keyin loading holatini o'zgartirish
+          // React state update'lar asinxron bo'lgani uchun, setTimeout orqali keyingi render'da o'zgartirish
+          setTimeout(() => {
+            setLoading(false);
+          }, 0);
+        }
+
+        setCurrentPage(pageNum);
+      } catch (error: any) {
+        // Ignore abort errors
+        if (error.name === 'CanceledError' || error.name === 'AbortError') {
+          console.log('[Materials] Request aborted');
+          return;
+        }
+        console.error('[Materials] Error fetching materials:', error);
+        if (!append) {
+          setAllData([]);
+          setHasMore(false);
+          setLoading(false);
+        } else {
+          setLoadingMore(false);
+        }
+      }
+    },
+    [
+      size,
       debouncedSearchQuery,
       selectedBuilding,
       selectedCategory,
-      selectedUnit
-    });
-    
-    if (append) {
-      setLoadingMore(true);
-      // Ensure main loading is false when loading more
-      setLoading(false);
-    } else {
-      setLoading(true);
-      // Ensure loading more is false when initial loading
-      setLoadingMore(false);
-    }
-    
-    try {
-      const params: any = {
-        page: pageNum,
-        size,
-        search: debouncedSearchQuery,
-        type: 'MATERIAL',
-        sourceId: selectedBuilding !== 'all' ? Number(selectedBuilding) : undefined,
-        workCategoryId: selectedCategory !== 'all' ? Number(selectedCategory) : undefined,
-        unitId: selectedUnit !== 'all' ? Number(selectedUnit) : undefined,
-        sorts: sorts.length > 0 ? sorts : undefined,
-      };
-
-      const res = await materialsGet(params, signal);
-      const dataWithId = (res.data || []).map((item) => ({
-        ...item,
-        id: item.resourceTypeId,
-      }));
-      
-      const total = res.metadata?.total || 0;
-      
-      console.log('[Materials] fetchMaterials response:', {
-        pageNum,
-        append,
-        receivedCount: dataWithId.length,
-        totalCount: total,
-        currentDataLength: append ? 'will be updated' : dataWithId.length
-      });
-      
-      setTotalCount(total);
-      
-      if (append) {
-        setAllData((prev) => {
-          const updated = [...prev, ...dataWithId];
-          // Check if we have more data to load
-          // If we haven't loaded all items yet, there might be more
-          const hasMoreData = updated.length < total;
-          console.log('[Materials] Append mode - updated data:', {
-            previousLength: prev.length,
-            newItems: dataWithId.length,
-            updatedLength: updated.length,
-            totalCount: total,
-            hasMoreData
-          });
-          setHasMore(hasMoreData);
-          return updated;
-        });
-        setLoadingMore(false);
-      } else {
-        // Ma'lumotlarni birinchi navbatda yangilash, keyin loading holatini o'zgartirish
-        // Bu emptyMessage ko'rinishini oldini oladi
-        setAllData(dataWithId);
-        // Check if we have more data to load
-        const hasMoreData = dataWithId.length < total;
-        console.log('[Materials] Initial load - set data:', {
-          dataLength: dataWithId.length,
-          totalCount: total,
-          hasMoreData
-        });
-        setHasMore(hasMoreData);
-        // Ma'lumotlar yangilangandan keyin loading holatini o'zgartirish
-        // React state update'lar asinxron bo'lgani uchun, setTimeout orqali keyingi render'da o'zgartirish
-        setTimeout(() => {
-          setLoading(false);
-        }, 0);
-      }
-      
-      setCurrentPage(pageNum);
-    } catch (error: any) {
-      // Ignore abort errors
-      if (error.name === 'CanceledError' || error.name === 'AbortError') {
-        console.log('[Materials] Request aborted');
-        return;
-      }
-      console.error('[Materials] Error fetching materials:', error);
-      if (!append) {
-        setAllData([]);
-        setHasMore(false);
-        setLoading(false);
-      } else {
-        setLoadingMore(false);
-      }
-    }
-  }, [size, debouncedSearchQuery, selectedBuilding, selectedCategory, selectedUnit, sorts]);
+      selectedUnit,
+      sorts,
+    ]
+  );
 
   // Initial load with abort controller
   useEffect(() => {
@@ -315,23 +332,29 @@ const Materials = () => {
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
     }
-    
+
     // Create new abort controller
     const abortController = new AbortController();
     abortControllerRef.current = abortController;
-    
+
     setAllData([]);
     setCurrentPage(0);
     setHasMore(true);
-    
+
     fetchMaterials(0, false, abortController.signal);
-    
+
     // Cleanup
     return () => {
       abortController.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedSearchQuery, selectedBuilding, selectedCategory, selectedUnit, sorts]);
+  }, [
+    debouncedSearchQuery,
+    selectedBuilding,
+    selectedCategory,
+    selectedUnit,
+    sorts,
+  ]);
 
   // Intersection Observer for infinite scroll
   useEffect(() => {
@@ -341,7 +364,7 @@ const Materials = () => {
       console.log('[Materials] IntersectionObserver setup skipped:', {
         hasObserverTarget: !!observerTarget.current,
         hasMore,
-        loading
+        loading,
       });
       return;
     }
@@ -351,7 +374,7 @@ const Materials = () => {
       loading,
       loadingMore,
       currentPage,
-      observerTarget: observerTarget.current
+      observerTarget: observerTarget.current,
     });
 
     const observer = new IntersectionObserver(
@@ -363,12 +386,15 @@ const Materials = () => {
           hasMore,
           loading,
           loadingMore,
-          currentPage
+          currentPage,
         });
 
         if (entry.isIntersecting && hasMore && !loading && !loadingMore) {
           const nextPage = currentPage + 1;
-          console.log('[Materials] Triggering fetchMaterials for page:', nextPage);
+          console.log(
+            '[Materials] Triggering fetchMaterials for page:',
+            nextPage
+          );
           // Don't pass signal for infinite scroll
           fetchMaterials(nextPage, true);
         } else {
@@ -376,7 +402,7 @@ const Materials = () => {
             isIntersecting: entry.isIntersecting,
             hasMore,
             loading,
-            loadingMore
+            loadingMore,
           });
         }
       },
@@ -393,7 +419,14 @@ const Materials = () => {
         observer.unobserve(currentTarget);
       }
     };
-  }, [hasMore, loading, loadingMore, currentPage, fetchMaterials, allData.length]);
+  }, [
+    hasMore,
+    loading,
+    loadingMore,
+    currentPage,
+    fetchMaterials,
+    allData.length,
+  ]);
 
   // CRUD operations - direct API calls without hook
   const createMaterial = useCallback(async (data: MaterialCreateRequest) => {
@@ -401,27 +434,30 @@ const Materials = () => {
       await materialCreate(data);
       return { success: true };
     } catch (err: any) {
-      console.error("Create Error:", err);
+      console.error('Create Error:', err);
       return { success: false, error: err.message };
     }
   }, []);
 
-  const updateMaterial = useCallback(async (id: number, data: MaterialUpdateRequest) => {
-    try {
-      await materialUpdate(id, data);
-      return { success: true };
-    } catch (err: any) {
-      console.error("Update Error:", err);
-      return { success: false, error: err.message };
-    }
-  }, []);
+  const updateMaterial = useCallback(
+    async (id: number, data: MaterialUpdateRequest) => {
+      try {
+        await materialUpdate(id, data);
+        return { success: true };
+      } catch (err: any) {
+        console.error('Update Error:', err);
+        return { success: false, error: err.message };
+      }
+    },
+    []
+  );
 
   const deleteMaterial = useCallback(async (id: number) => {
     try {
       await materialDelete(id);
       return { success: true };
     } catch (err: any) {
-      console.error("Delete Error:", err);
+      console.error('Delete Error:', err);
       return { success: false, error: err.message };
     }
   }, []);
@@ -696,7 +732,12 @@ const Materials = () => {
         label: 'Расм',
         accessor: 'url' as any,
         width: 6,
-        visible: (user && !user.roles.some(role => ['FOREMAN', 'SUPPLIER'].includes(role))) ?? false,
+        visible:
+          (user &&
+            !user.roles.some((role) =>
+              ['FOREMAN', 'SUPPLIER'].includes(role)
+            )) ??
+          false,
         render: (url: string, row: MaterialItem) => {
           const hasImage = url && url.trim() !== '';
           return (
@@ -1085,7 +1126,7 @@ const Materials = () => {
           sourceId: Number(requestSource) || 0,
           date: requestDate || undefined,
           comment: requestNote ?? '',
-          items,
+          items: items,
         },
       };
 
@@ -1280,7 +1321,7 @@ const Materials = () => {
             />
             {/* Loading more indicator and observer target - faqat scroll qilinganda */}
             {hasMore && !loading && allData.length > 0 && (
-              <div 
+              <div
                 ref={(el) => {
                   observerTarget.current = el;
                 }}
@@ -1301,7 +1342,14 @@ const Materials = () => {
             <div className="border-t border-gray-200 bg-white/80 backdrop-blur-sm px-6 py-4">
               <div className="flex items-center justify-between">
                 <div className="text-sm text-gray-600">
-                  Кўрсатилмоқда: <span className="font-semibold text-gray-900">{allData.length}</span> / <span className="font-semibold text-gray-900">{totalCount}</span>
+                  Кўрсатилмоқда:{' '}
+                  <span className="font-semibold text-gray-900">
+                    {allData.length}
+                  </span>{' '}
+                  /{' '}
+                  <span className="font-semibold text-gray-900">
+                    {totalCount}
+                  </span>
                 </div>
                 {!hasMore && allData.length > 0 && (
                   <div className="text-xs text-gray-500">

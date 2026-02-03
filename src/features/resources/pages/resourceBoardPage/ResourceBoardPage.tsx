@@ -32,16 +32,21 @@ import type {
   ColumnStatus,
   ResourceRequestPermission,
 } from './types';
+import { ImagePreviewDialog } from '../../components/ImagePreviewDialog';
 
 const ResourceBoardPage = () => {
   const toast = useAppToast();
-  
+
   // State
-  const [requisitions, setRequisitions] = useState<ResourceRequisitionWithUI[]>([]);
+  const [requisitions, setRequisitions] = useState<ResourceRequisitionWithUI[]>(
+    []
+  );
   const [totalCount, setTotalCount] = useState(0);
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(10);
   const [search, setSearch] = useState('');
+  const [imageModalOpen, setImageModalOpen] = useState(false);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState<string>('');
   const debouncedSearch = useDebounce(search, 500);
   const [summaryCounts, setSummaryCounts] = useState({
     requests: 0,
@@ -49,10 +54,11 @@ const ResourceBoardPage = () => {
     send: 0,
     done: 0,
   });
-  
+
   // Permissions state
-  const [permissionsData, setPermissionsData] = useState<ResourceRequestPermission>({});
-  
+  const [permissionsData, setPermissionsData] =
+    useState<ResourceRequestPermission>({});
+
   // Modal state for "So'rovlar" -> "Jarayonda"
   const [moveModalOpen, setMoveModalOpen] = useState(false);
   const [selectedMoveItem, setSelectedMoveItem] = useState<{
@@ -70,7 +76,9 @@ const ResourceBoardPage = () => {
     requisitionId: number;
     item: ResourceRequisitionItem;
   } | null>(null);
-  const [selectedEditVendorId, setSelectedEditVendorId] = useState<number | null>(null);
+  const [selectedEditVendorId, setSelectedEditVendorId] = useState<
+    number | null
+  >(null);
   const [editGivenAmount, setEditGivenAmount] = useState<number>(0);
   const [editUnitPrice, setEditUnitPrice] = useState<number>(0);
   const [editing, setEditing] = useState(false);
@@ -82,22 +90,24 @@ const ResourceBoardPage = () => {
     item: ResourceRequisitionItem;
   } | null>(null);
   const [archiving, setArchiving] = useState(false);
-  
+
   // Drag state
   const [draggedItem, setDraggedItem] = useState<{
     item: ResourceRequisitionItem;
     requisitionId: number;
     fromStatus: ColumnStatus;
   } | null>(null);
-  const [dragOverColumn, setDragOverColumn] = useState<ColumnStatus | null>(null);
-  
+  const [dragOverColumn, setDragOverColumn] = useState<ColumnStatus | null>(
+    null
+  );
+
   // Load vendors
   const {
     contractors: vendors,
     loading: vendorsLoading,
     refetch: refetchVendors,
   } = useContractors({ page: 0, size: 100 });
-  
+
   const { fetchRequisitions, loadItems } = useResourceBoard(
     page,
     pageSize,
@@ -260,8 +270,7 @@ const ResourceBoardPage = () => {
         // eslint-disable-next-line no-console
         console.error('Error loading item detail:', error);
         const message =
-          error?.response?.data?.message ||
-          'Маълумотларни юклашда хатолик';
+          error?.response?.data?.message || 'Маълумотларни юклашда хатолик';
         toast.error('Хатолик', message);
       }
     },
@@ -269,7 +278,12 @@ const ResourceBoardPage = () => {
   );
 
   const handleEditInProgressConfirm = useCallback(async () => {
-    if (!selectedEditItem || !selectedEditVendorId || !editGivenAmount || !editUnitPrice) {
+    if (
+      !selectedEditItem ||
+      !selectedEditVendorId ||
+      !editGivenAmount ||
+      !editUnitPrice
+    ) {
       toast.error('Хатолик', 'Барча майдонларни тўлдиринг');
       return;
     }
@@ -395,16 +409,30 @@ const ResourceBoardPage = () => {
     (requisitionId: number) => {
       const requisition = requisitions.find((r) => r.id === requisitionId);
       if (!requisition) return;
-      
+
       // Get first item from done column for display purposes
       const doneItem = requisition.groups?.done?.items?.[0];
       if (!doneItem) return;
-      
+
       setItemToArchive({ requisitionId, item: doneItem });
       setArchiveDialogOpen(true);
     },
     [requisitions]
   );
+
+  const handleImageClick = (imageUrl: string) => {
+    console.log('handleImageClick', handleImageClick);
+
+    setImagePreviewUrl(imageUrl);
+    setImageModalOpen(true);
+  };
+
+  const handleImageClick2 = (imageUrl: string) => {
+    console.log('handleImageClick', handleImageClick);
+
+    setImagePreviewUrl(imageUrl);
+    setImageModalOpen(true);
+  };
 
   const handleArchiveConfirm = useCallback(async () => {
     if (!itemToArchive) return;
@@ -438,7 +466,7 @@ const ResourceBoardPage = () => {
         onPageChange={setPage}
         onPageSizeChange={setPageSize}
       />
-      
+
       <div className="sticky top-[73px] z-10 bg-white/95 backdrop-blur-sm border-b border-gray-200 shadow-sm px-6 py-2">
         <SummaryCards
           requestsCount={summaryCounts.requests}
@@ -459,8 +487,12 @@ const ResourceBoardPage = () => {
               onLoadItems={handleLoadItems}
               onMoveToPending={handleMoveToPending}
               onMoveToDone={handleMoveToDone}
-              onAcceptPending={canUpdateChildStatus ? handleAcceptPending : undefined}
-              onRejectPending={canUpdateChildStatus ? handleRejectPending : undefined}
+              onAcceptPending={
+                canUpdateChildStatus ? handleAcceptPending : undefined
+              }
+              onRejectPending={
+                canUpdateChildStatus ? handleRejectPending : undefined
+              }
               onEditInProgress={handleEditInProgressItem}
               onArchive={handleArchive}
               canMoveToPending={canMoveToPending}
@@ -468,6 +500,7 @@ const ResourceBoardPage = () => {
               dragOverColumn={dragOverColumn}
               onDragItemChange={setDraggedItem}
               onDragOverColumnChange={setDragOverColumn}
+              handleImageClick={handleImageClick}
             />
           ))}
         </div>
@@ -490,6 +523,7 @@ const ResourceBoardPage = () => {
         onVendorChange={setSelectedVendorId}
         onGivenAmountChange={setGivenAmount}
         onUnitPriceChange={setUnitPrice}
+        onClickImage={handleImageClick2}
       />
 
       {/* Modal for "Jarayonda" edit */}
@@ -509,6 +543,7 @@ const ResourceBoardPage = () => {
         onVendorChange={setSelectedEditVendorId}
         onGivenAmountChange={setEditGivenAmount}
         onUnitPriceChange={setEditUnitPrice}
+        onClickImage={handleImageClick2}
       />
 
       {/* Archive confirmation dialog */}
@@ -519,14 +554,19 @@ const ResourceBoardPage = () => {
             <AlertDialogDescription>
               {itemToArchive && (
                 <>
-                  <span className="font-semibold">{itemToArchive.item.name}</span> ресурсини
-                  архивга ўтказишни тасдиқлайсизми? Бу ресурс бордда кўринади.
+                  <span className="font-semibold">
+                    {itemToArchive.item.name}
+                  </span>{' '}
+                  ресурсини архивга ўтказишни тасдиқлайсизми? Бу ресурс бордда
+                  кўринади.
                 </>
               )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={archiving}>Бекор қилиш</AlertDialogCancel>
+            <AlertDialogCancel disabled={archiving}>
+              Бекор қилиш
+            </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleArchiveConfirm}
               disabled={archiving}
@@ -537,6 +577,13 @@ const ResourceBoardPage = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <ImagePreviewDialog
+        open={imageModalOpen}
+        onOpenChange={setImageModalOpen}
+        imageUrl={imagePreviewUrl}
+        alt="Material"
+      />
     </div>
   );
 };
