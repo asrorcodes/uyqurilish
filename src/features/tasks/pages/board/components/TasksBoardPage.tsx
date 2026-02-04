@@ -1,6 +1,7 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
-import { BoardFilters } from './BoardFilters';
+import { BoardFilters, type ViewMode } from './BoardFilters';
 import { KanbanBoard } from './KanbanBoard';
+import { WorksTable } from './WorksTable';
 import { MoveToProgressModal } from './MoveToProgressModal';
 import { EditWorkOrderModal } from './EditWorkOrderModal';
 import { ViewCreatedWorkModal } from './ViewCreatedWorkModal';
@@ -41,6 +42,17 @@ const TasksBoardPage = () => {
   const [selectedStatus, setSelectedStatus] = useState<BoardStatus | null>(
     null
   );
+  
+  // View mode state
+  const [viewMode, setViewMode] = useState<ViewMode>('board');
+  const tableSize = 20; // Fixed size for lazy loading
+  
+  // Archived column visibility state
+  const [showArchived, setShowArchived] = useState(false);
+  
+  // Refresh state for WorksTable
+  const [tableRefreshTrigger, setTableRefreshTrigger] = useState(0);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Permissions state
   const [workRequestPermissions, setWorkRequestPermissions] = useState<{
@@ -57,18 +69,21 @@ const TasksBoardPage = () => {
     created,
     inProgress,
     finished,
+    archived,
     categories,
     loading,
+    isFetching,
     createdLoading,
     inProgressLoading,
     finishedLoading,
+    archivedLoading,
     error,
     handleStatusChange: handleStatusChangeApi,
     handleReorder: handleReorderApi,
     handleDeleteCreatedWork,
     handleDeleteWorkOrder,
     refetch,
-  } = useBoardData(filters);
+  } = useBoardData(filters, showArchived);
 
   // Filters'larni localStorage'да сақлаш / ўқиш
   // Key: 'board-filters'
@@ -231,23 +246,6 @@ const TasksBoardPage = () => {
     fetchPermissions();
   }, []);
 
-  const hasActiveFilters = useMemo(
-    () =>
-      !!(
-        filters.search ||
-        filters.buildingIds ||
-        filters.buildingSectionIds ||
-        filters.workCategoryIds ||
-        filters.startDate ||
-        filters.endDate
-      ),
-    [filters]
-  );
-
-  const handleClearFilters = useCallback(() => {
-    setFilters({});
-  }, []);
-
   const handleFiltersChange = useCallback((nextFilters: BoardFiltersType) => {
     setFilters(nextFilters);
   }, []);
@@ -293,8 +291,8 @@ const TasksBoardPage = () => {
           !workRequestPermissions.isUpdateStatus
         ) {
           toast.error(
-            'Xatolik',
-            "Яратилди -> Жараёнда o'tkazish uchun ruxsat yo'q"
+            'Хатолик',
+            "Яратилди -> Жараёнда ўтказиш учун рухсат йўқ"
           );
           return;
         }
@@ -330,8 +328,8 @@ const TasksBoardPage = () => {
           !workRequestPermissions.isUpdateChildStatus
         ) {
           toast.error(
-            'Xatolik',
-            "Жараёнда <-> Якунланди o'zgartirishlar uchun ruxsat yo'q"
+            'Хатолик',
+            "Жараёнда <-> Якунланди ўзгартиришлар учун рухсат йўқ"
           );
           return;
         }
@@ -390,17 +388,17 @@ const TasksBoardPage = () => {
         // Use updateWorkStatus to archive (only for IN_PROGRESS and FINISHED)
         if (work.status === 'IN_PROGRESS' || work.status === 'FINISHED') {
           await updateWorkStatus(work.id, 'ARCHIVED');
-          toast.success('Muvaffaqiyatli', 'Иш архивланди');
+          toast.success('Муваффақиятли', 'Иш архивланди');
           await refetch();
         } else {
           await archiveCreatedWorks([work.id]);
-          toast.success('Muvaffaqiyatli', 'Иш архивланди');
+          toast.success('Муваффақиятли', 'Иш архивланди');
           await refetch();
         }
       } catch (error: any) {
         console.error('Error archiving work:', error);
         toast.error(
-          'Xatolik',
+          'Хатолик',
           error?.response?.data?.message || 'Архивлашда хатолик'
         );
       }
@@ -464,8 +462,8 @@ const TasksBoardPage = () => {
         })
       );
       toast.success(
-        'Muvaffaqiyatli',
-        `${selectedWorkIds.length} ta иш якунланди`
+        'Муваффақиятли',
+        `${selectedWorkIds.length} та иш якунланди`
       );
       setSelectedWorkIds([]);
       setSelectedStatus(null);
@@ -473,7 +471,7 @@ const TasksBoardPage = () => {
     } catch (error: any) {
       console.error('Error completing works:', error);
       toast.error(
-        'Xatolik',
+        'Хатолик',
         error?.response?.data?.message || 'Якунлашда хатолик'
       );
     }
@@ -497,8 +495,8 @@ const TasksBoardPage = () => {
       if (selectedStatus === 'CREATED') {
         await archiveCreatedWorks(selectedWorkIds);
         toast.success(
-          'Muvaffaqiyatli',
-          `${selectedWorkIds.length} ta иш архивланди`
+          'Муваффақиятли',
+          `${selectedWorkIds.length} та иш архивланди`
         );
         setSelectedWorkIds([]);
         setSelectedStatus(null);
@@ -509,7 +507,7 @@ const TasksBoardPage = () => {
       // IN_PROGRESS va FINISHED status uchun eski logika
       if (selectedStatus !== 'IN_PROGRESS' && selectedStatus !== 'FINISHED') {
         toast.error(
-          'Xatolik',
+          'Хатолик',
           'Фақат "Яратилди", "Жараёнда" ва "Якунланди" ишларни архивлаш мумкин'
         );
         return;
@@ -525,8 +523,8 @@ const TasksBoardPage = () => {
         worksToArchive.map((work) => updateWorkStatus(work.id, 'ARCHIVED'))
       );
       toast.success(
-        'Muvaffaqiyatli',
-        `${selectedWorkIds.length} ta иш архивланди`
+        'Муваффақиятли',
+        `${selectedWorkIds.length} та иш архивланди`
       );
       setSelectedWorkIds([]);
       setSelectedStatus(null);
@@ -534,7 +532,7 @@ const TasksBoardPage = () => {
     } catch (error: any) {
       console.error('Error archiving works:', error);
       toast.error(
-        'Xatolik',
+        'Хатолик',
         error?.response?.data?.message || 'Архивлашда хатолик'
       );
     }
@@ -568,7 +566,7 @@ const TasksBoardPage = () => {
   // Handle request money
   const handleRequestMoney = useCallback(() => {
     if (selectedWorks.length === 0) {
-      toast.error('Xatolik', 'Ишлар танланмаган');
+      toast.error('Хатолик', 'Ишлар танланмаган');
       return;
     }
     setRequestMoneyModalOpen(true);
@@ -611,6 +609,27 @@ const TasksBoardPage = () => {
     }
   }, [boardHeader?.setActions]);
 
+  // Handle refresh - works for both board and table views
+  const handleRefresh = useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      if (viewMode === 'board') {
+        // Refresh board data
+        await refetch();
+      } else {
+        // Refresh table data
+        setTableRefreshTrigger((prev) => prev + 1);
+      }
+    } catch (error) {
+      console.error('Error refreshing data:', error);
+    } finally {
+      // Keep loading state for a bit to show feedback
+      setTimeout(() => {
+        setIsRefreshing(false);
+      }, 500);
+    }
+  }, [viewMode, refetch]);
+
   return (
     <div className="h-full flex flex-col bg-slate-50">
       {/* Filters – sticky navbar */}
@@ -618,14 +637,23 @@ const TasksBoardPage = () => {
         <BoardFilters
           filters={filters}
           onFiltersChange={handleFiltersChange}
-          onClearFilters={handleClearFilters}
-          hasActiveFilters={hasActiveFilters}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
+          isFetching={isFetching || isRefreshing}
+          onRefresh={handleRefresh}
+          isRefreshing={isRefreshing}
         />
       </div>
 
-      {/* Kanban board yoki loader */}
+      {/* Kanban board yoki Table view yoki loader */}
       <div className="flex-1 overflow-hidden px-4 pb-4 pt-3 relative">
-        {loading ? (
+        {viewMode === 'table' ? (
+          <WorksTable
+            size={tableSize}
+            searchQuery={filters.search}
+            refreshTrigger={tableRefreshTrigger}
+          />
+        ) : loading ? (
           <div className="h-full flex items-center justify-center">
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 px-8 py-6 flex flex-col items-center gap-4 max-w-md w-full">
               <div className="flex items-center justify-center w-12 h-12 rounded-full bg-blue-50">
@@ -650,14 +678,14 @@ const TasksBoardPage = () => {
           <div className="h-full flex items-center justify-center">
             <div className="text-center space-y-4">
               <div className="text-red-600 text-lg font-semibold">
-                Xatolik yuz berdi
+                Хатолик юз берди
               </div>
               <div className="text-sm text-gray-600">{error}</div>
               <button
                 onClick={() => refetch()}
                 className="px-4 py-2 bg-[#635bff] text-white rounded-lg hover:bg-[#5548d9] transition-colors text-sm font-medium"
               >
-                Qayta yuklash
+                Қайта юклаш
               </button>
             </div>
           </div>
@@ -667,9 +695,12 @@ const TasksBoardPage = () => {
             created={created}
             inProgress={inProgress}
             finished={finished}
+            archived={archived}
             createdLoading={createdLoading}
             inProgressLoading={inProgressLoading}
             finishedLoading={finishedLoading}
+            archivedLoading={archivedLoading}
+            isFetching={isFetching}
             onCardClick={handleCardClick}
             onStatusChange={handleStatusChange}
             selectedCategoryIds={selectedCategoryIds}
@@ -681,6 +712,9 @@ const TasksBoardPage = () => {
             selectedIds={selectedWorkIds}
             onToggleSelect={handleToggleSelectWork}
             selectedStatus={selectedStatus}
+            searchQuery={filters.search}
+            showArchived={showArchived}
+            onShowArchivedChange={setShowArchived}
           />
         )}
       </div>

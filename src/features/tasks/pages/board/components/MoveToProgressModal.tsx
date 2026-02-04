@@ -110,6 +110,8 @@ export const MoveToProgressModal = ({
   const hasAutoSelectedRef = useRef<boolean>(false);
   // Track previous estimateAmount values to detect changes
   const previousEstimateAmountsRef = useRef<Record<number, number | null>>({});
+  // AbortController for cancelling previous API requests
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   // Hooks for dropdowns
   const { buildings } = useBuildings();
@@ -301,15 +303,22 @@ export const MoveToProgressModal = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, open, resourcesLoading]);
 
-  // Modal yopilganda ref ni reset qilish
+  // Modal yopilganda ref ni reset qilish va eski request'larni bekor qilish
   useEffect(() => {
     if (!open) {
       hasAutoSelectedRef.current = false;
       previousEstimateAmountsRef.current = {};
+      
+      // Cancel any pending API requests
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+        abortControllerRef.current = null;
+      }
     }
   }, [open]);
 
-  // Debounce: amount o'zgarganda 1 soniyadan keyin avtomatik refetch
+  // Debounce + API Request Cancellation: amount o'zgarganda 500ms dan keyin avtomatik refetch
+  // Eski (hali tugamagan) request'lar avtomatik cancel qilinadi
   useEffect(() => {
     if (!open || !work) return;
 
@@ -317,17 +326,43 @@ export const MoveToProgressModal = ({
     if (amount === workAmount) return;
 
     const timeoutId = setTimeout(async () => {
-      // workAmount ni yangilash
-      setWorkAmount(amount);
-      // Auto-select ref ni reset qilish (yangi ma'lumotlar kelganda qayta tanlash uchun)
-      hasAutoSelectedRef.current = false;
-      // API so'rovini yangi workAmount bilan yuborish
-      if (refetchResources) {
-        await refetchResources(amount);
+      // 1. Eski API request'ni bekor qilish (agar hali tugamagan bo'lsa)
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
       }
-    }, 1000); // 1 soniya
 
-    return () => clearTimeout(timeoutId);
+      // 2. Yangi AbortController yaratish
+      const newAbortController = new AbortController();
+      abortControllerRef.current = newAbortController;
+
+      try {
+        // 3. workAmount ni yangilash
+        setWorkAmount(amount);
+        
+        // 4. Auto-select ref ni reset qilish (yangi ma'lumotlar kelganda qayta tanlash uchun)
+        hasAutoSelectedRef.current = false;
+        
+        // 5. API so'rovini yangi workAmount va AbortSignal bilan yuborish
+        if (refetchResources) {
+          await refetchResources(amount, newAbortController.signal);
+        }
+      } catch (error: any) {
+        // AbortError'ni ignore qilamiz - bu normal holat (request cancel qilindi)
+        if (error.name !== 'CanceledError' && error.name !== 'AbortError') {
+          console.error('Error refetching resources:', error);
+        }
+      } finally {
+        // 6. Agar bu hali eng oxirgi request bo'lsa, AbortController'ni tozalash
+        if (abortControllerRef.current === newAbortController) {
+          abortControllerRef.current = null;
+        }
+      }
+    }, 500); // 500ms - tez va samarali ⚡
+
+    // Cleanup: timeout va eski request'ni bekor qilish
+    return () => {
+      clearTimeout(timeoutId);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [amount, open, work]);
 
@@ -563,6 +598,43 @@ export const MoveToProgressModal = ({
 
   if (!work) return null;
 
+  // Estimation progress: "Режа бўйича миқдор" = 100%, "Иш миқдори" шундан неча фоиз
+  //   const plannedAmount = work.amount || 0;
+  //   const currentProgressPercent = Math.max(
+  //     0,
+  //     Math.min(100, work.progress || 0)
+  //   );
+  //   const estimationPercent = (() => {
+  //     if (!plannedAmount || !amount) return 0;
+  //     const raw = (amount / plannedAmount) * 100;
+  //     return Math.max(0, raw); // Allow values over 100%
+  //   })();
+
+  // Estimation progress
+  const plannedAmount = work.amount || 0;
+  const completedAmount = work.completedAmount || 0;
+
+  // Hozirgi bajarilgan foiz (completedAmount asosida)
+  const currentProgressPercent = (() => {
+    if (!plannedAmount || !completedAmount) return 0;
+    const raw = (completedAmount / plannedAmount) * 100;
+    return Math.max(0, Math.min(100, raw));
+  })();
+
+  // Yangi amount qo'shilganda jami bo'ladigan foiz
+  const estimationPercent = (() => {
+    if (!plannedAmount || !amount) return 0;
+    const totalAmount = completedAmount + amount;
+    const raw = (totalAmount / plannedAmount) * 100;
+    return Math.max(0, raw); // Allow values over 100%
+  })();
+
+  // Жами эҳтимолий фоиз: ҳозирги бажарилган + ушбу "Иш миқдори" қўшилганда
+  // const totalPotentialPercent = Math.max(
+  //   0,
+  //   Math.min(100, currentProgressPercent + estimationPercent)
+  // );
+
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
@@ -688,8 +760,8 @@ export const MoveToProgressModal = ({
                                   checked
                                     ? 'bg-blue-50/40'
                                     : isDisabled
-                                    ? 'bg-gray-100 cursor-not-allowed opacity-60'
-                                    : 'hover:bg-gray-50'
+                                      ? 'bg-gray-100 cursor-not-allowed opacity-60'
+                                      : 'hover:bg-gray-50'
                                 }`}
                               >
                                 <div className="flex items-center gap-3">
@@ -983,14 +1055,14 @@ export const MoveToProgressModal = ({
                         <div className="space-y-2 max-h-[120px] overflow-y-auto">
                           {summaryItems.map((item) => {
                             const qty = quantities[item.resourceTypeId] ?? 0;
-                            const price = item.price || 0;
-                            const totalPrice = qty * price;
+                            // const price = item.price || 0;
+                            // const totalPrice = qty * price;
                             return (
                               <div
                                 key={item.resourceTypeId}
                                 className="flex items-center justify-between text-sm bg-white px-3 py-2 rounded border group"
                               >
-                                <div className="flex items-center gap-2 flex-1">
+                                <div className="flex items-center justify-between gap-2 flex-1">
                                   <span className="font-medium">
                                     {getDisplayName(item.materialType, 30)}
                                   </span>
@@ -1001,12 +1073,12 @@ export const MoveToProgressModal = ({
                                     })}{' '}
                                     {item.unit || 'дона'}
                                   </span>
-                                  <span className="text-gray-400">×</span>
+                                  {/* <span className="text-gray-400">×</span>
                                   <span className="text-gray-500">
                                     {formatNumberWithDecimals(price)}
-                                  </span>
+                                  </span> */}
                                 </div>
-                                <div className="flex items-center gap-3">
+                                {/* <div className="flex items-center gap-3">
                                   <span className="font-semibold text-blue-600">
                                     = {formatNumberWithDecimals(totalPrice)}{' '}
                                   </span>
@@ -1019,7 +1091,7 @@ export const MoveToProgressModal = ({
                                   >
                                     <X size={16} />
                                   </button>
-                                </div>
+                                </div> */}
                               </div>
                             );
                           })}
@@ -1206,28 +1278,40 @@ export const MoveToProgressModal = ({
                     {/* Progress bar */}
                     <div className="mb-3">
                       <div
-                        className={`h-2 bg-gray-100 rounded-full overflow-hidden border-2 transition-all ${
-                          (work.progress || 0) >= 100
-                            ? 'border-green-500'
-                            : (work.progress || 0) >= 20
-                            ? 'border-yellow-500'
-                            : 'border-red-500'
+                        className={`relative h-2 bg-gray-100 rounded-full overflow-hidden border-2 transition-all ${
+                          estimationPercent > 100
+                            ? 'border-red-500'
+                            : currentProgressPercent >= 100
+                              ? 'border-green-500'
+                              : estimationPercent > 20 ||
+                                  currentProgressPercent >= 20
+                                ? 'border-yellow-500'
+                                : 'border-red-500'
                         }`}
                       >
+                        {/* Estimation layer: "Иш миқдори" бўйича бўлиши мумкин бўлган фоиз */}
+                        {estimationPercent > 0 && (
+                          <div
+                            className={`absolute inset-y-0 left-0 transition-all ${
+                              estimationPercent > 100
+                                ? 'bg-red-500'
+                                : 'bg-cyan-400/50'
+                            }`}
+                            style={{
+                              width: `${Math.min(100, estimationPercent)}%`,
+                            }}
+                          />
+                        )}
+                        {/* Actual progress layer */}
                         <div
-                          className={`h-full transition-all ${
-                            (work.progress || 0) >= 100
+                          className={`relative h-full transition-all ${
+                            currentProgressPercent >= 100
                               ? 'bg-green-500'
-                              : (work.progress || 0) >= 20
-                              ? 'bg-yellow-500'
-                              : 'bg-red-500'
+                              : currentProgressPercent >= 20
+                                ? 'bg-yellow-500'
+                                : 'bg-red-500'
                           }`}
-                          style={{
-                            width: `${Math.min(
-                              100,
-                              Math.max(0, work.progress || 0)
-                            )}%`,
-                          }}
+                          style={{ width: `${currentProgressPercent}%` }}
                         />
                       </div>
                     </div>
@@ -1236,7 +1320,17 @@ export const MoveToProgressModal = ({
                       <div className="flex items-center justify-between">
                         <span className="text-gray-500">Бажарилган фоиз:</span>
                         <span className="font-semibold text-gray-900">
-                          {formatNumber(work.progress || 0)}%
+                          {formatNumber(currentProgressPercent)}%
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-gray-500">Эҳтимолий фоиз:</span>
+                        <span className="font-semibold text-indigo-600">
+                          {estimationPercent.toLocaleString('uz-UZ', {
+                            minimumFractionDigits: 1,
+                            maximumFractionDigits: 1,
+                          })}
+                          %
                         </span>
                       </div>
                       <div className="flex items-center justify-between">

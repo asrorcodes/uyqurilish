@@ -17,7 +17,7 @@ import type {
 import { useAppToast } from '@/components/common/Toast';
 import { useBoardDataQuery, boardDataKeys } from './useBoardDataQuery';
 
-export const useBoardData = (filters: BoardFilters) => {
+export const useBoardData = (filters: BoardFilters, showArchived = false) => {
   const toast = useAppToast();
   const queryClient = useQueryClient();
 
@@ -27,13 +27,16 @@ export const useBoardData = (filters: BoardFilters) => {
     created,
     inProgress,
     finished,
+    archived,
     categories,
     loading,
+    isFetching,
     error,
     refetch: queryRefetch,
     createdQuery,
     activeQuery,
-  } = useBoardDataQuery(filters);
+    archivedQuery,
+  } = useBoardDataQuery(filters, showArchived);
 
   // Refetch function - React Query refetch'ni chaqiramiz
   const refetch = useCallback(
@@ -169,7 +172,7 @@ export const useBoardData = (filters: BoardFilters) => {
             newStatus === 'IN_PROGRESS'
               ? old.inProgress.filter((w: BoardWorkItem) => w.id !== work.id)
               : old.finished.filter((w: BoardWorkItem) => w.id !== work.id);
-          const newArray = [...filtered];
+            const newArray = [...filtered];
           const clampedIndex = Math.max(
             0,
             Math.min(insertIndex, newArray.length)
@@ -201,7 +204,7 @@ export const useBoardData = (filters: BoardFilters) => {
           }
 
           // Add to new status
-          if (newStatus === 'IN_PROGRESS') {
+        if (newStatus === 'IN_PROGRESS') {
             if (insertIndex !== undefined && old.inProgress.length > 0) {
               const targetIndex = Math.max(
                 0,
@@ -219,10 +222,10 @@ export const useBoardData = (filters: BoardFilters) => {
               );
               newArray.splice(clampedIndex, 0, updatedWork);
               newData.inProgress = newArray;
-            } else {
+          } else {
               newData.inProgress = [...newData.inProgress, updatedWork];
-            }
-          } else if (newStatus === 'FINISHED') {
+          }
+        } else if (newStatus === 'FINISHED') {
             if (insertIndex !== undefined && old.finished.length > 0) {
               const targetIndex = Math.max(
                 0,
@@ -240,10 +243,10 @@ export const useBoardData = (filters: BoardFilters) => {
               );
               newArray.splice(clampedIndex, 0, updatedWork);
               newData.finished = newArray;
-            } else {
+          } else {
               newData.finished = [...newData.finished, updatedWork];
-            }
           }
+        }
 
           return newData;
         };
@@ -428,11 +431,15 @@ export const useBoardData = (filters: BoardFilters) => {
     finished,
     // Global loading (initial yuklanish uchun)
     loading,
+    isFetching, // Background fetch indicator
     error,
-    // Column-level loading (filter paytida har bir ustun uchun)
-    createdLoading: createdQuery?.isFetching ?? false,
-    inProgressLoading: activeQuery?.isFetching ?? false,
-    finishedLoading: activeQuery?.isFetching ?? false,
+    // Column-level loading (faqat initial loading uchun, background refetch uchun emas)
+    // isFetching background refetch paytida true bo'lib qoladi, shuning uchun isLoading ishlatamiz
+    createdLoading: createdQuery?.isLoading ?? false,
+    inProgressLoading: activeQuery?.isLoading ?? false,
+    finishedLoading: activeQuery?.isLoading ?? false,
+    archived,
+    archivedLoading: archivedQuery?.isLoading ?? false,
     refetch,
     handleMoveToProgress,
     handleStatusChange,

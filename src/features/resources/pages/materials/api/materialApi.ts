@@ -25,7 +25,8 @@ export interface MaterialsParams {
 
 // GET - Barcha materiallarni olish
 export const materialsGet = async (
-  params: MaterialsParams
+  params: MaterialsParams,
+  signal?: AbortSignal
 ): Promise<MaterialResponse> => {
   const query = new URLSearchParams();
 
@@ -50,7 +51,8 @@ export const materialsGet = async (
   }
 
   const res = await api.get<MaterialResponse>(
-    `/resources/all?${query.toString()}`
+    `/resources/all?${query.toString()}`,
+    { signal }
   );
   return res.data;
 };

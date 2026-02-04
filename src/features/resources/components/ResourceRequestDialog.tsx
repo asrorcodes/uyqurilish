@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo } from 'react';
+import { memo, useCallback, useEffect, useMemo } from 'react';
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -38,6 +38,11 @@ interface RequestItem {
   unitCode?: string;
   available?: number;
   amount?: number;
+  planAmount?: number;
+  usedAmount?: number;
+  progressAmount?: number;
+  pendingAmount?: number;
+  planRestAmount?: number;
 }
 
 interface ResourceRequestDialogProps {
@@ -94,6 +99,20 @@ export const ResourceRequestDialog = memo(
     submitLoading,
     selectedCount,
   }: ResourceRequestDialogProps) => {
+    useEffect(() => {
+      if (open && requestItems.length > 0) {
+        requestItems.forEach((item) => {
+          const key = Number(
+            item.id ?? item.resourceTypeId ?? item.resourceId ?? 0
+          );
+
+          if (requestQty[key] === undefined && item.planRestAmount) {
+            onQtyChange(key, item.planRestAmount);
+          }
+        });
+      }
+    }, [open, requestItems]);
+
     const handleQtyChange = useCallback(
       (key: number) => (value: number) => {
         onQtyChange(key, value);
@@ -130,15 +149,17 @@ export const ResourceRequestDialog = memo(
       if (requestItems.length === 0) return false;
 
       // Check if ALL items have quantity > 0
-      const allItemsHaveQuantity = requestItems.every((item) => {
-        const key = Number(
-          item.id ?? item.resourceTypeId ?? item.resourceId ?? 0
-        );
-        const qty = requestQty[key] || 0;
-        return qty > 0;
-      });
+      //   const allItemsHaveQuantity = requestItems.every((item) => {
+      //     const key = Number(
+      //       item.id ?? item.resourceTypeId ?? item.resourceId ?? 0
+      //     );
+      //     const qty = requestQty[key] || 0;
+      //     return qty > 0;
+      //   });
 
-      return allItemsHaveQuantity;
+      //   console.log('isFormValid: allItemsHaveQuantity', allItemsHaveQuantity);
+
+      return true;
     }, [requestSource, requestItems, requestQty]);
 
     const renderTableRows = useMemo(() => {
@@ -180,29 +201,52 @@ export const ResourceRequestDialog = memo(
           item.materialType || item.name || item.resourceTypeName || '—';
         const unit = item.unit || item.unitCode || '';
         const code = item.code || item.resourceCode || '';
+        const give = item.usedAmount || 0;
+        const totalPlan = item.planAmount || 0;
+        const restPlan = item.planRestAmount || 0;
         const available = item.available ?? item.amount ?? 0;
+        const currentQty =
+          requestQty[key] !== undefined ? requestQty[key] : item.planRestAmount;
 
         // Slice name if too long (max 40 characters)
         const displayName = name.length > 40 ? `${name.slice(0, 40)}...` : name;
 
         return (
           <tr key={`${key}-${code}`} className="border-t">
-            <td className="px-4 py-3">
+            <td className="px-1 py-1">
               <div className="font-medium" title={name}>
                 {displayName}
               </div>
               <div className="text-xs text-gray-500">{code}</div>
             </td>
-            <td className="px-4 py-3 text-center">{unit}</td>
-            <td className="px-4 py-3 text-center tabular-nums">
+            <td className="px-1 py-1 text-center">{unit}</td>
+            <td className="px-1 py-1 text-center">
+              {totalPlan.toLocaleString('en-US', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 3,
+              })}
+            </td>
+            <td className="px-1 py-1 text-center">
+              {give.toLocaleString('en-US', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 3,
+              })}
+            </td>
+            <td className="px-1 py-1 text-center">
+              {restPlan.toLocaleString('en-US', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 3,
+              })}
+            </td>
+            <td className="px-1 py-1 text-center tabular-nums">
               {available.toLocaleString('en-US', {
                 minimumFractionDigits: 0,
                 maximumFractionDigits: 3,
               })}
             </td>
-            <td className="px-4 py-3 text-center">
+            <td className="px-1 py-1 text-center">
               <FormattedNumberInput
-                value={requestQty[key] || 0}
+                value={currentQty}
                 onChange={handleQtyChange(key)}
                 placeholder="Миқдор"
                 className="h-9 w-32 mx-auto text-right"
@@ -230,7 +274,7 @@ export const ResourceRequestDialog = memo(
             <AlertDialogDescription>{description}</AlertDialogDescription>
           </AlertDialogHeader>
 
-          <div className='flex items-center justify-between'>
+          <div className="flex items-center justify-between">
             {/* Source */}
             <div className="space-y-2">
               <label className="text-sm font-medium">Манба</label>
@@ -268,10 +312,13 @@ export const ResourceRequestDialog = memo(
             <table className="min-w-full table-auto text-sm">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-4 py-2 text-left">{itemLabel}</th>
-                  <th className="px-4 py-2 text-center">Бирлик</th>
-                  <th className="px-4 py-2 text-center">Мавжуд миқдор</th>
-                  <th className="px-4 py-2 text-center">Сўралаётган миқдор</th>
+                  <th className="px-1 py-1 text-left">{itemLabel}</th>
+                  <th className="px-1 py-1 text-center">Бирлик</th>
+                  <th className="px-1 py-1 text-center">Режада жами</th>
+                  <th className="px-1 py-1 text-center">Ишлатилган</th>
+                  <th className="px-1 py-1 text-center">Режада қолди</th>
+                  <th className="px-1 py-1 text-center">Омборда мавжуд</th>
+                  <th className="px-1 py-1 text-center">Сўралаётган миқдор</th>
                 </tr>
               </thead>
               <tbody>{renderTableRows}</tbody>

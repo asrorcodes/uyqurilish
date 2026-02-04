@@ -52,7 +52,7 @@ export const MaterialDialog = memo(({
       setFormData({
         name: material.materialType,
         code: material.code,
-        category: material.categoryId.toString(),
+        category: '',
         unit: material.unitId.toString(),
         type: "MATERIAL",
       });

@@ -1,5 +1,5 @@
-import { memo, useCallback, useMemo } from 'react';
-import { Search, X } from 'lucide-react';
+import { memo, useCallback, useMemo, useState, useEffect } from 'react';
+import { Search, LayoutGrid, Table2, Loader2, RefreshCw } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import type { BoardFilters as BoardFiltersType } from '../types';
@@ -10,20 +10,51 @@ import {
   useBrigadirsQuery,
 } from '../hooks/useBoardFilters';
 
+export type ViewMode = 'board' | 'table';
+
 interface BoardFiltersProps {
   filters: BoardFiltersType;
   onFiltersChange: (filters: BoardFiltersType) => void;
-  onClearFilters: () => void;
-  hasActiveFilters: boolean;
+  viewMode?: ViewMode;
+  onViewModeChange?: (mode: ViewMode) => void;
+  isFetching?: boolean; // Background fetch indicator
+  onRefresh?: () => void; // Refresh callback
+  isRefreshing?: boolean; // Refresh loading state
 }
 
 export const BoardFilters = memo(
   ({
     filters,
     onFiltersChange,
-    onClearFilters,
-    hasActiveFilters,
+    viewMode = 'board',
+    onViewModeChange,
+    isFetching = false,
+    onRefresh,
+    isRefreshing = false,
   }: BoardFiltersProps) => {
+    // Local search state for immediate UI feedback
+    const [localSearch, setLocalSearch] = useState(filters.search || '');
+    
+    // Pending state: localSearch !== filters.search (debouncing)
+    const isPending = localSearch !== (filters.search || '');
+
+    // Sync local search with filters when filters.search changes externally
+    useEffect(() => {
+      setLocalSearch(filters.search || '');
+    }, [filters.search]);
+
+    // Debounce search - update filters after 500ms delay
+    useEffect(() => {
+      const timer = setTimeout(() => {
+        if (localSearch !== (filters.search || '')) {
+          onFiltersChange({ ...filters, search: localSearch || undefined });
+        }
+      }, 500);
+
+      return () => clearTimeout(timer);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [localSearch]); // Only depend on localSearch for debouncing, filters and onFiltersChange are stable
+
     // React Query hooks - ma'lumotlar cache'lanadi va avtomatik yangilanadi
     const {
       data: buildings = [],
@@ -49,55 +80,67 @@ export const BoardFilters = memo(
     // Options for dropdowns - useMemo bilan optimizatsiya
     const buildingOptions = useMemo(
       () => [
-        { label: 'Объектлар', value: '__ALL__' },
-        ...buildings.map((b: any) => ({
-          label: b.name,
-          value: String(b.id),
-        })),
+        { label: 'Барчаси', value: '__ALL__' },
+      ...buildings.map((b: any) => ({
+      label: b.name,
+      value: String(b.id),
+      })),
       ],
       [buildings]
     );
 
     const categoryOptions = useMemo(
       () => [
-        { label: 'Категориялар', value: '__ALL__' },
-        ...categories.map((c: any) => ({
-          label: c.name,
-          value: String(c.id),
-        })),
+        { label: 'Барчаси', value: '__ALL__' },
+      ...categories.map((c: any) => ({
+      label: c.name,
+      value: String(c.id),
+      })),
       ],
       [categories]
     );
 
     const brigadirOptions = useMemo(
       () => [
-        { label: 'Биргадирлар', value: '__ALL__' },
-        ...brigadirs.map((b: any) => ({
-          value: String(b.id),
-          label: b.fullName || b.name,
-        })),
+        { label: 'Барчаси', value: '__ALL__' },
+      ...brigadirs.map((b: any) => ({
+        value: String(b.id),
+        label: b.fullName || b.name,
+      })),
       ],
       [brigadirs]
     );
 
     return (
       <div className="bg-white border-b border-gray-200 px-4 py-3">
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-end gap-3">
           {/* Search */}
-          <div className="relative flex-1 min-w-[200px]">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 size-4" />
-            <Input
-              placeholder="Қидириш..."
-              value={filters.search || ''}
-              onChange={(e) =>
-                updateFilter('search', e.target.value || undefined)
-              }
-              className="pl-10 h-9 text-sm"
-            />
+          <div className="flex flex-col flex-1 min-w-[200px]">
+            <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+              Қидириш
+            </label>
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 size-4" />
+              <Input
+                placeholder="Қидириш..."
+                value={localSearch}
+                onChange={(e) => setLocalSearch(e.target.value)}
+                className="pl-10 pr-10 h-9 text-sm"
+              />
+              {/* Loading indicator - debouncing yoki fetching */}
+              {(isPending || isFetching) && (
+                <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                  <Loader2 className="size-4 animate-spin text-[#635bff]" />
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Obyektlar (bir nechta tanlash mumkin) */}
-          <div className="max-w-[130px]">
+          <div className="flex flex-col w-[160px] min-w-[160px]">
+            <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+              Объектлар
+            </label>
             <MultiSelectEditableCombobox
               values={
                 !filters.buildingIds || filters.buildingIds.length === 0
@@ -138,7 +181,10 @@ export const BoardFilters = memo(
           </div>
 
           {/* Kategoriyalar (bir nechta tanlash mumkin) */}
-          <div className="max-w-[130px]">
+          <div className="flex flex-col w-[160px] min-w-[160px]">
+            <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+              Категориялар
+            </label>
             <MultiSelectEditableCombobox
               values={
                 !filters.workCategoryIds || filters.workCategoryIds.length === 0
@@ -175,7 +221,10 @@ export const BoardFilters = memo(
           </div>
 
           {/* Бригадир (bir nechta tanlash mumkin) */}
-          <div className="max-w-[130px]">
+          <div className="flex flex-col w-[160px] min-w-[160px]">
+            <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+              Биргадирлар
+            </label>
             <MultiSelectEditableCombobox
               values={
                 !filters.bossId || filters.bossId.length === 0
@@ -209,30 +258,78 @@ export const BoardFilters = memo(
             />
           </div>
 
-          <Input
-            type="date"
-            value={filters.startDate || ''}
-            onChange={(e) => updateFilter('startDate', e.target.value || null)}
-            className="w-[160px] h-9 text-sm min-w-[160px]"
-          />
+          {/* Start Date */}
+          <div className="flex flex-col w-[150px] min-w-[150px]">
+            <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+              Дан
+            </label>
+            <Input
+              type="date"
+              value={filters.startDate || ''}
+              onChange={(e) => updateFilter('startDate', e.target.value || null)}
+              className="h-9 text-sm"
+            />
+          </div>
 
-          <Input
-            type="date"
-            value={filters.endDate || ''}
-            onChange={(e) => updateFilter('endDate', e.target.value || null)}
-            className="w-[160px] h-9 text-sm min-w-[160px]"
-          />
+          {/* End Date */}
+          <div className="flex flex-col w-[150px] min-w-[150px]">
+            <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+              Гача
+            </label>
+            <Input
+              type="date"
+              value={filters.endDate || ''}
+              onChange={(e) => updateFilter('endDate', e.target.value || null)}
+              className="h-9 text-sm"
+            />
+          </div>
 
-          {hasActiveFilters && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onClearFilters}
-              className="h-9"
-            >
-              <X className="size-4 mr-1" /> Тозалаш
-            </Button>
+          {/* Refresh Button */}
+          {onRefresh && (
+            <div className="flex items-center shrink-0">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onRefresh}
+                disabled={isRefreshing}
+                className="h-9 px-4 border-gray-300 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <RefreshCw className={`size-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
+                <span className="text-sm font-medium">Янгилаш</span>
+              </Button>
+            </div>
           )}
+
+          {/* View Toggle */}
+          {onViewModeChange && (
+            <div className="flex items-center gap-1 border border-gray-300 rounded-md p-0.5 bg-gray-50 shrink-0">
+              <Button
+                variant={viewMode === 'board' ? 'default' : 'ghost'}
+                size="sm"
+                onClick={() => onViewModeChange('board')}
+                className={`h-8 px-3 ${
+                  viewMode === 'board'
+                    ? 'bg-[#635bff] text-white hover:bg-[#5548d9]'
+                    : 'hover:bg-gray-100'
+                }`}
+              >
+                <LayoutGrid className="size-4" />
+              </Button>
+              <Button
+                variant={viewMode === 'table' ? 'default' : 'ghost'}
+                size="sm"
+                onClick={() => onViewModeChange('table')}
+                className={`h-8 px-3 ${
+                  viewMode === 'table'
+                    ? 'bg-[#635bff] text-white hover:bg-[#5548d9]'
+                    : 'hover:bg-gray-100'
+                }`}
+              >
+                <Table2 className="size-4" />
+              </Button>
+            </div>
+          )}
+
         </div>
       </div>
     );

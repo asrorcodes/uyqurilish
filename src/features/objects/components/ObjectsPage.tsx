@@ -49,7 +49,7 @@ const ObjectsPage = () => {
   const handleEdit = useCallback((building: BuildingItem, e: React.MouseEvent) => {
     e.stopPropagation();
     setEditingBuilding(building);
-    setDialogOpen(true);
+      setDialogOpen(true);
   }, []);
 
   const handleDelete = useCallback(async (building: BuildingItem, e: React.MouseEvent) => {
@@ -80,7 +80,7 @@ const ObjectsPage = () => {
         try {
           const response = await getBuildingSectionsByBuildingId(building.id, 0, 1);
           counts[building.id] = response.metadata?.total || 0;
-        } catch (error) {
+      } catch (error) {
           console.error(`Error loading sections count for building ${building.id}:`, error);
           counts[building.id] = 0;
         }
@@ -184,25 +184,25 @@ const ObjectsPage = () => {
               >
                 {/* Action Buttons */}
                 <div className="absolute top-3 right-3 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <Button
+              <Button
                     variant="ghost"
-                    size="sm"
+                size="sm"
                     onClick={(e) => handleEdit(building, e)}
                     className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
                     title="Tahrirlash"
-                  >
+              >
                     <Edit size={16} />
-                  </Button>
-                  <Button
+              </Button>
+              <Button
                     variant="ghost"
-                    size="sm"
+                size="sm"
                     onClick={(e) => handleDelete(building, e)}
                     className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
                     title="O'chirish"
-                  >
+              >
                     <Trash2 size={16} />
-                  </Button>
-                </div>
+              </Button>
+            </div>
 
                 {/* Top Section: Icon and Text */}
                 <div className="flex items-start gap-4 mb-4">
@@ -225,8 +225,8 @@ const ObjectsPage = () => {
                       {formatCurrency(remaining, building.totalAmountMoney || 'UZS')}{' '}
                       қолган
                     </p>
-                  </div>
-                </div>
+        </div>
+      </div>
 
                 {/* Bottom Section: Completion Bar */}
                 <div className="space-y-1.5">

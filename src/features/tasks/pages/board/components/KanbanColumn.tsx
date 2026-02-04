@@ -1,5 +1,5 @@
 import { memo, useCallback, useRef, useState } from 'react';
-import { Plus, MoreVertical, Loader2 } from 'lucide-react';
+import { Plus, MoreVertical, Loader2, Archive } from 'lucide-react';
 import {
   Popover,
   PopoverContent,
@@ -32,6 +32,9 @@ interface KanbanColumnProps {
   selectedIds?: number[];
   onToggleSelect?: (work: BoardWorkItem, selected: boolean) => void;
   selectedStatus?: BoardStatus | null;
+  searchQuery?: string;
+  showArchived?: boolean;
+  onShowArchivedChange?: (show: boolean) => void;
 }
 
 export const KanbanColumn = memo(
@@ -54,6 +57,9 @@ export const KanbanColumn = memo(
     selectedIds,
     onToggleSelect,
     selectedStatus,
+    searchQuery,
+    showArchived = false,
+    onShowArchivedChange,
   }: KanbanColumnProps) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
@@ -256,6 +262,25 @@ export const KanbanColumn = memo(
             {isLoading && (
               <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-500" />
             )}
+            {status === 'FINISHED' && onShowArchivedChange && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onShowArchivedChange(!showArchived);
+                }}
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md transition-colors text-xs font-medium ${
+                  showArchived
+                    ? 'bg-[#635bff] text-white hover:bg-[#5548d9] shadow-sm'
+                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300'
+                }`}
+                title={showArchived ? 'Arxivni yashirish' : 'Arxivni ko\'rsatish'}
+              >
+                <Archive className="h-3.5 w-3.5" />
+                <span className="whitespace-nowrap">
+                  {showArchived ? 'Arxivni berkitish' : 'Arxivni ko\'rish'}
+                </span>
+              </button>
+            )}
             {status === 'CREATED' && onCategoryFilterChange && (
               <Popover open={filterOpen} onOpenChange={setFilterOpen}>
                 <PopoverTrigger asChild>
@@ -398,6 +423,7 @@ export const KanbanColumn = memo(
                   isCheckboxDisabled={
                     selectedStatus !== null && selectedStatus !== status
                   }
+                  searchQuery={searchQuery}
                 />
               </div>
               {/* Drop indicator - ghost card after last card */}

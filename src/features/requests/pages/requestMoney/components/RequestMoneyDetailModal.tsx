@@ -9,28 +9,33 @@ import { Button } from '@/components/ui/button';
 import { useAppToast } from '@/components/common/Toast';
 import {
   getRequestMoneyDetails,
+  payRequestMoneyDetails,
+  type RequestMoneyPayItem,
   type RequestMoneyDetailWork,
 } from '../api/requestMoneyApi';
-import { X } from 'lucide-react';
 import { formatPhoneDisplay } from '@/features/employees/utils/employeeUtils';
 
 interface RequestMoneyDetailModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   requestMoneyId: number | null;
+  onSuccess?: () => void;
 }
 
 const formatCurrency = (value: number) =>
-  new Intl.NumberFormat('uz-UZ').format(value);
+  new Intl.NumberFormat('en-US').format(value);
 
 export const RequestMoneyDetailModal = ({
   open,
   onOpenChange,
   requestMoneyId,
+  onSuccess,
 }: RequestMoneyDetailModalProps) => {
   const toast = useAppToast();
   const [loading, setLoading] = useState(false);
   const [works, setWorks] = useState<RequestMoneyDetailWork[]>([]);
+  const [payments, setPayments] = useState<Record<number, number>>({});
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (open && requestMoneyId) {
@@ -38,7 +43,17 @@ export const RequestMoneyDetailModal = ({
         setLoading(true);
         try {
           const response = await getRequestMoneyDetails(requestMoneyId);
-          setWorks(response.data?.works || []);
+          const loadedWorks = response.data?.works || [];
+          setWorks(loadedWorks);
+
+          // Har bir қатор учун default қиймат сифатида so'ralayotgan сумма ни ўрнатамиз
+          const initialPayments: Record<number, number> = {};
+          loadedWorks.forEach((work) => {
+            if (work.requestAmount && work.requestAmount > 0) {
+              initialPayments[work.id] = work.requestAmount;
+            }
+          });
+          setPayments(initialPayments);
         } catch (error: any) {
           console.error('Error fetching request money details:', error);
           // Use toast without adding it to dependencies to avoid infinite loop
@@ -54,9 +69,62 @@ export const RequestMoneyDetailModal = ({
       fetchDetails();
     } else {
       setWorks([]);
+      setPayments({});
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, requestMoneyId]);
+
+  const handlePaymentChange = (workId: number, value: string) => {
+    // Faqat рақамларни оламиз
+    const cleaned = value.replace(/\D/g, '');
+
+    // Агар input бўш ёки рақам йўқ бўлса, state'дан ўчириб ташлаймиз
+    if (!cleaned) {
+      setPayments((prev) => {
+        const next = { ...prev };
+        delete next[workId];
+        return next;
+      });
+      return;
+    }
+
+    const numeric = Number(cleaned);
+    setPayments((prev) => ({ ...prev, [workId]: numeric }));
+  };
+
+  const handleSavePayments = async () => {
+    if (!requestMoneyId) return;
+
+    const items: RequestMoneyPayItem[] = works
+      .map((work) => ({
+        sourceId: work.id,
+        amount: payments[work.id] ?? 0,
+      }))
+      .filter((item) => item.amount > 0);
+
+    if (items.length === 0) {
+      toast.error('Хатолик', 'Тўлов суммаларини киритинг');
+      return;
+    }
+
+    try {
+      setSaving(true);
+      await payRequestMoneyDetails(requestMoneyId, items);
+      toast.success('Муваффақиятли', 'Тўловлар сақланди');
+      if (onSuccess) {
+        onSuccess();
+      }
+      onOpenChange(false);
+    } catch (error: any) {
+      console.error('Error paying request money details:', error);
+      toast.error(
+        'Хатолик',
+        error?.response?.data?.message || 'Тўловларни сақлашда хатолик'
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -102,6 +170,9 @@ export const RequestMoneyDetailModal = ({
                     <th className="px-4 py-3 text-right text-sm font-semibold">
                       СЎРАЛАЁТГАН СУММА
                     </th>
+                    <th className="px-4 py-3 text-right text-sm font-semibold">
+                      БЕРИЛАДИГАН СУММА
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y bg-gray-50">
@@ -132,6 +203,21 @@ export const RequestMoneyDetailModal = ({
                       <td className="px-4 py-3 text-right text-gray-900">
                         {formatCurrency(work.requestAmount)}
                       </td>
+                      <td className="px-4 py-3 text-right text-gray-900">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          className="w-32 border rounded px-2 py-1 text-sm text-right"
+                          value={
+                            payments[work.id] !== undefined
+                              ? formatCurrency(payments[work.id])
+                              : ''
+                          }
+                          onChange={(e) =>
+                            handlePaymentChange(work.id, e.target.value)
+                          }
+                        />
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -140,14 +226,17 @@ export const RequestMoneyDetailModal = ({
           )}
         </div>
 
-        <div className="flex justify-end pt-4 border-t">
+        <div className="flex justify-between items-center pt-4 border-t">
+          <div className="text-xs text-gray-500 pl-1">
+            Бериладиган сумма киритилган қаторлар бўйича тўлов амалга оширилади.
+          </div>
           <Button
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-            className="flex items-center gap-2"
+            variant="default"
+            onClick={handleSavePayments}
+            disabled={saving || works.length === 0}
+            className="flex items-center gap-2 bg-[#635bff] hover:bg-[#5548d9]"
           >
-            <X size={16} />
-            Ёпиш
+            Сақлаш
           </Button>
         </div>
       </DialogContent>

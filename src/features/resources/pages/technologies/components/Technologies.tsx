@@ -1,11 +1,10 @@
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
-import { Trash2, X, Check, Star, Eye, Upload } from 'lucide-react';
+import { Star, Eye, Upload, Check, X, Trash2 } from 'lucide-react';
 import { updateFavorite } from '@/features/resource-estimates/api/resourcesapi';
 import { useCategories } from '@/hooks/common/useCategories';
 import { useBuildings } from '@/hooks/common/useBuildings';
 import { useUnits } from '@/hooks/common/useUnits';
-import { EditableCombobox } from '@/components/common/EditableCombobox';
 import type { DataTableConfig } from '@/components/common/DataTable/types';
 import type {
   TechniqueCreateRequest,
@@ -22,6 +21,7 @@ import { ImageUploadDialog } from '@/features/resources/components/ImageUploadDi
 import { ImagePreviewDialog } from '@/features/resources/components/ImagePreviewDialog';
 import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 import { MaterialDeleteDialog } from '../../materials/components/MaterialDeleteDialog';
+import { useAuthStore } from '@/features/auth/store/useAuthStore';
 
 const Technologies = () => {
   // Filter States (localStorage'da saqlanmaydi)
@@ -32,6 +32,7 @@ const Technologies = () => {
   const [selectedUnit, setSelectedUnit] = useState<string>('all');
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);
+  const { user } = useAuthStore();
 
   // Debounce search query - API so'rovlarni kamaytirish uchun
   useEffect(() => {
@@ -275,7 +276,7 @@ const Technologies = () => {
     setEditingData({
       name: item.materialType,
       code: item.code,
-      category: item.categoryName || '',
+      category: '',
       unit: item.unit || '',
       type: 'TECHNIQUE',
     });
@@ -388,11 +389,11 @@ const Technologies = () => {
                 e.stopPropagation();
                 handleFavoriteToggle(row as any);
               }}
-              className="flex items-center justify-center py-6"
+              className="flex items-center justify-center py-1"
             >
               {(row as any).id === ('new' as any) ? null : (
                 <Star
-                  className={`size-5 cursor-pointer ${
+                  className={`size-4 cursor-pointer ${
                     row.favorite
                       ? 'text-yellow-500 fill-yellow-500'
                       : 'text-gray-400'
@@ -411,12 +412,13 @@ const Technologies = () => {
           label: 'Расм',
           accessor: 'url' as any,
           width: 6,
+          visible: (user && !user.roles.some(role => ['FOREMAN', 'SUPPLIER'].includes(role))) ?? false,
           render: (url: string, row: TechniqueItem) => {
             const hasImage = url && url.trim() !== '';
             return (
-              <div className="flex items-center justify-center py-1">
+              <div className="flex items-center justify-center py-0.5">
                 <div
-                  className="w-[60px] h-[60px] border border-gray-300 rounded-md overflow-hidden cursor-pointer group relative bg-gray-50 flex items-center justify-center"
+                  className="w-[40px] h-[40px] border border-gray-300 rounded-md overflow-hidden cursor-pointer group relative bg-gray-50 flex items-center justify-center"
                   onClick={(e) => {
                     e.stopPropagation();
                     if (hasImage) {
@@ -428,65 +430,26 @@ const Technologies = () => {
                 >
                   {hasImage ? (
                     <>
-                      {' '}
                       <img
                         src={url}
                         alt="Rasm"
                         className="w-full h-full object-cover"
-                      />{' '}
+                      />
                       <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100">
-                        {' '}
-                        <Eye className="text-white" size={24} />{' '}
-                      </div>{' '}
+                        <Eye className="text-white" size={20} />
+                      </div>
                     </>
                   ) : (
                     <>
-                      {' '}
-                      <Upload className="text-gray-400" size={24} />{' '}
+                      <Upload className="text-gray-400" size={20} />
                       <div className="absolute inset-0 bg-gray-200 bg-opacity-0 group-hover:bg-opacity-30 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100">
-                        {' '}
-                        <Upload className="text-gray-600" size={24} />{' '}
-                      </div>{' '}
+                        <Upload className="text-gray-600" size={20} />
+                      </div>
                     </>
                   )}
                 </div>
               </div>
             );
-          },
-        },
-        {
-          id: 'code',
-          label: 'Код',
-          accessor: 'code',
-          width: 15,
-          sortable: true,
-          render: (v, row) => {
-            const isNew = (row as any).id === ('new' as any);
-            const isEditing = editingId === (row as any).resourceTypeId;
-            if (isNew)
-              return (
-                <Input
-                  value={newTechnique.code}
-                  onClick={(e) => e.stopPropagation()}
-                  onChange={(e) =>
-                    setNewTechnique({ ...newTechnique, code: e.target.value })
-                  }
-                  className={`h-8 ${errors.code ? 'border-red-500' : ''}`}
-                  placeholder="Код"
-                />
-              );
-            if (isEditing)
-              return (
-                <Input
-                  value={editingData?.code || ''}
-                  onClick={(e) => e.stopPropagation()}
-                  onChange={(e) =>
-                    setEditingData({ ...editingData!, code: e.target.value })
-                  }
-                  className={`h-8 ${errors.code ? 'border-red-500' : ''}`}
-                />
-              );
-            return <div className="px-2 py-1">{v}</div>;
           },
         },
         {
@@ -522,7 +485,7 @@ const Technologies = () => {
                 />
               );
             return (
-              <div className="px-2 py-1" title={v}>
+              <div className="px-2 py-0.5" title={v}>
                 {String(v).slice(0, 30)}
                 {String(v).length > 30 ? '...' : ''}
               </div>
@@ -530,174 +493,155 @@ const Technologies = () => {
           },
         },
         {
-          id: 'categoryName',
-          label: 'Категория',
-          accessor: 'categoryName',
-          width: 15,
-          sortable: false,
-          render: (_v, row) => {
-            const isNew = (row as any).id === ('new' as any);
-            const isEditing = editingId === (row as any).resourceTypeId;
-            if (isNew)
-              return (
-                <EditableCombobox
-                  value={newTechnique.category || ''}
-                  options={categoryOptions}
-                  onChange={(value) =>
-                    setNewTechnique({ ...newTechnique, category: value })
-                  }
-                  placeholder="Танланг"
-                  allowCustomValue={true}
-                />
-              );
-            if (isEditing)
-              return (
-                <EditableCombobox
-                  value={editingData?.category || ''}
-                  options={categoryOptions}
-                  onChange={(value) =>
-                    setEditingData({ ...editingData!, category: value })
-                  }
-                  placeholder="Танланг"
-                  allowCustomValue={true}
-                />
-              );
-            return <div className="px-2 py-1">{(row as any).categoryName}</div>;
-          },
-        },
-        {
-          id: 'unit',
-          label: 'Бирлик',
-          accessor: 'unit',
-          width: 10,
-          sortable: false,
-          render: (_v, row) => {
-            const isNew = (row as any).id === ('new' as any);
-            const isEditing = editingId === (row as any).resourceTypeId;
-            if (isNew)
-              return (
-                <EditableCombobox
-                  value={newTechnique.unit || ''}
-                  options={unitOptions}
-                  onChange={(value) =>
-                    setNewTechnique({ ...newTechnique, unit: value })
-                  }
-                  placeholder="Танланг"
-                  allowCustomValue={true}
-                />
-              );
-            if (isEditing)
-              return (
-                <EditableCombobox
-                  value={editingData?.unit || ''}
-                  options={unitOptions}
-                  onChange={(value) =>
-                    setEditingData({ ...editingData!, unit: value })
-                  }
-                  placeholder="Танланг"
-                  allowCustomValue={true}
-                />
-              );
-            return <div className="px-2 py-1">{(row as any).unit}</div>;
-          },
-        },
-        {
-          id: 'amount',
-          label: 'Миқдор',
-          accessor: 'amount',
+          id: 'planAmount',
+          label: 'Смета',
+          accessor: 'planAmount',
           width: 10,
           sortable: true,
-          render: (v) => <div className="px-2 py-1">{v || 0}</div>,
-        },
-        {
-          id: 'price',
-          label: 'Нарх',
-          accessor: 'price',
-          width: 10,
-          sortable: true,
-          render: (v) => <div className="px-2 py-1">{v || 0} </div>,
-        },
-        {
-          id: 'totalPrice',
-          label: 'Умумий нарх',
-          accessor: 'amount',
-          width: 12,
-          sortable: false,
-          render: (_v, r) => (
-            <div className="px-2 py-1">
-              {(
-                ((r as any).amount || 0) * ((r as any).price || 0)
-              ).toLocaleString()}
+          render: (v) => (
+            <div className="px-2 py-0.5">
+              {v != null
+                ? Number(v).toLocaleString('en-US', {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 0,
+                  })
+                : 0}
             </div>
           ),
         },
-        // {
-        //   id: 'sourceName',
-        //   label: 'Манба',
-        //   accessor: 'sourceName',
-        //   width: 15,
-        //   sortable: false,
-        //   render: (v) => <div className="px-2 py-1">{v}</div>,
-        // },
-        // {
-        //   id: 'createdAt',
-        //   label: 'Яратилган',
-        //   accessor: 'createdAt',
-        //   width: 10,
-        //   sortable: true,
-        //   render: (v) => (
-        //     <div className="px-2 py-1">
-        //       {v && v !== '9999-12-31T00:00:00'
-        //         ? new Date(v).toLocaleDateString('uz-UZ')
-        //         : '-'}
-        //     </div>
-        //   ),
-        // },
+        {
+          id: 'usedAmount',
+          label: 'Ишлатилган',
+          accessor: 'usedAmount',
+          width: 10,
+          sortable: true,
+          render: (v) => (
+            <div className="px-2 py-0.5">
+              {v != null
+                ? Number(v).toLocaleString('en-US', {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 0,
+                  })
+                : 0}
+            </div>
+          ),
+        },
+        {
+          id: 'amount',
+          label: 'Омборда',
+          accessor: 'amount',
+          width: 10,
+          sortable: true,
+          render: (v) => (
+            <div className="px-2 py-0.5">
+              {v != null
+                ? Number(v).toLocaleString('en-US', {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 0,
+                  })
+                : 0}
+            </div>
+          ),
+        },
+        {
+          id: 'progressAmount',
+          label: 'Жараёнда',
+          accessor: 'progressAmount',
+          width: 10,
+          sortable: true,
+          render: (v) => (
+            <div className="px-2 py-0.5">
+              {v != null
+                ? Number(v).toLocaleString('en-US', {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 0,
+                  })
+                : 0}
+            </div>
+          ),
+        },
+        {
+          id: 'pendingAmount',
+          label: 'Кутилмоқда',
+          accessor: 'pendingAmount',
+          width: 10,
+          sortable: true,
+          render: (v) => (
+            <div className="px-2 py-0.5">
+              {v != null
+                ? Number(v).toLocaleString('en-US', {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 0,
+                  })
+                : 0}
+            </div>
+          ),
+        },
+        {
+          id: 'planRestAmount',
+          label: 'Смета қолдиғи',
+          accessor: 'planRestAmount',
+          width: 10,
+          sortable: true,
+          render: (v) => (
+            <div className="px-2 py-0.5">
+              {v != null
+                ? Number(v).toLocaleString('en-US', {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 0,
+                  })
+                : 0}
+            </div>
+          ),
+        },
       ],
-      actions: [
-        {
-          label: 'Сақлаш',
-          icon: <Check className="w-4 h-4 text-green-600" />,
-          onClick: () => handleSaveNew(),
-          show: (row) => (row as any).id === ('new' as any),
-          variant: 'ghost',
-        },
-        {
-          label: 'Бекор қилиш',
-          icon: <X className="w-4 h-4 text-red-600" />,
-          onClick: () => handleCancelNew(),
-          show: (row) => (row as any).id === ('new' as any),
-          variant: 'ghost',
-        },
-        {
-          label: 'Сақлаш',
-          icon: <Check className="w-4 h-4 text-green-600" />,
-          onClick: (row) => handleSaveEdit((row as any).resourceTypeId),
-          show: (row) => editingId === (row as any).resourceTypeId,
-          variant: 'ghost',
-        },
-        {
-          label: 'Бекор қилиш',
-          icon: <X className="w-4 h-4 text-red-600" />,
-          onClick: () => handleCancelEdit(),
-          show: (row) => editingId === (row as any).resourceTypeId,
-          variant: 'ghost',
-        },
-        {
-          label: 'Ўчириш',
-          icon: <Trash2 className="w-4 h-4 text-red-600" />,
-          onClick: (row) => handleDeleteClick(row as any),
-          show: (row) =>
-            editingId !== (row as any).resourceTypeId &&
-            (row as any).id !== ('new' as any),
-          variant: 'destructive',
-        },
-      ],
+      actions:
+        user && !user.roles.includes('FOREMAN')
+          ? [
+              {
+                label: 'Сақлаш',
+                icon: <Check className="w-4 h-4 text-green-600" />,
+                onClick: () => handleSaveNew(),
+                show: (row) => (row as any).id === ('new' as any),
+                variant: 'ghost',
+              },
+              {
+                label: 'Бекор қилиш',
+                icon: <X className="w-4 h-4 text-red-600" />,
+                onClick: () => handleCancelNew(),
+                show: (row) => (row as any).id === ('new' as any),
+                variant: 'ghost',
+              },
+              {
+                label: 'Сақлаш',
+                icon: <Check className="w-4 h-4 text-green-600" />,
+                onClick: (row) => handleSaveEdit((row as any).resourceTypeId),
+                show: (row) => editingId === (row as any).resourceTypeId,
+                variant: 'ghost',
+              },
+              {
+                label: 'Бекор қилиш',
+                icon: <X className="w-4 h-4 text-red-600" />,
+                onClick: () => handleCancelEdit(),
+                show: (row) => editingId === (row as any).resourceTypeId,
+                variant: 'ghost',
+              },
+              {
+                label: 'Ўчириш',
+                icon: <Trash2 className="w-4 h-4 text-red-600" />,
+                onClick: (row) => handleDeleteClick(row as any),
+                show: (row) =>
+                  editingId !== (row as any).resourceTypeId &&
+                  (row as any).id !== ('new' as any),
+                variant: 'destructive',
+              },
+            ]
+          : [],
       enableSelection: true,
       enablePagination: false,
       emptyMessage: 'Ҳеч қандай техника топилмади',
       onSortChange: handleSortChange,
-      onRowClick: handleRowClick,
+      onRowClick: () => {},
     }),
     [
       handleSortChange,
@@ -802,12 +746,13 @@ const Technologies = () => {
     setSelectedUnit(value);
     setPage(0);
   }, []);
-
+  const isForeman = user?.roles?.includes('FOREMAN') ?? false;
   return (
     <div className="w-full flex flex-col">
       {/* Filters */}
       <div ref={filtersRef} className="sticky top-0 z-10 bg-white">
         <ResourceFilterBar
+          isForeman={isForeman}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           searchPlaceholder="Технологияларни қидириш..."

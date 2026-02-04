@@ -8,6 +8,7 @@ interface KanbanBoardProps {
   created: BoardWorkItem[];
   inProgress: BoardWorkItem[];
   finished: BoardWorkItem[];
+  archived?: BoardWorkItem[];
   categories: WorkCategoryItem[];
   onCardClick?: (work: BoardWorkItem) => void;
   onMoveToProgress?: (work: BoardWorkItem) => void;
@@ -22,19 +23,27 @@ interface KanbanBoardProps {
   createdLoading?: boolean;
   inProgressLoading?: boolean;
   finishedLoading?: boolean;
+  archivedLoading?: boolean;
+  isFetching?: boolean; // Background fetch indicator (for filters)
   selectedIds?: number[];
   onToggleSelect?: (work: BoardWorkItem, selected: boolean) => void;
   selectedStatus?: BoardStatus | null;
+  searchQuery?: string;
+  showArchived?: boolean;
+  onShowArchivedChange?: (show: boolean) => void;
 }
 
 export const KanbanBoard = memo(({
   created,
   inProgress,
   finished,
+  archived = [],
   categories,
   createdLoading,
   inProgressLoading,
   finishedLoading,
+  archivedLoading,
+  isFetching,
   onCardClick,
   onMoveToProgress,
   onStatusChange,
@@ -47,6 +56,9 @@ export const KanbanBoard = memo(({
   selectedIds,
   onToggleSelect,
   selectedStatus,
+  searchQuery,
+  showArchived = false,
+  onShowArchivedChange,
 }: KanbanBoardProps) => {
   const handleCardClick = useCallback((work: BoardWorkItem) => {
     if (work.status === 'CREATED' && onMoveToProgress) {
@@ -85,21 +97,35 @@ export const KanbanBoard = memo(({
       CREATED: filteredCreated,
       IN_PROGRESS: inProgress,
       FINISHED: finished,
+      ARCHIVED: archived,
     }),
-    [filteredCreated, inProgress, finished]
+    [filteredCreated, inProgress, finished, archived]
   );
+
+  // Filter COLUMN_CONFIG to exclude ARCHIVED if not shown
+  const visibleColumns = useMemo(() => {
+    if (showArchived) {
+      return COLUMN_CONFIG;
+    }
+    return COLUMN_CONFIG.filter((col) => col.status !== 'ARCHIVED');
+  }, [showArchived]);
 
   return (
     <div className="flex gap-4 h-full overflow-x-auto pb-4">
-      {COLUMN_CONFIG.map(({ status, title, color }) => {
+      {visibleColumns.map(({ status, title, color }) => {
         const isCreated = status === 'CREATED';
-        const works = columnData[status];
+        const works = columnData[status] || [];
+        // Initial loading yoki background fetching
         const isLoading =
           status === 'CREATED'
-            ? createdLoading
+            ? createdLoading || isFetching
             : status === 'IN_PROGRESS'
-              ? inProgressLoading
-              : finishedLoading;
+              ? inProgressLoading || isFetching
+              : status === 'FINISHED'
+                ? finishedLoading || isFetching
+                : status === 'ARCHIVED'
+                  ? archivedLoading || isFetching
+                  : false;
         
         return (
           <KanbanColumn
@@ -122,6 +148,9 @@ export const KanbanBoard = memo(({
             selectedIds={selectedIds}
             onToggleSelect={onToggleSelect}
             selectedStatus={selectedStatus}
+            searchQuery={searchQuery}
+            showArchived={showArchived}
+            onShowArchivedChange={onShowArchivedChange}
           />
         );
       })}

@@ -194,34 +194,41 @@ export function DataTable<
   // Get visible and ordered columns
   // Faqat visibleColumns da bor column'larni ko'rsatamiz
   const displayColumns = useMemo(() => {
+    // Avval visible=false column'larni filter qilamiz
+    const visibleConfigColumns = columns.filter((col) => col.visible !== false);
+
     // Agar external visibleColumns berilgan bo'lsa, faqat ularni ko'rsatamiz
     if (externalVisibleColumns && externalVisibleColumns.length > 0) {
       // Agar columnOrder ham berilgan bo'lsa, order bo'yicha ko'rsatamiz
       if (externalColumnOrder && externalColumnOrder.length > 0) {
         return externalColumnOrder
           .filter((id) => externalVisibleColumns.includes(id))
-          .map((id) => columns.find((col) => col.id === id))
+          .map((id) => visibleConfigColumns.find((col) => col.id === id))
           .filter((col): col is (typeof columns)[0] => col !== undefined);
       }
       // Agar faqat visibleColumns berilgan bo'lsa, ularni ko'rsatamiz
-      return columns.filter((col) => externalVisibleColumns.includes(col.id));
+      return visibleConfigColumns.filter((col) =>
+        externalVisibleColumns.includes(col.id)
+      );
     }
 
     // Agar external state berilmagan bo'lsa, internal state'dan foydalanamiz
     if (!visibleColumns || visibleColumns.length === 0) {
-      // Agar visibleColumns bo'sh bo'lsa, barcha column'larni ko'rsatamiz
-      return columns;
+      // Agar visibleColumns bo'sh bo'lsa, barcha visible column'larni ko'rsatamiz
+      return visibleConfigColumns;
     }
 
     if (!columnOrder || columnOrder.length === 0) {
       // Agar columnOrder bo'sh bo'lsa, faqat visible column'larni ko'rsatamiz
-      return columns.filter((col) => visibleColumns.includes(col.id));
+      return visibleConfigColumns.filter((col) =>
+        visibleColumns.includes(col.id)
+      );
     }
 
     // Faqat visible column'larni order bo'yicha ko'rsatamiz
     return columnOrder
       .filter((id) => visibleColumns.includes(id))
-      .map((id) => columns.find((col) => col.id === id))
+      .map((id) => visibleConfigColumns.find((col) => col.id === id))
       .filter((col): col is (typeof columns)[0] => col !== undefined);
   }, [
     columns,
@@ -338,13 +345,13 @@ export function DataTable<
       // Get current width or default from column config
       const column = columns.find((col) => col.id === columnId);
       console.log('column', column);
-      
+
       const defaultWidth = column?.width ? (column.width / 100) * 1000 : 150;
-      console.log('defaultWidth',defaultWidth);
-      
+      console.log('defaultWidth', defaultWidth);
+
       const currentWidth = columnWidths[columnId] || defaultWidth;
       console.log('currentWidth', currentWidth);
-      
+
       // Keyingi column'ni displayColumns dan topamiz (faqat ko'rinadigan column'lar)
       const nextColumnId =
         columnIndex < displayColumns.length - 1
@@ -703,7 +710,7 @@ export function DataTable<
                                   onMouseDown={(e) => e.stopPropagation()}
                                 >
                                   <Checkbox
-                                  className='size-5'
+                                    className="size-4"
                                     checked={selectedRows.includes(row.id)}
                                     onCheckedChange={() => {
                                       if (onSelectRow) {
@@ -751,7 +758,11 @@ export function DataTable<
                             <TableCell
                               key={col.id}
                               onClick={(e) => {
-                                if(col.accessor === 'favorite' || col.accessor === 'url') e.stopPropagation();
+                                if (
+                                  col.accessor === 'favorite' ||
+                                  col.accessor === 'url'
+                                )
+                                  e.stopPropagation();
                               }}
                               className="border border-gray-200"
                             >

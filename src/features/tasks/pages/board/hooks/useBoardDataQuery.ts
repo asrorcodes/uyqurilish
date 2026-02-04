@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useCallback } from 'react';
-import { getCreatedWorks, getActiveWorks } from '../api/boardApi';
+import { getCreatedWorks, getActiveWorks, getArchivedWorks } from '../api/boardApi';
 import type { BoardFilters, BoardWorkItem } from '../types';
 import { workCategoriesGet } from '@/features/tasks/pages/work-categories/api/workCategoryApi';
 import type { WorkCategoryItem } from '../../work-categories/types/workCategory';
@@ -16,6 +16,9 @@ export const boardDataKeys = {
     [...boardDataKeys.all, 'created', filters] as const,
   active: (filters: BoardFilters) =>
     [...boardDataKeys.all, 'active', filters] as const,
+  archivedBase: () => [...boardDataKeys.all, 'archived', 'base'] as const,
+  archived: (filters: BoardFilters) =>
+    [...boardDataKeys.all, 'archived', filters] as const,
   categories: () => [...boardDataKeys.all, 'categories'] as const,
 };
 
@@ -75,7 +78,7 @@ const filterItems = <T extends BoardWorkItem>(
 };
 
 // Hook for board data with React Query
-export const useBoardDataQuery = (filters: BoardFilters) => {
+export const useBoardDataQuery = (filters: BoardFilters, showArchived = false) => {
   // Prepare API params
   const apiParams = useMemo(() => {
     const buildingIds =
@@ -135,6 +138,21 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
     gcTime: 10 * 60 * 1000,
   });
 
+  // Archived base query - faqat showArchived true bo'lsa yuklanadi
+  const archivedBaseQuery = useQuery<BoardWorkItem[]>({
+    queryKey: boardDataKeys.archivedBase(),
+    queryFn: async () => {
+      const data = await getArchivedWorks({
+        page: 0,
+        size: 1000, // Barcha ma'lumotlarni olish
+      });
+      return data;
+    },
+    enabled: showArchived, // Faqat showArchived true bo'lsa yuklanadi
+    staleTime: 2 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+  });
+
   // Categories query - har doim bir xil tartibda chaqirilishi kerak
   const categoriesQuery = useQuery<WorkCategoryItem[]>({
     queryKey: boardDataKeys.categories(),
@@ -180,6 +198,7 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
     },
     enabled: hasBuildingFilter, // Faqat buildingIds bo'lsa so'rov yuboriladi
     placeholderData: (previousData) => {
+      // Optimistic rendering: Avval cache'dan ko'rsatamiz, keyin background'da yangilaymiz
       // Agar asosiy cache'da ma'lumot bo'lsa, faqat buildingIds filterini qo'llaymiz
       // Sana, category, boss filterlari CREATED ustuniga ta'sir qilmaydi
       if (createdBaseQuery.data) {
@@ -190,11 +209,13 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
         }
         return createdBaseQuery.data;
       }
+      // Agar oldingi filter natijasi bo'lsa, uni ko'rsatamiz (optimistic UI)
       return previousData;
     },
-    staleTime: 2 * 60 * 1000, // 2 minut - cache'dan tez ko'rsatish uchun
+    staleTime: 30 * 1000, // 30 soniya - cache'dan tez ko'rsatish uchun
     gcTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
+    refetchOnMount: false, // Mount bo'lganda avtomatik refetch qilmaslik
   });
 
   // ACTIVE query - barcha filterlar bo'lsa so'rov yuboriladi
@@ -217,6 +238,7 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
     },
     enabled: hasFilters, // Barcha filterlar bo'lsa so'rov yuboriladi (building yoki boshqa filterlar)
     placeholderData: (previousData) => {
+      // Optimistic rendering: Avval cache'dan ko'rsatamiz, keyin background'da yangilaymiz
       // Agar asosiy cache'da ma'lumot bo'lsa, frontend'da filter qilib ko'rsatamiz
       if (activeBaseQuery.data) {
         const filteredInProgress = filterItems(
@@ -232,19 +254,50 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
           finished: filteredFinished,
         };
       }
+      // Agar oldingi filter natijasi bo'lsa, uni ko'rsatamiz (optimistic UI)
       return previousData;
     },
-    staleTime: 2 * 60 * 1000, // 2 minut - cache'dan tez ko'rsatish uchun
+    staleTime: 30 * 1000, // 30 soniya - cache'dan tez ko'rsatish uchun
     gcTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
+    refetchOnMount: false, // Mount bo'lganda avtomatik refetch qilmaslik
+  });
+
+  // Archived query - faqat showArchived true bo'lsa va filterlar bo'lsa yuklanadi
+  const archivedQuery = useQuery<BoardWorkItem[]>({
+    queryKey: boardDataKeys.archived(filters),
+    queryFn: async () => {
+      const data = await getArchivedWorks({
+        ...apiParams,
+        page: 0,
+        size: 100,
+      });
+      return data;
+    },
+    enabled: showArchived && hasFilters, // Faqat showArchived true bo'lsa va filterlar bo'lsa
+    placeholderData: (previousData) => {
+      // Optimistic rendering: Avval cache'dan ko'rsatamiz, keyin background'da yangilaymiz
+      // Agar asosiy cache'da ma'lumot bo'lsa, frontend'da filter qilib ko'rsatamiz
+      if (archivedBaseQuery.data) {
+        return filterItems(archivedBaseQuery.data, filters);
+      }
+      // Agar oldingi filter natijasi bo'lsa, uni ko'rsatamiz (optimistic UI)
+      return previousData;
+    },
+    staleTime: 30 * 1000, // 30 soniya - cache'dan tez ko'rsatish uchun
+    gcTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    refetchOnMount: false, // Mount bo'lganda avtomatik refetch qilmaslik
   });
 
   // Ma'lumotlarni tanlash: filter bo'lsa filter natijasini, aks holda asosiy ma'lumotlarni
   // useMemo Hook'lar har doim bir xil tartibda chaqirilishi kerak
+  // Optimistic rendering: placeholderData orqali cache'dan ko'rsatamiz, keyin background'da yangilaymiz
   const created = useMemo(() => {
-    // Agar building filter bo'lsa va createdQuery.data mavjud bo'lsa, backend natijasini ishlatamiz
-    if (hasBuildingFilter && createdQuery.data) {
-      return createdQuery.data;
+    // Agar building filter bo'lsa, createdQuery'dan foydalanamiz (placeholderData bilan cache'dan ko'rsatadi)
+    if (hasBuildingFilter) {
+      // placeholderData orqali cache'dan ko'rsatiladi, keyin background'da yangilanadi
+      return createdQuery.data ?? [];
     }
     // Agar building filter bo'lmasa, asosiy ma'lumotlarni qaytaramiz (sana, category, boss filterlari CREATED ustuniga ta'sir qilmaydi)
     if (createdBaseQuery.data) {
@@ -265,8 +318,10 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
   ]);
 
   const active = useMemo(() => {
-    if (hasFilters && activeQuery.data) {
-      return activeQuery.data;
+    // Optimistic rendering: placeholderData orqali cache'dan ko'rsatamiz, keyin background'da yangilaymiz
+    if (hasFilters) {
+      // placeholderData orqali cache'dan ko'rsatiladi, keyin background'da yangilanadi
+      return activeQuery.data ?? { inProgress: [], finished: [] };
     }
     // Filter yo'q bo'lsa, asosiy ma'lumotlardan frontend'da filter qilamiz
     if (activeBaseQuery.data) {
@@ -286,17 +341,36 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
     return { inProgress: [], finished: [] };
   }, [hasFilters, activeQuery.data, activeBaseQuery.data, filters]);
 
+  // Archived data
+  const archived = useMemo(() => {
+    if (showArchived) {
+      // Optimistic rendering: placeholderData orqali cache'dan ko'rsatamiz, keyin background'da yangilaymiz
+      if (hasFilters) {
+        // placeholderData orqali cache'dan ko'rsatiladi, keyin background'da yangilanadi
+        return archivedQuery.data ?? [];
+      }
+      // Filter yo'q bo'lsa, asosiy ma'lumotlardan frontend'da filter qilamiz
+      if (archivedBaseQuery.data) {
+        return filterItems(archivedBaseQuery.data, filters);
+      }
+    }
+    return [];
+  }, [showArchived, hasFilters, archivedQuery.data, archivedBaseQuery.data, filters]);
+
   // Loading state - faqat asosiy (initial) yuklanish uchun
   const loading = useMemo(() => {
     return (
       createdBaseQuery.isLoading ||
       activeBaseQuery.isLoading ||
-      categoriesQuery.isLoading
+      categoriesQuery.isLoading ||
+      (showArchived && archivedBaseQuery.isLoading)
     );
   }, [
     createdBaseQuery.isLoading,
     activeBaseQuery.isLoading,
     categoriesQuery.isLoading,
+    showArchived,
+    archivedBaseQuery.isLoading,
   ]);
 
   // Error state
@@ -305,6 +379,8 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
       activeBaseQuery.error ||
       (hasBuildingFilter && createdQuery.error) ||
       (hasFilters && activeQuery.error) ||
+      (showArchived && archivedBaseQuery.error) ||
+      (showArchived && hasFilters && archivedQuery.error) ||
       categoriesQuery.error
       ? "Ma'lumot yuklashda xatolik"
       : null;
@@ -315,6 +391,9 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
     createdQuery.error,
     hasFilters,
     activeQuery.error,
+    showArchived,
+    archivedBaseQuery.error,
+    archivedQuery.error,
     categoriesQuery.error,
   ]);
 
@@ -337,6 +416,14 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
         promises.push(activeQuery.refetch());
       }
 
+      // Archived query'larini ham refetch qilamiz (agar showArchived true bo'lsa)
+      if (showArchived) {
+        promises.push(archivedBaseQuery.refetch());
+        if (hasFilters) {
+          promises.push(archivedQuery.refetch());
+        }
+      }
+
       const results = await Promise.all(promises);
       return results;
     },
@@ -348,24 +435,52 @@ export const useBoardDataQuery = (filters: BoardFilters) => {
       categoriesQuery,
       hasBuildingFilter,
       hasFilters,
+      showArchived,
+      archivedBaseQuery,
+      archivedQuery,
     ]
   );
+
+  // isFetching - background'da API so'rovi ketayotganini ko'rsatish uchun
+  const isFetching = useMemo(() => {
+    return (
+      createdBaseQuery.isFetching ||
+      activeBaseQuery.isFetching ||
+      (hasBuildingFilter && createdQuery.isFetching) ||
+      (hasFilters && activeQuery.isFetching) ||
+      (showArchived && archivedBaseQuery.isFetching) ||
+      (showArchived && hasFilters && archivedQuery.isFetching)
+    );
+  }, [
+    createdBaseQuery.isFetching,
+    activeBaseQuery.isFetching,
+    hasBuildingFilter,
+    createdQuery.isFetching,
+    hasFilters,
+    activeQuery.isFetching,
+    showArchived,
+    archivedBaseQuery.isFetching,
+    archivedQuery.isFetching,
+  ]);
 
   return {
     // Backend filtered data (asosiy ma'lumot yoki filter natijasi)
     created,
     inProgress: active.inProgress,
     finished: active.finished,
+    archived,
     categories: categoriesQuery.data || [],
     // Frontend filtered data (optimistic UI) - hozircha ishlatilmaydi
     frontendFilteredCreated: created,
     frontendFilteredActive: active,
     // States
     loading,
+    isFetching, // Background fetch indicator
     error: error ? String(error) : null,
     refetch,
     // Individual query states
     createdQuery: hasBuildingFilter ? createdQuery : createdBaseQuery,
     activeQuery: hasFilters ? activeQuery : activeBaseQuery,
+    archivedQuery: showArchived ? (hasFilters ? archivedQuery : archivedBaseQuery) : null,
   };
 };

@@ -32,6 +32,7 @@ import {
   Trash2,
   Eye,
   Plus,
+  Undo2,
 } from 'lucide-react';
 import { FormattedNumberInput } from '@/components/common/inputs/FormattedNumberInput';
 import { PhoneNumberInput } from '@/components/common/inputs/PhoneNumberInput';
@@ -55,12 +56,14 @@ import {
   getWorkOrderPrePayments,
   updateWorkStatus,
   payWorkOrder,
+  returnResources,
   type UpdateWorkOrderRequest,
   type WorkOrderDetail,
   type WorkOrderResourceHistoryItem,
   type PrePaymentItem,
   type Files,
   type PayWorkOrderRequest,
+  type ReturnResourceRequest,
 } from '../api/boardApi';
 import type { BoardWorkItem } from '../types';
 import { useAppToast } from '@/components/common/Toast';
@@ -124,8 +127,8 @@ export const EditWorkOrderModal = ({
   const { buildings } = useBuildings();
   const { buildingSection } = useBuildingSection(buildingId);
 
-  // Dropdown states
-  const [resourcesOpen, setResourcesOpen] = useState(true);
+  // Dropdown states - all closed by default
+  const [resourcesOpen, setResourcesOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [prePaymentsOpen, setPrePaymentsOpen] = useState(false);
   const [filesOpen, setFilesOpen] = useState(false);
@@ -176,6 +179,13 @@ export const EditWorkOrderModal = ({
 
   const [moneyRequestOpen, setMoneyRequestOpen] = useState(false);
 
+  // Return resource modal state
+  const [returnModalOpen, setReturnModalOpen] = useState(false);
+  const [selectedReturnItem, setSelectedReturnItem] =
+    useState<WorkOrderResourceHistoryItem | null>(null);
+  const [returnAmount, setReturnAmount] = useState<number>(0);
+  const [returning, setReturning] = useState(false);
+
   // Details bo'limида ўзгариш бор-йўқлигини кузатиш
   const [isDetailsDirty, setIsDetailsDirty] = useState(false);
 
@@ -223,6 +233,7 @@ export const EditWorkOrderModal = ({
   );
 
   // Estimate Resources hook (yangi API endpoint)
+  // open prop: dropdown ochilganda API so'rov yuborish uchun
   const {
     tab,
     search,
@@ -239,8 +250,9 @@ export const EditWorkOrderModal = ({
     updateQuantity,
     updateUnitPrice,
     getAllSelectedItems,
+    refetch: refetchResources,
   } = useEstimateResources({
-    open: open && !!work,
+    open: open && !!work && resourcesOpen, // Dropdown ochilganda API so'rov yuborish
     // Resursлар endpoint'i uchun requiredWorkId:
     // avval local requiredWorkId (API response'dan kelgan), bo'lmasa work.requiredWorkId, bo'lmasa work.id ishlatiladi
     requiredWorkId: requiredWorkId ?? work?.requiredWorkId ?? work?.id,
@@ -379,6 +391,11 @@ export const EditWorkOrderModal = ({
         roles: [],
         comment: null,
       });
+      // Barcha dropdown'larni yopish
+      setResourcesOpen(false);
+      setHistoryOpen(false);
+      setPrePaymentsOpen(false);
+      setFilesOpen(false);
     }
   }, [open]);
 
@@ -435,11 +452,11 @@ export const EditWorkOrderModal = ({
 
   // Get all selected items for summary
   const summaryItems = getAllSelectedItems();
-  const resourcesTotalAmount = summaryItems.reduce((sum, item) => {
-    const qty = quantities[item.resourceTypeId] ?? 0;
-    const price = item.price || 0;
-    return sum + qty * price;
-  }, 0);
+  //   const resourcesTotalAmount = summaryItems.reduce((sum, item) => {
+  //     const qty = quantities[item.resourceTypeId] ?? 0;
+  //     const price = item.price || 0;
+  //     return sum + qty * price;
+  //   }, 0);
 
   const handleSubmit = async () => {
     // Permission tekshiruvi: isUpdate true bo'lishi kerak
@@ -488,8 +505,8 @@ export const EditWorkOrderModal = ({
         work.status === 'FINISHED'
           ? 'COMPLETED'
           : work.status === 'IN_PROGRESS'
-          ? 'IN_PROGRESS'
-          : 'CREATED';
+            ? 'IN_PROGRESS'
+            : 'CREATED';
 
       // Update work order request
       const requestData: UpdateWorkOrderRequest = {
@@ -531,6 +548,62 @@ export const EditWorkOrderModal = ({
     return date.toISOString().split('T')[0];
   };
 
+  const formatDateDisplay = (dateString: string) => {
+    if (!dateString) return '—';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+  };
+
+  const handleOpenReturnModal = (item: WorkOrderResourceHistoryItem) => {
+    setSelectedReturnItem(item);
+    setReturnAmount(0);
+    setReturnModalOpen(true);
+  };
+
+  const handleReturnResource = async () => {
+    if (!selectedReturnItem || returnAmount <= 0) {
+      toast.error('Xatolik', 'Миқдор киритилмади');
+      return;
+    }
+
+    if (returnAmount > selectedReturnItem.amount) {
+      toast.error('Xatolik', 'Қайтариш миқдори жами миқдордан ошмаслиги керак');
+      return;
+    }
+
+    setReturning(true);
+    try {
+      const requestData: ReturnResourceRequest[] = [
+        {
+          id: selectedReturnItem.id,
+          amount: returnAmount,
+        },
+      ];
+      await returnResources(requestData);
+      toast.success('Muvaffaqiyatli', 'Ресурс қайтарилди');
+      setReturnModalOpen(false);
+      setSelectedReturnItem(null);
+      setReturnAmount(0);
+      // Refresh history
+      if (work?.id) {
+        const data = await getWorkOrderResources(work.id);
+        setHistoryItems(data || []);
+      }
+    } catch (error: any) {
+      console.error('Error returning resource:', error);
+      toast.error(
+        'Xatolik',
+        error?.response?.data?.message || 'Қайтаришда хатолик'
+      );
+    } finally {
+      setReturning(false);
+    }
+  };
+
   // Fetch resource usage history for "Ресурслар ишлатиш тарихи"
   // Dropdown ochilganda (historyOpen === true) so'rov yuboriladi
   useEffect(() => {
@@ -561,31 +634,42 @@ export const EditWorkOrderModal = ({
   // Fetch pre-payments for "Olingan avanslar"
   // Dropdown ochilganda (prePaymentsOpen === true) so'rov yuboriladi
   useEffect(() => {
-    if (!work?.id) return;
+    if (prePaymentsOpen && work?.id) {
+      const fetchPrePayments = async () => {
+        try {
+          setPrePaymentsLoading(true);
+          setPrePaymentsError(null);
+          const response = await getWorkOrderPrePayments(work.id);
+          const payments = response.data || [];
+          setPrePayments(payments);
+          const sum = payments.reduce((acc: number, item: PrePaymentItem) => acc + (item.amount || 0), 0);
+          setPrePaymentsSum(sum);
+          // Rest = totalPrice - paidAmount (yoki workOrderDetail'dan)
+          const totalPrice = (workOrderDetail?.amount || 0) * (workOrderDetail?.unitPrice || 0);
+          const paidAmount = workOrderDetail?.prePaymentAmount || 0;
+          setPrePaymentsRest(totalPrice - paidAmount);
+        } catch (error: any) {
+          console.error('Error fetching pre-payments:', error);
+          setPrePayments([]);
+          setPrePaymentsError(
+            error?.response?.data?.message ||
+              error?.message ||
+              'Аванслар юклашда хатолик'
+          );
+        } finally {
+          setPrePaymentsLoading(false);
+        }
+      };
 
-    const fetchPrePayments = async () => {
-      try {
-        setPrePaymentsLoading(true);
-        setPrePaymentsError(null);
-        const response = await getWorkOrderPrePayments(work.id);
-        setPrePayments(response.data || []);
-        setPrePaymentsSum(response.metadata?.other?.sum || 0);
-        setPrePaymentsRest(response.metadata?.other?.rest || 0);
-      } catch (error: any) {
-        console.error('Error fetching pre-payments:', error);
-        setPrePayments([]);
-        setPrePaymentsError(
-          error?.response?.data?.message ||
-            error?.message ||
-            'Аванслар юклашда хатолик'
-        );
-      } finally {
-        setPrePaymentsLoading(false);
-      }
-    };
-
-    fetchPrePayments();
-  }, [work?.id]);
+      fetchPrePayments();
+    } else {
+      // Dropdown yopilganda state'ni tozalash
+      setPrePayments([]);
+      setPrePaymentsError(null);
+      setPrePaymentsSum(0);
+      setPrePaymentsRest(0);
+    }
+  }, [prePaymentsOpen, work?.id, workOrderDetail]);
 
   // File upload handlers
   const formatFileSize = (bytes: number): string => {
@@ -800,9 +884,14 @@ export const EditWorkOrderModal = ({
         // Pre-payments ro'yxatini ham yangilash
         try {
           const response = await getWorkOrderPrePayments(work.id);
-          setPrePayments(response.data || []);
-          setPrePaymentsSum(response.metadata?.other?.sum || 0);
-          setPrePaymentsRest(response.metadata?.other?.rest || 0);
+          const payments = response.data || [];
+          setPrePayments(payments);
+          const sum = payments.reduce((acc: number, item: PrePaymentItem) => acc + (item.amount || 0), 0);
+          setPrePaymentsSum(sum);
+          // Rest = totalPrice - paidAmount
+          const totalPrice = (updatedDetail.amount || 0) * (updatedDetail.unitPrice || 0);
+          const paidAmount = updatedDetail.prePaymentAmount || 0;
+          setPrePaymentsRest(totalPrice - paidAmount);
         } catch (error) {
           console.error('Error refreshing pre-payments:', error);
         }
@@ -864,8 +953,8 @@ export const EditWorkOrderModal = ({
         work.status === 'FINISHED'
           ? 'COMPLETED'
           : work.status === 'IN_PROGRESS'
-          ? 'IN_PROGRESS'
-          : 'CREATED';
+            ? 'IN_PROGRESS'
+            : 'CREATED';
 
       // Update work order request with resources
       const requestData: UpdateWorkOrderRequest = {
@@ -923,8 +1012,8 @@ export const EditWorkOrderModal = ({
         newStatus === 'COMPLETED'
           ? 'FINISHED'
           : newStatus === 'ARCHIVED'
-          ? 'ARCHIVED'
-          : 'IN_PROGRESS';
+            ? 'ARCHIVED'
+            : 'IN_PROGRESS';
       setCurrentStatus(mappedStatus);
       toast.success('Muvaffaqiyatli', 'Статус ўзгартирилди');
       if (onSuccess) {
@@ -1042,8 +1131,8 @@ export const EditWorkOrderModal = ({
                           (currentStatus || work.status) === 'FINISHED'
                             ? 'COMPLETED'
                             : (currentStatus || work.status) === 'ARCHIVED'
-                            ? 'ARCHIVED'
-                            : currentStatus || work.status || ''
+                              ? 'ARCHIVED'
+                              : currentStatus || work.status || ''
                         }
                         onValueChange={(value) => {
                           if (
@@ -1102,13 +1191,7 @@ export const EditWorkOrderModal = ({
             </DialogTitle>
           </DialogHeader>
 
-          {fetching && (
-            <div className="p-10 text-center text-gray-500">
-              Маълумот юкланмоқда...
-            </div>
-          )}
-
-          {!fetching && (
+          {work && (
             <>
               <div className="flex-1 overflow-y-auto flex gap-4 pr-5">
                 {/* Main Content */}
@@ -1116,7 +1199,14 @@ export const EditWorkOrderModal = ({
                   {/* Resources Section - ResourcePooling UI - Dropdown */}
                   <div className="border rounded-lg overflow-hidden">
                     <button
-                      onClick={() => setResourcesOpen(!resourcesOpen)}
+                      onClick={() => {
+                        const newState = !resourcesOpen;
+                        setResourcesOpen(newState);
+                        // Dropdown ochilganda API so'rov yuborish
+                        if (newState && refetchResources) {
+                          refetchResources();
+                        }
+                      }}
                       className="w-full flex items-center justify-between px-4 py-3 bg-gray-50 hover:bg-gray-100 transition-colors"
                     >
                       <div className="flex items-center gap-2">
@@ -1198,8 +1288,22 @@ export const EditWorkOrderModal = ({
                               </div>
                             )}
                             {resourcesError && !resourcesLoading && (
-                              <div className="p-10 text-center text-red-600">
-                                {resourcesError}
+                              <div className="p-10 text-center space-y-3">
+                                <div className="text-red-600 font-medium">
+                                  {resourcesError}
+                                </div>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => {
+                                    if (refetchResources) {
+                                      refetchResources();
+                                    }
+                                  }}
+                                  className="mt-2"
+                                >
+                                  Қайта уриниш
+                                </Button>
                               </div>
                             )}
                             {!resourcesLoading &&
@@ -1235,8 +1339,8 @@ export const EditWorkOrderModal = ({
                                       checked
                                         ? 'bg-blue-50/40'
                                         : isDisabled
-                                        ? 'bg-gray-100 cursor-not-allowed opacity-60'
-                                        : 'hover:bg-gray-50'
+                                          ? 'bg-gray-100 cursor-not-allowed opacity-60'
+                                          : 'hover:bg-gray-50'
                                     }`}
                                   >
                                     <div className="flex items-center gap-3">
@@ -1517,8 +1621,8 @@ export const EditWorkOrderModal = ({
                               {summaryItems.map((item) => {
                                 const qty =
                                   quantities[item.resourceTypeId] ?? 0;
-                                const price = item.price || 0;
-                                const totalPrice = qty * price;
+                                // const price = item.price || 0;
+                                // const totalPrice = qty * price;
                                 return (
                                   <div
                                     key={item.resourceTypeId}
@@ -1529,20 +1633,19 @@ export const EditWorkOrderModal = ({
                                         {getDisplayName(item.materialType, 30)}
                                       </span>
                                       <span className="text-gray-500">
-                                        {item.unit || 'дона'}
-                                      </span>
-                                      <span className="text-gray-400">|</span>
-                                      <span className="text-gray-500">
                                         {formatNumberWithDecimals(qty)}
                                       </span>
-                                      <span className="text-gray-400">×</span>
+                                      <span className="text-gray-500">
+                                        {item.unit || 'дона'}
+                                      </span>
+                                      {/* <span className="text-gray-400">×</span>
                                       <span className="text-gray-500">
                                         {formatNumberWithDecimals(price)}
                                       </span>
                                       <span className="text-gray-400">=</span>
                                       <span className="font-semibold text-blue-600">
                                         {formatNumberWithDecimals(totalPrice)}
-                                      </span>
+                                      </span> */}
                                     </div>
                                     <button
                                       onClick={() =>
@@ -1557,7 +1660,7 @@ export const EditWorkOrderModal = ({
                                 );
                               })}
                             </div>
-                            <div className="mt-3 pt-3 border-t flex items-center justify-between">
+                            {/* <div className="mt-3 pt-3 border-t flex items-center justify-between">
                               <span className="text-sm font-medium text-gray-700">
                                 Жами:
                               </span>
@@ -1565,7 +1668,7 @@ export const EditWorkOrderModal = ({
                                 {formatNumberWithDecimals(resourcesTotalAmount)}{' '}
                                 сўм
                               </span>
-                            </div>
+                            </div> */}
                             <div className="mt-4 flex items-center justify-end gap-2">
                               <Button
                                 variant="outline"
@@ -1629,8 +1732,44 @@ export const EditWorkOrderModal = ({
                           </div>
                         )}
                         {prePaymentsError && !prePaymentsLoading && (
-                          <div className="p-10 text-center text-red-600">
-                            {prePaymentsError}
+                          <div className="p-10 text-center space-y-3">
+                            <div className="text-red-600 font-medium">
+                              {prePaymentsError}
+                            </div>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={async () => {
+                                if (work?.id) {
+                                  setPrePaymentsLoading(true);
+                                  setPrePaymentsError(null);
+                                  try {
+                                    const response = await getWorkOrderPrePayments(work.id);
+                                    const payments = response.data || [];
+                                    setPrePayments(payments);
+                                    const sum = payments.reduce(
+                                      (acc: number, item: PrePaymentItem) => acc + (item.amount || 0),
+                                      0
+                                    );
+                                    setPrePaymentsSum(sum);
+                                    // Rest = totalPrice - paidAmount
+                                    const totalPrice = (workOrderDetail?.amount || 0) * (workOrderDetail?.unitPrice || 0);
+                                    const paidAmount = workOrderDetail?.prePaymentAmount || 0;
+                                    setPrePaymentsRest(totalPrice - paidAmount);
+                                  } catch (error: any) {
+                                    setPrePaymentsError(
+                                      error?.response?.data?.message ||
+                                        error?.message ||
+                                        'Аванслар юклашда хатолик'
+                                    );
+                                  } finally {
+                                    setPrePaymentsLoading(false);
+                                  }
+                                }
+                              }}
+                            >
+                              Қайта уриниш
+                            </Button>
                           </div>
                         )}
                         {!prePaymentsLoading &&
@@ -1816,13 +1955,16 @@ export const EditWorkOrderModal = ({
                                 <th className="px-4 py-2 text-right text-xs font-medium text-gray-600">
                                   Жами сумма
                                 </th>
+                                <th className="px-4 py-2 text-right text-xs font-medium text-gray-600">
+                                  Қайтариш
+                                </th>
                               </tr>
                             </thead>
                             <tbody className="divide-y">
                               {historyLoading && (
                                 <tr>
                                   <td
-                                    colSpan={6}
+                                    colSpan={7}
                                     className="px-4 py-4 text-center text-sm text-gray-500"
                                   >
                                     Маълумот юкланмоқда...
@@ -1832,10 +1974,38 @@ export const EditWorkOrderModal = ({
                               {historyError && !historyLoading && (
                                 <tr>
                                   <td
-                                    colSpan={6}
-                                    className="px-4 py-4 text-center text-sm text-red-600"
+                                    colSpan={7}
+                                    className="px-4 py-4 text-center"
                                   >
-                                    {historyError}
+                                    <div className="flex flex-col items-center gap-3">
+                                      <div className="text-sm text-red-600 font-medium">
+                                        {historyError}
+                                      </div>
+                                      <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={async () => {
+                                          if (work?.id) {
+                                            setHistoryLoading(true);
+                                            setHistoryError(null);
+                                            try {
+                                              const data = await getWorkOrderResources(work.id);
+                                              setHistoryItems(data || []);
+                                            } catch (error: any) {
+                                              setHistoryError(
+                                                error?.response?.data?.message ||
+                                                  error?.message ||
+                                                  'Ресурслар тарихи юклашда хатолик'
+                                              );
+                                            } finally {
+                                              setHistoryLoading(false);
+                                            }
+                                          }
+                                        }}
+                                      >
+                                        Қайта уриниш
+                                      </Button>
+                                    </div>
                                   </td>
                                 </tr>
                               )}
@@ -1844,7 +2014,7 @@ export const EditWorkOrderModal = ({
                                 historyItems.length === 0 && (
                                   <tr>
                                     <td
-                                      colSpan={6}
+                                      colSpan={7}
                                       className="px-4 py-4 text-center text-sm text-gray-500"
                                     >
                                       Ресурслар тарихи топилмади
@@ -1902,10 +2072,10 @@ export const EditWorkOrderModal = ({
                                         item.type === 'MATERIAL'
                                           ? 'material'
                                           : item.type === 'INSTRUMENT'
-                                          ? 'instrument'
-                                          : item.type === 'TECHNIQUE'
-                                          ? 'technique'
-                                          : 'material';
+                                            ? 'instrument'
+                                            : item.type === 'TECHNIQUE'
+                                              ? 'technique'
+                                              : 'material';
 
                                       const config = configs[typeKey];
                                       const Icon = config.icon;
@@ -1932,20 +2102,32 @@ export const EditWorkOrderModal = ({
                                         </td>
                                         <td className="px-4 py-3 text-sm text-gray-700">
                                           {item.usedDate
-                                            ? formatDate(item.usedDate)
+                                            ? formatDateDisplay(item.usedDate)
                                             : '—'}
                                         </td>
                                         <td className="px-4 py-3 text-sm text-gray-700">
                                           {item.resourceTypeName}
                                         </td>
                                         <td className="px-4 py-3 text-sm text-gray-700 text-right">
-                                          {item.amount} {item.unit}
+                                          {formatNumber(item.amount)}{' '}
+                                          {item.unit}
                                         </td>
                                         <td className="px-4 py-3 text-sm text-gray-700 text-right">
-                                          {(item.price || 0).toLocaleString()}
+                                          {formatNumber(item.price || 0)}
                                         </td>
                                         <td className="px-4 py-3 text-sm font-medium text-gray-900 text-right">
-                                          {total.toLocaleString()}
+                                          {formatNumber(total)}
+                                        </td>
+                                        <td className="px-4 py-3 text-right">
+                                          <button
+                                            onClick={() =>
+                                              handleOpenReturnModal(item)
+                                            }
+                                            className="flex items-center gap-1.5 text-blue-600 hover:text-blue-700 hover:underline text-sm"
+                                          >
+                                            <Undo2 size={16} />
+                                            Қайтариб олиш
+                                          </button>
                                         </td>
                                       </tr>
                                     );
@@ -2098,7 +2280,14 @@ export const EditWorkOrderModal = ({
 
                 {/* Details Sidebar */}
                 <div className="w-80 border-l pl-4">
-                  <h3 className="font-semibold text-gray-900 mb-4">Детали</h3>
+                  <h3 className="font-semibold text-gray-900 mb-4">
+                    Детали
+                    {fetching && (
+                      <span className="ml-2 text-xs text-gray-500">
+                        (юкланмоқда...)
+                      </span>
+                    )}
+                  </h3>
 
                   <div className="space-y-4">
                     {/* Row 1: Объект номи, Объект бўлими */}
@@ -2250,10 +2439,10 @@ export const EditWorkOrderModal = ({
                                 0) >= 100
                                 ? 'border-green-500'
                                 : (workOrderDetail?.completedPercent ??
-                                    work.progress ??
-                                    0) >= 20
-                                ? 'border-yellow-500'
-                                : 'border-red-500'
+                                      work.progress ??
+                                      0) >= 20
+                                  ? 'border-yellow-500'
+                                  : 'border-red-500'
                             }`}
                           >
                             <div
@@ -2263,10 +2452,10 @@ export const EditWorkOrderModal = ({
                                   0) >= 100
                                   ? 'bg-green-500'
                                   : (workOrderDetail?.completedPercent ??
-                                      work.progress ??
-                                      0) >= 20
-                                  ? 'bg-yellow-500'
-                                  : 'bg-red-500'
+                                        work.progress ??
+                                        0) >= 20
+                                    ? 'bg-yellow-500'
+                                    : 'bg-red-500'
                               }`}
                               style={{
                                 width: `${Math.min(
@@ -2675,6 +2864,77 @@ export const EditWorkOrderModal = ({
         reportLoading={reportLoading}
         bossName={bossName}
       />
+
+      {/* Return Resource Modal */}
+      <Dialog open={returnModalOpen} onOpenChange={setReturnModalOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Қайтариш</DialogTitle>
+          </DialogHeader>
+          {selectedReturnItem && (
+            <div className="space-y-4 py-4">
+              <div>
+                <p className="text-sm text-gray-600 mb-1">Ресурс:</p>
+                <p className="font-medium text-gray-900">
+                  {selectedReturnItem.resourceTypeName}
+                </p>
+              </div>
+              <div>
+                <p className="text-sm text-gray-600 mb-1">Жами миқдор:</p>
+                <p className="font-medium text-gray-900">
+                  {formatNumber(selectedReturnItem.amount)}{' '}
+                  {selectedReturnItem.unit}
+                </p>
+              </div>
+              <div>
+                <label className="block text-sm text-gray-600 mb-2">
+                  Қайтариш миқдори <span className="text-red-500">*</span>
+                </label>
+                <FormattedNumberInput
+                  value={returnAmount}
+                  onChange={(value) => {
+                    const numValue = value || 0;
+                    // Максимум миқдорни cheklash
+                    if (numValue > selectedReturnItem.amount) {
+                      setReturnAmount(selectedReturnItem.amount);
+                    } else {
+                      setReturnAmount(numValue);
+                    }
+                  }}
+                  placeholder="0"
+                  className="w-full h-10"
+                  allowDecimals={true}
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  Максимум: {formatNumber(selectedReturnItem.amount)}{' '}
+                  {selectedReturnItem.unit}
+                </p>
+              </div>
+            </div>
+          )}
+          <div className="flex justify-end gap-2 pt-4 border-t">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setReturnModalOpen(false);
+                setSelectedReturnItem(null);
+                setReturnAmount(0);
+              }}
+              disabled={returning}
+            >
+              <X size={16} className="mr-2" />
+              Бекор қилиш
+            </Button>
+            <Button
+              onClick={handleReturnResource}
+              disabled={returning || returnAmount <= 0}
+              className="bg-[#635bff] text-white"
+            >
+              {returning ? 'Қайтарилмоқда...' : 'Тасдиқлаш'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
   );
 };

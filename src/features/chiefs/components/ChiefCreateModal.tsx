@@ -1,4 +1,5 @@
 import { Upload } from 'lucide-react';
+import { memo, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -32,7 +33,7 @@ interface ChiefCreateModalProps {
   isEditing: boolean;
 }
 
-export const ChiefCreateModal = ({
+const ChiefCreateModalComponent = ({
   open,
   onOpenChange,
   modalData,
@@ -42,6 +43,54 @@ export const ChiefCreateModal = ({
   onClose,
   isEditing,
 }: ChiefCreateModalProps) => {
+  const handleFullNameChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      onModalDataChange({ ...modalData, fullName: e.target.value });
+    },
+    [modalData, onModalDataChange]
+  );
+
+  const handlePhoneChange = useCallback(
+    (val: string) => {
+      onModalDataChange({ ...modalData, phoneNumber: val });
+    },
+    [modalData, onModalDataChange]
+  );
+
+  const handleJobTitleChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      onModalDataChange({ ...modalData, jobTitle: e.target.value });
+    },
+    [modalData, onModalDataChange]
+  );
+
+  const handleStatusChange = useCallback(
+    (v: string) => {
+      onModalDataChange({
+        ...modalData,
+        status: v as 'ACTIVE' | 'INACTIVE',
+      });
+    },
+    [modalData, onModalDataChange]
+  );
+
+  const handleBuildingsChange = useCallback(
+    (vals: string[]) => {
+      onModalDataChange({
+        ...modalData,
+        buildingIds: vals.map((v) => Number(v)),
+      });
+    },
+    [modalData, onModalDataChange]
+  );
+
+  const handleCommentChange = useCallback(
+    (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+      onModalDataChange({ ...modalData, comment: e.target.value });
+    },
+    [modalData, onModalDataChange]
+  );
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -75,12 +124,7 @@ export const ChiefCreateModal = ({
                 <MultiSelectEditableCombobox
                   values={modalData.buildingIds.map((id) => String(id))}
                   options={buildingOptions}
-                  onChange={(vals) =>
-                    onModalDataChange({
-                      ...modalData,
-                      buildingIds: vals.map((v) => Number(v)),
-                    })
-                  }
+                  onChange={handleBuildingsChange}
                   placeholder="Объектлар"
                   searchPlaceholder="Қидириш..."
                   allowCustomValue={false}
@@ -99,9 +143,7 @@ export const ChiefCreateModal = ({
               <Input
                 id="fullName"
                 value={modalData.fullName}
-                onChange={(e) =>
-                  onModalDataChange({ ...modalData, fullName: e.target.value })
-                }
+                onChange={handleFullNameChange}
                 placeholder="Тўлиқ исм"
                 className="mt-1"
               />
@@ -114,9 +156,7 @@ export const ChiefCreateModal = ({
               </Label>
               <PhoneNumberInput
                 value={modalData.phoneNumber}
-                onChange={(val) =>
-                  onModalDataChange({ ...modalData, phoneNumber: val })
-                }
+                onChange={handlePhoneChange}
                 placeholder="+998 (XX) XXX-XX-XX"
                 className="mt-1"
               />
@@ -134,9 +174,7 @@ export const ChiefCreateModal = ({
                 id="jobTitle"
                 type="text"
                 value={modalData.jobTitle}
-                onChange={(e) =>
-                  onModalDataChange({ ...modalData, jobTitle: e.target.value })
-                }
+                onChange={handleJobTitleChange}
                 placeholder="Касби"
                 className="mt-1"
               />
@@ -147,12 +185,7 @@ export const ChiefCreateModal = ({
               <Label htmlFor="status">Статус</Label>
               <Select
                 value={modalData.status || 'ACTIVE'}
-                onValueChange={(v) => {
-                  onModalDataChange({
-                    ...modalData,
-                    status: v as 'ACTIVE' | 'INACTIVE',
-                  });
-                }}
+                onValueChange={handleStatusChange}
               >
                 <SelectTrigger className="mt-1">
                   <SelectValue />
@@ -171,9 +204,7 @@ export const ChiefCreateModal = ({
             <Textarea
               id="comment"
               value={modalData.comment || ''}
-              onChange={(e) =>
-                onModalDataChange({ ...modalData, comment: e.target.value })
-              }
+              onChange={handleCommentChange}
               placeholder="Қўшимча маълумот"
               className="mt-1 resize-none"
               rows={4}
@@ -196,3 +227,5 @@ export const ChiefCreateModal = ({
     </Dialog>
   );
 };
+
+export const ChiefCreateModal = memo(ChiefCreateModalComponent);

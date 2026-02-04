@@ -37,9 +37,9 @@ interface BuildingDialogProps {
 
 const statusOptions = [
   { label: 'Boshlanmagan', value: 'NOT_STARTED' },
-  { label: 'Jarayonda', value: 'IN_PROGRESS' },
-  { label: 'Yakunlangan', value: 'COMPLETED' },
-  { label: "To'xtatilgan", value: 'SUSPENDED' },
+  { label: 'Shartnoma qilingan', value: 'CONTRACTED' },
+  { label: 'Boshlangan', value: 'STARTED' },
+  { label: "Yakunlangan", value: 'FINISHED' },
 ];
 
 export const BuildingDialog = ({

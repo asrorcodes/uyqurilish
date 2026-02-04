@@ -1,5 +1,5 @@
 import { Eye, EyeOff, Upload } from 'lucide-react';
-import { useState } from 'react';
+import { useState, memo, useCallback, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -34,7 +34,7 @@ interface EmployeeCreateModalProps {
   onClose: () => void;
 }
 
-export const EmployeeCreateModal = ({
+const EmployeeCreateModalComponent = ({
   open,
   onOpenChange,
   modalData,
@@ -45,6 +45,95 @@ export const EmployeeCreateModal = ({
   onClose,
 }: EmployeeCreateModalProps) => {
   const [showPassword, setShowPassword] = useState(false);
+
+  const handleFullNameChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      onModalDataChange({ ...modalData, fullName: e.target.value });
+    },
+    [modalData, onModalDataChange]
+  );
+
+  const handlePhoneChange = useCallback(
+    (val: string) => {
+      onModalDataChange({ ...modalData, phoneNumber: val });
+    },
+    [modalData, onModalDataChange]
+  );
+
+  const handlePasswordChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      onModalDataChange({
+        ...modalData,
+        password: e.target.value,
+      });
+    },
+    [modalData, onModalDataChange]
+  );
+
+  const handleStatusChange = useCallback(
+    (val: string) => {
+      onModalDataChange({
+        ...modalData,
+        status: val as 'ACTIVE' | 'DISABLED',
+      });
+    },
+    [modalData, onModalDataChange]
+  );
+
+  const handleBuildingsChange = useCallback(
+    (vals: string[]) => {
+      onModalDataChange({
+        ...modalData,
+        buildingIds: vals.map((v) => Number(v)),
+      });
+    },
+    [modalData, onModalDataChange]
+  );
+
+  const handleRolesChange = useCallback(
+    (vals: string[]) => {
+      onModalDataChange({
+        ...modalData,
+        roles: vals.map((v) => ({
+          id: v,
+          name:
+            roleOptions.find((role) => role.value === v)?.label || '',
+        })),
+      });
+    },
+    [modalData, onModalDataChange, roleOptions]
+  );
+
+  const handleSalaryChange = useCallback(
+    (num: number | null) => {
+      onModalDataChange({
+        ...modalData,
+        salary: num,
+      });
+    },
+    [modalData, onModalDataChange]
+  );
+
+  const handleCommentChange = useCallback(
+    (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+      onModalDataChange({ ...modalData, comment: e.target.value });
+    },
+    [modalData, onModalDataChange]
+  );
+
+  const togglePasswordVisibility = useCallback(() => {
+    setShowPassword((prev) => !prev);
+  }, []);
+
+  const roleValues = useMemo(
+    () => modalData.roles.map((role) => String(role.id)),
+    [modalData.roles]
+  );
+
+  const buildingValues = useMemo(
+    () => modalData.buildingIds.map((id) => String(id)),
+    [modalData.buildingIds]
+  );
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -80,9 +169,7 @@ export const EmployeeCreateModal = ({
               <Input
                 id="fullName"
                 value={modalData.fullName}
-                onChange={(e) =>
-                  onModalDataChange({ ...modalData, fullName: e.target.value })
-                }
+                onChange={handleFullNameChange}
                 placeholder="Тўлиқ исм"
                 className="mt-1"
               />
@@ -93,19 +180,9 @@ export const EmployeeCreateModal = ({
               <Label htmlFor="buildings">Роллар</Label>
               <div className="mt-1">
                 <MultiSelectEditableCombobox
-                  values={modalData.roles.map((role) => String(role.id))}
+                  values={roleValues}
                   options={roleOptions}
-                  onChange={(vals) => {
-                    onModalDataChange({
-                      ...modalData,
-                      roles: vals.map((v) => ({
-                        id: v,
-                        name:
-                          roleOptions.find((role) => role.value === v)?.label ||
-                          '',
-                      })),
-                    });
-                  }}
+                  onChange={handleRolesChange}
                   placeholder="Роллар"
                   searchPlaceholder="Қидириш..."
                   allowCustomValue={false}
@@ -123,9 +200,7 @@ export const EmployeeCreateModal = ({
               </Label>
               <PhoneNumberInput
                 value={modalData.phoneNumber}
-                onChange={(val) =>
-                  onModalDataChange({ ...modalData, phoneNumber: val })
-                }
+                onChange={handlePhoneChange}
                 placeholder="+998 (XX) XXX-XX-XX"
                 className="mt-1"
               />
@@ -141,17 +216,12 @@ export const EmployeeCreateModal = ({
                   id="password"
                   type={showPassword ? 'text' : 'password'}
                   value={modalData.password}
-                  onChange={(e) =>
-                    onModalDataChange({
-                      ...modalData,
-                      password: e.target.value,
-                    })
-                  }
+                  onChange={handlePasswordChange}
                   placeholder="Парол"
                 />
                 <button
                   type="button"
-                  onClick={() => setShowPassword(!showPassword)}
+                  onClick={togglePasswordVisibility}
                   className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
                 >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -167,12 +237,7 @@ export const EmployeeCreateModal = ({
               <Label htmlFor="status">Статус</Label>
               <Select
                 value={modalData.status}
-                onValueChange={(val) => {
-                  onModalDataChange({
-                    ...modalData,
-                    status: val as 'ACTIVE' | 'DISABLED',
-                  });
-                }}
+                onValueChange={handleStatusChange}
               >
                 <SelectTrigger className="mt-1">
                   <SelectValue />
@@ -189,14 +254,9 @@ export const EmployeeCreateModal = ({
               <Label htmlFor="buildings">Объектлар</Label>
               <div className="mt-1">
                 <MultiSelectEditableCombobox
-                  values={modalData.buildingIds.map((id) => String(id))}
+                  values={buildingValues}
                   options={buildingOptions}
-                  onChange={(vals) =>
-                    onModalDataChange({
-                      ...modalData,
-                      buildingIds: vals.map((v) => Number(v)),
-                    })
-                  }
+                  onChange={handleBuildingsChange}
                   placeholder="Объектлар"
                   searchPlaceholder="Қидириш..."
                   allowCustomValue={false}
@@ -212,12 +272,7 @@ export const EmployeeCreateModal = ({
               <Label htmlFor="status">Маош</Label>
               <FormattedNumberInput
                 value={modalData.salary}
-                onChange={(num) =>
-                  onModalDataChange({
-                    ...modalData,
-                    salary: num,
-                  })
-                }
+                onChange={handleSalaryChange}
                 placeholder="Маош"
                 className="w-full mt-1 text-xs"
                 inputProps={{ onClick: (e: any) => e.stopPropagation() }}
@@ -231,9 +286,7 @@ export const EmployeeCreateModal = ({
             <Textarea
               id="comment"
               value={modalData.comment || ''}
-              onChange={(e) =>
-                onModalDataChange({ ...modalData, comment: e.target.value })
-              }
+              onChange={handleCommentChange}
               placeholder="Қўшимча маълумот"
               className="mt-1 resize-none"
               rows={4}
@@ -256,3 +309,5 @@ export const EmployeeCreateModal = ({
     </Dialog>
   );
 };
+
+export const EmployeeCreateModal = memo(EmployeeCreateModalComponent);

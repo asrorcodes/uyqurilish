@@ -42,18 +42,15 @@ export const routePermissions: Record<string, RoleType[]> = {
   '/tasks/work-plan': ['ADMIN', 'PTO'],
   '/tasks/work-types': ['ADMIN', 'PTO'],
   '/tasks/work-categories': ['ADMIN', 'PTO'],
-  '/tasks/board': ['ADMIN', 'PTO', 'FOREMAN', 'ACCOUNTANT',],
+  '/tasks/board': ['ADMIN', 'PTO', 'FOREMAN', 'ACCOUNTANT'],
 
   // Ресурслар
-  '/resources': ['ADMIN', 'WAREHOUSEMAN', 'CHIEF', 'SUPPLIER'],
+  '/resources': ['ADMIN', 'WAREHOUSEMAN', 'CHIEF', 'SUPPLIER', 'FOREMAN'],
 
   // Ресурслар сметаси
-  '/resource-estimates': [
-    'ADMIN',
-    'PTO',
-    'ACCOUNTANT',
-    'SUPPLIER',
-  ],
+  '/resource-estimates': ['ADMIN', 'PTO', 'ACCOUNTANT', 'SUPPLIER'],
+
+  '/resource-board': ['ADMIN', 'SUPPLIER', 'FOREMAN'],
 
   // Кирим-чиқим
   '/finance': ['ADMIN', 'ACCOUNTANT', 'SUPPLIER'],
@@ -62,7 +59,14 @@ export const routePermissions: Record<string, RoleType[]> = {
   '/permissions': ['ADMIN'],
 
   // Заявкалар
-  '/requests': ['ADMIN', 'ACCOUNTANT', 'FOREMAN', 'SUPPLIER', 'CHIEF', 'WAREHOUSEMAN'],
+  '/requests': [
+    'ADMIN',
+    'ACCOUNTANT',
+    'FOREMAN',
+    'SUPPLIER',
+    'CHIEF',
+    'WAREHOUSEMAN',
+  ],
 
   // Хисоботлар
   '/reports': ['ADMIN', 'ACCOUNTANT', 'FOREMAN'],
@@ -144,6 +148,10 @@ export const getFirstAllowedRoute = (
 
   if (userRoles.includes('FOREMAN')) {
     return '/tasks/board';
+  }
+
+  if (userRoles.includes('SUPPLIER')) {
+    return '/resource-board';
   }
 
   // User'ning role'i uchun birinchi ruxsatli sahifani topish

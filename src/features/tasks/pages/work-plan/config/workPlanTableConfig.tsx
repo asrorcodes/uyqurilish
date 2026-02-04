@@ -130,14 +130,24 @@ export const createWorkPlanTableConfig = ({
         width: 100,
         editable: isAdmin || !isReadOnly,
         maxLength: 10,
-        render: (value: number) => {
+        render: (value: number, row: TableWorkItem) => {
+          const numValue = value || 0;
           return (
-            <div className="text-right">
-              {value.toLocaleString('en-US', {
+            <input
+              type="text"
+              inputMode="decimal"
+              value={numValue.toLocaleString('en-US', {
                 minimumFractionDigits: 0,
                 maximumFractionDigits: 3,
               })}
-            </div>
+              onChange={(e) => {
+                const rawValue = e.target.value.replace(/,/g, '');
+                const newValue = rawValue === '' ? 0 : parseFloat(rawValue);
+                onCellEdit(row.id, 'amount', isNaN(newValue) ? 0 : newValue);
+              }}
+              disabled={isReadOnly}
+              className="w-full px-2 py-1 border border-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm text-right disabled:bg-gray-50 disabled:cursor-not-allowed"
+            />
           );
         },
       },
@@ -251,8 +261,8 @@ export const createWorkPlanTableConfig = ({
                 isNegative
                   ? 'text-red-600'
                   : isPositive
-                  ? 'text-green-600'
-                  : 'text-gray-600'
+                    ? 'text-green-600'
+                    : 'text-gray-600'
               }`}
             >
               {diff.toLocaleString('en-US', {
