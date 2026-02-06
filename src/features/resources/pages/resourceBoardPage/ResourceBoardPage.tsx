@@ -513,7 +513,7 @@ const ResourceBoardPage = () => {
         selectedMoveItem={selectedMoveItem}
         selectedVendorId={selectedVendorId}
         givenAmount={givenAmount}
-        unitPrice={unitPrice}
+        unitPrice={selectedMoveItem?.item.planPrice || 0}
         moving={moving}
         vendors={vendors}
         vendorsLoading={vendorsLoading}

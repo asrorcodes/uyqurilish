@@ -67,7 +67,7 @@ export const RequisitionCard = memo(function RequisitionCard({
   dragOverColumn,
   onDragItemChange,
   onDragOverColumnChange,
-  handleImageClick
+  handleImageClick,
 }: RequisitionCardProps) {
   const title = useMemo(
     () =>
@@ -87,17 +87,19 @@ export const RequisitionCard = memo(function RequisitionCard({
     [requisition.status]
   );
 
+  const buildingName = useMemo(() => `${requisition.buildingName ?? ''}`, []);
+
   // Check if all items are in "done" column
-  const allItemsDone = useMemo(() => {
-    if (!requisition.groups) return false;
-    const { request, inProgress, send, done } = requisition.groups;
-    const totalItems =
-      (request?.items?.length || 0) +
-      (inProgress?.items?.length || 0) +
-      (send?.items?.length || 0) +
-      (done?.items?.length || 0);
-    return totalItems > 0 && totalItems === (done?.items?.length || 0);
-  }, [requisition.groups]);
+  //   const allItemsDone = useMemo(() => {
+  //     if (!requisition.groups) return false;
+  //     const { request, inProgress, send, done } = requisition.groups;
+  //     const totalItems =
+  //       (request?.items?.length || 0) +
+  //       (inProgress?.items?.length || 0) +
+  //       (send?.items?.length || 0) +
+  //       (done?.items?.length || 0);
+  //     return totalItems > 0 && totalItems === (done?.items?.length || 0);
+  //   }, [requisition.groups]);
 
   const handleArchive = useCallback(
     (e: React.MouseEvent) => {
@@ -133,12 +135,12 @@ export const RequisitionCard = memo(function RequisitionCard({
   return (
     <div className="bg-white border border-gray-200 overflow-hidden w-full shadow-sm hover:shadow-md transition-all duration-200">
       {/* Header */}
-      <div className="flex items-center justify-between px-5 hover:bg-gradient-to-r hover:from-gray-50 hover:to-white transition-all cursor-pointer">
+      <div
+        onClick={handleToggle}
+        className="flex items-center justify-between px-5 hover:bg-gradient-to-r hover:from-gray-50 hover:to-white transition-all cursor-pointer"
+      >
         <div className="flex items-center gap-4 flex-1">
-          <button
-            className="text-gray-400 hover:text-gray-600 transition-all hover:scale-110"
-            onClick={handleToggle}
-          >
+          <button className="text-gray-400 hover:text-gray-600 transition-all hover:scale-110">
             {requisition.isExpanded ? (
               <ChevronDown className="size-5 transition-transform" />
             ) : (
@@ -147,7 +149,9 @@ export const RequisitionCard = memo(function RequisitionCard({
           </button>
           <div className="flex-1 min-w-0">
             <div className="font-semibold text-gray-900 text-base">
-              {title} <span className="text-gray-400 font-normal">|</span>{' '}
+              {buildingName}
+              {' | '} {title}
+              <span className="text-gray-400 font-normal">|</span>{' '}
               <span className="text-sm text-gray-500 font-normal">
                 {subtitle}
               </span>
@@ -155,7 +159,7 @@ export const RequisitionCard = memo(function RequisitionCard({
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {allItemsDone && onArchive && (
+          {requisition.status === 'ACCEPTED' && onArchive && (
             <button
               onClick={handleArchive}
               className="p-1.5 rounded-md bg-amber-50 hover:bg-amber-100 transition-colors group"

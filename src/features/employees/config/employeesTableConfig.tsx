@@ -150,7 +150,7 @@ export const createEmployeesTableConfig = ({
         id: 'buildingIds',
         label: 'Объектлар',
         accessor: 'buildingIds',
-        width: 12,
+        width: 14,
         editable: true,
         sortable: false,
         render: (value, row) => (

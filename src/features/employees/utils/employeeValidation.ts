@@ -65,19 +65,19 @@ export const prepareUpdateRequest = (
   data: Partial<EmployeeItem>,
   editedData: Partial<EmployeeItem>
 ): EmployeeUpdateRequest => {
-  const buildingIds: number[] =
-    editedData.buildings && editedData.buildings.length > 0
-      ? editedData.buildings.map((b) => b.id)
-      : editedData.buildingIds && editedData.buildingIds.length > 0
-      ? editedData.buildingIds
-      : data.buildings && data.buildings.length > 0
-      ? data.buildings.map((b) => b.id)
-      : data.buildingIds || [];
+  //   const buildingIds: number[] =
+  //     editedData.buildings && editedData.buildings.length > 0
+  //       ? editedData.buildings.map((b) => b.id)
+  //       : editedData.buildingIds && editedData.buildingIds.length > 0
+  //       ? editedData.buildingIds
+  //       : data.buildings && data.buildings.length > 0
+  //       ? data.buildings.map((b) => b.id)
+  //       : data.buildingIds || [];
 
   return {
     fullName: data.fullName!,
     phoneNumber: data.phoneNumber!,
-    buildingIds,
+    buildingIds: data.buildingIds || [],
     salary: data.salary ?? null,
     moneyTypeId: data.moneyTypeId ?? 1,
     jobTitle: data.jobTitle ?? '',

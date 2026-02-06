@@ -1,6 +1,7 @@
 import { memo, useMemo, useCallback } from 'react';
 import { CheckCircle2, Check, X, Eye } from 'lucide-react';
 import type { ResourceRequisitionItem, ColumnStatus } from '../types';
+import { useAuthStore } from '@/features/auth/store/useAuthStore';
 
 interface RequisitionItemCardProps {
   item: ResourceRequisitionItem;
@@ -57,6 +58,8 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
   draggedItem,
   onClickImage,
 }: RequisitionItemCardProps) {
+  const { user } = useAuthStore();
+
   const isDragging = useMemo(
     () => draggedItem?.item.id === item.id,
     [draggedItem?.item.id, item.id]
@@ -193,6 +196,12 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
   );
 
   const hasImage = useMemo(() => !!item.imageUrl, [item.imageUrl]);
+  const isSupplier = useMemo(() => {
+    return user?.roles?.includes('SUPPLIER');
+  }, [user?.roles]);
+  const isAdmin = useMemo(() => {
+    return user?.roles?.includes('ADMIN');
+  }, [user?.roles]);
 
   return (
     <div
@@ -223,41 +232,6 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
             {item.name}
           </div>
         </div>
-      </div>
-      <div
-        className={`flex items-center justify-between mt-1.5 pt-1.5 border-t ${
-          item.status?.toUpperCase() === 'REJECTED'
-            ? 'border-red-200'
-            : item.status?.toUpperCase() === 'ACCEPTED'
-              ? 'border-green-200'
-              : item.status?.toUpperCase() === 'PENDING'
-                ? 'border-blue-200'
-                : 'border-gray-100'
-        }`}
-      >
-        <div className="flex items-center gap-2.5">
-          <div className="text-xs">
-            <span className="text-gray-500">Сўров:</span>
-            <span className="font-semibold text-gray-900 ml-1">
-              {item.requestAmount.toLocaleString('en-US', {
-                minimumFractionDigits: 0,
-                maximumFractionDigits: 3,
-              })}{' '}
-              {item.unit}
-            </span>
-          </div>
-          {item.madeAmount > 0 && (
-            <>
-              <span className="text-gray-300">•</span>
-              <div className="text-xs">
-                <span className="text-gray-500">Бажарилган:</span>
-                <span className="font-semibold text-green-600 ml-1">
-                  {item.madeAmount} {item.unit}
-                </span>
-              </div>
-            </>
-          )}
-        </div>
         <div className="flex items-center gap-1.5 flex-shrink-0">
           {fromStatus === 'send' && (canAcceptSend || canRejectSend) && (
             <>
@@ -286,6 +260,52 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
           )}
         </div>
       </div>
+      <div
+        className={`flex items-center justify-between mt-1.5 pt-1.5 border-t ${
+          item.status?.toUpperCase() === 'REJECTED'
+            ? 'border-red-200'
+            : item.status?.toUpperCase() === 'ACCEPTED'
+              ? 'border-green-200'
+              : item.status?.toUpperCase() === 'PENDING'
+                ? 'border-blue-200'
+                : 'border-gray-100'
+        }`}
+      >
+        <div className="flex items-center gap-2.5">
+          <div className="text-xs">
+            <span className="text-gray-500">Сўров:</span>
+            <span className="font-semibold text-gray-900 ml-1">
+              {item.requestAmount.toLocaleString('en-US', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 3,
+              })}{' '}
+              {item.unit}
+            </span>
+          </div>
+          {item.madeAmount > 0 && (
+            <>
+              <span className="text-gray-300">•</span>
+              <div className="text-xs">
+                <span className="text-gray-500">Берилди:</span>
+                <span className="font-semibold text-green-600 ml-1">
+                  {item.madeAmount}
+                </span>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+      {(isSupplier || isAdmin) && (
+        <div className="text-xs">
+          <span className="text-gray-500">Умумий сумма:</span>
+          <span className="font-semibold text-gray-900 ml-1">
+            {(item.unitPrice * item.madeAmount).toLocaleString('en-US', {
+              minimumFractionDigits: 0,
+              maximumFractionDigits: 3,
+            })}
+          </span>
+        </div>
+      )}
     </div>
   );
 });

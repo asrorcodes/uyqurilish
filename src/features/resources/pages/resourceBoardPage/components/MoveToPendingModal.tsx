@@ -222,7 +222,13 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
                 <div className="text-sm text-gray-600 mt-1">
                   Керакли миқдор:{' '}
                   <span className="font-medium">
-                    {selectedMoveItem.item.requestAmount}
+                    {selectedMoveItem.item.requestAmount.toLocaleString(
+                      'en-US',
+                      {
+                        minimumFractionDigits: 0,
+                        maximumFractionDigits: 3,
+                      }
+                    )}
                   </span>{' '}
                   {selectedMoveItem.item.unit}
                 </div>
