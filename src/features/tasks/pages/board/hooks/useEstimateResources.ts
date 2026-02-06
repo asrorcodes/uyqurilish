@@ -185,22 +185,19 @@ export const useEstimateResources = ({
   }, [open, requiredWorkId, tab, page, size, search, workAmount]);
 
   // Fetch resources from estimate-resources endpoint
-  // Faqat tab, page, size, search o'zgarganda fetch qilamiz
-  // workAmount o'zgarganda MoveToProgressModal'dan qo'lda refetch chaqiriladi (debounce bilan)
+  // open, requiredWorkId, workAmount (modal ochilganda workAmount keyinroq o'rnatiladi) va boshqa filterlar o'zgarganda fetch
   useEffect(() => {
     // workAmount 0 bo'lsa fetch qilmaymiz (hali to'g'ri qiymat o'rnatilmagan)
     if (open && requiredWorkId && workAmount !== undefined && workAmount !== null && workAmount > 0) {
-      // Create a unique key for this fetch combination (workAmount'siz)
-      const fetchKey = `${open}-${requiredWorkId}-${tab}-${page}-${size}-${search}`;
-      
-      // Faqat bir marta fetch qilamiz (bir xil key uchun)
+      const fetchKey = `${open}-${requiredWorkId}-${tab}-${page}-${size}-${search}-${workAmount}`;
       if (hasFetchedRef.current !== fetchKey) {
         hasFetchedRef.current = fetchKey;
         fetchData();
       }
     }
+    // workAmount dependency: Yaratildi -> Jarayonda move qilinganda modal ochiladi, workAmount useEffect da keyin o'rnatiladi — shu payt API chaqirilishi kerak
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, requiredWorkId, tab, page, size, search]); // workAmount olib tashlandi!
+  }, [open, requiredWorkId, workAmount, tab, page, size, search]);
 
   const allSelected = useMemo(
     () => items.length > 0 && items.every((i) => selectedIds.includes(i.resourceTypeId)),

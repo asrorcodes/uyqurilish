@@ -52,6 +52,16 @@ export const routePermissions: Record<string, RoleType[]> = {
 
   '/resource-board': ['ADMIN', 'SUPPLIER', 'FOREMAN'],
 
+  // Пул сўровлари (board + table)
+  '/request-money': [
+    'ADMIN',
+    'ACCOUNTANT',
+    'FOREMAN',
+    'SUPPLIER',
+    'CHIEF',
+    'WAREHOUSEMAN',
+  ],
+
   // Кирим-чиқим
   '/finance': ['ADMIN', 'ACCOUNTANT', 'SUPPLIER'],
 

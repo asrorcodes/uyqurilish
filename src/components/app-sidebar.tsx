@@ -86,6 +86,11 @@ const allMenuItems = [
     url: '/resource-board',
     icon: Columns3,
   },
+  {
+    title: "Пул сўровлари",
+    url: '/request-money',
+    icon: DollarSign,
+  },
   { title: 'Ходимлар', url: '/employees', icon: Users },
   { title: 'Бригадирлар', url: '/chiefs', icon: Users },
   { title: 'Объектлар', url: '/objects', icon: MapPin },
@@ -692,6 +697,35 @@ export const AppSidebar = memo(function AppSidebar({
                         }
                       >
                         <Columns3 />
+                        <span className="flex-1 text-lg font-medium">
+                          {item.title}
+                        </span>
+                      </NavLink>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              }
+
+              // Pul so'rovlari - oddiy menu item (request-money sahifasi)
+              if (item.url === '/request-money') {
+                return (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton
+                      asChild
+                      tooltip={item.title}
+                      isActive={location.pathname === item.url}
+                    >
+                      <NavLink
+                        to={item.url}
+                        className={({ isActive }) =>
+                          `flex items-center gap-2 rounded-md px-3 py-3 transition-colors ${
+                            isActive
+                              ? 'bg-sidebar-primary/10 text-sidebar-primary'
+                              : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+                          }`
+                        }
+                      >
+                        <DollarSign />
                         <span className="flex-1 text-lg font-medium">
                           {item.title}
                         </span>

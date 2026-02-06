@@ -23,3 +23,4 @@ export { default as WorksPage } from "@/features/tasks/pages/works/components/Wo
 export { default as OrganizationsPage } from "@/features/organizations/components/OrganizationsPage";
 export { default as  AdminsPage } from "@/features/admins/components/AdminsPage";
 export { default as  TariffsPage } from "@/features/tariffs/components/TariffsPage";
+export { default as RequestMoneyPage } from "@/features/requestMoney/components/RequestMoney";
