@@ -234,7 +234,7 @@ export const RequestMoneyDetailModal = ({
             variant="default"
             onClick={handleSavePayments}
             disabled={saving || works.length === 0}
-            className="flex items-center gap-2 bg-[#635bff] hover:bg-[#5548d9]"
+            className="flex items-center text-white gap-2 bg-[#635bff] hover:bg-[#5548d9]"
           >
             Сақлаш
           </Button>

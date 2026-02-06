@@ -36,8 +36,9 @@ const RequestMoney = () => {
   const toast = useAppToast();
   const queryClient = useQueryClient();
   const { moneyTypes } = useMoneyTypes();
-  const [filters, setFilters] = useState<MoneyBoardFiltersType>({});
+  const [filters, setFilters] = useState<MoneyBoardFiltersType>({ datePreset: 30 });
   const [viewMode, setViewMode] = useState<ViewMode>('board');
+  const [showArchived, setShowArchived] = useState(false);
 
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [editItem, setEditItem] = useState<MoneyRequisitionItem | null>(null);
@@ -60,7 +61,7 @@ const RequestMoney = () => {
     error,
     refetch,
     handleStatusChange,
-  } = useMoneyRequisitionsBoard(filters);
+  } = useMoneyRequisitionsBoard(filters, showArchived);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -68,7 +69,7 @@ const RequestMoney = () => {
       const stored = window.localStorage.getItem(STORAGE_KEY_FILTERS);
       if (stored) {
         const parsed = JSON.parse(stored) as MoneyBoardFiltersType;
-        setFilters(parsed);
+        setFilters({ ...parsed, datePreset: parsed.datePreset ?? 30 });
       }
     } catch {
       // ignore
@@ -336,6 +337,8 @@ const RequestMoney = () => {
             onCardClick={handleCardClick}
             onStatusChange={handleBoardStatusChange}
             onArchive={handleArchive}
+            showArchived={showArchived}
+            onShowArchivedChange={setShowArchived}
           />
         )}
       </div>
