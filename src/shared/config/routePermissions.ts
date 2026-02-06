@@ -153,7 +153,7 @@ export const getFirstAllowedRoute = (
   }
 
   if (userRoles.includes('ACCOUNTANT')) {
-    return '/tasks/board';
+    return '/request-money';
   }
 
   if (userRoles.includes('FOREMAN')) {

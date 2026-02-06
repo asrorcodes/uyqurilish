@@ -38,13 +38,14 @@ const RequestMoney = () => {
   const { moneyTypes } = useMoneyTypes();
   const [filters, setFilters] = useState<MoneyBoardFiltersType>({ datePreset: 30 });
   const [viewMode, setViewMode] = useState<ViewMode>('board');
-  const [showArchived, setShowArchived] = useState(false);
+  const [showArchived, setShowArchived] = useState(true);
 
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [editItem, setEditItem] = useState<MoneyRequisitionItem | null>(null);
   const [modalData, setModalData] = useState(emptyModalData);
   const [detailModalOpen, setDetailModalOpen] = useState(false);
   const [detailRequestId, setDetailRequestId] = useState<number | null>(null);
+  const [detailStatus, setDetailStatus] = useState<MoneyRequisitionStatus | null>(null);
   const [canCreate, setCanCreate] = useState(false);
   const [canMadeMoney, setCanMadeMoney] = useState(false);
   const [canUpdate, setCanUpdate] = useState(false);
@@ -222,6 +223,7 @@ const RequestMoney = () => {
   const handleEdit = useCallback((row: MoneyRequisitionItem) => {
     if (row.hasDetail) {
       setDetailRequestId(row.id);
+      setDetailStatus(row.status);
       setDetailModalOpen(true);
       return;
     }
@@ -357,13 +359,21 @@ const RequestMoney = () => {
         isEditing={editItem != null}
         onCreate={handleCreateSubmit}
         onClose={handleCloseCreateModal}
+        disableSave={
+          !!editItem &&
+          (editItem.status === 'ARCHIVED' || editItem.status === 'ACCEPTED')
+        }
       />
 
       <RequestMoneyDetailModal
         open={detailModalOpen}
-        onOpenChange={setDetailModalOpen}
+        onOpenChange={(open) => {
+          setDetailModalOpen(open);
+          if (!open) setDetailStatus(null);
+        }}
         requestMoneyId={detailRequestId}
         onSuccess={invalidateAll}
+        disableSave={detailStatus === 'ARCHIVED' || detailStatus === 'ACCEPTED'}
       />
     </div>
   );
