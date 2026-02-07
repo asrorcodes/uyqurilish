@@ -36,14 +36,16 @@ const RequestMoney = () => {
   const toast = useAppToast();
   const queryClient = useQueryClient();
   const { moneyTypes } = useMoneyTypes();
-  const [filters, setFilters] = useState<MoneyBoardFiltersType>({});
+  const [filters, setFilters] = useState<MoneyBoardFiltersType>({ datePreset: 30 });
   const [viewMode, setViewMode] = useState<ViewMode>('board');
+  const [showArchived, setShowArchived] = useState(true);
 
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [editItem, setEditItem] = useState<MoneyRequisitionItem | null>(null);
   const [modalData, setModalData] = useState(emptyModalData);
   const [detailModalOpen, setDetailModalOpen] = useState(false);
   const [detailRequestId, setDetailRequestId] = useState<number | null>(null);
+  const [detailStatus, setDetailStatus] = useState<MoneyRequisitionStatus | null>(null);
   const [canCreate, setCanCreate] = useState(false);
   const [canMadeMoney, setCanMadeMoney] = useState(false);
   const [canUpdate, setCanUpdate] = useState(false);
@@ -60,7 +62,7 @@ const RequestMoney = () => {
     error,
     refetch,
     handleStatusChange,
-  } = useMoneyRequisitionsBoard(filters);
+  } = useMoneyRequisitionsBoard(filters, showArchived);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -68,7 +70,7 @@ const RequestMoney = () => {
       const stored = window.localStorage.getItem(STORAGE_KEY_FILTERS);
       if (stored) {
         const parsed = JSON.parse(stored) as MoneyBoardFiltersType;
-        setFilters(parsed);
+        setFilters({ ...parsed, datePreset: parsed.datePreset ?? 30 });
       }
     } catch {
       // ignore
@@ -221,6 +223,7 @@ const RequestMoney = () => {
   const handleEdit = useCallback((row: MoneyRequisitionItem) => {
     if (row.hasDetail) {
       setDetailRequestId(row.id);
+      setDetailStatus(row.status);
       setDetailModalOpen(true);
       return;
     }
@@ -336,6 +339,8 @@ const RequestMoney = () => {
             onCardClick={handleCardClick}
             onStatusChange={handleBoardStatusChange}
             onArchive={handleArchive}
+            showArchived={showArchived}
+            onShowArchivedChange={setShowArchived}
           />
         )}
       </div>
@@ -354,13 +359,21 @@ const RequestMoney = () => {
         isEditing={editItem != null}
         onCreate={handleCreateSubmit}
         onClose={handleCloseCreateModal}
+        disableSave={
+          !!editItem &&
+          (editItem.status === 'ARCHIVED' || editItem.status === 'ACCEPTED')
+        }
       />
 
       <RequestMoneyDetailModal
         open={detailModalOpen}
-        onOpenChange={setDetailModalOpen}
+        onOpenChange={(open) => {
+          setDetailModalOpen(open);
+          if (!open) setDetailStatus(null);
+        }}
         requestMoneyId={detailRequestId}
         onSuccess={invalidateAll}
+        disableSave={detailStatus === 'ARCHIVED' || detailStatus === 'ACCEPTED'}
       />
     </div>
   );

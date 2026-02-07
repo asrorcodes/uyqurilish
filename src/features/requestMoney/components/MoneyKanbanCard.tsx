@@ -2,6 +2,7 @@ import { memo, useCallback, useRef, useState } from 'react';
 import { Calendar, Archive } from 'lucide-react';
 import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
 import type { MoneyRequisitionItem } from '../types';
+import { formatCurrencyMln } from '../utils/format';
 
 const formatDate = (iso: string | null | undefined) => {
   if (!iso) return '-';
@@ -12,9 +13,6 @@ const formatDate = (iso: string | null | undefined) => {
   const yyyy = d.getFullYear();
   return `${dd}.${mm}.${yyyy}`;
 };
-
-const formatCurrency = (value: number) =>
-  new Intl.NumberFormat('uz-UZ').format(value);
 
 const getInitial = (name: string) => {
   if (!name || !name.trim()) return '?';
@@ -86,19 +84,20 @@ export const MoneyKanbanCard = memo(function MoneyKanbanCard({
       className="bg-white rounded-xl p-4 shadow-[0px_2px_4px_rgba(0,0,0,0.05)] hover:shadow-[0px_4px_12px_rgba(0,0,0,0.08)] transition-shadow cursor-pointer select-none border border-gray-100"
     >
       {/* Yuqori qator: avatar + ism | sana + arxiv */}
-      <div className="flex items-start gap-3 mb-3">
-        <div className="flex-shrink-0 w-10 h-10 rounded-full bg-green-500 text-white flex items-center justify-center text-sm font-semibold">
-          {getInitial(item.userName)}
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="font-semibold text-gray-900 truncate text-[15px]">
-            {item.userName}
+      {/* <div className="flex items-start gap-3 mb-3"> */}
+      
+        <div className="w-full flex items-center justify-between ">
+          <div
+            className=" text-gray-900 text-[15px]"
+            title={item.userName}
+          >
+            {item.userName.length > 10 ? `${item.userName.slice(0, 10)}…` : item.userName}
           </div>
           <div className="flex items-center justify-between gap-2 mt-1.5 flex-wrap">
             <div className="flex items-center gap-1.5 text-xs text-gray-600">
               {isDateRange ? (
                 <>
-                  <Calendar className="size-3.5 flex-shrink-0 text-gray-500" />
+                  {/* <Calendar className="size-3.5 flex-shrink-0 text-gray-500" /> */}
                   <span>{dateStr}</span>
                   <span className="text-gray-400">–</span>
                   <Calendar className="size-3.5 flex-shrink-0 text-green-600" />
@@ -106,7 +105,7 @@ export const MoneyKanbanCard = memo(function MoneyKanbanCard({
                 </>
               ) : (
                 <>
-                  <Calendar className="size-3.5 flex-shrink-0 text-gray-500" />
+                  {/* <Calendar className="size-3.5 flex-shrink-0 text-gray-500" /> */}
                   <span>{dateStr}</span>
                 </>
               )}
@@ -124,14 +123,14 @@ export const MoneyKanbanCard = memo(function MoneyKanbanCard({
             </button>
           </div>
         </div>
-      </div>
+      {/* </div> */}
 
       {/* Pastki qator: Сўралди va Берилди */}
       <div className="flex items-baseline justify-between gap-4 pt-2 border-t border-gray-100">
         <div className="text-sm text-gray-800">
           <span className="text-gray-600">Сўралди: </span>
           <span className="font-medium text-gray-900">
-            {formatCurrency(total)} {item.finance?.moneyType ?? 'UZS'}
+            {formatCurrencyMln(total)}
           </span>
         </div>
         <div className="text-sm">
@@ -143,7 +142,7 @@ export const MoneyKanbanCard = memo(function MoneyKanbanCard({
                 : 'font-medium text-gray-900'
             }
           >
-            {formatCurrency(made)}
+            {formatCurrencyMln(made)}
           </span>
         </div>
       </div>
@@ -170,10 +169,10 @@ export const MoneyKanbanCard = memo(function MoneyKanbanCard({
             </div>
             <div className="flex justify-between gap-4 pt-1 border-t border-gray-200">
               <span className="text-gray-600">
-                Сўралди: <span className="font-medium text-gray-900">{formatCurrency(total)} {item.finance?.moneyType ?? 'UZS'}</span>
+                Сўралди: <span className="font-medium text-gray-900">{formatCurrencyMln(total)}</span>
               </span>
               <span className="text-gray-600">
-                Берилди: <span className={made > 0 ? 'font-semibold text-green-600' : 'font-medium text-gray-900'}>{formatCurrency(made)}</span>
+                Берилди: <span className={made > 0 ? 'font-semibold text-green-600' : 'font-medium text-gray-900'}>{formatCurrencyMln(made)}</span>
               </span>
             </div>
           </div>

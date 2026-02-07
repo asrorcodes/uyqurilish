@@ -1,4 +1,4 @@
-import { memo, useCallback } from 'react';
+import { memo, useCallback, useMemo } from 'react';
 import { MoneyKanbanColumn } from './MoneyKanbanColumn';
 import type { MoneyRequisitionItem, MoneyRequisitionStatus } from '../types';
 
@@ -18,6 +18,8 @@ interface MoneyKanbanBoardProps {
   onCardClick?: (item: MoneyRequisitionItem) => void;
   onStatusChange?: (item: MoneyRequisitionItem, newStatus: MoneyRequisitionStatus) => void;
   onArchive?: (item: MoneyRequisitionItem) => void;
+  showArchived?: boolean;
+  onShowArchivedChange?: (show: boolean) => void;
 }
 
 export const MoneyKanbanBoard = memo(function MoneyKanbanBoard({
@@ -30,10 +32,17 @@ export const MoneyKanbanBoard = memo(function MoneyKanbanBoard({
   onCardClick,
   onStatusChange,
   onArchive,
+  showArchived = false,
+  onShowArchivedChange,
 }: MoneyKanbanBoardProps) {
   const handleDragStart = useCallback((_e: React.DragEvent, _item: MoneyRequisitionItem) => {
     // Optional: visual feedback
   }, []);
+
+  const visibleColumns = useMemo(() => {
+    if (showArchived) return COLUMNS;
+    return COLUMNS.filter((col) => col.status !== 'ARCHIVED');
+  }, [showArchived]);
 
   const data = {
     PENDING: pending,
@@ -48,7 +57,7 @@ export const MoneyKanbanBoard = memo(function MoneyKanbanBoard({
 
   return (
     <div className="flex gap-4 h-full overflow-x-auto pb-4">
-      {COLUMNS.map(({ status, title, color }) => (
+      {visibleColumns.map(({ status, title, color }) => (
         <MoneyKanbanColumn
           key={status}
           status={status}
@@ -60,6 +69,8 @@ export const MoneyKanbanBoard = memo(function MoneyKanbanBoard({
           onArchive={onArchive}
           onDrop={onStatusChange}
           onDragStart={handleDragStart}
+          showArchived={showArchived}
+          onShowArchivedChange={status === 'ACCEPTED' ? onShowArchivedChange : undefined}
         />
       ))}
     </div>

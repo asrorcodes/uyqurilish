@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate } from 'react-router-dom';
+import { createBrowserRouter } from 'react-router-dom';
 import MainLayout from '../layouts/MainLayout';
 import AuthLayout from '../layouts/AuthLayout';
 import { BoardHeaderProvider } from '@/features/tasks/pages/board/context/BoardHeaderContext';
@@ -30,6 +30,7 @@ import {
   AdminsPage,
   TariffsPage
 } from '../../features/index';
+import HomeRedirect from '@/components/common/HomeRedirect';
 
 // Vite avtomatik BASE_URL o'zgaruvchisini yaratadi (vite.config.ts dagi base dan)
 // Development server'da "/", build jarayonida "/dev/" yoki "/test/" bo'ladi
@@ -56,7 +57,7 @@ export const router = createBrowserRouter(
           children: [
             {
               index: true,
-              element: <Navigate to="/tasks/board" replace />,
+              element: <HomeRedirect />,
             },
             { path: 'organizations', element: <OrganizationsPage /> },
             { path: 'admins', element: <AdminsPage /> },

@@ -50,13 +50,17 @@ function buildParams(
   };
 }
 
-export function useMoneyRequisitionsBoard(filters: MoneyBoardFiltersType) {
+export function useMoneyRequisitionsBoard(
+  filters: MoneyBoardFiltersType,
+  showArchived = false
+) {
   const queryClient = useQueryClient();
   const size = 100;
   const statusFilter = filters.statusFilter ?? 'all';
   const fetchPending = statusFilter === 'all' || statusFilter === 'PENDING';
   const fetchAccepted = statusFilter === 'all' || statusFilter === 'ACCEPTED';
-  const fetchArchived = statusFilter === 'all' || statusFilter === 'ARCHIVED';
+  const fetchArchived =
+    showArchived && (statusFilter === 'all' || statusFilter === 'ARCHIVED');
 
   const pendingQuery = useQuery({
     queryKey: [...QUERY_KEY, 'PENDING', filters, 0, size],

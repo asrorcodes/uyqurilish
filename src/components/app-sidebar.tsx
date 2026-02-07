@@ -323,7 +323,15 @@ export const AppSidebar = memo(function AppSidebar({
     if (!user || !user.roles || user.roles.length === 0) {
       return [];
     }
-    return filterMenuItemsByRole(allMenuItems, user.roles);
+    const filtered = filterMenuItemsByRole(allMenuItems, user.roles);
+    // ACCOUNTANT uchun "Пул сўровлари" birinchi bo'lsin
+    if (user.roles.some((r) => String(r).toUpperCase() === 'ACCOUNTANT')) {
+      const requestMoney = filtered.find((i) => i.url === '/request-money');
+      if (requestMoney) {
+        return [requestMoney, ...filtered.filter((i) => i.url !== '/request-money')];
+      }
+    }
+    return filtered;
   }, [user]);
 
   const handleLogoutClick = useCallback(() => {
