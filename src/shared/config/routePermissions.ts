@@ -42,24 +42,22 @@ export const routePermissions: Record<string, RoleType[]> = {
   '/tasks/work-plan': ['ADMIN', 'PTO'],
   '/tasks/work-types': ['ADMIN', 'PTO'],
   '/tasks/work-categories': ['ADMIN', 'PTO'],
-  '/tasks/board': ['ADMIN', 'PTO', 'FOREMAN', 'ACCOUNTANT'],
+  '/tasks/board': ['ADMIN', 'PTO', 'FOREMAN', 'ACCOUNTANT', 'WAREHOUSEMAN'],
 
   // Ресурслар
   '/resources': ['ADMIN', 'WAREHOUSEMAN', 'CHIEF', 'SUPPLIER', 'FOREMAN'],
 
   // Ресурслар сметаси
-  '/resource-estimates': ['ADMIN', 'PTO', 'ACCOUNTANT', 'SUPPLIER'],
+  '/resource-estimates': ['ADMIN', 'PTO', 'ACCOUNTANT', 'SUPPLIER', 'WAREHOUSEMAN'],
 
-  '/resource-board': ['ADMIN', 'SUPPLIER', 'FOREMAN'],
+  '/resource-board': ['ADMIN', 'SUPPLIER', 'FOREMAN', 'WAREHOUSEMAN'],
 
   // Пул сўровлари (board + table)
   '/request-money': [
     'ADMIN',
     'ACCOUNTANT',
     'FOREMAN',
-    'SUPPLIER',
-    'CHIEF',
-    'WAREHOUSEMAN',
+    'SUPPLIER'
   ],
 
   // Кирим-чиқим
@@ -75,7 +73,6 @@ export const routePermissions: Record<string, RoleType[]> = {
     'FOREMAN',
     'SUPPLIER',
     'CHIEF',
-    'WAREHOUSEMAN',
   ],
 
   // Хисоботлар
@@ -161,6 +158,10 @@ export const getFirstAllowedRoute = (
   }
 
   if (userRoles.includes('SUPPLIER')) {
+    return '/resource-board';
+  }
+
+  if (userRoles.includes('WAREHOUSEMAN')) {
     return '/resource-board';
   }
 

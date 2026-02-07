@@ -26,6 +26,7 @@ import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDial
 import { useFinanceColumns } from '../hooks/useFinanceColumns';
 import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 import { useEmployees } from '@/features/employees/hooks/useEmployees';
+import { TransactionDialog } from './CreateTransactionDialog';
 
 const FinancePage = () => {
   const toast = useAppToast();
@@ -45,6 +46,12 @@ const FinancePage = () => {
   const [size, setSize] = useState(20);
 
   const { employees } = useEmployees({ page: 0, size: 1000 });
+  const [dialogOpen, setDialogOpen] = useState(false);
+
+  const handleSuccess = () => {
+    console.log('Transaction created successfully!');
+    // Refresh data or show success message
+  };
 
   // Sort States
   const [sorts, setSorts] = useState<
@@ -367,7 +374,7 @@ const FinancePage = () => {
     () =>
       Object.entries(editingData)
         .filter(([id]) => Number(id) < 0)
-        .map(([id, data]) => ({ id: Number(id), ...data } as TransactionItem)),
+        .map(([id, data]) => ({ id: Number(id), ...data }) as TransactionItem),
     [editingData]
   );
 
@@ -625,6 +632,14 @@ const FinancePage = () => {
         moneyTypes={moneyTypes}
         buildings={buildings}
         onSuccess={refetch}
+      />
+
+      <TransactionDialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        buildings={buildings}
+        responsiblePersons={employees}
+        onSuccess={handleSuccess}
       />
     </div>
   );
