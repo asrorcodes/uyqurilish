@@ -1,6 +1,10 @@
 import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { getWorksTable, type WorksTableItem, type WorksTableParams } from '../api/boardApi';
+import {
+  getWorksTable,
+  type WorksTableItem,
+  type WorksTableParams,
+} from '../api/boardApi';
 
 // Query keys
 export const worksTableKeys = {
@@ -8,9 +12,10 @@ export const worksTableKeys = {
   // Base query key (without search)
   base: (size: number) => [...worksTableKeys.all, 'base', size] as const,
   // Query with search
-  search: (params: WorksTableParams) => [...worksTableKeys.all, 'search', params] as const,
+  search: (params: WorksTableParams) =>
+    [...worksTableKeys.all, 'search', params] as const,
   // Infinite query key
-  infinite: (params: Omit<WorksTableParams, 'page'>) => 
+  infinite: (params: Omit<WorksTableParams, 'page'>) =>
     [...worksTableKeys.all, 'infinite', params] as const,
 };
 
@@ -25,7 +30,10 @@ export const useWorksTableQuery = (
   const enabled = options?.enabled !== false;
 
   // Base query (without search) - cached for reuse
-  const baseQuery = useQuery<{ data: WorksTableItem[]; metadata: { total: number } }>({
+  const baseQuery = useQuery<{
+    data: WorksTableItem[];
+    metadata: { total: number };
+  }>({
     queryKey: worksTableKeys.base(size),
     queryFn: async () => {
       const response = await getWorksTable({ page: 0, size });
@@ -42,7 +50,10 @@ export const useWorksTableQuery = (
   });
 
   // Search query - only when search is provided
-  const searchQuery = useQuery<{ data: WorksTableItem[]; metadata: { total: number } }>({
+  const searchQuery = useQuery<{
+    data: WorksTableItem[];
+    metadata: { total: number };
+  }>({
     queryKey: worksTableKeys.search(params),
     queryFn: async () => {
       const response = await getWorksTable({ page, size, search });
@@ -96,6 +107,7 @@ export const useWorksTableQuery = (
     loading,
     isFetching,
     error: activeQuery.error,
+    isError: activeQuery.isError,
     refetch: activeQuery.refetch,
     // Expose queries for advanced usage
     baseQuery,
@@ -152,12 +164,20 @@ export const useWorksTableInfiniteQuery = (
     return query.isLoading && allData.length === 0;
   }, [query.isLoading, allData.length]);
 
+  const isError = useMemo(() => {
+    // Agar cached data bor bo'lsa, error ko'rsatma
+    if (allData.length > 0) {
+      return false;
+    }
+    return query.isError;
+  }, [query.isError, allData.length]);
+
   return {
     data: allData,
     total,
     loading,
     isFetching: query.isFetching,
-    isError: query.isError,
+    isError,
     error: query.error,
     fetchNextPage: query.fetchNextPage,
     hasNextPage: query.hasNextPage,
