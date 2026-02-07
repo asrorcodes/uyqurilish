@@ -108,7 +108,12 @@ const ResourceBoardPage = () => {
     refetch: refetchVendors,
   } = useContractors({ page: 0, size: 100 });
 
-  const { fetchRequisitions, loadItems } = useResourceBoard(
+  const {
+    fetchRequisitions,
+    loadItems,
+    isLoadingRequisitions,
+    isLoadingItems,
+  } = useResourceBoard(
     page,
     pageSize,
     debouncedSearch,
@@ -479,30 +484,49 @@ const ResourceBoardPage = () => {
       {/* Static list - full width rows */}
       <div className="flex-1 overflow-y-auto">
         <div>
-          {requisitions.map((req) => (
-            <RequisitionCard
-              key={req.id}
-              requisition={req}
-              onToggle={handleToggle}
-              onLoadItems={handleLoadItems}
-              onMoveToPending={handleMoveToPending}
-              onMoveToDone={handleMoveToDone}
-              onAcceptPending={
-                canUpdateChildStatus ? handleAcceptPending : undefined
-              }
-              onRejectPending={
-                canUpdateChildStatus ? handleRejectPending : undefined
-              }
-              onEditInProgress={handleEditInProgressItem}
-              onArchive={handleArchive}
-              canMoveToPending={canMoveToPending}
-              draggedItem={draggedItem}
-              dragOverColumn={dragOverColumn}
-              onDragItemChange={setDraggedItem}
-              onDragOverColumnChange={setDragOverColumn}
-              handleImageClick={handleImageClick}
-            />
-          ))}
+          {isLoadingRequisitions ? (
+            // Loading skeleton yoki spinner
+            <div className="flex items-center justify-center py-20">
+              <div className="flex flex-col items-center gap-3">
+                <div className="size-10 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin" />
+                <p className="text-sm text-gray-500">Юкланмоқда...</p>
+              </div>
+            </div>
+          ) : requisitions.length === 0 ? (
+            // Ma'lumot topilmadi
+            <div className="flex items-center justify-center py-20">
+              <div className="text-center">
+                <p className="text-gray-500">Маълумот топилмади</p>
+              </div>
+            </div>
+          ) : (
+            // Requisition kartochkalari
+            requisitions.map((req) => (
+              <RequisitionCard
+                key={req.id}
+                requisition={req}
+                onToggle={handleToggle}
+                onLoadItems={handleLoadItems}
+                onMoveToPending={handleMoveToPending}
+                onMoveToDone={handleMoveToDone}
+                onAcceptPending={
+                  canUpdateChildStatus ? handleAcceptPending : undefined
+                }
+                onRejectPending={
+                  canUpdateChildStatus ? handleRejectPending : undefined
+                }
+                onEditInProgress={handleEditInProgressItem}
+                onArchive={handleArchive}
+                canMoveToPending={canMoveToPending}
+                draggedItem={draggedItem}
+                dragOverColumn={dragOverColumn}
+                onDragItemChange={setDraggedItem}
+                onDragOverColumnChange={setDragOverColumn}
+                handleImageClick={handleImageClick}
+                isLoadingItems={isLoadingItems(req.id)}
+              />
+            ))
+          )}
         </div>
       </div>
 
@@ -513,7 +537,7 @@ const ResourceBoardPage = () => {
         selectedMoveItem={selectedMoveItem}
         selectedVendorId={selectedVendorId}
         givenAmount={givenAmount}
-        unitPrice={unitPrice}
+        unitPrice={selectedMoveItem?.item.planPrice || 0}
         moving={moving}
         vendors={vendors}
         vendorsLoading={vendorsLoading}

@@ -1,4 +1,4 @@
-import { memo, useMemo, useCallback, useState } from 'react';
+import { memo, useMemo, useCallback, useState, useEffect } from 'react';
 import { Eye, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -78,6 +78,10 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
     responsiblePerson: '',
     phone: '',
   });
+
+  useEffect(() => {
+    onUnitPriceChange(unitPrice);
+  }, [unitPrice]);
 
   // Extract imageUrl early to avoid dependency issues
   const imageUrl = selectedMoveItem?.item.imageUrl;
@@ -222,7 +226,13 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
                 <div className="text-sm text-gray-600 mt-1">
                   Керакли миқдор:{' '}
                   <span className="font-medium">
-                    {selectedMoveItem.item.requestAmount}
+                    {selectedMoveItem.item.requestAmount.toLocaleString(
+                      'en-US',
+                      {
+                        minimumFractionDigits: 0,
+                        maximumFractionDigits: 3,
+                      }
+                    )}
                   </span>{' '}
                   {selectedMoveItem.item.unit}
                 </div>
