@@ -303,7 +303,7 @@ const MainLayout = memo(function MainLayout() {
                           <Button
                             size="sm"
                             variant="default"
-                            className="bg-[#635bff] hover:bg-[#5548d9]"
+                            className="bg-[#635bff] hover:bg-[#5548d9] text-white"
                             onClick={boardHeader.onRequestMoney}
                           >
                             💸 Pul so'rash
@@ -339,7 +339,7 @@ const MainLayout = memo(function MainLayout() {
                           <Button
                             size="sm"
                             variant="default"
-                            className="bg-[#635bff] hover:bg-[#5548d9]"
+                            className="bg-[#635bff] hover:bg-[#5548d9] text-white"
                             onClick={boardHeader.onRequestMoney}
                           >
                             💸 Pul so'rash

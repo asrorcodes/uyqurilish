@@ -289,7 +289,7 @@ export const RequestMoneyModal = ({
           <Button
             onClick={handleSubmit}
             disabled={submitting || loading || totalRequested === 0}
-            className="bg-[#635bff] hover:bg-[#5548d9]"
+            className="bg-[#635bff] hover:bg-[#5548d9] text-white"
           >
             {submitting ? 'Юборилмоқда...' : 'Юбориш'}
           </Button>

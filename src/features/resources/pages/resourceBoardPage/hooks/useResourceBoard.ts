@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import {
   getResourceRequisitions,
@@ -19,9 +19,19 @@ export const useResourceBoard = (
     done: number;
   }) => void
 ) => {
+  const [isLoadingRequisitions, setIsLoadingRequisitions] = useState(false);
+  const [loadingItemsMap, setLoadingItemsMap] = useState<Map<number, boolean>>(
+    new Map()
+  );
+
   const fetchRequisitions = useCallback(async () => {
+    setIsLoadingRequisitions(true);
     try {
-      const res = await getResourceRequisitions(page, pageSize, debouncedSearch);
+      const res = await getResourceRequisitions(
+        page,
+        pageSize,
+        debouncedSearch
+      );
       const fresh = res.data || [];
 
       // Yangi ma'lumotlarni oldingi UI holati (isExpanded, groups) bilan birlashtiramiz
@@ -43,14 +53,16 @@ export const useResourceBoard = (
         });
       });
       setTotalCount(res.metadata?.total || 0);
-      
+
       // Extract summary counts from metadata.other
       if (setSummaryCounts) {
         if (res.metadata?.other) {
           const requests =
-            res.metadata.other.find((item) => item.type === 'REQUESTS')?.count || 0;
+            res.metadata.other.find((item) => item.type === 'REQUESTS')
+              ?.count || 0;
           const inProgress =
-            res.metadata.other.find((item) => item.type === 'IN_PROGRESS')?.count || 0;
+            res.metadata.other.find((item) => item.type === 'IN_PROGRESS')
+              ?.count || 0;
           const send =
             res.metadata.other.find((item) => item.type === 'SEND')?.count || 0;
           const done =
@@ -64,12 +76,17 @@ export const useResourceBoard = (
       }
     } catch (error) {
       console.error('Error loading resource requisitions:', error);
+    } finally {
+      setIsLoadingRequisitions(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, pageSize, debouncedSearch, setSummaryCounts]);
 
   const loadItems = useCallback(
     async (id: number) => {
+      // Set loading for this specific requisition
+      setLoadingItemsMap((prev) => new Map(prev).set(id, true));
+
       try {
         const res = await getResourceRequisitionItems(id, debouncedSearch);
         const raw = res.data || ({} as any);
@@ -88,14 +105,28 @@ export const useResourceBoard = (
         );
       } catch (error) {
         console.error('Error loading requisition items:', error);
+      } finally {
+        // Remove loading for this specific requisition
+        setLoadingItemsMap((prev) => {
+          const newMap = new Map(prev);
+          newMap.delete(id);
+          return newMap;
+        });
       }
       // eslint-disable-next-line react-hooks/exhaustive-deps
     },
     [debouncedSearch]
   );
 
+  const isLoadingItems = useCallback(
+    (id: number) => loadingItemsMap.get(id) || false,
+    [loadingItemsMap]
+  );
+
   return {
     fetchRequisitions,
     loadItems,
+    isLoadingRequisitions,
+    isLoadingItems,
   };
 };

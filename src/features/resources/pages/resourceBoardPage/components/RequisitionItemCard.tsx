@@ -232,33 +232,17 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
             {item.name}
           </div>
         </div>
-        <div className="flex items-center gap-1.5 flex-shrink-0">
-          {fromStatus === 'send' && (canAcceptSend || canRejectSend) && (
-            <>
-              {canAcceptSend && (
-                <button
-                  onClick={handleAccept}
-                  className="p-1 rounded-md bg-green-50 hover:bg-green-100 transition-colors group"
-                  title="Тасдиқлаш"
-                >
-                  <Check className="size-3.5 text-green-600 group-hover:text-green-700" />
-                </button>
-              )}
-              {canRejectSend && (
-                <button
-                  onClick={handleReject}
-                  className="p-1 rounded-md bg-red-50 hover:bg-red-100 transition-colors group"
-                  title="Рад этиш"
-                >
-                  <X className="size-3.5 text-red-600 group-hover:text-red-700" />
-                </button>
-              )}
-            </>
-          )}
-          {fromStatus === 'done' && (
-            <CheckCircle2 className="size-3.5 text-green-500" />
-          )}
-        </div>
+        {(isSupplier || isAdmin) && (
+          <div className="text-xs">
+            <span className="text-gray-500">Сумма:</span>
+            <span className="font-semibold text-gray-900 ml-1">
+              {(item.unitPrice * item.madeAmount).toLocaleString('en-US', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 3,
+              })}
+            </span>
+          </div>
+        )}
       </div>
       <div
         className={`flex items-center justify-between mt-1.5 pt-1.5 border-t ${
@@ -293,19 +277,35 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
               </div>
             </>
           )}
+          <div className="flex items-center gap-1.5 flex-shrink-0">
+            {fromStatus === 'send' && (canAcceptSend || canRejectSend) && (
+              <>
+                {canAcceptSend && (
+                  <button
+                    onClick={handleAccept}
+                    className="p-1 rounded-md bg-green-50 hover:bg-green-100 transition-colors group"
+                    title="Тасдиқлаш"
+                  >
+                    <Check className="size-3.5 text-green-600 group-hover:text-green-700" />
+                  </button>
+                )}
+                {canRejectSend && (
+                  <button
+                    onClick={handleReject}
+                    className="p-1 rounded-md bg-red-50 hover:bg-red-100 transition-colors group"
+                    title="Рад этиш"
+                  >
+                    <X className="size-3.5 text-red-600 group-hover:text-red-700" />
+                  </button>
+                )}
+              </>
+            )}
+            {fromStatus === 'done' && (
+              <CheckCircle2 className="size-3.5 text-green-500" />
+            )}
+          </div>
         </div>
       </div>
-      {(isSupplier || isAdmin) && (
-        <div className="text-xs">
-          <span className="text-gray-500">Умумий сумма:</span>
-          <span className="font-semibold text-gray-900 ml-1">
-            {(item.unitPrice * item.madeAmount).toLocaleString('en-US', {
-              minimumFractionDigits: 0,
-              maximumFractionDigits: 3,
-            })}
-          </span>
-        </div>
-      )}
     </div>
   );
 });

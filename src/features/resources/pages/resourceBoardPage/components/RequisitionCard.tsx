@@ -1,5 +1,5 @@
 import { memo, useMemo, useCallback } from 'react';
-import { ChevronRight, ChevronDown, Archive } from 'lucide-react';
+import { ChevronRight, ChevronDown, Archive, Loader2 } from 'lucide-react';
 import type {
   ResourceRequisitionWithUI,
   ColumnStatus,
@@ -50,6 +50,7 @@ interface RequisitionCardProps {
   ) => void;
   onDragOverColumnChange: (column: ColumnStatus | null) => void;
   handleImageClick?: (imageUrl: string) => void;
+  isLoadingItems?: boolean;
 }
 
 export const RequisitionCard = memo(function RequisitionCard({
@@ -68,6 +69,7 @@ export const RequisitionCard = memo(function RequisitionCard({
   onDragItemChange,
   onDragOverColumnChange,
   handleImageClick,
+  isLoadingItems = false,
 }: RequisitionCardProps) {
   const title = useMemo(
     () =>
@@ -88,18 +90,6 @@ export const RequisitionCard = memo(function RequisitionCard({
   );
 
   const buildingName = useMemo(() => `${requisition.buildingName ?? ''}`, []);
-
-  // Check if all items are in "done" column
-  //   const allItemsDone = useMemo(() => {
-  //     if (!requisition.groups) return false;
-  //     const { request, inProgress, send, done } = requisition.groups;
-  //     const totalItems =
-  //       (request?.items?.length || 0) +
-  //       (inProgress?.items?.length || 0) +
-  //       (send?.items?.length || 0) +
-  //       (done?.items?.length || 0);
-  //     return totalItems > 0 && totalItems === (done?.items?.length || 0);
-  //   }, [requisition.groups]);
 
   const handleArchive = useCallback(
     (e: React.MouseEvent) => {
@@ -141,7 +131,9 @@ export const RequisitionCard = memo(function RequisitionCard({
       >
         <div className="flex items-center gap-4 flex-1">
           <button className="text-gray-400 hover:text-gray-600 transition-all hover:scale-110">
-            {requisition.isExpanded ? (
+            {isLoadingItems ? (
+              <Loader2 className="size-5 animate-spin text-blue-500" />
+            ) : requisition.isExpanded ? (
               <ChevronDown className="size-5 transition-transform" />
             ) : (
               <ChevronRight className="size-5 transition-transform" />
@@ -177,25 +169,45 @@ export const RequisitionCard = memo(function RequisitionCard({
       </div>
 
       {/* Expanded items by status */}
-      {requisition.isExpanded && requisition.groups && (
+      {requisition.isExpanded && (
         <div className="border-t border-gray-200 bg-gradient-to-br from-gray-50/50 to-white">
-          <div className="p-3">
-            <RequisitionColumns
-              requisitionId={requisition.id}
-              groups={requisition.groups}
-              onMoveToPending={onMoveToPending}
-              onMoveToDone={onMoveToDone}
-              onAcceptPending={onAcceptPending}
-              onRejectPending={onRejectPending}
-              onEditInProgress={onEditInProgress}
-              canMoveToPending={canMoveToPending}
-              draggedItem={draggedItem}
-              dragOverColumn={dragOverColumn}
-              onDragItemChange={onDragItemChange}
-              onDragOverColumnChange={onDragOverColumnChange}
-              handleImageClick={handleImageClick}
-            />
-          </div>
+          {isLoadingItems ? (
+            // Loading state
+            <div className="p-8">
+              <div className="flex flex-col items-center justify-center gap-3">
+                <Loader2 className="size-8 animate-spin text-blue-500" />
+                <p className="text-sm text-gray-500">
+                  Маълумотлар юкланмоқда...
+                </p>
+              </div>
+            </div>
+          ) : requisition.groups ? (
+            // Loaded state
+            <div className="p-3">
+              <RequisitionColumns
+                requisitionId={requisition.id}
+                groups={requisition.groups}
+                onMoveToPending={onMoveToPending}
+                onMoveToDone={onMoveToDone}
+                onAcceptPending={onAcceptPending}
+                onRejectPending={onRejectPending}
+                onEditInProgress={onEditInProgress}
+                canMoveToPending={canMoveToPending}
+                draggedItem={draggedItem}
+                dragOverColumn={dragOverColumn}
+                onDragItemChange={onDragItemChange}
+                onDragOverColumnChange={onDragOverColumnChange}
+                handleImageClick={handleImageClick}
+              />
+            </div>
+          ) : (
+            // No data state
+            <div className="p-8">
+              <div className="flex flex-col items-center justify-center gap-2">
+                <p className="text-sm text-gray-500">Маълумот топилмади</p>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

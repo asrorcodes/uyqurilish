@@ -157,6 +157,7 @@ export const useWorksTableInfiniteQuery = (
     total,
     loading,
     isFetching: query.isFetching,
+    isError: query.isError,
     error: query.error,
     fetchNextPage: query.fetchNextPage,
     hasNextPage: query.hasNextPage,
