@@ -232,18 +232,6 @@ export const useInventarRequest = ({
               ? requestedQty
               : madeAmount ?? 0;
 
-          // Debug: console.log qo'shish (keyinroq olib tashlash mumkin)
-          if (
-            isPending &&
-            (madeAmount === null ||
-              madeAmount === undefined ||
-              madeAmount === 0)
-          ) {
-            console.log(
-              `[InventarRequest] Item ${item.id}: madeAmount=${madeAmount}, requestedQty=${requestedQty}, givenQty=${givenQty}`
-            );
-          }
-
           return {
             id: item.id,
             imageUrl: item.url || null,

@@ -767,6 +767,21 @@ export const getWorkOrderResourcesByRequiredWorkId = async (
   return res.data.data || [];
 };
 
+// Consume resources (POST /foreman/works/orders/resources/all)
+export interface ConsumeResourceItem {
+  resourceTypeId: number;
+  unitPrice: number;
+  amount: number;
+  moneyTypeId: number;
+  workOrderId: number;
+}
+
+export const consumeResourcesToWorkOrder = async (
+  resources: ConsumeResourceItem[]
+): Promise<void> => {
+  await api.post('/foreman/works/orders/resources/all', resources);
+};
+
 // Return resources API
 export interface ReturnResourceRequest {
   id: number;
@@ -1152,17 +1167,31 @@ export const getBalance = async (): Promise<BalanceResponse> => {
 };
 
 // ==========================================
-// GET WORKS TABLE DATA (GET /works/tables/requires)
+// GET WORKS TABLE DATA (GET /works/boards/requires)
 // ==========================================
 
 export interface WorksTableItem {
   id: number;
   workType: string;
+  workCode: string;
   unit: string;
+  completePercent: number;
   amount: number;
-  completeAmount: number | null;
-  progressAmount: number | null;
+  completeAmount: number;
+  username: string;
+  workCategory: string;
+  createdAt: string;
+  status: string;
+  buildingName: string;
+  buildingSectionName: string;
+  unitPrice: number;
+  moneyTypeId: number;
+  startDate: string | null;
+  endDate: string | null;
+  comment: string | null;
+  progressAmount: number;
   restPlanAmount: number;
+  order: number;
 }
 
 export interface WorksTableResponse {
@@ -1197,14 +1226,14 @@ export const getWorksTable = async (
   }
 
   const res = await api.get<WorksTableResponse>(
-    `/works/tables/requires?${searchParams.toString()}`,
+    `/works/boards/requires?${searchParams.toString()}`,
     { signal }
   );
   return res.data;
 };
 
 // ==========================================
-// GET WORKS TABLE DETAIL (GET /works/tables/requires/{id})
+// GET WORKS TABLE DETAIL (GET /works/boards/requires/{id})
 // ==========================================
 
 export interface WorksTableDetail {
@@ -1214,6 +1243,7 @@ export interface WorksTableDetail {
   unit: string;
   amount: number;
   completeAmount: number;
+  completePercent?: number;
   username: string;
   workCategory: string;
   buildingName: string;
@@ -1223,6 +1253,8 @@ export interface WorksTableDetail {
   startDate: string | null;
   endDate: string | null;
   comment: string | null;
+  progressAmount?: number;
+  restPlanAmount?: number;
 }
 
 export interface WorksTableDetailResponse {
@@ -1236,7 +1268,7 @@ export const getWorksTableDetail = async (
   id: number
 ): Promise<WorksTableDetailResponse> => {
   const res = await api.get<WorksTableDetailResponse>(
-    `/works/tables/requires/${id}`
+    `/works/boards/requires/${id}`
   );
   return res.data;
 };

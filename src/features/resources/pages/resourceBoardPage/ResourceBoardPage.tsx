@@ -426,15 +426,11 @@ const ResourceBoardPage = () => {
   );
 
   const handleImageClick = (imageUrl: string) => {
-    console.log('handleImageClick', handleImageClick);
-
     setImagePreviewUrl(imageUrl);
     setImageModalOpen(true);
   };
 
   const handleImageClick2 = (imageUrl: string) => {
-    console.log('handleImageClick', handleImageClick);
-
     setImagePreviewUrl(imageUrl);
     setImageModalOpen(true);
   };

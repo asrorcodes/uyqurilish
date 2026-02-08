@@ -357,20 +357,17 @@ export const useBoardDataQuery = (filters: BoardFilters, showArchived = false) =
     return [];
   }, [showArchived, hasFilters, archivedQuery.data, archivedBaseQuery.data, filters]);
 
-  // Loading state - faqat asosiy (initial) yuklanish uchun
+  // Loading state - faqat asosiy (initial) yuklanish uchun; arxiv faqat o'z ustunida loader ko'rsatadi
   const loading = useMemo(() => {
     return (
       createdBaseQuery.isLoading ||
       activeBaseQuery.isLoading ||
-      categoriesQuery.isLoading ||
-      (showArchived && archivedBaseQuery.isLoading)
+      categoriesQuery.isLoading
     );
   }, [
     createdBaseQuery.isLoading,
     activeBaseQuery.isLoading,
     categoriesQuery.isLoading,
-    showArchived,
-    archivedBaseQuery.isLoading,
   ]);
 
   // Error state

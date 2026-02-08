@@ -38,8 +38,6 @@ export const MoneyKanbanCard = memo(function MoneyKanbanCard({
   const made = item.finance?.made ?? 0;
   const dateStr = formatDate(item.date);
   const madeDateStr = item.madeDate ? formatDate(item.madeDate) : null;
-  const isDateRange = madeDateStr && madeDateStr !== dateStr;
-
   const markIgnoreNextCardClick = useCallback(() => {
     ignoreNextCardClickRef.current = true;
     setTimeout(() => {
@@ -95,18 +93,11 @@ export const MoneyKanbanCard = memo(function MoneyKanbanCard({
           </div>
           <div className="flex items-center justify-between gap-2 mt-1.5 flex-wrap">
             <div className="flex items-center gap-1.5 text-xs text-gray-600">
-              {isDateRange ? (
+              <span>{dateStr}</span>
+              {madeDateStr && (
                 <>
-                  {/* <Calendar className="size-3.5 flex-shrink-0 text-gray-500" /> */}
-                  <span>{dateStr}</span>
                   <span className="text-gray-400">–</span>
-                  <Calendar className="size-3.5 flex-shrink-0 text-green-600" />
                   <span>{madeDateStr}</span>
-                </>
-              ) : (
-                <>
-                  {/* <Calendar className="size-3.5 flex-shrink-0 text-gray-500" /> */}
-                  <span>{dateStr}</span>
                 </>
               )}
             </div>
@@ -164,7 +155,7 @@ export const MoneyKanbanCard = memo(function MoneyKanbanCard({
             <div className="flex items-center gap-1.5 text-gray-600">
               <Calendar className="size-3.5 flex-shrink-0 text-gray-500" />
               <span>
-                {isDateRange ? `${dateStr} – ${madeDateStr}` : dateStr}
+                {madeDateStr ? `${dateStr} – ${madeDateStr}` : dateStr}
               </span>
             </div>
             <div className="flex justify-between gap-4 pt-1 border-t border-gray-200">

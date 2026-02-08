@@ -220,43 +220,45 @@ export const BoardFilters = memo(
             />
           </div>
 
-          {/* Бригадир (bir nechta tanlash mumkin) */}
-          <div className="flex flex-col w-[160px] min-w-[160px]">
-            <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-              Биргадирлар
-            </label>
-            <MultiSelectEditableCombobox
-              values={
-                !filters.bossId || filters.bossId.length === 0
-                  ? ['__ALL__']
-                  : filters.bossId
-              }
-              options={brigadirOptions}
-              onChange={(vals) => {
-                if (!vals || vals.length === 0) {
-                  updateFilter('bossId', []);
-                  return;
+          {/* Бригадир (bir nechta tanlash mumkin) – jadval rejimida ko'rinmasin */}
+          {viewMode !== 'table' && (
+            <div className="flex flex-col w-[160px] min-w-[160px]">
+              <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                Биргадирлар
+              </label>
+              <MultiSelectEditableCombobox
+                values={
+                  !filters.bossId || filters.bossId.length === 0
+                    ? ['__ALL__']
+                    : filters.bossId
                 }
-
-                if (vals.includes('__ALL__')) {
-                  const hadPrev = !!filters.bossId && filters.bossId.length > 0;
-
-                  if (!hadPrev) {
-                    const clean = vals.filter((v) => v !== '__ALL__');
-                    updateFilter('bossId', clean);
+                options={brigadirOptions}
+                onChange={(vals) => {
+                  if (!vals || vals.length === 0) {
+                    updateFilter('bossId', []);
                     return;
                   }
 
-                  updateFilter('bossId', []);
-                  return;
-                }
+                  if (vals.includes('__ALL__')) {
+                    const hadPrev = !!filters.bossId && filters.bossId.length > 0;
 
-                updateFilter('bossId', vals);
-              }}
-              placeholder="Биргадир"
-              allowCustomValue={false}
-            />
-          </div>
+                    if (!hadPrev) {
+                      const clean = vals.filter((v) => v !== '__ALL__');
+                      updateFilter('bossId', clean);
+                      return;
+                    }
+
+                    updateFilter('bossId', []);
+                    return;
+                  }
+
+                  updateFilter('bossId', vals);
+                }}
+                placeholder="Биргадир"
+                allowCustomValue={false}
+              />
+            </div>
+          )}
 
           {/* Start Date */}
           <div className="flex flex-col w-[150px] min-w-[150px]">

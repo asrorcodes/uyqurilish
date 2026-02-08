@@ -17,6 +17,8 @@ import type {
   BoardStatus,
 } from '../types';
 import { useBoardData } from '../hooks/useBoardData';
+import { boardWorkItemToTableItem } from '../utils/boardTableUtils';
+import { useAuthStore } from '@/features/auth/store/useAuthStore';
 import { Loader2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useBoardHeader } from '../context/BoardHeaderContext';
@@ -24,6 +26,8 @@ import { useBoardHeader } from '../context/BoardHeaderContext';
 const TasksBoardPage = () => {
   const toast = useAppToast();
   const boardHeader = useBoardHeader();
+  const { user } = useAuthStore();
+  const isWarehouseman = user?.roles?.includes('WAREHOUSEMAN');
   const [filters, setFilters] = useState<BoardFiltersType>({});
   const [selectedWork, setSelectedWork] = useState<BoardWorkItem | null>(null);
   const [moveModalOpen, setMoveModalOpen] = useState(false);
@@ -50,8 +54,6 @@ const TasksBoardPage = () => {
   // Archived column visibility state
   const [showArchived, setShowArchived] = useState(false);
   
-  // Refresh state for WorksTable
-  const [tableRefreshTrigger, setTableRefreshTrigger] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Permissions state
@@ -84,6 +86,17 @@ const TasksBoardPage = () => {
     handleDeleteWorkOrder,
     refetch,
   } = useBoardData(filters, showArchived);
+
+  // Jadval uchun ma'lumot – board cache'dan (API alohida so'rov yuborilmaydi)
+  const tableDataFromBoard = useMemo(() => {
+    const combined: BoardWorkItem[] = [
+      ...created,
+      ...inProgress,
+      ...finished,
+      ...(showArchived ? archived : []),
+    ];
+    return combined.map(boardWorkItemToTableItem);
+  }, [created, inProgress, finished, archived, showArchived]);
 
   // Filters'larni localStorage'да сақлаш / ўқиш
   // Key: 'board-filters'
@@ -609,26 +622,17 @@ const TasksBoardPage = () => {
     }
   }, [boardHeader?.setActions]);
 
-  // Handle refresh - works for both board and table views
+  // Handle refresh – board va jadval bir xil cache'dan foydalanadi, refetch() ikkalasini yangilaydi
   const handleRefresh = useCallback(async () => {
     setIsRefreshing(true);
     try {
-      if (viewMode === 'board') {
-        // Refresh board data
-        await refetch();
-      } else {
-        // Refresh table data
-        setTableRefreshTrigger((prev) => prev + 1);
-      }
+      await refetch();
     } catch (error) {
       console.error('Error refreshing data:', error);
     } finally {
-      // Keep loading state for a bit to show feedback
-      setTimeout(() => {
-        setIsRefreshing(false);
-      }, 500);
+      setTimeout(() => setIsRefreshing(false), 500);
     }
-  }, [viewMode, refetch]);
+  }, [refetch]);
 
   return (
     <div className="h-full flex flex-col bg-slate-50">
@@ -651,7 +655,7 @@ const TasksBoardPage = () => {
           <WorksTable
             size={tableSize}
             searchQuery={filters.search}
-            refreshTrigger={tableRefreshTrigger}
+            dataFromBoard={tableDataFromBoard}
           />
         ) : loading ? (
           <div className="h-full flex items-center justify-center">
@@ -715,6 +719,11 @@ const TasksBoardPage = () => {
             searchQuery={filters.search}
             showArchived={showArchived}
             onShowArchivedChange={setShowArchived}
+            columnTitleOverrides={
+              isWarehouseman
+                ? { CREATED: 'Жараёнда', IN_PROGRESS: 'Кутилмоқда' }
+                : undefined
+            }
           />
         )}
       </div>

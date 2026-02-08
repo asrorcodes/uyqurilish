@@ -77,6 +77,7 @@ export interface ChatMessage {
 
 const MainLayout = memo(function MainLayout() {
   const { user } = useAuthStore();
+  const isWarehouseman = user?.roles?.includes('WAREHOUSEMAN');
   const location = useLocation();
   const { state, toggleSidebar } = useSidebar();
   const sidebarRef = useRef<HTMLDivElement>(null);
@@ -299,7 +300,7 @@ const MainLayout = memo(function MainLayout() {
                     {/* IN_PROGRESS ustuni: Pul so'rash, Yakunlash va Arxivlash */}
                     {boardHeader.selectedStatus === 'IN_PROGRESS' && (
                       <>
-                        {boardHeader.onRequestMoney && (
+                        {!isWarehouseman && boardHeader.onRequestMoney && (
                           <Button
                             size="sm"
                             variant="default"
@@ -335,7 +336,7 @@ const MainLayout = memo(function MainLayout() {
                     {/* FINISHED ustuni: Pul so'rash va Arxivlash */}
                     {boardHeader.selectedStatus === 'FINISHED' && (
                       <>
-                        {boardHeader.onRequestMoney && (
+                        {!isWarehouseman && boardHeader.onRequestMoney && (
                           <Button
                             size="sm"
                             variant="default"

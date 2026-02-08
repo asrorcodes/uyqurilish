@@ -31,6 +31,10 @@ interface KanbanBoardProps {
   searchQuery?: string;
   showArchived?: boolean;
   onShowArchivedChange?: (show: boolean) => void;
+  /** WAREHOUSEMAN role uchun ustun nomlari: Яратилди->Жараёнда, Жараёнда->Кутилмоқда */
+  columnTitleOverrides?: Partial<
+    Record<'CREATED' | 'IN_PROGRESS' | 'FINISHED' | 'ARCHIVED', string>
+  >;
 }
 
 export const KanbanBoard = memo(({
@@ -59,6 +63,7 @@ export const KanbanBoard = memo(({
   searchQuery,
   showArchived = false,
   onShowArchivedChange,
+  columnTitleOverrides,
 }: KanbanBoardProps) => {
   const handleCardClick = useCallback((work: BoardWorkItem) => {
     if (work.status === 'CREATED' && onMoveToProgress) {
@@ -113,6 +118,8 @@ export const KanbanBoard = memo(({
   return (
     <div className="flex gap-4 h-full overflow-x-auto pb-4">
       {visibleColumns.map(({ status, title, color }) => {
+        const displayTitle =
+          columnTitleOverrides?.[status] ?? title;
         const isCreated = status === 'CREATED';
         const works = columnData[status] || [];
         // Initial loading yoki background fetching
@@ -132,7 +139,7 @@ export const KanbanBoard = memo(({
             key={status}
             color={color}
             status={status}
-            title={title}
+            title={displayTitle}
             works={works}
             isLoading={!!isLoading}
             categories={categories}

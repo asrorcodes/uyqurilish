@@ -30,12 +30,15 @@ interface WorksTableProps {
   size?: number;
   searchQuery?: string;
   refreshTrigger?: number; // Trigger refresh when this changes
+  /** Board cache'dan kelgan ma'lumotlar – berilsa API so'rov yuborilmaydi */
+  dataFromBoard?: WorksTableItem[] | null;
 }
 
 export const WorksTable = memo(function WorksTable({
   size = 20,
   searchQuery,
   refreshTrigger,
+  dataFromBoard,
 }: WorksTableProps) {
   const toast = useAppToast();
   const observerTarget = useRef<HTMLTableRowElement>(null);
@@ -47,36 +50,65 @@ export const WorksTable = memo(function WorksTable({
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedWork, setSelectedWork] = useState<BoardWorkItem | null>(null);
 
-  // Use React Query for data fetching with caching
-  const {
-    data: allData,
-    total,
-    loading,
-    error,
-    isError,
-    isFetching,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-    refetch,
-  } = useWorksTableInfiniteQuery(
-    {
-      size,
-      search: debouncedSearch,
-    },
-    {
-      enabled: true,
-    }
+  // dataFromBoard berilganda client-side pagination (nechta qator ko'rsatilgani)
+  const [visibleCount, setVisibleCount] = useState(size);
+
+  const useBoardCache = Array.isArray(dataFromBoard);
+
+  // dataFromBoard bo'lsa: filter + client-side pagination
+  const boardCacheFiltered = useMemo(() => {
+    if (!useBoardCache || !dataFromBoard) return [];
+    const q = (debouncedSearch || '').trim().toLowerCase();
+    if (!q) return dataFromBoard;
+    return dataFromBoard.filter(
+      (item) =>
+        item.workType?.toLowerCase().includes(q) ||
+        item.workCode?.toLowerCase().includes(q) ||
+        item.workCategory?.toLowerCase().includes(q) ||
+        item.buildingName?.toLowerCase().includes(q) ||
+        item.username?.toLowerCase().includes(q)
+    );
+  }, [useBoardCache, dataFromBoard, debouncedSearch]);
+
+  const boardCachePaginated = useMemo(
+    () => boardCacheFiltered.slice(0, visibleCount),
+    [boardCacheFiltered, visibleCount]
   );
 
-  // Refresh when refreshTrigger changes
+  const hasMoreFromBoardCache = visibleCount < boardCacheFiltered.length;
+  const loadMoreFromBoardCache = useCallback(() => {
+    setVisibleCount((prev) => prev + size);
+  }, [size]);
+
+  // dataFromBoard bo'lmaganda API orqali (useWorksTableInfiniteQuery)
+  const queryResult = useWorksTableInfiniteQuery(
+    { size, search: debouncedSearch },
+    { enabled: !useBoardCache }
+  );
+
+  const allData = useBoardCache ? boardCachePaginated : queryResult.data;
+  const total = useBoardCache ? boardCacheFiltered.length : queryResult.total;
+  const loading = useBoardCache ? false : queryResult.loading;
+  const error = useBoardCache ? null : queryResult.error;
+  const isError = useBoardCache ? false : queryResult.isError;
+  const isFetching = useBoardCache ? false : queryResult.isFetching;
+  const fetchNextPage = useBoardCache ? loadMoreFromBoardCache : queryResult.fetchNextPage;
+  const hasNextPage = useBoardCache ? hasMoreFromBoardCache : queryResult.hasNextPage;
+  const isFetchingNextPage = useBoardCache ? false : queryResult.isFetchingNextPage;
+  const refetch = queryResult.refetch;
+
+  // dataFromBoard o'zgarganda visibleCount ni qayta boshlash
   useEffect(() => {
-    if (refreshTrigger !== undefined && refreshTrigger > 0) {
-      // Invalidate and refetch the query
+    if (useBoardCache) setVisibleCount(size);
+  }, [useBoardCache, size, dataFromBoard]);
+
+  // refreshTrigger faqat API rejimida ishlaydi (board cache parentda yangilanadi)
+  useEffect(() => {
+    if (!useBoardCache && refreshTrigger !== undefined && refreshTrigger > 0) {
       refetch();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [refreshTrigger]);
+  }, [refreshTrigger, useBoardCache]);
 
   // Intersection Observer for infinite scroll
   useEffect(() => {
@@ -116,8 +148,10 @@ export const WorksTable = memo(function WorksTable({
   }, []);
 
   const calculateProgress = useCallback((item: WorksTableItem) => {
+    if (item.completePercent != null && item.completePercent !== undefined)
+      return item.completePercent;
     if (!item.amount || item.amount === 0) return 0;
-    const completed = item.completeAmount || 0;
+    const completed = item.completeAmount ?? 0;
     return Math.round((completed / item.amount) * 100);
   }, []);
 
@@ -141,20 +175,22 @@ export const WorksTable = memo(function WorksTable({
   }, []);
 
   const calculateCompletePercentage = useCallback((item: WorksTableItem) => {
+    if (item.completePercent != null && item.completePercent !== undefined)
+      return item.completePercent;
     if (!item.amount || item.amount === 0) return 0;
-    const completed = item.completeAmount || 0;
+    const completed = item.completeAmount ?? 0;
     return Math.round((completed / item.amount) * 100);
   }, []);
 
   const calculateProgressPercentage = useCallback((item: WorksTableItem) => {
     if (!item.restPlanAmount || item.restPlanAmount === 0) return 0;
-    const progress = item.progressAmount || 0;
+    const progress = item.progressAmount ?? 0;
     return Math.round((progress / item.restPlanAmount) * 100);
   }, []);
 
   const calculateRestPercentage = useCallback((item: WorksTableItem) => {
     if (!item.amount || item.amount === 0) return 0;
-    const completed = item.completeAmount || 0;
+    const completed = item.completeAmount ?? 0;
     const rest = item.amount - completed;
     return Math.round((rest / item.amount) * 100);
   }, []);
@@ -201,42 +237,46 @@ export const WorksTable = memo(function WorksTable({
     []
   );
 
-  // Transform WorksTableItem to BoardWorkItem (with partial data)
+  // Transform WorksTableItem to BoardWorkItem (list item already has full fields from works/boards/requires)
   const createPartialBoardWorkItem = useCallback(
     (item: WorksTableItem): BoardWorkItem => {
-      const completeAmount = item.completeAmount || 0;
+      const completeAmount = item.completeAmount ?? 0;
       const progress =
-        item.amount > 0 ? Math.round((completeAmount / item.amount) * 100) : 0;
+        item.completePercent != null && item.completePercent !== undefined
+          ? item.completePercent
+          : item.amount > 0
+            ? Math.round((completeAmount / item.amount) * 100)
+            : 0;
 
       return {
         id: item.id,
         workType: item.workType,
         workTypeId: 0,
-        workCode: undefined,
-        categoryName: '', // Will be loaded
-        bossName: '', // Will be loaded
+        workCode: item.workCode ?? undefined,
+        categoryName: item.workCategory ?? '',
+        bossName: item.username ?? '',
         boosId: undefined,
         unit: item.unit,
         unitId: 0,
         amount: item.amount,
         moneyType: '',
-        moneyTypeId: 0,
-        unitPrice: 0, // Will be loaded
+        moneyTypeId: item.moneyTypeId ?? 0,
+        unitPrice: item.unitPrice ?? 0,
         status: 'CREATED',
-        buildingName: '', // Will be loaded
+        buildingName: item.buildingName ?? '',
         buildingId: 0,
-        buildingSectionName: '', // Will be loaded
+        buildingSectionName: item.buildingSectionName ?? '',
         buildingSectionId: 0,
         requisitionId: undefined,
         requiredWorkId: item.id,
-        start: new Date().toISOString(),
-        end: new Date().toISOString(),
+        start: item.startDate ? new Date(item.startDate).toISOString() : new Date().toISOString(),
+        end: item.endDate ? new Date(item.endDate).toISOString() : new Date().toISOString(),
         createdAt: undefined,
-        comment: null,
+        comment: item.comment ?? null,
         progress,
         completedAmount: completeAmount,
         totalAmount: item.amount,
-        totalPrice: 0, // Will be calculated after unitPrice loads
+        totalPrice: item.amount * (item.unitPrice ?? 0),
       };
     },
     []

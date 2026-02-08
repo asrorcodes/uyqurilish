@@ -49,7 +49,6 @@ const FinancePage = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
 
   const handleSuccess = () => {
-    console.log('Transaction created successfully!');
     // Refresh data or show success message
   };
 

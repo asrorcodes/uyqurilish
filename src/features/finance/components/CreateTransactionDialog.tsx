@@ -121,24 +121,6 @@ export const TransactionDialog = ({
       return;
     }
 
-    const rawAmount = parseFloat(amount.replace(/,/g, ''));
-
-    // Prepare data
-    const transactionData = {
-      type: transactionType,
-      dateTime,
-      amount: rawAmount,
-      currency: 'UZS',
-      buildingId,
-      responsiblePersonId,
-      tags: selectedTags,
-      notes,
-      status: isConfirmed ? 'accepted' : 'pending',
-      file: selectedFile,
-    };
-
-    console.log('Transaction data:', transactionData);
-
     // Call API or parent callback
     if (onSuccess) {
       onSuccess();
