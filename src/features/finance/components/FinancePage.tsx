@@ -1,32 +1,31 @@
-import { Plus, Trash2, Save, X } from 'lucide-react';
-import { useState, useMemo, useCallback, useRef } from 'react';
-import { Button } from '@/components/ui/button';
-import { DataTable } from '@/components/common/DataTable';
-import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
-import { useAppToast } from '@/components/common/Toast';
-import { useTransactions, useTags } from '../hooks/useFinance';
-import { useBuildings } from '@/hooks/common/useBuildings';
-import { useMoneyTypes } from '@/features/employees/hooks/useEmployees';
-import { uploadDocument } from '../api/financeApi';
+import { Plus, Trash2, Save, X } from "lucide-react";
+import { useState, useMemo, useCallback, useRef } from "react";
+import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/common/DataTable";
+import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
+import { useAppToast } from "@/components/common/Toast";
+import { useTransactions, useTags } from "../hooks/useFinance";
+import { useBuildings } from "@/hooks/common/useBuildings";
+import { useMoneyTypes } from "@/features/employees/hooks/useEmployees";
+import { uploadDocument } from "../api/financeApi";
 import type {
   TransactionItem,
   TransactionCreateRequest,
   TransactionUpdateRequest,
-} from '../types/index';
-import { FinanceFilters } from './FinanceFilters';
-import { TotalsFooter } from './TotalsFooter';
-import { CurrencyConversionDialog } from './CurrencyConversionDialog';
-import { useFinanceFilters } from '../hooks/useFinanceFilters';
-import { useFinanceTableConfig } from '../config/financeTableConfig';
-import { validateTransaction } from '../utils/transactionValidation';
-import { getDefaultTransactionDate } from '../utils/dateUtils';
-import { processTagChange } from '../utils/tagUtils';
-import type { DataTableAction } from '@/components/common/DataTable/types';
-import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
-import { useFinanceColumns } from '../hooks/useFinanceColumns';
-import { useDynamicHeight } from '@/hooks/useDynamicHeight';
-import { useEmployees } from '@/features/employees/hooks/useEmployees';
-import { TransactionDialog } from './CreateTransactionDialog';
+} from "../types/index";
+import { FinanceFilters } from "./FinanceFilters";
+import { TotalsFooter } from "./TotalsFooter";
+import { CurrencyConversionDialog } from "./CurrencyConversionDialog";
+import { useFinanceFilters } from "../hooks/useFinanceFilters";
+import { useFinanceTableConfig } from "../config/financeTableConfig";
+import { validateTransaction } from "../utils/transactionValidation";
+import { processTagChange } from "../utils/tagUtils";
+import type { DataTableAction } from "@/components/common/DataTable/types";
+import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
+import { useFinanceColumns } from "../hooks/useFinanceColumns";
+import { useDynamicHeight } from "@/hooks/useDynamicHeight";
+import { useEmployees } from "@/features/employees/hooks/useEmployees";
+import { TransactionDialog } from "./CreateTransactionDialog";
 
 const FinancePage = () => {
   const toast = useAppToast();
@@ -38,7 +37,7 @@ const FinancePage = () => {
     {
       minHeight: 400,
       topOffset: 30,
-    }
+    },
   );
 
   // Pagination States
@@ -47,14 +46,22 @@ const FinancePage = () => {
 
   const { employees } = useEmployees({ page: 0, size: 1000 });
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [selectedTransaction, setSelectedTransaction] =
+    useState<TransactionItem | null>(null);
 
-  const handleSuccess = () => {
-    // Refresh data or show success message
+  // Edit tugmasi bosilganda
+  const handleEdit = (transaction: TransactionItem) => {
+    setSelectedTransaction(transaction);
+    setDialogOpen(true);
   };
+
+  // const handleSuccess = () => {
+  //   // Refresh data or show success message
+  // };
 
   // Sort States
   const [sorts, setSorts] = useState<
-    Array<{ field: string; direction: 'asc' | 'desc' }>
+    Array<{ field: string; direction: "asc" | "desc" }>
   >([]);
 
   const [modifiedRows, setModifiedRows] = useState<number[]>([]);
@@ -89,10 +96,10 @@ const FinancePage = () => {
     page,
     size,
     search: filters.search.trim() || undefined,
-    type: filters.filterType as 'INCOME' | 'EXPENSE' | null,
+    type: filters.filterType as "INCOME" | "EXPENSE" | null,
     moneyTypeId: filters.filterMoneyTypeId,
     buildingId: filters.filterBuildingId,
-    status: filters.filterStatus as 'ACCEPTED' | 'PENDING' | 'REJECTED' | null,
+    status: filters.filterStatus as "ACCEPTED" | "PENDING" | "REJECTED" | null,
     from: filters.filterFrom || undefined,
     to: filters.filterTo || undefined,
     sorts: sorts.length > 0 ? sorts : undefined,
@@ -102,23 +109,31 @@ const FinancePage = () => {
   const { moneyTypes } = useMoneyTypes();
   const { tags, refetch: refetchTags } = useTags();
 
+  const tagOptions = useMemo(() => {
+    if (!tags || tags.length === 0) return [];
+
+    return tags.map((tag) => ({
+      label: tag.name,
+      value: tag.name, // yoki tag.id.toString() ishlatishingiz mumkin
+    }));
+  }, [tags]);
   // Handlers
   const handleFileUpload = useCallback(
     async (transactionId: number, file: File) => {
       try {
         await uploadDocument(transactionId, file);
-        toast.success('Муваффақиятли', 'Файл юклаб олинди');
+        toast.success("Муваффақиятли", "Файл юклаб олинди");
         await refetch();
       } catch (error: any) {
-        console.error('File upload error:', error);
+        console.error("File upload error:", error);
         const errorMessage =
           error?.response?.data?.message ||
           error.message ||
-          'Файл юклашда хатолик юз берди';
-        toast.error('Хатолик', errorMessage);
+          "Файл юклашда хатолик юз берди";
+        toast.error("Хатолик", errorMessage);
       }
     },
-    [refetch, toast]
+    [refetch, toast],
   );
 
   const handleViewFiles = useCallback((files: any[]) => {
@@ -127,14 +142,14 @@ const FinancePage = () => {
     files.forEach((file: any) => {
       const fileUrl = file.url || file.path || file.documentUrl;
       if (fileUrl) {
-        const fullUrl = fileUrl.startsWith('http')
+        const fullUrl = fileUrl.startsWith("http")
           ? fileUrl
           : `http://84.247.139.7:8081/api/v1${fileUrl}`;
-        window.open(fullUrl, '_blank');
+        window.open(fullUrl, "_blank");
       } else if (file.id) {
         const fileUrl = `/files/${file.id}/documents?type=TRANSACTION`;
         const fullUrl = `http://84.247.139.7:8081/api/v1${fileUrl}`;
-        window.open(fullUrl, '_blank');
+        window.open(fullUrl, "_blank");
       }
     });
   }, []);
@@ -145,43 +160,44 @@ const FinancePage = () => {
         editingData[id] || transactions.find((t) => t.id === id) || {};
       const currentTags = currentData.tags || [];
       const newTags = processTagChange(currentTags, tagIds, tags);
-      handleCellEdit(id, 'tags', newTags);
+      handleCellEdit(id, "tags", newTags);
     },
-    [editingData, transactions, tags]
+    [editingData, transactions, tags],
   );
 
   const handleAddNew = useCallback(() => {
-    const newId = Math.min(...transactions.map((t) => t.id), 0) - 1;
-    const initialIso = getDefaultTransactionDate();
+    setDialogOpen(true);
+    // const newId = Math.min(...transactions.map((t) => t.id), 0) - 1;
+    // const initialIso = getDefaultTransactionDate();
 
-    const newTransaction: TransactionItem = {
-      id: newId,
-      type: 'INCOME',
-      date: initialIso,
-      comment: null,
-      amount: '',
-      moneyType: 'UZS',
-      moneyTypeId: 1,
-      tags: [],
-      userName: '',
-      userId: null,
-      buildingName: '',
-      buildingId: null,
-      status: 'ACCEPTED',
-      files: [],
-    };
+    // const newTransaction: TransactionItem = {
+    //   id: newId,
+    //   type: "INCOME",
+    //   date: initialIso,
+    //   comment: null,
+    //   amount: "",
+    //   moneyType: "UZS",
+    //   moneyTypeId: 1,
+    //   tags: [],
+    //   userName: "",
+    //   userId: null,
+    //   buildingName: "",
+    //   buildingId: null,
+    //   status: "ACCEPTED",
+    //   files: [],
+    // };
 
-    setEditingData((prev) => ({ ...prev, [newId]: newTransaction }));
-    setModifiedRows((prev) => [...prev, newId]);
-    toast.success(
-      "Yangi qator qo'shildi",
-      "Ma'lumotlarni to'ldiring va saqlang"
-    );
+    // setEditingData((prev) => ({ ...prev, [newId]: newTransaction }));
+    // setModifiedRows((prev) => [...prev, newId]);
+    // toast.success(
+    //   "Yangi qator qo'shildi",
+    //   "Ma'lumotlarni to'ldiring va saqlang",
+    // );
   }, [transactions, toast]);
 
   const handleCellEdit = useCallback(
     (id: number | string, field: keyof TransactionItem, value: any) => {
-      const numId = typeof id === 'string' ? parseInt(id) : id;
+      const numId = typeof id === "string" ? parseInt(id) : id;
 
       setEditingData((prev) => ({
         ...prev,
@@ -195,7 +211,7 @@ const FinancePage = () => {
         setModifiedRows((prev) => [...prev, numId]);
       }
     },
-    [modifiedRows]
+    [modifiedRows],
   );
 
   const handleSaveRow = useCallback(
@@ -204,7 +220,7 @@ const FinancePage = () => {
       const originalTransaction = transactions.find((t) => t.id === id);
 
       if (!editedData) {
-        toast.error('Хатолик', 'Ўзгаришлар топилмади');
+        toast.error("Хатолик", "Ўзгаришлар топилмади");
         return;
       }
 
@@ -212,7 +228,7 @@ const FinancePage = () => {
       const validation = validateTransaction(mergedData);
 
       if (!validation.isValid) {
-        toast.error('Xatolik', validation.error || 'Валидация хатолиги');
+        toast.error("Xatolik", validation.error || "Валидация хатолиги");
         return;
       }
 
@@ -228,12 +244,12 @@ const FinancePage = () => {
           tags: mergedData.tags || [],
           userId: mergedData.userId || null,
           buildingId: mergedData.buildingId || null,
-          status: mergedData.status || 'PENDING',
+          status: mergedData.status || "PENDING",
         };
 
         const result = await createTransaction(createData);
         if (result.success) {
-          toast.success('Muvaffaqiyatli', "Transaction qo'shildi");
+          toast.success("Muvaffaqiyatli", "Transaction qo'shildi");
           if (refetchTags) {
             refetchTags();
           }
@@ -244,7 +260,7 @@ const FinancePage = () => {
             return newData;
           });
         } else {
-          toast.error('Хатолик', result.error || 'Қўшишда хатолик');
+          toast.error("Хатолик", result.error || "Қўшишда хатолик");
         }
       } else {
         // Update existing transaction
@@ -257,12 +273,12 @@ const FinancePage = () => {
           tags: mergedData.tags || [],
           userId: mergedData.userId || null,
           buildingId: mergedData.buildingId || null,
-          status: mergedData.status || 'PENDING',
+          status: mergedData.status || "PENDING",
         };
 
         const result = await updateTransaction(id, updateData);
         if (result.success) {
-          toast.success('Muvaffaqiyatli', 'Transaction yangilandi');
+          toast.success("Muvaffaqiyatli", "Transaction yangilandi");
           if (refetchTags) {
             refetchTags();
           }
@@ -273,7 +289,7 @@ const FinancePage = () => {
             return newData;
           });
         } else {
-          toast.error('Xatolik', result.error || 'Yangilashda xatolik');
+          toast.error("Xatolik", result.error || "Yangilashda xatolik");
         }
       }
     },
@@ -284,7 +300,7 @@ const FinancePage = () => {
       updateTransaction,
       refetchTags,
       toast,
-    ]
+    ],
   );
 
   const handleCancelEdit = useCallback(
@@ -300,28 +316,28 @@ const FinancePage = () => {
         refetch();
       }
     },
-    [refetch]
+    [refetch],
   );
 
   const handleDeleteClick = useCallback(
     (id: number) => {
       if (id < 0) {
         handleCancelEdit(id);
-        toast.success("O'chirildi", 'Yangi qator bekor qilindi');
+        toast.success("O'chirildi", "Yangi qator bekor qilindi");
         return;
       }
       setDeleteDialog({ open: true, id });
     },
-    [handleCancelEdit, toast]
+    [handleCancelEdit, toast],
   );
 
   const confirmDelete = useCallback(async () => {
     if (deleteDialog.id) {
       const result = await deleteTransaction(deleteDialog.id);
       if (result.success) {
-        toast.success('Muvaffaqiyatli', `Transaction o'chirildi`);
+        toast.success("Muvaffaqiyatli", `Transaction o'chirildi`);
       } else {
-        toast.error('Хатолик', result.error || 'Ўчиришда хатолик');
+        toast.error("Хатолик", result.error || "Ўчиришда хатолик");
       }
     }
     setDeleteDialog({ open: false });
@@ -329,11 +345,11 @@ const FinancePage = () => {
 
   // Handle sort change
   const handleSortChange = useCallback(
-    (newSorts: Array<{ field: string; direction: 'asc' | 'desc' }>) => {
+    (newSorts: Array<{ field: string; direction: "asc" | "desc" }>) => {
       setSorts(newSorts);
       setPage(0); // Reset to first page when sorting changes
     },
-    []
+    [],
   );
 
   // Handle filter changes - reset page
@@ -356,7 +372,7 @@ const FinancePage = () => {
         [row.id]: { ...row },
       }));
     },
-    [modifiedRows]
+    [modifiedRows],
   );
 
   // Display data
@@ -366,7 +382,7 @@ const FinancePage = () => {
         const edited = editingData[transaction.id];
         return edited ? { ...transaction, ...edited } : transaction;
       }),
-    [transactions, editingData]
+    [transactions, editingData],
   );
 
   const newRows = useMemo(
@@ -374,12 +390,12 @@ const FinancePage = () => {
       Object.entries(editingData)
         .filter(([id]) => Number(id) < 0)
         .map(([id, data]) => ({ id: Number(id), ...data }) as TransactionItem),
-    [editingData]
+    [editingData],
   );
 
   const allDisplayData = useMemo(
     () => [...newRows, ...displayData],
-    [newRows, displayData]
+    [newRows, displayData],
   );
 
   // Table config
@@ -409,37 +425,37 @@ const FinancePage = () => {
   const actions: DataTableAction<TransactionItem>[] = useMemo(
     () => [
       {
-        label: 'Saqlash',
+        label: "Saqlash",
         icon: <Save size={16} className="text-green-600" />,
-        variant: 'default',
+        variant: "default",
         onClick: (row) => handleSaveRow(row.id),
         show: (row) => modifiedRows.includes(row.id),
       },
       {
-        label: 'Bekor qilish',
+        label: "Bekor qilish",
         icon: <X size={16} className="text-red-600" />,
-        variant: 'outline',
+        variant: "outline",
         onClick: (row) => handleCancelEdit(row.id),
         show: (row) => modifiedRows.includes(row.id),
       },
       {
         label: "O'chirish",
         icon: <Trash2 size={16} className="text-red-600" />,
-        variant: 'destructive',
+        variant: "destructive",
         onClick: (row) => handleDeleteClick(row.id),
         show: (row) => !modifiedRows.includes(row.id),
       },
     ],
-    [modifiedRows, handleSaveRow, handleCancelEdit, handleDeleteClick]
+    [modifiedRows, handleSaveRow, handleCancelEdit, handleDeleteClick],
   );
 
   const finalTableConfig = useMemo(
     () => ({
       ...tableConfig,
       actions,
-      onRowClick: handleRowEdit,
+      onRowClick: handleEdit,
     }),
-    [tableConfig, actions, handleRowEdit]
+    [tableConfig, actions, handleRowEdit],
   );
 
   // Render
@@ -638,7 +654,33 @@ const FinancePage = () => {
         onOpenChange={setDialogOpen}
         buildings={buildings}
         responsiblePersons={employees}
-        onSuccess={handleSuccess}
+        moneyTypes={moneyTypes}
+        tagOptions={tagOptions}
+        initialData={selectedTransaction}
+        onSubmit={async (payload, isEdit) => {
+          if (isEdit) {
+            const result = await updateTransaction(
+              selectedTransaction?.id!!,
+              payload,
+            );
+            if (result.success) {
+              toast.success("Muvaffaqiyatli", "Transaction yangilandi");
+              if (refetchTags) {
+                refetchTags();
+              }
+            }
+          } else {
+            const result = await createTransaction(payload);
+            if (result.success) {
+              toast.success("Muvaffaqiyatli", "Transaction qo'shildi");
+              refetch();
+            }
+          }
+        }}
+        onSuccess={() => {
+          refetch();
+          setSelectedTransaction(null);
+        }}
       />
     </div>
   );
