@@ -1,30 +1,30 @@
-import { memo, useMemo, useCallback, useState, useEffect } from 'react';
-import { Eye, Plus } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { memo, useMemo, useCallback, useState } from "react";
+import { Eye, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
+} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { FormattedNumberInput } from '@/components/common/inputs/FormattedNumberInput';
-import { utils } from '../utils';
-import type { ResourceRequisitionItem } from '../types';
+} from "@/components/ui/select";
+import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
+import { utils } from "../utils";
+import type { ResourceRequisitionItem } from "../types";
 import type {
   CounterPartyItem,
   CounterPartyCreateRequest,
-} from '@/features/contractors/api/contractorsApi';
-import { createCounterParty } from '@/features/contractors/api/contractorsApi';
-import { Input } from '@/components/ui/input';
-import { PhoneNumberInput } from '@/components/common/inputs/PhoneNumberInput';
-import { useAppToast } from '@/components/common/Toast';
+} from "@/features/contractors/api/contractorsApi";
+import { createCounterParty } from "@/features/contractors/api/contractorsApi";
+import { Input } from "@/components/ui/input";
+import { PhoneNumberInput } from "@/components/common/inputs/PhoneNumberInput";
+import { useAppToast } from "@/components/common/Toast";
 
 interface MoveToPendingModalProps {
   open: boolean;
@@ -50,7 +50,7 @@ interface MoveToPendingModalProps {
 
 export const MoveToPendingModal = memo(function MoveToPendingModal({
   open,
-  title = 'Контрагентга бириктириш',
+  title = "Контрагентга бириктириш",
   selectedMoveItem,
   selectedVendorId,
   givenAmount,
@@ -74,14 +74,18 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
     responsiblePerson: string;
     phone: string;
   }>({
-    name: '',
-    responsiblePerson: '',
-    phone: '',
+    name: "",
+    responsiblePerson: "",
+    phone: "",
   });
 
-  useEffect(() => {
-    onUnitPriceChange(unitPrice);
-  }, [unitPrice]);
+  // BUНИ O'CHIRIB TASHLANG - bu useEffect kerak emas
+  // Parent component allaqachon unitPrice ni boshqaradi
+  // useEffect(() => {
+  //   if (selectedMoveItem && unitPrice) {
+  //     onUnitPriceChange(unitPrice);
+  //   }
+  // }, [selectedMoveItem?.item.id]);
 
   // Extract imageUrl early to avoid dependency issues
   const imageUrl = selectedMoveItem?.item.imageUrl;
@@ -93,40 +97,41 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
 
   const formattedTotalPrice = useMemo(
     () => utils.formatCurrency(totalPrice),
-    [totalPrice]
+    [totalPrice],
   );
 
+  // TO'G'RI SHART - 0 dan katta bo'lishi kerak
   const isConfirmDisabled = useMemo(
-    () => moving || !selectedVendorId || !givenAmount || !unitPrice,
-    [moving, selectedVendorId, givenAmount, unitPrice]
+    () => moving || !selectedVendorId || givenAmount <= 0 || unitPrice <= 0,
+    [moving, selectedVendorId, givenAmount, unitPrice],
   );
 
   const handleVendorChange = useCallback(
     (value: string) => {
       onVendorChange(Number(value));
     },
-    [onVendorChange]
+    [onVendorChange],
   );
 
   const handleGivenAmountChange = useCallback(
     (value: number | null) => {
       onGivenAmountChange(value || 0);
     },
-    [onGivenAmountChange]
+    [onGivenAmountChange],
   );
 
   const handleUnitPriceChange = useCallback(
     (value: number | null) => {
       onUnitPriceChange(value || 0);
     },
-    [onUnitPriceChange]
+    [onUnitPriceChange],
   );
 
   const handleOpenCreateVendor = useCallback(() => {
     setNewVendorData({
-      name: '',
-      responsiblePerson: '',
-      phone: '',
+      name: "",
+      responsiblePerson: "",
+      phone: "",
     });
     setCreateVendorOpen(true);
   }, []);
@@ -139,7 +144,7 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
         !newVendorData.responsiblePerson.trim() ||
         !newVendorData.phone.trim()
       ) {
-        toast.error('Хатолик', 'Барча майдонларни тўлдиринг');
+        toast.error("Хатолик", "Барча майдонларни тўлдиринг");
         return;
       }
 
@@ -161,7 +166,7 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
       setCreatingVendor(true);
       try {
         const created = await createCounterParty(payload);
-        toast.success('Муваффақиятли', 'Контрагент яратилди');
+        toast.success("Муваффақиятли", "Контрагент яратилди");
         onVendorChange(created.id);
         if (onRefreshVendors) {
           await onRefreshVendors();
@@ -169,15 +174,15 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
         setCreateVendorOpen(false);
       } catch (error: any) {
         // eslint-disable-next-line no-console
-        console.error('Error creating contractor:', error);
+        console.error("Error creating contractor:", error);
         const message =
-          error?.response?.data?.message || 'Контрагент яратишда хатолик';
-        toast.error('Хатолик', message);
+          error?.response?.data?.message || "Контрагент яратишда хатолик";
+        toast.error("Хатолик", message);
       } finally {
         setCreatingVendor(false);
       }
     },
-    [newVendorData, toast, onVendorChange, onRefreshVendors]
+    [newVendorData, toast, onVendorChange, onRefreshVendors],
   );
 
   // Simple handler without useCallback - no need for complex dependencies
@@ -224,16 +229,16 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
                   {selectedMoveItem.item.name}
                 </div>
                 <div className="text-sm text-gray-600 mt-1">
-                  Керакли миқдор:{' '}
+                  Керакли миқдор:{" "}
                   <span className="font-medium">
                     {selectedMoveItem.item.requestAmount.toLocaleString(
-                      'en-US',
+                      "en-US",
                       {
                         minimumFractionDigits: 0,
                         maximumFractionDigits: 3,
-                      }
+                      },
                     )}
-                  </span>{' '}
+                  </span>{" "}
                   {selectedMoveItem.item.unit}
                 </div>
               </div>
@@ -246,7 +251,7 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
               </label>
               <div className="flex items-center gap-2">
                 <Select
-                  value={selectedVendorId?.toString() || ''}
+                  value={selectedVendorId?.toString() || ""}
                   onValueChange={handleVendorChange}
                 >
                   <SelectTrigger className="flex-1 h-10 border-gray-300 focus:border-blue-400 focus:ring-blue-400">
@@ -317,7 +322,7 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
             <div className="flex items-center justify-between p-4 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200/50 rounded-xl">
               <span className="text-sm font-semibold text-gray-700">Жами</span>
               <span className="text-xl font-bold text-blue-700">
-                {formattedTotalPrice.replace('$', '').trim()} сўм
+                {formattedTotalPrice.replace("$", "").trim()} сўм
               </span>
             </div>
 
@@ -336,7 +341,7 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
                 disabled={isConfirmDisabled}
                 className="px-6 bg-[#635bff] hover:bg-[#5548e6] text-white shadow-md hover:shadow-lg transition-all"
               >
-                {moving ? 'Бириктирилмоқда...' : 'Тасдиқлаш'}
+                {moving ? "Бириктирилмоқда..." : "Тасдиқлаш"}
               </Button>
             </div>
           </div>
@@ -397,7 +402,7 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
                   }))
                 }
                 className="h-9 text-sm"
-                inputProps={{ placeholder: '+998 XX XXX XX XX' }}
+                inputProps={{ placeholder: "+998 XX XXX XX XX" }}
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
@@ -415,7 +420,7 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
                 className="px-4 bg-[#635bff] hover:bg-[#5548e6] text-white"
                 disabled={creatingVendor}
               >
-                {creatingVendor ? 'Сақланмоқда...' : 'Сақлаш'}
+                {creatingVendor ? "Сақланмоқда..." : "Сақлаш"}
               </Button>
             </div>
           </form>
