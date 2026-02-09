@@ -1,12 +1,12 @@
-import { memo, useMemo, useCallback } from 'react';
-import { ChevronRight, ChevronDown, Archive, Loader2 } from 'lucide-react';
+import { memo, useMemo, useCallback } from "react";
+import { ChevronRight, ChevronDown, Archive, Loader2 } from "lucide-react";
 import type {
   ResourceRequisitionWithUI,
   ColumnStatus,
   ResourceRequisitionItem,
-} from '../types';
-import { RequisitionColumns } from './RequisitionColumns';
-import { utils } from '../utils';
+} from "../types";
+import { RequisitionColumns } from "./RequisitionColumns";
+import { utils } from "../utils";
 
 interface RequisitionCardProps {
   requisition: ResourceRequisitionWithUI;
@@ -14,24 +14,24 @@ interface RequisitionCardProps {
   onLoadItems: (id: number) => void;
   onMoveToPending: (
     requisitionId: number,
-    item: ResourceRequisitionItem
+    item: ResourceRequisitionItem,
   ) => void;
   onMoveToDone: (
     requisitionId: number,
     item: ResourceRequisitionItem,
-    targetStatus: ColumnStatus
+    targetStatus: ColumnStatus,
   ) => void;
   onAcceptPending?: (
     requisitionId: number,
-    item: ResourceRequisitionItem
+    item: ResourceRequisitionItem,
   ) => void;
   onRejectPending?: (
     requisitionId: number,
-    item: ResourceRequisitionItem
+    item: ResourceRequisitionItem,
   ) => void;
   onEditInProgress?: (
     requisitionId: number,
-    item: ResourceRequisitionItem
+    item: ResourceRequisitionItem,
   ) => void;
   onArchive?: (requisitionId: number) => void;
   canMoveToPending?: boolean;
@@ -46,7 +46,7 @@ interface RequisitionCardProps {
       item: ResourceRequisitionItem;
       requisitionId: number;
       fromStatus: ColumnStatus;
-    } | null
+    } | null,
   ) => void;
   onDragOverColumnChange: (column: ColumnStatus | null) => void;
   handleImageClick?: (imageUrl: string) => void;
@@ -76,20 +76,20 @@ export const RequisitionCard = memo(function RequisitionCard({
       requisition.comment && requisition.comment.trim()
         ? requisition.comment
         : `Сўров #${requisition.id}`,
-    [requisition.comment, requisition.id]
+    [requisition.comment, requisition.id],
   );
 
   const subtitle = useMemo(
-    () => `${requisition.date ?? ''} • ${requisition.count} та сўров`,
-    [requisition.date, requisition.count]
+    () => `${requisition.date ?? ""} • ${requisition.count} та сўров`,
+    [requisition.date, requisition.count],
   );
 
   const statusBadgeClass = useMemo(
     () => utils.getStatusBadgeClass(requisition.status),
-    [requisition.status]
+    [requisition.status],
   );
 
-  const buildingName = useMemo(() => `${requisition.buildingName ?? ''}`, []);
+  const buildingName = useMemo(() => `${requisition.buildingName ?? ""}`, []);
 
   const handleArchive = useCallback(
     (e: React.MouseEvent) => {
@@ -98,7 +98,7 @@ export const RequisitionCard = memo(function RequisitionCard({
         onArchive(requisition.id);
       }
     },
-    [onArchive, requisition.id]
+    [onArchive, requisition.id],
   );
 
   const handleToggle = useCallback(() => {
@@ -115,11 +115,11 @@ export const RequisitionCard = memo(function RequisitionCard({
   ]);
 
   const statusLabels: Record<string, string> = {
-    REQUEST: 'Яратилган',
-    REJECTED: 'Рад этилган',
-    IN_PROGRESS: 'Жараёнда',
-    SEND: 'Юборилган',
-    ACCEPTED: 'Қабул қилинган',
+    REQUEST: "Яратилган",
+    REJECTED: "Рад этилган",
+    IN_PROGRESS: "Жараёнда",
+    SEND: "Юборилган",
+    ACCEPTED: "Қабул қилинган",
   };
 
   return (
@@ -142,8 +142,8 @@ export const RequisitionCard = memo(function RequisitionCard({
           <div className="flex-1 min-w-0">
             <div className="font-semibold text-gray-900 text-base">
               {buildingName}
-              {' | '} {title}
-              <span className="text-gray-400 font-normal">|</span>{' '}
+              {" | "} {title}
+              <span className="text-gray-400 font-normal">|</span>{" "}
               <span className="text-sm text-gray-500 font-normal">
                 {subtitle}
               </span>
@@ -151,7 +151,7 @@ export const RequisitionCard = memo(function RequisitionCard({
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {requisition.status === 'ACCEPTED' && onArchive && (
+          {requisition.status === "ACCEPTED" && onArchive && (
             <button
               onClick={handleArchive}
               className="p-1.5 rounded-md bg-amber-50 hover:bg-amber-100 transition-colors group"

@@ -1,7 +1,7 @@
-import { useState, useCallback, useEffect, useMemo } from 'react';
-import { useResourceBoard } from './hooks/useResourceBoard';
-import { useDebounce } from './hooks/useDebounce';
-import { useAppToast } from '@/components/common/Toast';
+import { useState, useCallback, useEffect, useMemo } from "react";
+import { useResourceBoard } from "./hooks/useResourceBoard";
+import { useDebounce } from "./hooks/useDebounce";
+import { useAppToast } from "@/components/common/Toast";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -11,7 +11,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+} from "@/components/ui/alert-dialog";
 import {
   moveItemToPending,
   moveItemToDone,
@@ -19,34 +19,34 @@ import {
   rejectPendingItem,
   getResourceRequisitionItemDetail,
   archiveRequisitionItem,
-} from './api/resourceBoardApi';
-import { useContractors } from '@/features/contractors/hooks/useContractors';
-import { permissions } from '@/shared/common/permissionApi';
-import { ResourceBoardHeader } from './components/ResourceBoardHeader';
-import { SummaryCards } from './components/SummaryCards';
-import { RequisitionCard } from './components/RequisitionCard';
-import { MoveToPendingModal } from './components/MoveToPendingModal';
+} from "./api/resourceBoardApi";
+import { useContractors } from "@/features/contractors/hooks/useContractors";
+import { permissions } from "@/shared/common/permissionApi";
+import { ResourceBoardHeader } from "./components/ResourceBoardHeader";
+import { SummaryCards } from "./components/SummaryCards";
+import { RequisitionCard } from "./components/RequisitionCard";
+import { MoveToPendingModal } from "./components/MoveToPendingModal";
 import type {
   ResourceRequisitionItem,
   ResourceRequisitionWithUI,
   ColumnStatus,
   ResourceRequestPermission,
-} from './types';
-import { ImagePreviewDialog } from '../../components/ImagePreviewDialog';
+} from "./types";
+import { ImagePreviewDialog } from "../../components/ImagePreviewDialog";
 
 const ResourceBoardPage = () => {
   const toast = useAppToast();
 
   // State
   const [requisitions, setRequisitions] = useState<ResourceRequisitionWithUI[]>(
-    []
+    [],
   );
   const [totalCount, setTotalCount] = useState(0);
   const [page, setPage] = useState(0);
-  const [pageSize, setPageSize] = useState(10);
-  const [search, setSearch] = useState('');
+  const [pageSize, setPageSize] = useState(100);
+  const [search, setSearch] = useState("");
   const [imageModalOpen, setImageModalOpen] = useState(false);
-  const [imagePreviewUrl, setImagePreviewUrl] = useState<string>('');
+  const [imagePreviewUrl, setImagePreviewUrl] = useState<string>("");
   const debouncedSearch = useDebounce(search, 500);
   const [summaryCounts, setSummaryCounts] = useState({
     requests: 0,
@@ -98,7 +98,7 @@ const ResourceBoardPage = () => {
     fromStatus: ColumnStatus;
   } | null>(null);
   const [dragOverColumn, setDragOverColumn] = useState<ColumnStatus | null>(
-    null
+    null,
   );
 
   // Load vendors
@@ -119,7 +119,7 @@ const ResourceBoardPage = () => {
     debouncedSearch,
     setRequisitions,
     setTotalCount,
-    setSummaryCounts
+    setSummaryCounts,
   );
 
   useEffect(() => {
@@ -143,10 +143,10 @@ const ResourceBoardPage = () => {
       try {
         const res = await permissions();
         const list = res?.data || [];
-        const item = list.find((p: any) => p?.name === 'resourcerequest');
+        const item = list.find((p: any) => p?.name === "resourcerequest");
         setPermissionsData(item?.permission || {});
       } catch (error) {
-        console.error('Failed to fetch permissions:', error);
+        console.error("Failed to fetch permissions:", error);
         setPermissionsData({});
       }
     };
@@ -156,12 +156,12 @@ const ResourceBoardPage = () => {
   // Memoize permission checks
   const canMoveToPending = useMemo(
     () => Boolean(permissionsData.isMadeResources),
-    [permissionsData.isMadeResources]
+    [permissionsData.isMadeResources],
   );
 
   const canUpdateChildStatus = useMemo(
     () => Boolean(permissionsData.isUpdateChildStatus),
-    [permissionsData.isUpdateChildStatus]
+    [permissionsData.isUpdateChildStatus],
   );
 
   const handleToggle = useCallback(
@@ -171,7 +171,7 @@ const ResourceBoardPage = () => {
         const willExpand = before ? !before.isExpanded : true;
 
         const next = prev.map((req) =>
-          req.id === id ? { ...req, isExpanded: !req.isExpanded } : req
+          req.id === id ? { ...req, isExpanded: !req.isExpanded } : req,
         );
 
         if (willExpand && !before?.groups) {
@@ -181,34 +181,34 @@ const ResourceBoardPage = () => {
         return next;
       });
     },
-    [loadItems]
+    [loadItems],
   );
 
   const handleLoadItems = useCallback(
     async (id: number) => {
       await loadItems(id);
     },
-    [loadItems]
+    [loadItems],
   );
 
   const handleMoveToPending = useCallback(
     (requisitionId: number, item: ResourceRequisitionItem) => {
       if (!canMoveToPending) {
-        toast.error('Хатолик', 'Сизда бу амални бажариш учун рухсат йўқ');
+        toast.error("Хатолик", "Сизда бу амални бажариш учун рухсат йўқ");
         return;
       }
       setSelectedMoveItem({ requisitionId, item });
       setGivenAmount(item.requestAmount);
-      setUnitPrice(0);
+      setUnitPrice(item.planPrice || 0);
       setSelectedVendorId(null);
       setMoveModalOpen(true);
     },
-    [canMoveToPending, toast]
+    [canMoveToPending, toast],
   );
 
   const handleMoveToPendingConfirm = useCallback(async () => {
     if (!selectedMoveItem || !selectedVendorId || !givenAmount || !unitPrice) {
-      toast.error('Хатолик', 'Барча майдонларни тўлдиринг');
+      toast.error("Хатолик", "Барча майдонларни тўлдиринг");
       return;
     }
 
@@ -222,7 +222,7 @@ const ResourceBoardPage = () => {
         sourceId: selectedVendorId,
       });
 
-      toast.success('Муваффақиятли', 'Ресурс «Жараёнда» устунига кўчирилди');
+      toast.success("Муваффақиятли", "Ресурс «Жараёнда» устунига кўчирилди");
       await loadItems(selectedMoveItem.requisitionId);
       await fetchRequisitions();
       setMoveModalOpen(false);
@@ -231,10 +231,10 @@ const ResourceBoardPage = () => {
       setGivenAmount(0);
       setUnitPrice(0);
     } catch (error: any) {
-      console.error('Error moving item to pending:', error);
+      console.error("Error moving item to pending:", error);
       const errorMessage =
-        error?.response?.data?.message || 'Ресурс кўчиришда хатолик';
-      toast.error('Хатолик', errorMessage);
+        error?.response?.data?.message || "Ресурс кўчиришда хатолик";
+      toast.error("Хатолик", errorMessage);
     } finally {
       setMoving(false);
     }
@@ -273,13 +273,13 @@ const ResourceBoardPage = () => {
         setEditModalOpen(true);
       } catch (error: any) {
         // eslint-disable-next-line no-console
-        console.error('Error loading item detail:', error);
+        console.error("Error loading item detail:", error);
         const message =
-          error?.response?.data?.message || 'Маълумотларни юклашда хатолик';
-        toast.error('Хатолик', message);
+          error?.response?.data?.message || "Маълумотларни юклашда хатолик";
+        toast.error("Хатолик", message);
       }
     },
-    [toast]
+    [toast],
   );
 
   const handleEditInProgressConfirm = useCallback(async () => {
@@ -289,7 +289,7 @@ const ResourceBoardPage = () => {
       !editGivenAmount ||
       !editUnitPrice
     ) {
-      toast.error('Хатолик', 'Барча майдонларни тўлдиринг');
+      toast.error("Хатолик", "Барча майдонларни тўлдиринг");
       return;
     }
 
@@ -303,7 +303,7 @@ const ResourceBoardPage = () => {
         sourceId: selectedEditVendorId,
       });
 
-      toast.success('Муваффақиятли', 'Ресурс маълумотлари янгиланди');
+      toast.success("Муваффақиятли", "Ресурс маълумотлари янгиланди");
       await loadItems(selectedEditItem.requisitionId);
       await fetchRequisitions();
       setEditModalOpen(false);
@@ -312,10 +312,10 @@ const ResourceBoardPage = () => {
       setEditGivenAmount(0);
       setEditUnitPrice(0);
     } catch (error: any) {
-      console.error('Error updating item:', error);
+      console.error("Error updating item:", error);
       const errorMessage =
-        error?.response?.data?.message || 'Ресурс янгилашда хатолик';
-      toast.error('Хатолик', errorMessage);
+        error?.response?.data?.message || "Ресурс янгилашда хатолик";
+      toast.error("Хатолик", errorMessage);
     } finally {
       setEditing(false);
     }
@@ -333,17 +333,17 @@ const ResourceBoardPage = () => {
     async (
       requisitionId: number,
       item: ResourceRequisitionItem,
-      targetStatus: ColumnStatus
+      targetStatus: ColumnStatus,
     ) => {
       try {
-        if (targetStatus === 'send') {
+        if (targetStatus === "send") {
           // Jarayonda -> Yuborildi: status = SEND
-          await moveItemToDone(item.id, 'SEND');
-          toast.success('Муваффақиятли', 'Ресурс юборилди');
-        } else if (targetStatus === 'done') {
+          await moveItemToDone(item.id, "SEND");
+          toast.success("Муваффақиятли", "Ресурс юборилди");
+        } else if (targetStatus === "done") {
           // Yuborildi -> Yakunlandi: backend talabi bo'yicha ham ACCEPTED yuboriladi
-          await moveItemToDone(item.id, 'ACCEPTED');
-          toast.success('Муваффақиятли', 'Ресурс якунланди');
+          await moveItemToDone(item.id, "ACCEPTED");
+          toast.success("Муваффақиятли", "Ресурс якунланди");
         } else {
           return;
         }
@@ -351,47 +351,47 @@ const ResourceBoardPage = () => {
         await loadItems(requisitionId);
         await fetchRequisitions();
       } catch (error: any) {
-        console.error('Error moving item to next status:', error);
+        console.error("Error moving item to next status:", error);
         const errorMessage =
-          error?.response?.data?.message || 'Ресурс кўчиришда хатолик';
-        toast.error('Хатолик', errorMessage);
+          error?.response?.data?.message || "Ресурс кўчиришда хатолик";
+        toast.error("Хатолик", errorMessage);
       }
     },
-    [loadItems, fetchRequisitions, toast]
+    [loadItems, fetchRequisitions, toast],
   );
 
   const handleAcceptPending = useCallback(
     async (requisitionId: number, item: ResourceRequisitionItem) => {
       try {
         await acceptPendingItem(item.id);
-        toast.success('Муваффақиятли', 'Ресурс тасдиқланди');
+        toast.success("Муваффақиятли", "Ресурс тасдиқланди");
         await loadItems(requisitionId);
         await fetchRequisitions();
       } catch (error: any) {
-        console.error('Error accepting pending item:', error);
+        console.error("Error accepting pending item:", error);
         const errorMessage =
-          error?.response?.data?.message || 'Ресурс тасдиқлашда хатолик';
-        toast.error('Хатолик', errorMessage);
+          error?.response?.data?.message || "Ресурс тасдиқлашда хатолик";
+        toast.error("Хатолик", errorMessage);
       }
     },
-    [loadItems, fetchRequisitions, toast]
+    [loadItems, fetchRequisitions, toast],
   );
 
   const handleRejectPending = useCallback(
     async (requisitionId: number, item: ResourceRequisitionItem) => {
       try {
         await rejectPendingItem(item.id);
-        toast.success('Муваффақиятли', 'Ресурс рад этилди');
+        toast.success("Муваффақиятли", "Ресурс рад этилди");
         await loadItems(requisitionId);
         await fetchRequisitions();
       } catch (error: any) {
-        console.error('Error rejecting pending item:', error);
+        console.error("Error rejecting pending item:", error);
         const errorMessage =
-          error?.response?.data?.message || 'Ресурс рад этишда хатолик';
-        toast.error('Хатолик', errorMessage);
+          error?.response?.data?.message || "Ресурс рад этишда хатолик";
+        toast.error("Хатолик", errorMessage);
       }
     },
-    [loadItems, fetchRequisitions, toast]
+    [loadItems, fetchRequisitions, toast],
   );
 
   const handleCloseModal = useCallback(() => {
@@ -415,14 +415,18 @@ const ResourceBoardPage = () => {
       const requisition = requisitions.find((r) => r.id === requisitionId);
       if (!requisition) return;
 
-      // Get first item from done column for display purposes
-      const doneItem = requisition.groups?.done?.items?.[0];
-      if (!doneItem) return;
+      setItemToArchive({
+        requisitionId,
+        item:
+          requisition.groups?.done?.items?.[0] ??
+          ({
+            name: `Сўров #${requisitionId}`,
+          } as any),
+      });
 
-      setItemToArchive({ requisitionId, item: doneItem });
       setArchiveDialogOpen(true);
     },
-    [requisitions]
+    [requisitions],
   );
 
   const handleImageClick = (imageUrl: string) => {
@@ -441,16 +445,16 @@ const ResourceBoardPage = () => {
     setArchiving(true);
     try {
       await archiveRequisitionItem(itemToArchive.requisitionId);
-      toast.success('Муваффақиятли', 'Ресурс архивга ўтказилди');
+      toast.success("Муваффақиятли", "Ресурс архивга ўтказилди");
       await loadItems(itemToArchive.requisitionId);
       await fetchRequisitions();
       setArchiveDialogOpen(false);
       setItemToArchive(null);
     } catch (error: any) {
-      console.error('Error archiving item:', error);
+      console.error("Error archiving item:", error);
       const errorMessage =
-        error?.response?.data?.message || 'Ресурсни архивга ўтказишда хатолик';
-      toast.error('Хатолик', errorMessage);
+        error?.response?.data?.message || "Ресурсни архивга ўтказишда хатолик";
+      toast.error("Хатолик", errorMessage);
     } finally {
       setArchiving(false);
     }
@@ -533,7 +537,7 @@ const ResourceBoardPage = () => {
         selectedMoveItem={selectedMoveItem}
         selectedVendorId={selectedVendorId}
         givenAmount={givenAmount}
-        unitPrice={selectedMoveItem?.item.planPrice || 0}
+        unitPrice={unitPrice}
         moving={moving}
         vendors={vendors}
         vendorsLoading={vendorsLoading}
@@ -576,8 +580,8 @@ const ResourceBoardPage = () => {
                 <>
                   <span className="font-semibold">
                     {itemToArchive.item.name}
-                  </span>{' '}
-                  ресурсини архивга ўтказишни тасдиқлайсизми? Бу ресурс бордда
+                  </span>
+                  ни архивга ўтказишни тасдиқлайсизми? Бу ресурс бордда
                   кўринади.
                 </>
               )}
@@ -590,9 +594,9 @@ const ResourceBoardPage = () => {
             <AlertDialogAction
               onClick={handleArchiveConfirm}
               disabled={archiving}
-              className="bg-amber-600 hover:bg-amber-700"
+              className="bg-amber-600 hover:bg-amber-700 text-white"
             >
-              {archiving ? 'Архивга ўтказилмоқда...' : 'Тасдиқлаш'}
+              {archiving ? "Архивга ўтказилмоқда..." : "Тасдиқлаш"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
