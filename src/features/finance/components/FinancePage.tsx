@@ -1,10 +1,10 @@
-import { Plus, Trash2, Save, X } from "lucide-react";
-import { useState, useMemo, useCallback, useRef } from "react";
+import { Plus, Trash2, Save, X, Loader2 } from "lucide-react";
+import { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/common/DataTable";
 import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 import { useAppToast } from "@/components/common/Toast";
-import { useTransactions, useTags } from "../hooks/useFinance";
+import { useTags } from "../hooks/useFinance";
 import { useBuildings } from "@/hooks/common/useBuildings";
 import { useMoneyTypes } from "@/features/employees/hooks/useEmployees";
 import { uploadDocument } from "../api/financeApi";
@@ -12,6 +12,7 @@ import type {
   TransactionItem,
   TransactionCreateRequest,
   TransactionUpdateRequest,
+  TransactionMetadata,
 } from "../types/index";
 import { FinanceFilters } from "./FinanceFilters";
 import { TotalsFooter } from "./TotalsFooter";
@@ -26,6 +27,12 @@ import { useFinanceColumns } from "../hooks/useFinanceColumns";
 import { useDynamicHeight } from "@/hooks/useDynamicHeight";
 import { useEmployees } from "@/features/employees/hooks/useEmployees";
 import { TransactionDialog } from "./CreateTransactionDialog";
+import {
+  transactionsGet,
+  transactionCreate,
+  transactionUpdate,
+  transactionDelete,
+} from "../api/financeApi";
 
 const FinancePage = () => {
   const toast = useAppToast();
@@ -40,9 +47,17 @@ const FinancePage = () => {
     },
   );
 
-  // Pagination States
+  // Pagination / lazy loading states
   const [page, setPage] = useState(0);
-  const [size, setSize] = useState(20);
+  const [size] = useState(20); // Default 20 ta yozuv
+  const [transactions, setTransactions] = useState<TransactionItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [metadata, setMetadata] = useState<TransactionMetadata | null>(null);
+  const [hasMore, setHasMore] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [totalCount, setTotalCount] = useState(0);
+  const observerTarget = useRef<HTMLDivElement | null>(null);
 
   const { employees } = useEmployees({ page: 0, size: 1000 });
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -83,31 +98,128 @@ const FinancePage = () => {
   const filters = useFinanceFilters();
 
   // Hooks
-  const {
-    transactions,
-    loading,
-    error,
-    metadata,
-    createTransaction,
-    updateTransaction,
-    deleteTransaction,
-    refetch,
-  } = useTransactions({
-    page,
-    size,
-    search: filters.search.trim() || undefined,
-    type: filters.filterType as "INCOME" | "EXPENSE" | null,
-    moneyTypeId: filters.filterMoneyTypeId,
-    buildingId: filters.filterBuildingId,
-    status: filters.filterStatus as "ACCEPTED" | "PENDING" | "REJECTED" | null,
-    from: filters.filterFrom || undefined,
-    to: filters.filterTo || undefined,
-    sorts: sorts.length > 0 ? sorts : undefined,
-  });
-
   const { buildings } = useBuildings();
   const { moneyTypes } = useMoneyTypes();
   const { tags, refetch: refetchTags } = useTags();
+
+  // Qayta yuklash helperi – birinchi sahifadan boshlab yuklaydi
+  const refetch = useCallback(() => {
+    setPage(0);
+  }, []);
+
+  // Lazy loading bo'yicha transactionlarni sahifalar bo'yicha yuklash
+  useEffect(() => {
+    let cancelled = false;
+
+    const load = async () => {
+      if (page === 0) {
+        setLoading(true);
+        setLoadingMore(false);
+      } else {
+        setLoadingMore(true);
+      }
+      setError(null);
+
+      try {
+        const res = await transactionsGet({
+          page,
+          size,
+          search: filters.search.trim() || undefined,
+          type: filters.filterType as "INCOME" | "EXPENSE" | null,
+          moneyTypeId: filters.filterMoneyTypeId,
+          buildingId: filters.filterBuildingId,
+          status: filters.filterStatus as
+            | "ACCEPTED"
+            | "PENDING"
+            | "REJECTED"
+            | null,
+          from: filters.filterFrom || undefined,
+          to: filters.filterTo || undefined,
+          sorts: sorts.length > 0 ? sorts : undefined,
+        });
+
+        if (cancelled) return;
+
+        const items = res.data || [];
+        const total = res.metadata?.total || 0;
+
+        setMetadata(res.metadata);
+        setTotalCount(total);
+
+        if (page === 0) {
+          setTransactions(items);
+          setHasMore(items.length < total);
+          setLoading(false);
+        } else {
+          setTransactions((prev) => {
+            const merged = [...prev, ...items];
+            setHasMore(merged.length < total);
+            return merged;
+          });
+          setLoadingMore(false);
+        }
+      } catch (err: any) {
+        if (cancelled) return;
+        console.error("[Finance] Error fetching transactions:", err);
+        const errorMessage =
+          err?.response?.data?.message ||
+          err.message ||
+          "Ma'lumot yuklashda xatolik yuz berdi";
+        setError(errorMessage);
+
+        if (page === 0) {
+          setTransactions([]);
+          setHasMore(false);
+          setLoading(false);
+        } else {
+          setLoadingMore(false);
+        }
+      }
+    };
+
+    load();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    page,
+    size,
+    filters.search,
+    filters.filterType,
+    filters.filterMoneyTypeId,
+    filters.filterBuildingId,
+    filters.filterStatus,
+    filters.filterFrom,
+    filters.filterTo,
+    sorts,
+  ]);
+
+  // Infinite scroll uchun kuzatuvchi
+  useEffect(() => {
+    if (!observerTarget.current || !hasMore || loading) {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry.isIntersecting && hasMore && !loading && !loadingMore) {
+          setPage((prev) => prev + 1);
+        }
+      },
+      { threshold: 0.1 },
+    );
+
+    const currentTarget = observerTarget.current;
+    observer.observe(currentTarget);
+
+    return () => {
+      if (currentTarget) {
+        observer.unobserve(currentTarget);
+      }
+    };
+  }, [hasMore, loading, loadingMore, transactions.length]);
 
   const tagOptions = useMemo(() => {
     if (!tags || tags.length === 0) return [];
@@ -117,13 +229,62 @@ const FinancePage = () => {
       value: tag.name, // yoki tag.id.toString() ishlatishingiz mumkin
     }));
   }, [tags]);
+
+  // CRUD wrapperlar – API chaqiruvlari va keyin birinchi sahifani qayta yuklash
+  const createTransaction = useCallback(
+    async (data: TransactionCreateRequest) => {
+      try {
+        await transactionCreate(data);
+        refetch();
+        return { success: true };
+      } catch (err: any) {
+        console.error("Create Error:", err);
+        const errorMessage =
+          err?.response?.data?.message || err.message || "Transaction qo'shishda xatolik";
+        return { success: false, error: errorMessage };
+      }
+    },
+    [refetch],
+  );
+
+  const updateTransaction = useCallback(
+    async (id: number, data: TransactionUpdateRequest) => {
+      try {
+        await transactionUpdate(id, data);
+        refetch();
+        return { success: true };
+      } catch (err: any) {
+        console.error("Update Error:", err);
+        const errorMessage =
+          err?.response?.data?.message || err.message || "Transaction yangilashda xatolik";
+        return { success: false, error: errorMessage };
+      }
+    },
+    [refetch],
+  );
+
+  const deleteTransaction = useCallback(
+    async (id: number) => {
+      try {
+        await transactionDelete(id);
+        refetch();
+        return { success: true };
+      } catch (err: any) {
+        console.error("Delete Error:", err);
+        const errorMessage =
+          err?.response?.data?.message || err.message || "Transaction o'chirishda xatolik";
+        return { success: false, error: errorMessage };
+      }
+    },
+    [refetch],
+  );
   // Handlers
   const handleFileUpload = useCallback(
     async (transactionId: number, file: File) => {
       try {
         await uploadDocument(transactionId, file);
         toast.success("Муваффақиятли", "Файл юклаб олинди");
-        await refetch();
+        refetch();
       } catch (error: any) {
         console.error("File upload error:", error);
         const errorMessage =
@@ -539,14 +700,11 @@ const FinancePage = () => {
           onAddNew={handleAddNew}
           onColumnSettingsClick={() => setColumnVisibilityDialogOpen(true)}
           onCurrencyConversion={() => setCurrencyConversionDialogOpen(true)}
-          page={page}
-          size={size}
-          total={metadata?.total}
-          onPageChange={setPage}
-          onSizeChange={(newSize) => {
-            setSize(newSize);
-            setPage(0);
-          }}
+          page={undefined}
+          size={undefined}
+          total={undefined}
+          onPageChange={undefined}
+          onSizeChange={undefined}
         />
       </div>
 
@@ -590,22 +748,71 @@ const FinancePage = () => {
             </div>
           </div>
         ) : (
-          <div className="overflow-auto" style={{ height: tableHeight }}>
-            <DataTable
-              data={allDisplayData}
-              config={finalTableConfig}
-              onCellEdit={handleCellEdit}
-              modifiedRows={modifiedRows}
-              storageKey="finance-table-widths"
-              visibleColumns={
-                visibleColumns.length > 0 ? visibleColumns : undefined
-              }
-              columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
-              onVisibleColumnsChange={onVisibleColumnsChange}
-              onColumnOrderChange={onColumnOrderChange}
-              currentSorts={sorts}
-            />
-          </div>
+          <>
+            <div className="overflow-auto" style={{ height: tableHeight }}>
+              <DataTable
+                data={allDisplayData}
+                config={finalTableConfig}
+                onCellEdit={handleCellEdit}
+                modifiedRows={modifiedRows}
+                storageKey="finance-table-widths"
+                visibleColumns={
+                  visibleColumns.length > 0 ? visibleColumns : undefined
+                }
+                columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
+                onVisibleColumnsChange={onVisibleColumnsChange}
+                onColumnOrderChange={onColumnOrderChange}
+                currentSorts={sorts}
+              />
+
+              {hasMore && !loading && allDisplayData.length > 0 && (
+                <div
+                  ref={(el) => {
+                    observerTarget.current = el;
+                  }}
+                  className="flex items-center justify-center py-4 min-h-[60px]"
+                >
+                  {loadingMore && (
+                    <div className="flex items-center gap-2">
+                      <Loader2 className="h-4 w-4 animate-spin text-[#635bff]" />
+                      <span className="text-sm text-gray-600">
+                        Юкланмоқда...
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Totals Footer + pastki statistika */}
+            {(metadata?.other && metadata.other.length > 0) || totalCount > 0 ? (
+              <div className="border-t border-gray-200 bg-white/80 backdrop-blur-sm px-4 py-3 space-y-2">
+                {metadata?.other && metadata.other.length > 0 && (
+                  <TotalsFooter totals={metadata.other} className="pt-0" />
+                )}
+                {totalCount > 0 && (
+                  <div className="flex items-center justify-between text-sm text-gray-600">
+                    <span>
+                      Кўрсатилмоқда{" "}
+                      <span className="font-semibold text-gray-900">
+                        {transactions.length}
+                      </span>{" "}
+                      /{" "}
+                      <span className="font-semibold text-gray-900">
+                        {totalCount}
+                      </span>{" "}
+                      транзакция
+                    </span>
+                    {!hasMore && transactions.length > 0 && (
+                      <span className="text-xs text-gray-500">
+                        Барча маълумотлар кўрсатилди
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+            ) : null}
+          </>
         )}
       </div>
 
@@ -634,11 +841,6 @@ const FinancePage = () => {
         cancelText="Бекор қилиш"
         variant="destructive"
       />
-
-      {/* Totals Footer */}
-      {metadata?.other && metadata.other.length > 0 && (
-        <TotalsFooter totals={metadata.other} className="sticky bottom-0" />
-      )}
 
       {/* Currency Conversion Dialog */}
       <CurrencyConversionDialog
