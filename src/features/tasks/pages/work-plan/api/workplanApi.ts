@@ -1,10 +1,12 @@
-import { api } from '@/shared/lib/axios';
+import { api } from "@/shared/lib/axios";
 import type {
   WorkResponse,
   WorkItem,
   ResourceItem,
   ResourceResponse,
-} from '../types/workPlan';
+  TaskItem,
+  WorkPlanData,
+} from "../types/workPlan";
 
 // ======================================
 // WORKS REQUIRED API
@@ -62,47 +64,47 @@ export interface WorksRequiredParams {
 }
 
 export const worksRequiredGet = async (
-  params: WorksRequiredParams
+  params: WorksRequiredParams,
 ): Promise<WorkResponse> => {
   const query = new URLSearchParams();
 
-  query.append('page', String(params.page || 0));
-  query.append('size', String(params.size || 10));
+  query.append("page", String(params.page || 0));
+  query.append("size", String(params.size || 10));
 
-  if (params.dateFrom) query.append('start', params.dateFrom);
-  if (params.dateTo) query.append('end', params.dateTo);
+  if (params.dateFrom) query.append("start", params.dateFrom);
+  if (params.dateTo) query.append("end", params.dateTo);
 
   // Array parametrlarni har bir qiymat uchun alohida qo'shish
   if (params.buildingId && params.buildingId.length > 0) {
     params.buildingId.forEach((id) => {
-      query.append('buildingId', String(id));
+      query.append("buildingId", String(id));
     });
   }
 
   if (params.buildingSectionId && params.buildingSectionId.length > 0) {
     params.buildingSectionId.forEach((id) => {
-      query.append('buildingSectionId', String(id));
+      query.append("buildingSectionId", String(id));
     });
   }
 
   if (params.workCategoryId && params.workCategoryId.length > 0) {
     params.workCategoryId.forEach((id) => {
-      query.append('workCategoryId', String(id));
+      query.append("workCategoryId", String(id));
     });
   }
 
   if (params.status && params.status.length > 0) {
     params.status.forEach((status) => {
-      query.append('status', status);
+      query.append("status", status);
     });
   }
 
-  if (params.search && params.search.trim() !== '') {
-    query.append('search', params.search);
+  if (params.search && params.search.trim() !== "") {
+    query.append("search", params.search);
   }
 
   const res = await api.get<WorkResponse>(
-    `/pto/works/required?${query.toString()}`
+    `/pto/works/required?${query.toString()}`,
   );
   return res.data;
 };
@@ -115,15 +117,16 @@ export interface WorkCreateRequest {
   workTypeUnit: string;
   amount: number;
   buildingSectionId: number;
-  start: string| null;
+  start: string | null;
   end: string | null;
   comment?: string | null;
+  items: TaskItem[];
 }
 
 export const worksRequiredCreate = async (
-  data: WorkCreateRequest
+  data: WorkCreateRequest,
 ): Promise<WorkItem> => {
-  const res = await api.post<WorkItem>('/pto/works/required', data);
+  const res = await api.post<WorkItem>("/pto/works/required", data);
   return res.data;
 };
 
@@ -134,21 +137,38 @@ export interface WorkUpdateRequest {
   workTypeName: string;
   workTypeUnit: string;
   amount: number;
-  unitPrice: number;
-  moneyTypeId?: number | null;
-  status: string;
   buildingSectionId: number;
   start: string;
   end: string;
   comment?: string | null;
+  items: TaskItem[];
 }
 
 export const worksRequiredUpdate = async (
   id: number,
-  data: WorkUpdateRequest
+  data: WorkUpdateRequest,
 ): Promise<WorkItem> => {
   const res = await api.put<WorkItem>(`/pto/works/required/${id}`, data);
   return res.data;
+};
+
+// API dan keladigan to'liq response tipi
+interface ApiResponse<T> {
+  data: T;
+  message: string;
+  statusCode: number;
+  metadata: any;
+  time: string;
+}
+
+// Funksiya
+export const getWorkRequiredById = async (
+  id: number,
+): Promise<WorkPlanData> => {
+  const res = await api.get<ApiResponse<WorkPlanData>>(
+    `/pto/works/required/${id}`,
+  );
+  return res.data.data; // e'tibor: res.data — ApiResponse, res.data.data — WorkPlanData
 };
 
 // DELETE - Ishni o'chirish
@@ -184,40 +204,40 @@ export const getRequiredResources = async (
   page: number = 0,
   size: number = 100,
   start?: string,
-  end?: string
+  end?: string,
 ): Promise<ResourceResponse> => {
   const query = new URLSearchParams();
 
-  query.append('requiredWorkId', String(requiredWorkId));
-  query.append('page', String(page));
-  query.append('size', String(size));
+  query.append("requiredWorkId", String(requiredWorkId));
+  query.append("page", String(page));
+  query.append("size", String(size));
 
-  if (start) query.append('start', start);
-  if (end) query.append('end', end);
+  if (start) query.append("start", start);
+  if (end) query.append("end", end);
 
   const res = await api.get<ResourceResponse>(
-    `/pto/works/required/resources?${query.toString()}`
+    `/pto/works/required/resources?${query.toString()}`,
   );
   return res.data;
 };
 
 export const createResource = async (
-  data: ResourceCreateRequest
+  data: ResourceCreateRequest,
 ): Promise<ResourceItem> => {
   const res = await api.post<ResourceItem>(
-    '/pto/works/required/resources',
-    data
+    "/pto/works/required/resources",
+    data,
   );
   return res.data;
 };
 
 export const updateResource = async (
   id: number,
-  data: ResourceUpdateRequest
+  data: ResourceUpdateRequest,
 ): Promise<ResourceItem> => {
   const res = await api.put<ResourceItem>(
     `/pto/works/required/resources/${id}`,
-    data
+    data,
   );
   return res.data;
 };
@@ -252,7 +272,7 @@ export interface UnitResponse {
 
 export const getWorkTypeUnits = async (): Promise<UnitResponse> => {
   const res = await api.get<UnitResponse>(
-    '/resources/units?page=0&size=100&unitType=WORK'
+    "/resources/units?page=0&size=100&unitType=WORK",
   );
   return res.data;
 };
@@ -275,17 +295,62 @@ export interface MoneyTypesResponse {
 }
 
 export const getMoneyTypes = async (): Promise<MoneyTypesResponse> => {
-  const res = await api.get<MoneyTypesResponse>('/moneys/types');
+  const res = await api.get<MoneyTypesResponse>("/moneys/types");
   return res.data;
 };
 
 // Brigadirlar API
 
 export const getBrigadirs = async (requiredWorkId?: number) => {
-  let url = '/me/staffs?role=CHIEF';
+  let url = "/me/staffs?role=CHIEF";
   if (requiredWorkId) {
     url += `&requiredWorkId=${requiredWorkId}`;
   }
   const res = await api.get(url);
   return res.data;
+};
+
+export interface ResourceType {
+  id: number;
+  name: string;
+  code: string;
+  category: string;
+  category_id: number;
+  unit: string;
+  unitCode: string;
+  unit_id: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+type GetResourceTypesParams = {
+  workCategoryId?: number;
+  search?: string;
+  unitId?: number;
+  type?: "WORK" | "MATERIAL" | "TECHNIQUE" | "INSTRUMENT" | "SALARY" | "OTHER";
+  page?: number;
+  size?: number;
+  sort?: string[];
+};
+
+export const getResourceTypes = async (
+  params: GetResourceTypesParams,
+): Promise<ResourceType[]> => {
+  const query = new URLSearchParams();
+
+  if (params.workCategoryId)
+    query.append("workCategoryId", String(params.workCategoryId));
+  if (params.search) query.append("search", params.search);
+  if (params.unitId) query.append("unitId", String(params.unitId));
+  if (params.type) query.append("type", params.type);
+
+  query.append("page", String(params.page ?? 0));
+  query.append("size", String(params.size ?? 10));
+  params.sort?.forEach((s) => query.append("sort", s));
+
+  const res = await api.get<ApiResponse<ResourceType[]>>(
+    `/resources/types?${query.toString()}`,
+  );
+
+  return res.data.data; // axios: res.data -> wrapper, res.data.data -> array
 };

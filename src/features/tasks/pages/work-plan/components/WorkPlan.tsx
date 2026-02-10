@@ -25,8 +25,11 @@ import { useDynamicHeight } from "@/hooks/useDynamicHeight";
 import { useExcelImport } from "../hooks/useExcel";
 import { exportExcelBySection } from "../api/excelApi";
 import CreateWorkPlanDialog from "./CreateWorkPlanDialog";
-import type { TaskPayload } from "../types/workPlan";
-import type { WorkCreateRequest } from "../api/workplanApi";
+import type { TaskPayload, WorkPlanData } from "../types/workPlan";
+import {
+  type WorkCreateRequest,
+  type WorkUpdateRequest,
+} from "../api/workplanApi";
 
 const WorkPlan = () => {
   // Basic state
@@ -51,6 +54,7 @@ const WorkPlan = () => {
     },
   );
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [selectedWork, setselectedWork] = useState<WorkPlanData | null>(null);
 
   const { setCells, reset } = useExcelImport();
 
@@ -115,6 +119,8 @@ const WorkPlan = () => {
     updateResourceItem,
     deleteResourceItem,
     refetch,
+    fetchWorkById,
+    resources
   } = useWorksRequired({
     page,
     size: pageSize,
@@ -265,20 +271,58 @@ const WorkPlan = () => {
   }, []);
 
   const handleSubmit = async (payload: TaskPayload) => {
-    const createData: WorkCreateRequest = {
-      categoryName: payload.categoryName,
-      workCode: payload.workCode,
-      workTypeName: payload.workTypeName,
-      workTypeUnit: payload.workTypeUnit,
-      amount: payload.amount,
-      buildingSectionId: payload.buildingSectionId,
-      start: null,
-      end: null,
-      comment: null,
-    };
-    const result = await createWork(createData);
+    if (selectedWork !== null) {
+      const updateWorkData: WorkUpdateRequest = {
+        categoryName: payload.categoryName,
+        workCode: payload.workCode,
+        workTypeName: payload.workTypeName,
+        workTypeUnit: payload.workTypeUnit,
+        amount: payload.amount,
+        buildingSectionId: payload.buildingSectionId,
+        start: payload.start,
+        end: payload.end,
+        comment: payload.comment,
+        items: payload.items,
+      };
+      const result = await updateWork(selectedWork.id, updateWorkData);
+      if (result.success) {
+        toast.success("Муффақиятли", "Иш янгиланди");
+        setselectedWork(null);
+        setIsDialogOpen(false);
+      } else {
+        toast.error("Хатолик", result.error);
+      }
+    } else {
+      const createData: WorkCreateRequest = {
+        categoryName: payload.categoryName,
+        workCode: payload.workCode,
+        workTypeName: payload.workTypeName,
+        workTypeUnit: payload.workTypeUnit,
+        amount: payload.amount,
+        buildingSectionId: payload.buildingSectionId,
+        start: null,
+        end: null,
+        comment: null,
+        items: payload.items,
+      };
+      const result = await createWork(createData);
+      if (result.success) {
+        toast.success("Муффақиятли", "Иш яратилди");
+        setIsDialogOpen(false);
+      } else {
+        toast.error("Хатолик", result.error);
+      }
+    }
+  };
+
+  const handleEditWork = async (id: number) => {
+    const result = await fetchWorkById(id);
     if (result.success) {
-      toast.success("Муффақиятли", "Иш яратилди");
+      setselectedWork(result.data);
+      setIsDialogOpen(true);
+    } else {
+      toast.error("Хатолик", result.error);
+      setselectedWork(null);
     }
   };
 
@@ -322,6 +366,7 @@ const WorkPlan = () => {
         },
         modifiedRows,
         canCreate,
+        onEditWork: handleEditWork,
       }),
     [
       isReadOnly,
@@ -551,6 +596,8 @@ const WorkPlan = () => {
         buildingSections={buildingSection}
         categories={categoryOptions}
         units={unitOptions}
+        initialData={selectedWork}
+        resources={resources}
       />
     </div>
   );
