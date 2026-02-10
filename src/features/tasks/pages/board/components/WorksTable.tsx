@@ -533,7 +533,7 @@ export const WorksTable = memo(function WorksTable({
                               />
                             </div>
                             <span className="text-xs font-semibold text-gray-600 min-w-[35px]">
-                              {progress}%
+                              {progress.toFixed(3)}%
                             </span>
                           </div>
                         </TableCell>

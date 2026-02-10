@@ -36,21 +36,36 @@ export const useResourceBoard = (
 
       // Yangi ma'lumotlarni oldingi UI holati (isExpanded, groups) bilan birlashtiramiz
       setRequisitions((prev) => {
-        const prevMap = new Map<number, ResourceRequisitionWithUI>(
-          prev.map((r) => [r.id, r])
-        );
+        // Birinchi sahifa: mavjud ro'yxatni yangilab chiqamiz
+        if (page === 0) {
+          const prevMap = new Map<number, ResourceRequisitionWithUI>(
+            prev.map((r) => [r.id, r])
+          );
 
-        return fresh.map((item) => {
-          const before = prevMap.get(item.id);
-          if (before) {
-            return {
-              ...item,
-              isExpanded: before.isExpanded,
-              groups: before.groups,
-            };
-          }
-          return item;
-        });
+          return fresh.map((item) => {
+            const before = prevMap.get(item.id);
+            if (before) {
+              return {
+                ...item,
+                isExpanded: before.isExpanded,
+                groups: before.groups,
+              };
+            }
+            return item;
+          });
+        }
+
+        // Keyingi sahifalar: faqat yangi (oldin bo'lmagan) elementlarni qo'shamiz
+        const existingIds = new Set(prev.map((r) => r.id));
+        const newItems: ResourceRequisitionWithUI[] = fresh
+          .filter((item) => !existingIds.has(item.id))
+          .map((item) => ({
+            ...item,
+            isExpanded: false,
+            groups: undefined,
+          }));
+
+        return [...prev, ...newItems];
       });
       setTotalCount(res.metadata?.total || 0);
 

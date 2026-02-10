@@ -1,9 +1,17 @@
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
+import { Loader2 } from 'lucide-react';
 import { useUnits } from '@/hooks/common/useUnits';
 import { useBuildings } from '@/hooks/common/useBuildings';
 import { useBuildingSection } from '@/hooks/common/useBuildingSection';
-import type { ResourceEstimateItem } from '@/features/resource-estimates/types/resourcestimateTypes';
-import { useResourceEstimates } from '@/features/resource-estimates/hooks/useResourcestimate';
+import type {
+  ResourceEstimateItem,
+  ResourceEstimateCreateRequest,
+} from '@/features/resource-estimates/types/resourcestimateTypes';
+import {
+  resourceEstimatesGet,
+  resourceEstimateUpdate,
+  resourceEstimateDelete,
+} from '@/features/resource-estimates/api/resourcesapi';
 import { ResourceDeleteDialog } from '@/features/resource-estimates/components/Resourcedeletedialog';
 import useResourceImageColumn from '@/features/resource-estimates/hooks/useResourceImageColumn';
 import { DataTable } from '@/components/common/DataTable';
@@ -17,9 +25,9 @@ import { useResourceEstimateBuildingSelection } from '@/features/resource-estima
 import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 
 const All = () => {
-  // Filter States (localStorage'da saqlanmaydi)
+  // Filter & pagination states (localStorage'da saqlanmaydi)
   const [page, setPage] = useState(0);
-  const [size, setSize] = useState(10);
+  const [size] = useState(20); // Lazy loader uchun default 20 ta
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const [buildingId, setBuildingId] = useState<string | null>(null);
@@ -60,26 +68,15 @@ const All = () => {
     storageKey
   );
 
-  // Resources hook - type berilmaydi, hammasi keladi
-  const {
-    resources,
-    loading,
-    totalAmount,
-    usedTotal,
-    moneyType,
-    updateResource,
-    deleteResource,
-    metadata,
-    refetch,
-  } = useResourceEstimates({
-    page,
-    size,
-    search: debouncedSearchQuery, // Use debounced search instead
-    buildingId: buildingId ? Number(buildingId) : undefined,
-    sectionId: sectionId ? Number(sectionId) : undefined,
-    sorts: sorts.length > 0 ? sorts : undefined,
-    // type yo'q - barcha resurslar
-  });
+  // Lazy loading / aggregated resources holati
+  const [resources, setResources] = useState<ResourceEstimateItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [totalAmount, setTotalAmount] = useState(0);
+  const [usedTotal, setUsedTotal] = useState(0);
+  const [moneyType, setMoneyType] = useState('UZS');
+  const [hasMore, setHasMore] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const observerTarget = useRef<HTMLDivElement | null>(null);
 
   const filteredSections = useMemo(() => {
     if (!buildingSections) return [];
@@ -93,8 +90,62 @@ const All = () => {
 
   const { renderCell: renderImageCell, ImageModals } =
     useResourceImageColumn<ResourceEstimateItem>({
-      onUploaded: refetch,
+      onUploaded: () => {
+        // Rasm yuklanganda ma'lumotlarni birinchi sahifadan qayta olamiz
+        setPage(0);
+      },
     });
+
+  // Refetch helper – birinchi sahifadan qayta yuklash
+  const refetch = useCallback(async () => {
+    setPage(0);
+  }, []);
+
+  // CRUD wrapperlar – API chaqiruvlari va keyin refetch()
+  const updateResource = useCallback(
+    async (id: number, data: ResourceEstimateCreateRequest) => {
+      try {
+        // Asl qatorni topamiz
+        const originalRow = resources.find(
+          (r) => r.resourceTypeId === id,
+        );
+        if (!originalRow) {
+          return { success: false, error: 'Resurs topilmadi' };
+        }
+
+        const updateRequest = {
+          name: data.name,
+          code: data.code,
+          category: originalRow.category || '',
+          unit: originalRow.unit,
+          // All sahifasi uchun hookdagi kabi 'WORK' type ishlatiladi
+          type: 'WORK' as const,
+        };
+
+        await resourceEstimateUpdate(id, updateRequest);
+        await refetch();
+        return { success: true };
+      } catch (err: any) {
+        console.error('Update Error:', err);
+        return { success: false, error: err.message };
+      }
+    },
+    [resources, refetch],
+  );
+
+  const deleteResource = useCallback(
+    async (id: number) => {
+      try {
+        await resourceEstimateDelete(id);
+        await refetch();
+        return { success: true };
+      } catch (err: any) {
+        console.error('Delete Error:', err);
+        return { success: false, error: err.message };
+      }
+    },
+    [refetch],
+  );
 
   // CRUD Handlers
   const {
@@ -256,6 +307,109 @@ const All = () => {
     onColumnOrderChange,
   } = useAllColumns(allColumns);
 
+  // Lazy loading bo'yicha ma'lumotlarni sahifalar bo'yicha olish
+  useEffect(() => {
+    let cancelled = false;
+
+    const load = async () => {
+      if (page === 0) {
+        setLoading(true);
+        setLoadingMore(false);
+      } else {
+        setLoadingMore(true);
+      }
+
+      try {
+        const res = await resourceEstimatesGet({
+          page,
+          size,
+          search: debouncedSearchQuery || undefined,
+          buildingId: buildingId ? Number(buildingId) : undefined,
+          sectionId: sectionId ? Number(sectionId) : undefined,
+          sorts: sorts.length > 0 ? sorts : undefined,
+        });
+
+        if (cancelled) return;
+
+        const items = res?.data?.items || [];
+        const total = res?.metadata?.total || 0;
+
+        // id maydoni bor, lekin baribir himoya sifatida qayta map qilamiz
+        const dataWithId = items.map((item: any, index: number) => ({
+          ...item,
+          id: item.resourceTypeId || item.id || index,
+        }));
+
+        setTotalAmount(res.data?.total || 0);
+        setUsedTotal(res.data?.usedTotal || 0);
+        setMoneyType(res.data?.moneyType || 'UZS');
+
+        if (page === 0) {
+          setResources(dataWithId);
+          setHasMore(dataWithId.length < total);
+          setLoading(false);
+        } else {
+          setResources((prev) => {
+            const merged = [...prev, ...dataWithId];
+            setHasMore(merged.length < total);
+            return merged;
+          });
+          setLoadingMore(false);
+        }
+      } catch (err: any) {
+        if (cancelled) return;
+        console.error('[ResourceEstimates/All] Error fetching resources:', err);
+
+        if (page === 0) {
+          setResources([]);
+          setHasMore(false);
+          setLoading(false);
+        } else {
+          setLoadingMore(false);
+        }
+      }
+    };
+
+    load();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    page,
+    size,
+    debouncedSearchQuery,
+    buildingId,
+    sectionId,
+    sorts,
+  ]);
+
+  // Infinite scroll uchun kuzatuvchi
+  useEffect(() => {
+    if (!observerTarget.current || !hasMore || loading) {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry.isIntersecting && hasMore && !loading && !loadingMore) {
+          setPage((prev) => prev + 1);
+        }
+      },
+      { threshold: 0.1 },
+    );
+
+    const currentTarget = observerTarget.current;
+    observer.observe(currentTarget);
+
+    return () => {
+      if (currentTarget) {
+        observer.unobserve(currentTarget);
+      }
+    };
+  }, [hasMore, loading, loadingMore, resources.length]);
+
   const filtersRef = useRef<HTMLDivElement>(null);
   const tableHeight = useDynamicHeight(
     filtersRef as React.RefObject<HTMLElement>,
@@ -284,9 +438,10 @@ const All = () => {
           onSettingsClick={() => setColumnVisibilityDialogOpen(true)}
           page={page}
           size={size}
-          total={metadata?.total || 0}
+          // Lazy loader rejimida pagination ko'rsatmaymiz, shuning uchun total=0
+          total={0}
           onPageChange={setPage}
-          onSizeChange={setSize}
+          onSizeChange={() => {}}
           storageKey={storageKey}
         />
       </div>
@@ -333,6 +488,24 @@ const All = () => {
               onColumnOrderChange={onColumnOrderChange}
               currentSorts={sorts}
             />
+
+            {hasMore && !loading && resources.length > 0 && (
+              <div
+                ref={(el) => {
+                  observerTarget.current = el;
+                }}
+                className="flex items-center justify-center py-4 min-h-[60px]"
+              >
+                {loadingMore && (
+                  <div className="flex items-center gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin text-[#635bff]" />
+                    <span className="text-sm text-gray-600">
+                      Юкланмоқда...
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Column Visibility Dialog */}

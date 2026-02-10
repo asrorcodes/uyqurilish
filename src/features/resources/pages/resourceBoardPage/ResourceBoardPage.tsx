@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { useResourceBoard } from "./hooks/useResourceBoard";
 import { useDebounce } from "./hooks/useDebounce";
 import { useAppToast } from "@/components/common/Toast";
@@ -43,7 +43,7 @@ const ResourceBoardPage = () => {
   );
   const [totalCount, setTotalCount] = useState(0);
   const [page, setPage] = useState(0);
-  const [pageSize, setPageSize] = useState(100);
+  const [pageSize, setPageSize] = useState(20); // Lazy loader uchun 20 ta
   const [search, setSearch] = useState("");
   const [imageModalOpen, setImageModalOpen] = useState(false);
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string>("");
@@ -101,6 +101,9 @@ const ResourceBoardPage = () => {
     null,
   );
 
+  // Lazy loader uchun sentinel
+  const observerRef = useRef<HTMLDivElement | null>(null);
+
   // Load vendors
   const {
     contractors: vendors,
@@ -125,6 +128,37 @@ const ResourceBoardPage = () => {
   useEffect(() => {
     fetchRequisitions();
   }, [fetchRequisitions]);
+
+  // Infinite scroll – pastga yetganda keyingi sahifani yuklash
+  useEffect(() => {
+    if (!observerRef.current) return;
+    if (requisitions.length === 0) return;
+    if (requisitions.length >= totalCount) return;
+    if (isLoadingRequisitions) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (
+          entry.isIntersecting &&
+          !isLoadingRequisitions &&
+          requisitions.length < totalCount
+        ) {
+          setPage((prev) => prev + 1);
+        }
+      },
+      { threshold: 0.1 },
+    );
+
+    const current = observerRef.current;
+    observer.observe(current);
+
+    return () => {
+      if (current) {
+        observer.unobserve(current);
+      }
+    };
+  }, [requisitions.length, totalCount, isLoadingRequisitions]);
 
   // Search o'zgarganda ochiq bo'lgan dropdown'larni qayta yuklash
   useEffect(() => {
@@ -500,32 +534,51 @@ const ResourceBoardPage = () => {
               </div>
             </div>
           ) : (
-            // Requisition kartochkalari
-            requisitions.map((req) => (
-              <RequisitionCard
-                key={req.id}
-                requisition={req}
-                onToggle={handleToggle}
-                onLoadItems={handleLoadItems}
-                onMoveToPending={handleMoveToPending}
-                onMoveToDone={handleMoveToDone}
-                onAcceptPending={
-                  canUpdateChildStatus ? handleAcceptPending : undefined
-                }
-                onRejectPending={
-                  canUpdateChildStatus ? handleRejectPending : undefined
-                }
-                onEditInProgress={handleEditInProgressItem}
-                onArchive={handleArchive}
-                canMoveToPending={canMoveToPending}
-                draggedItem={draggedItem}
-                dragOverColumn={dragOverColumn}
-                onDragItemChange={setDraggedItem}
-                onDragOverColumnChange={setDragOverColumn}
-                handleImageClick={handleImageClick}
-                isLoadingItems={isLoadingItems(req.id)}
-              />
-            ))
+            <>
+              {/* Requisition kartochkalari */}
+              {requisitions.map((req) => (
+                <RequisitionCard
+                  key={req.id}
+                  requisition={req}
+                  onToggle={handleToggle}
+                  onLoadItems={handleLoadItems}
+                  onMoveToPending={handleMoveToPending}
+                  onMoveToDone={handleMoveToDone}
+                  onAcceptPending={
+                    canUpdateChildStatus ? handleAcceptPending : undefined
+                  }
+                  onRejectPending={
+                    canUpdateChildStatus ? handleRejectPending : undefined
+                  }
+                  onEditInProgress={handleEditInProgressItem}
+                  onArchive={handleArchive}
+                  canMoveToPending={canMoveToPending}
+                  draggedItem={draggedItem}
+                  dragOverColumn={dragOverColumn}
+                  onDragItemChange={setDraggedItem}
+                  onDragOverColumnChange={setDragOverColumn}
+                  handleImageClick={handleImageClick}
+                  isLoadingItems={isLoadingItems(req.id)}
+                />
+              ))}
+
+              {/* Lazy loader sentinel */}
+              {requisitions.length < totalCount && (
+                <div
+                  ref={observerRef}
+                  className="flex items-center justify-center py-4"
+                >
+                  {isLoadingRequisitions && requisitions.length > 0 && (
+                    <div className="flex items-center gap-2">
+                      <div className="size-5 border-2 border-blue-200 border-t-blue-600 rounded-full animate-spin" />
+                      <span className="text-sm text-gray-500">
+                        Юкланмоқда...
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>
