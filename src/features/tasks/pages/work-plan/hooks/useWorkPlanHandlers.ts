@@ -159,52 +159,6 @@ export const useWorkPlanHandlers = ({
           }
         }
       } else {
-        if (row.id < 0) {
-          const createData: WorkCreateRequest = {
-            categoryName: row.categoryName,
-            workCode: row.workCode,
-            workTypeName: row.workTypeName,
-            workTypeUnit: row.workTypeUnit,
-            amount: row.amount,
-            buildingSectionId: row.buildingSectionId,
-            start: row.start,
-            end: row.end,
-            comment: row.comment || null,
-            items: [],
-          };
-          const result = await createWork(createData);
-          if (result.success) {
-            setData((prev) => prev.filter((item) => item.id !== row.id));
-            setModifiedRows((rows) => {
-              const newRows = new Set(rows);
-              newRows.delete(row.id);
-              return newRows;
-            });
-          }
-        } else {
-          const updateData: WorkUpdateRequest = {
-            categoryName: row.categoryName,
-            workCode: row.workCode,
-            workTypeName: row.workTypeName,
-            workTypeUnit: row.workTypeUnit,
-            amount: row.amount,
-            unitPrice: row.unitPrice || 0,
-            moneyTypeId: row.moneyTypeId || null,
-            status: row.status,
-            buildingSectionId: row.buildingSectionId,
-            start: row.start,
-            end: row.end,
-            comment: row.comment || null,
-          };
-          const result = await updateWork(row.id, updateData);
-          if (result.success) {
-            setModifiedRows((rows) => {
-              const newRows = new Set(rows);
-              newRows.delete(row.id);
-              return newRows;
-            });
-          }
-        }
       }
     },
     [

@@ -152,11 +152,23 @@ export const worksRequiredUpdate = async (
   return res.data;
 };
 
+// API dan keladigan to'liq response tipi
+interface ApiResponse<T> {
+  data: T;
+  message: string;
+  statusCode: number;
+  metadata: any;
+  time: string;
+}
+
+// Funksiya
 export const getWorkRequiredById = async (
   id: number,
 ): Promise<WorkPlanData> => {
-  const res = await api.get<WorkPlanData>(`/pto/works/required/${id}`);
-  return res.data;
+  const res = await api.get<ApiResponse<WorkPlanData>>(
+    `/pto/works/required/${id}`,
+  );
+  return res.data.data; // e'tibor: res.data — ApiResponse, res.data.data — WorkPlanData
 };
 
 // DELETE - Ishni o'chirish
@@ -310,14 +322,6 @@ export interface ResourceType {
   createdAt: string;
   updatedAt: string;
 }
-
-type ApiResponse<T> = {
-  data: T;
-  message: string | null;
-  statusCode: number;
-  metadata: any;
-  time: string;
-};
 
 type GetResourceTypesParams = {
   workCategoryId?: number;

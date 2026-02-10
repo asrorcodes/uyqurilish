@@ -111,7 +111,7 @@ export const useWorksRequired = (params: WorksRequiredParams) => {
       const data = await getWorkRequiredById(id);
       console.log("data", data);
 
-      return { success: true, data: data.data as WorkPlanData };
+      return { success: true, data: data as WorkPlanData };
     } catch (err: any) {
       console.error("Fetch Work Error:", err);
       return { success: false, error: err.message };

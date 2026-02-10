@@ -1,4 +1,4 @@
-import { Pencil, Plus, Save, Trash2 } from "lucide-react";
+import { Pencil, Save, Trash2 } from "lucide-react";
 import type { DataTableConfig } from "@/components/common/DataTable/types";
 import type { TableWorkItem } from "../utils/workPlanUtils";
 import { getStatusDisplayConfig } from "../utils/statusUtils";
