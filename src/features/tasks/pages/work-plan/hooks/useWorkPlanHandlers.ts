@@ -1,12 +1,12 @@
-import { useCallback } from 'react';
-import type { TableWorkItem } from '../utils/workPlanUtils';
+import { useCallback } from "react";
+import type { TableWorkItem } from "../utils/workPlanUtils";
 import type {
   WorkCreateRequest,
   ResourceCreateRequest,
   ResourceUpdateRequest,
   WorkUpdateRequest,
-} from '../api/workplanApi';
-import { applyFieldUpdateWithTotal } from '../utils/workPlanUtils';
+} from "../api/workplanApi";
+import { applyFieldUpdateWithTotal } from "../utils/workPlanUtils";
 
 interface UseWorkPlanHandlersParams {
   isReadOnly: boolean;
@@ -20,15 +20,15 @@ interface UseWorkPlanHandlersParams {
   createWork: (data: WorkCreateRequest) => Promise<{ success: boolean }>;
   updateWork: (
     id: number,
-    data: WorkUpdateRequest
+    data: WorkUpdateRequest,
   ) => Promise<{ success: boolean }>;
   deleteWork: (id: number) => Promise<{ success: boolean }>;
   createResourceItem: (
-    data: ResourceCreateRequest
+    data: ResourceCreateRequest,
   ) => Promise<{ success: boolean }>;
   updateResourceItem: (
     id: number,
-    data: ResourceUpdateRequest
+    data: ResourceUpdateRequest,
   ) => Promise<{ success: boolean }>;
   deleteResourceItem: (id: number) => Promise<{ success: boolean }>;
   loadChildren: (parentId: number | string) => Promise<void>;
@@ -59,13 +59,13 @@ export const useWorkPlanHandlers = ({
     (id: string | number, field: keyof TableWorkItem, value: any) => {
       if (isReadOnly) return;
 
-      const numericId = typeof id === 'string' ? parseInt(id) : id;
+      const numericId = typeof id === "string" ? parseInt(id) : id;
 
       // Agar boshqa qator edit qilingan bo'lsa, yangi qatorni edit qilishni bloklash
       if (modifiedRows.size > 0 && !modifiedRows.has(numericId)) {
         toast.error(
-          'Хатолик',
-          'Бир вақтда фақат битта қаторни таҳрирлаш мумкин'
+          "Хатолик",
+          "Бир вақтда фақат битта қаторни таҳрирлаш мумкин",
         );
         return;
       }
@@ -91,10 +91,10 @@ export const useWorkPlanHandlers = ({
             }
           }
           return item;
-        })
+        }),
       );
     },
-    [isReadOnly, setData, setModifiedRows, modifiedRows, toast]
+    [isReadOnly, setData, setModifiedRows, modifiedRows, toast],
   );
 
   const handleSaveRow = useCallback(
@@ -104,10 +104,10 @@ export const useWorkPlanHandlers = ({
       if (row.isResource) {
         if (row.id < 0) {
           const createData: ResourceCreateRequest = {
-            type: row.categoryName || 'WORK',
+            type: row.categoryName || "WORK",
             resourceCode: row.workCode,
             resourceName: row.workTypeName,
-            unit: row.workTypeUnit || '',
+            unit: row.workTypeUnit || "",
             amount: row.amount,
             unitPrice: row.unitPrice || 0,
             moneyTypeId: row.moneyTypeId || 0,
@@ -122,12 +122,12 @@ export const useWorkPlanHandlers = ({
                   return {
                     ...item,
                     children: item.children.filter(
-                      (child) => child.id !== row.id
+                      (child) => child.id !== row.id,
                     ),
                   };
                 }
                 return item;
-              })
+              }),
             );
             setModifiedRows((rows) => {
               const newRows = new Set(rows);
@@ -140,10 +140,10 @@ export const useWorkPlanHandlers = ({
           }
         } else {
           const updateData: ResourceUpdateRequest = {
-            type: row.categoryName || 'WORK',
+            type: row.categoryName || "WORK",
             resourceCode: row.workCode,
             resourceName: row.workTypeName,
-            unit: row.workTypeUnit || '',
+            unit: row.workTypeUnit || "",
             amount: row.amount,
             unitPrice: row.unitPrice || 0,
             moneyTypeId: row.moneyTypeId || 0,
@@ -170,6 +170,7 @@ export const useWorkPlanHandlers = ({
             start: row.start,
             end: row.end,
             comment: row.comment || null,
+            items: [],
           };
           const result = await createWork(createData);
           if (result.success) {
@@ -215,7 +216,7 @@ export const useWorkPlanHandlers = ({
       setData,
       setModifiedRows,
       loadChildren,
-    ]
+    ],
   );
 
   const confirmDelete = useCallback(
@@ -228,12 +229,12 @@ export const useWorkPlanHandlers = ({
                 return {
                   ...item,
                   children: item.children.filter(
-                    (child) => child.id !== row.id
+                    (child) => child.id !== row.id,
                   ),
                 };
               }
               return item;
-            })
+            }),
           );
         } else {
           setData((prev) => prev.filter((item) => item.id !== row.id));
@@ -249,7 +250,7 @@ export const useWorkPlanHandlers = ({
           : await deleteWork(row.id);
       }
     },
-    [deleteWork, deleteResourceItem, setData, setModifiedRows]
+    [deleteWork, deleteResourceItem, setData, setModifiedRows],
   );
 
   const handleDelete = useCallback(
@@ -258,28 +259,28 @@ export const useWorkPlanHandlers = ({
       // Dialog ochish uchun row'ni qaytarish - WorkPlan.tsx da dialog ochiladi
       return row;
     },
-    [ensureCanModify]
+    [ensureCanModify],
   );
 
   const handleAddNew = useCallback(() => {
     if (!ensureCanModify()) return;
     const newRow: TableWorkItem = {
       id: tempIdCounter,
-      categoryName: '',
-      workCode: '',
-      workTypeName: '',
-      workTypeUnit: '',
+      categoryName: "",
+      workCode: "",
+      workTypeName: "",
+      workTypeUnit: "",
       amount: 0,
       unitPrice: 0,
       total: 0,
       moneyTypeId: 1,
-      moneyType: 'UZS',
-      status: 'NOT_STARTED',
+      moneyType: "UZS",
+      status: "NOT_STARTED",
       buildingSectionId: 0,
-      buildingSectionName: '',
-      start: new Date().toISOString().split('T')[0],
-      end: new Date().toISOString().split('T')[0],
-      comment: '',
+      buildingSectionName: "",
+      start: new Date().toISOString().split("T")[0],
+      end: new Date().toISOString().split("T")[0],
+      comment: "",
       isResource: false,
       requiredWorkId: 0,
       isFavorite: false,
@@ -306,29 +307,29 @@ export const useWorkPlanHandlers = ({
       // Agar boshqa qator edit qilingan bo'lsa, yangi resurs qo'shishni bloklash
       if (modifiedRows.size > 0) {
         toast.error(
-          'Хатолик',
-          'Бир вақтда фақат битта қаторни таҳрирлаш мумкин. Аввал жорий қаторни сақлаш ёки бекор қилиш керак'
+          "Хатолик",
+          "Бир вақтда фақат битта қаторни таҳрирлаш мумкин. Аввал жорий қаторни сақлаш ёки бекор қилиш керак",
         );
         return;
       }
 
       const newResource: TableWorkItem = {
         id: tempIdCounter,
-        categoryName: 'WORK',
-        workCode: '',
-        workTypeName: '',
-        workTypeUnit: '',
+        categoryName: "WORK",
+        workCode: "",
+        workTypeName: "",
+        workTypeUnit: "",
         amount: 0,
         unitPrice: 0,
         total: 0,
         moneyTypeId: 1,
-        moneyType: 'UZS',
-        status: '',
+        moneyType: "UZS",
+        status: "",
         buildingSectionId: 0,
-        buildingSectionName: '',
-        start: '',
-        end: '',
-        comment: '',
+        buildingSectionName: "",
+        start: "",
+        end: "",
+        comment: "",
         isResource: true,
         requiredWorkId: workId,
         isFavorite: false,
@@ -346,7 +347,7 @@ export const useWorkPlanHandlers = ({
             return { ...item, children: updatedChildren };
           }
           return item;
-        })
+        }),
       );
       setModifiedRows((prev) => new Set(prev).add(tempIdCounter));
       setTempIdCounter((prev) => prev - 1);
@@ -359,7 +360,7 @@ export const useWorkPlanHandlers = ({
       setTempIdCounter,
       modifiedRows,
       toast,
-    ]
+    ],
   );
 
   return {

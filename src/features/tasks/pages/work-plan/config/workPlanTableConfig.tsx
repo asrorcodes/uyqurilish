@@ -1,4 +1,4 @@
-import { Save, Trash2 } from "lucide-react";
+import { Pencil, Plus, Save, Trash2 } from "lucide-react";
 import type { DataTableConfig } from "@/components/common/DataTable/types";
 import type { TableWorkItem } from "../utils/workPlanUtils";
 import { getStatusDisplayConfig } from "../utils/statusUtils";
@@ -23,6 +23,7 @@ interface CreateWorkPlanTableConfigParams {
   onDelete: (row: TableWorkItem) => void;
   modifiedRows: Set<number>;
   canCreate?: boolean;
+  onEditWork: (id: number) => {};
 }
 
 export const createWorkPlanTableConfig = ({
@@ -33,6 +34,7 @@ export const createWorkPlanTableConfig = ({
   onSaveRow,
   onDelete,
   modifiedRows,
+  onEditWork,
 }: CreateWorkPlanTableConfigParams): DataTableConfig<TableWorkItem> => {
   return {
     columns: [
@@ -236,18 +238,14 @@ export const createWorkPlanTableConfig = ({
       //   },
       //   variant: 'ghost' as const,
       // },
-      // {
-      //   label: "Ресурс қўшиш",
-      //   icon: <Plus size={16} />,
-      //   onClick: onAddResource,
-      //   show: (row: TableWorkItem) => {
-      //     if (isAdmin) {
-      //       return !row.isResource && row.id >= 0;
-      //     }
-      //     return !row.isResource && !isReadOnly && row.id >= 0;
-      //   },
-      //   variant: "ghost" as const,
-      // },
+      {
+        label: "Ишни тахрирлаш",
+        icon: <Pencil size={16} />,
+        onClick: (row) => {
+          onEditWork(row.id);
+        },
+        variant: "ghost" as const,
+      },
       {
         label: "Сақлаш",
         icon: <Save size={16} className="text-green-600" />,

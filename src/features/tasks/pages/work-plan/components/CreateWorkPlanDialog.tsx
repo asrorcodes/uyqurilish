@@ -1,8 +1,9 @@
-import React, { useState } from "react";
-import { X } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { X, Trash2 } from "lucide-react";
 import type { BuildingSection } from "@/types/buildSection";
-import type { TaskPayload } from "../types/workPlan";
+import type { SubResource, TaskPayload, WorkPlanData } from "../types/workPlan";
 import { EditableCombobox } from "@/components/common/EditableCombobox";
+import FormattedNumberInput from "@/components/common/inputs/FormattedNumberInput";
 
 interface CreateWorkPlanDialogProps {
   isOpen: boolean;
@@ -11,7 +12,28 @@ interface CreateWorkPlanDialogProps {
   buildingSections: BuildingSection[];
   categories: { label: string; value: string }[];
   units: { label: string; value: string }[];
+  resources: Array<{
+    id: number;
+    name: string;
+    code: string;
+    category: string;
+    category_id: number;
+    unit: string;
+    unitCode: string;
+    unit_id: number;
+    createdAt: string;
+    updatedAt: string;
+  }>;
+  initialData?: WorkPlanData | null;
 }
+
+const resourceTypes = [
+  { label: "Материал", value: "MATERIAL" },
+  { label: "Инструмент", value: "INSTRUMENT" },
+  { label: "Техника", value: "TECHNIQUE" },
+  { label: "Бошқа", value: "OTHER" },
+  { label: "Маош", value: "SALARY" },
+];
 
 const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
   isOpen,
@@ -20,7 +42,10 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
   buildingSections,
   categories,
   units,
+  resources,
+  initialData = null,
 }) => {
+  const isEditMode = !!initialData;
   const [buildingSectionId, setBuildingSectionId] = useState<number>(0);
   const [categoryName, setCategoryName] = useState<string>("");
   const [workCode, setWorkCode] = useState<string>("");
@@ -34,9 +59,95 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
     new Date().toISOString().split("T")[0],
   );
   const [comment, setComment] = useState<string>("");
+  const [subResources, setSubResources] = useState<SubResource[]>([]);
+  const [nextId, setNextId] = useState<number>(1);
+
+  useEffect(() => {
+    if (initialData) {
+      setBuildingSectionId(initialData.buildingSectionId);
+      setCategoryName(initialData.categoryName);
+      setWorkCode(initialData.workCode);
+      setWorkTypeName(initialData.workTypeName);
+      setWorkTypeUnit(initialData.workTypeUnit);
+      setAmount(initialData.amount);
+      setStartDate(initialData.start);
+      setEndDate(initialData.end);
+      setComment(initialData.comment);
+
+      const loadedResources: SubResource[] = initialData.items.map((item) => ({
+        id: item.id,
+        type: item.type,
+        resourceCode: item.resourceCode,
+        resourceName: item.resourceName,
+        unit: item.unit,
+        amount: item.amount,
+        unitPrice: item.unitPrice,
+        moneyTypeId: item.moneyTypeId,
+      }));
+
+      setSubResources(loadedResources);
+      const maxId = Math.max(0, ...loadedResources.map((r) => r.id));
+      setNextId(maxId + 1);
+    }
+  }, [initialData]);
+
+  const handleAddRow = () => {
+    const newResource: SubResource = {
+      id: nextId,
+      type: "MATERIAL",
+      resourceCode: "",
+      resourceName: "",
+      unit: "pcs",
+      amount: 0,
+      unitPrice: 0,
+      moneyTypeId: 1,
+    };
+    setSubResources([...subResources, newResource]);
+    setNextId(nextId + 1);
+  };
+
+  const handleDeleteRow = (id: number) => {
+    setSubResources(subResources.filter((resource) => resource.id !== id));
+  };
+
+  const handleResourceChange = (
+    id: number,
+    field: keyof SubResource,
+    value: any,
+  ) => {
+    setSubResources(
+      subResources.map((resource) =>
+        resource.id === id ? { ...resource, [field]: value } : resource,
+      ),
+    );
+  };
+
+  const handleResourceNameChange = (id: number, name: string) => {
+    const selectedResource = resources.find((r) => r.name === name);
+    setSubResources(
+      subResources.map((resource) =>
+        resource.id === id
+          ? {
+              ...resource,
+              resourceName: name,
+              resourceCode: selectedResource
+                ? selectedResource.code
+                : resource.resourceCode,
+            }
+          : resource,
+      ),
+    );
+  };
+
+  const calculateGrandTotal = () =>
+    subResources.reduce(
+      (total, resource) => total + resource.amount * resource.unitPrice,
+      0,
+    );
 
   const handleSubmit = () => {
     const payload: TaskPayload = {
+      ...(isEditMode && initialData && { id: initialData.id }),
       categoryName,
       workCode,
       workTypeName,
@@ -46,35 +157,72 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
       start: startDate,
       end: endDate,
       comment,
-      items: []
+      items: subResources.map(({ id, ...rest }) => ({
+        id: isEditMode ? id : 0,
+        ...rest,
+      })),
     };
-
     onSubmit(payload);
     handleClose();
   };
 
   const handleClose = () => {
-    // Reset form
     setBuildingSectionId(0);
-    setCategoryName("Умумий");
+    setCategoryName("");
     setWorkCode("");
     setWorkTypeName("");
-    setWorkTypeUnit("дона");
+    setWorkTypeUnit("");
     setAmount(0);
     setStartDate(new Date().toISOString().split("T")[0]);
     setEndDate(new Date().toISOString().split("T")[0]);
     setComment("");
+    setSubResources([]);
+    setNextId(1);
     onClose();
+  };
+
+  const isFormValid = () => {
+    if (
+      buildingSectionId === 0 ||
+      !categoryName.trim() ||
+      !workCode.trim() ||
+      !workTypeName.trim() ||
+      !workTypeUnit.trim() ||
+      amount <= 0
+    ) {
+      return false;
+    }
+
+    for (const res of subResources) {
+      if (
+        !res.type ||
+        !res.resourceName.trim() ||
+        !res.unit.trim() ||
+        res.amount <= 0 ||
+        res.unitPrice < 0
+      ) {
+        return false;
+      }
+    }
+
+    return true;
   };
 
   if (!isOpen) return null;
 
+  const resourceOptions = resources.map((r) => ({
+    label: r.name,
+    value: r.name,
+  }));
+
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-lg shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
+      <div className="bg-white rounded-lg shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
-          <h2 className="text-xl font-semibold text-gray-900">Янги иш қўшиш</h2>
+          <h2 className="text-xl font-semibold text-gray-900">
+            {isEditMode ? "Ишни таҳрирлаш" : "Янги иш қўшиш"}
+          </h2>
           <button
             onClick={handleClose}
             className="text-gray-400 hover:text-gray-600 transition-colors"
@@ -85,7 +233,7 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
 
         {/* Content */}
         <div className="flex-1 overflow-y-auto px-6 py-6">
-          {/* First Row: Building, Category, Resource Code */}
+          {/* First Row */}
           <div className="grid grid-cols-3 gap-4 mb-6">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -134,7 +282,7 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
             </div>
           </div>
 
-          {/* Second Row: Task Name, Unit, Amount */}
+          {/* Second Row */}
           <div className="grid grid-cols-[2fr,1fr,1fr] gap-4 mb-6">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -168,13 +316,188 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Миқдор
               </label>
-              <input
-                type="number"
+              <FormattedNumberInput
                 value={amount}
-                onChange={(e) => setAmount(Number(e.target.value))}
-                min="0"
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                onChange={setAmount}
+                allowDecimals={false}
+                maxDigits={9}
+                placeholder="Миқдор"
+                className="w-full"
               />
+            </div>
+          </div>
+
+          {/* Sub Resources Table */}
+          <div className="mb-6">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-sm font-medium text-gray-700">Ресурслар</h3>
+              <button
+                onClick={handleAddRow}
+                className="flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded-md transition-colors"
+              >
+                <span className="text-lg">+</span> Ресурс қўшиш
+              </button>
+            </div>
+
+            <div className="border border-gray-200 rounded-lg overflow-hidden">
+              <table className="w-full">
+                <thead className="bg-gray-50 border-b border-gray-200">
+                  <tr>
+                    <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Категория
+                    </th>
+                    <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Код
+                    </th>
+                    <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Номи
+                    </th>
+                    <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Бирлик
+                    </th>
+                    <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Миқдор
+                    </th>
+                    <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Бирлик нарх
+                    </th>
+                    <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Жами
+                    </th>
+                    <th className="px-3 py-2 w-10"></th>
+                  </tr>
+                </thead>
+                <tbody className="bg-white divide-y divide-gray-200">
+                  {subResources.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={8}
+                        className="px-3 py-8 text-center text-sm text-gray-500"
+                      >
+                        Хеч қандай ресурс қўшилмаган. Ресурсларни қўшиш учун
+                        "Ресурс қўшиш" тугмасини босинг.
+                      </td>
+                    </tr>
+                  ) : (
+                    subResources.map((resource) => (
+                      <tr key={resource.id} className="hover:bg-gray-50">
+                        <td className="px-3 py-2">
+                          <select
+                            value={resource.type}
+                            onChange={(e) =>
+                              handleResourceChange(
+                                resource.id,
+                                "type",
+                                e.target.value,
+                              )
+                            }
+                            className="w-full px-2 py-1.5 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                          >
+                            {resourceTypes.map((type) => (
+                              <option key={type.value} value={type.value}>
+                                {type.label}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td className="px-3 py-2">
+                          <input
+                            type="text"
+                            value={resource.resourceCode}
+                            onChange={(e) =>
+                              handleResourceChange(
+                                resource.id,
+                                "resourceCode",
+                                e.target.value,
+                              )
+                            }
+                            placeholder="Code"
+                            className="w-full px-2 py-1.5 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                          />
+                        </td>
+                        <td className="px-3 py-2">
+                          <EditableCombobox
+                            value={resource.resourceName}
+                            options={resourceOptions}
+                            onChange={(val) =>
+                              handleResourceNameChange(resource.id, val)
+                            }
+                            placeholder="Name"
+                            searchPlaceholder="Ресурс қидириш..."
+                            emptyMessage="Ресурс топилмади"
+                            allowCustomValue={true}
+                            searchEnabled={true}
+                          />
+                        </td>
+                        <td className="px-3 py-2">
+                          <EditableCombobox
+                            value={resource.unit}
+                            options={units}
+                            onChange={(val) =>
+                              handleResourceChange(resource.id, "unit", val)
+                            }
+                            placeholder="Unit"
+                            searchPlaceholder="Search unit..."
+                            emptyMessage="No unit found"
+                            allowCustomValue={true}
+                          />
+                        </td>
+                        <td className="px-3 py-2">
+                          <FormattedNumberInput
+                            value={resource.amount}
+                            onChange={(val) =>
+                              handleResourceChange(resource.id, "amount", val)
+                            }
+                            allowDecimals={false}
+                            maxDigits={9}
+                            placeholder="Миқдор"
+                            className="w-full"
+                          />
+                        </td>
+                        <td className="px-3 py-2">
+                          <FormattedNumberInput
+                            value={resource.unitPrice}
+                            onChange={(val) =>
+                              handleResourceChange(
+                                resource.id,
+                                "unitPrice",
+                                val,
+                              )
+                            }
+                            allowDecimals={true}
+                            maxDigits={9}
+                            placeholder="Бирлик нарх"
+                            className="w-full"
+                          />
+                        </td>
+                        <td className="px-3 py-2 text-sm text-gray-900">
+                          {(
+                            resource.amount * resource.unitPrice
+                          ).toLocaleString()}
+                        </td>
+                        <td className="px-3 py-2">
+                          <button
+                            onClick={() => handleDeleteRow(resource.id)}
+                            className="text-red-500 hover:text-red-700 transition-colors"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+              {subResources.length > 0 && (
+                <div className="bg-gray-50 px-3 py-2 border-t border-gray-200 flex justify-end">
+                  <span className="text-sm font-medium text-gray-700 mr-4">
+                    Grand Total:
+                  </span>
+                  <span className="text-sm font-semibold text-gray-900">
+                    {calculateGrandTotal().toLocaleString()}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -185,13 +508,18 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
             onClick={handleClose}
             className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
           >
-            Бекор қилиш
+            Cancel
           </button>
           <button
             onClick={handleSubmit}
-            className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 transition-colors"
+            disabled={!isFormValid()}
+            className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
+              isFormValid()
+                ? "bg-blue-600 text-white hover:bg-blue-700"
+                : "bg-gray-300 text-gray-500 cursor-not-allowed"
+            }`}
           >
-            Иш қўшиш
+            {isEditMode ? "Сақлаш" : "Иш қўшиш"}
           </button>
         </div>
       </div>

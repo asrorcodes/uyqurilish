@@ -27,6 +27,40 @@ export interface WorkItem {
   diffTotalPrice: number;
 }
 
+export interface WorkPlanData {
+  id: number;
+  categoryName: string;
+  workCode: string;
+  workTypeName: string;
+  workTypeUnit: string;
+  workTypeId: number;
+  amount: number;
+  moneyType: string;
+  unitPrice: number;
+  status: string;
+  buildingSectionName: string;
+  buildingSectionId: number;
+  start: string;
+  end: string;
+  comment: string;
+  total: number;
+  totalUsedPrice: number;
+  totalUsedAmount: number;
+  diffTotalPrice: number;
+  items: Array<{
+    id: number;
+    type: "MATERIAL" | "INSTRUMENT" | "TECHNIQUE" | "OTHER" | "SALARY";
+    resourceCode: string;
+    resourceName: string;
+    unit: string;
+    amount: number;
+    unitPrice: number;
+    moneyType: string;
+    moneyTypeId: number;
+    workCategoryId: number;
+  }>;
+}
+
 export interface TaskPayload {
   categoryName: string;
   workCode: string;
@@ -40,9 +74,26 @@ export interface TaskPayload {
   items: TaskItem[];
 }
 
+export interface SubResource {
+  id: number;
+  type: SubResourceType;
+  resourceCode: string;
+  resourceName: string;
+  unit: string;
+  amount: number;
+  unitPrice: number;
+  moneyTypeId: number;
+}
+export type SubResourceType =
+  | "MATERIAL"
+  | "INSTRUMENT"
+  | "TECHNIQUE"
+  | "OTHER"
+  | "SALARY";
+
 export interface TaskItem {
   id: number;
-  type: "WORK";
+  type: SubResourceType;
   resourceCode: string;
   resourceName: string;
   unit: string;
