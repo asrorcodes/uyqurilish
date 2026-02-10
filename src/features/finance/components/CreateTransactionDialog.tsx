@@ -398,7 +398,7 @@ export const TransactionDialog = ({
           </div>
 
           {/* Tags - Multi Select */}
-          <div className="space-y-1.5">
+          <div className="max-w-[400px] space-y-1.5">
             <Label className="text-xs font-medium text-gray-600">Teglar</Label>
             <MultiSelectEditableCombobox
               values={selectedTags}

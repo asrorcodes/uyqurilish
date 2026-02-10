@@ -347,36 +347,17 @@ const BuildingDetailPage = () => {
             <h1 className="text-3xl font-bold text-gray-900 mb-4">
               {building.name}
             </h1>
-
-            <div className="flex flex-col md:flex-row gap-6 md:gap-8">
-              {/* Shartnoma */}
-              <div className="flex-shrink-0">
-                <p className="text-sm text-gray-600 mb-1">Шартнома</p>
-                <p className="font-medium text-gray-900">
-                  {building.contractNumber || "—"}
-                </p>
-              </div>
-
-              {/* Tugaganligi */}
-              <div className="flex-1 max-w-md flex flex-col gap-3">
-                <div className="flex items-center justify-between text-sm text-gray-600">
-                  <span className="font-medium">Тугаганлиги</span>
-                  <span className="font-semibold text-orange-600">
-                    {completionPercent}%
-                  </span>
-                </div>
-                <div className="w-full bg-gray-200 rounded-full h-2">
-                  <div
-                    className="bg-orange-500 h-2 rounded-full transition-all"
-                    style={{ width: `${completionPercent}%` }}
-                  />
-                </div>
-              </div>
-            </div>
           </div>
 
           {/* Right: Financial Info */}
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-6 lg:flex-shrink-0">
+          <div className="grid grid-cols-2 md:grid-cols-7 gap-6 lg:flex-shrink-0">
+            {/* Shartnoma */}
+            <div className="flex-shrink-0">
+              <p className="text-sm text-gray-600 mb-1">Шартнома</p>
+              <p className="font-medium text-gray-900">
+                {building.contractNumber || "—"}
+              </p>
+            </div>
             <div>
               <p className="text-sm text-gray-600 mb-1">Бошланиш санаси</p>
               <p className="font-medium text-gray-900">
@@ -412,6 +393,20 @@ const BuildingDetailPage = () => {
               <p className="font-medium text-green-600">
                 {formatCurrency(remaining, building.totalAmountMoney || "UZS")}
               </p>
+            </div>
+            <div className="flex-1 max-w-md flex flex-col gap-3">
+              <div className="flex items-center justify-between text-sm text-gray-600">
+                <span className="font-medium">Тугаганлиги</span>
+                <span className="font-semibold text-orange-600">
+                  {completionPercent}%
+                </span>
+              </div>
+              <div className="w-full bg-gray-200 rounded-full h-2">
+                <div
+                  className="bg-orange-500 h-2 rounded-full transition-all"
+                  style={{ width: `${completionPercent}%` }}
+                />
+              </div>
             </div>
           </div>
         </div>
