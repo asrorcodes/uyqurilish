@@ -114,12 +114,9 @@ export interface WorkCreateRequest {
   workTypeName: string;
   workTypeUnit: string;
   amount: number;
-  unitPrice: number;
-  moneyTypeId?: number | null;
-  status: string;
   buildingSectionId: number;
-  start: string;
-  end: string;
+  start: string| null;
+  end: string | null;
   comment?: string | null;
 }
 
