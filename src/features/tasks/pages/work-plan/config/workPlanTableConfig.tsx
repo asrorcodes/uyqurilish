@@ -1,12 +1,8 @@
-import { UserPlus, Plus, Save, Trash2 } from 'lucide-react';
-import { EditableCombobox } from '@/components/common/EditableCombobox';
-import type { DataTableConfig } from '@/components/common/DataTable/types';
-import type { TableWorkItem } from '../utils/workPlanUtils';
-import {
-  RESOURCE_TYPE_OPTIONS,
-  getStatusDisplayConfig,
-} from '../utils/statusUtils';
-import { parseNumericValue } from '../utils/workPlanUtils';
+import { Save, Trash2 } from "lucide-react";
+import type { DataTableConfig } from "@/components/common/DataTable/types";
+import type { TableWorkItem } from "../utils/workPlanUtils";
+import { getStatusDisplayConfig } from "../utils/statusUtils";
+import { parseNumericValue } from "../utils/workPlanUtils";
 
 interface CreateWorkPlanTableConfigParams {
   isReadOnly: boolean;
@@ -19,7 +15,7 @@ interface CreateWorkPlanTableConfigParams {
   onCellEdit: (
     id: string | number,
     field: keyof TableWorkItem,
-    value: any
+    value: any,
   ) => void;
   onStartWork: (row: TableWorkItem) => void;
   onAddResource: (row: TableWorkItem) => void;
@@ -34,149 +30,71 @@ export const createWorkPlanTableConfig = ({
   isPtoUser: _isPtoUser,
   isProrab: _isProrab,
   isAdmin,
-  categoryOptions,
-  unitOptions,
-  buildingSection,
-  onCellEdit,
-  onStartWork,
-  onAddResource,
   onSaveRow,
   onDelete,
   modifiedRows,
-  canCreate = false,
 }: CreateWorkPlanTableConfigParams): DataTableConfig<TableWorkItem> => {
   return {
     columns: [
       {
-        id: 'categoryName',
-        label: 'Категория номи',
-        accessor: 'categoryName' as keyof TableWorkItem,
+        id: "categoryName",
+        label: "Категория номи",
+        accessor: "categoryName" as keyof TableWorkItem,
         width: 150,
-        editable: isAdmin || !isReadOnly,
+        editable: false,
         maxLength: 50,
-        render: (value: string, row: TableWorkItem) => {
-          if (row.isResource) {
-            return (
-              <EditableCombobox
-                value={String(value || 'WORK')}
-                options={RESOURCE_TYPE_OPTIONS}
-                onChange={(newValue) =>
-                  onCellEdit(row.id, 'categoryName', newValue)
-                }
-                placeholder="Тур"
-                allowCustomValue={false}
-                disabled={!isAdmin && isReadOnly}
-                searchEnabled={false}
-              />
-            );
-          } else {
-            return (
-              <EditableCombobox
-                value={String(value || '')}
-                options={categoryOptions}
-                onChange={(newValue) =>
-                  onCellEdit(row.id, 'categoryName', newValue)
-                }
-                placeholder="Категория"
-                allowCustomValue={true}
-                disabled={!isAdmin && isReadOnly}
-              />
-            );
-          }
-        },
       },
       {
-        id: 'workCode',
-        label: 'Ресурс коди',
-        accessor: 'workCode' as keyof TableWorkItem,
+        id: "workCode",
+        label: "Ресурс коди",
+        accessor: "workCode" as keyof TableWorkItem,
         width: 120,
-        editable: isAdmin || !isReadOnly,
+        editable: false,
         maxLength: 20,
       },
       {
-        id: 'workTypeName',
-        label: 'Иш тури номи',
-        accessor: 'workTypeName' as keyof TableWorkItem,
+        id: "workTypeName",
+        label: "Иш тури номи",
+        accessor: "workTypeName" as keyof TableWorkItem,
         width: 180,
-        editable: isAdmin || !isReadOnly,
+        editable: false,
         maxLength: 20,
       },
       {
-        id: 'workTypeUnit',
-        label: 'Иш бирлиги',
-        accessor: 'workTypeUnit' as keyof TableWorkItem,
+        id: "workTypeUnit",
+        label: "Иш бирлиги",
+        accessor: "workTypeUnit" as keyof TableWorkItem,
         width: 100,
-        editable: isAdmin || !isReadOnly,
+        editable: false,
         maxLength: 15,
-        render: (value: string, row: TableWorkItem) => (
-          <div className="w-[100px]">
-            <EditableCombobox
-              value={String(value || '')}
-              options={unitOptions}
-              onChange={(newValue) =>
-                onCellEdit(row.id, 'workTypeUnit', newValue)
-              }
-              placeholder="Танланг"
-              allowCustomValue={true}
-              disabled={isReadOnly}
-            />
-          </div>
-        ),
       },
       {
-        id: 'amount',
-        label: 'Миқдори',
-        accessor: 'amount' as keyof TableWorkItem,
+        id: "amount",
+        label: "Миқдори",
+        accessor: "amount" as keyof TableWorkItem,
         width: 100,
-        editable: isAdmin || !isReadOnly,
+        editable: false,
         maxLength: 10,
-        render: (value: number, row: TableWorkItem) => {
-          const numValue = value || 0;
-          return (
-            <input
-              type="text"
-              inputMode="decimal"
-              value={numValue.toLocaleString('en-US', {
-                minimumFractionDigits: 0,
-                maximumFractionDigits: 3,
-              })}
-              onChange={(e) => {
-                const rawValue = e.target.value.replace(/,/g, '');
-                const newValue = rawValue === '' ? 0 : parseFloat(rawValue);
-                onCellEdit(row.id, 'amount', isNaN(newValue) ? 0 : newValue);
-              }}
-              disabled={isReadOnly}
-              className="w-full px-2 py-1 border border-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm text-right disabled:bg-gray-50 disabled:cursor-not-allowed"
-            />
-          );
-        },
       },
       {
-        id: 'unitPrice',
-        label: 'Бирлик нарх',
-        accessor: 'unitPrice' as keyof TableWorkItem,
+        id: "unitPrice",
+        label: "Бирлик нарх",
+        accessor: "unitPrice" as keyof TableWorkItem,
         width: 100,
-        editable: (row: TableWorkItem) => row.isResource || false,
+        editable: false,
         maxLength: 15,
         render: (value: string | number, row: TableWorkItem) => {
           if (row.isResource) {
             const numValue =
-              typeof value === 'string' ? parseFloat(value) || 0 : value || 0;
+              typeof value === "string" ? parseFloat(value) || 0 : value || 0;
 
             return (
-              <input
-                type="text"
-                value={numValue.toLocaleString('en-US', {
+              <div className="text-right font-semibold">
+                {numValue.toLocaleString("en-US", {
                   minimumFractionDigits: 0,
                   maximumFractionDigits: 3,
                 })}
-                onChange={(e) => {
-                  const rawValue = e.target.value.replace(/,/g, '');
-                  onCellEdit(row.id, 'unitPrice', rawValue);
-                }}
-                className="w-full text-right border-none outline-none p-1"
-                disabled={!isAdmin && isReadOnly}
-              />
+              </div>
             );
           } else {
             return <></>;
@@ -184,21 +102,21 @@ export const createWorkPlanTableConfig = ({
         },
       },
       {
-        id: 'total',
-        label: 'Умумий сумма',
-        accessor: 'total' as keyof TableWorkItem,
+        id: "total",
+        label: "Умумий сумма",
+        accessor: "total" as keyof TableWorkItem,
         width: 140,
         editable: false,
         render: (value: number | null, row: TableWorkItem) => {
           const amount = parseNumericValue(row.amount);
           const unitPrice = parseNumericValue(row.unitPrice);
           const totalValue =
-            typeof value === 'number' && !Number.isNaN(value)
+            typeof value === "number" && !Number.isNaN(value)
               ? value
               : amount * unitPrice;
           return (
             <div className="text-right font-semibold">
-              {parseNumericValue(totalValue).toLocaleString('en-US', {
+              {parseNumericValue(totalValue).toLocaleString("en-US", {
                 minimumFractionDigits: 0,
                 maximumFractionDigits: 3,
               })}
@@ -207,9 +125,9 @@ export const createWorkPlanTableConfig = ({
         },
       },
       {
-        id: 'totalUsedAmount',
-        label: 'Бажарилган миқдор',
-        accessor: 'totalUsedAmount' as keyof TableWorkItem,
+        id: "totalUsedAmount",
+        label: "Бажарилган миқдор",
+        accessor: "totalUsedAmount" as keyof TableWorkItem,
         width: 100,
         editable: false,
         render: (value: number | null, row: TableWorkItem) => {
@@ -218,7 +136,7 @@ export const createWorkPlanTableConfig = ({
             : parseNumericValue(value);
           return (
             <div className="text-right font-medium text-blue-600">
-              {usedAmount.toLocaleString('en-US', {
+              {usedAmount.toLocaleString("en-US", {
                 minimumFractionDigits: 0,
                 maximumFractionDigits: 3,
               })}
@@ -227,16 +145,16 @@ export const createWorkPlanTableConfig = ({
         },
       },
       {
-        id: 'totalUsedPrice',
-        label: 'Ишлатилган сумма',
-        accessor: 'totalUsedPrice' as keyof TableWorkItem,
+        id: "totalUsedPrice",
+        label: "Ишлатилган сумма",
+        accessor: "totalUsedPrice" as keyof TableWorkItem,
         width: 100,
         editable: false,
         render: (value: number | null) => {
           const usedPrice = parseNumericValue(value);
           return (
             <div className="text-right font-medium text-green-600">
-              {usedPrice.toLocaleString('en-US', {
+              {usedPrice.toLocaleString("en-US", {
                 minimumFractionDigits: 0,
                 maximumFractionDigits: 3,
               })}
@@ -245,9 +163,9 @@ export const createWorkPlanTableConfig = ({
         },
       },
       {
-        id: 'diffTotalPrice',
-        label: 'Пул фарқи',
-        accessor: 'diffTotalPrice' as keyof TableWorkItem,
+        id: "diffTotalPrice",
+        label: "Пул фарқи",
+        accessor: "diffTotalPrice" as keyof TableWorkItem,
         width: 100,
         editable: false,
         render: (value: number | null) => {
@@ -259,13 +177,13 @@ export const createWorkPlanTableConfig = ({
             <div
               className={`text-right font-semibold ${
                 isNegative
-                  ? 'text-red-600'
+                  ? "text-red-600"
                   : isPositive
-                    ? 'text-green-600'
-                    : 'text-gray-600'
+                    ? "text-green-600"
+                    : "text-gray-600"
               }`}
             >
-              {diff.toLocaleString('en-US', {
+              {diff.toLocaleString("en-US", {
                 minimumFractionDigits: 0,
                 maximumFractionDigits: 3,
               })}
@@ -274,9 +192,9 @@ export const createWorkPlanTableConfig = ({
         },
       },
       {
-        id: 'status',
-        label: 'Статус',
-        accessor: 'status' as keyof TableWorkItem,
+        id: "status",
+        label: "Статус",
+        accessor: "status" as keyof TableWorkItem,
         width: 120,
         editable: false,
         maxLength: 20,
@@ -297,88 +215,56 @@ export const createWorkPlanTableConfig = ({
         },
       },
       {
-        id: 'buildingSectionName',
-        label: 'Объект бўлими',
-        accessor: 'buildingSectionName' as keyof TableWorkItem,
+        id: "buildingSectionName",
+        label: "Объект бўлими",
+        accessor: "buildingSectionName" as keyof TableWorkItem,
         width: 150,
-        editable: (row: TableWorkItem) =>
-          (isAdmin || !isReadOnly) && !row.isResource,
+        editable: false,
         maxLength: 50,
-        render: (value: string, row: TableWorkItem) => {
-          if (row.isResource) {
-            return <span>{value}</span>;
-          }
-          const sectionOptions = buildingSection.map((section: any) => ({
-            label: section.name,
-            value: String(section.id),
-          }));
-          return (
-            <EditableCombobox
-              value={String(row.buildingSectionId || '')}
-              options={sectionOptions}
-              onChange={(newValue) => {
-                onCellEdit(row.id, 'buildingSectionId', Number(newValue));
-                const selectedSection = buildingSection.find(
-                  (s: any) => s.id === Number(newValue)
-                );
-                if (selectedSection) {
-                  onCellEdit(
-                    row.id,
-                    'buildingSectionName',
-                    selectedSection.name
-                  );
-                }
-              }}
-              placeholder="Бўлим танланг"
-              allowCustomValue={false}
-              disabled={isReadOnly}
-            />
-          );
-        },
       },
     ],
     actions: [
+      // {
+      //   label: 'Ишни бошлаш',
+      //   icon: <UserPlus size={16} />,
+      //   onClick: onStartWork,
+      //   show: (row: TableWorkItem) => {
+      //     if (row.isResource || row.id < 0) {
+      //       return false;
+      //     }
+      //     return canCreate;
+      //   },
+      //   variant: 'ghost' as const,
+      // },
+      // {
+      //   label: "Ресурс қўшиш",
+      //   icon: <Plus size={16} />,
+      //   onClick: onAddResource,
+      //   show: (row: TableWorkItem) => {
+      //     if (isAdmin) {
+      //       return !row.isResource && row.id >= 0;
+      //     }
+      //     return !row.isResource && !isReadOnly && row.id >= 0;
+      //   },
+      //   variant: "ghost" as const,
+      // },
       {
-        label: 'Ишни бошлаш',
-        icon: <UserPlus size={16} />,
-        onClick: onStartWork,
-        show: (row: TableWorkItem) => {
-          if (row.isResource || row.id < 0) {
-            return false;
-          }
-          return canCreate;
-        },
-        variant: 'ghost' as const,
-      },
-      {
-        label: 'Ресурс қўшиш',
-        icon: <Plus size={16} />,
-        onClick: onAddResource,
-        show: (row: TableWorkItem) => {
-          if (isAdmin) {
-            return !row.isResource && row.id >= 0;
-          }
-          return !row.isResource && !isReadOnly && row.id >= 0;
-        },
-        variant: 'ghost' as const,
-      },
-      {
-        label: 'Сақлаш',
+        label: "Сақлаш",
         icon: <Save size={16} className="text-green-600" />,
         onClick: onSaveRow,
         show: (row: TableWorkItem) =>
           (isAdmin || !isReadOnly) && modifiedRows.has(row.id),
-        variant: 'ghost' as const,
+        variant: "ghost" as const,
       },
       {
-        label: 'Ўчириш',
+        label: "Ўчириш",
         icon: <Trash2 size={16} className="text-red-600" />,
         onClick: onDelete,
         show: () => isAdmin || !isReadOnly,
-        variant: 'ghost' as const,
+        variant: "ghost" as const,
       },
     ],
     enablePagination: false,
-    emptyMessage: 'Ишлар топилмади',
+    emptyMessage: "Ишлар топилмади",
   };
 };

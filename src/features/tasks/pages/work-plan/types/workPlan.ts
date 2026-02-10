@@ -11,7 +11,7 @@ export interface WorkItem {
   moneyTypeId: number | null;
   unitPrice: number | null;
   total?: number | null;
-  status: 'NOT_STARTED' | 'PROGRESS' | 'COMPLETED' | string;
+  status: "NOT_STARTED" | "PROGRESS" | "COMPLETED" | string;
   buildingSectionName: string;
   buildingSectionId: number;
   start: string;
@@ -25,6 +25,30 @@ export interface WorkItem {
   totalUsedPrice: number;
   totalUsedAmount?: number | null;
   diffTotalPrice: number;
+}
+
+export interface TaskPayload {
+  categoryName: string;
+  workCode: string;
+  workTypeName: string;
+  workTypeUnit: string;
+  amount: number;
+  buildingSectionId: number;
+  start: string;
+  end: string;
+  comment: string;
+  items: TaskItem[];
+}
+
+export interface TaskItem {
+  id: number;
+  type: "WORK";
+  resourceCode: string;
+  resourceName: string;
+  unit: string;
+  amount: number;
+  unitPrice: number;
+  moneyTypeId: number;
 }
 
 // Resource Item (API'dan keladigan)
@@ -101,7 +125,7 @@ export type DataTableAction<T> = {
   label: string;
   icon?: React.ReactNode;
   onClick: (row: T) => void;
-  variant?: 'default' | 'destructive' | 'outline' | 'ghost';
+  variant?: "default" | "destructive" | "outline" | "ghost";
   show?: (row: T) => boolean;
 };
 
