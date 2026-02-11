@@ -29,6 +29,7 @@ export interface MoneyRequestCreateRequest {
     moneyTypeId: number;
     amount: number;
     comment: string;
+    sourceId: number;
   };
 }
 

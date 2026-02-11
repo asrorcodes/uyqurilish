@@ -1,43 +1,51 @@
-import { useState, useCallback, useEffect } from 'react';
-import { MoneyBoardFilters, type ViewMode } from './MoneyBoardFilters';
-import { MoneyKanbanBoard } from './MoneyKanbanBoard';
-import { MoneyRequisitionsTable } from './MoneyRequisitionsTable';
-import { useMoneyRequisitionsBoard } from '../hooks/useMoneyRequisitionsBoard';
-import type { MoneyBoardFiltersType, MoneyRequisitionItem, MoneyRequisitionStatus } from '../types';
-import { useAppToast } from '@/components/common/Toast';
-import { Loader2, Plus } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
-import { permissions } from '@/shared/common/permissionApi';
-import { useQueryClient } from '@tanstack/react-query';
-import { useMoneyTypes } from '@/features/employees/hooks/useEmployees';
-import { MoneyReqCreateModal } from '@/features/requests/pages/requestMoney/components/MoneyReqCreateModal';
-import { RequestMoneyDetailModal } from '@/features/requests/pages/requestMoney/components/RequestMoneyDetailModal';
+import { useState, useCallback, useEffect } from "react";
+import { MoneyBoardFilters, type ViewMode } from "./MoneyBoardFilters";
+import { MoneyKanbanBoard } from "./MoneyKanbanBoard";
+import { MoneyRequisitionsTable } from "./MoneyRequisitionsTable";
+import { useMoneyRequisitionsBoard } from "../hooks/useMoneyRequisitionsBoard";
+import type {
+  MoneyBoardFiltersType,
+  MoneyRequisitionItem,
+  MoneyRequisitionStatus,
+} from "../types";
+import { useAppToast } from "@/components/common/Toast";
+import { Loader2, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { permissions } from "@/shared/common/permissionApi";
+import { useQueryClient } from "@tanstack/react-query";
+import { useMoneyTypes } from "@/features/employees/hooks/useEmployees";
+import { MoneyReqCreateModal } from "@/features/requests/pages/requestMoney/components/MoneyReqCreateModal";
+import { RequestMoneyDetailModal } from "@/features/requests/pages/requestMoney/components/RequestMoneyDetailModal";
 import {
   createMoneyRequest,
   payRequisition,
   type PayRequestPayload,
-} from '@/features/requests/pages/requestMoney/api/requestMoneyApi';
-import type { MoneyRequestCreateRequest } from '@/features/requests/pages/requestMoney/types';
+} from "@/features/requests/pages/requestMoney/api/requestMoneyApi";
+import type { MoneyRequestCreateRequest } from "@/features/requests/pages/requestMoney/types";
+import { useBuildings } from "@/features/objects/hooks/useBuildings";
 
-const STORAGE_KEY_FILTERS = 'request-money-board-filters';
-const PERMISSIONS_CACHE_KEY = 'requestMoney:permissions';
+const STORAGE_KEY_FILTERS = "request-money-board-filters";
+const PERMISSIONS_CACHE_KEY = "requestMoney:permissions";
 const PERMISSIONS_CACHE_TTL = 5 * 60 * 1000;
 
 const emptyModalData = {
-  moneyType: '',
+  buildingId: null as number | null,
+  moneyType: "",
   moneyTypeId: null as number | null,
   amount: 0,
   madeAmount: 0,
-  comment: '',
+  comment: "",
 };
 
 const RequestMoney = () => {
   const toast = useAppToast();
   const queryClient = useQueryClient();
   const { moneyTypes } = useMoneyTypes();
-  const [filters, setFilters] = useState<MoneyBoardFiltersType>({ datePreset: 30 });
-  const [viewMode, setViewMode] = useState<ViewMode>('board');
+  const [filters, setFilters] = useState<MoneyBoardFiltersType>({
+    datePreset: 30,
+  });
+  const [viewMode, setViewMode] = useState<ViewMode>("board");
   const [showArchived, setShowArchived] = useState(true);
 
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -45,7 +53,8 @@ const RequestMoney = () => {
   const [modalData, setModalData] = useState(emptyModalData);
   const [detailModalOpen, setDetailModalOpen] = useState(false);
   const [detailRequestId, setDetailRequestId] = useState<number | null>(null);
-  const [detailStatus, setDetailStatus] = useState<MoneyRequisitionStatus | null>(null);
+  const [detailStatus, setDetailStatus] =
+    useState<MoneyRequisitionStatus | null>(null);
   const [canCreate, setCanCreate] = useState(false);
   const [canMadeMoney, setCanMadeMoney] = useState(false);
   const [canUpdate, setCanUpdate] = useState(false);
@@ -64,8 +73,10 @@ const RequestMoney = () => {
     handleStatusChange,
   } = useMoneyRequisitionsBoard(filters, showArchived);
 
+  const { buildings } = useBuildings({});
+
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === "undefined") return;
     try {
       const stored = window.localStorage.getItem(STORAGE_KEY_FILTERS);
       if (stored) {
@@ -78,10 +89,13 @@ const RequestMoney = () => {
   }, []);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === "undefined") return;
     try {
       if (Object.keys(filters).length > 0) {
-        window.localStorage.setItem(STORAGE_KEY_FILTERS, JSON.stringify(filters));
+        window.localStorage.setItem(
+          STORAGE_KEY_FILTERS,
+          JSON.stringify(filters),
+        );
       } else {
         window.localStorage.removeItem(STORAGE_KEY_FILTERS);
       }
@@ -109,17 +123,22 @@ const RequestMoney = () => {
       try {
         const res = await permissions();
         const list = res?.data || [];
-        const item = list.find((p: { name?: string }) => p?.name === 'moneyrequest');
+        const item = list.find(
+          (p: { name?: string }) => p?.name === "moneyrequest",
+        );
         const data = {
           isCreate: Boolean(item?.permission?.isCreate),
           isDelete: Boolean(item?.permission?.isDelete),
           isMadeMoney: Boolean(item?.permission?.isMadeMoney),
           isUpdate: Boolean(item?.permission?.isUpdate),
         };
-            setCanCreate(data.isCreate);
+        setCanCreate(data.isCreate);
         setCanMadeMoney(data.isMadeMoney);
         setCanUpdate(data.isUpdate);
-        sessionStorage.setItem(PERMISSIONS_CACHE_KEY, JSON.stringify({ data, timestamp: Date.now() }));
+        sessionStorage.setItem(
+          PERMISSIONS_CACHE_KEY,
+          JSON.stringify({ data, timestamp: Date.now() }),
+        );
       } catch {
         setCanCreate(false);
         setCanMadeMoney(false);
@@ -131,29 +150,36 @@ const RequestMoney = () => {
 
   const invalidateAll = useCallback(() => {
     refetch();
-    queryClient.invalidateQueries({ queryKey: ['money-requisitions'] });
-    queryClient.invalidateQueries({ queryKey: ['money-requisitions-table'] });
+    queryClient.invalidateQueries({ queryKey: ["money-requisitions"] });
+    queryClient.invalidateQueries({ queryKey: ["money-requisitions-table"] });
   }, [refetch, queryClient]);
 
-  const handleFiltersChange = useCallback((nextFilters: MoneyBoardFiltersType) => {
-    setFilters(nextFilters);
-  }, []);
-
+  const handleFiltersChange = useCallback(
+    (nextFilters: MoneyBoardFiltersType) => {
+      setFilters(nextFilters);
+    },
+    [],
+  );
 
   const handleArchive = useCallback(
     async (item: MoneyRequisitionItem) => {
       try {
-        await handleStatusChange(item, 'ARCHIVED');
-        toast.success('Муваффақиятли', 'Пул сўрови архивга ўтказилди');
+        await handleStatusChange(item, "ARCHIVED");
+        toast.success("Муваффақиятли", "Пул сўрови архивга ўтказилди");
       } catch (e: unknown) {
         const msg =
-          (e as { response?: { data?: { message?: string } }; message?: string })?.response?.data?.message ||
+          (
+            e as {
+              response?: { data?: { message?: string } };
+              message?: string;
+            }
+          )?.response?.data?.message ||
           (e as { message?: string })?.message ||
-          'Архивга ўтказишда хатолик';
-        toast.error('Хатолик', msg);
+          "Архивга ўтказишда хатолик";
+        toast.error("Хатолик", msg);
       }
     },
-    [handleStatusChange, toast]
+    [handleStatusChange, toast],
   );
 
   const handleAddNewReq = useCallback(() => {
@@ -179,11 +205,11 @@ const RequestMoney = () => {
 
   const handleCreateSubmit = useCallback(async () => {
     if (!modalData.moneyTypeId) {
-      toast.error('Хатолик', 'Валюта мажбурий');
+      toast.error("Хатолик", "Валюта мажбурий");
       return;
     }
     if (modalData.amount <= 0) {
-      toast.error('Хатолик', 'Сўралган суммани киритинг');
+      toast.error("Хатолик", "Сўралган суммани киритинг");
       return;
     }
     if (editItem) {
@@ -195,28 +221,37 @@ const RequestMoney = () => {
       };
       try {
         await payRequisition(editItem.requisitionId, payload);
-        toast.success('Муваффақиятли', 'Пул берилди');
+        toast.success("Муваффақиятли", "Пул берилди");
         handleCloseCreateModal();
       } catch (e: unknown) {
-        const msg = (e as { response?: { data?: { message?: string } }; message?: string })?.response?.data?.message || (e as { message?: string })?.message || '';
-        toast.error('Хатолик', `Пул беришда муаммо ${msg}`);
+        const msg =
+          (
+            e as {
+              response?: { data?: { message?: string } };
+              message?: string;
+            }
+          )?.response?.data?.message ||
+          (e as { message?: string })?.message ||
+          "";
+        toast.error("Хатолик", `Пул беришда муаммо ${msg}`);
       }
       return;
     }
     const createData: MoneyRequestCreateRequest = {
-      type: 'REQUEST_MONEY',
+      type: "REQUEST_MONEY",
       sub: {
         moneyTypeId: modalData.moneyTypeId!,
         amount: modalData.amount,
         comment: modalData.comment,
+        sourceId: modalData.buildingId!!,
       },
     };
     try {
       await createMoneyRequest(createData);
-      toast.success('Муваффақиятли', 'Пул сўрови яратилди');
+      toast.success("Муваффақиятли", "Пул сўрови яратилди");
       handleCloseCreateModal();
     } catch (e: unknown) {
-      toast.error('Хатолик', 'Пул сўрашда муаммо');
+      toast.error("Хатолик", "Пул сўрашда муаммо");
     }
   }, [modalData, editItem, toast, handleCloseCreateModal]);
 
@@ -229,29 +264,33 @@ const RequestMoney = () => {
     }
     setEditItem(row);
     setModalData({
-      moneyType: row.finance?.moneyType ?? '',
+      buildingId: 0,
+      moneyType: row.finance?.moneyType ?? "",
       moneyTypeId: row.finance?.moneyTypeId ?? null,
       amount: row.finance?.total ?? 0,
       madeAmount: row.finance?.made ?? 0,
-      comment: row.comment ?? '',
+      comment: row.comment ?? "",
     });
     setCreateModalOpen(true);
   }, []);
 
-  const handleCardClick = useCallback((item: MoneyRequisitionItem) => {
-    handleEdit(item);
-  }, [handleEdit]);
+  const handleCardClick = useCallback(
+    (item: MoneyRequisitionItem) => {
+      handleEdit(item);
+    },
+    [handleEdit],
+  );
 
   /** Board: Кутилмоқда → Тасдиқланди ga tashlaganda hasDetail boʻyicha mos modal ochiladi */
   const handleBoardStatusChange = useCallback(
     (item: MoneyRequisitionItem, newStatus: MoneyRequisitionStatus) => {
-      if (newStatus === 'ACCEPTED') {
+      if (newStatus === "ACCEPTED") {
         handleEdit(item);
         return;
       }
       handleStatusChange(item, newStatus);
     },
-    [handleEdit, handleStatusChange]
+    [handleEdit, handleStatusChange],
   );
 
   const moneysOptions = moneyTypes.map((m) => ({
@@ -273,7 +312,7 @@ const RequestMoney = () => {
       </div>
 
       <div className="flex-1 overflow-hidden px-4 pb-4 pt-3 relative">
-        {viewMode === 'table' ? (
+        {viewMode === "table" ? (
           <div className="flex flex-col gap-3 h-full">
             <MoneyRequisitionsTable
               filters={filters}
@@ -349,6 +388,7 @@ const RequestMoney = () => {
         open={createModalOpen}
         onOpenChange={handleCreateModalOpenChange}
         modalData={modalData}
+        buildings={buildings}
         onModalDataChange={setModalData}
         moneysOptions={moneysOptions}
         permissions={{
@@ -361,7 +401,7 @@ const RequestMoney = () => {
         onClose={handleCloseCreateModal}
         disableSave={
           !!editItem &&
-          (editItem.status === 'ARCHIVED' || editItem.status === 'ACCEPTED')
+          (editItem.status === "ARCHIVED" || editItem.status === "ACCEPTED")
         }
       />
 
@@ -373,7 +413,7 @@ const RequestMoney = () => {
         }}
         requestMoneyId={detailRequestId}
         onSuccess={invalidateAll}
-        disableSave={detailStatus === 'ARCHIVED' || detailStatus === 'ACCEPTED'}
+        disableSave={detailStatus === "ARCHIVED" || detailStatus === "ACCEPTED"}
       />
     </div>
   );
