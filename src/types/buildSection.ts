@@ -1,3 +1,5 @@
+import type { File } from "@/features/objects/types/building";
+
 export interface BuildingSection {
   id: number;
   name: string;
@@ -14,4 +16,6 @@ export interface BuildingSection {
   completionPercent: number;
   comment: string | null;
   imageUrl: string | null;
+  images: File[]
+  files: File[]
 }
