@@ -1,9 +1,6 @@
 import { memo } from 'react';
 import { Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
-import { TablePagination } from '@/components/common/TablePagination';
-
-const pageSizeOptions = [10, 20, 50, 100, 1000];
 
 interface ResourceBoardHeaderProps {
   search: string;
@@ -17,12 +14,7 @@ interface ResourceBoardHeaderProps {
 
 export const ResourceBoardHeader = memo(function ResourceBoardHeader({
   search,
-  page,
-  pageSize,
-  totalCount,
   onSearchChange,
-  onPageChange,
-  onPageSizeChange,
 }: ResourceBoardHeaderProps) {
   return (
     <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-sm border-b border-gray-200 shadow-sm px-6 py-4">
@@ -35,19 +27,6 @@ export const ResourceBoardHeader = memo(function ResourceBoardHeader({
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             className="pl-9 h-10 border-gray-300 focus:border-blue-400 focus:ring-blue-400"
-          />
-        </div>
-
-        {/* Pagination */}
-        <div className="flex items-center">
-          <TablePagination
-            page={page}
-            size={pageSize}
-            total={totalCount}
-            onPageChange={onPageChange}
-            onSizeChange={onPageSizeChange}
-            sizeOptions={pageSizeOptions}
-            showSizeSelector={true}
           />
         </div>
       </div>

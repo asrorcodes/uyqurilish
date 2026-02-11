@@ -35,6 +35,7 @@ const pageTitles: Record<string, string> = {
   '/objects': 'Объектлар',
   '/tasks/board': 'Ишлар доскаси',
   '/resource-board': 'Ресурс борд',
+  '/request-money': 'Пул сўровлари',
   '/tasks/work-plan': 'Ишлар режаси',
   '/tasks/work-types': 'Иш турлари рўйхати',
   '/tasks/works': 'Ишлар',
@@ -76,6 +77,7 @@ export interface ChatMessage {
 
 const MainLayout = memo(function MainLayout() {
   const { user } = useAuthStore();
+  const isWarehouseman = user?.roles?.includes('WAREHOUSEMAN');
   const location = useLocation();
   const { state, toggleSidebar } = useSidebar();
   const sidebarRef = useRef<HTMLDivElement>(null);
@@ -298,11 +300,11 @@ const MainLayout = memo(function MainLayout() {
                     {/* IN_PROGRESS ustuni: Pul so'rash, Yakunlash va Arxivlash */}
                     {boardHeader.selectedStatus === 'IN_PROGRESS' && (
                       <>
-                        {boardHeader.onRequestMoney && (
+                        {!isWarehouseman && boardHeader.onRequestMoney && (
                           <Button
                             size="sm"
                             variant="default"
-                            className="bg-[#635bff] hover:bg-[#5548d9]"
+                            className="bg-[#635bff] hover:bg-[#5548d9] text-white"
                             onClick={boardHeader.onRequestMoney}
                           >
                             💸 Pul so'rash
@@ -334,11 +336,11 @@ const MainLayout = memo(function MainLayout() {
                     {/* FINISHED ustuni: Pul so'rash va Arxivlash */}
                     {boardHeader.selectedStatus === 'FINISHED' && (
                       <>
-                        {boardHeader.onRequestMoney && (
+                        {!isWarehouseman && boardHeader.onRequestMoney && (
                           <Button
                             size="sm"
                             variant="default"
-                            className="bg-[#635bff] hover:bg-[#5548d9]"
+                            className="bg-[#635bff] hover:bg-[#5548d9] text-white"
                             onClick={boardHeader.onRequestMoney}
                           >
                             💸 Pul so'rash

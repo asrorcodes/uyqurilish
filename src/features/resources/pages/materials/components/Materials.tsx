@@ -211,16 +211,6 @@ const Materials = () => {
   // Fetch materials with lazy loading
   const fetchMaterials = useCallback(
     async (pageNum: number, append = false, signal?: AbortSignal) => {
-      console.log('[Materials] fetchMaterials called:', {
-        pageNum,
-        append,
-        size,
-        debouncedSearchQuery,
-        selectedBuilding,
-        selectedCategory,
-        selectedUnit,
-      });
-
       if (append) {
         setLoadingMore(true);
         // Ensure main loading is false when loading more
@@ -253,29 +243,13 @@ const Materials = () => {
 
         const total = res.metadata?.total || 0;
 
-        console.log('[Materials] fetchMaterials response:', {
-          pageNum,
-          append,
-          receivedCount: dataWithId.length,
-          totalCount: total,
-          currentDataLength: append ? 'will be updated' : dataWithId.length,
-        });
-
         setTotalCount(total);
 
         if (append) {
           setAllData((prev) => {
             const updated = [...prev, ...dataWithId];
             // Check if we have more data to load
-            // If we haven't loaded all items yet, there might be more
             const hasMoreData = updated.length < total;
-            console.log('[Materials] Append mode - updated data:', {
-              previousLength: prev.length,
-              newItems: dataWithId.length,
-              updatedLength: updated.length,
-              totalCount: total,
-              hasMoreData,
-            });
             setHasMore(hasMoreData);
             return updated;
           });
@@ -284,13 +258,7 @@ const Materials = () => {
           // Ma'lumotlarni birinchi navbatda yangilash, keyin loading holatini o'zgartirish
           // Bu emptyMessage ko'rinishini oldini oladi
           setAllData(dataWithId);
-          // Check if we have more data to load
           const hasMoreData = dataWithId.length < total;
-          console.log('[Materials] Initial load - set data:', {
-            dataLength: dataWithId.length,
-            totalCount: total,
-            hasMoreData,
-          });
           setHasMore(hasMoreData);
           // Ma'lumotlar yangilangandan keyin loading holatini o'zgartirish
           // React state update'lar asinxron bo'lgani uchun, setTimeout orqali keyingi render'da o'zgartirish
@@ -303,7 +271,6 @@ const Materials = () => {
       } catch (error: any) {
         // Ignore abort errors
         if (error.name === 'CanceledError' || error.name === 'AbortError') {
-          console.log('[Materials] Request aborted');
           return;
         }
         console.error('[Materials] Error fetching materials:', error);
@@ -361,60 +328,24 @@ const Materials = () => {
     // Wait for observerTarget to be set, loading to finish
     // Observer faqat birinchi yuklanish tugagandan keyin ishga tushishi kerak
     if (!observerTarget.current || !hasMore || loading) {
-      console.log('[Materials] IntersectionObserver setup skipped:', {
-        hasObserverTarget: !!observerTarget.current,
-        hasMore,
-        loading,
-      });
       return;
     }
-
-    console.log('[Materials] IntersectionObserver setup:', {
-      hasMore,
-      loading,
-      loadingMore,
-      currentPage,
-      observerTarget: observerTarget.current,
-    });
 
     const observer = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
-        console.log('[Materials] IntersectionObserver callback:', {
-          isIntersecting: entry.isIntersecting,
-          intersectionRatio: entry.intersectionRatio,
-          hasMore,
-          loading,
-          loadingMore,
-          currentPage,
-        });
-
         if (entry.isIntersecting && hasMore && !loading && !loadingMore) {
           const nextPage = currentPage + 1;
-          console.log(
-            '[Materials] Triggering fetchMaterials for page:',
-            nextPage
-          );
-          // Don't pass signal for infinite scroll
           fetchMaterials(nextPage, true);
-        } else {
-          console.log('[Materials] Not triggering fetchMaterials:', {
-            isIntersecting: entry.isIntersecting,
-            hasMore,
-            loading,
-            loadingMore,
-          });
         }
       },
       { threshold: 0.1 }
     );
 
     const currentTarget = observerTarget.current;
-    console.log('[Materials] Observing target:', currentTarget);
     observer.observe(currentTarget);
 
     return () => {
-      console.log('[Materials] Unobserving target:', currentTarget);
       if (currentTarget) {
         observer.unobserve(currentTarget);
       }

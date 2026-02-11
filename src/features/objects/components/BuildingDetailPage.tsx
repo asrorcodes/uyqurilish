@@ -1,17 +1,14 @@
-import { useState, useEffect, useCallback } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useState, useEffect, useCallback } from "react";
+import { useParams, useNavigate, Link } from "react-router-dom";
+import { Home, Folder, Plus, Trash2, Upload, Edit } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useAppToast } from "@/components/common/Toast";
 import {
-  Home,
-  Folder,
-  Plus,
-  Trash2,
-  Upload,
-  Edit,
-} from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { useAppToast } from '@/components/common/Toast';
-import { buildingsGet, buildingDelete, buildingUpdate } from '../api/buildingApi';
-import type { BuildingItem, BuildingUpdateRequest } from '../types/building';
+  buildingsGet,
+  buildingDelete,
+  buildingUpdate,
+} from "../api/buildingApi";
+import type { BuildingItem, BuildingUpdateRequest } from "../types/building";
 import {
   getBuildingSectionsByBuildingId,
   createBuildingSection,
@@ -19,12 +16,12 @@ import {
   updateBuildingSection,
   type BuildingSectionCreateRequest,
   type BuildingSectionUpdateRequest,
-} from '@/shared/common/buildingSectionApi';
-import { uploadBuildingImage } from '../api/buildingApi';
-import type { BuildingSection } from '@/types/buildSection';
-import { useMoneyTypes } from '@/features/employees/hooks/useEmployees';
-import { BuildingSectionDialog } from './BuildingSectionDialog';
-import { BuildingDialog } from './BuildingDialog';
+} from "@/shared/common/buildingSectionApi";
+import { uploadBuildingImage } from "../api/buildingApi";
+import type { BuildingSection } from "@/types/buildSection";
+import { useMoneyTypes } from "@/features/employees/hooks/useEmployees";
+import { BuildingSectionDialog } from "./BuildingSectionDialog";
+import { BuildingDialog } from "./BuildingDialog";
 
 const BuildingDetailPage = () => {
   const { id } = useParams<{ id: string }>();
@@ -38,7 +35,9 @@ const BuildingDetailPage = () => {
   const [sections, setSections] = useState<BuildingSection[]>([]);
   const [sectionsLoading, setSectionsLoading] = useState(false);
   const [sectionDialogOpen, setSectionDialogOpen] = useState(false);
-  const [editingSection, setEditingSection] = useState<BuildingSection | null>(null);
+  const [editingSection, setEditingSection] = useState<BuildingSection | null>(
+    null,
+  );
   const [buildingDialogOpen, setBuildingDialogOpen] = useState(false);
 
   // File upload states
@@ -67,17 +66,17 @@ const BuildingDetailPage = () => {
           page: 0,
           size: 1000, // Get enough to find the building
         });
-        
+
         const foundBuilding = response.data?.find((b) => b.id === buildingId);
-        
+
         if (foundBuilding) {
           setBuilding(foundBuilding);
         } else {
-          setBuildingError('Obyekt topilmadi');
+          setBuildingError("Obyekt topilmadi");
         }
       } catch (error: any) {
-        console.error('Error loading building:', error);
-        setBuildingError(error?.message || 'Obyekt yuklashda xatolik');
+        console.error("Error loading building:", error);
+        setBuildingError(error?.message || "Obyekt yuklashda xatolik");
       } finally {
         setBuildingLoading(false);
       }
@@ -100,29 +99,29 @@ const BuildingDetailPage = () => {
       const response = await getBuildingSectionsByBuildingId(buildingId);
       setSections(response.data || []);
     } catch (error) {
-      console.error('Error loading sections:', error);
-      toast.error('Xatolik', "Bo'limlarni yuklashda xatolik");
+      console.error("Error loading sections:", error);
+      toast.error("Xatolik", "Bo'limlarni yuklashda xatolik");
     } finally {
       setSectionsLoading(false);
     }
   };
 
   const formatCurrency = (amount: number, moneyType: string) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: moneyType === 'USD' ? 'USD' : 'UZS',
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: moneyType === "USD" ? "USD" : "UZS",
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
     }).format(amount);
   };
 
   const formatDate = (dateString: string) => {
-    if (!dateString) return '';
+    if (!dateString) return "";
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
+    return date.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
     });
   };
 
@@ -139,11 +138,14 @@ const BuildingDetailPage = () => {
   const handleDeleteSection = async (section: BuildingSection) => {
     try {
       await deleteBuildingSection(section.id);
-      toast.success('Muvaffaqiyatli', "Bo'lim o'chirildi");
+      toast.success("Muvaffaqiyatli", "Bo'lim o'chirildi");
       await loadSections();
     } catch (error: any) {
-      console.error('Section delete error:', error);
-      toast.error('Xatolik', error?.response?.data?.message || "O'chirishda xatolik");
+      console.error("Section delete error:", error);
+      toast.error(
+        "Xatolik",
+        error?.response?.data?.message || "O'chirishda xatolik",
+      );
     }
   };
 
@@ -153,15 +155,20 @@ const BuildingDetailPage = () => {
 
   const handleDeleteBuilding = async () => {
     if (!building || !buildingId) return;
-    
-    if (window.confirm(`"${building.name}" obyektini o'chirishni tasdiqlaysizmi?`)) {
+
+    if (
+      window.confirm(`"${building.name}" obyektini o'chirishni tasdiqlaysizmi?`)
+    ) {
       try {
         await buildingDelete(buildingId);
-        toast.success('Muvaffaqiyatli', 'Obyekt o\'chirildi');
-        navigate('/objects');
+        toast.success("Muvaffaqiyatli", "Obyekt o'chirildi");
+        navigate("/objects");
       } catch (error: any) {
-        console.error('Building delete error:', error);
-        toast.error('Xatolik', error?.response?.data?.message || 'O\'chirishda xatolik');
+        console.error("Building delete error:", error);
+        toast.error(
+          "Xatolik",
+          error?.response?.data?.message || "O'chirishda xatolik",
+        );
       }
     }
   };
@@ -178,7 +185,7 @@ const BuildingDetailPage = () => {
         setBuilding(updatedBuilding);
       }
     } catch (error) {
-      console.error('Error reloading building:', error);
+      console.error("Error reloading building:", error);
     }
   };
 
@@ -187,7 +194,7 @@ const BuildingDetailPage = () => {
     setUploadingImage(true);
     try {
       await uploadBuildingImage(buildingId, file);
-      toast.success('Muvaffaqiyatli', 'Rasm muvaffaqiyatli yuklandi');
+      toast.success("Muvaffaqiyatli", "Rasm muvaffaqiyatli yuklandi");
       // Reload building to get updated imageUrl
       const response = await buildingsGet({
         page: 0,
@@ -198,8 +205,11 @@ const BuildingDetailPage = () => {
         setBuilding(updatedBuilding);
       }
     } catch (error: any) {
-      console.error('Image upload error:', error);
-      toast.error('Xatolik', error?.response?.data?.message || 'Rasm yuklashda xatolik');
+      console.error("Image upload error:", error);
+      toast.error(
+        "Xatolik",
+        error?.response?.data?.message || "Rasm yuklashda xatolik",
+      );
     } finally {
       setUploadingImage(false);
     }
@@ -210,10 +220,13 @@ const BuildingDetailPage = () => {
     setUploadingDocument(true);
     try {
       // await uploadDocument(buildingId, _file);
-      toast.success('Muvaffaqiyatli', 'Ҳужжат muvaffaqiyatli yuklandi');
+      toast.success("Muvaffaqiyatli", "Ҳужжат muvaffaqiyatli yuklandi");
     } catch (error: any) {
-      console.error('Document upload error:', error);
-      toast.error('Xatolik', error?.response?.data?.message || 'Ҳужжат yuklashda xatolik');
+      console.error("Document upload error:", error);
+      toast.error(
+        "Xatolik",
+        error?.response?.data?.message || "Ҳужжат yuklashda xatolik",
+      );
     } finally {
       setUploadingDocument(false);
     }
@@ -222,9 +235,9 @@ const BuildingDetailPage = () => {
   const handleDrag = useCallback((e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (e.type === 'dragenter' || e.type === 'dragover') {
+    if (e.type === "dragenter" || e.type === "dragover") {
       setDragActive(true);
-    } else if (e.type === 'dragleave') {
+    } else if (e.type === "dragleave") {
       setDragActive(false);
     }
   }, []);
@@ -237,20 +250,20 @@ const BuildingDetailPage = () => {
 
       if (e.dataTransfer.files && e.dataTransfer.files[0]) {
         const file = e.dataTransfer.files[0];
-        if (file.type.startsWith('image/')) {
+        if (file.type.startsWith("image/")) {
           handleImageUpload(file);
         } else {
           handleDocumentUpload(file);
         }
       }
     },
-    [buildingId]
+    [buildingId],
   );
 
   const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-      if (file.type.startsWith('image/')) {
+      if (file.type.startsWith("image/")) {
         handleImageUpload(file);
       } else {
         handleDocumentUpload(file);
@@ -274,8 +287,8 @@ const BuildingDetailPage = () => {
       <div className="w-full h-96 flex items-center justify-center">
         <div className="text-center text-red-600">
           <p className="text-lg font-semibold mb-2">Xatolik yuz berdi</p>
-          <p>{buildingError || 'Obyekt topilmadi'}</p>
-          <Button onClick={() => navigate('/objects')} className="mt-4">
+          <p>{buildingError || "Obyekt topilmadi"}</p>
+          <Button onClick={() => navigate("/objects")} className="mt-4">
             Orqaga
           </Button>
         </div>
@@ -328,33 +341,41 @@ const BuildingDetailPage = () => {
       {/* Content */}
       <div className="flex-1 py-2 px-6 space-y-6">
         {/* Header and Financial Info Row */}
-        <div className="flex flex-col lg:flex-row lg:items-start gap-6 border-b border-gray-200">
+        <div className="flex flex-col lg:flex-row items-center gap-6 border-b border-gray-200">
           {/* Left: Header */}
           <div className="flex-1">
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">
+            <h1 className="text-3xl font-bold text-gray-900 mb-4">
               {building.name}
             </h1>
-            <p className="text-gray-600">
-              Шартнома: {building.contractNumber || '-'}
-            </p>
           </div>
 
           {/* Right: Financial Info */}
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-6 lg:flex-shrink-0">
+          <div className="grid grid-cols-2 md:grid-cols-7 gap-6 lg:flex-shrink-0">
+            {/* Shartnoma */}
+            <div className="flex-shrink-0">
+              <p className="text-sm text-gray-600 mb-1">Шартнома</p>
+              <p className="font-medium text-gray-900">
+                {building.contractNumber || "—"}
+              </p>
+            </div>
             <div>
               <p className="text-sm text-gray-600 mb-1">Бошланиш санаси</p>
-              <p className="font-medium text-gray-900">{formatDate(building.startDate)}</p>
+              <p className="font-medium text-gray-900">
+                {formatDate(building.startDate)}
+              </p>
             </div>
             <div>
               <p className="text-sm text-gray-600 mb-1">Тугаш санаси</p>
-              <p className="font-medium text-gray-900">{formatDate(building.endDate)}</p>
+              <p className="font-medium text-gray-900">
+                {formatDate(building.endDate)}
+              </p>
             </div>
             <div>
               <p className="text-sm text-gray-600 mb-1">Жами</p>
               <p className="font-medium text-gray-900">
                 {formatCurrency(
                   building.totalAmount || 0,
-                  building.totalAmountMoney || 'UZS'
+                  building.totalAmountMoney || "UZS",
                 )}
               </p>
             </div>
@@ -363,32 +384,30 @@ const BuildingDetailPage = () => {
               <p className="font-medium text-blue-600">
                 {formatCurrency(
                   building.usedAmount || 0,
-                  building.usedAmountMoney || 'UZS'
+                  building.usedAmountMoney || "UZS",
                 )}
               </p>
             </div>
             <div>
               <p className="text-sm text-gray-600 mb-1">Қолган</p>
               <p className="font-medium text-green-600">
-                {formatCurrency(remaining, building.totalAmountMoney || 'UZS')}
+                {formatCurrency(remaining, building.totalAmountMoney || "UZS")}
               </p>
             </div>
-          </div>
-        </div>
-
-        {/* Completion Bar */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between text-sm text-gray-600">
-            <span className="font-medium">Completion</span>
-            <span className="font-semibold text-orange-600">
-              {completionPercent}%
-            </span>
-          </div>
-          <div className="w-full bg-gray-200 rounded-full h-2">
-            <div
-              className="bg-orange-500 h-2 rounded-full transition-all"
-              style={{ width: `${completionPercent}%` }}
-            />
+            <div className="flex-1 max-w-md flex flex-col gap-3">
+              <div className="flex items-center justify-between text-sm text-gray-600">
+                <span className="font-medium">Тугаганлиги</span>
+                <span className="font-semibold text-orange-600">
+                  {completionPercent}%
+                </span>
+              </div>
+              <div className="w-full bg-gray-200 rounded-full h-2">
+                <div
+                  className="bg-orange-500 h-2 rounded-full transition-all"
+                  style={{ width: `${completionPercent}%` }}
+                />
+              </div>
+            </div>
           </div>
         </div>
 
@@ -414,12 +433,18 @@ const BuildingDetailPage = () => {
               {sections.map((section) => (
                 <div
                   key={section.id}
-                  onClick={() => navigate(`/objects/${buildingId}/sections/${section.id}`)}
+                  onClick={() =>
+                    navigate(`/objects/${buildingId}/sections/${section.id}`)
+                  }
                   className="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow cursor-pointer"
                 >
                   <div className="flex items-start gap-3">
                     <div className="flex-shrink-0">
-                      <Folder className="text-blue-600" size={24} strokeWidth={2} />
+                      <Folder
+                        className="text-blue-600"
+                        size={24}
+                        strokeWidth={2}
+                      />
                     </div>
                     <div className="flex-1 min-w-0">
                       <h3 className="font-semibold text-gray-900 mb-1">
@@ -479,8 +504,8 @@ const BuildingDetailPage = () => {
             onDrop={handleDrop}
             className={`border-2 border-dashed rounded-lg p-12 text-center transition-colors ${
               dragActive
-                ? 'border-blue-500 bg-blue-50'
-                : 'border-gray-300 bg-gray-50'
+                ? "border-blue-500 bg-blue-50"
+                : "border-gray-300 bg-gray-50"
             }`}
           >
             <input
@@ -496,7 +521,7 @@ const BuildingDetailPage = () => {
               className="cursor-pointer flex flex-col items-center gap-3"
             >
               <Upload
-                className={`${dragActive ? 'text-blue-500' : 'text-gray-400'}`}
+                className={`${dragActive ? "text-blue-500" : "text-gray-400"}`}
                 size={32}
               />
               <div>
@@ -578,8 +603,9 @@ const BuildingDetailPage = () => {
           setEditingSection(null);
         }}
         onSubmit={async (data) => {
-          if (!buildingId) return { success: false, error: 'Building ID topilmadi' };
-          
+          if (!buildingId)
+            return { success: false, error: "Building ID topilmadi" };
+
           try {
             if (editingSection) {
               // Update existing section
@@ -593,7 +619,7 @@ const BuildingDetailPage = () => {
                 endedDate: data.endedDate || null,
               };
               await updateBuildingSection(editingSection.id, updateData);
-              toast.success('Muvaffaqiyatli', "Bo'lim yangilandi");
+              toast.success("Muvaffaqiyatli", "Bo'lim yangilandi");
             } else {
               // Create new section
               const createData: BuildingSectionCreateRequest = {
@@ -606,12 +632,12 @@ const BuildingDetailPage = () => {
                 endedDate: data.endedDate || null,
               };
               await createBuildingSection(createData);
-              toast.success('Muvaffaqiyatli', "Bo'lim qo'shildi");
+              toast.success("Muvaffaqiyatli", "Bo'lim qo'shildi");
             }
             await loadSections();
             return { success: true };
           } catch (error: any) {
-            console.error('Section save error:', error);
+            console.error("Section save error:", error);
             return {
               success: false,
               error: error?.response?.data?.message || "Saqlashda xatolik",
@@ -629,8 +655,9 @@ const BuildingDetailPage = () => {
           setBuildingDialogOpen(false);
         }}
         onSubmit={async (data) => {
-          if (!buildingId) return { success: false, error: 'Building ID topilmadi' };
-          
+          if (!buildingId)
+            return { success: false, error: "Building ID topilmadi" };
+
           try {
             const updateData: BuildingUpdateRequest = {
               name: data.name,
@@ -643,16 +670,17 @@ const BuildingDetailPage = () => {
               lat: data.lat,
               lang: data.lang,
               comment: data.comment,
+              color: data.color,
             };
             await buildingUpdate(buildingId, updateData);
-            toast.success('Muvaffaqiyatli', 'Obyekt yangilandi');
+            toast.success("Muvaffaqiyatli", "Obyekt yangilandi");
             await reloadBuilding();
             return { success: true };
           } catch (error: any) {
-            console.error('Building update error:', error);
+            console.error("Building update error:", error);
             return {
               success: false,
-              error: error?.response?.data?.message || 'Yangilashda xatolik',
+              error: error?.response?.data?.message || "Yangilashda xatolik",
             };
           }
         }}
@@ -664,4 +692,3 @@ const BuildingDetailPage = () => {
 };
 
 export default BuildingDetailPage;
-

@@ -20,6 +20,8 @@ interface RequestMoneyDetailModalProps {
   onOpenChange: (open: boolean) => void;
   requestMoneyId: number | null;
   onSuccess?: () => void;
+  /** ARCHIVED yoki ACCEPTED bo'lsa Saqlash tugmasi disabled */
+  disableSave?: boolean;
 }
 
 const formatCurrency = (value: number) =>
@@ -30,6 +32,7 @@ export const RequestMoneyDetailModal = ({
   onOpenChange,
   requestMoneyId,
   onSuccess,
+  disableSave = false,
 }: RequestMoneyDetailModalProps) => {
   const toast = useAppToast();
   const [loading, setLoading] = useState(false);
@@ -233,8 +236,8 @@ export const RequestMoneyDetailModal = ({
           <Button
             variant="default"
             onClick={handleSavePayments}
-            disabled={saving || works.length === 0}
-            className="flex items-center gap-2 bg-[#635bff] hover:bg-[#5548d9]"
+            disabled={saving || works.length === 0 || disableSave}
+            className="flex items-center text-white gap-2 bg-[#635bff] hover:bg-[#5548d9]"
           >
             Сақлаш
           </Button>

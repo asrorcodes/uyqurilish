@@ -322,7 +322,6 @@ export const WorkOrderCreateDialog = ({
           // r.price har doim number bo'lishi kerak (getAllSelectedItems funksiyasida qaytarilmoqda)
           // Agar r.price undefined/null bo'lsa, 0 ga teng bo'ladi
           const price = typeof r.price === 'number' ? r.price : 0;
-          // Debug: console.log qo'shamiz
           if (price === 0) {
             console.warn('Technique resource price is 0:', {
               resourceTypeId: r.resourceTypeId,

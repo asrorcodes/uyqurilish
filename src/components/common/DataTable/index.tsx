@@ -344,13 +344,8 @@ export function DataTable<
 
       // Get current width or default from column config
       const column = columns.find((col) => col.id === columnId);
-      console.log('column', column);
-
       const defaultWidth = column?.width ? (column.width / 100) * 1000 : 150;
-      console.log('defaultWidth', defaultWidth);
-
       const currentWidth = columnWidths[columnId] || defaultWidth;
-      console.log('currentWidth', currentWidth);
 
       // Keyingi column'ni displayColumns dan topamiz (faqat ko'rinadigan column'lar)
       const nextColumnId =
@@ -725,9 +720,7 @@ export function DataTable<
                               {enableFavorite && onToggleFavorite && (
                                 <button
                                   onClick={() => {
-                                    console.log('star button');
                                     if (onToggleFavorite) {
-                                      console.log('star button if');
                                       startTransition(() => {
                                         onToggleFavorite(row.id);
                                       });

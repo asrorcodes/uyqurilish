@@ -5,9 +5,9 @@ import {
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
-} from 'lucide-react';
-import { useState, useRef, useEffect, useMemo } from 'react';
-import React from 'react';
+} from "lucide-react";
+import { useState, useRef, useEffect, useMemo } from "react";
+import React from "react";
 
 import {
   Table,
@@ -16,14 +16,14 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
-import { Button } from '@/components/ui/button';
-import { useSidebar } from '@/components/ui/sidebar';
+} from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { useSidebar } from "@/components/ui/sidebar";
 
-import type { DataTableConfig } from './types';
+import type { DataTableConfig } from "./types";
 
 type DataTableProps<
-  T extends { id: number | string; isFavorite?: boolean; children?: T[] }
+  T extends { id: number | string; isFavorite?: boolean; children?: T[] },
 > = {
   data: T[];
   config: DataTableConfig<T>;
@@ -41,11 +41,11 @@ type DataTableProps<
   columnOrder?: string[];
   onVisibleColumnsChange?: (visible: string[]) => void;
   onColumnOrderChange?: (order: string[]) => void;
-  currentSorts?: Array<{ field: string; direction: 'asc' | 'desc' }>;
+  currentSorts?: Array<{ field: string; direction: "asc" | "desc" }>;
 };
 function findRowById<T extends { id: number | string; children?: T[] }>(
   data: T[],
-  id: number | string
+  id: number | string,
 ): T | undefined {
   for (const item of data) {
     if (item.id === id) return item;
@@ -63,7 +63,7 @@ export function DataTree<
     isFavorite?: boolean;
     children?: T[];
     isResource?: boolean;
-  }
+  },
 >({
   data,
   config,
@@ -72,7 +72,7 @@ export function DataTree<
   onExpand,
   modifiedRows = [],
   startIndex: externalStartIndex,
-  storageKey = 'datatree-widths',
+  storageKey = "datatree-widths",
   visibleColumns: externalVisibleColumns,
   columnOrder: externalColumnOrder,
   onVisibleColumnsChange: _onVisibleColumnsChange,
@@ -80,14 +80,14 @@ export function DataTree<
   currentSorts = [],
 }: DataTableProps<T>) {
   // Sidebar holatini aniqlash (agar SidebarProvider ichida bo'lsa)
-  let sidebarState: 'expanded' | 'collapsed' = 'expanded';
+  let sidebarState: "expanded" | "collapsed" = "expanded";
   try {
     // eslint-disable-next-line react-hooks/rules-of-hooks
     const sidebar = useSidebar();
     sidebarState = sidebar.state;
   } catch {
     // useSidebar hook'i mavjud bo'lmasa (SidebarProvider ichida emas), default expanded
-    sidebarState = 'expanded';
+    sidebarState = "expanded";
   }
 
   const [currentPage] = useState(1); // setCurrentPage is not used (pagination is disabled)
@@ -98,7 +98,7 @@ export function DataTree<
   const [expandedRows, setExpandedRows] = useState<(number | string)[]>([]);
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>({});
   const [windowWidth, setWindowWidth] = useState(
-    typeof window !== 'undefined' ? window.innerWidth : 1920
+    typeof window !== "undefined" ? window.innerWidth : 1920,
   );
   const tableRef = useRef<HTMLTableElement>(null);
 
@@ -124,7 +124,7 @@ export function DataTree<
     actions = [],
     enablePagination = true,
     itemsPerPage = 10,
-    emptyMessage = 'Маълумот топилмади',
+    emptyMessage = "Маълумот топилмади",
     onSortChange,
   } = config;
 
@@ -145,7 +145,7 @@ export function DataTree<
     if (!externalVisibleColumns && !externalColumnOrder) {
       try {
         const savedVisibility = localStorage.getItem(
-          `${storageKey}-visibility`
+          `${storageKey}-visibility`,
         );
         const savedOrder = localStorage.getItem(`${storageKey}-order`);
 
@@ -153,10 +153,10 @@ export function DataTree<
           const parsed = JSON.parse(savedVisibility);
           // Filter to only include existing columns
           const validVisible = parsed.filter((id: string) =>
-            allColumnIds.includes(id)
+            allColumnIds.includes(id),
           );
           setInternalVisibleColumns(
-            validVisible.length > 0 ? validVisible : allColumnIds
+            validVisible.length > 0 ? validVisible : allColumnIds,
           );
         } else {
           setInternalVisibleColumns(allColumnIds);
@@ -166,16 +166,16 @@ export function DataTree<
           const parsed = JSON.parse(savedOrder);
           // Filter to only include existing columns
           const validOrder = parsed.filter((id: string) =>
-            allColumnIds.includes(id)
+            allColumnIds.includes(id),
           );
           setInternalColumnOrder(
-            validOrder.length > 0 ? validOrder : allColumnIds
+            validOrder.length > 0 ? validOrder : allColumnIds,
           );
         } else {
           setInternalColumnOrder(allColumnIds);
         }
       } catch (error) {
-        console.error('Failed to load column settings:', error);
+        console.error("Failed to load column settings:", error);
         setInternalVisibleColumns(allColumnIds);
         setInternalColumnOrder(allColumnIds);
       }
@@ -196,7 +196,7 @@ export function DataTree<
     if (externalVisibleColumns && externalVisibleColumns.length > 0) {
       // Faqat visibleColumns da bor column'larni olamiz
       const visible = columns.filter((col) =>
-        externalVisibleColumns.includes(col.id)
+        externalVisibleColumns.includes(col.id),
       );
 
       // Agar external columnOrder berilgan bo'lsa, shu tartibda ko'rsatamiz
@@ -261,7 +261,7 @@ export function DataTree<
   const handleResizeStart = (
     e: React.MouseEvent,
     columnId: string,
-    columnIndex: number
+    columnIndex: number,
   ) => {
     e.preventDefault();
     e.stopPropagation();
@@ -288,8 +288,8 @@ export function DataTree<
       nextStartWidth: nextWidth,
     };
 
-    document.addEventListener('mousemove', handleMouseMove);
-    document.addEventListener('mouseup', handleMouseUp);
+    document.addEventListener("mousemove", handleMouseMove);
+    document.addEventListener("mouseup", handleMouseUp);
   };
 
   const handleMouseMove = (e: MouseEvent) => {
@@ -323,27 +323,27 @@ export function DataTree<
       try {
         localStorage.setItem(
           `${storageKey}-${columnId}`,
-          String(columnWidths[columnId])
+          String(columnWidths[columnId]),
         );
         if (nextColumnId) {
           localStorage.setItem(
             `${storageKey}-${nextColumnId}`,
-            String(columnWidths[nextColumnId])
+            String(columnWidths[nextColumnId]),
           );
         }
       } catch (error) {
-        console.error('Failed to save column widths:', error);
+        console.error("Failed to save column widths:", error);
       }
     }
     resizingRef.current = null;
-    document.removeEventListener('mousemove', handleMouseMove);
-    document.removeEventListener('mouseup', handleMouseUp);
+    document.removeEventListener("mousemove", handleMouseMove);
+    document.removeEventListener("mouseup", handleMouseUp);
   };
 
   useEffect(() => {
     return () => {
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
+      document.removeEventListener("mousemove", handleMouseMove);
+      document.removeEventListener("mouseup", handleMouseUp);
     };
   }, []);
 
@@ -353,14 +353,14 @@ export function DataTree<
       setWindowWidth(window.innerWidth);
     };
 
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
   }, []);
 
   const handleCellClick = (
     rowId: number | string,
     field: keyof T,
-    editable?: boolean
+    editable?: boolean,
   ) => {
     if (!editable || !onCellEdit) return;
     setEditingCell({ rowId, field });
@@ -369,7 +369,7 @@ export function DataTree<
   const handleInputChange = (
     rowId: number | string,
     field: keyof T,
-    value: any
+    value: any,
   ) => {
     if (onCellEdit) {
       onCellEdit(rowId, field, value);
@@ -389,7 +389,7 @@ export function DataTree<
       if (!isExpanded && row && row.children === undefined) {
         // onExpand async bo'lishi mumkin, lekin biz state'ni darhol yangilaymiz
         Promise.resolve(onExpand?.(rowId)).catch((err) => {
-          console.error('Error expanding row:', err);
+          console.error("Error expanding row:", err);
         });
       }
       return isExpanded ? prev.filter((id) => id !== rowId) : [...prev, rowId];
@@ -404,14 +404,14 @@ export function DataTree<
     const accessor = String(column.accessor);
     const existingSort = currentSorts.find((s) => s.field === accessor);
 
-    let newSorts: Array<{ field: string; direction: 'asc' | 'desc' }>;
+    let newSorts: Array<{ field: string; direction: "asc" | "desc" }>;
 
     if (!existingSort) {
       // Add new sort (ascending)
-      newSorts = [{ field: accessor, direction: 'asc' }];
-    } else if (existingSort.direction === 'asc') {
+      newSorts = [{ field: accessor, direction: "asc" }];
+    } else if (existingSort.direction === "asc") {
       // Change to descending
-      newSorts = [{ field: accessor, direction: 'desc' }];
+      newSorts = [{ field: accessor, direction: "desc" }];
     } else {
       // Remove sort
       newSorts = [];
@@ -432,7 +432,7 @@ export function DataTree<
       return <ArrowUpDown size={14} className="text-gray-400" />;
     }
 
-    if (currentSort.direction === 'asc') {
+    if (currentSort.direction === "asc") {
       return <ArrowUp size={14} className="text-blue-500" />;
     }
 
@@ -442,7 +442,7 @@ export function DataTree<
   const renderChildRows = (
     parentRow: T,
     level = 1,
-    parentIndex = 0
+    parentIndex = 0,
   ): React.ReactElement[] | null => {
     const childRows = parentRow.children || [];
     const hasPotentialChildren = !parentRow.isResource; // YANGI: Faqat isResource bo'lmaganlarda children bo'ladi
@@ -494,16 +494,13 @@ export function DataTree<
           <TableRow
             className={`border-b ${
               isModified
-                ? 'bg-yellow-50 hover:bg-yellow-100'
-                : 'bg-blue-50/30 hover:bg-blue-50/50'
-            } ${selectedRows.includes(childRow.id) ? 'bg-blue-100' : ''} ${
-              childRow.isFavorite ? 'bg-amber-50' : ''
+                ? "bg-yellow-50 hover:bg-yellow-100"
+                : "bg-white hover:bg-gray-50"
+            } ${selectedRows.includes(childRow.id) ? "bg-blue-100" : ""} ${
+              childRow.isFavorite ? "bg-amber-50" : ""
             }`}
             style={{
-              backgroundColor:
-                level > 0
-                  ? `rgba(59, 130, 246, ${0.05 + (level - 1) * 0.02})`
-                  : undefined,
+              backgroundColor: level > 0 ? undefined : undefined,
             }}
           >
             <TableCell className="border border-gray-200 text-center font-medium">
@@ -536,15 +533,15 @@ export function DataTree<
                 return null;
               }
 
-              const cellValue = String(childRow[col.accessor] || '');
+              const cellValue = String(childRow[col.accessor] || "");
               const maxLength = col.maxLength || 50;
               const displayValue =
                 cellValue.length > maxLength
-                  ? cellValue.slice(0, maxLength) + '...'
+                  ? cellValue.slice(0, maxLength) + "..."
                   : cellValue;
 
               const isEditable =
-                typeof col.editable === 'function'
+                typeof col.editable === "function"
                   ? col.editable(childRow)
                   : col.editable;
 
@@ -552,7 +549,7 @@ export function DataTree<
                 <TableCell
                   key={col.id}
                   className={`border border-gray-200 ${
-                    level > 0 ? 'bg-blue-50/20' : ''
+                    level > 0 ? "bg-blue-50/20" : ""
                   }`}
                 >
                   {col.render ? (
@@ -567,7 +564,7 @@ export function DataTree<
                         handleInputChange(
                           childRow.id,
                           col.accessor,
-                          e.target.value
+                          e.target.value,
                         )
                       }
                       onBlur={handleInputBlur}
@@ -580,7 +577,7 @@ export function DataTree<
                         handleCellClick(childRow.id, col.accessor, isEditable)
                       }
                       className={`w-full px-2 min-h-[10px] ${
-                        isEditable ? 'cursor-text hover:bg-blue-50' : ''
+                        isEditable ? "cursor-text hover:bg-blue-50" : ""
                       } truncate`}
                       title={cellValue}
                     >
@@ -629,14 +626,14 @@ export function DataTree<
   // Sidebar holatiga qarab table kengligini aniqlash - joriy ekran o'lchamiga moslashtirish
   const calculateMaxWidth = () => {
     // Sidebar kengligini hisoblaymiz (taxminiy)
-    const sidebarWidth = sidebarState === 'collapsed' ? 12 : 256;
+    const sidebarWidth = sidebarState === "collapsed" ? 12 : 256;
     // Joriy ekran kengligidan sidebar va padding ni ayiramiz
     const availableWidth = windowWidth - sidebarWidth;
     // Minimum va maximum chegaralar
     const minWidth = 800;
     const maxCalculatedWidth = Math.max(
       minWidth,
-      Math.min(availableWidth, 3000)
+      Math.min(availableWidth, 3000),
     );
     return `${maxCalculatedWidth}px`;
   };
@@ -644,17 +641,17 @@ export function DataTree<
   return (
     <div
       className="space-y-4 w-full"
-      style={{ maxWidth: windowWidth >= 1024 ? calculateMaxWidth() : '100%' }}
+      style={{ maxWidth: windowWidth >= 1024 ? calculateMaxWidth() : "100%" }}
     >
       <div className="border border-gray-200 rounded-md w-full overflow-x-auto ">
         <div className="min-w-full inline-block align-middle overflow-x-auto">
           <Table
             ref={tableRef}
             className="border-collapse w-full  overflow-x-auto"
-            style={{ tableLayout: 'auto', minWidth: '100%' }}
+            style={{ tableLayout: "auto", minWidth: "100%" }}
           >
             <colgroup>
-              <col style={{ width: '60px' }} />
+              <col style={{ width: "60px" }} />
               {displayColumns.map((col) => (
                 <col
                   key={col.id}
@@ -663,7 +660,7 @@ export function DataTree<
                   }}
                 />
               ))}
-              {actions.length > 0 && <col style={{ width: '120px' }} />}
+              {actions.length > 0 && <col style={{ width: "120px" }} />}
             </colgroup>
             <TableHeader>
               <TableRow className="bg-gray-100">
@@ -683,7 +680,7 @@ export function DataTree<
                       <div className="flex items-center gap-2 flex-1 min-w-0">
                         <span className="truncate" title={col.label}>
                           {col.label}
-                        </span>{' '}
+                        </span>{" "}
                         {/* title qo'shish */}
                         {col.sortable !== false && onSortChange && (
                           <button
@@ -698,7 +695,7 @@ export function DataTree<
                       <div
                         onMouseDown={(e) => handleResizeStart(e, col.id, index)}
                         className="absolute right-0 top-0 bottom-0 flex items-center justify-center w-3 cursor-col-resize hover:bg-blue-100 transition-colors z-10"
-                        style={{ userSelect: 'none' }}
+                        style={{ userSelect: "none" }}
                       >
                         <GripVertical
                           size={14}
@@ -736,11 +733,12 @@ export function DataTree<
                   return (
                     <React.Fragment key={row.id}>
                       <TableRow
-                        className={`hover:bg-gray-50 border-b border-gray-200 font-semibold text-gray-900 bg-white ${
-                          isModified ? 'bg-yellow-50 hover:bg-yellow-100' : ''
+                        className={`hover:bg-blue-50/50 border-b border-gray-200 font-semibold text-gray-900 bg-blue-50/30 ${
+                          // O'ZGARTIRILDI: bg-white dan bg-blue-50/30 ga
+                          isModified ? "bg-yellow-50 hover:bg-yellow-100" : ""
                         } ${
-                          selectedRows.includes(row.id) ? 'bg-blue-50' : ''
-                        } ${(row as any).isFavorite ? 'bg-amber-50' : ''}`}
+                          selectedRows.includes(row.id) ? "bg-blue-50" : ""
+                        } ${(row as any).isFavorite ? "bg-amber-50" : ""}`}
                       >
                         <TableCell className="border border-gray-200 text-center font-medium">
                           <div className="flex items-center justify-center">
@@ -767,14 +765,14 @@ export function DataTree<
                             return null;
                           }
 
-                          const cellValue = String(row[col.accessor] || '');
+                          const cellValue = String(row[col.accessor] || "");
                           const maxLength = col.maxLength || 50;
                           const displayValue =
                             cellValue.length > maxLength
-                              ? cellValue.slice(0, maxLength) + '...'
+                              ? cellValue.slice(0, maxLength) + "..."
                               : cellValue;
                           const isEditable =
-                            typeof col.editable === 'function'
+                            typeof col.editable === "function"
                               ? col.editable(row)
                               : col.editable;
 
@@ -795,7 +793,7 @@ export function DataTree<
                                     handleInputChange(
                                       row.id,
                                       col.accessor,
-                                      e.target.value
+                                      e.target.value,
                                     )
                                   }
                                   onBlur={handleInputBlur}
@@ -808,13 +806,13 @@ export function DataTree<
                                     handleCellClick(
                                       row.id,
                                       col.accessor,
-                                      isEditable
+                                      isEditable,
                                     )
                                   }
                                   className={`w-full px-2 min-h-[10px] ${
                                     isEditable
-                                      ? 'cursor-text hover:bg-blue-50'
-                                      : ''
+                                      ? "cursor-text hover:bg-blue-50"
+                                      : ""
                                   } truncate`}
                                   title={cellValue}
                                 >

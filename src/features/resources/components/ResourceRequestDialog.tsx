@@ -157,7 +157,6 @@ export const ResourceRequestDialog = memo(
       //     return qty > 0;
       //   });
 
-      //   console.log('isFormValid: allItemsHaveQuantity', allItemsHaveQuantity);
 
       return true;
     }, [requestSource, requestItems, requestQty]);

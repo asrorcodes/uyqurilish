@@ -1,5 +1,6 @@
 import { memo, useCallback, useMemo, useState, useEffect } from 'react';
 import { Search, LayoutGrid, Table2, Loader2, RefreshCw } from 'lucide-react';
+import { useAuthStore } from '@/features/auth/store/useAuthStore';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import type { BoardFilters as BoardFiltersType } from '../types';
@@ -32,6 +33,9 @@ export const BoardFilters = memo(
     onRefresh,
     isRefreshing = false,
   }: BoardFiltersProps) => {
+    const { user } = useAuthStore();
+    const isWarehouseman = user?.roles?.includes('WAREHOUSEMAN');
+
     // Local search state for immediate UI feedback
     const [localSearch, setLocalSearch] = useState(filters.search || '');
     
@@ -220,43 +224,45 @@ export const BoardFilters = memo(
             />
           </div>
 
-          {/* Бригадир (bir nechta tanlash mumkin) */}
-          <div className="flex flex-col w-[160px] min-w-[160px]">
-            <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-              Биргадирлар
-            </label>
-            <MultiSelectEditableCombobox
-              values={
-                !filters.bossId || filters.bossId.length === 0
-                  ? ['__ALL__']
-                  : filters.bossId
-              }
-              options={brigadirOptions}
-              onChange={(vals) => {
-                if (!vals || vals.length === 0) {
-                  updateFilter('bossId', []);
-                  return;
+          {/* Бригадир (bir nechta tanlash mumkin) – jadval rejimida ko'rinmasin */}
+          {viewMode !== 'table' && (
+            <div className="flex flex-col w-[160px] min-w-[160px]">
+              <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                Биргадирлар
+              </label>
+              <MultiSelectEditableCombobox
+                values={
+                  !filters.bossId || filters.bossId.length === 0
+                    ? ['__ALL__']
+                    : filters.bossId
                 }
-
-                if (vals.includes('__ALL__')) {
-                  const hadPrev = !!filters.bossId && filters.bossId.length > 0;
-
-                  if (!hadPrev) {
-                    const clean = vals.filter((v) => v !== '__ALL__');
-                    updateFilter('bossId', clean);
+                options={brigadirOptions}
+                onChange={(vals) => {
+                  if (!vals || vals.length === 0) {
+                    updateFilter('bossId', []);
                     return;
                   }
 
-                  updateFilter('bossId', []);
-                  return;
-                }
+                  if (vals.includes('__ALL__')) {
+                    const hadPrev = !!filters.bossId && filters.bossId.length > 0;
 
-                updateFilter('bossId', vals);
-              }}
-              placeholder="Биргадир"
-              allowCustomValue={false}
-            />
-          </div>
+                    if (!hadPrev) {
+                      const clean = vals.filter((v) => v !== '__ALL__');
+                      updateFilter('bossId', clean);
+                      return;
+                    }
+
+                    updateFilter('bossId', []);
+                    return;
+                  }
+
+                  updateFilter('bossId', vals);
+                }}
+                placeholder="Биргадир"
+                allowCustomValue={false}
+              />
+            </div>
+          )}
 
           {/* Start Date */}
           <div className="flex flex-col w-[150px] min-w-[150px]">
@@ -301,7 +307,7 @@ export const BoardFilters = memo(
           )}
 
           {/* View Toggle */}
-          {onViewModeChange && (
+          {onViewModeChange && !isWarehouseman && (
             <div className="flex items-center gap-1 border border-gray-300 rounded-md p-0.5 bg-gray-50 shrink-0">
               <Button
                 variant={viewMode === 'board' ? 'default' : 'ghost'}

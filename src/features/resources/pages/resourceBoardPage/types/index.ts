@@ -6,6 +6,7 @@ export interface ResourceRequisition {
   date: string | null;
   count: number;
   status: ResourceRequisitionStatus;
+  buildingName: string;
 }
 
 export interface ResourceRequisitionListMetadataOther {
@@ -36,6 +37,8 @@ export interface ResourceRequisitionItem {
   imageUrl: string;
   requestAmount: number;
   madeAmount: number;
+  planPrice: number;
+  unitPrice: number;
   status: ResourceRequisitionItemStatus;
 }
 

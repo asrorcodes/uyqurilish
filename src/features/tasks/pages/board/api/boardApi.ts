@@ -62,7 +62,7 @@ interface ActiveBoardApiItem {
   username: string;
   createdAt: string;
   workCategory: string;
-  status: 'IN_PROGRESS' | 'COMPLETED';
+  status: 'IN_PROGRESS' | 'PENDING' | 'COMPLETED';
   requiredWorkId: number;
   buildingSectionName?: string;
   startDate?: string | null;
@@ -126,12 +126,19 @@ const transformCreatedBoardItem = (
   };
 };
 
-// Transform ActiveBoardApiItem to BoardWorkItem (for IN_PROGRESS and FINISHED)
-const transformActiveBoardItem = (item: ActiveBoardApiItem): BoardWorkItem => {
+// Transform ActiveBoardApiItem to BoardWorkItem (for IN_PROGRESS, PENDING, FINISHED)
+// frontendStatus: WAREHOUSEMAN uchun ustun to'g'ri ko'rsatilishi kerak (CREATED / IN_PROGRESS / FINISHED)
+const transformActiveBoardItem = (
+  item: ActiveBoardApiItem,
+  frontendStatus?: BoardStatus
+): BoardWorkItem => {
   // Response'da amount va boshqa maydonlar yo'q, shuning uchun default qiymatlar
   const progress = item.prePaymentPercent ?? 0;
   const totalAmount = 0; // API'dan kelmaydi
   const completedAmount = 0; // API'dan kelmaydi
+  const status: BoardStatus =
+    frontendStatus ??
+    (item.status === 'COMPLETED' ? 'FINISHED' : 'IN_PROGRESS');
 
   return {
     id: item.id,
@@ -147,7 +154,7 @@ const transformActiveBoardItem = (item: ActiveBoardApiItem): BoardWorkItem => {
     moneyType: '',
     moneyTypeId: 0,
     unitPrice: 0,
-    status: item.status === 'COMPLETED' ? 'FINISHED' : 'IN_PROGRESS',
+    status,
     buildingName: '',
     buildingId: 0,
     buildingSectionName: item.buildingSectionName || '',
@@ -267,13 +274,17 @@ const transformWorksItem = (item: WorksItem): BoardWorkItem => {
   };
 };
 
+// Board lazy loading: har sahifada 20 ta
+const BOARD_PAGE_SIZE = 20;
+
 // Get CREATED items ("Яратилди" ustuni) from board API
+export type GetCreatedWorksResult = { data: BoardWorkItem[]; total: number };
 export const getCreatedWorks = async (
   params: CreatedWorksParams
-): Promise<BoardWorkItem[]> => {
+): Promise<GetCreatedWorksResult> => {
   const {
     page = 0,
-    size = 100, // Default size increased to 100 to match API example
+    size = BOARD_PAGE_SIZE,
     buildingIds,
     buildingSectionIds,
     workCategoryIds,
@@ -331,7 +342,9 @@ export const getCreatedWorks = async (
     metadata?: { page: number; size: number; total: number };
   }>(`/works/boards/requires?${searchParams.toString()}`);
 
-  return (response.data.data || []).map(transformCreatedBoardItem);
+  const data = (response.data.data || []).map(transformCreatedBoardItem);
+  const total = response.data.metadata?.total ?? data.length;
+  return { data, total };
 };
 
 // Get CREATED work detail by ID
@@ -420,12 +433,18 @@ export interface ActiveWorksParams {
 }
 
 // Get IN_PROGRESS and FINISHED items (from board orders API)
+export type GetActiveWorksResult = {
+  inProgress: BoardWorkItem[];
+  finished: BoardWorkItem[];
+  inProgressTotal: number;
+  finishedTotal: number;
+};
 export const getActiveWorks = async (
   params: ActiveWorksParams = {}
-): Promise<{ inProgress: BoardWorkItem[]; finished: BoardWorkItem[] }> => {
+): Promise<GetActiveWorksResult> => {
   const {
     page = 0,
-    size = 20,
+    size = BOARD_PAGE_SIZE,
     buildingIds,
     buildingSectionIds,
     workCategoryIds,
@@ -435,7 +454,9 @@ export const getActiveWorks = async (
     endDate,
   } = params;
 
-  const buildSearchParams = (status: 'IN_PROGRESS' | 'COMPLETED') => {
+  const buildSearchParams = (
+    status: 'IN_PROGRESS' | 'PENDING' | 'COMPLETED'
+  ) => {
     const sp = new URLSearchParams();
     sp.append('status', status);
     sp.append('page', String(page));
@@ -494,12 +515,77 @@ export const getActiveWorks = async (
     metadata?: { page: number; size: number; total: number };
   }>(`/works/boards/orders?${buildSearchParams('COMPLETED')}`);
 
-  return {
-    inProgress: (inProgressResponse.data.data || []).map(
-      transformActiveBoardItem
-    ),
-    finished: (finishedResponse.data.data || []).map(transformActiveBoardItem),
-  };
+  const inProgress = (inProgressResponse.data.data || []).map((item) =>
+    transformActiveBoardItem(item)
+  );
+  const finished = (finishedResponse.data.data || []).map((item) =>
+    transformActiveBoardItem(item)
+  );
+  const inProgressTotal = inProgressResponse.data.metadata?.total ?? inProgress.length;
+  const finishedTotal = finishedResponse.data.metadata?.total ?? finished.length;
+  return { inProgress, finished, inProgressTotal, finishedTotal };
+};
+
+// Orders API orqali bitta status bo'yicha ishlarni olish (WAREHOUSEMAN: IN_PROGRESS / PENDING / COMPLETED)
+// frontendStatus: qaysi ustunda ko'rsatish (CREATED / IN_PROGRESS / FINISHED)
+export type GetOrdersByStatusResult = { data: BoardWorkItem[]; total: number };
+export const getOrdersByStatus = async (
+  params: ActiveWorksParams = {},
+  apiStatus: 'IN_PROGRESS' | 'PENDING' | 'COMPLETED',
+  frontendStatus?: BoardStatus
+): Promise<GetOrdersByStatusResult> => {
+  const {
+    page = 0,
+    size = 20,
+    buildingIds,
+    buildingSectionIds,
+    workCategoryIds,
+    bossIds,
+    search,
+    startDate,
+    endDate,
+  } = params;
+
+  const sp = new URLSearchParams();
+  sp.append('status', apiStatus);
+  sp.append('page', String(page));
+  sp.append('size', String(size));
+
+  if (buildingIds?.length) {
+    buildingIds.forEach((id) => {
+      if (id) sp.append('buildingId', id);
+    });
+  }
+  if (buildingSectionIds?.length) {
+    buildingSectionIds.forEach((id) => {
+      if (id) sp.append('sectionId', id);
+    });
+  }
+  if (workCategoryIds?.length) {
+    workCategoryIds.forEach((id) => {
+      if (id) sp.append('categoryId', id);
+    });
+  }
+  if (bossIds?.length) {
+    bossIds.forEach((id) => {
+      if (id) sp.append('bossId', id);
+    });
+  }
+  if (search?.trim()) sp.append('search', search.trim());
+  if (startDate) sp.append('start', startDate);
+  if (endDate) sp.append('end', endDate);
+
+  const response = await api.get<{
+    data: ActiveBoardApiItem[];
+    statusCode: number;
+    message: string | null;
+    metadata?: { page: number; size: number; total: number };
+  }>(`/works/boards/orders?${sp.toString()}`);
+
+  const items = response.data.data || [];
+  const data = items.map((item) => transformActiveBoardItem(item, frontendStatus));
+  const total = response.data.metadata?.total ?? data.length;
+  return { data, total };
 };
 
 // Get ARCHIVED items (from board orders API)
@@ -564,7 +650,9 @@ export const getArchivedWorks = async (
     metadata?: { page: number; size: number; total: number };
   }>(`/works/boards/orders?${sp.toString()}`);
 
-  return (response.data.data || []).map(transformActiveBoardItem);
+  return (response.data.data || []).map((item) =>
+    transformActiveBoardItem(item),
+  );
 };
 
 // Create work order (POST request to /works/boards/orders)
@@ -767,6 +855,21 @@ export const getWorkOrderResourcesByRequiredWorkId = async (
   return res.data.data || [];
 };
 
+// Consume resources (POST /foreman/works/orders/resources/all)
+export interface ConsumeResourceItem {
+  resourceTypeId: number;
+  unitPrice: number;
+  amount: number;
+  moneyTypeId: number;
+  workOrderId: number;
+}
+
+export const consumeResourcesToWorkOrder = async (
+  resources: ConsumeResourceItem[]
+): Promise<void> => {
+  await api.post('/foreman/works/orders/resources/all', resources);
+};
+
 // Return resources API
 export interface ReturnResourceRequest {
   id: number;
@@ -826,10 +929,10 @@ export const moveToProgress = async (
 };
 
 // Update work status (for moving between IN_PROGRESS, FINISHED, and ARCHIVED)
-// Uses PATCH /works/boards/orders/{id}?status=COMPLETED or ARCHIVED
+// Uses PATCH /works/boards/orders/{id}?status=COMPLETED | PENDING | ARCHIVED (FOREMAN: Якунланди → PENDING)
 export const updateWorkStatus = async (
   id: number,
-  status: 'IN_PROGRESS' | 'COMPLETED' | 'ARCHIVED'
+  status: 'IN_PROGRESS' | 'COMPLETED' | 'PENDING' | 'ARCHIVED'
 ): Promise<BoardWorkItem> => {
   // PATCH request to update status
   const response = await api.patch<ActiveBoardApiItem>(
@@ -1152,17 +1255,31 @@ export const getBalance = async (): Promise<BalanceResponse> => {
 };
 
 // ==========================================
-// GET WORKS TABLE DATA (GET /works/tables/requires)
+// GET WORKS TABLE DATA (GET /works/boards/requires)
 // ==========================================
 
 export interface WorksTableItem {
   id: number;
   workType: string;
+  workCode: string;
   unit: string;
+  completePercent: number;
   amount: number;
-  completeAmount: number | null;
-  progressAmount: number | null;
+  completeAmount: number;
+  username: string;
+  workCategory: string;
+  createdAt: string;
+  status: string;
+  buildingName: string;
+  buildingSectionName: string;
+  unitPrice: number;
+  moneyTypeId: number;
+  startDate: string | null;
+  endDate: string | null;
+  comment: string | null;
+  progressAmount: number;
   restPlanAmount: number;
+  order: number;
 }
 
 export interface WorksTableResponse {
@@ -1197,14 +1314,14 @@ export const getWorksTable = async (
   }
 
   const res = await api.get<WorksTableResponse>(
-    `/works/tables/requires?${searchParams.toString()}`,
+    `/works/boards/requires?${searchParams.toString()}`,
     { signal }
   );
   return res.data;
 };
 
 // ==========================================
-// GET WORKS TABLE DETAIL (GET /works/tables/requires/{id})
+// GET WORKS TABLE DETAIL (GET /works/boards/requires/{id})
 // ==========================================
 
 export interface WorksTableDetail {
@@ -1214,6 +1331,7 @@ export interface WorksTableDetail {
   unit: string;
   amount: number;
   completeAmount: number;
+  completePercent?: number;
   username: string;
   workCategory: string;
   buildingName: string;
@@ -1223,6 +1341,8 @@ export interface WorksTableDetail {
   startDate: string | null;
   endDate: string | null;
   comment: string | null;
+  progressAmount?: number;
+  restPlanAmount?: number;
 }
 
 export interface WorksTableDetailResponse {
@@ -1236,7 +1356,7 @@ export const getWorksTableDetail = async (
   id: number
 ): Promise<WorksTableDetailResponse> => {
   const res = await api.get<WorksTableDetailResponse>(
-    `/works/tables/requires/${id}`
+    `/works/boards/requires/${id}`
   );
   return res.data;
 };

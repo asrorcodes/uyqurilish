@@ -42,6 +42,19 @@ const statusOptions = [
   { label: "Yakunlangan", value: 'FINISHED' },
 ];
 
+const defaultColors = [
+  { name: 'Blue', code: '#3B82F6' },
+  { name: 'Red', code: '#EF4444' },
+  { name: 'Green', code: '#22C55E' },
+  { name: 'Orange', code: '#F97316' },
+  { name: 'Purple', code: '#A855F7' },
+  { name: 'Pink', code: '#EC4899' },
+  { name: 'Teal', code: '#14B8A6' },
+  { name: 'Yellow', code: '#EAB308' },
+  { name: 'Indigo', code: '#6366F1' },
+  { name: 'Cyan', code: '#06B6D4' },
+];
+
 export const BuildingDialog = ({
   open,
   onClose,
@@ -59,6 +72,7 @@ export const BuildingDialog = ({
     totalAmountMoney: string;
     status: 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED' | 'SUSPENDED';
     comment: string;
+    color: string;
   }>({
     name: '',
     contractNumber: '',
@@ -68,6 +82,7 @@ export const BuildingDialog = ({
     totalAmountMoney: 'UZS',
     status: 'NOT_STARTED',
     comment: '',
+    color: '#3B82F6', // Default Blue
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -83,6 +98,7 @@ export const BuildingDialog = ({
         totalAmountMoney: building.totalAmountMoney || 'UZS',
         status: building.status || 'NOT_STARTED',
         comment: building.comment || '',
+        color: building.color || '#3B82F6',
       });
     } else {
       setFormData({
@@ -94,6 +110,7 @@ export const BuildingDialog = ({
         totalAmountMoney: 'UZS',
         status: 'NOT_STARTED',
         comment: '',
+        color: '#3B82F6',
       });
     }
     setErrors({});
@@ -151,6 +168,7 @@ export const BuildingDialog = ({
         lat: 0,
         lang: 0,
         comment: formData.comment.trim() || null,
+        color: formData.color, // Rang qo'shildi
       };
 
       const result = await onSubmit(submitData);
@@ -316,6 +334,60 @@ export const BuildingDialog = ({
                 ))}
               </SelectContent>
             </Select>
+          </div>
+
+          {/* Color Picker */}
+          <div>
+            <Label>Ранг</Label>
+            <div className="space-y-3">
+              {/* Preset Colors */}
+              <div className="flex flex-wrap gap-2">
+                {defaultColors.map((color) => (
+                  <button
+                    key={color.code}
+                    type="button"
+                    onClick={() => setFormData({ ...formData, color: color.code })}
+                    className={`w-10 h-10 rounded-md border-2 transition-all ${
+                      formData.color === color.code
+                        ? 'border-gray-900 scale-110'
+                        : 'border-gray-300 hover:border-gray-400'
+                    }`}
+                    style={{ backgroundColor: color.code }}
+                    title={color.name}
+                  />
+                ))}
+              </div>
+              
+              {/* Custom Color Picker */}
+              <div className="flex items-center gap-3">
+                <Label htmlFor="customColor" className="text-sm text-gray-600">
+                  Бошқа ранг:
+                </Label>
+                <div className="flex items-center gap-2">
+                  <input
+                    id="customColor"
+                    type="color"
+                    value={formData.color}
+                    onChange={(e) =>
+                      setFormData({ ...formData, color: e.target.value })
+                    }
+                    className="w-12 h-10 rounded border border-gray-300 cursor-pointer"
+                  />
+                  <Input
+                    value={formData.color.toUpperCase()}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      if (/^#[0-9A-F]{0,6}$/i.test(value)) {
+                        setFormData({ ...formData, color: value });
+                      }
+                    }}
+                    placeholder="#3B82F6"
+                    className="w-28 uppercase"
+                    maxLength={7}
+                  />
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* Comment */}

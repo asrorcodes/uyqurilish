@@ -12,6 +12,8 @@ import type { WorkCategoryItem } from '../../work-categories/types/workCategory'
 interface KanbanColumnProps {
   status: BoardStatus;
   title: string;
+  /** API metadata.total – jami kartochkalar soni (ustun sarlavhasida) */
+  total?: number;
   works: BoardWorkItem[];
   categories: WorkCategoryItem[];
   isLoading?: boolean;
@@ -27,6 +29,7 @@ interface KanbanColumnProps {
   onCategoryFilterChange?: (categoryIds: number[]) => void;
   onDuplicate?: (work: BoardWorkItem) => void;
   onArchive?: (work: BoardWorkItem) => void;
+  canArchive?: (work: BoardWorkItem) => boolean;
   onDelete?: (work: BoardWorkItem) => void;
   color?: string;
   selectedIds?: number[];
@@ -41,6 +44,7 @@ export const KanbanColumn = memo(
   ({
     status,
     title,
+    total,
     works,
     categories,
     isLoading,
@@ -52,6 +56,7 @@ export const KanbanColumn = memo(
     onCategoryFilterChange,
     onDuplicate,
     onArchive,
+    canArchive,
     onDelete,
     color,
     selectedIds,
@@ -240,10 +245,10 @@ export const KanbanColumn = memo(
         <div className="flex items-center justify-between mb-3 px-2">
           <div className="flex items-center gap-2">
             <h2 className="text-[13px] font-semibold text-gray-700 tracking-wide uppercase">
-              {title}
+              {total != null ? `${title} (${total})` : title}
             </h2>
             <span className="inline-flex items-center justify-center rounded-full bg-gray-200 text-gray-700 text-xs font-semibold min-w-[24px] h-6">
-              {works.length}
+              {total != null ? `${works.length} / ${total}` : works.length}
             </span>
             {status === 'CREATED' && onAddNew && (
               <button
@@ -417,6 +422,7 @@ export const KanbanColumn = memo(
                   onCardClick={onCardClick}
                   onDuplicate={onDuplicate}
                   onArchive={onArchive}
+                  canArchive={canArchive}
                   onDelete={onDelete}
                   isSelected={selectedIds?.includes(work.id)}
                   onToggleSelect={onToggleSelect}

@@ -33,6 +33,7 @@ import {
   getCreatedWorkDetail,
   getRequiredResourcesForCreatedWork,
   getWorkOrderResourcesByRequiredWorkId,
+  consumeResourcesToWorkOrder,
   type CreatedWorkDetail,
   type RequiredResourceItem,
   type WorkOrderResourceHistoryItem,
@@ -42,6 +43,7 @@ import type { BoardWorkItem } from '../types';
 import { useAppToast } from '@/components/common/Toast';
 import { ImagePreviewDialog } from '@/features/resources/components/ImagePreviewDialog';
 import { WorkReportDialog } from '../../works/components/WorkReportDialog';
+import { FormattedNumberInput } from '@/components/common/inputs/FormattedNumberInput';
 import { api } from '@/shared/lib/axios';
 
 interface ViewCreatedWorkModalProps {
@@ -78,6 +80,9 @@ export const ViewCreatedWorkModal = ({
   const [resourcesLoading, setResourcesLoading] = useState(false);
   const [resourcesError, setResourcesError] = useState<string | null>(null);
   const [resourcesTotal, setResourcesTotal] = useState(0);
+  const [selectedResourceIds, setSelectedResourceIds] = useState<number[]>([]);
+  const [quantities, setQuantities] = useState<Record<number, number>>({});
+  const [consumeLoading, setConsumeLoading] = useState(false);
 
   // Resource usage history state
   const [historyTab, setHistoryTab] = useState<
@@ -285,6 +290,8 @@ export const ViewCreatedWorkModal = ({
       setResourcesItems([]);
       setResourcesError(null);
       setResourcesTotal(0);
+      setSelectedResourceIds([]);
+      setQuantities({});
       setHistoryTab('all');
       setHistoryItems([]);
       setHistoryError(null);
@@ -317,6 +324,79 @@ export const ViewCreatedWorkModal = ({
     },
     []
   );
+
+  const formatNumberWithDecimals = useCallback(
+    (value: number | null | undefined): string => {
+      if (value === null || value === undefined || isNaN(value)) return '0';
+      return Number(value).toLocaleString('en-US', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 3,
+      });
+    },
+    []
+  );
+
+  const toggleResourceSelect = useCallback(
+    (resourceTypeId: number, _item: RequiredResourceItem) => {
+      setSelectedResourceIds((prev) =>
+        prev.includes(resourceTypeId)
+          ? prev.filter((id) => id !== resourceTypeId)
+          : [...prev, resourceTypeId]
+      );
+    },
+    []
+  );
+
+  const updateResourceQuantity = useCallback((resourceTypeId: number, value: number) => {
+    setQuantities((prev) => ({
+      ...prev,
+      [resourceTypeId]: value,
+    }));
+  }, []);
+
+  const summaryResourceItems = resourcesItems.filter(
+    (item) =>
+      selectedResourceIds.includes(item.resourceTypeId) &&
+      (quantities[item.resourceTypeId] ?? 0) > 0
+  );
+
+  const handleConsumeResources = useCallback(async () => {
+    if (!work?.id || summaryResourceItems.length === 0) return;
+
+    setConsumeLoading(true);
+    try {
+      const payload = summaryResourceItems.map((item) => ({
+        resourceTypeId: item.resourceTypeId,
+        unitPrice: item.price ?? 0,
+        amount: quantities[item.resourceTypeId] ?? 0,
+        moneyTypeId: 1,
+        workOrderId: work.id,
+      }));
+
+      await consumeResourcesToWorkOrder(payload);
+
+      toast.success('Muvaffaqiyatli', 'Ресурслар сарфланди');
+      summaryResourceItems.forEach((item) => {
+        toggleResourceSelect(item.resourceTypeId, item);
+        updateResourceQuantity(item.resourceTypeId, 0);
+      });
+    } catch (error: any) {
+      console.error('Error consuming resources:', error);
+      toast.error(
+        'Xatolik',
+        error?.response?.data?.message || 'Ресурсларни сарфлашда хатолик'
+      );
+    } finally {
+      setConsumeLoading(false);
+    }
+  }, [
+    work?.id,
+    summaryResourceItems,
+    quantities,
+    toast,
+    toggleResourceSelect,
+    updateResourceQuantity,
+  ]);
 
   // Format file size
   const formatFileSize = (bytes: number): string => {
@@ -468,10 +548,26 @@ export const ViewCreatedWorkModal = ({
                             {!resourcesLoading &&
                               !resourcesError &&
                               resourcesItems.map((item) => {
+                                const checked =
+                                  selectedResourceIds.includes(
+                                    item.resourceTypeId
+                                  );
+                                const qty = quantities[item.resourceTypeId];
+                                const isDisabled =
+                                  resourcesTab === 'TECHNIQUE'
+                                    ? false
+                                    : item.amount === 0;
+
                                 return (
                                   <div
                                     key={`${item.resourceTypeId}-${item.code}`}
-                                    className="px-4 py-3 hover:bg-gray-50 transition"
+                                    className={`px-4 py-3 rounded-md transition ${
+                                      checked
+                                        ? 'bg-blue-50/40'
+                                        : isDisabled
+                                          ? 'bg-gray-100 cursor-not-allowed opacity-60'
+                                          : 'hover:bg-gray-50'
+                                    }`}
                                   >
                                     <div className="flex items-center gap-3">
                                       {item.url ? (
@@ -491,13 +587,9 @@ export const ViewCreatedWorkModal = ({
                                       )}
 
                                       <div className="flex-1 min-w-0">
-                                        {' '}
-                                        {/* min-w-0 qo'shildi */}
                                         <div className="flex items-center gap-2 flex-wrap">
-                                          {' '}
-                                          {/* flex-wrap qo'shildi */}
                                           <div
-                                            className="font-semibold truncate max-w-[250px]" // max-width qo'shildi
+                                            className="font-semibold truncate max-w-[250px]"
                                             title={item.name}
                                           >
                                             {item.name}
@@ -528,15 +620,61 @@ export const ViewCreatedWorkModal = ({
                                               item?.usedAmount || 0
                                             )}
                                           </span>
-                                          {item.totalUsedPrice != null && (
-                                            <span className="text-gray-500 whitespace-nowrap">
-                                              • Миқдор фарқи:{' '}
-                                              {formatNumber(
-                                                item.amount - item.usedAmount
-                                              )}
-                                            </span>
-                                          )}
                                         </div>
+                                      </div>
+
+                                      <div className="w-[120px] flex-shrink-0">
+                                        <div className="text-xs text-gray-500 mb-1">
+                                          Миқдор
+                                        </div>
+                                        <FormattedNumberInput
+                                          value={
+                                            qty !== undefined && qty !== null
+                                              ? typeof qty === 'number'
+                                                ? Number(qty.toFixed(2))
+                                                : qty
+                                              : undefined
+                                          }
+                                          onChange={(value) => {
+                                            if (!isDisabled) {
+                                              const formattedValue =
+                                                typeof value === 'number'
+                                                  ? Number(value.toFixed(2))
+                                                  : value;
+                                              updateResourceQuantity(
+                                                item.resourceTypeId,
+                                                formattedValue
+                                              );
+                                              if (
+                                                formattedValue > 0 &&
+                                                !selectedResourceIds.includes(
+                                                  item.resourceTypeId
+                                                )
+                                              ) {
+                                                toggleResourceSelect(
+                                                  item.resourceTypeId,
+                                                  item
+                                                );
+                                              }
+                                              if (
+                                                formattedValue === 0 &&
+                                                selectedResourceIds.includes(
+                                                  item.resourceTypeId
+                                                )
+                                              ) {
+                                                toggleResourceSelect(
+                                                  item.resourceTypeId,
+                                                  item
+                                                );
+                                              }
+                                            }
+                                          }}
+                                          disabled={isDisabled}
+                                          className="h-9 text-right"
+                                          allowDecimals={true}
+                                          emptyWhenZero={true}
+                                          data-resource-id={item.resourceTypeId}
+                                        />
                                       </div>
                                     </div>
                                   </div>
@@ -544,6 +682,90 @@ export const ViewCreatedWorkModal = ({
                               })}
                           </div>
                         </div>
+
+                        {summaryResourceItems.length > 0 && (
+                          <div className="border rounded-xl bg-gray-50 p-4 mt-4">
+                            <div className="flex items-center justify-between mb-3">
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm font-semibold text-gray-700">
+                                  Танланган ресурслар
+                                </span>
+                                <span className="text-xs text-gray-500">
+                                  {summaryResourceItems.length} та
+                                </span>
+                              </div>
+                            </div>
+                            <div className="space-y-2 max-h-[120px] overflow-y-auto">
+                              {summaryResourceItems.map((item) => {
+                                const qty =
+                                  quantities[item.resourceTypeId] ?? 0;
+                                return (
+                                  <div
+                                    key={item.resourceTypeId}
+                                    className="flex items-center justify-between text-sm bg-white px-3 py-2 rounded border group"
+                                  >
+                                    <div className="flex items-center gap-2 flex-1">
+                                      <span className="font-medium truncate max-w-[200px]">
+                                        {item.name}
+                                      </span>
+                                      <span className="text-gray-500">
+                                        {formatNumberWithDecimals(qty)}
+                                      </span>
+                                      <span className="text-gray-500">
+                                        {item.unit || 'дона'}
+                                      </span>
+                                    </div>
+                                    <button
+                                      onClick={() => {
+                                        toggleResourceSelect(
+                                          item.resourceTypeId,
+                                          item
+                                        );
+                                        updateResourceQuantity(
+                                          item.resourceTypeId,
+                                          0
+                                        );
+                                      }}
+                                      className="opacity-0 group-hover:opacity-100 transition-opacity text-red-500 hover:text-red-700"
+                                      title="Ўчириш"
+                                    >
+                                      <X size={16} />
+                                    </button>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                            <div className="mt-4 flex items-center justify-end gap-2 pt-3 border-t">
+                              <Button
+                                variant="outline"
+                                onClick={() => {
+                                  summaryResourceItems.forEach((item) => {
+                                    toggleResourceSelect(
+                                      item.resourceTypeId,
+                                      item
+                                    );
+                                    updateResourceQuantity(
+                                      item.resourceTypeId,
+                                      0
+                                    );
+                                  });
+                                }}
+                                className="h-9 px-4"
+                              >
+                                Бекор қилиш
+                              </Button>
+                              <Button
+                                onClick={handleConsumeResources}
+                                disabled={consumeLoading}
+                                className="bg-[#635bff] hover:bg-[#5548d9] text-white h-9 px-4"
+                              >
+                                {consumeLoading
+                                  ? 'Юкланмоқда...'
+                                  : 'Ресурсни сарфлаш'}
+                              </Button>
+                            </div>
+                          </div>
+                        )}
                     </div>
                   )}
                 </div>

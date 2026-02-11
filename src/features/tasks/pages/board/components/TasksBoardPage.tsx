@@ -17,6 +17,8 @@ import type {
   BoardStatus,
 } from '../types';
 import { useBoardData } from '../hooks/useBoardData';
+import { boardWorkItemToTableItem } from '../utils/boardTableUtils';
+import { useAuthStore } from '@/features/auth/store/useAuthStore';
 import { Loader2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useBoardHeader } from '../context/BoardHeaderContext';
@@ -24,6 +26,9 @@ import { useBoardHeader } from '../context/BoardHeaderContext';
 const TasksBoardPage = () => {
   const toast = useAppToast();
   const boardHeader = useBoardHeader();
+  const { user } = useAuthStore();
+  const isWarehouseman = user?.roles?.includes('WAREHOUSEMAN');
+  const isForeman = user?.roles?.includes('FOREMAN');
   const [filters, setFilters] = useState<BoardFiltersType>({});
   const [selectedWork, setSelectedWork] = useState<BoardWorkItem | null>(null);
   const [moveModalOpen, setMoveModalOpen] = useState(false);
@@ -50,8 +55,6 @@ const TasksBoardPage = () => {
   // Archived column visibility state
   const [showArchived, setShowArchived] = useState(false);
   
-  // Refresh state for WorksTable
-  const [tableRefreshTrigger, setTableRefreshTrigger] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Permissions state
@@ -83,7 +86,27 @@ const TasksBoardPage = () => {
     handleDeleteCreatedWork,
     handleDeleteWorkOrder,
     refetch,
+    hasMoreCreated,
+    loadMoreCreated,
+    loadingMoreCreated,
+    hasMoreActive,
+    loadMoreActive,
+    loadingMoreActive,
+    createdTotal,
+    inProgressTotal,
+    finishedTotal,
   } = useBoardData(filters, showArchived);
+
+  // Jadval uchun ma'lumot – board cache'dan (API alohida so'rov yuborilmaydi)
+  const tableDataFromBoard = useMemo(() => {
+    const combined: BoardWorkItem[] = [
+      ...created,
+      ...inProgress,
+      ...finished,
+      ...(showArchived ? archived : []),
+    ];
+    return combined.map(boardWorkItemToTableItem);
+  }, [created, inProgress, finished, archived, showArchived]);
 
   // Filters'larni localStorage'да сақлаш / ўқиш
   // Key: 'board-filters'
@@ -251,7 +274,13 @@ const TasksBoardPage = () => {
   }, []);
 
   const handleCardClick = useCallback((work: BoardWorkItem) => {
-    // CREATED ustunidagi kartalar uchun ViewCreatedWorkModal ochiladi (faqat ko'rish)
+    // WAREHOUSEMAN: birinchi ustun (Жараёнда) orders API dan - detail GET /works/boards/orders/{id}
+    if (isWarehouseman && work.status === 'CREATED') {
+      setEditWork(work);
+      setEditModalOpen(true);
+      return;
+    }
+    // Oddiy user: CREATED ustunidagi kartalar uchun ViewCreatedWorkModal (requires API)
     if (work.status === 'CREATED') {
       setViewCreatedWork(work);
       setViewCreatedModalOpen(true);
@@ -260,7 +289,7 @@ const TasksBoardPage = () => {
       setEditWork(work);
       setEditModalOpen(true);
     }
-  }, []);
+  }, [isWarehouseman]);
 
   // Modal ichidagi "Сақлаш" bosilganda board ma'lumotlarini yangilaymiz
   // Asosiy POST so'rov MoveToProgressModal ichida /works/boards/orders ga yuboriladi
@@ -318,14 +347,18 @@ const TasksBoardPage = () => {
       }
 
       // Qolgan kombinatsiyalarni hook orqali backend bilan yangilaymiz
-      // Permission tekshiruvi: IN_PROGRESS <-> FINISHED uchun isUpdateChildStatus true bo'lishi kerak
-      if (
-        (work.status === 'IN_PROGRESS' && newStatus === 'FINISHED') ||
-        (work.status === 'FINISHED' && newStatus === 'IN_PROGRESS')
-      ) {
+      // Permission: IN_PROGRESS <-> FINISHED. WAREHOUSEMAN: Кутилмоқда → Якунланди (PATCH COMPLETED) har doim ruxsat
+      const isMoveToFinished =
+        work.status === 'IN_PROGRESS' && newStatus === 'FINISHED';
+      const isMoveToInProgress =
+        work.status === 'FINISHED' && newStatus === 'IN_PROGRESS';
+      if (isMoveToFinished || isMoveToInProgress) {
+        const allowedForWarehouseman =
+          isWarehouseman && isMoveToFinished; // WAREHOUSEMAN: faqat Кутилмоқда → Якунланди
         if (
-          !workRequestPermissions ||
-          !workRequestPermissions.isUpdateChildStatus
+          !allowedForWarehouseman &&
+          (!workRequestPermissions ||
+            !workRequestPermissions.isUpdateChildStatus)
         ) {
           toast.error(
             'Хатолик',
@@ -336,7 +369,7 @@ const TasksBoardPage = () => {
       }
       handleStatusChangeApi(work, newStatus, insertIndex);
     },
-    [handleStatusChangeApi, workRequestPermissions, toast]
+    [handleStatusChangeApi, workRequestPermissions, toast, isWarehouseman]
   );
 
   const handleModalOpenChange = useCallback((open: boolean) => {
@@ -380,6 +413,16 @@ const TasksBoardPage = () => {
     // TODO: Implement duplicate API call
     // toast.success('Muvaffaqiyatli', 'Иш дубликат қилинди');
   }, []);
+
+  // FOREMAN: arxivlash yo'q; WAREHOUSEMAN: faqat Кутилмоқда (IN_PROGRESS) ustunida arxivlash yo'q
+  const canArchive = useCallback(
+    (work: BoardWorkItem) => {
+      if (isForeman) return false;
+      if (isWarehouseman && work.status === 'IN_PROGRESS') return false;
+      return true;
+    },
+    [isForeman, isWarehouseman]
+  );
 
   // Handle archive work
   const handleArchive = useCallback(
@@ -609,26 +652,17 @@ const TasksBoardPage = () => {
     }
   }, [boardHeader?.setActions]);
 
-  // Handle refresh - works for both board and table views
+  // Handle refresh – board va jadval bir xil cache'dan foydalanadi, refetch() ikkalasini yangilaydi
   const handleRefresh = useCallback(async () => {
     setIsRefreshing(true);
     try {
-      if (viewMode === 'board') {
-        // Refresh board data
-        await refetch();
-      } else {
-        // Refresh table data
-        setTableRefreshTrigger((prev) => prev + 1);
-      }
+      await refetch();
     } catch (error) {
       console.error('Error refreshing data:', error);
     } finally {
-      // Keep loading state for a bit to show feedback
-      setTimeout(() => {
-        setIsRefreshing(false);
-      }, 500);
+      setTimeout(() => setIsRefreshing(false), 500);
     }
-  }, [viewMode, refetch]);
+  }, [refetch]);
 
   return (
     <div className="h-full flex flex-col bg-slate-50">
@@ -651,7 +685,7 @@ const TasksBoardPage = () => {
           <WorksTable
             size={tableSize}
             searchQuery={filters.search}
-            refreshTrigger={tableRefreshTrigger}
+            dataFromBoard={tableDataFromBoard}
           />
         ) : loading ? (
           <div className="h-full flex items-center justify-center">
@@ -707,6 +741,7 @@ const TasksBoardPage = () => {
             onCategoryFilterChange={handleCategoryFilterChange}
             onDuplicate={handleDuplicate}
             onArchive={handleArchive}
+            canArchive={canArchive}
             onDelete={handleDelete}
             onAddNew={handleAddNew}
             selectedIds={selectedWorkIds}
@@ -715,6 +750,22 @@ const TasksBoardPage = () => {
             searchQuery={filters.search}
             showArchived={showArchived}
             onShowArchivedChange={setShowArchived}
+            columnTitleOverrides={
+              isWarehouseman
+                ? { CREATED: 'Жараёнда', IN_PROGRESS: 'Кутилмоқда' }
+                : isForeman
+                  ? { FINISHED: 'Кутилмоқда' }
+                  : undefined
+            }
+            hasMoreCreated={hasMoreCreated}
+            loadMoreCreated={loadMoreCreated}
+            loadingMoreCreated={loadingMoreCreated}
+            hasMoreActive={hasMoreActive}
+            loadMoreActive={loadMoreActive}
+            loadingMoreActive={loadingMoreActive}
+            createdTotal={createdTotal}
+            inProgressTotal={inProgressTotal}
+            finishedTotal={finishedTotal}
           />
         )}
       </div>
@@ -738,6 +789,8 @@ const TasksBoardPage = () => {
           work={editWork}
           onSuccess={handleEditSuccess}
           permissions={workRequestPermissions}
+          isForeman={isForeman}
+          isWarehouseman={isWarehouseman}
         />
       )}
 

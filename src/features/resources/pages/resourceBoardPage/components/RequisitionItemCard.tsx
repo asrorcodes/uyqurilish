@@ -1,6 +1,7 @@
 import { memo, useMemo, useCallback } from 'react';
 import { CheckCircle2, Check, X, Eye } from 'lucide-react';
 import type { ResourceRequisitionItem, ColumnStatus } from '../types';
+import { useAuthStore } from '@/features/auth/store/useAuthStore';
 
 interface RequisitionItemCardProps {
   item: ResourceRequisitionItem;
@@ -57,6 +58,8 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
   draggedItem,
   onClickImage,
 }: RequisitionItemCardProps) {
+  const { user } = useAuthStore();
+
   const isDragging = useMemo(
     () => draggedItem?.item.id === item.id,
     [draggedItem?.item.id, item.id]
@@ -193,6 +196,12 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
   );
 
   const hasImage = useMemo(() => !!item.imageUrl, [item.imageUrl]);
+  const isSupplier = useMemo(() => {
+    return user?.roles?.includes('SUPPLIER');
+  }, [user?.roles]);
+  const isAdmin = useMemo(() => {
+    return user?.roles?.includes('ADMIN');
+  }, [user?.roles]);
 
   return (
     <div
@@ -223,6 +232,17 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
             {item.name}
           </div>
         </div>
+        {(isSupplier || isAdmin) && (
+          <div className="text-xs">
+            <span className="text-gray-500">Сумма:</span>
+            <span className="font-semibold text-gray-900 ml-1">
+              {(item.unitPrice * item.madeAmount).toLocaleString('en-US', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 3,
+              })}
+            </span>
+          </div>
+        )}
       </div>
       <div
         className={`flex items-center justify-between mt-1.5 pt-1.5 border-t ${
@@ -250,40 +270,40 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
             <>
               <span className="text-gray-300">•</span>
               <div className="text-xs">
-                <span className="text-gray-500">Бажарилган:</span>
+                <span className="text-gray-500">Берилди:</span>
                 <span className="font-semibold text-green-600 ml-1">
-                  {item.madeAmount} {item.unit}
+                  {item.madeAmount}
                 </span>
               </div>
             </>
           )}
-        </div>
-        <div className="flex items-center gap-1.5 flex-shrink-0">
-          {fromStatus === 'send' && (canAcceptSend || canRejectSend) && (
-            <>
-              {canAcceptSend && (
-                <button
-                  onClick={handleAccept}
-                  className="p-1 rounded-md bg-green-50 hover:bg-green-100 transition-colors group"
-                  title="Тасдиқлаш"
-                >
-                  <Check className="size-3.5 text-green-600 group-hover:text-green-700" />
-                </button>
-              )}
-              {canRejectSend && (
-                <button
-                  onClick={handleReject}
-                  className="p-1 rounded-md bg-red-50 hover:bg-red-100 transition-colors group"
-                  title="Рад этиш"
-                >
-                  <X className="size-3.5 text-red-600 group-hover:text-red-700" />
-                </button>
-              )}
-            </>
-          )}
-          {fromStatus === 'done' && (
-            <CheckCircle2 className="size-3.5 text-green-500" />
-          )}
+          <div className="flex items-center gap-1.5 flex-shrink-0">
+            {fromStatus === 'send' && (canAcceptSend || canRejectSend) && (
+              <>
+                {canAcceptSend && (
+                  <button
+                    onClick={handleAccept}
+                    className="p-1 rounded-md bg-green-50 hover:bg-green-100 transition-colors group"
+                    title="Тасдиқлаш"
+                  >
+                    <Check className="size-3.5 text-green-600 group-hover:text-green-700" />
+                  </button>
+                )}
+                {canRejectSend && (
+                  <button
+                    onClick={handleReject}
+                    className="p-1 rounded-md bg-red-50 hover:bg-red-100 transition-colors group"
+                    title="Рад этиш"
+                  >
+                    <X className="size-3.5 text-red-600 group-hover:text-red-700" />
+                  </button>
+                )}
+              </>
+            )}
+            {fromStatus === 'done' && (
+              <CheckCircle2 className="size-3.5 text-green-500" />
+            )}
+          </div>
         </div>
       </div>
     </div>

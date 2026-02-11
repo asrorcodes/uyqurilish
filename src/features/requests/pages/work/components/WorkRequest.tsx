@@ -149,14 +149,6 @@ const WorkRequest = () => {
         const isUpdateStatus = Boolean(item?.permission?.isUpdateStatus);
         const isDelete = Boolean(item?.permission?.isDelete);
 
-        console.log('WorkRequest Permissions:', {
-          isCreate,
-          isUpdate,
-          isUpdateStatus,
-          isDelete,
-          item,
-        });
-
         setCanCreate(isCreate);
         setCanUpdate(isUpdate);
         setCanUpdateStatus(isUpdateStatus);

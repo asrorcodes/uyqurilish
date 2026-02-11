@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback, useRef } from "react";
 import {
   worksRequiredGet,
   worksRequiredCreate,
@@ -16,20 +16,38 @@ import {
   type ResourceCreateRequest,
   type ResourceUpdateRequest,
   getBrigadirs,
-} from '../api/workplanApi';
+  getWorkRequiredById,
+  getResourceTypes,
+  type ResourceType,
+} from "../api/workplanApi";
 import type {
   WorkItem,
   UnitItem,
   MoneyTypeItem,
   ResourceItem,
-} from '../types/workPlan';
+  WorkPlanData,
+} from "../types/workPlan";
 
 // ======================================
 // WORKS REQUIRED HOOK
 // ======================================
 
-export const useWorksRequired = (params: WorksRequiredParams) => {
+export const useWorksRequired = (
+  params: WorksRequiredParams & { infiniteScroll?: boolean },
+) => {
+  const {
+    infiniteScroll = false,
+    size: paramSize = 10,
+    ...restParams
+  } = params;
+  const size = infiniteScroll ? (params.size ?? 20) : paramSize;
+
   const [works, setWorks] = useState<WorkItem[]>([]);
+  const [allData, setAllData] = useState<WorkItem[]>([]);
+  const [currentPage, setCurrentPage] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [resources, setResources] = useState<ResourceType[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [metadata, setMetadata] = useState({
@@ -37,26 +55,122 @@ export const useWorksRequired = (params: WorksRequiredParams) => {
     size: 10,
     total: 0,
   });
+  const paramsRef = useRef(restParams);
+  paramsRef.current = restParams;
 
-  const fetchWorks = async () => {
-    setLoading(true);
-    setError(null);
+  const fetchWorksPage = useCallback(
+    async (pageNum: number, append: boolean, signal?: AbortSignal) => {
+      const p = {
+        ...paramsRef.current,
+        page: pageNum,
+        size,
+      };
+      if (append) {
+        setLoadingMore(true);
+        setLoading(false);
+      } else {
+        setLoading(true);
+        setLoadingMore(false);
+      }
+      setError(null);
+      try {
+        const res = await worksRequiredGet(p);
+        if (signal?.aborted) return;
+        const data = res.data || [];
+        const total = res.metadata?.total ?? 0;
+        setMetadata(res.metadata ?? { page: pageNum, size, total });
+
+        if (infiniteScroll) {
+          if (append) {
+            setAllData((prev) => {
+              const updated = [...prev, ...data];
+              setHasMore(updated.length < total);
+              return updated;
+            });
+            setLoadingMore(false);
+          } else {
+            setAllData(data);
+            setHasMore(data.length < total);
+            setLoading(false);
+          }
+          setCurrentPage(pageNum);
+        } else {
+          setWorks(data);
+          setLoading(false);
+        }
+      } catch (err: any) {
+        if (err?.name === "AbortError" || err?.name === "CanceledError") return;
+        console.error("API Error:", err);
+        setError(err.message || "Ma'lumot yuklashda xatolik yuz berdi");
+        if (!append) {
+          setWorks([]);
+          if (infiniteScroll) setAllData([]);
+          setLoading(false);
+        } else {
+          setLoadingMore(false);
+        }
+      }
+    },
+    [size, infiniteScroll],
+  );
+
+  const fetchWorks = useCallback(() => {
+    if (infiniteScroll) {
+      setAllData([]);
+      setCurrentPage(0);
+      setHasMore(true);
+      fetchWorksPage(0, false);
+    } else {
+      fetchWorksPage(paramsRef.current.page ?? 0, false);
+    }
+  }, [infiniteScroll, fetchWorksPage]);
+
+  const loadMore = useCallback(() => {
+    if (!infiniteScroll || !hasMore || loading || loadingMore) return;
+    fetchWorksPage(currentPage + 1, true);
+  }, [
+    infiniteScroll,
+    hasMore,
+    loading,
+    loadingMore,
+    currentPage,
+    fetchWorksPage,
+  ]);
+
+  const fetchResources = async () => {
     try {
-      const res = await worksRequiredGet(params);
-      setWorks(res.data || []);
-      setMetadata(res.metadata);
+      const res = await getResourceTypes({
+        page: 0,
+        size: 100,
+      });
+      setResources(res);
     } catch (err: any) {
-      console.error('API Error:', err);
       setError(err.message || "Ma'lumot yuklashda xatolik yuz berdi");
-      setWorks([]);
-    } finally {
-      setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchWorks();
-  }, [JSON.stringify(params)]);
+    fetchResources();
+  }, []);
+
+  useEffect(() => {
+    if (infiniteScroll) {
+      setAllData([]);
+      setCurrentPage(0);
+      setHasMore(true);
+      const abort = new AbortController();
+      fetchWorksPage(0, false, abort.signal);
+      return () => abort.abort();
+    } else {
+      fetchWorksPage(params.page ?? 0, false);
+    }
+  }, [
+    JSON.stringify({
+      ...restParams,
+      page: infiniteScroll ? undefined : params.page,
+    }),
+    infiniteScroll,
+  ]);
 
   // ======================================
   // PARENT WORKS CRUD
@@ -68,7 +182,7 @@ export const useWorksRequired = (params: WorksRequiredParams) => {
       await fetchWorks();
       return { success: true };
     } catch (err: any) {
-      console.error('Create Error:', err);
+      console.error("Create Error:", err);
       return { success: false, error: err.message };
     }
   };
@@ -79,7 +193,23 @@ export const useWorksRequired = (params: WorksRequiredParams) => {
       await fetchWorks();
       return { success: true };
     } catch (err: any) {
-      console.error('Update Error:', err);
+      console.error("Update Error:", err);
+      return { success: false, error: err.message };
+    }
+  };
+
+  const fetchWorkById = async (
+    id: number,
+  ): Promise<
+    { success: true; data: WorkPlanData } | { success: false; error: string }
+  > => {
+    try {
+      const data = await getWorkRequiredById(id);
+      console.log("data", data);
+
+      return { success: true, data: data as WorkPlanData };
+    } catch (err: any) {
+      console.error("Fetch Work Error:", err);
       return { success: false, error: err.message };
     }
   };
@@ -90,7 +220,7 @@ export const useWorksRequired = (params: WorksRequiredParams) => {
       await fetchWorks();
       return { success: true };
     } catch (err: any) {
-      console.error('Delete Error:', err);
+      console.error("Delete Error:", err);
       return { success: false, error: err.message };
     }
   };
@@ -103,7 +233,7 @@ export const useWorksRequired = (params: WorksRequiredParams) => {
   const getResources = async (
     requiredWorkId: number,
     start?: string,
-    end?: string
+    end?: string,
   ) => {
     try {
       const res = await getRequiredResources(
@@ -111,7 +241,7 @@ export const useWorksRequired = (params: WorksRequiredParams) => {
         0,
         100,
         start,
-        end
+        end,
       );
       return ((res.data as ResourceItem[]) || []).map(
         (resource: ResourceItem) =>
@@ -120,27 +250,27 @@ export const useWorksRequired = (params: WorksRequiredParams) => {
             categoryName: resource.type,
             workCode: resource.resourceCode,
             workTypeName: resource.resourceName,
-            workTypeUnit: resource.unit || '',
+            workTypeUnit: resource.unit || "",
             amount: resource.amount,
             moneyType: resource.moneyType,
             moneyTypeId: resource.moneyTypeId,
             unitPrice: resource.unitPrice,
             total: resource.amount * resource.unitPrice,
-            status: '',
-            buildingSectionName: '',
+            status: "",
+            buildingSectionName: "",
             buildingSectionId: 0,
-            start: '',
-            end: '',
+            start: "",
+            end: "",
             comment: null,
             isResource: true,
             requiredWorkId: resource.requiredWorkId,
             usedAmount: resource.usedAmount,
             totalUsedPrice: resource.totalUsedPrice,
             diffTotalPrice: resource.diffTotalPrice,
-          } as WorkItem)
+          }) as WorkItem,
       );
     } catch (err: any) {
-      console.error('Resources Error:', err);
+      console.error("Resources Error:", err);
       return [];
     }
   };
@@ -152,7 +282,7 @@ export const useWorksRequired = (params: WorksRequiredParams) => {
       await fetchWorks(); // Refresh parent works
       return { success: true };
     } catch (err: any) {
-      console.error('Create Resource Error:', err);
+      console.error("Create Resource Error:", err);
       return { success: false, error: err.message };
     }
   };
@@ -160,14 +290,14 @@ export const useWorksRequired = (params: WorksRequiredParams) => {
   // 🆕 UPDATE Resource
   const updateResourceItem = async (
     id: number,
-    data: ResourceUpdateRequest
+    data: ResourceUpdateRequest,
   ) => {
     try {
       await updateResource(id, data);
       await fetchWorks(); // Refresh parent works
       return { success: true };
     } catch (err: any) {
-      console.error('Update Resource Error:', err);
+      console.error("Update Resource Error:", err);
       return { success: false, error: err.message };
     }
   };
@@ -179,14 +309,19 @@ export const useWorksRequired = (params: WorksRequiredParams) => {
       await fetchWorks(); // Refresh parent works
       return { success: true };
     } catch (err: any) {
-      console.error('Delete Resource Error:', err);
+      console.error("Delete Resource Error:", err);
       return { success: false, error: err.message };
     }
   };
 
+  const displayWorks = infiniteScroll ? allData : works;
+
   return {
-    works,
+    works: displayWorks,
     loading,
+    loadingMore: infiniteScroll ? loadingMore : false,
+    hasMore: infiniteScroll ? hasMore : false,
+    loadMore: infiniteScroll ? loadMore : undefined,
     error,
     metadata,
     // Parent CRUD
@@ -195,10 +330,12 @@ export const useWorksRequired = (params: WorksRequiredParams) => {
     deleteWork,
     // Resources CRUD
     getResources,
-    createResourceItem, // 🆕
-    updateResourceItem, // 🆕
-    deleteResourceItem, // 🆕
+    createResourceItem,
+    updateResourceItem,
+    deleteResourceItem,
     refetch: fetchWorks,
+    fetchWorkById,
+    resources,
   };
 };
 
@@ -219,8 +356,8 @@ export const useWorkTypeUnits = () => {
         const res = await getWorkTypeUnits();
         setUnits(res.data || []);
       } catch (err: any) {
-        console.error('Units API Error:', err);
-        setError(err.message || 'Birliklar yuklashda xatolik');
+        console.error("Units API Error:", err);
+        setError(err.message || "Birliklar yuklashda xatolik");
         setUnits([]);
       } finally {
         setLoading(false);
@@ -250,8 +387,8 @@ export const useMoneyTypes = () => {
         const res = await getMoneyTypes();
         setMoneyTypes(res.data || []);
       } catch (err: any) {
-        console.error('Money Types API Error:', err);
-        setError(err.message || 'Pul birliklari yuklashda xatolik');
+        console.error("Money Types API Error:", err);
+        setError(err.message || "Pul birliklari yuklashda xatolik");
         setMoneyTypes([]);
       } finally {
         setLoading(false);
@@ -276,8 +413,8 @@ export const useBrigadirs = (requiredWorkId?: number) => {
       const res = await getBrigadirs(requiredWorkId);
       setBrigadirs(res.data || []);
     } catch (err: any) {
-      console.error('Brigadirs API Error:', err);
-      setError(err.message || 'Brigadirlar yuklashda xatolik');
+      console.error("Brigadirs API Error:", err);
+      setError(err.message || "Brigadirlar yuklashda xatolik");
       setBrigadirs([]);
     } finally {
       setLoading(false);
