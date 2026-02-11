@@ -1,21 +1,27 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useCallback } from 'react';
-import { getCreatedWorks, getActiveWorks, getArchivedWorks } from '../api/boardApi';
+import {
+  getCreatedWorks,
+  getActiveWorks,
+  getArchivedWorks,
+  getOrdersByStatus,
+} from '../api/boardApi';
 import type { BoardFilters, BoardWorkItem } from '../types';
 import { workCategoriesGet } from '@/features/tasks/pages/work-categories/api/workCategoryApi';
 import type { WorkCategoryItem } from '../../work-categories/types/workCategory';
+import { useAuthStore } from '@/features/auth/store/useAuthStore';
 
-// Query keys
+// Query keys (WAREHOUSEMAN / FOREMAN uchun alohida cache - status mapping boshqacha)
 export const boardDataKeys = {
   all: ['boardData'] as const,
-  // Asosiy ma'lumotlar (filter yo'q) - bir marta yuklanadi va cache'lanadi
-  createdBase: () => [...boardDataKeys.all, 'created', 'base'] as const,
-  activeBase: () => [...boardDataKeys.all, 'active', 'base'] as const,
-  // Filter bilan ma'lumotlar - filter o'zgarganda yangilanadi
-  created: (filters: BoardFilters) =>
-    [...boardDataKeys.all, 'created', filters] as const,
-  active: (filters: BoardFilters) =>
-    [...boardDataKeys.all, 'active', filters] as const,
+  createdBase: (isWarehouseman?: boolean) =>
+    [...boardDataKeys.all, 'created', 'base', ...(isWarehouseman ? ['warehouseman'] : [])] as const,
+  activeBase: (isWarehouseman?: boolean, isForeman?: boolean) =>
+    [...boardDataKeys.all, 'active', 'base', ...(isWarehouseman ? ['warehouseman'] : []), ...(isForeman ? ['foreman'] : [])] as const,
+  created: (filters: BoardFilters, isWarehouseman?: boolean) =>
+    [...boardDataKeys.all, 'created', filters, ...(isWarehouseman ? ['warehouseman'] : [])] as const,
+  active: (filters: BoardFilters, isWarehouseman?: boolean, isForeman?: boolean) =>
+    [...boardDataKeys.all, 'active', filters, ...(isWarehouseman ? ['warehouseman'] : []), ...(isForeman ? ['foreman'] : [])] as const,
   archivedBase: () => [...boardDataKeys.all, 'archived', 'base'] as const,
   archived: (filters: BoardFilters) =>
     [...boardDataKeys.all, 'archived', filters] as const,
@@ -79,6 +85,10 @@ const filterItems = <T extends BoardWorkItem>(
 
 // Hook for board data with React Query
 export const useBoardDataQuery = (filters: BoardFilters, showArchived = false) => {
+  const { user } = useAuthStore();
+  const isWarehouseman = user?.roles?.includes('WAREHOUSEMAN');
+  const isForeman = user?.roles?.includes('FOREMAN');
+
   // Prepare API params
   const apiParams = useMemo(() => {
     const buildingIds =
@@ -112,27 +122,65 @@ export const useBoardDataQuery = (filters: BoardFilters, showArchived = false) =
   }, [filters]);
 
   // Asosiy ma'lumotlar (filter yo'q) - bir marta yuklanadi va uzoq vaqt cache'da saqlanadi
+  // WAREHOUSEMAN: birinchi ustun (Жараёнда) = API IN_PROGRESS, ikkinchi (Кутилмоқда) = PENDING, uchinchi = COMPLETED
   const createdBaseQuery = useQuery<BoardWorkItem[]>({
-    queryKey: boardDataKeys.createdBase(),
+    queryKey: boardDataKeys.createdBase(isWarehouseman),
     queryFn: async () => {
-      const data = await getCreatedWorks({});
-      return data;
+      if (isWarehouseman) {
+        return getOrdersByStatus(
+          { page: 0, size: 1000 },
+          'IN_PROGRESS',
+          'CREATED'
+        );
+      }
+      return getCreatedWorks({});
     },
     staleTime: 2 * 60 * 1000, // 2 minut - asosiy ma'lumotlar kam o'zgaradi
     gcTime: 10 * 60 * 1000, // 10 minut cache
   });
 
+  // FOREMAN: uchinchi ustun (Якунланди → "Кутилмоқда") = GET PENDING
   const activeBaseQuery = useQuery<{
     inProgress: BoardWorkItem[];
     finished: BoardWorkItem[];
   }>({
-    queryKey: boardDataKeys.activeBase(),
+    queryKey: boardDataKeys.activeBase(isWarehouseman, isForeman),
     queryFn: async () => {
-      const data = await getActiveWorks({
+      if (isWarehouseman) {
+        const [inProgress, finished] = await Promise.all([
+          getOrdersByStatus(
+            { page: 0, size: 1000 },
+            'PENDING',
+            'IN_PROGRESS'
+          ),
+          getOrdersByStatus(
+            { page: 0, size: 1000 },
+            'COMPLETED',
+            'FINISHED'
+          ),
+        ]);
+        return { inProgress, finished };
+      }
+      if (isForeman) {
+        // Кутилмоқда ustuni = PENDING (COMPLETED emas)
+        const [inProgress, finished] = await Promise.all([
+          getOrdersByStatus(
+            { page: 0, size: 1000 },
+            'IN_PROGRESS',
+            'IN_PROGRESS'
+          ),
+          getOrdersByStatus(
+            { page: 0, size: 1000 },
+            'PENDING',
+            'FINISHED'
+          ),
+        ]);
+        return { inProgress, finished };
+      }
+      return getActiveWorks({
         page: 0,
         size: 1000, // Barcha ma'lumotlarni olish
       });
-      return data;
     },
     staleTime: 2 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
@@ -189,12 +237,18 @@ export const useBoardDataQuery = (filters: BoardFilters, showArchived = false) =
 
   // Filter bilan query'lar - har doim chaqiriladi, lekin enabled prop'i bilan boshqariladi
   // placeholderData: asosiy cache'dan ma'lumotni ko'rsatadi, background'da yangi so'rov yuboriladi
-  // CREATED query - faqat buildingIds bo'lsa so'rov yuboriladi
+  // CREATED query - faqat buildingIds bo'lsa so'rov yuboriladi (WAREHOUSEMAN: orders IN_PROGRESS)
   const createdQuery = useQuery<BoardWorkItem[]>({
-    queryKey: boardDataKeys.created(filters),
+    queryKey: boardDataKeys.created(filters, isWarehouseman),
     queryFn: async () => {
-      const data = await getCreatedWorks(apiParams);
-      return data;
+      if (isWarehouseman) {
+        return getOrdersByStatus(
+          { ...apiParams, page: 0, size: 100 },
+          'IN_PROGRESS',
+          'CREATED'
+        );
+      }
+      return getCreatedWorks(apiParams);
     },
     enabled: hasBuildingFilter, // Faqat buildingIds bo'lsa so'rov yuboriladi
     placeholderData: (previousData) => {
@@ -227,14 +281,44 @@ export const useBoardDataQuery = (filters: BoardFilters, showArchived = false) =
     inProgress: BoardWorkItem[];
     finished: BoardWorkItem[];
   }>({
-    queryKey: boardDataKeys.active(filters),
+    queryKey: boardDataKeys.active(filters, isWarehouseman, isForeman),
     queryFn: async () => {
-      const data = await getActiveWorks({
+      if (isWarehouseman) {
+        const [inProgress, finished] = await Promise.all([
+          getOrdersByStatus(
+            { ...apiParams, page: 0, size: 100 },
+            'PENDING',
+            'IN_PROGRESS'
+          ),
+          getOrdersByStatus(
+            { ...apiParams, page: 0, size: 100 },
+            'COMPLETED',
+            'FINISHED'
+          ),
+        ]);
+        return { inProgress, finished };
+      }
+      if (isForeman) {
+        // Кутилмоқда ustuni = PENDING (COMPLETED emas)
+        const [inProgress, finished] = await Promise.all([
+          getOrdersByStatus(
+            { ...apiParams, page: 0, size: 100 },
+            'IN_PROGRESS',
+            'IN_PROGRESS'
+          ),
+          getOrdersByStatus(
+            { ...apiParams, page: 0, size: 100 },
+            'PENDING',
+            'FINISHED'
+          ),
+        ]);
+        return { inProgress, finished };
+      }
+      return getActiveWorks({
         ...apiParams,
         page: 0,
         size: 100,
       });
-      return data;
     },
     enabled: hasFilters, // Barcha filterlar bo'lsa so'rov yuboriladi (building yoki boshqa filterlar)
     placeholderData: (previousData) => {

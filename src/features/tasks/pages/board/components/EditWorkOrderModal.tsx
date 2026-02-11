@@ -85,6 +85,10 @@ interface EditWorkOrderModalProps {
     isUpdate: boolean;
     isDelete: boolean;
   } | null;
+  /** FOREMAN: "Якунланди" (Кутилмоқда) uchun PATCH PENDING yuboriladi */
+  isForeman?: boolean;
+  /** WAREHOUSEMAN: "Олинган аванслар" bloki yashiriladi */
+  isWarehouseman?: boolean;
 }
 
 export const EditWorkOrderModal = ({
@@ -93,6 +97,8 @@ export const EditWorkOrderModal = ({
   work,
   onSuccess,
   permissions,
+  isForeman = false,
+  isWarehouseman = false,
 }: EditWorkOrderModalProps) => {
   // Form states - barcha maydonlar bo'sh
   const [buildingId, setBuildingId] = useState<number | null>(null);
@@ -998,7 +1004,7 @@ export const EditWorkOrderModal = ({
     }
   };
 
-  // Handle status change
+  // Handle status change (FOREMAN: "Якунланди" → PATCH PENDING)
   const handleStatusChange = async (
     newStatus: 'IN_PROGRESS' | 'COMPLETED' | 'ARCHIVED'
   ) => {
@@ -1006,7 +1012,9 @@ export const EditWorkOrderModal = ({
 
     setStatusChanging(true);
     try {
-      await updateWorkStatus(work.id, newStatus);
+      const apiStatus =
+        newStatus === 'COMPLETED' && isForeman ? 'PENDING' : newStatus;
+      await updateWorkStatus(work.id, apiStatus);
       // Map API status to local status
       const mappedStatus =
         newStatus === 'COMPLETED'
@@ -1377,7 +1385,7 @@ export const EditWorkOrderModal = ({
                                           </span>
                                         </div>
 
-                                        <div className="flex flex-wrap items-center gap-3 text-sm mt-1">
+                                        <div className="flex flex-wrap items-center gap-1 text-sm mt-1">
                                           {tab !== 'TECHNIQUE' && (
                                             <span className="text-blue-600 font-medium">
                                               Омборда:{' '}
@@ -1390,6 +1398,7 @@ export const EditWorkOrderModal = ({
                                               {formatNumber(item?.price)}
                                             </span>
                                           )}
+                                          {/* Режада / Ишлатилган / Қолган — FOREMAN, WAREHOUSEMAN va barcha rollar uchun ko'rinadi */}
                                           <span className="text-gray-500">
                                             • Режада:{' '}
                                             {formatNumber(item?.planAmount)}
@@ -1397,6 +1406,13 @@ export const EditWorkOrderModal = ({
                                           <span className="text-gray-500">
                                             • Ишлатилган:{' '}
                                             {formatNumber(item?.usedAmount)}
+                                          </span>
+                                          <span className="text-gray-500">
+                                            • Қолган:{' '}
+                                            {formatNumber(
+                                              (Number(item?.planAmount) ?? 0) -
+                                                (Number(item?.usedAmount) ?? 0)
+                                            )}
                                           </span>
                                         </div>
                                       </div>
@@ -1696,141 +1712,143 @@ export const EditWorkOrderModal = ({
                     )}
                   </div>
 
-                  {/* Pre-payments (Olingan avanslar) Dropdown */}
-                  <div className="border rounded-lg overflow-hidden">
-                    <button
-                      onClick={() => setPrePaymentsOpen(!prePaymentsOpen)}
-                      className="w-full flex items-center justify-between px-4 py-3 bg-gray-50 hover:bg-gray-100 transition-colors shadow-sm"
-                    >
-                      <div className="flex items-center gap-2 flex-1">
-                        <Wallet size={18} className="text-gray-600" />
-                        {!prePaymentsLoading && (
-                          <>
-                            <span className="text-green-600 font-medium">
-                              Олинган аванслар:{' '}
-                              {formatNumberWithDecimals(prePaymentsSum)} сўм
-                            </span>
-                            <span className="text-blue-600 font-medium ml-4">
-                              Қолган сумма:{' '}
-                              {formatNumberWithDecimals(prePaymentsRest)} сўм
-                            </span>
-                          </>
+                  {/* Pre-payments (Olingan avanslar) Dropdown — WAREHOUSEMAN uchun yashiriladi */}
+                  {!isWarehouseman && (
+                    <div className="border rounded-lg overflow-hidden">
+                      <button
+                        onClick={() => setPrePaymentsOpen(!prePaymentsOpen)}
+                        className="w-full flex items-center justify-between px-4 py-3 bg-gray-50 hover:bg-gray-100 transition-colors shadow-sm"
+                      >
+                        <div className="flex items-center gap-2 flex-1">
+                          <Wallet size={18} className="text-gray-600" />
+                          {!prePaymentsLoading && (
+                            <>
+                              <span className="text-green-600 font-medium">
+                                Олинган аванслар:{' '}
+                                {formatNumberWithDecimals(prePaymentsSum)} сўм
+                              </span>
+                              <span className="text-blue-600 font-medium ml-4">
+                                Қолган сумма:{' '}
+                                {formatNumberWithDecimals(prePaymentsRest)} сўм
+                              </span>
+                            </>
+                          )}
+                        </div>
+                        {prePaymentsOpen ? (
+                          <ChevronUp size={20} className="text-gray-500" />
+                        ) : (
+                          <ChevronDown size={20} className="text-gray-500" />
                         )}
-                      </div>
-                      {prePaymentsOpen ? (
-                        <ChevronUp size={20} className="text-gray-500" />
-                      ) : (
-                        <ChevronDown size={20} className="text-gray-500" />
-                      )}
-                    </button>
+                      </button>
 
-                    {prePaymentsOpen && (
-                      <div className="p-4">
-                        {prePaymentsLoading && (
-                          <div className="p-10 text-center text-gray-500">
-                            Маълумот юкланмоқда...
-                          </div>
-                        )}
-                        {prePaymentsError && !prePaymentsLoading && (
-                          <div className="p-10 text-center space-y-3">
-                            <div className="text-red-600 font-medium">
-                              {prePaymentsError}
-                            </div>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={async () => {
-                                if (work?.id) {
-                                  setPrePaymentsLoading(true);
-                                  setPrePaymentsError(null);
-                                  try {
-                                    const response = await getWorkOrderPrePayments(work.id);
-                                    const payments = response.data || [];
-                                    setPrePayments(payments);
-                                    const sum = payments.reduce(
-                                      (acc: number, item: PrePaymentItem) => acc + (item.amount || 0),
-                                      0
-                                    );
-                                    setPrePaymentsSum(sum);
-                                    // Rest = totalPrice - paidAmount
-                                    const totalPrice = (workOrderDetail?.amount || 0) * (workOrderDetail?.unitPrice || 0);
-                                    const paidAmount = workOrderDetail?.prePaymentAmount || 0;
-                                    setPrePaymentsRest(totalPrice - paidAmount);
-                                  } catch (error: any) {
-                                    setPrePaymentsError(
-                                      error?.response?.data?.message ||
-                                        error?.message ||
-                                        'Аванслар юклашда хатолик'
-                                    );
-                                  } finally {
-                                    setPrePaymentsLoading(false);
-                                  }
-                                }
-                              }}
-                            >
-                              Қайта уриниш
-                            </Button>
-                          </div>
-                        )}
-                        {!prePaymentsLoading &&
-                          !prePaymentsError &&
-                          prePayments.length === 0 && (
+                      {prePaymentsOpen && (
+                        <div className="p-4">
+                          {prePaymentsLoading && (
                             <div className="p-10 text-center text-gray-500">
-                              Аванслар топилмади
+                              Маълумот юкланмоқда...
                             </div>
                           )}
-                        {!prePaymentsLoading &&
-                          !prePaymentsError &&
-                          prePayments.length > 0 && (
-                            <div className="border rounded-lg overflow-hidden">
-                              <table className="w-full table-fixed">
-                                <thead className="bg-gray-50">
-                                  <tr>
-                                    <th className="w-1/3 px-4 py-2 text-left text-xs font-medium text-gray-600">
-                                      Берилган сана
-                                    </th>
-                                    <th className="w-1/3 px-4 py-2 text-right text-xs font-medium text-gray-600">
-                                      Пул миқдори (UZS)
-                                    </th>
-                                    <th className="w-1/3 px-4 py-2 text-left text-xs font-medium text-gray-600">
-                                      Изоҳ
-                                    </th>
-                                  </tr>
-                                </thead>
-                                <tbody className="divide-y">
-                                  {prePayments.map((payment) => {
-                                    const givenDate = payment.createdAt
-                                      ? new Date(payment.createdAt)
-                                          .toISOString()
-                                          .split('T')[0]
-                                      : '—';
+                          {prePaymentsError && !prePaymentsLoading && (
+                            <div className="p-10 text-center space-y-3">
+                              <div className="text-red-600 font-medium">
+                                {prePaymentsError}
+                              </div>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={async () => {
+                                  if (work?.id) {
+                                    setPrePaymentsLoading(true);
+                                    setPrePaymentsError(null);
+                                    try {
+                                      const response = await getWorkOrderPrePayments(work.id);
+                                      const payments = response.data || [];
+                                      setPrePayments(payments);
+                                      const sum = payments.reduce(
+                                        (acc: number, item: PrePaymentItem) => acc + (item.amount || 0),
+                                        0
+                                      );
+                                      setPrePaymentsSum(sum);
+                                      // Rest = totalPrice - paidAmount
+                                      const totalPrice = (workOrderDetail?.amount || 0) * (workOrderDetail?.unitPrice || 0);
+                                      const paidAmount = workOrderDetail?.prePaymentAmount || 0;
+                                      setPrePaymentsRest(totalPrice - paidAmount);
+                                    } catch (error: any) {
+                                      setPrePaymentsError(
+                                        error?.response?.data?.message ||
+                                          error?.message ||
+                                          'Аванслар юклашда хатолик'
+                                      );
+                                    } finally {
+                                      setPrePaymentsLoading(false);
+                                    }
+                                  }
+                                }}
+                              >
+                                Қайта уриниш
+                              </Button>
+                            </div>
+                          )}
+                          {!prePaymentsLoading &&
+                            !prePaymentsError &&
+                            prePayments.length === 0 && (
+                              <div className="p-10 text-center text-gray-500">
+                                Аванслар топилмади
+                              </div>
+                            )}
+                          {!prePaymentsLoading &&
+                            !prePaymentsError &&
+                            prePayments.length > 0 && (
+                              <div className="border rounded-lg overflow-hidden">
+                                <table className="w-full table-fixed">
+                                  <thead className="bg-gray-50">
+                                    <tr>
+                                      <th className="w-1/3 px-4 py-2 text-left text-xs font-medium text-gray-600">
+                                        Берилган сана
+                                      </th>
+                                      <th className="w-1/3 px-4 py-2 text-right text-xs font-medium text-gray-600">
+                                        Пул миқдори (UZS)
+                                      </th>
+                                      <th className="w-1/3 px-4 py-2 text-left text-xs font-medium text-gray-600">
+                                        Изоҳ
+                                      </th>
+                                    </tr>
+                                  </thead>
+                                  <tbody className="divide-y">
+                                    {prePayments.map((payment) => {
+                                      const givenDate = payment.createdAt
+                                        ? new Date(payment.createdAt)
+                                            .toISOString()
+                                            .split('T')[0]
+                                        : '—';
 
-                                    return (
-                                      <tr
-                                        key={payment.id}
-                                        className="hover:bg-gray-50 transition-colors"
-                                      >
-                                        <td className="w-1/3 px-4 py-3 text-sm text-gray-700">
-                                          {givenDate}
-                                        </td>
-                                        <td className="w-1/3 px-4 py-3 text-sm text-gray-700 text-right">
-                                          {formatNumberWithDecimals(
-                                            payment.amount
-                                          )}
-                                        </td>
-                                        <td className="w-1/3 px-4 py-3 text-sm text-gray-700">
-                                          {payment.comment || '—'}
-                                        </td>
-                                      </tr>
-                                    );
-                                  })}
-                                </tbody>
-                              </table>
-                            </div>
-                          )}
-                      </div>
-                    )}
-                  </div>
+                                      return (
+                                        <tr
+                                          key={payment.id}
+                                          className="hover:bg-gray-50 transition-colors"
+                                        >
+                                          <td className="w-1/3 px-4 py-3 text-sm text-gray-700">
+                                            {givenDate}
+                                          </td>
+                                          <td className="w-1/3 px-4 py-3 text-sm text-gray-700 text-right">
+                                            {formatNumberWithDecimals(
+                                              payment.amount
+                                            )}
+                                          </td>
+                                          <td className="w-1/3 px-4 py-3 text-sm text-gray-700">
+                                            {payment.comment || '—'}
+                                          </td>
+                                        </tr>
+                                      );
+                                    })}
+                                  </tbody>
+                                </table>
+                              </div>
+                            )}
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {/* Resource Usage History Dropdown */}
                   <div className="border rounded-lg overflow-hidden">

@@ -18,6 +18,8 @@ interface KanbanBoardProps {
   onCategoryFilterChange?: (categoryIds: number[]) => void;
   onDuplicate?: (work: BoardWorkItem) => void;
   onArchive?: (work: BoardWorkItem) => void;
+  /** FOREMAN: barcha ustunlarda arxivlash yo'q; WAREHOUSEMAN: faqat Кутилмоқда (IN_PROGRESS) ustunida yo'q */
+  canArchive?: (work: BoardWorkItem) => boolean;
   onDelete?: (work: BoardWorkItem) => void;
   // Column-level loading flags
   createdLoading?: boolean;
@@ -56,6 +58,7 @@ export const KanbanBoard = memo(({
   onCategoryFilterChange,
   onDuplicate,
   onArchive,
+  canArchive,
   onDelete,
   selectedIds,
   onToggleSelect,
@@ -151,6 +154,7 @@ export const KanbanBoard = memo(({
             onCategoryFilterChange={isCreated ? onCategoryFilterChange : undefined}
             onDuplicate={onDuplicate}
             onArchive={onArchive}
+            canArchive={canArchive}
             onDelete={onDelete}
             selectedIds={selectedIds}
             onToggleSelect={onToggleSelect}

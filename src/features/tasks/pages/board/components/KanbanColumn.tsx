@@ -27,6 +27,7 @@ interface KanbanColumnProps {
   onCategoryFilterChange?: (categoryIds: number[]) => void;
   onDuplicate?: (work: BoardWorkItem) => void;
   onArchive?: (work: BoardWorkItem) => void;
+  canArchive?: (work: BoardWorkItem) => boolean;
   onDelete?: (work: BoardWorkItem) => void;
   color?: string;
   selectedIds?: number[];
@@ -52,6 +53,7 @@ export const KanbanColumn = memo(
     onCategoryFilterChange,
     onDuplicate,
     onArchive,
+    canArchive,
     onDelete,
     color,
     selectedIds,
@@ -417,6 +419,7 @@ export const KanbanColumn = memo(
                   onCardClick={onCardClick}
                   onDuplicate={onDuplicate}
                   onArchive={onArchive}
+                  canArchive={canArchive}
                   onDelete={onDelete}
                   isSelected={selectedIds?.includes(work.id)}
                   onToggleSelect={onToggleSelect}

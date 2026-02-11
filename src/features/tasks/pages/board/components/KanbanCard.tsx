@@ -34,6 +34,8 @@ interface KanbanCardProps {
   onCardClick?: (work: BoardWorkItem) => void;
   onDuplicate?: (work: BoardWorkItem) => void;
   onArchive?: (work: BoardWorkItem) => void;
+  /** FOREMAN: arxivlash yo'q; WAREHOUSEMAN: Кутилмоқда (IN_PROGRESS) ustunida yo'q */
+  canArchive?: (work: BoardWorkItem) => boolean;
   onDelete?: (work: BoardWorkItem) => void;
   isSelected?: boolean;
   onToggleSelect?: (work: BoardWorkItem, selected: boolean) => void;
@@ -47,6 +49,7 @@ export const KanbanCard = memo(
     onCardClick,
     onDuplicate,
     onArchive,
+    canArchive,
     onDelete,
     isSelected = false,
     onToggleSelect,
@@ -178,16 +181,18 @@ export const KanbanCard = memo(
                 </div>
               )}
               {work.status === 'FINISHED' || work.status === 'IN_PROGRESS' ? (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onArchive?.(work);
-                  }}
-                  className="ml-2 rounded-full p-1 text-gray-400 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-gray-100 hover:text-gray-600 flex-shrink-0"
-                  title="Архивлаш"
-                >
-                  <Archive className="size-4" />
-                </button>
+                (canArchive === undefined || canArchive(work)) && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onArchive?.(work);
+                    }}
+                    className="ml-2 rounded-full p-1 text-gray-400 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-gray-100 hover:text-gray-600 flex-shrink-0"
+                    title="Архивлаш"
+                  >
+                    <Archive className="size-4" />
+                  </button>
+                )
               ) : (
                 // CREATED uchun popover
                 <Popover open={menuOpen} onOpenChange={setMenuOpen}>
@@ -208,13 +213,15 @@ export const KanbanCard = memo(
                         <Copy className="h-4 w-4 text-gray-500" />
                         <span>Дубликат қилиш</span>
                       </button>
-                      <button
-                        onClick={handleArchive}
-                        className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded transition-colors"
-                      >
-                        <Archive className="h-4 w-4 text-gray-500" />
-                        <span>Архивлаш</span>
-                      </button>
+                      {(canArchive === undefined || canArchive(work)) && (
+                        <button
+                          onClick={handleArchive}
+                          className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded transition-colors"
+                        >
+                          <Archive className="h-4 w-4 text-gray-500" />
+                          <span>Архивлаш</span>
+                        </button>
+                      )}
                       <button
                         onClick={handleDelete}
                         className="flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded transition-colors"

@@ -34,11 +34,14 @@ interface WorkPlanFiltersProps {
   onAddNewClick: () => void;
   onColumnSettingsClick: () => void;
   canModify: boolean;
-  page: number;
-  pageSize: number;
+  /** Infinite scroll: pagination o'rniga "Ko'rsatilmoqda: X / total" */
+  useInfiniteScroll?: boolean;
+  displayedCount?: number;
   total: number;
-  handlePageChange: (page: number) => void;
-  handlePageSizeChange: (size: number) => void;
+  pageSize?: number;
+  page?: number;
+  handlePageChange?: (page: number) => void;
+  handlePageSizeChange?: (size: number) => void;
 }
 
 export const WorkPlanFilters = ({
@@ -64,9 +67,11 @@ export const WorkPlanFilters = ({
   onAddNewClick,
   onColumnSettingsClick,
   canModify,
-  page,
-  pageSize,
+  useInfiniteScroll = false,
+  displayedCount = 0,
   total,
+  pageSize = 20,
+  page = 0,
   handlePageChange,
   handlePageSizeChange,
 }: WorkPlanFiltersProps) => {
@@ -279,13 +284,23 @@ export const WorkPlanFilters = ({
           <span className="text-xs">Янги иш</span>
         </Button>
 
-        <TablePagination
-          page={page}
-          size={pageSize}
-          total={total}
-          onPageChange={handlePageChange}
-          onSizeChange={handlePageSizeChange}
-        />
+        {useInfiniteScroll ? (
+          <div className="text-sm text-gray-600 flex items-center h-9">
+            Кўрсатилмоқда:{' '}
+            <span className="font-semibold text-gray-900 mx-1">
+              {displayedCount}
+            </span>
+            / <span className="font-semibold text-gray-900 ml-1">{total}</span>
+          </div>
+        ) : (
+          <TablePagination
+            page={page}
+            size={pageSize}
+            total={total}
+            onPageChange={handlePageChange ?? (() => {})}
+            onSizeChange={handlePageSizeChange ?? (() => {})}
+          />
+        )}
       </div>
     </div>
   );

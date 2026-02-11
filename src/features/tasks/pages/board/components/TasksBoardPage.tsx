@@ -28,6 +28,7 @@ const TasksBoardPage = () => {
   const boardHeader = useBoardHeader();
   const { user } = useAuthStore();
   const isWarehouseman = user?.roles?.includes('WAREHOUSEMAN');
+  const isForeman = user?.roles?.includes('FOREMAN');
   const [filters, setFilters] = useState<BoardFiltersType>({});
   const [selectedWork, setSelectedWork] = useState<BoardWorkItem | null>(null);
   const [moveModalOpen, setMoveModalOpen] = useState(false);
@@ -264,7 +265,13 @@ const TasksBoardPage = () => {
   }, []);
 
   const handleCardClick = useCallback((work: BoardWorkItem) => {
-    // CREATED ustunidagi kartalar uchun ViewCreatedWorkModal ochiladi (faqat ko'rish)
+    // WAREHOUSEMAN: birinchi ustun (Жараёнда) orders API dan - detail GET /works/boards/orders/{id}
+    if (isWarehouseman && work.status === 'CREATED') {
+      setEditWork(work);
+      setEditModalOpen(true);
+      return;
+    }
+    // Oddiy user: CREATED ustunidagi kartalar uchun ViewCreatedWorkModal (requires API)
     if (work.status === 'CREATED') {
       setViewCreatedWork(work);
       setViewCreatedModalOpen(true);
@@ -273,7 +280,7 @@ const TasksBoardPage = () => {
       setEditWork(work);
       setEditModalOpen(true);
     }
-  }, []);
+  }, [isWarehouseman]);
 
   // Modal ichidagi "Сақлаш" bosilganda board ma'lumotlarini yangilaymiz
   // Asosiy POST so'rov MoveToProgressModal ichida /works/boards/orders ga yuboriladi
@@ -393,6 +400,16 @@ const TasksBoardPage = () => {
     // TODO: Implement duplicate API call
     // toast.success('Muvaffaqiyatli', 'Иш дубликат қилинди');
   }, []);
+
+  // FOREMAN: arxivlash yo'q; WAREHOUSEMAN: faqat Кутилмоқда (IN_PROGRESS) ustunida arxivlash yo'q
+  const canArchive = useCallback(
+    (work: BoardWorkItem) => {
+      if (isForeman) return false;
+      if (isWarehouseman && work.status === 'IN_PROGRESS') return false;
+      return true;
+    },
+    [isForeman, isWarehouseman]
+  );
 
   // Handle archive work
   const handleArchive = useCallback(
@@ -711,6 +728,7 @@ const TasksBoardPage = () => {
             onCategoryFilterChange={handleCategoryFilterChange}
             onDuplicate={handleDuplicate}
             onArchive={handleArchive}
+            canArchive={canArchive}
             onDelete={handleDelete}
             onAddNew={handleAddNew}
             selectedIds={selectedWorkIds}
@@ -722,7 +740,9 @@ const TasksBoardPage = () => {
             columnTitleOverrides={
               isWarehouseman
                 ? { CREATED: 'Жараёнда', IN_PROGRESS: 'Кутилмоқда' }
-                : undefined
+                : isForeman
+                  ? { FINISHED: 'Кутилмоқда' }
+                  : undefined
             }
           />
         )}
@@ -747,6 +767,8 @@ const TasksBoardPage = () => {
           work={editWork}
           onSuccess={handleEditSuccess}
           permissions={workRequestPermissions}
+          isForeman={isForeman}
+          isWarehouseman={isWarehouseman}
         />
       )}
 
