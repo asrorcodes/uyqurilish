@@ -22,7 +22,7 @@ export interface TransactionsParams {
   status?: "ACCEPTED" | "PENDING" | "REJECTED" | null;
   from?: string | null;
   to?: string | null;
-  sorts?: Array<{ field: string; direction: 'asc' | 'desc' }>;
+  sorts?: Array<{ field: string; direction: "asc" | "desc" }>;
 }
 
 /**
@@ -33,17 +33,17 @@ export interface TransactionsParams {
 const getTransactionsEndpoint = (): string => {
   const role = localStorage.getItem("role");
   const normalizedRole = role?.toUpperCase();
-  
+
   if (normalizedRole === "ADMIN" || normalizedRole === "ACCOUNTANT") {
     return "/accountant/transactions";
   }
-  
+
   return "/transactions";
 };
 
 // GET - Barcha transactionlarni olish (filterlash bilan)
 export const transactionsGet = async (
-  params: TransactionsParams
+  params: TransactionsParams,
 ): Promise<TransactionResponse> => {
   const query = new URLSearchParams();
 
@@ -53,13 +53,14 @@ export const transactionsGet = async (
   if (params.search && params.search.trim() !== "")
     query.append("search", params.search);
   if (params.type) query.append("type", params.type);
-  if (params.moneyTypeId) query.append("moneyTypeId", String(params.moneyTypeId));
+  if (params.moneyTypeId)
+    query.append("moneyTypeId", String(params.moneyTypeId));
   if (params.buildingId) query.append("buildingId", String(params.buildingId));
   if (params.userId) query.append("userId", String(params.userId));
   if (params.status) query.append("status", params.status);
   if (params.from) query.append("from", params.from);
   if (params.to) query.append("to", params.to);
-  
+
   // Sort parameters
   if (params.sorts && params.sorts.length > 0) {
     params.sorts.forEach((sort) => {
@@ -69,7 +70,7 @@ export const transactionsGet = async (
 
   const endpoint = getTransactionsEndpoint();
   const res = await api.get<TransactionResponse>(
-    `${endpoint}?${query.toString()}`
+    `${endpoint}?${query.toString()}`,
   );
   return res.data;
 };
@@ -84,7 +85,7 @@ interface TransactionSingleResponse {
 
 // POST - Yangi transaction qo'shish
 export const transactionCreate = async (
-  data: TransactionCreateRequest
+  data: TransactionCreateRequest,
 ): Promise<TransactionItem> => {
   const endpoint = getTransactionsEndpoint();
   const res = await api.post<TransactionSingleResponse>(endpoint, data);
@@ -94,10 +95,13 @@ export const transactionCreate = async (
 // PUT - Transaction ni tahrirlash
 export const transactionUpdate = async (
   id: number,
-  data: TransactionUpdateRequest
+  data: TransactionUpdateRequest,
 ): Promise<TransactionItem> => {
   const endpoint = getTransactionsEndpoint();
-  const res = await api.put<TransactionSingleResponse>(`${endpoint}/${id}`, data);
+  const res = await api.put<TransactionSingleResponse>(
+    `${endpoint}/${id}`,
+    data,
+  );
   return res.data.data;
 };
 
@@ -125,22 +129,15 @@ export const tagsGet = async (): Promise<TagsResponse> => {
 };
 
 // POST - Fayl yuklash
-export const uploadDocument = async (
-  id: number,
-  file: File
-): Promise<void> => {
+export const uploadDocument = async (id: number, file: File): Promise<void> => {
   const formData = new FormData();
   formData.append("documents", file);
-  
-  await api.post(
-    `/files/${id}/documents?type=TRANSACTION`,
-    formData,
-    {
-      headers: {
-        "Content-Type": "multipart/form-data",
-      },
-    }
-  );
+
+  await api.post(`/files/${id}/documents?type=TRANSACTION`, formData, {
+    headers: {
+      "Content-Type": "multipart/form-data",
+    },
+  });
 };
 
 // ======================================
@@ -151,13 +148,13 @@ export interface CurrencyExchangeRequest {
   fromMoneyTypeId: number;
   toMoneyTypeId: number;
   amount: number;
-  exchangeAmount: number;
+  toAmount: number;
   buildingId: number;
 }
 
 // POST - Valyuta konvertatsiyasi
 export const currencyExchange = async (
-  data: CurrencyExchangeRequest
+  data: CurrencyExchangeRequest,
 ): Promise<void> => {
   await api.post("/accountant/transactions/exchanges", data);
 };
