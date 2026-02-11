@@ -1,5 +1,5 @@
 import { memo, useCallback, useRef, useState } from 'react';
-import { Plus, MoreVertical, Loader2 } from 'lucide-react';
+import { Plus, MoreVertical, Loader2, Archive } from 'lucide-react';
 import {
   Popover,
   PopoverContent,
@@ -12,6 +12,8 @@ import type { WorkCategoryItem } from '../../work-categories/types/workCategory'
 interface KanbanColumnProps {
   status: BoardStatus;
   title: string;
+  /** API metadata.total – jami kartochkalar soni (ustun sarlavhasida) */
+  total?: number;
   works: BoardWorkItem[];
   categories: WorkCategoryItem[];
   isLoading?: boolean;
@@ -27,17 +29,22 @@ interface KanbanColumnProps {
   onCategoryFilterChange?: (categoryIds: number[]) => void;
   onDuplicate?: (work: BoardWorkItem) => void;
   onArchive?: (work: BoardWorkItem) => void;
+  canArchive?: (work: BoardWorkItem) => boolean;
   onDelete?: (work: BoardWorkItem) => void;
   color?: string;
   selectedIds?: number[];
   onToggleSelect?: (work: BoardWorkItem, selected: boolean) => void;
   selectedStatus?: BoardStatus | null;
+  searchQuery?: string;
+  showArchived?: boolean;
+  onShowArchivedChange?: (show: boolean) => void;
 }
 
 export const KanbanColumn = memo(
   ({
     status,
     title,
+    total,
     works,
     categories,
     isLoading,
@@ -49,11 +56,15 @@ export const KanbanColumn = memo(
     onCategoryFilterChange,
     onDuplicate,
     onArchive,
+    canArchive,
     onDelete,
     color,
     selectedIds,
     onToggleSelect,
     selectedStatus,
+    searchQuery,
+    showArchived = false,
+    onShowArchivedChange,
   }: KanbanColumnProps) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
@@ -234,10 +245,10 @@ export const KanbanColumn = memo(
         <div className="flex items-center justify-between mb-3 px-2">
           <div className="flex items-center gap-2">
             <h2 className="text-[13px] font-semibold text-gray-700 tracking-wide uppercase">
-              {title}
+              {total != null ? `${title} (${total})` : title}
             </h2>
             <span className="inline-flex items-center justify-center rounded-full bg-gray-200 text-gray-700 text-xs font-semibold min-w-[24px] h-6">
-              {works.length}
+              {total != null ? `${works.length} / ${total}` : works.length}
             </span>
             {status === 'CREATED' && onAddNew && (
               <button
@@ -255,6 +266,25 @@ export const KanbanColumn = memo(
           <div className="flex items-center gap-2">
             {isLoading && (
               <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-500" />
+            )}
+            {status === 'FINISHED' && onShowArchivedChange && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onShowArchivedChange(!showArchived);
+                }}
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md transition-colors text-xs font-medium ${
+                  showArchived
+                    ? 'bg-[#635bff] text-white hover:bg-[#5548d9] shadow-sm'
+                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300'
+                }`}
+                title={showArchived ? 'Arxivni yashirish' : 'Arxivni ko\'rsatish'}
+              >
+                <Archive className="h-3.5 w-3.5" />
+                <span className="whitespace-nowrap">
+                  {showArchived ? 'Arxivni berkitish' : 'Arxivni ko\'rish'}
+                </span>
+              </button>
             )}
             {status === 'CREATED' && onCategoryFilterChange && (
               <Popover open={filterOpen} onOpenChange={setFilterOpen}>
@@ -392,12 +422,14 @@ export const KanbanColumn = memo(
                   onCardClick={onCardClick}
                   onDuplicate={onDuplicate}
                   onArchive={onArchive}
+                  canArchive={canArchive}
                   onDelete={onDelete}
                   isSelected={selectedIds?.includes(work.id)}
                   onToggleSelect={onToggleSelect}
                   isCheckboxDisabled={
                     selectedStatus !== null && selectedStatus !== status
                   }
+                  searchQuery={searchQuery}
                 />
               </div>
               {/* Drop indicator - ghost card after last card */}

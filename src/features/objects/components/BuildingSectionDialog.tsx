@@ -38,7 +38,6 @@ export const BuildingSectionDialog = ({
   const [name, setName] = useState('');
   const [totalValue, setTotalValue] = useState<number | null>(null);
   const [moneyTypeId, setMoneyTypeId] = useState<number | null>(null);
-  const [contractNumber, setContractNumber] = useState('');
   const [startedDate, setStartedDate] = useState('');
   const [endedDate, setEndedDate] = useState('');
   const [loading, setLoading] = useState(false);
@@ -56,14 +55,12 @@ export const BuildingSectionDialog = ({
         moneyTypes.find((m) => m.code === section.totalAmountMoney)?.id ||
           null
       );
-      setContractNumber(section.contractNumber || '');
       setStartedDate(section.startDate || '');
       setEndedDate(section.endDate || '');
     } else {
       setName('');
       setTotalValue(null);
       setMoneyTypeId(null);
-      setContractNumber('');
       setStartedDate('');
       setEndedDate('');
     }
@@ -80,7 +77,7 @@ export const BuildingSectionDialog = ({
         name: name.trim(),
         totalValue,
         moneyTypeId,
-        contractNumber: contractNumber.trim() || null,
+        contractNumber: null,
         startedDate: startedDate || null,
         endedDate: endedDate || null,
       });
@@ -140,16 +137,16 @@ export const BuildingSectionDialog = ({
             </div>
           </div>
 
-          <div>
-            <Label htmlFor="contractNumber">Shartnoma raqami</Label>
-            <Input
-              id="contractNumber"
-              value={contractNumber}
-              onChange={(e) => setContractNumber(e.target.value)}
-              placeholder="Shartnoma raqami"
-              className="mt-1"
-            />
-          </div>
+            {/* <div>
+                <Label htmlFor="contractNumber">Shartnoma raqami</Label>
+                <Input
+                id="contractNumber"
+                value={contractNumber}
+                onChange={(e) => setContractNumber(e.target.value)}
+                placeholder="Shartnoma raqami"
+                className="mt-1"
+                />
+            </div> */}
 
           <div className="grid grid-cols-2 gap-4">
             <div>

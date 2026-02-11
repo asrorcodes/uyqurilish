@@ -1,5 +1,5 @@
 import { Search, X, Settings2, Plus, Calendar } from 'lucide-react';
-import { forwardRef, useMemo, useState } from 'react';
+import { forwardRef, useMemo, useState, memo, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { TablePagination } from '@/components/common/TablePagination';
@@ -33,7 +33,7 @@ interface ChiefFiltersProps {
   onFilterToChange: (value: string) => void;
 }
 
-export const ChiefFilters = forwardRef<HTMLDivElement, ChiefFiltersProps>(
+const ChiefFiltersComponent = forwardRef<HTMLDivElement, ChiefFiltersProps>(
   (
     {
       searchText,
@@ -75,17 +75,38 @@ export const ChiefFilters = forwardRef<HTMLDivElement, ChiefFiltersProps>(
     );
 
     // Buildings options for MultiSelect
-    const buildingOptions = buildings.map((building) => ({
-      label: building.name,
-      value: building.id.toString(),
-    }));
+    const buildingOptions = useMemo(
+      () =>
+        buildings.map((building) => ({
+          label: building.name,
+          value: building.id.toString(),
+        })),
+      [buildings]
+    );
 
     // Handle building selection change
-    const handleBuildingsChange = (values: string[]) => {
-      const ids = values.map(Number);
-      setSelectedBuildingIds(ids);
-      onBuildingChange(ids);
-    };
+    const handleBuildingsChange = useCallback(
+      (values: string[]) => {
+        const ids = values.map(Number);
+        setSelectedBuildingIds(ids);
+        onBuildingChange(ids);
+      },
+      [onBuildingChange]
+    );
+
+    const handleSizeChange = useCallback(
+      (newSize: number) => {
+        onSizeChange(newSize);
+        onPageChange(0);
+      },
+      [onSizeChange, onPageChange]
+    );
+
+    const handleClearDateRange = useCallback(() => {
+      onFilterFromChange('');
+      onFilterToChange('');
+      setDateRangeOpen(false);
+    }, [onFilterFromChange, onFilterToChange]);
 
     return (
       <div ref={ref} className="flex-shrink-0 bg-white">
@@ -156,11 +177,7 @@ export const ChiefFilters = forwardRef<HTMLDivElement, ChiefFiltersProps>(
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => {
-                        onFilterFromChange('');
-                        onFilterToChange('');
-                        setDateRangeOpen(false);
-                      }}
+                      onClick={handleClearDateRange}
                       className="h-8 text-xs"
                     >
                       Тозалаш
@@ -207,10 +224,7 @@ export const ChiefFilters = forwardRef<HTMLDivElement, ChiefFiltersProps>(
               size={size}
               total={total}
               onPageChange={onPageChange}
-              onSizeChange={(newSize) => {
-                onSizeChange(newSize);
-                onPageChange(0);
-              }}
+              onSizeChange={handleSizeChange}
             />
 
             {/* Add New Button */}
@@ -228,4 +242,6 @@ export const ChiefFilters = forwardRef<HTMLDivElement, ChiefFiltersProps>(
   }
 );
 
-ChiefFilters.displayName = 'ChiefFilters';
+ChiefFiltersComponent.displayName = 'ChiefFilters';
+
+export const ChiefFilters = memo(ChiefFiltersComponent);

@@ -1,5 +1,5 @@
 // Board types
-export type BoardStatus = 'CREATED' | 'IN_PROGRESS' | 'FINISHED' | 'ARCHIVED';
+export type BoardStatus = 'CREATED' | 'IN_PROGRESS' | 'FINISHED' | 'ARCHIVED' | 'COMPLETED';
 
 export interface BoardWorkItem {
   id: number;

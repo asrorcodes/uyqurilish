@@ -6,6 +6,7 @@ import {
   FileText,
   Image as ImageIcon,
   Trash2,
+  Edit,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAppToast } from '@/components/common/Toast';
@@ -13,13 +14,19 @@ import { buildingsGet } from '../api/buildingApi';
 import type { BuildingItem } from '../types/building';
 import {
   getBuildingSectionsByBuildingId,
+  deleteBuildingSection,
+  updateBuildingSection,
+  type BuildingSectionUpdateRequest,
 } from '@/shared/common/buildingSectionApi';
 import type { BuildingSection } from '@/types/buildSection';
+import { BuildingSectionDialog } from './BuildingSectionDialog';
+import { useMoneyTypes } from '@/features/employees/hooks/useEmployees';
 
 const BuildingSectionDetailPage = () => {
   const { id, sectionId } = useParams<{ id: string; sectionId: string }>();
   const navigate = useNavigate();
   const toast = useAppToast();
+  const { moneyTypes } = useMoneyTypes();
 
   const buildingId = id ? parseInt(id) : null;
   const sectionIdNum = sectionId ? parseInt(sectionId) : null;
@@ -31,6 +38,7 @@ const BuildingSectionDetailPage = () => {
   const [error, setError] = useState<string | null>(null);
   const [documentCount, setDocumentCount] = useState(0);
   const [dragActive, setDragActive] = useState(false);
+  const [sectionDialogOpen, setSectionDialogOpen] = useState(false);
 
   // Load building and section
   useEffect(() => {
@@ -115,6 +123,38 @@ const BuildingSectionDetailPage = () => {
     }
   };
 
+  const handleEditSection = () => {
+    setSectionDialogOpen(true);
+  };
+
+  const handleDeleteSection = async () => {
+    if (!section || !sectionIdNum) return;
+    
+    if (window.confirm(`"${section.name}" bo'limini o'chirishni tasdiqlaysizmi?`)) {
+      try {
+        await deleteBuildingSection(sectionIdNum);
+        toast.success('Muvaffaqiyatli', "Bo'lim o'chirildi");
+        navigate(`/objects/${buildingId}`);
+      } catch (error: any) {
+        console.error('Section delete error:', error);
+        toast.error('Xatolik', error?.response?.data?.message || "O'chirishda xatolik");
+      }
+    }
+  };
+
+  const reloadSection = async () => {
+    if (!buildingId || !sectionIdNum) return;
+    try {
+      const sectionsResponse = await getBuildingSectionsByBuildingId(buildingId);
+      const updatedSection = sectionsResponse.data?.find((s) => s.id === sectionIdNum);
+      if (updatedSection) {
+        setSection(updatedSection);
+      }
+    } catch (error) {
+      console.error('Error reloading section:', error);
+    }
+  };
+
   const formatFileSize = (bytes: number) => {
     if (bytes === 0) return '0 Bytes';
     const k = 1024;
@@ -179,6 +219,26 @@ const BuildingSectionDetailPage = () => {
               <span>/</span>
               <span className="text-gray-900 font-medium">{section.name}</span>
             </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleEditSection}
+              className="flex items-center gap-2"
+            >
+              <Edit size={16} />
+              Tahrirlash
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleDeleteSection}
+              className="flex items-center gap-2 text-red-600 hover:text-red-700 hover:bg-red-50"
+            >
+              <Trash2 size={16} />
+              O'chirish
+            </Button>
           </div>
         </div>
       </div>
@@ -298,6 +358,43 @@ const BuildingSectionDetailPage = () => {
           </div>
         )}
       </div>
+
+      {/* Section Dialog */}
+      <BuildingSectionDialog
+        open={sectionDialogOpen}
+        onClose={() => {
+          setSectionDialogOpen(false);
+        }}
+        onSubmit={async (data) => {
+          if (!buildingId || !sectionIdNum) {
+            return { success: false, error: 'Building ID yoki Section ID topilmadi' };
+          }
+          
+          try {
+            const updateData: BuildingSectionUpdateRequest = {
+              name: data.name,
+              buildingId: buildingId,
+              totalValue: data.totalValue || null,
+              moneyTypeId: data.moneyTypeId || null,
+              contractNumber: data.contractNumber || null,
+              startedDate: data.startedDate || null,
+              endedDate: data.endedDate || null,
+            };
+            await updateBuildingSection(sectionIdNum, updateData);
+            toast.success('Muvaffaqiyatli', "Bo'lim yangilandi");
+            await reloadSection();
+            return { success: true };
+          } catch (error: any) {
+            console.error('Section update error:', error);
+            return {
+              success: false,
+              error: error?.response?.data?.message || 'Yangilashda xatolik',
+            };
+          }
+        }}
+        section={section}
+        moneyTypes={moneyTypes}
+      />
     </div>
   );
 };

@@ -293,7 +293,7 @@ export const BuildingCell = ({
 
   return (
     <div
-      className="flex flex-wrap gap-1 w-[150px] truncate"
+      className="flex flex-wrap gap-1 w-[160px] truncate"
       title={buildingNames.join(', ')}
     >
       {buildingNames.slice(0, 1).map((name: string, idx: number) => (
@@ -304,9 +304,9 @@ export const BuildingCell = ({
           {name}
         </span>
       ))}
-      {buildingNames.length > 2 && (
+      {buildingNames.length > 1 && (
         <span className="px-2 py-0.5 bg-gray-100 text-gray-600 rounded text-xs">
-          +{buildingNames.length - 2}
+          +{buildingNames.length - 1}
         </span>
       )}
     </div>

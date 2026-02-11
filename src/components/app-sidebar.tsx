@@ -1,4 +1,4 @@
-import * as React from 'react';
+import * as React from "react";
 import {
   Building2,
   Users,
@@ -29,7 +29,8 @@ import {
   Warehouse,
   LayoutDashboard,
   UserCog,
-} from 'lucide-react';
+  Columns3,
+} from "lucide-react";
 
 import {
   Sidebar,
@@ -45,57 +46,67 @@ import {
   SidebarMenuSubItem,
   SidebarMenuSubButton,
   useSidebar,
-} from '@/components/ui/sidebar';
+} from "@/components/ui/sidebar";
 import {
   NavLink,
   useLocation,
   useSearchParams,
   useNavigate,
-} from 'react-router-dom';
-import { useAuthStore } from '@/features/auth/store/useAuthStore';
-import { filterMenuItemsByRole } from '@/shared/config/routePermissions';
-import { useMemo, useState, useCallback, memo, useEffect } from 'react';
-import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
-import { ChangePasswordDialog } from '@/features/auth/components/ChangePasswordDialog';
-import { getRequisitionsCounts } from '@/features/requests/api/requisitionsApi';
-import { permissions } from '@/shared/common/permissionApi';
+} from "react-router-dom";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
+import { filterMenuItemsByRole } from "@/shared/config/routePermissions";
+import { useMemo, useState, useCallback, memo, useEffect } from "react";
+import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
+import { ChangePasswordDialog } from "@/features/auth/components/ChangePasswordDialog";
+import { getRequisitionsCounts } from "@/features/requests/api/requisitionsApi";
+import { permissions } from "@/shared/common/permissionApi";
 
 // Rol nomlarini o'zbek tiliga tarjima qilish
 const getRoleNameUz = (role: string): string => {
   const roleMap: Record<string, string> = {
-    ADMIN: 'Админ',
-    PTO: 'ПТО',
-    ACCOUNTANT: 'Бухгалтер',
-    FOREMAN: 'Прораб',
-    SUPPLIER: 'Таъминотчи',
-    CHIEF: 'Бригадир',
-    WAREHOUSEMAN: 'Омборчи',
+    ADMIN: "Админ",
+    PTO: "ПТО",
+    ACCOUNTANT: "Бухгалтер",
+    FOREMAN: "Прораб",
+    SUPPLIER: "Таъминотчи",
+    CHIEF: "Бригадир",
+    WAREHOUSEMAN: "Омборчи",
   };
   return roleMap[role.toUpperCase()] || role;
 };
 
 // ERP тизими учун меню маълумотлари
 const allMenuItems = [
-  { title: 'Ташкилотлар', url: '/organizations', icon: Building2 },
-  { title: 'Админлар', url: '/admins', icon: UserCog },
-  { title: 'Тарифлар', url: '/tariffs', icon: DollarSign },
-  { title: 'Ишлар доскаси', url: '/tasks/board', icon: LayoutDashboard },
-  { title: 'Ходимлар', url: '/employees', icon: Users },
-  { title: 'Бригадирлар', url: '/chiefs', icon: Users },
-  { title: 'Объектлар', url: '/objects', icon: MapPin },
-  { title: 'Ишлар', url: '/tasks/works', icon: ClipboardList },
-  { title: 'Ресурслар', url: '/resources', icon: Database },
+  { title: "Ташкилотлар", url: "/organizations", icon: Building2 },
+  { title: "Админлар", url: "/admins", icon: UserCog },
+  { title: "Тарифлар", url: "/tariffs", icon: DollarSign },
+  { title: "Ишлар доскаси", url: "/tasks/board", icon: LayoutDashboard },
   {
-    title: 'Ресурслар сметаси',
-    url: '/resource-estimates',
+    title: "Ресурс борд",
+    url: "/resource-board",
+    icon: Columns3,
+  },
+  {
+    title: "Пул сўровлари",
+    url: "/request-money",
+    icon: DollarSign,
+  },
+  { title: "Ходимлар", url: "/employees", icon: Users },
+  { title: "Бригадирлар", url: "/chiefs", icon: Users },
+  { title: "Объектлар", url: "/objects", icon: MapPin },
+  { title: "Ишлар", url: "/tasks/works", icon: ClipboardList },
+  { title: "Ресурслар", url: "/resources", icon: Database },
+  {
+    title: "Ресурслар сметаси",
+    url: "/resource-estimates",
     icon: FileSpreadsheet,
   },
-  { title: 'Кирим-чиқим', url: '/finance', icon: ArrowLeftRight },
-  { title: 'Рухсатлар', url: '/permissions', icon: Shield },
-  { title: 'Заявкалар', url: '/requests', icon: FileText },
+  { title: "Кирим-чиқим", url: "/finance", icon: ArrowLeftRight },
+  { title: "Рухсатлар", url: "/permissions", icon: Shield },
+  { title: "Заявкалар", url: "/requests", icon: FileText },
   //   { title: 'Хисоботлар', url: '/reports', icon: BarChart3 },
-  { title: 'Контрагентлар', url: '/contractors', icon: Handshake },
-  { title: 'Созламалар', url: '/settings', icon: Settings },
+  { title: "Контрагентлар", url: "/contractors", icon: Handshake },
+  { title: "Созламалар", url: "/settings", icon: Settings },
 ];
 
 export const AppSidebar = memo(function AppSidebar({
@@ -122,19 +133,19 @@ export const AppSidebar = memo(function AppSidebar({
 
   // Tasks dropdown'ni avtomatik ochish agar tasks sahifasida bo'lsa
   useEffect(() => {
-    if (location.pathname.startsWith('/tasks/')) {
+    if (location.pathname.startsWith("/tasks/")) {
       setIsTasksDropdownOpen(true);
     }
-    if (location.pathname === '/resources') {
+    if (location.pathname === "/resources") {
       setIsResourcesDropdownOpen(true);
     }
-    if (location.pathname === '/resource-estimates') {
+    if (location.pathname === "/resource-estimates") {
       setIsResourceEstimatesDropdownOpen(true);
     }
-    if (location.pathname === '/requests') {
+    if (location.pathname === "/requests") {
       setIsRequestsDropdownOpen(true);
     }
-    if (location.pathname === '/settings') {
+    if (location.pathname === "/settings") {
       setIsSettingsDropdownOpen(true);
     }
   }, [location.pathname]);
@@ -144,12 +155,12 @@ export const AppSidebar = memo(function AppSidebar({
   useEffect(() => {
     const fetchCounts = async () => {
       // Faqat tab visible bo'lganda so'rov yuborish
-      if (document.visibilityState === 'hidden') {
+      if (document.visibilityState === "hidden") {
         return;
       }
 
       // Faqat /requests sahifasida bo'lganda so'rov yuborish
-      if (location.pathname !== '/requests') {
+      if (location.pathname !== "/requests") {
         return;
       }
 
@@ -158,7 +169,7 @@ export const AppSidebar = memo(function AppSidebar({
         const response = await getRequisitionsCounts();
         const totalCount = response.data.reduce((sum, item) => {
           const statusUpper = item.status.toUpperCase();
-          if (statusUpper === 'SEND' || statusUpper === 'PENDING') {
+          if (statusUpper === "SEND" || statusUpper === "PENDING") {
             return sum + item.count;
           }
           return sum;
@@ -167,7 +178,7 @@ export const AppSidebar = memo(function AppSidebar({
 
         // Har bir tab type uchun count'lar
         const tabCounts: Record<string, number> = {};
-        const types = ['WORK', 'REQUEST_MATERIAL', 'REQUEST_MONEY'] as const;
+        const types = ["WORK", "REQUEST_MATERIAL", "REQUEST_MONEY"] as const;
 
         await Promise.all(
           types.map(async (type) => {
@@ -175,48 +186,48 @@ export const AppSidebar = memo(function AppSidebar({
               const typeResponse = await getRequisitionsCounts(type);
               const typeTotal = typeResponse.data.reduce((sum, item) => {
                 const statusUpper = item.status.toUpperCase();
-                if (statusUpper === 'SEND' || statusUpper === 'PENDING') {
+                if (statusUpper === "SEND" || statusUpper === "PENDING") {
                   return sum + item.count;
                 }
                 return sum;
               }, 0);
 
               // Har bir type'ga tegishli tab'lar uchun count'ni saqlash
-              if (type === 'WORK') {
-                tabCounts['workrequest'] = typeTotal;
-              } else if (type === 'REQUEST_MATERIAL') {
-                tabCounts['resourcerequest'] = typeTotal;
-                tabCounts['requestmoneyfromcounterparties'] = typeTotal;
-                tabCounts['paymoneytocounterparties'] = typeTotal;
-              } else if (type === 'REQUEST_MONEY') {
-                tabCounts['moneyrequest'] = typeTotal;
+              if (type === "WORK") {
+                tabCounts["workrequest"] = typeTotal;
+              } else if (type === "REQUEST_MATERIAL") {
+                tabCounts["resourcerequest"] = typeTotal;
+                tabCounts["requestmoneyfromcounterparties"] = typeTotal;
+                tabCounts["paymoneytocounterparties"] = typeTotal;
+              } else if (type === "REQUEST_MONEY") {
+                tabCounts["moneyrequest"] = typeTotal;
               }
             } catch (error) {
               console.error(
                 `Requisitions counts olishda xatolik (${type}):`,
-                error
+                error,
               );
             }
-          })
+          }),
         );
 
         setRequestsTabCounts(tabCounts);
       } catch (error) {
-        console.error('Requisitions counts olishda xatolik:', error);
+        console.error("Requisitions counts olishda xatolik:", error);
         setRequisitionsCount(0);
         setRequestsTabCounts({});
       }
     };
 
-    if (user && user.roles.find((role) => role !== 'SUPER_ADMIN')) {
+    if (user && user.roles.find((role) => role !== "SUPER_ADMIN")) {
       // Faqat /requests sahifasida bo'lganda dastlabki yuklash
-      if (location.pathname === '/requests') {
+      if (location.pathname === "/requests") {
         fetchCounts();
       }
 
       // Har 2 daqiqada yangilash (120000 ms) - faqat /requests sahifasida bo'lganda
       const interval = setInterval(() => {
-        if (location.pathname === '/requests') {
+        if (location.pathname === "/requests") {
           fetchCounts();
         }
       }, 120000);
@@ -224,20 +235,20 @@ export const AppSidebar = memo(function AppSidebar({
       // Page Visibility API - tab visible bo'lganda yangilash
       const handleVisibilityChange = () => {
         if (
-          document.visibilityState === 'visible' &&
-          location.pathname === '/requests'
+          document.visibilityState === "visible" &&
+          location.pathname === "/requests"
         ) {
           fetchCounts();
         }
       };
 
-      document.addEventListener('visibilitychange', handleVisibilityChange);
+      document.addEventListener("visibilitychange", handleVisibilityChange);
 
       return () => {
         clearInterval(interval);
         document.removeEventListener(
-          'visibilitychange',
-          handleVisibilityChange
+          "visibilitychange",
+          handleVisibilityChange,
         );
       };
     }
@@ -251,7 +262,7 @@ export const AppSidebar = memo(function AppSidebar({
         const data = res?.data || [];
         setPermissionsData(data);
       } catch (error) {
-        console.error('Failed to fetch permissions:', error);
+        console.error("Failed to fetch permissions:", error);
         setPermissionsData([]);
       }
     };
@@ -276,14 +287,14 @@ export const AppSidebar = memo(function AppSidebar({
     const permissions: Record<string, boolean> = {};
 
     const tabIds = [
-      'workrequest',
-      'resourcerequest',
-      'moneyrequest',
-      'requestmoneyfromcounterparties',
-      'paymoneytocounterparties',
+      "workrequest",
+      "resourcerequest",
+      "moneyrequest",
+      "requestmoneyfromcounterparties",
+      "paymoneytocounterparties",
     ];
 
-    const isForeman = user?.roles.includes('FOREMAN');
+    const isForeman = user?.roles.includes("FOREMAN");
 
     tabIds.forEach((tabId) => {
       const permissionItem = permissionsData.find((p: any) => p.name === tabId);
@@ -297,22 +308,51 @@ export const AppSidebar = memo(function AppSidebar({
     });
 
     if (isForeman) {
-      permissions['resourcerequest'] = true;
-      permissions['workrequest'] = false;
-      permissions['moneyrequest'] = true;
-      permissions['requestmoneyfromcounterparties'] = false;
-      permissions['paymoneytocounterparties'] = false;
+      permissions["resourcerequest"] = true;
+      permissions["workrequest"] = false;
+      permissions["moneyrequest"] = true;
+      permissions["requestmoneyfromcounterparties"] = false;
+      permissions["paymoneytocounterparties"] = false;
     }
 
     return permissions;
   }, [permissionsData]);
 
   // Role'ga qarab menu item'larni filtrlash
+  // Role'ga qarab menu item'larni filtrlash
   const navMain = useMemo(() => {
     if (!user || !user.roles || user.roles.length === 0) {
       return [];
     }
-    return filterMenuItemsByRole(allMenuItems, user.roles);
+    const filtered = filterMenuItemsByRole(allMenuItems, user.roles);
+
+    // Warehouseman uchun "Ресурс борд" birinchi bo'lsin
+    const isWarehouseman = user.roles.some(
+      (r) => String(r).toUpperCase() === "WAREHOUSEMAN",
+    );
+
+    if (isWarehouseman) {
+      const resourceBoard = filtered.find((i) => i.url === "/resource-board");
+      if (resourceBoard) {
+        return [
+          resourceBoard,
+          ...filtered.filter((i) => i.url !== "/resource-board"),
+        ];
+      }
+    }
+
+    // ACCOUNTANT uchun "Пул сўровлари" birinchi bo'lsin
+    if (user.roles.some((r) => String(r).toUpperCase() === "ACCOUNTANT")) {
+      const requestMoney = filtered.find((i) => i.url === "/request-money");
+      if (requestMoney) {
+        return [
+          requestMoney,
+          ...filtered.filter((i) => i.url !== "/request-money"),
+        ];
+      }
+    }
+
+    return filtered;
   }, [user]);
 
   const handleLogoutClick = useCallback(() => {
@@ -352,12 +392,13 @@ export const AppSidebar = memo(function AppSidebar({
         <SidebarGroup>
           <SidebarMenu>
             {navMain.map((item) => {
-              const isRequisitions = item.title === 'Заявкалар';
-              const isTasks = item.title === 'Ишлар';
-              const isResources = item.title === 'Ресурслар';
-              const isResourceEstimates = item.title === 'Ресурслар сметаси';
-              const isRequests = item.title === 'Заявкалар';
-              const isSettings = item.title === 'Созламалар';
+              const isRequisitions = item.title === "Заявкалар";
+              const isTasks = item.title === "Ишлар";
+              const isResources = item.title === "Ресурслар";
+              const isResourceEstimates = item.title === "Ресурслар сметаси";
+              const isResourceBoard = item.url === "/resource-board";
+              const isRequests = item.title === "Заявкалар";
+              const isSettings = item.title === "Созламалар";
               const Icon = item.icon;
 
               // Ишлар dropdown
@@ -367,8 +408,8 @@ export const AppSidebar = memo(function AppSidebar({
                     <SidebarMenuButton
                       onClick={() => {
                         // Agar sidebar collapsed bo'lsa, to'g'ridan-to'g'ri /tasks/works ga o't
-                        if (state === 'collapsed') {
-                          navigate('/tasks/works');
+                        if (state === "collapsed") {
+                          navigate("/tasks/works");
                         } else {
                           setIsTasksDropdownOpen(!isTasksDropdownOpen);
                         }
@@ -449,8 +490,8 @@ export const AppSidebar = memo(function AppSidebar({
                     <SidebarMenuButton
                       onClick={() => {
                         // Agar sidebar collapsed bo'lsa, to'g'ridan-to'g'ri /resources?tab=material ga o't
-                        if (state === 'collapsed') {
-                          navigate('/resources?tab=material');
+                        if (state === "collapsed") {
+                          navigate("/resources?tab=material");
                         } else {
                           setIsResourcesDropdownOpen(!isResourcesDropdownOpen);
                         }
@@ -474,8 +515,8 @@ export const AppSidebar = memo(function AppSidebar({
                           <SidebarMenuSubButton
                             asChild
                             isActive={
-                              location.pathname === '/resources' &&
-                              searchParams.get('tab') === 'material'
+                              location.pathname === "/resources" &&
+                              searchParams.get("tab") === "material"
                             }
                           >
                             <NavLink
@@ -491,8 +532,8 @@ export const AppSidebar = memo(function AppSidebar({
                           <SidebarMenuSubButton
                             asChild
                             isActive={
-                              location.pathname === '/resources' &&
-                              searchParams.get('tab') === 'instrument'
+                              location.pathname === "/resources" &&
+                              searchParams.get("tab") === "instrument"
                             }
                           >
                             <NavLink
@@ -508,8 +549,8 @@ export const AppSidebar = memo(function AppSidebar({
                           <SidebarMenuSubButton
                             asChild
                             isActive={
-                              location.pathname === '/resources' &&
-                              searchParams.get('tab') === 'technique'
+                              location.pathname === "/resources" &&
+                              searchParams.get("tab") === "technique"
                             }
                           >
                             <NavLink
@@ -529,16 +570,25 @@ export const AppSidebar = memo(function AppSidebar({
 
               // Ресурслар сметаси dropdown
               if (isResourceEstimates) {
+                // Warehouseman uchun ruxsat berilgan tablar
+                const isWarehouseman = user?.roles.some(
+                  (role) => String(role).toUpperCase() === "WAREHOUSEMAN",
+                );
+
                 return (
                   <SidebarMenuItem key={item.title}>
                     <SidebarMenuButton
                       onClick={() => {
-                        // Agar sidebar collapsed bo'lsa, to'g'ridan-to'g'ri /resource-estimates?tab=all ga o't
-                        if (state === 'collapsed') {
-                          navigate('/resource-estimates?tab=all');
+                        // Agar sidebar collapsed bo'lsa
+                        if (state === "collapsed") {
+                          // Warehouseman uchun material tabiga, boshqalar uchun all tabiga yo'naltirish
+                          const defaultTab = isWarehouseman
+                            ? "material"
+                            : "all";
+                          navigate(`/resource-estimates?tab=${defaultTab}`);
                         } else {
                           setIsResourceEstimatesDropdownOpen(
-                            !isResourceEstimatesDropdownOpen
+                            !isResourceEstimatesDropdownOpen,
                           );
                         }
                       }}
@@ -557,29 +607,34 @@ export const AppSidebar = memo(function AppSidebar({
                     </SidebarMenuButton>
                     {isResourceEstimatesDropdownOpen && (
                       <SidebarMenuSub>
-                        <SidebarMenuSubItem>
-                          <SidebarMenuSubButton
-                            asChild
-                            isActive={
-                              location.pathname === '/resource-estimates' &&
-                              searchParams.get('tab') === 'all'
-                            }
-                          >
-                            <NavLink
-                              to="/resource-estimates?tab=all"
-                              className="flex items-center gap-2"
+                        {/* Барчаси - Warehouseman uchun yashirin */}
+                        {!isWarehouseman && (
+                          <SidebarMenuSubItem>
+                            <SidebarMenuSubButton
+                              asChild
+                              isActive={
+                                location.pathname === "/resource-estimates" &&
+                                searchParams.get("tab") === "all"
+                              }
                             >
-                              <PackageSearch className="size-4" />
-                              <span>Барчаси</span>
-                            </NavLink>
-                          </SidebarMenuSubButton>
-                        </SidebarMenuSubItem>
+                              <NavLink
+                                to="/resource-estimates?tab=all"
+                                className="flex items-center gap-2"
+                              >
+                                <PackageSearch className="size-4" />
+                                <span>Барчаси</span>
+                              </NavLink>
+                            </SidebarMenuSubButton>
+                          </SidebarMenuSubItem>
+                        )}
+
+                        {/* Материаллар - Hammaga ko'rinadi */}
                         <SidebarMenuSubItem>
                           <SidebarMenuSubButton
                             asChild
                             isActive={
-                              location.pathname === '/resource-estimates' &&
-                              searchParams.get('tab') === 'material'
+                              location.pathname === "/resource-estimates" &&
+                              searchParams.get("tab") === "material"
                             }
                           >
                             <NavLink
@@ -591,12 +646,14 @@ export const AppSidebar = memo(function AppSidebar({
                             </NavLink>
                           </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
+
+                        {/* Инструментлар - Hammaga ko'rinadi */}
                         <SidebarMenuSubItem>
                           <SidebarMenuSubButton
                             asChild
                             isActive={
-                              location.pathname === '/resource-estimates' &&
-                              searchParams.get('tab') === 'instrument'
+                              location.pathname === "/resource-estimates" &&
+                              searchParams.get("tab") === "instrument"
                             }
                           >
                             <NavLink
@@ -608,12 +665,14 @@ export const AppSidebar = memo(function AppSidebar({
                             </NavLink>
                           </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
+
+                        {/* Техникалар - Hammaga ko'rinadi */}
                         <SidebarMenuSubItem>
                           <SidebarMenuSubButton
                             asChild
                             isActive={
-                              location.pathname === '/resource-estimates' &&
-                              searchParams.get('tab') === 'technology'
+                              location.pathname === "/resource-estimates" &&
+                              searchParams.get("tab") === "technology"
                             }
                           >
                             <NavLink
@@ -625,42 +684,108 @@ export const AppSidebar = memo(function AppSidebar({
                             </NavLink>
                           </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
-                        <SidebarMenuSubItem>
-                          <SidebarMenuSubButton
-                            asChild
-                            isActive={
-                              location.pathname === '/resource-estimates' &&
-                              searchParams.get('tab') === 'salary'
-                            }
-                          >
-                            <NavLink
-                              to="/resource-estimates?tab=salary"
-                              className="flex items-center gap-2"
+
+                        {/* Маош - Warehouseman uchun yashirin */}
+                        {!isWarehouseman && (
+                          <SidebarMenuSubItem>
+                            <SidebarMenuSubButton
+                              asChild
+                              isActive={
+                                location.pathname === "/resource-estimates" &&
+                                searchParams.get("tab") === "salary"
+                              }
                             >
-                              <Banknote className="size-4" />
-                              <span>Маош</span>
-                            </NavLink>
-                          </SidebarMenuSubButton>
-                        </SidebarMenuSubItem>
-                        <SidebarMenuSubItem>
-                          <SidebarMenuSubButton
-                            asChild
-                            isActive={
-                              location.pathname === '/resource-estimates' &&
-                              searchParams.get('tab') === 'other'
-                            }
-                          >
-                            <NavLink
-                              to="/resource-estimates?tab=other"
-                              className="flex items-center gap-2"
+                              <NavLink
+                                to="/resource-estimates?tab=salary"
+                                className="flex items-center gap-2"
+                              >
+                                <Banknote className="size-4" />
+                                <span>Маош</span>
+                              </NavLink>
+                            </SidebarMenuSubButton>
+                          </SidebarMenuSubItem>
+                        )}
+
+                        {/* Бошқалар - Warehouseman uchun yashirin */}
+                        {!isWarehouseman && (
+                          <SidebarMenuSubItem>
+                            <SidebarMenuSubButton
+                              asChild
+                              isActive={
+                                location.pathname === "/resource-estimates" &&
+                                searchParams.get("tab") === "other"
+                              }
                             >
-                              <Layers className="size-4" />
-                              <span>Бошқалар</span>
-                            </NavLink>
-                          </SidebarMenuSubButton>
-                        </SidebarMenuSubItem>
+                              <NavLink
+                                to="/resource-estimates?tab=other"
+                                className="flex items-center gap-2"
+                              >
+                                <Layers className="size-4" />
+                                <span>Бошқалар</span>
+                              </NavLink>
+                            </SidebarMenuSubButton>
+                          </SidebarMenuSubItem>
+                        )}
                       </SidebarMenuSub>
                     )}
+                  </SidebarMenuItem>
+                );
+              }
+
+              // Resurs board - oddiy menu item
+              if (isResourceBoard) {
+                return (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton
+                      asChild
+                      tooltip={item.title}
+                      isActive={location.pathname === item.url}
+                    >
+                      <NavLink
+                        to={item.url}
+                        className={({ isActive }) =>
+                          `flex items-center gap-2 rounded-md px-3 py-3 transition-colors ${
+                            isActive
+                              ? "bg-sidebar-primary/10 text-sidebar-primary"
+                              : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                          }`
+                        }
+                      >
+                        <Columns3 />
+                        <span className="flex-1 text-lg font-medium">
+                          {item.title}
+                        </span>
+                      </NavLink>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              }
+
+              // Pul so'rovlari - oddiy menu item (request-money sahifasi)
+              if (item.url === "/request-money") {
+                return (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton
+                      asChild
+                      tooltip={item.title}
+                      isActive={location.pathname === item.url}
+                    >
+                      <NavLink
+                        to={item.url}
+                        className={({ isActive }) =>
+                          `flex items-center gap-2 rounded-md px-3 py-3 transition-colors ${
+                            isActive
+                              ? "bg-sidebar-primary/10 text-sidebar-primary"
+                              : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                          }`
+                        }
+                      >
+                        <DollarSign />
+                        <span className="flex-1 text-lg font-medium">
+                          {item.title}
+                        </span>
+                      </NavLink>
+                    </SidebarMenuButton>
                   </SidebarMenuItem>
                 );
               }
@@ -672,8 +797,8 @@ export const AppSidebar = memo(function AppSidebar({
                     <SidebarMenuButton
                       onClick={() => {
                         // Agar sidebar collapsed bo'lsa, to'g'ridan-to'g'ri /requests?t=workrequest ga o't
-                        if (state === 'collapsed') {
-                          navigate('/requests?t=workrequest');
+                        if (state === "collapsed") {
+                          navigate("/requests?t=workrequest");
                         } else {
                           setIsRequestsDropdownOpen(!isRequestsDropdownOpen);
                         }
@@ -703,10 +828,10 @@ export const AppSidebar = memo(function AppSidebar({
                             <SidebarMenuSubButton
                               asChild
                               isActive={
-                                location.pathname === '/requests' &&
-                                (searchParams.get('t') === 'workrequest' ||
-                                  (!searchParams.get('t') &&
-                                    location.pathname === '/requests'))
+                                location.pathname === "/requests" &&
+                                (searchParams.get("t") === "workrequest" ||
+                                  (!searchParams.get("t") &&
+                                    location.pathname === "/requests"))
                               }
                             >
                               <NavLink
@@ -715,10 +840,10 @@ export const AppSidebar = memo(function AppSidebar({
                               >
                                 <ClipboardList className="size-4" />
                                 <span className="flex-1">Иш сўровлари</span>
-                                {(requestsTabCounts['workrequest'] ?? 0) >
+                                {(requestsTabCounts["workrequest"] ?? 0) >
                                   0 && (
                                   <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold text-white bg-red-500 rounded-full">
-                                    {requestsTabCounts['workrequest']}
+                                    {requestsTabCounts["workrequest"]}
                                   </span>
                                 )}
                               </NavLink>
@@ -731,8 +856,8 @@ export const AppSidebar = memo(function AppSidebar({
                               asChild
                               className="h-10"
                               isActive={
-                                location.pathname === '/requests' &&
-                                searchParams.get('t') === 'resourcerequest'
+                                location.pathname === "/requests" &&
+                                searchParams.get("t") === "resourcerequest"
                               }
                             >
                               <NavLink
@@ -741,10 +866,10 @@ export const AppSidebar = memo(function AppSidebar({
                               >
                                 <Package className="size-4" />
                                 <span className="flex-1">Ресурслар сўрови</span>
-                                {(requestsTabCounts['resourcerequest'] ?? 0) >
+                                {(requestsTabCounts["resourcerequest"] ?? 0) >
                                   0 && (
                                   <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold text-white bg-red-500 rounded-full">
-                                    {requestsTabCounts['resourcerequest']}
+                                    {requestsTabCounts["resourcerequest"]}
                                   </span>
                                 )}
                               </NavLink>
@@ -756,8 +881,8 @@ export const AppSidebar = memo(function AppSidebar({
                             <SidebarMenuSubButton
                               asChild
                               isActive={
-                                location.pathname === '/requests' &&
-                                searchParams.get('t') === 'moneyrequest'
+                                location.pathname === "/requests" &&
+                                searchParams.get("t") === "moneyrequest"
                               }
                             >
                               <NavLink
@@ -766,10 +891,10 @@ export const AppSidebar = memo(function AppSidebar({
                               >
                                 <DollarSign className="size-4" />
                                 <span className="flex-1">Пул сўровлари</span>
-                                {(requestsTabCounts['moneyrequest'] ?? 0) >
+                                {(requestsTabCounts["moneyrequest"] ?? 0) >
                                   0 && (
                                   <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold text-white bg-red-500 rounded-full">
-                                    {requestsTabCounts['moneyrequest']}
+                                    {requestsTabCounts["moneyrequest"]}
                                   </span>
                                 )}
                               </NavLink>
@@ -782,9 +907,9 @@ export const AppSidebar = memo(function AppSidebar({
                               asChild
                               className="h-10"
                               isActive={
-                                location.pathname === '/requests' &&
-                                searchParams.get('t') ===
-                                  'requestmoneyfromcounterparties'
+                                location.pathname === "/requests" &&
+                                searchParams.get("t") ===
+                                  "requestmoneyfromcounterparties"
                               }
                             >
                               <NavLink
@@ -796,12 +921,12 @@ export const AppSidebar = memo(function AppSidebar({
                                   Контрагентларга пул сўрови
                                 </span>
                                 {(requestsTabCounts[
-                                  'requestmoneyfromcounterparties'
+                                  "requestmoneyfromcounterparties"
                                 ] ?? 0) > 0 && (
                                   <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold text-white bg-red-500 rounded-full">
                                     {
                                       requestsTabCounts[
-                                        'requestmoneyfromcounterparties'
+                                        "requestmoneyfromcounterparties"
                                       ]
                                     }
                                   </span>
@@ -815,9 +940,9 @@ export const AppSidebar = memo(function AppSidebar({
                             <SidebarMenuSubButton
                               asChild
                               isActive={
-                                location.pathname === '/requests' &&
-                                searchParams.get('t') ===
-                                  'paymoneytocounterparties'
+                                location.pathname === "/requests" &&
+                                searchParams.get("t") ===
+                                  "paymoneytocounterparties"
                               }
                               className="h-10"
                             >
@@ -830,12 +955,12 @@ export const AppSidebar = memo(function AppSidebar({
                                   Контрагентларга пул бериш
                                 </span>
                                 {(requestsTabCounts[
-                                  'paymoneytocounterparties'
+                                  "paymoneytocounterparties"
                                 ] ?? 0) > 0 && (
                                   <span className="flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-semibold text-white bg-red-500 rounded-full">
                                     {
                                       requestsTabCounts[
-                                        'paymoneytocounterparties'
+                                        "paymoneytocounterparties"
                                       ]
                                     }
                                   </span>
@@ -857,8 +982,8 @@ export const AppSidebar = memo(function AppSidebar({
                     <SidebarMenuButton
                       onClick={() => {
                         // Agar sidebar collapsed bo'lsa, to'g'ridan-to'g'ri /settings?tab=currency ga o't
-                        if (state === 'collapsed') {
-                          navigate('/settings?tab=currency');
+                        if (state === "collapsed") {
+                          navigate("/settings?tab=currency");
                         } else {
                           setIsSettingsDropdownOpen(!isSettingsDropdownOpen);
                         }
@@ -903,8 +1028,8 @@ export const AppSidebar = memo(function AppSidebar({
                           <SidebarMenuSubButton
                             asChild
                             isActive={
-                              location.pathname == '/settings' &&
-                              searchParams.get('tab') === 'currency'
+                              location.pathname == "/settings" &&
+                              searchParams.get("tab") === "currency"
                             }
                           >
                             <NavLink to="/settings?tab=currency">
@@ -917,8 +1042,8 @@ export const AppSidebar = memo(function AppSidebar({
                           <SidebarMenuSubButton
                             asChild
                             isActive={
-                              location.pathname == '/settings' &&
-                              searchParams.get('tab') === 'measurements'
+                              location.pathname == "/settings" &&
+                              searchParams.get("tab") === "measurements"
                             }
                           >
                             <NavLink to="/settings?tab=measurements">
@@ -931,8 +1056,8 @@ export const AppSidebar = memo(function AppSidebar({
                           <SidebarMenuSubButton
                             asChild
                             isActive={
-                              location.pathname == '/settings' &&
-                              searchParams.get('tab') === 'tags'
+                              location.pathname == "/settings" &&
+                              searchParams.get("tab") === "tags"
                             }
                           >
                             <NavLink to="/settings?tab=tags">
@@ -945,8 +1070,8 @@ export const AppSidebar = memo(function AppSidebar({
                           <SidebarMenuSubButton
                             asChild
                             isActive={
-                              location.pathname == '/settings' &&
-                              searchParams.get('tab') === 'warehouses'
+                              location.pathname == "/settings" &&
+                              searchParams.get("tab") === "warehouses"
                             }
                           >
                             <NavLink to="/settings?tab=warehouses">
@@ -974,8 +1099,8 @@ export const AppSidebar = memo(function AppSidebar({
                       className={({ isActive }) =>
                         `flex items-center gap-2 rounded-md px-3 py-3 transition-colors ${
                           isActive
-                            ? 'bg-sidebar-primary/10 text-sidebar-primary'
-                            : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+                            ? "bg-sidebar-primary/10 text-sidebar-primary"
+                            : "text-muted-foreground hover:text-foreground hover:bg-accent"
                         }`
                       }
                     >
@@ -1014,21 +1139,21 @@ export const AppSidebar = memo(function AppSidebar({
                   >
                     {user.roles && user.roles.length > 0
                       ? user.roles[0].charAt(0).toUpperCase()
-                      : 'U'}
+                      : "U"}
                   </button>
                   {/* Foydalanuvchi ma'lumotlari */}
                   <div className="flex flex-col flex-1 min-w-0">
                     <span className="font-semibold text-sm truncate">
-                      {user.username || 'Foydalanuvchi'}
+                      {user.username || "Foydalanuvchi"}
                     </span>
                     {user.roles && user.roles.length > 0 && (
                       <span className="text-xs text-muted-foreground truncate">
-                        {user.roles.map(getRoleNameUz).join(', ')}
+                        {user.roles.map(getRoleNameUz).join(", ")}
                       </span>
                     )}
                   </div>
                   {/* Chiqish tugmasi - faqat icon */}
-                  {state === 'expanded' && (
+                  {state === "expanded" && (
                     <button
                       onClick={handleLogoutClick}
                       className="flex items-center justify-center size-8 rounded-md text-red-600 hover:text-red-700 hover:bg-red-50 transition-colors flex-shrink-0"

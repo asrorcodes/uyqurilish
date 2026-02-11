@@ -166,7 +166,7 @@ const EmployeesPage = () => {
           label: getRoleLabel(r.name),
           value: String(r.id),
         })),
-    [roles]
+    [filteredRoles]
   );
 
   // Handlers hook
@@ -224,7 +224,7 @@ const EmployeesPage = () => {
       salary: null,
       moneyTypeId: 1,
       jobTitle: null,
-      roles: filteredRoles,
+      roles: [],
       comment: '',
       status: 'ACTIVE',
     });
@@ -263,7 +263,7 @@ const EmployeesPage = () => {
     } else {
       toast.error('Xatolik', `Xodim yaratishda xatolik! ${result.message}`);
     }
-  }, [modalData, createEmployee, handleCloseModal]);
+  }, [modalData, createEmployee, handleCloseModal, toast, refetch]);
 
   // Handle sort change
   const handleSortChange = useCallback(

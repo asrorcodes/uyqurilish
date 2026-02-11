@@ -121,7 +121,6 @@ const ChiefsPage = () => {
     confirmDelete,
     togglePasswordVisibility,
     handleCopyPhone,
-    handleRowEdit,
     handleCellEdit,
     handleSaveEdit,
     handleCancelEdit,
@@ -191,31 +190,34 @@ const ChiefsPage = () => {
     });
   }, []);
 
-  const handleRowClick = useCallback(async (row: ChiefDisplayItem) => {
-    try {
-      const res = await getOneChief(row.id);
+  const handleRowClick = useCallback(
+    async (row: ChiefDisplayItem) => {
+      try {
+        const res = await getOneChief(row.id);
 
-      setModalData({
-        fullName: res.fullName,
-        phoneNumber: res.phoneNumber,
-        password: res.password || '',
-        buildingIds: res.buildings?.map((b) => b.id) || [],
-        salary: res.salary,
-        moneyTypeId: res.moneyTypeId,
-        jobTitle: res.jobTitle,
-        roles: res.roles,
-        comment: res.comment,
-        status: res.status,
-      });
-      setOriginalData(res);
-      setEditingData(res);
-      setIsEditing(true);
-      setIsModalOpen(true);
-    } catch (error) {
-      console.error('Xatolik:', error);
-      toast.error("Ma'lumot yuklanmadi");
-    }
-  }, []);
+        setModalData({
+          fullName: res.fullName,
+          phoneNumber: res.phoneNumber,
+          password: res.password || '',
+          buildingIds: res.buildings?.map((b) => b.id) || [],
+          salary: res.salary,
+          moneyTypeId: res.moneyTypeId,
+          jobTitle: res.jobTitle,
+          roles: res.roles,
+          comment: res.comment,
+          status: res.status,
+        });
+        setOriginalData(res);
+        setEditingData(res);
+        setIsEditing(true);
+        setIsModalOpen(true);
+      } catch (error) {
+        console.error('Xatolik:', error);
+        toast.error("Ma'lumot yuklanmadi");
+      }
+    },
+    [toast]
+  );
 
   const handleCreateSubmit = useCallback(async () => {
     if (isEditing) {
@@ -250,17 +252,29 @@ const ChiefsPage = () => {
         handleCloseModal();
       }
     }
-  }, [modalData, handleCreate, handleCloseModal]);
+  }, [
+    isEditing,
+    modalData,
+    originalData,
+    editingData,
+    updateChief,
+    handleCreate,
+    handleCloseModal,
+    toast,
+  ]);
 
-  const handleHistoryClick = useCallback(async (row: ChiefDisplayItem) => {
-    try {
-      const res = await getHistory(row.id);
-      setHistoryData({ ...res, fullName: row.fullName, job: row.job });
-      setOpenHistory(true);
-    } catch (error) {
-      toast.error('Хатолик', 'Тарихни олиб бўлмади');
-    }
-  }, []);
+  const handleHistoryClick = useCallback(
+    async (row: ChiefDisplayItem) => {
+      try {
+        const res = await getHistory(row.id);
+        setHistoryData({ ...res, fullName: row.fullName, job: row.job });
+        setOpenHistory(true);
+      } catch (error) {
+        toast.error('Хатолик', 'Тарихни олиб бўлмади');
+      }
+    },
+    [toast]
+  );
 
   // Table config
   const tableConfigBase = useMemo(
@@ -296,8 +310,9 @@ const ChiefsPage = () => {
       handleSaveEdit,
       handleCancelEdit,
       handleDeleteClick,
-      handleRowEdit,
+      handleRowClick,
       handleSortChange,
+      handleHistoryClick,
     ]
   );
 
@@ -317,13 +332,21 @@ const ChiefsPage = () => {
   );
 
   const hasActiveFilters = useMemo(
-    () => !!searchText || (!!filterBuildingId && filterBuildingId.length > 0),
-    [searchText, filterStatus, filterBuildingId]
+    () =>
+      !!searchText ||
+      (!!filterBuildingId && filterBuildingId.length > 0) ||
+      !!filterStatus ||
+      !!dateFrom ||
+      !!dateTo,
+    [searchText, filterStatus, filterBuildingId, dateFrom, dateTo]
   );
 
   const handleClearFilters = useCallback(() => {
     setSearchText('');
-    setFilterBuildingId([]);
+    setFilterBuildingId(null);
+    setFilterStatus(null);
+    setDateFrom('');
+    setDateTo('');
   }, []);
 
   // Render

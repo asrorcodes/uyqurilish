@@ -7,6 +7,7 @@ export type DataTableColumn<T> = {
   render?: (value: any, row: T) => React.ReactNode; // Custom render
   maxLength?: number; // Maximum length for text inputs
   show?: (row: T) => boolean; // Qachon ko'rinsin
+  visible?: boolean;
   sortable?: boolean; // Sort qilish mumkinmi
 };
 

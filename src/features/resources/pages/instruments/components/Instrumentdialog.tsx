@@ -52,7 +52,7 @@ export const InstrumentDialog = ({
       setFormData({
         name: instrument.materialType,
         code: instrument.code,
-        category: instrument.categoryId.toString(),
+        category: '',
         unit: instrument.unitId.toString(),
         type: "INSTRUMENT",
       });

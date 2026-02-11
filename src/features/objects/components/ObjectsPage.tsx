@@ -1,15 +1,19 @@
-import { Plus, Folder } from 'lucide-react';
-import { useState, useCallback, useEffect } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { useAppToast } from '@/components/common/Toast';
-import { useBuildings } from '../hooks/useBuildings';
-import { useNavigate } from 'react-router-dom';
-import { BuildingDialog } from './BuildingDialog';
-import { useMoneyTypes } from '@/features/employees/hooks/useEmployees';
-import { buildingCreate, buildingUpdate } from '../api/buildingApi';
-import { getBuildingSectionsByBuildingId } from '@/shared/common/buildingSectionApi';
-import type { BuildingItem } from '../types/building';
+import { Plus, Folder, Edit, Trash2 } from "lucide-react";
+import { useState, useCallback, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useAppToast } from "@/components/common/Toast";
+import { useBuildings } from "../hooks/useBuildings";
+import { useNavigate } from "react-router-dom";
+import { BuildingDialog } from "./BuildingDialog";
+import { useMoneyTypes } from "@/features/employees/hooks/useEmployees";
+import {
+  buildingCreate,
+  buildingUpdate,
+  buildingDelete,
+} from "../api/buildingApi";
+import { getBuildingSectionsByBuildingId } from "@/shared/common/buildingSectionApi";
+import type { BuildingItem } from "../types/building";
 
 const ObjectsPage = () => {
   const toast = useAppToast();
@@ -19,32 +23,61 @@ const ObjectsPage = () => {
   // States
   const [page] = useState(0);
   const [size] = useState(20);
-  const [searchText, setSearchText] = useState('');
-  const [sectionsCounts, setSectionsCounts] = useState<Record<number, number>>({});
+  const [searchText, setSearchText] = useState("");
+  const [sectionsCounts, setSectionsCounts] = useState<Record<number, number>>(
+    {},
+  );
 
   // Dialog state
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingBuilding, setEditingBuilding] = useState<BuildingItem | null>(
-    null
+    null,
   );
 
   // Hooks
-  const {
-    buildings,
-    loading,
-    error,
-    metadata,
-    refetch,
-  } = useBuildings({
+  const { buildings, loading, error, metadata, refetch } = useBuildings({
     page,
     size,
     search: searchText.trim() || undefined,
   });
 
   const handleAddNew = useCallback(() => {
-      setEditingBuilding(null);
-      setDialogOpen(true);
+    setEditingBuilding(null);
+    setDialogOpen(true);
   }, []);
+
+  const handleEdit = useCallback(
+    (building: BuildingItem, e: React.MouseEvent) => {
+      e.stopPropagation();
+      setEditingBuilding(building);
+      setDialogOpen(true);
+    },
+    [],
+  );
+
+  const handleDelete = useCallback(
+    async (building: BuildingItem, e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (
+        window.confirm(
+          `"${building.name}" obyektini o'chirishni tasdiqlaysizmi?`,
+        )
+      ) {
+        try {
+          await buildingDelete(building.id);
+          toast.success("Muvaffaqiyatli", "Obyekt o'chirildi");
+          await refetch();
+        } catch (error: any) {
+          console.error("Delete error:", error);
+          toast.error(
+            "Xatolik",
+            error?.response?.data?.message || "O'chirishda xatolik",
+          );
+        }
+      }
+    },
+    [toast, refetch],
+  );
 
   const handleCardClick = (buildingId: number) => {
     navigate(`/objects/${buildingId}`);
@@ -54,14 +87,21 @@ const ObjectsPage = () => {
   useEffect(() => {
     const loadSectionsCounts = async () => {
       const counts: Record<number, number> = {};
-      
+
       // Load sections count for each building in parallel
       const promises = buildings.map(async (building) => {
         try {
-          const response = await getBuildingSectionsByBuildingId(building.id, 0, 1);
+          const response = await getBuildingSectionsByBuildingId(
+            building.id,
+            0,
+            1,
+          );
           counts[building.id] = response.metadata?.total || 0;
         } catch (error) {
-          console.error(`Error loading sections count for building ${building.id}:`, error);
+          console.error(
+            `Error loading sections count for building ${building.id}:`,
+            error,
+          );
           counts[building.id] = 0;
         }
       });
@@ -76,14 +116,13 @@ const ObjectsPage = () => {
   }, [buildings]);
 
   const formatCurrency = (amount: number, moneyType: string) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: moneyType === 'USD' ? 'USD' : 'UZS',
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: moneyType === "USD" ? "USD" : "UZS",
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
     }).format(amount);
   };
-
 
   if (loading && buildings.length === 0) {
     return (
@@ -139,15 +178,15 @@ const ObjectsPage = () => {
 
       {/* Content */}
       <div className="flex-1 overflow-y-auto p-6">
-            {/* Search */}
+        {/* Search */}
         <div className="mb-6">
-              <Input
-                placeholder="Қидириш..."
-                value={searchText}
-                onChange={(e) => setSearchText(e.target.value)}
+          <Input
+            placeholder="Қидириш..."
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
             className="max-w-md"
-              />
-            </div>
+          />
+        </div>
 
         {/* Projects Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
@@ -160,8 +199,30 @@ const ObjectsPage = () => {
               <div
                 key={building.id}
                 onClick={() => handleCardClick(building.id)}
-                className="bg-white border border-gray-200 rounded-lg p-5 cursor-pointer hover:shadow-md transition-shadow"
+                className="bg-white border border-gray-200 rounded-lg p-5 cursor-pointer hover:shadow-md transition-shadow relative group"
               >
+                {/* Action Buttons */}
+                <div className="absolute top-3 right-3 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={(e) => handleEdit(building, e)}
+                    className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                    title="Tahrirlash"
+                  >
+                    <Edit size={16} />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={(e) => handleDelete(building, e)}
+                    className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                    title="O'chirish"
+                  >
+                    <Trash2 size={16} />
+                  </Button>
+                </div>
+
                 {/* Top Section: Icon and Text */}
                 <div className="flex items-start gap-4 mb-4">
                   {/* Folder Icon in Light Blue Square */}
@@ -176,11 +237,14 @@ const ObjectsPage = () => {
                   {/* Text Content */}
                   <div className="flex-1 min-w-0">
                     <h3 className="font-semibold text-gray-900 text-base mb-1 leading-tight">
-                      {building.name || '-'}
+                      {building.name || "-"}
                     </h3>
                     <p className="text-sm text-gray-500">
-                      {sectionsCount} бўлим •{' '}
-                      {formatCurrency(remaining, building.totalAmountMoney || 'UZS')}{' '}
+                      {sectionsCount} бўлим •{" "}
+                      {formatCurrency(
+                        remaining,
+                        building.totalAmountMoney || "UZS",
+                      )}{" "}
                       қолган
                     </p>
                   </div>
@@ -189,7 +253,9 @@ const ObjectsPage = () => {
                 {/* Bottom Section: Completion Bar */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs text-gray-600 font-medium">Completion</span>
+                    <span className="text-xs text-gray-600 font-medium">
+                      Completion
+                    </span>
                     <span className="text-xs font-semibold text-orange-600">
                       {completionPercent}%
                     </span>
@@ -204,7 +270,7 @@ const ObjectsPage = () => {
               </div>
             );
           })}
-      </div>
+        </div>
 
         {/* Empty State */}
         {buildings.length === 0 && !loading && (
@@ -227,16 +293,16 @@ const ObjectsPage = () => {
             // Update
             const result = await buildingUpdate(editingBuilding.id, data);
             if (result) {
-              toast.success('Muvaffaqiyatli', 'Obyekt yangilandi');
+              toast.success("Muvaffaqiyatli", "Obyekt yangilandi");
               await refetch();
               return { success: true };
             }
-            return { success: false, error: 'Yangilashda xatolik' };
+            return { success: false, error: "Yangilashda xatolik" };
           } else {
             // Create
             const result = await buildingCreate(data);
             if (result) {
-              toast.success('Muvaffaqiyatli', "Obyekt qo'shildi");
+              toast.success("Muvaffaqiyatli", "Obyekt qo'shildi");
               await refetch();
               return { success: true };
             }

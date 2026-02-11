@@ -285,7 +285,7 @@ const RequestsPage = memo(function RequestsPage() {
               <span className={`${getStatusColor(status)}`}>
                 {getStatusLabel(status)}
               </span>
-              <span className={`${getStatusColor(status)}`} font-bold>
+              <span className={`${getStatusColor(status)} font-bold`}>
                 : {count}
               </span>
             </div>

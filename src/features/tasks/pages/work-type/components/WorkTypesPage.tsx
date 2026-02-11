@@ -1,5 +1,5 @@
 import { Plus, Trash2, Save, X, Search, Settings2 } from 'lucide-react';
-import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
+import { useState, useMemo, useCallback, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -129,7 +129,6 @@ const WorkTypesPage = () => {
   //   const handleCellEdit = useCallback(
   //     (id: number | string, field: keyof WorkTypeItem, value: any) => {
   //       const numId = typeof id === 'string' ? parseInt(id) : id;
-  //       console.log('value', value);
 
   //       setEditingData((prev) => ({
   //         ...prev,
@@ -370,10 +369,6 @@ const WorkTypesPage = () => {
     [newRows, displayData]
   );
 
-  useEffect(() => {
-    console.log('editingData yangilandi:', editingData);
-  }, [editingData]);
-
   // ======================================
   // TABLE CONFIG
   // ======================================
@@ -415,7 +410,6 @@ const WorkTypesPage = () => {
                   value={editingData[row.id]?.category || row.category || ''}
                   options={categoryOptions}
                   onChange={(newValue) => {
-                    console.log('🟡 onChange chaqirildi:', newValue);
                     handleCellEdit(row.id, 'category', newValue);
                   }}
                   placeholder="Категория танланг"

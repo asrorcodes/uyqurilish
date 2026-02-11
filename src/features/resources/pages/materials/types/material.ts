@@ -3,24 +3,20 @@
 // ======================================
 
 export interface MaterialItem {
-  id: number; // DataTable uchun kerak
+  id: number;
   materialType: string;
   code: string;
-  amount: number;
-  price: number;
-  moneyType: string;
-  moneyTypeId: number;
-  resourceTypeId: number;
   unit: string;
+  planAmount: number;
+  usedAmount: number;
+  amount: number;
+  progressAmount: number;
+  pendingAmount: number;
+  planRestAmount: number;
+  resourceTypeId: number;
   unitId: number;
-  sourceName: string;
-  categoryName: string;
-  categoryId: number;
-  sourceId: number;
-  comment: string | null;
   url: string;
-  createdAt: string;
-  favorite?: boolean;
+  favorite: boolean;
 }
 
 // ======================================

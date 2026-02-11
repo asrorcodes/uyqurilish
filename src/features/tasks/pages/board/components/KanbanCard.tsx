@@ -25,6 +25,7 @@ import {
   formatDate,
   getUserInitial,
   getCategoryColor,
+  highlightText,
 } from '../utils/kanbanCardUtils';
 import { Separator } from '@radix-ui/react-separator';
 
@@ -33,10 +34,13 @@ interface KanbanCardProps {
   onCardClick?: (work: BoardWorkItem) => void;
   onDuplicate?: (work: BoardWorkItem) => void;
   onArchive?: (work: BoardWorkItem) => void;
+  /** FOREMAN: arxivlash yo'q; WAREHOUSEMAN: Кутилмоқда (IN_PROGRESS) ustunida yo'q */
+  canArchive?: (work: BoardWorkItem) => boolean;
   onDelete?: (work: BoardWorkItem) => void;
   isSelected?: boolean;
   onToggleSelect?: (work: BoardWorkItem, selected: boolean) => void;
   isCheckboxDisabled?: boolean;
+  searchQuery?: string;
 }
 
 export const KanbanCard = memo(
@@ -45,10 +49,12 @@ export const KanbanCard = memo(
     onCardClick,
     onDuplicate,
     onArchive,
+    canArchive,
     onDelete,
     isSelected = false,
     onToggleSelect,
     isCheckboxDisabled = false,
+    searchQuery,
   }: KanbanCardProps) => {
     const [menuOpen, setMenuOpen] = useState(false);
     const [infoOpen, setInfoOpen] = useState(false);
@@ -156,12 +162,12 @@ export const KanbanCard = memo(
             <div className="flex items-center justify-between w-full">
               {work.status === 'CREATED' ? (
                 <h3 className="font-semibold text-sm text-gray-900 leading-snug line-clamp-2 flex-1">
-                  {work.workType}
+                  {highlightText(work.workType, searchQuery)}
                 </h3>
               ) : (
                 <div className="flex justify-between truncate font-semibold text-sm text-gray-900 leading-snug flex-1">
                   <span className="w-[80%] truncate" title={`${work.workType}`}>
-                    {work.workType}
+                    {highlightText(work.workType, searchQuery)}
                   </span>
                   <span
                     className="text-blue-600 truncate"
@@ -174,41 +180,59 @@ export const KanbanCard = memo(
                   </span>
                 </div>
               )}
-              <Popover open={menuOpen} onOpenChange={setMenuOpen}>
-                <PopoverTrigger asChild>
+              {work.status === 'FINISHED' || work.status === 'IN_PROGRESS' ? (
+                (canArchive === undefined || canArchive(work)) && (
                   <button
-                    onClick={handleMenuClick}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onArchive?.(work);
+                    }}
                     className="ml-2 rounded-full p-1 text-gray-400 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-gray-100 hover:text-gray-600 flex-shrink-0"
+                    title="Архивлаш"
                   >
-                    <MoreVertical className="size-4" />
+                    <Archive className="size-4" />
                   </button>
-                </PopoverTrigger>
-                <PopoverContent className="w-48 p-1" align="end">
-                  <div className="flex flex-col">
+                )
+              ) : (
+                // CREATED uchun popover
+                <Popover open={menuOpen} onOpenChange={setMenuOpen}>
+                  <PopoverTrigger asChild>
                     <button
-                      onClick={handleDuplicate}
-                      className="hidden items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded transition-colors"
+                      onClick={handleMenuClick}
+                      className="ml-2 rounded-full p-1 text-gray-400 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-gray-100 hover:text-gray-600 flex-shrink-0"
                     >
-                      <Copy className="h-4 w-4 text-gray-500" />
-                      <span>Дубликат қилиш</span>
+                      <MoreVertical className="size-4" />
                     </button>
-                    <button
-                      onClick={handleArchive}
-                      className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded transition-colors"
-                    >
-                      <Archive className="h-4 w-4 text-gray-500" />
-                      <span>Архивлаш</span>
-                    </button>
-                    <button
-                      onClick={handleDelete}
-                      className="flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded transition-colors"
-                    >
-                      <Trash2 className="h-4 w-4 text-red-600" />
-                      <span>Ўчириш</span>
-                    </button>
-                  </div>
-                </PopoverContent>
-              </Popover>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-48 p-1" align="end">
+                    <div className="flex flex-col">
+                      <button
+                        onClick={handleDuplicate}
+                        className="hidden items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded transition-colors"
+                      >
+                        <Copy className="h-4 w-4 text-gray-500" />
+                        <span>Дубликат қилиш</span>
+                      </button>
+                      {(canArchive === undefined || canArchive(work)) && (
+                        <button
+                          onClick={handleArchive}
+                          className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded transition-colors"
+                        >
+                          <Archive className="h-4 w-4 text-gray-500" />
+                          <span>Архивлаш</span>
+                        </button>
+                      )}
+                      <button
+                        onClick={handleDelete}
+                        className="flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded transition-colors"
+                      >
+                        <Trash2 className="h-4 w-4 text-red-600" />
+                        <span>Ўчириш</span>
+                      </button>
+                    </div>
+                  </PopoverContent>
+                </Popover>
+              )}
             </div>
             <Separator className="h-[1px] bg-gray-100 " />
             {work.status !== 'CREATED' && (
@@ -224,8 +248,8 @@ export const KanbanCard = memo(
                       progress === 100
                         ? 'border-green-500'
                         : progress >= 20
-                        ? 'border-yellow-500'
-                        : 'border-red-500'
+                          ? 'border-yellow-500'
+                          : 'border-red-500'
                     }`}
                   >
                     <div
@@ -233,8 +257,8 @@ export const KanbanCard = memo(
                         progress === 100
                           ? 'bg-green-500'
                           : progress >= 20
-                          ? 'bg-yellow-500'
-                          : 'bg-red-500'
+                            ? 'bg-yellow-500'
+                            : 'bg-red-500'
                       }`}
                       style={{
                         width: `${Math.min(100, Math.max(0, progress))}%`,
@@ -258,8 +282,8 @@ export const KanbanCard = memo(
                 progress === 100
                   ? 'border-green-500'
                   : progress >= 20
-                  ? 'border-yellow-500'
-                  : 'border-red-500'
+                    ? 'border-yellow-500'
+                    : 'border-red-500'
               }`}
             >
               <div
@@ -267,8 +291,8 @@ export const KanbanCard = memo(
                   progress === 100
                     ? 'bg-green-500'
                     : progress >= 20
-                    ? 'bg-yellow-500'
-                    : 'bg-red-500'
+                      ? 'bg-yellow-500'
+                      : 'bg-red-500'
                 }`}
                 style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
               />
@@ -289,9 +313,11 @@ export const KanbanCard = memo(
             {work.bossName && work.bossName.trim() && (
               <div className="flex items-center gap-1 min-w-0">
                 <div className="size-5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs font-semibold shadow-sm flex-shrink-0">
-                  {userInitial}
+                  {userInitial} 
                 </div>
-                <span className="truncate text-xs ">{work.bossName}</span>
+                <span className="truncate text-xs ">
+                  {highlightText(work.bossName, searchQuery)}
+                </span>
               </div>
             )}
           </div>
@@ -346,12 +372,12 @@ export const KanbanCard = memo(
             </span>
             <span className="flex items-center gap-1 truncate max-w-[140px] px-2 py-1 rounded-full font-medium text-xs bg-blue-100/40 text-blue-600">
               <Building size={14} className="text-blue-600" />
-              {work.buildingSectionName || ''}
+              {highlightText(work.buildingSectionName || '', searchQuery)}
             </span>
             <span
               className={`inline-block px-2 py-1 rounded-full font-medium text-xs ${categoryColor}`}
             >
-              {work.categoryName}
+              {highlightText(work.categoryName, searchQuery)}
             </span>
           </div>
         )}
@@ -391,8 +417,8 @@ export const KanbanCard = memo(
               </DialogTitle>
               <DialogDescription className="text-sm">
                 Бошқа устунда аллақачон ишлар танланган. Бир вақтнинг ўзида
-                фақат <span className="font-semibold">бирта устун</span>{' '}
-                бўйича ишларни танлаш мумкин.
+                фақат <span className="font-semibold">бирта устун</span> бўйича
+                ишларни танлаш мумкин.
               </DialogDescription>
             </DialogHeader>
             <div className="mt-2 text-xs text-gray-500 space-y-1">

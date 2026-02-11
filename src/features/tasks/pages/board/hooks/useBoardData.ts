@@ -16,10 +16,14 @@ import type {
 } from '../types';
 import { useAppToast } from '@/components/common/Toast';
 import { useBoardDataQuery, boardDataKeys } from './useBoardDataQuery';
+import { useAuthStore } from '@/features/auth/store/useAuthStore';
 
-export const useBoardData = (filters: BoardFilters) => {
+export const useBoardData = (filters: BoardFilters, showArchived = false) => {
   const toast = useAppToast();
   const queryClient = useQueryClient();
+  const { user } = useAuthStore();
+  const isWarehouseman = user?.roles?.includes('WAREHOUSEMAN');
+  const isForeman = user?.roles?.includes('FOREMAN');
 
   // React Query hook - ma'lumotlarni cache'laydi va avtomatik yangilaydi
   // To'g'ridan-to'g'ri cache'dan foydalanamiz, local state yo'q!
@@ -27,13 +31,25 @@ export const useBoardData = (filters: BoardFilters) => {
     created,
     inProgress,
     finished,
+    archived,
     categories,
+    createdTotal,
+    inProgressTotal,
+    finishedTotal,
     loading,
+    isFetching,
     error,
     refetch: queryRefetch,
     createdQuery,
     activeQuery,
-  } = useBoardDataQuery(filters);
+    archivedQuery,
+    hasMoreCreated,
+    loadMoreCreated,
+    loadingMoreCreated,
+    hasMoreActive,
+    loadMoreActive,
+    loadingMoreActive,
+  } = useBoardDataQuery(filters, showArchived);
 
   // Refetch function - React Query refetch'ni chaqiramiz
   const refetch = useCallback(
@@ -58,52 +74,13 @@ export const useBoardData = (filters: BoardFilters) => {
     async (data: MoveToProgressRequest) => {
       try {
         const newWork = await moveToProgress(data);
-
-        // Optimistic update: Cache'ni yangilaymiz
-        // 1. CREATED dan olib tashlash (base va filter cache'larini)
-        const updateCreatedCache = (old: BoardWorkItem[] | undefined) =>
-          old?.filter((w) => w.id !== data.requiredWorkId) || [];
-
-        queryClient.setQueryData<BoardWorkItem[]>(
-          boardDataKeys.createdBase(),
-          updateCreatedCache
-        );
-        queryClient.setQueryData<BoardWorkItem[]>(
-          boardDataKeys.created(filters),
-          updateCreatedCache
-        );
-
-        // 2. IN_PROGRESS ga qo'shish (base va filter cache'larini)
-        const updateActiveCache = (
-          old:
-            | { inProgress: BoardWorkItem[]; finished: BoardWorkItem[] }
-            | undefined
-        ) => {
-          if (!old) return { inProgress: [newWork], finished: [] };
-          return {
-            ...old,
-            inProgress: [...old.inProgress, newWork],
-          };
-        };
-
-        queryClient.setQueryData<{
-          inProgress: BoardWorkItem[];
-          finished: BoardWorkItem[];
-        }>(boardDataKeys.activeBase(), updateActiveCache);
-        queryClient.setQueryData<{
-          inProgress: BoardWorkItem[];
-          finished: BoardWorkItem[];
-        }>(boardDataKeys.active(filters), updateActiveCache);
-
         toast.success('Muvaffaqiyatli', 'Иш жараёнга олиб келди');
-
-        // Background'da cache'ni yangilaymiz
+        // Infinite query cache yangilash uchun refetch
+        queryClient.invalidateQueries({ queryKey: boardDataKeys.all });
         queryRefetch(false).catch(() => {});
-
         return newWork;
       } catch (err: any) {
         console.error('Move to progress error:', err);
-        // Xatolik bo'lsa, cache'ni qayta yuklaymiz
         queryRefetch(false).catch(() => {});
         const errorMessage =
           err?.response?.data?.message || err.message || 'Олиб келишда хатолик';
@@ -111,7 +88,7 @@ export const useBoardData = (filters: BoardFilters) => {
         throw err;
       }
     },
-    [toast, queryClient, filters, queryRefetch]
+    [toast, queryClient, queryRefetch]
   );
 
   const handleStatusChange = useCallback(
@@ -120,27 +97,10 @@ export const useBoardData = (filters: BoardFilters) => {
       newStatus: BoardStatus,
       insertIndex?: number
     ) => {
-      // Eski cache ma'lumotlarini saqlaymiz (xatolik bo'lsa qaytarish uchun)
-      const activeCacheKey = boardDataKeys.active(filters);
-      const activeBaseKey = boardDataKeys.activeBase();
-      const oldActiveData = queryClient.getQueryData<{
-        inProgress: BoardWorkItem[];
-        finished: BoardWorkItem[];
-      }>(activeCacheKey);
-      const oldActiveBaseData = queryClient.getQueryData<{
-        inProgress: BoardWorkItem[];
-        finished: BoardWorkItem[];
-      }>(activeBaseKey);
-
-      // Optimistic update - cache'ni yangilaymiz
+      // Joriy ma'lumot hook'dan (infinite query natijasi)
+      const currentActiveData = { inProgress, finished };
       let updatedWork: BoardWorkItem = { ...work, status: newStatus };
       let newOrderForOrders: number | undefined;
-
-      // Cache'dan joriy ma'lumotlarni olamiz
-      const currentActiveData = queryClient.getQueryData<{
-        inProgress: BoardWorkItem[];
-        finished: BoardWorkItem[];
-      }>(activeCacheKey) || { inProgress: [], finished: [] };
 
       // If same status (reordering within column)
       if (work.status === newStatus && insertIndex !== undefined) {
@@ -162,109 +122,47 @@ export const useBoardData = (filters: BoardFilters) => {
           }
         }
 
-        // Cache'ni yangilaymiz (base va filter)
-        const updateActiveCache = (old: any) => {
-          if (!old) return old;
-          const filtered =
-            newStatus === 'IN_PROGRESS'
-              ? old.inProgress.filter((w: BoardWorkItem) => w.id !== work.id)
-              : old.finished.filter((w: BoardWorkItem) => w.id !== work.id);
-          const newArray = [...filtered];
-          const clampedIndex = Math.max(
-            0,
-            Math.min(insertIndex, newArray.length)
-          );
-          newArray.splice(clampedIndex, 0, updatedWork);
-          return {
-            ...old,
-            [newStatus === 'IN_PROGRESS' ? 'inProgress' : 'finished']: newArray,
-          };
-        };
-
-        queryClient.setQueryData(activeCacheKey, updateActiveCache);
-        queryClient.setQueryData(activeBaseKey, updateActiveCache);
+        queryClient.invalidateQueries({ queryKey: boardDataKeys.all });
       } else {
-        // Different status - remove from old, add to new
-        const updateActiveCacheForStatusChange = (old: any) => {
-          if (!old) return old;
-          const newData = { ...old };
-
-          // Remove from old status
-          if (work.status === 'IN_PROGRESS') {
-            newData.inProgress = old.inProgress.filter(
-              (w: BoardWorkItem) => w.id !== work.id
+        // Different status - order for API
+        if (newStatus === 'IN_PROGRESS') {
+          if (insertIndex !== undefined && currentActiveData.inProgress.length > 0) {
+            const targetIndex = Math.max(
+              0,
+              Math.min(insertIndex, currentActiveData.inProgress.length - 1)
             );
-          } else if (work.status === 'FINISHED') {
-            newData.finished = old.finished.filter(
-              (w: BoardWorkItem) => w.id !== work.id
-            );
-          }
-
-          // Add to new status
-          if (newStatus === 'IN_PROGRESS') {
-            if (insertIndex !== undefined && old.inProgress.length > 0) {
-              const targetIndex = Math.max(
-                0,
-                Math.min(insertIndex, old.inProgress.length - 1)
-              );
-              const targetItem = old.inProgress[targetIndex];
-              if (targetItem && typeof targetItem.order === 'number') {
-                newOrderForOrders = targetItem.order;
-                updatedWork = { ...updatedWork, order: newOrderForOrders };
-              }
-              const newArray = [...newData.inProgress];
-              const clampedIndex = Math.max(
-                0,
-                Math.min(insertIndex, newArray.length)
-              );
-              newArray.splice(clampedIndex, 0, updatedWork);
-              newData.inProgress = newArray;
-            } else {
-              newData.inProgress = [...newData.inProgress, updatedWork];
-            }
-          } else if (newStatus === 'FINISHED') {
-            if (insertIndex !== undefined && old.finished.length > 0) {
-              const targetIndex = Math.max(
-                0,
-                Math.min(insertIndex, old.finished.length - 1)
-              );
-              const targetItem = old.finished[targetIndex];
-              if (targetItem && typeof targetItem.order === 'number') {
-                newOrderForOrders = targetItem.order;
-                updatedWork = { ...updatedWork, order: newOrderForOrders };
-              }
-              const newArray = [...newData.finished];
-              const clampedIndex = Math.max(
-                0,
-                Math.min(insertIndex, newArray.length)
-              );
-              newArray.splice(clampedIndex, 0, updatedWork);
-              newData.finished = newArray;
-            } else {
-              newData.finished = [...newData.finished, updatedWork];
+            const targetItem = currentActiveData.inProgress[targetIndex];
+            if (targetItem && typeof targetItem.order === 'number') {
+              newOrderForOrders = targetItem.order;
+              updatedWork = { ...updatedWork, order: newOrderForOrders };
             }
           }
-
-          return newData;
-        };
-
-        queryClient.setQueryData(
-          activeCacheKey,
-          updateActiveCacheForStatusChange
-        );
-        queryClient.setQueryData(
-          activeBaseKey,
-          updateActiveCacheForStatusChange
-        );
+        } else if (newStatus === 'FINISHED') {
+          if (insertIndex !== undefined && currentActiveData.finished.length > 0) {
+            const targetIndex = Math.max(
+              0,
+              Math.min(insertIndex, currentActiveData.finished.length - 1)
+            );
+            const targetItem = currentActiveData.finished[targetIndex];
+            if (targetItem && typeof targetItem.order === 'number') {
+              newOrderForOrders = targetItem.order;
+              updatedWork = { ...updatedWork, order: newOrderForOrders };
+            }
+          }
+        }
+        queryClient.invalidateQueries({ queryKey: boardDataKeys.all });
       }
 
       try {
-        // Status o'zgarsa - statusni yangilaymiz
+        // Status o'zgarsa - statusni yangilaymiz (FOREMAN: Жараёнда → Якунланди = PATCH PENDING)
         if (work.status !== newStatus) {
-          await updateWorkStatus(
-            work.id,
-            newStatus === 'FINISHED' ? 'COMPLETED' : 'IN_PROGRESS'
-          );
+          const apiStatus =
+            newStatus === 'FINISHED'
+              ? isForeman
+                ? 'PENDING'
+                : 'COMPLETED'
+              : 'IN_PROGRESS';
+          await updateWorkStatus(work.id, apiStatus);
         }
 
         // Order o'zgarsa - orderni ham backendga yuboramiz
@@ -288,17 +186,8 @@ export const useBoardData = (filters: BoardFilters) => {
           toast.success('Muvaffaqiyatli', 'Статус янгиланди');
         }
       } catch (err: any) {
-        // Xatolik bo'lsa, eski cache'ga qaytaramiz
-        if (oldActiveData) {
-          queryClient.setQueryData(activeCacheKey, oldActiveData);
-        }
-        if (oldActiveBaseData) {
-          queryClient.setQueryData(activeBaseKey, oldActiveBaseData);
-        }
-        if (!oldActiveData && !oldActiveBaseData) {
-          // Agar eski cache yo'q bo'lsa, refetch qilamiz
-          queryRefetch(false).catch(() => {});
-        }
+        queryClient.invalidateQueries({ queryKey: boardDataKeys.all });
+        queryRefetch(false).catch(() => {});
 
         console.error('Status change error:', err);
         const errorMessage =
@@ -308,19 +197,13 @@ export const useBoardData = (filters: BoardFilters) => {
         toast.error('Xatolik', errorMessage);
       }
     },
-    [toast, queryClient, filters, queryRefetch]
+    [toast, queryClient, queryRefetch, isWarehouseman, isForeman, inProgress, finished]
   );
 
   const handleReorder = useCallback(
     (status: BoardStatus, workId: number, insertIndex: number) => {
       if (status === 'CREATED') {
-        const createdCacheKey = boardDataKeys.created(filters);
-        const createdBaseKey = boardDataKeys.createdBase();
-        // Avval base cache'dan o'qiymiz, agar yo'q bo'lsa filter cache'dan
-        const currentCreated =
-          queryClient.getQueryData<BoardWorkItem[]>(createdBaseKey) ||
-          queryClient.getQueryData<BoardWorkItem[]>(createdCacheKey) ||
-          [];
+        const currentCreated = created;
 
         const work = currentCreated.find((w) => w.id === workId);
         if (!work) return;
@@ -334,93 +217,42 @@ export const useBoardData = (filters: BoardFilters) => {
         const targetItem = currentCreated[targetIndex];
         const targetOrder = targetItem?.order ?? 0;
 
-        // Optimistic update: Cache'ni yangilaymiz (base va filter)
-        const updateCreatedCache = (old: BoardWorkItem[] = []) => {
-          const item = old.find((w) => w.id === workId);
-          if (!item) return old;
-
-          const filtered = old.filter((w) => w.id !== workId);
-          const newArray = [...filtered];
-          const clampedIndex = Math.max(
-            0,
-            Math.min(insertIndex, newArray.length)
-          );
-
-          newArray.splice(clampedIndex, 0, {
-            ...item,
-            order: targetOrder,
-          });
-
-          return newArray;
-        };
-
-        queryClient.setQueryData(createdCacheKey, updateCreatedCache);
-        queryClient.setQueryData(createdBaseKey, updateCreatedCache);
-
         // Backend order'ni yangilaymiz; xatolik bo'lsa qayta yuklaymiz
         updateCreatedOrder(workId, targetOrder).catch((err) => {
           console.error('updateCreatedOrder error:', err);
-          // Cache'ni backend holatiga qaytarish uchun refetch
+          queryClient.invalidateQueries({ queryKey: boardDataKeys.all });
           queryRefetch(false).catch(() => {});
         });
       } else if (status === 'IN_PROGRESS' || status === 'FINISHED') {
-        const activeCacheKey = boardDataKeys.active(filters);
-        const activeBaseKey = boardDataKeys.activeBase();
-        // Avval base cache'dan o'qiymiz, agar yo'q bo'lsa filter cache'dan
-        const currentActive = queryClient.getQueryData<{
-          inProgress: BoardWorkItem[];
-          finished: BoardWorkItem[];
-        }>(activeBaseKey) ||
-          queryClient.getQueryData<{
-            inProgress: BoardWorkItem[];
-            finished: BoardWorkItem[];
-          }>(activeCacheKey) || { inProgress: [], finished: [] };
-
         const currentArray =
-          status === 'IN_PROGRESS'
-            ? currentActive.inProgress
-            : currentActive.finished;
-
+          status === 'IN_PROGRESS' ? inProgress : finished;
         const work = currentArray.find((w) => w.id === workId);
         if (!work) return;
-
-        // Optimistic update: Cache'ni yangilaymiz (base va filter)
-        const updateActiveCache = (old: any) => {
-          if (!old) return old;
-          const filtered = currentArray.filter((w) => w.id !== workId);
-          const newArray = [...filtered];
-          newArray.splice(insertIndex, 0, work);
-
-          return {
-            ...old,
-            [status === 'IN_PROGRESS' ? 'inProgress' : 'finished']: newArray,
-          };
-        };
-
-        queryClient.setQueryData(activeCacheKey, updateActiveCache);
-        queryClient.setQueryData(activeBaseKey, updateActiveCache);
+        queryClient.invalidateQueries({ queryKey: boardDataKeys.all });
       }
     },
-    [queryClient, filters, queryRefetch]
+    [queryClient, queryRefetch, created, inProgress, finished]
   );
 
   const handleDeleteCreatedWork = useCallback(async (id: number) => {
     const res = await deleteCreatedOrder(id);
     if (res.success) {
       toast.success('Муваффақиятли', 'Ўчирилди');
+      queryClient.invalidateQueries({ queryKey: boardDataKeys.all });
     } else {
       toast.error('Хатолик', res.message);
     }
-  }, []);
+  }, [toast, queryClient]);
 
   const handleDeleteWorkOrder = useCallback(async (id: number) => {
     const res = await deleteWorkOrder(id);
     if (res.success) {
       toast.success('Муваффақиятли', 'Ўчирилди');
+      queryClient.invalidateQueries({ queryKey: boardDataKeys.all });
     } else {
       toast.error('Хатолик', res.message);
     }
-  }, []);
+  }, [toast, queryClient]);
 
   return {
     created,
@@ -428,11 +260,15 @@ export const useBoardData = (filters: BoardFilters) => {
     finished,
     // Global loading (initial yuklanish uchun)
     loading,
+    isFetching, // Background fetch indicator
     error,
-    // Column-level loading (filter paytida har bir ustun uchun)
-    createdLoading: createdQuery?.isFetching ?? false,
-    inProgressLoading: activeQuery?.isFetching ?? false,
-    finishedLoading: activeQuery?.isFetching ?? false,
+    // Column-level loading (faqat initial loading uchun, background refetch uchun emas)
+    // isFetching background refetch paytida true bo'lib qoladi, shuning uchun isLoading ishlatamiz
+    createdLoading: createdQuery?.isLoading ?? false,
+    inProgressLoading: activeQuery?.isLoading ?? false,
+    finishedLoading: activeQuery?.isLoading ?? false,
+    archived,
+    archivedLoading: archivedQuery?.isLoading ?? false,
     refetch,
     handleMoveToProgress,
     handleStatusChange,
@@ -440,5 +276,14 @@ export const useBoardData = (filters: BoardFilters) => {
     handleDeleteCreatedWork,
     handleDeleteWorkOrder,
     categories,
+    hasMoreCreated,
+    loadMoreCreated,
+    loadingMoreCreated,
+    hasMoreActive,
+    loadMoreActive,
+    loadingMoreActive,
+    createdTotal,
+    inProgressTotal,
+    finishedTotal,
   };
 };

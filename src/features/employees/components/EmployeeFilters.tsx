@@ -1,5 +1,5 @@
 import { Search, X, Settings2, Plus } from 'lucide-react';
-import { forwardRef } from 'react';
+import { forwardRef, memo, useCallback, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -35,7 +35,7 @@ interface EmployeeFiltersProps {
   hasActiveFilters: boolean;
 }
 
-export const EmployeeFilters = forwardRef<HTMLDivElement, EmployeeFiltersProps>(({
+const EmployeeFiltersComponent = forwardRef<HTMLDivElement, EmployeeFiltersProps>(({
   searchText,
   onSearchChange,
   filterStatus,
@@ -56,6 +56,55 @@ export const EmployeeFilters = forwardRef<HTMLDivElement, EmployeeFiltersProps>(
   onClearFilters,
   hasActiveFilters,
 }, ref) => {
+  const handleBuildingChange = useCallback(
+    (value: string) => {
+      onBuildingChange(value === 'all' ? null : Number(value));
+    },
+    [onBuildingChange]
+  );
+
+  const handleRoleChange = useCallback(
+    (value: string) => {
+      onRoleChange(value === 'all' ? null : value);
+    },
+    [onRoleChange]
+  );
+
+  const handleStatusChange = useCallback(
+    (value: string) => {
+      onStatusChange(value === 'all' ? null : value);
+    },
+    [onStatusChange]
+  );
+
+  const handleSizeChange = useCallback(
+    (newSize: number) => {
+      onSizeChange(newSize);
+      onPageChange(0);
+    },
+    [onSizeChange, onPageChange]
+  );
+
+  const roleOptions = useMemo(
+    () =>
+      roles.map((role) => (
+        <SelectItem key={role.id} value={String(role.id)}>
+          {getRoleNameCyrillic(role)}
+        </SelectItem>
+      )),
+    [roles]
+  );
+
+  const buildingOptions = useMemo(
+    () =>
+      buildings.map((building) => (
+        <SelectItem key={building.id} value={building.id.toString()}>
+          {building.name}
+        </SelectItem>
+      )),
+    [buildings]
+  );
+
   return (
     <div ref={ref} className="flex-shrink-0 bg-white ">
       <div className="px-4">
@@ -77,45 +126,35 @@ export const EmployeeFilters = forwardRef<HTMLDivElement, EmployeeFiltersProps>(
           {/* Building Filter */}
           <Select
             value={filterBuildingId?.toString() || 'all'}
-            onValueChange={(value) =>
-              onBuildingChange(value === 'all' ? null : Number(value))
-            }
+            onValueChange={handleBuildingChange}
           >
             <SelectTrigger className="h-9 w-[120px]">
               <SelectValue placeholder="Объект" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Объект</SelectItem>
-              {buildings.map((building) => (
-                <SelectItem key={building.id} value={building.id.toString()}>
-                  {building.name}
-                </SelectItem>
-              ))}
+              {buildingOptions}
             </SelectContent>
           </Select>
 
           {/* Role Filter */}
           <Select
             value={filterRoleId || 'all'}
-            onValueChange={(value) => onRoleChange(value === 'all' ? null : value)}
+            onValueChange={handleRoleChange}
           >
             <SelectTrigger className="h-9 w-[120px]">
               <SelectValue placeholder="Роллар" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Роллар</SelectItem>
-              {roles.map((role) => (
-                <SelectItem key={role.id} value={String(role.id)}>
-                  {getRoleNameCyrillic(role)}
-                </SelectItem>
-              ))}
+              {roleOptions}
             </SelectContent>
           </Select>
 
           {/* Status Filter */}
           <Select
             value={filterStatus || 'all'}
-            onValueChange={(value) => onStatusChange(value === 'all' ? null : value)}
+            onValueChange={handleStatusChange}
           >
             <SelectTrigger className="h-9 w-[120px]">
               <SelectValue placeholder="Статус" />
@@ -157,10 +196,7 @@ export const EmployeeFilters = forwardRef<HTMLDivElement, EmployeeFiltersProps>(
             size={size}
             total={total}
             onPageChange={onPageChange}
-            onSizeChange={(newSize) => {
-              onSizeChange(newSize);
-              onPageChange(0);
-            }}
+            onSizeChange={handleSizeChange}
           />
 
           {/* Add New Button */}
@@ -177,5 +213,7 @@ export const EmployeeFilters = forwardRef<HTMLDivElement, EmployeeFiltersProps>(
   );
 });
 
-EmployeeFilters.displayName = 'EmployeeFilters';
+EmployeeFiltersComponent.displayName = 'EmployeeFilters';
+
+export const EmployeeFilters = memo(EmployeeFiltersComponent);
 

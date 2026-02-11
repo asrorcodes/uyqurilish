@@ -199,7 +199,6 @@ export const useEmployeeHandlers = ({
         }
       } else {
         const updateData = prepareUpdateRequest(mergedData, editedData);
-        console.log('updateData', updateData);
 
         const result = await updateEmployee(id, updateData);
         if (result.success) {

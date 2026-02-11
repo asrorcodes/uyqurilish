@@ -3,6 +3,7 @@ export { default as BuildingDetailPage } from "@/features/objects/components/Bui
 export { default as BuildingSectionDetailPage } from "@/features/objects/components/BuildingSectionDetailPage";
 export { default as TasksPage } from "@/features/tasks/components/TasksPage";
 export { default as ResourcesPage } from "@/features/resources/components/ResourcesPage";
+export { ResourceBoardPage } from "@/features/resources/pages/resourceBoardPage";
 export { default as ResourceEstimatesPage } from "@/features/resource-estimates/components/ResourceEstimatesPage";
 export { default as FinancePage } from "@/features/finance/components/FinancePage";
 export { default as PermissionsPage } from "@/features/permissions/components/PermissionsPage";
@@ -22,3 +23,4 @@ export { default as WorksPage } from "@/features/tasks/pages/works/components/Wo
 export { default as OrganizationsPage } from "@/features/organizations/components/OrganizationsPage";
 export { default as  AdminsPage } from "@/features/admins/components/AdminsPage";
 export { default as  TariffsPage } from "@/features/tariffs/components/TariffsPage";
+export { default as RequestMoneyPage } from "@/features/requestMoney/components/RequestMoney";

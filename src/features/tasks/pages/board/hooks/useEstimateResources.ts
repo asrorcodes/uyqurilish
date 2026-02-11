@@ -124,8 +124,8 @@ export const useEstimateResources = ({
     }
   }, [open]);
 
-  // Fetch function
-  const fetchData = useCallback(async (customWorkAmount?: number) => {
+  // Fetch function with AbortSignal support
+  const fetchData = useCallback(async (customWorkAmount?: number, signal?: AbortSignal) => {
     if (!open || !requiredWorkId) return;
 
     try {
@@ -157,7 +157,9 @@ export const useEstimateResources = ({
         statusCode: number;
         message: string | null;
         metadata?: { page: number; size: number; total: number };
-      }>(`/works/boards/requires/${requiredWorkId}/estimate-resources?${params.toString()}`);
+      }>(`/works/boards/requires/${requiredWorkId}/estimate-resources?${params.toString()}`, {
+        signal, // AbortSignal for cancellation
+      });
 
       const data = (res.data?.data || []) as EstimateResourceItem[];
       const meta = res.data?.metadata || { total: 0 };
@@ -172,6 +174,10 @@ export const useEstimateResources = ({
       const fetchKey = `${open}-${requiredWorkId}-${tab}-${page}-${size}-${search}-${finalWorkAmount}`;
       hasFetchedRef.current = fetchKey;
     } catch (e: any) {
+      // Ignore AbortError - request was cancelled intentionally
+      if (e.name === 'CanceledError' || e.name === 'AbortError') {
+        return;
+      }
       setError(e?.response?.data?.message || e.message || "Yuklashda xatolik");
     } finally {
       setLoading(false);
@@ -179,22 +185,19 @@ export const useEstimateResources = ({
   }, [open, requiredWorkId, tab, page, size, search, workAmount]);
 
   // Fetch resources from estimate-resources endpoint
-  // Faqat open, requiredWorkId, tab, page, size, search, workAmount o'zgarganda fetch qilamiz
-  // workAmount o'zgarganda avtomatik fetch qilmaymiz (faqat foydalanuvchi "Save" bosganda)
+  // open, requiredWorkId, workAmount (modal ochilganda workAmount keyinroq o'rnatiladi) va boshqa filterlar o'zgarganda fetch
   useEffect(() => {
     // workAmount 0 bo'lsa fetch qilmaymiz (hali to'g'ri qiymat o'rnatilmagan)
     if (open && requiredWorkId && workAmount !== undefined && workAmount !== null && workAmount > 0) {
-      // Create a unique key for this fetch combination (workAmount ni ham qo'shamiz)
       const fetchKey = `${open}-${requiredWorkId}-${tab}-${page}-${size}-${search}-${workAmount}`;
-      
-      // Faqat bir marta fetch qilamiz (bir xil key uchun)
       if (hasFetchedRef.current !== fetchKey) {
         hasFetchedRef.current = fetchKey;
-    fetchData();
+        fetchData();
       }
     }
+    // workAmount dependency: Yaratildi -> Jarayonda move qilinganda modal ochiladi, workAmount useEffect da keyin o'rnatiladi — shu payt API chaqirilishi kerak
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, requiredWorkId, tab, page, size, search, workAmount]);
+  }, [open, requiredWorkId, workAmount, tab, page, size, search]);
 
   const allSelected = useMemo(
     () => items.length > 0 && items.every((i) => selectedIds.includes(i.resourceTypeId)),

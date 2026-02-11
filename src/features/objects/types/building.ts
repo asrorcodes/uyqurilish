@@ -19,6 +19,7 @@ export interface BuildingItem {
   imageUrl: string | null;
   children?: BuildingItem[];
   isResource?: boolean;
+  color: string
 }
 
 // ======================================
@@ -36,6 +37,7 @@ export interface BuildingCreateRequest {
   lat: number;
   lang: number;
   comment?: string | null;
+  color: string
 }
 
 export interface BuildingUpdateRequest {
@@ -49,6 +51,7 @@ export interface BuildingUpdateRequest {
   lat: number;
   lang: number;
   comment?: string | null;
+  color: string
 }
 
 // ======================================

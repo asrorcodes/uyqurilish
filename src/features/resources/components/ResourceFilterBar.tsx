@@ -22,6 +22,7 @@ interface ResourceFilterBarProps {
   searchQuery: string;
   onSearchChange: (value: string) => void;
   searchPlaceholder?: string;
+  isForeman: boolean;
 
   // Filters
   selectedBuilding: string;
@@ -49,12 +50,12 @@ interface ResourceFilterBarProps {
   // Settings
   onSettingsClick: () => void;
 
-  // Pagination
-  page: number;
-  size: number;
-  total: number;
-  onPageChange: (page: number) => void;
-  onSizeChange: (size: number) => void;
+  // Pagination (optional - for lazy loading)
+  page?: number;
+  size?: number;
+  total?: number;
+  onPageChange?: (page: number) => void;
+  onSizeChange?: (size: number) => void;
 }
 
 export const ResourceFilterBar = memo(
@@ -83,6 +84,7 @@ export const ResourceFilterBar = memo(
     total,
     onPageChange,
     onSizeChange,
+    isForeman,
   }: ResourceFilterBarProps) => {
     const handleSearchInputChange = useCallback(
       (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -155,13 +157,15 @@ export const ResourceFilterBar = memo(
           </Select>
 
           {/* Add button */}
-          <Button
-            className="flex items-center gap-1 bg-[#635bff] text-white h-9 text-xs"
-            onClick={onAddClick}
-            disabled={isAddingNew}
-          >
-            <Plus className="w-2 h-2" /> {addButtonLabel}
-          </Button>
+          {!isForeman && (
+            <Button
+              className="flex items-center gap-1 bg-[#635bff] text-white h-9 text-xs"
+              onClick={onAddClick}
+              disabled={isAddingNew}
+            >
+              <Plus className="w-2 h-2" /> {addButtonLabel}
+            </Button>
+          )}
 
           {/* Request button */}
           {canCreate && (
@@ -189,10 +193,10 @@ export const ResourceFilterBar = memo(
             Устунлар
           </Button>
 
-          {/* Pagination */}
-          {total > 0 && (
+          {/* Pagination - only show if pagination props are provided */}
+          {total !== undefined && total > 0 && page !== undefined && size !== undefined && onPageChange && onSizeChange && (
             <TablePagination
-            className='col-span-2'
+              className="col-span-2"
               page={page}
               size={size}
               total={total}

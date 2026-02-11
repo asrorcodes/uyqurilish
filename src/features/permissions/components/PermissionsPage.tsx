@@ -355,8 +355,6 @@ const PermissionsPage = () => {
   };
 
   const handleSelectRow = (id: number | string) => {
-    console.log('id', id);
-
     const numId = typeof id === 'string' ? parseInt(id) : id;
     if (numId === ('new' as any)) return;
 
@@ -365,7 +363,6 @@ const PermissionsPage = () => {
         ? prev.filter((rowId) => rowId !== numId)
         : [...prev, numId]
     );
-    console.log('selectedRows', selectedRows);
   };
 
   const handleSelectAll = (select: boolean) => {

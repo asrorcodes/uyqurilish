@@ -1,7 +1,7 @@
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
 import { EditableCombobox } from '@/components/common/EditableCombobox';
-import { Trash2, X, Check, Star, Eye, Upload } from 'lucide-react';
+import { Trash2, X, Check, Star, Eye, Upload, Loader2 } from 'lucide-react';
 import { updateFavorite } from '@/features/resource-estimates/api/resourcesapi';
 import { useCategories } from '@/hooks/common/useCategories';
 import { useBuildings } from '@/hooks/common/useBuildings';
@@ -13,7 +13,12 @@ import type {
   InstrumentCreateRequest,
   InstrumentItem,
 } from '../types/instrumentTypes';
-import { useInstruments } from '../hooks/useInstrument';
+import {
+  instrumentsGet,
+  instrumentCreate,
+  instrumentUpdate,
+  instrumentDelete,
+} from '../api/instrumentapi';
 import { InstrumentDeleteDialog } from './Instrumentdeletedialog';
 import { DataTable } from '@/components/common/DataTable';
 import { api } from '@/shared/lib/axios';
@@ -26,6 +31,7 @@ import { ResourceRequestDialog } from '@/features/resources/components/ResourceR
 import { ImageUploadDialog } from '@/features/resources/components/ImageUploadDialog';
 import { ImagePreviewDialog } from '@/features/resources/components/ImagePreviewDialog';
 import { useDynamicHeight } from '@/hooks/useDynamicHeight';
+import { useAuthStore } from '@/features/auth/store/useAuthStore';
 
 const Instruments = () => {
   // ======================================
@@ -40,8 +46,16 @@ const Instruments = () => {
   const [selectedBuilding, setSelectedBuilding] = useState<string>('all');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedUnit, setSelectedUnit] = useState<string>('all');
+  // Lazy loading (default 20 ta yuklash)
+  const [allData, setAllData] = useState<InstrumentItem[]>([]);
   const [page, setPage] = useState(0);
-  const [size, setSize] = useState(10);
+  const [hasMore, setHasMore] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [totalCount, setTotalCount] = useState(0);
+  const observerTarget = useRef<HTMLDivElement | null>(null);
+  const [size] = useState(20);
+  const { user } = useAuthStore();
 
   // Debounce search query - API so'rovlarni kamaytirish uchun
   useEffect(() => {
@@ -183,27 +197,95 @@ const Instruments = () => {
     loadPermissions();
   }, []);
 
-  // Instruments hook with filters
-  const {
-    instruments,
-    loading,
-    metadata,
-    createInstrument,
-    updateInstrument,
-    deleteInstrument,
-    refetch,
-  } = useInstruments({
-    page,
-    size,
-    search: debouncedSearchQuery, // Use debounced search instead
-    type: 'INSTRUMENT',
-    buildingId:
-      selectedBuilding !== 'all' ? Number(selectedBuilding) : undefined,
-    categoryId:
-      selectedCategory !== 'all' ? Number(selectedCategory) : undefined,
-    unitId: selectedUnit !== 'all' ? Number(selectedUnit) : undefined,
-    sorts: sorts.length > 0 ? sorts : undefined,
-  });
+  // Instruments uchun lazy loading bilan ma'lumot yuklash
+  const fetchInstrumentsPage = useCallback(
+    async (pageNum: number) => {
+      const params: any = {
+        page: pageNum,
+        size,
+        search: debouncedSearchQuery,
+        type: 'INSTRUMENT',
+        buildingId:
+          selectedBuilding !== 'all' ? Number(selectedBuilding) : undefined,
+        categoryId:
+          selectedCategory !== 'all' ? Number(selectedCategory) : undefined,
+        unitId: selectedUnit !== 'all' ? Number(selectedUnit) : undefined,
+        sorts: sorts.length > 0 ? sorts : undefined,
+      };
+
+      const res = await instrumentsGet(params);
+      const dataWithId = (res.data || []).map((item) => ({
+        ...item,
+        id: item.resourceTypeId,
+      }));
+
+      return {
+        items: dataWithId,
+        total: res.metadata?.total || 0,
+      };
+    },
+    [
+      size,
+      debouncedSearchQuery,
+      selectedBuilding,
+      selectedCategory,
+      selectedUnit,
+      sorts,
+    ]
+  );
+
+  // Page/state ga qarab allData ni yangilash
+  useEffect(() => {
+    let cancelled = false;
+
+    const load = async () => {
+      // Birinchi sahifa yoki filter/search o'zgarganda
+      if (page === 0) {
+        setLoading(true);
+        setLoadingMore(false);
+      } else {
+        setLoadingMore(true);
+      }
+
+      try {
+        const { items, total } = await fetchInstrumentsPage(page);
+        if (cancelled) return;
+
+        setTotalCount(total);
+
+        if (page === 0) {
+          setAllData(items);
+          setHasMore(items.length < total);
+          setTimeout(() => setLoading(false), 0);
+        } else {
+          setAllData((prev) => {
+            const merged = [...prev, ...items];
+            setHasMore(merged.length < total);
+            return merged;
+          });
+          setLoadingMore(false);
+        }
+      } catch (error: any) {
+        if (error?.name === 'CanceledError' || error?.name === 'AbortError') {
+          return;
+        }
+        console.error('[Instruments] Error fetching instruments:', error);
+        if (page === 0) {
+          setAllData([]);
+          setHasMore(false);
+          setLoading(false);
+        } else {
+          setLoadingMore(false);
+        }
+      }
+    };
+
+    load();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [page, fetchInstrumentsPage]);
 
   // DataTable uchun vizual ma'lumotlar (yangi qatorni boshiga qo'shamiz)
   const tableData = useMemo(
@@ -224,11 +306,54 @@ const Instruments = () => {
               createdAt: '',
               resourceTypeId: 0,
             } as unknown as InstrumentItem,
-            ...instruments,
+            ...allData,
           ] as InstrumentItem[])
-        : instruments,
-    [isAddingNew, newInstrument.code, newInstrument.name, instruments]
+        : allData,
+    [isAddingNew, newInstrument.code, newInstrument.name, allData]
   );
+
+  // Aggregated instruments ro'yxati alias (eski kod bilan moslashuv uchun)
+  const instruments = allData;
+
+  // CRUD wrapperlar – API chaqiruvlari va keyin birinchi sahifani qayta yuklash
+  const createInstrument = useCallback(
+    async (data: InstrumentCreateRequest) => {
+      try {
+        await instrumentCreate(data);
+        setPage(0);
+        return { success: true };
+      } catch (err: any) {
+        console.error('Create Error:', err);
+        return { success: false, error: err.message };
+      }
+    },
+    []
+  );
+
+  const updateInstrument = useCallback(
+    async (id: number, data: InstrumentCreateRequest) => {
+      try {
+        await instrumentUpdate(id, data);
+        setPage(0);
+        return { success: true };
+      } catch (err: any) {
+        console.error('Update Error:', err);
+        return { success: false, error: err.message };
+      }
+    },
+    []
+  );
+
+  const deleteInstrument = useCallback(async (id: number) => {
+    try {
+      await instrumentDelete(id);
+      setPage(0);
+      return { success: true };
+    } catch (err: any) {
+      console.error('Delete Error:', err);
+      return { success: false, error: err.message };
+    }
+  }, []);
 
   // ======================================
   // CRUD HANDLERS (config dan oldin yaratilishi kerak)
@@ -242,12 +367,13 @@ const Instruments = () => {
           instrument.resourceTypeId,
           !Boolean(instrument.favorite)
         );
-        await refetch();
+        // Favorite o'zgarganda birinchi sahifadan qayta yuklaymiz
+        setPage(0);
       } catch (e) {
         // swallow
       }
     },
-    [refetch]
+    []
   );
 
   // ======================================
@@ -340,7 +466,7 @@ const Instruments = () => {
     setEditingData({
       name: instrument.materialType,
       code: instrument.code,
-      category: instrument.categoryName || '',
+      category: '',
       unit: instrument.unit || '',
       type: 'INSTRUMENT',
     });
@@ -408,17 +534,17 @@ const Instruments = () => {
         const next = exists
           ? prev.filter((x) => x !== Number(id))
           : [...prev, Number(id)];
-        setSelectAll(next.length > 0 && next.length === instruments.length);
+        setSelectAll(next.length > 0 && next.length === allData.length);
         return next;
       });
     },
-    [instruments.length]
+    [allData.length]
   );
 
   const handleSelectAll = useCallback(
     (checked: boolean) => {
       if (checked) {
-        const allIds = instruments.map((m) => Number(m.id));
+        const allIds = allData.map((m) => Number(m.id));
         setSelectedIds(allIds);
         setSelectAll(true);
       } else {
@@ -426,7 +552,7 @@ const Instruments = () => {
         setSelectAll(false);
       }
     },
-    [instruments]
+    [allData]
   );
 
   // 1. COLUMNS - alohida useMemo
@@ -446,11 +572,11 @@ const Instruments = () => {
                 e.stopPropagation();
                 handleFavoriteToggle(row as any);
               }}
-              className="flex items-center justify-center py-6"
+              className="flex items-center justify-center py-1"
             >
               {isNew ? null : (
                 <Star
-                  className={`size-5 cursor-pointer ${
+                  className={`size-4 cursor-pointer ${
                     row.favorite
                       ? 'text-yellow-500 fill-yellow-500'
                       : 'text-gray-400'
@@ -470,12 +596,13 @@ const Instruments = () => {
         label: 'Расм',
         accessor: 'url' as any,
         width: 6,
+        visible: (user && !user.roles.some(role => ['FOREMAN', 'SUPPLIER'].includes(role))) ?? false,
         render: (url: string, row: InstrumentItem) => {
           const hasImage = url && url.trim() !== '';
           return (
-            <div className="flex items-center justify-center py-1">
+            <div className="flex items-center justify-center py-0.5">
               <div
-                className="w-[60px] h-[60px] border border-gray-300 rounded-md overflow-hidden cursor-pointer group relative bg-gray-50 flex items-center justify-center"
+                className="w-[40px] h-[40px] border border-gray-300 rounded-md overflow-hidden cursor-pointer group relative bg-gray-50 flex items-center justify-center"
                 onClick={(e) => {
                   e.stopPropagation();
                   if (hasImage) {
@@ -493,57 +620,20 @@ const Instruments = () => {
                       className="w-full h-full object-cover"
                     />
                     <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100">
-                      <Eye className="text-white" size={24} />
+                      <Eye className="text-white" size={20} />
                     </div>
                   </>
                 ) : (
                   <>
-                    <Upload className="text-gray-400" size={24} />
+                    <Upload className="text-gray-400" size={20} />
                     <div className="absolute inset-0 bg-gray-200 bg-opacity-0 group-hover:bg-opacity-30 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100">
-                      <Upload className="text-gray-600" size={24} />
+                      <Upload className="text-gray-600" size={20} />
                     </div>
                   </>
                 )}
               </div>
             </div>
           );
-        },
-      },
-      {
-        id: 'code',
-        label: 'Код',
-        accessor: 'code',
-        width: 15,
-        sortable: true,
-        render: (v, row) => {
-          const isNew = (row as any).id === ('new' as any);
-          const isEditing = editingId === (row as any).resourceTypeId;
-          if (isNew) {
-            return (
-              <Input
-                value={newInstrument.code}
-                onClick={(e) => e.stopPropagation()}
-                onChange={(e) =>
-                  setNewInstrument({ ...newInstrument, code: e.target.value })
-                }
-                className={`h-8 ${errors.code ? 'border-red-500' : ''}`}
-                placeholder="Код"
-              />
-            );
-          }
-          if (isEditing) {
-            return (
-              <Input
-                value={editingData?.code || ''}
-                onClick={(e) => e.stopPropagation()}
-                onChange={(e) =>
-                  setEditingData({ ...editingData!, code: e.target.value })
-                }
-                className={`h-8 ${errors.code ? 'border-red-500' : ''}`}
-              />
-            );
-          }
-          return <div className="px-2 py-1">{v}</div>;
         },
       },
       {
@@ -581,55 +671,11 @@ const Instruments = () => {
             );
           }
           return (
-            <div className="px-2 py-1" title={v}>
+            <div className="px-2 py-0.5" title={v}>
               {String(v).slice(0, 30)}
               {String(v).length > 30 ? '...' : ''}
             </div>
           );
-        },
-      },
-      {
-        id: 'categoryName',
-        label: 'Категория',
-        accessor: 'categoryName',
-        width: 15,
-        sortable: false,
-        render: (_v, row) => {
-          const isNew = (row as any).id === ('new' as any);
-          const isEditing = editingId === (row as any).resourceTypeId;
-          if (isNew) {
-            return (
-              <EditableCombobox
-                value={newInstrument.category || ''}
-                options={categoryOptions}
-                onChange={(value) =>
-                  setNewInstrument({
-                    ...newInstrument,
-                    category: value,
-                  })
-                }
-                placeholder="Танланг"
-                allowCustomValue={true}
-              />
-            );
-          }
-          if (isEditing) {
-            return (
-              <EditableCombobox
-                value={editingData?.category || ''}
-                options={categoryOptions}
-                onChange={(value) =>
-                  setEditingData({
-                    ...editingData!,
-                    category: value,
-                  })
-                }
-                placeholder="Танланг"
-                allowCustomValue={true}
-              />
-            );
-          }
-          return <div className="px-2 py-1">{(row as any).categoryName}</div>;
         },
       },
       {
@@ -667,61 +713,111 @@ const Instruments = () => {
               />
             );
           }
-          return <div className="px-2 py-1">{(row as any).unit}</div>;
+          return <div className="px-2 py-0.5">{(row as any).unit}</div>;
         },
       },
       {
-        id: 'amount',
-        label: 'Миқдор',
-        accessor: 'amount',
+        id: 'planAmount',
+        label: 'Смета',
+        accessor: 'planAmount',
         width: 10,
         sortable: true,
-        render: (v) => <div className="px-2 py-1">{v || 0}</div>,
-      },
-      {
-        id: 'price',
-        label: 'Нарх',
-        accessor: 'price',
-        width: 10,
-        sortable: true,
-        render: (v) => <div className="px-2 py-1">{v || 0} </div>,
-      },
-      {
-        id: 'totalPrice',
-        label: 'Умумий нарх',
-        accessor: 'amount',
-        width: 12,
-        sortable: false,
-        render: (_v, r) => (
-          <div className="px-2 py-1">
-            {(
-              ((r as any).amount || 0) * ((r as any).price || 0)
-            ).toLocaleString()}{' '}
+        render: (v) => (
+          <div className="px-2 py-0.5">
+            {v != null
+              ? Number(v).toLocaleString('en-US', {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 0,
+                })
+              : 0}
           </div>
         ),
       },
-      //   {
-      //     id: 'sourceName',
-      //     label: 'Манба',
-      //     accessor: 'sourceName',
-      //     width: 15,
-      //     sortable: false,
-      //     render: (v) => <div className="px-2 py-1">{v}</div>,
-      //   },
-      //   {
-      //     id: 'createdAt',
-      //     label: 'Яратилган',
-      //     accessor: 'createdAt',
-      //     width: 10,
-      //     sortable: true,
-      //     render: (v) => (
-      //       <div className="px-2 py-1">
-      //         {v && v !== '9999-12-31T00:00:00'
-      //           ? new Date(v).toLocaleDateString('uz-UZ')
-      //           : '-'}
-      //       </div>
-      //     ),
-      //   },
+      {
+        id: 'usedAmount',
+        label: 'Ишлатилган',
+        accessor: 'usedAmount',
+        width: 10,
+        sortable: true,
+        render: (v) => (
+          <div className="px-2 py-0.5">
+            {v != null
+              ? Number(v).toLocaleString('en-US', {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 0,
+                })
+              : 0}
+          </div>
+        ),
+      },
+      {
+        id: 'amount',
+        label: 'Омборда',
+        accessor: 'amount',
+        width: 10,
+        sortable: true,
+        render: (v) => (
+          <div className="px-2 py-0.5">
+            {v != null
+              ? Number(v).toLocaleString('en-US', {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 0,
+                })
+              : 0}
+          </div>
+        ),
+      },
+      {
+        id: 'progressAmount',
+        label: 'Жараёнда',
+        accessor: 'progressAmount',
+        width: 10,
+        sortable: true,
+        render: (v) => (
+          <div className="px-2 py-0.5">
+            {v != null
+              ? Number(v).toLocaleString('en-US', {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 0,
+                })
+              : 0}
+          </div>
+        ),
+      },
+      {
+        id: 'pendingAmount',
+        label: 'Кутилмоқда',
+        accessor: 'pendingAmount',
+        width: 10,
+        sortable: true,
+        render: (v) => (
+          <div className="px-2 py-0.5">
+            {v != null
+              ? Number(v).toLocaleString('en-US', {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 0,
+                })
+              : 0}
+          </div>
+        ),
+      },
+      {
+        id: 'planRestAmount',
+        label: 'Смета қолдиғи',
+        accessor: 'planRestAmount',
+        width: 10,
+        sortable: true,
+        render: (v) => (
+          <div className="px-2 py-0.5">
+            {v != null
+              ? Number(v).toLocaleString('en-US', {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 0,
+                })
+              : 0}
+          </div>
+        ),
+      },
     ],
     [
       editingId,
@@ -794,12 +890,12 @@ const Instruments = () => {
   const config: DataTableConfig<InstrumentItem> = useMemo(
     () => ({
       columns,
-      actions,
+      actions: user && !user.roles.includes('FOREMAN') ? actions : [],
       enableSelection: true,
       enablePagination: false,
       emptyMessage: 'Ҳеч қандай инструмент топилмади',
       onSortChange: handleSortChange,
-      onRowClick: handleRowClick,
+      onRowClick: () => {},
     }),
     [columns, actions, handleSortChange, handleRowClick]
   );
@@ -994,14 +1090,15 @@ const Instruments = () => {
       setImageUploadDialogOpen(false);
       setImageFile(null);
       setSelectedImageRow(null);
-      refetch();
+      // Rasm yuklangandan so'ng birinchi sahifani qayta yuklaymiz
+      setPage(0);
     } catch (error: any) {
       console.error('Upload error:', error);
       const errorMessage =
         error?.response?.data?.message || 'Rasm yuklashda xatolik';
       toast.error('Xatolik', errorMessage);
     }
-  }, [selectedImageRow, imageFile, toast, refetch]);
+  }, [selectedImageRow, imageFile, toast]);
 
   // Handle image file select with validation
   const handleImageFileSelect = useCallback(
@@ -1022,11 +1119,13 @@ const Instruments = () => {
   // ======================================
   // RENDER
   // ======================================
+  const isForeman = user?.roles?.includes('FOREMAN') ?? false;
   return (
     <div className="w-full flex flex-col">
       {/* Filters */}
       <div ref={filtersRef} className="sticky top-0 z-10 bg-white">
         <ResourceFilterBar
+          isForeman={isForeman}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           searchPlaceholder="Инструментларни қидириш..."
@@ -1046,11 +1145,11 @@ const Instruments = () => {
           selectedCount={selectedIds.length}
           onRequestClick={handleRequestButtonClick}
           onSettingsClick={() => setColumnVisibilityDialogOpen(true)}
-          page={page}
-          size={size}
-          total={metadata?.total || 0}
-          onPageChange={setPage}
-          onSizeChange={setSize}
+          page={undefined}
+          size={undefined}
+          total={undefined}
+          onPageChange={undefined}
+          onSizeChange={undefined}
         />
       </div>
 
@@ -1062,7 +1161,7 @@ const Instruments = () => {
       )}
 
       {/* Loading */}
-      {loading && instruments.length === 0 ? (
+      {loading && allData.length === 0 ? (
         <div className="flex-shrink-0 w-full h-96 flex items-center justify-center">
           <div className="text-center">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
@@ -1093,13 +1192,51 @@ const Instruments = () => {
               onColumnOrderChange={onColumnOrderChange}
               currentSorts={sorts}
               rowClassName={(row: InstrumentItem) => {
-                // Agar red maydoni true bo'lsa, qatorni qizil rangga bo'yash
                 return (row as any).red
                   ? 'bg-red-50 hover:bg-red-100 text-red-900'
                   : '';
               }}
             />
+            {hasMore && !loading && allData.length > 0 && (
+              <div
+                ref={(el) => {
+                  observerTarget.current = el;
+                }}
+                className="flex items-center justify-center py-4 min-h-[60px]"
+              >
+                {loadingMore && (
+                  <div className="flex items-center gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin text-[#635bff]" />
+                    <span className="text-sm text-gray-600">
+                      Юкланмоқда...
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
+
+          {totalCount > 0 && (
+            <div className="border-t border-gray-200 bg-white/80 backdrop-blur-sm px-6 py-4">
+              <div className="flex items-center justify-between">
+                <div className="text-sm text-gray-600">
+                  Кўрсатилмоқда:{' '}
+                  <span className="font-semibold text-gray-900">
+                    {allData.length}
+                  </span>{' '}
+                  /{' '}
+                  <span className="font-semibold text-gray-900">
+                    {totalCount}
+                  </span>
+                </div>
+                {!hasMore && allData.length > 0 && (
+                  <div className="text-xs text-gray-500">
+                    Барча маълумотлар кўрсатилди
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Column Visibility Dialog */}
           {visibleColumns.length > 0 && columnOrder.length > 0 && (

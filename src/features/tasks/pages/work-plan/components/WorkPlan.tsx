@@ -1,29 +1,36 @@
-import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
-import { DataTree } from '@/components/common/TreeTable';
-import { useBuildings } from '@/hooks/common/useBuildings';
-import { useBuildingSection } from '@/hooks/common/useBuildingSection';
-import { useCategories } from '@/hooks/common/useCategories';
-import { useWorksRequired, useWorkTypeUnits } from '../hooks/useWorkPlan';
-import { useAppToast } from '@/components/common/Toast';
-import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
-import { useWorkPlanColumns } from '../hooks/useWorkPlanColumns';
-import { useWorkPlanHandlers } from '../hooks/useWorkPlanHandlers';
-import { useWorkPlanExcel } from '../hooks/useWorkPlanExcel';
-import { useWorkPlanRoles } from '../hooks/useWorkPlanRoles';
-import { useWorkPlanOptions } from '../hooks/useWorkPlanOptions';
-import { useWorkPlanData } from '../hooks/useWorkPlanData';
-import { useWorkPlanModals } from '../hooks/useWorkPlanModals';
-import { createWorkPlanTableConfig } from '../config/workPlanTableConfig';
-import { WorkPlanFilters } from './WorkPlanFilters';
-import { ImportStep1Dialog } from './ImportStep1Dialog';
-import { ImportStep2Dialog } from './ImportStep2Dialog';
-import { WorkTypeModal } from './WorkTypeModal';
-import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
-import type { TableWorkItem } from '../utils/workPlanUtils';
-import { permissions } from '@/shared/common/permissionApi';
-import { useDynamicHeight } from '@/hooks/useDynamicHeight';
-import { useExcelImport } from '../hooks/useExcel';
-import { exportExcelBySection } from '../api/excelApi';
+import { useCallback, useEffect, useMemo, useState, useRef } from "react";
+import { Loader2 } from "lucide-react";
+import { DataTree } from "@/components/common/TreeTable";
+import { useBuildings } from "@/hooks/common/useBuildings";
+import { useBuildingSection } from "@/hooks/common/useBuildingSection";
+import { useCategories } from "@/hooks/common/useCategories";
+import { useWorksRequired, useWorkTypeUnits } from "../hooks/useWorkPlan";
+import { useAppToast } from "@/components/common/Toast";
+import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
+import { useWorkPlanColumns } from "../hooks/useWorkPlanColumns";
+import { useWorkPlanHandlers } from "../hooks/useWorkPlanHandlers";
+import { useWorkPlanExcel } from "../hooks/useWorkPlanExcel";
+import { useWorkPlanRoles } from "../hooks/useWorkPlanRoles";
+import { useWorkPlanOptions } from "../hooks/useWorkPlanOptions";
+import { useWorkPlanData } from "../hooks/useWorkPlanData";
+import { useWorkPlanModals } from "../hooks/useWorkPlanModals";
+import { createWorkPlanTableConfig } from "../config/workPlanTableConfig";
+import { WorkPlanFilters } from "./WorkPlanFilters";
+import { ImportStep1Dialog } from "./ImportStep1Dialog";
+import { ImportStep2Dialog } from "./ImportStep2Dialog";
+import { WorkTypeModal } from "./WorkTypeModal";
+import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
+import type { TableWorkItem } from "../utils/workPlanUtils";
+import { permissions } from "@/shared/common/permissionApi";
+import { useDynamicHeight } from "@/hooks/useDynamicHeight";
+import { useExcelImport } from "../hooks/useExcel";
+import { exportExcelBySection } from "../api/excelApi";
+import CreateWorkPlanDialog from "./CreateWorkPlanDialog";
+import type { TaskPayload, WorkPlanData } from "../types/workPlan";
+import {
+  type WorkCreateRequest,
+  type WorkUpdateRequest,
+} from "../api/workplanApi";
 
 const WorkPlan = () => {
   // Basic state
@@ -35,9 +42,9 @@ const WorkPlan = () => {
     open: boolean;
     row: TableWorkItem | null;
   }>({ open: false, row: null });
-  const [page, setPage] = useState(0);
-  const [pageSize, setPageSize] = useState(20);
+  const pageSize = 20; // Fixed size for lazy loading (infinite scroll)
   const [selectedBuilding, setSelectedBuilding] = useState<string[]>([]);
+  const observerTarget = useRef<HTMLDivElement>(null);
   const [selectedSection, setSelectedSection] = useState<string[]>([]);
   const filtersRef = useRef<HTMLDivElement>(null);
   const tableHeight = useDynamicHeight(
@@ -45,8 +52,10 @@ const WorkPlan = () => {
     {
       minHeight: 400,
       topOffset: 0,
-    }
+    },
   );
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [selectedWork, setselectedWork] = useState<WorkPlanData | null>(null);
 
   const { setCells, reset } = useExcelImport();
 
@@ -57,9 +66,9 @@ const WorkPlan = () => {
   }, []);
   const [selectedCategory, setSelectedCategory] = useState<string[]>([]);
   const [selectedStatus, setSelectedStatus] = useState<string[]>([]);
-  const [search, setSearch] = useState<string>('');
-  const [dateFrom, setDateFrom] = useState<string>('');
-  const [dateTo, setDateTo] = useState<string>('');
+  const [search, setSearch] = useState<string>("");
+  const [dateFrom, setDateFrom] = useState<string>("");
+  const [dateTo, setDateTo] = useState<string>("");
   const [canCreate, setCanCreate] = useState<boolean>(false);
 
   // Dialog uchun alohida state'lar (sahifadagi filterlarga ta'sir qilmasligi uchun)
@@ -82,7 +91,7 @@ const WorkPlan = () => {
   const toast = useAppToast();
   const { buildings } = useBuildings();
   const { buildingSection } = useBuildingSection(
-    selectedBuilding ? Number(selectedBuilding) : null
+    selectedBuilding ? Number(selectedBuilding) : null,
   );
   // Dialog uchun barcha bo'limlarni olish
   const { buildingSection: allBuildingSections } = useBuildingSection(null);
@@ -102,6 +111,9 @@ const WorkPlan = () => {
   const {
     works,
     loading,
+    loadingMore,
+    hasMore,
+    loadMore,
     metadata,
     createWork,
     updateWork,
@@ -111,8 +123,10 @@ const WorkPlan = () => {
     updateResourceItem,
     deleteResourceItem,
     refetch,
+    fetchWorkById,
+    resources,
   } = useWorksRequired({
-    page,
+    infiniteScroll: true,
     size: pageSize,
     buildingId:
       selectedBuilding.length > 0 ? selectedBuilding.map(Number) : undefined,
@@ -125,6 +139,31 @@ const WorkPlan = () => {
     dateTo,
     dateFrom,
   });
+
+  // Intersection Observer for infinite scroll
+  useEffect(() => {
+    if (!observerTarget.current || !hasMore || loading || !loadMore) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (
+          entry.isIntersecting &&
+          hasMore &&
+          !loading &&
+          !loadingMore &&
+          loadMore
+        ) {
+          loadMore();
+        }
+      },
+      { threshold: 0.1 },
+    );
+    const currentTarget = observerTarget.current;
+    observer.observe(currentTarget);
+    return () => {
+      if (currentTarget) observer.unobserve(currentTarget);
+    };
+  }, [hasMore, loading, loadingMore, loadMore, works.length]);
 
   // Data management
   const { data, setData, loadChildren } = useWorkPlanData({
@@ -140,7 +179,6 @@ const WorkPlan = () => {
     handleSaveRow,
     handleDelete,
     confirmDelete,
-    handleAddNew,
     handleAddNewResource,
   } = useWorkPlanHandlers({
     isReadOnly,
@@ -188,49 +226,49 @@ const WorkPlan = () => {
 
       if (selectedBuilding.length > 0) {
         selectedBuilding.forEach((id) => {
-          query.append('buildingId', String(id));
+          query.append("buildingId", String(id));
         });
       }
 
       if (selectedSection.length > 0) {
         selectedSection.forEach((id) => {
-          query.append('buildingSectionId', String(id));
+          query.append("buildingSectionId", String(id));
         });
       }
 
       if (selectedStatus.length > 0) {
         selectedStatus.forEach((status) => {
-          query.append('status', status);
+          query.append("status", status);
         });
       }
 
       if (selectedCategory.length > 0) {
         selectedCategory.forEach((id) => {
-          query.append('workCategoryId', String(id));
+          query.append("workCategoryId", String(id));
         });
       }
 
       if (dateFrom) {
-        query.append('start', dateFrom);
+        query.append("start", dateFrom);
       }
 
       if (dateTo) {
-        query.append('end', dateTo);
+        query.append("end", dateTo);
       }
 
       const blob = await exportExcelBySection(query);
 
       const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
+      const link = document.createElement("a");
       link.href = url;
-      link.download = 'works-report.xlsx';
+      link.download = "works-report.xlsx";
       link.click();
       window.URL.revokeObjectURL(url);
-      toast.success('Муффақиятли', 'Экспорт юкланди');
+      toast.success("Муффақиятли", "Экспорт юкланди");
     } catch (err: any) {
       const msg =
-        err?.response?.data?.message || err.message || 'Экспортда хатолик';
-      toast.error('Хатолик', msg);
+        err?.response?.data?.message || err.message || "Экспортда хатолик";
+      toast.error("Хатолик", msg);
     }
   };
 
@@ -238,8 +276,8 @@ const WorkPlan = () => {
   useEffect(() => {
     if (excelReadError) {
       toast.error(
-        'Хатолик',
-        'Файлни юклашда хатолик. Яна бир бор уриниб кўринг.'
+        "Хатолик",
+        "Файлни юклашда хатолик. Яна бир бор уриниб кўринг.",
       );
     }
   }, [excelReadError, toast]);
@@ -250,16 +288,72 @@ const WorkPlan = () => {
       try {
         const res = await permissions();
         const list = res?.data || [];
-        const item = list.find((p: any) => p?.name === 'workrequest');
+        const item = list.find((p: any) => p?.name === "workrequest");
         const isCreate = Boolean(item?.permission?.isCreate);
         setCanCreate(isCreate);
       } catch (e) {
-        console.error('Error loading permissions:', e);
+        console.error("Error loading permissions:", e);
         setCanCreate(false);
       }
     };
     loadPermissions();
   }, []);
+
+  const handleSubmit = async (payload: TaskPayload) => {
+    if (selectedWork !== null) {
+      const updateWorkData: WorkUpdateRequest = {
+        categoryName: payload.categoryName,
+        workCode: payload.workCode,
+        workTypeName: payload.workTypeName,
+        workTypeUnit: payload.workTypeUnit,
+        amount: payload.amount,
+        buildingSectionId: payload.buildingSectionId,
+        start: payload.start,
+        end: payload.end,
+        comment: payload.comment,
+        items: payload.items,
+      };
+      const result = await updateWork(selectedWork.id, updateWorkData);
+      if (result.success) {
+        toast.success("Муффақиятли", "Иш янгиланди");
+        setselectedWork(null);
+        setIsDialogOpen(false);
+      } else {
+        toast.error("Хатолик", result.error);
+      }
+    } else {
+      const createData: WorkCreateRequest = {
+        categoryName: payload.categoryName,
+        workCode: payload.workCode,
+        workTypeName: payload.workTypeName,
+        workTypeUnit: payload.workTypeUnit,
+        amount: payload.amount,
+        buildingSectionId: payload.buildingSectionId,
+        start: null,
+        end: null,
+        comment: null,
+        items: payload.items,
+      };
+      const result = await createWork(createData);
+      if (result.success) {
+        toast.success("Муффақиятли", "Иш яратилди");
+        setIsDialogOpen(false);
+      } else {
+        toast.error("Хатолик", result.error);
+      }
+    }
+  };
+
+  const handleEditWork = async (id: number) => {
+    const result = await fetchWorkById(id);
+    if (result.success) {
+      setselectedWork(result.data);
+      setIsDialogOpen(true);
+    } else {
+      toast.error("Хатолик", result.error);
+      setselectedWork(null);
+    }
+  };
 
   // Table config
   const tableConfig = useMemo(
@@ -279,8 +373,8 @@ const WorkPlan = () => {
             if (!ensureCanModify()) return;
             if (isPtoUser) {
               toast.warning(
-                'Рухсат берилмаган',
-                'Сизга бу амални бажаришга рухсат йўқ'
+                "Рухсат берилмаган",
+                "Сизга бу амални бажаришга рухсат йўқ",
               );
               return;
             }
@@ -301,6 +395,7 @@ const WorkPlan = () => {
         },
         modifiedRows,
         canCreate,
+        onEditWork: handleEditWork,
       }),
     [
       isReadOnly,
@@ -319,7 +414,7 @@ const WorkPlan = () => {
       handleDelete,
       modifiedRows,
       canCreate,
-    ]
+    ],
   );
 
   // Column visibility
@@ -329,23 +424,6 @@ const WorkPlan = () => {
     onVisibleColumnsChange,
     onColumnOrderChange,
   } = useWorkPlanColumns(tableConfig.columns);
-
-  // Pagination
-  const handlePageChange = useCallback(
-    (newPage: number) => {
-      const total = metadata?.total || 0;
-      const totalPages = Math.ceil(total / pageSize);
-      if (newPage >= 0 && newPage < totalPages) {
-        setPage(newPage);
-      }
-    },
-    [metadata?.total, pageSize]
-  );
-
-  const handlePageSizeChange = useCallback((newSize: number) => {
-    setPageSize(newSize);
-    setPage(0);
-  }, []);
 
   return (
     <div className="w-full flex flex-col">
@@ -376,16 +454,17 @@ const WorkPlan = () => {
             modals.setOpenImportStep1(true);
           }}
           onExportClick={handleExport}
-          onAddNewClick={handleAddNew}
+          onAddNewClick={() => {
+            setIsDialogOpen(true);
+          }}
           onColumnSettingsClick={() =>
             modals.setColumnVisibilityDialogOpen(true)
           }
           canModify={!isReadOnly}
-          page={page}
-          pageSize={pageSize}
+          useInfiniteScroll={true}
+          displayedCount={works.length}
           total={metadata?.total || 0}
-          handlePageChange={handlePageChange}
-          handlePageSizeChange={handlePageSizeChange}
+          pageSize={pageSize}
         />
       </div>
 
@@ -401,21 +480,36 @@ const WorkPlan = () => {
             </div>
           </div>
         ) : (
-          <DataTree
-            data={data}
-            config={tableConfig}
-            onCellEdit={handleCellEdit}
-            modifiedRows={Array.from(modifiedRows)}
-            startIndex={page * pageSize}
-            onExpand={loadChildren}
-            storageKey="work-plan-table-widths"
-            visibleColumns={
-              visibleColumns.length > 0 ? visibleColumns : undefined
-            }
-            columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
-            onVisibleColumnsChange={onVisibleColumnsChange}
-            onColumnOrderChange={onColumnOrderChange}
-          />
+          <>
+            <DataTree
+              data={data}
+              config={tableConfig}
+              onCellEdit={handleCellEdit}
+              modifiedRows={Array.from(modifiedRows)}
+              startIndex={0}
+              onExpand={loadChildren}
+              storageKey="work-plan-table-widths"
+              visibleColumns={
+                visibleColumns.length > 0 ? visibleColumns : undefined
+              }
+              columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
+              onVisibleColumnsChange={onVisibleColumnsChange}
+              onColumnOrderChange={onColumnOrderChange}
+            />
+            {hasMore && !loading && works.length > 0 && (
+              <div
+                ref={observerTarget}
+                className="flex items-center justify-center py-4 min-h-[60px]"
+              >
+                {loadingMore && (
+                  <div className="flex items-center gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin text-[#635bff]" />
+                    <span className="text-sm text-gray-600">Юкланмоқда...</span>
+                  </div>
+                )}
+              </div>
+            )}
+          </>
         )}
       </div>
 
@@ -496,7 +590,7 @@ const WorkPlan = () => {
         description={
           deleteDialog.row
             ? `"${
-                deleteDialog.row.workTypeName || 'Bu element'
+                deleteDialog.row.workTypeName || "Bu element"
               }" ni o'chirmoqchimisiz? Bu amalni qaytarib bo'lmaydi.`
             : "Bu amalni qaytarib bo'lmaydi."
         }
@@ -520,484 +614,19 @@ const WorkPlan = () => {
         initialUnitPrice={modals.selectedWorkUnitPrice}
         onSuccess={refetch}
       />
-    </div>
-  );
-};
 
-export default WorkPlan;
-
-{
-  /*
-    
-    import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
-import { DataTree } from '@/components/common/TreeTable';
-import { useBuildings } from '@/hooks/common/useBuildings';
-import { useBuildingSection } from '@/hooks/common/useBuildingSection';
-import { useCategories } from '@/hooks/common/useCategories';
-import { useWorksRequired, useWorkTypeUnits } from '../hooks/useWorkPlan';
-import { useAppToast } from '@/components/common/Toast';
-import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
-import { useWorkPlanColumns } from '../hooks/useWorkPlanColumns';
-import { useWorkPlanHandlers } from '../hooks/useWorkPlanHandlers';
-import { useWorkPlanExcel } from '../hooks/useWorkPlanExcel';
-import { useWorkPlanRoles } from '../hooks/useWorkPlanRoles';
-import { useWorkPlanOptions } from '../hooks/useWorkPlanOptions';
-import { useWorkPlanData } from '../hooks/useWorkPlanData';
-import { useWorkPlanModals } from '../hooks/useWorkPlanModals';
-import { createWorkPlanTableConfig } from '../config/workPlanTableConfig';
-import { WorkPlanFilters } from './WorkPlanFilters';
-import { ImportStep1Dialog } from './ImportStep1Dialog';
-import { ImportStep2Dialog } from './ImportStep2Dialog';
-import { ExportDialog } from './ExportDialog';
-import { WorkTypeModal } from './WorkTypeModal';
-import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
-import type { TableWorkItem } from '../utils/workPlanUtils';
-import { permissions } from '@/shared/common/permissionApi';
-import { useDynamicHeight } from '@/hooks/useDynamicHeight';
-
-const WorkPlan = () => {
-  // Basic state
-  const [file, setFile] = useState<File | null>(null);
-  const [dialogKey, setDialogKey] = useState<string>(Date.now().toString());
-  const [tempIdCounter, setTempIdCounter] = useState<number>(-1);
-  const [modifiedRows, setModifiedRows] = useState<Set<number>>(new Set());
-  const [deleteDialog, setDeleteDialog] = useState<{
-    open: boolean;
-    row: TableWorkItem | null;
-  }>({ open: false, row: null });
-  const [page, setPage] = useState(0);
-  const [pageSize, setPageSize] = useState(20);
-  const [selectedBuilding, setSelectedBuilding] = useState<string | null>(null);
-  const [selectedSection, setSelectedSection] = useState<string | null>(null);
-  const filtersRef = useRef<HTMLDivElement>(null);
-  const tableHeight = useDynamicHeight(
-    filtersRef as React.RefObject<HTMLElement>,
-    {
-      minHeight: 400,
-      topOffset: 0,
-    }
-  );
-
-  // Obyekt o'zgarganda, bo'lim tanlovini tozalash
-  const handleBuildingChange = useCallback((value: string | null) => {
-    setSelectedBuilding(value);
-    setSelectedSection(null);
-  }, []);
-
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [selectedStatus, setSelectedStatus] = useState<string | null>(null);
-  const [search, setSearch] = useState<string>('');
-  const [canCreate, setCanCreate] = useState<boolean>(false);
-
-  // Dialog uchun alohida state'lar
-  const [dialogSelectedBuilding, setDialogSelectedBuilding] = useState<
-    string | null
-  >(null);
-  const [dialogSelectedSection, setDialogSelectedSection] = useState<
-    string | null
-  >(null);
-
-  // Hooks
-  const toast = useAppToast();
-  const { buildings } = useBuildings();
-  const { buildingSection } = useBuildingSection(
-    selectedBuilding ? Number(selectedBuilding) : null
-  );
-  const { buildingSection: allBuildingSections } = useBuildingSection(null);
-  const { categoriesAll } = useCategories();
-  const { units } = useWorkTypeUnits();
-
-  // Custom hooks
-  const { isPtoUser, isForemanUser, isAdmin, isReadOnly, ensureCanModify } =
-    useWorkPlanRoles();
-  const { categoryOptions, unitOptions } = useWorkPlanOptions({
-    categoriesAll,
-    units,
-  });
-  const modals = useWorkPlanModals();
-
-  // Data fetching
-  const {
-    works,
-    loading,
-    metadata,
-    createWork,
-    updateWork,
-    deleteWork,
-    getResources,
-    createResourceItem,
-    updateResourceItem,
-    deleteResourceItem,
-    refetch,
-  } = useWorksRequired({
-    page,
-    size: pageSize,
-    buildingId: selectedBuilding ? Number(selectedBuilding) : null,
-    buildingSectionId: selectedSection ? Number(selectedSection) : null,
-    workCategoryId: selectedCategory ? Number(selectedCategory) : null,
-    status: selectedStatus || null,
-    search,
-  });
-
-  // Data management
-  const { data, setData, loadChildren } = useWorkPlanData({
-    works,
-    getResources,
-  });
-
-  // Handlers
-  const {
-    handleCellEdit,
-    handleSaveRow,
-    handleDelete,
-    confirmDelete,
-    handleAddNew,
-    handleAddNewResource,
-  } = useWorkPlanHandlers({
-    isReadOnly,
-    ensureCanModify,
-    data,
-    setData,
-    modifiedRows,
-    setModifiedRows,
-    tempIdCounter,
-    setTempIdCounter,
-    createWork,
-    updateWork,
-    deleteWork,
-    createResourceItem,
-    updateResourceItem,
-    deleteResourceItem,
-    loadChildren,
-    toast,
-  });
-
-  // Excel handlers
-  const {
-    excelReadLoading,
-    excelReadError,
-    excelCells,
-    handleContinueStep1,
-    handleFileChange,
-    handleConfirmExcel,
-    resetExcel,
-  } = useWorkPlanExcel({
-    selectedSection: dialogSelectedSection,
-    ensureCanModify,
-    onImportStep1Close: () => {
-      modals.setOpenImportStep1(false);
-    },
-    onImportStep2Open: () => {
-      resetExcel(); // Avval reset qilish
-      setDialogSelectedBuilding(null);
-      setDialogSelectedSection(null);
-      setFile(null);
-      setDialogKey(Date.now().toString());
-      modals.setOpenImportStep2(true);
-    },
-    onImportStep2Close: () => {
-      modals.setOpenImportStep2(false);
-    },
-    onFileSet: setFile,
-    onRefetch: refetch,
-  });
-
-  // Excel error handling
-  useEffect(() => {
-    if (excelReadError) {
-      toast.error(
-        'Хатолик',
-        'Файлни юклашда хатолик. Яна бир бор уриниб кўринг.'
-      );
-    }
-  }, [excelReadError, toast]);
-
-  // Fetch permissions
-  useEffect(() => {
-    const loadPermissions = async () => {
-      try {
-        const res = await permissions();
-        const list = res?.data || [];
-        const item = list.find((p: any) => p?.name === 'workrequest');
-        const isCreate = Boolean(item?.permission?.isCreate);
-        setCanCreate(isCreate);
-      } catch (e) {
-        console.error('Error loading permissions:', e);
-        setCanCreate(false);
-      }
-    };
-    loadPermissions();
-  }, []);
-
-  // Table config
-  const tableConfig = useMemo(
-    () =>
-      createWorkPlanTableConfig({
-        isReadOnly,
-        isPtoUser,
-        isProrab: isForemanUser,
-        isAdmin,
-        categoryOptions,
-        unitOptions,
-        buildingSection,
-        onCellEdit: handleCellEdit,
-        onStartWork: (row: TableWorkItem) => {
-          if (!isForemanUser) {
-            if (!ensureCanModify()) return;
-            if (isPtoUser) {
-              toast.warning(
-                'Рухсат берилмаган',
-                'Сизга бу амални бажаришга рухсат йўқ'
-              );
-              return;
-            }
-          }
-          modals.openWorkTypeModalWithData({
-            id: row.id,
-            workTypeId: row.workTypeId,
-            workTypeName: row.workTypeName,
-            amount: row.amount,
-            unitPrice: row.unitPrice ?? undefined,
-          });
-        },
-        onAddResource: (row: TableWorkItem) => handleAddNewResource(row.id),
-        onSaveRow: handleSaveRow,
-        onDelete: (row: TableWorkItem) => {
-          handleDelete(row);
-          setDeleteDialog({ open: true, row });
-        },
-        modifiedRows,
-        canCreate,
-      }),
-    [
-      isReadOnly,
-      isPtoUser,
-      isForemanUser,
-      isAdmin,
-      categoryOptions,
-      unitOptions,
-      buildingSection,
-      handleCellEdit,
-      ensureCanModify,
-      toast,
-      modals,
-      handleAddNewResource,
-      handleSaveRow,
-      handleDelete,
-      modifiedRows,
-      canCreate,
-    ]
-  );
-
-  // Column visibility
-  const {
-    visibleColumns,
-    columnOrder,
-    onVisibleColumnsChange,
-    onColumnOrderChange,
-  } = useWorkPlanColumns(tableConfig.columns);
-
-  // Pagination
-  const handlePageChange = useCallback(
-    (newPage: number) => {
-      const total = metadata?.total || 0;
-      const totalPages = Math.ceil(total / pageSize);
-      if (newPage >= 0 && newPage < totalPages) {
-        setPage(newPage);
-      }
-    },
-    [metadata?.total, pageSize]
-  );
-
-  const handlePageSizeChange = useCallback((newSize: number) => {
-    setPageSize(newSize);
-    setPage(0);
-  }, []);
-
-  // Dialog yopilganda barcha state'larni tozalash
-  const handleImportStep2Close = useCallback(
-    (open: boolean) => {
-      if (open && !ensureCanModify()) return;
-      modals.setOpenImportStep2(open);
-      if (!open) {
-        setDialogSelectedBuilding(null);
-        setDialogSelectedSection(null);
-        resetExcel(); // Reset qilish
-        setFile(null);
-        setDialogKey(Date.now().toString());
-      }
-    },
-    [ensureCanModify, modals, resetExcel]
-  );
-
-  return (
-    <div className="w-full flex flex-col">
-      <div
-        ref={filtersRef}
-        className="flex-shrink-0 flex items-center w-full gap-2 py-2 sticky top-0 z-10 bg-white border-b-2 border-gray-400"
-      >
-        <WorkPlanFilters
-          searchText={search}
-          onSearchChange={setSearch}
-          selectedBuilding={selectedBuilding}
-          onBuildingChange={handleBuildingChange}
-          selectedSection={selectedSection}
-          onSectionChange={setSelectedSection}
-          selectedCategory={selectedCategory}
-          onCategoryChange={setSelectedCategory}
-          selectedStatus={selectedStatus}
-          onStatusChange={setSelectedStatus}
-          buildings={buildings}
-          buildingSection={buildingSection}
-          categoriesAll={categoriesAll}
-          onImportClick={() => {
-            if (!ensureCanModify()) return;
-            modals.setOpenImportStep1(true);
-          }}
-          onExportClick={() => modals.setOpenExport(true)}
-          onAddNewClick={handleAddNew}
-          onColumnSettingsClick={() =>
-            modals.setColumnVisibilityDialogOpen(true)
-          }
-          canModify={!isReadOnly}
-          page={page}
-          pageSize={pageSize}
-          total={metadata?.total || 0}
-          handlePageChange={handlePageChange}
-          handlePageSizeChange={handlePageSizeChange}
-        />
-      </div>
-
-      <div
-        className="overflow-y-auto overflow-x-hidden flex-shrink-0"
-        style={{ height: tableHeight }}
-      >
-        {loading ? (
-          <div className="w-full h-full flex items-center justify-center">
-            <div className="text-center">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-              <p className="text-gray-600">Yuklanmoqda...</p>
-            </div>
-          </div>
-        ) : (
-          <DataTree
-            data={data}
-            config={tableConfig}
-            onCellEdit={handleCellEdit}
-            modifiedRows={Array.from(modifiedRows)}
-            startIndex={page * pageSize}
-            onExpand={loadChildren}
-            storageKey="work-plan-table-widths"
-            visibleColumns={
-              visibleColumns.length > 0 ? visibleColumns : undefined
-            }
-            columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
-            onVisibleColumnsChange={onVisibleColumnsChange}
-            onColumnOrderChange={onColumnOrderChange}
-          />
-        )}
-      </div>
-
-      {visibleColumns.length > 0 && columnOrder.length > 0 && (
-        <ColumnVisibilityDialog
-          open={modals.columnVisibilityDialogOpen}
-          onOpenChange={modals.setColumnVisibilityDialogOpen}
-          columns={tableConfig.columns}
-          visibleColumns={visibleColumns}
-          columnOrder={columnOrder}
-          onVisibleColumnsChange={onVisibleColumnsChange}
-          onColumnOrderChange={onColumnOrderChange}
-          storageKey="work-plan-table-columns"
-        />
-      )}
-
-      <ImportStep1Dialog
-        open={modals.openImportStep1}
-        onOpenChange={(open) => {
-          if (open && !ensureCanModify()) return;
-          modals.setOpenImportStep1(open);
-          if (!open) {
-            setDialogSelectedBuilding(null);
-            setDialogSelectedSection(null);
-            resetExcel(); // resetExcel'dan foydalanish
-          }
-        }}
-        selectedBuilding={dialogSelectedBuilding}
-        onBuildingChange={(value) => {
-          setDialogSelectedBuilding(value);
-          setDialogSelectedSection(null);
-        }}
-        selectedSection={dialogSelectedSection}
-        onSectionChange={setDialogSelectedSection}
-        onContinue={handleContinueStep1}
-        buildings={buildings}
-        buildingSection={allBuildingSections}
-      />
-
-      <ImportStep2Dialog
-        key={dialogKey}
-        open={modals.openImportStep2}
-        onOpenChange={handleImportStep2Close}
-        selectedSection={dialogSelectedSection}
-        file={file}
-        onFileChange={handleFileChange}
-        cells={excelCells}
-        loading={excelReadLoading}
-        error={excelReadError}
-        onUpload={handleConfirmExcel}
-        buildingSection={allBuildingSections}
-        buildings={buildings}
-      />
-
-      <ExportDialog
-        open={modals.openExport}
-        onOpenChange={modals.setOpenExport}
-        buildingSection={buildingSection}
-        selectedSection={selectedSection}
-      />
-
-      <ConfirmDialog
-        open={deleteDialog.open}
-        onOpenChange={(open) => setDeleteDialog({ open, row: null })}
-        onConfirm={async () => {
-          if (deleteDialog.row) {
-            await confirmDelete(deleteDialog.row);
-            setDeleteDialog({ open: false, row: null });
-          }
-        }}
-        title="Ishonchingiz komilmi?"
-        description={
-          deleteDialog.row
-            ? `"${
-                deleteDialog.row.workTypeName || 'Bu element'
-              }" ni o'chirmoqchimisiz? Bu amalni qaytarib bo'lmaydi.`
-            : "Bu amalni qaytarib bo'lmaydi."
-        }
-        confirmText="O'chirish"
-        cancelText="Bekor qilish"
-        variant="destructive"
-      />
-
-      <WorkTypeModal
-        open={modals.openWorkTypeModal}
-        onOpenChange={(open) => {
-          if (open && !ensureCanModify()) return;
-          modals.setOpenWorkTypeModal(open);
-        }}
-        categoriesAll={categoriesAll}
-        unitOptions={unitOptions}
-        requiredWorkId={modals.selectedWorkId || undefined}
-        workTypeId={modals.selectedWorkTypeId || undefined}
-        additionalTitle={modals.selectedWorkTypeName || undefined}
-        initialAmount={modals.selectedWorkAmount}
-        initialUnitPrice={modals.selectedWorkUnitPrice}
-        onSuccess={refetch}
+      <CreateWorkPlanDialog
+        isOpen={isDialogOpen}
+        onClose={() => setIsDialogOpen(false)}
+        onSubmit={handleSubmit}
+        buildingSections={buildingSection}
+        categories={categoryOptions}
+        units={unitOptions}
+        initialData={selectedWork}
+        resources={resources}
       />
     </div>
   );
 };
 
 export default WorkPlan;
-    
-    */
-}

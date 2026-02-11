@@ -43,6 +43,8 @@ interface MoneyReqCreateModalProps {
   moneysOptions: Array<{ label: string; value: string; id: number }>;
   onCreate: () => void;
   onClose: () => void;
+  /** ARCHIVED yoki ACCEPTED bo'lsa Saqlash tugmasi disabled */
+  disableSave?: boolean;
 }
 
 export const MoneyReqCreateModal = ({
@@ -55,6 +57,7 @@ export const MoneyReqCreateModal = ({
   onClose,
   permissions,
   isEditing,
+  disableSave = false,
 }: MoneyReqCreateModalProps) => {
   // Format number with spaces
   const formatNumber = (num: number) => {
@@ -172,7 +175,8 @@ export const MoneyReqCreateModal = ({
           </Button>
           <Button
             onClick={onCreate}
-            className="bg-[#635bff] hover:bg-[#7200e0] text-white"
+            disabled={disableSave}
+            className="bg-[#635bff] hover:bg-[#7200e0] text-white disabled:opacity-50 disabled:pointer-events-none"
           >
             {`${isEditing ? 'Тўлаш' : 'Пул сўраш'}`}
           </Button>
