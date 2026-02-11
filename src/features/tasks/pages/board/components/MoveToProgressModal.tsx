@@ -777,6 +777,17 @@ export const MoveToProgressModal = ({
                                         • Ишлатилган:{' '}
                                         {formatNumber(item?.usedAmount)}
                                       </span>
+                                      <span className="text-gray-500">
+                                        • Қолган:{' '}
+                                        {formatNumber(
+                                          (Number(item?.planAmount) ?? 0) -
+                                            (Number(item?.usedAmount) ?? 0)
+                                        )}
+                                      </span>
+                                      <span className="text-gray-500">
+                                        • Керакли миқдор:{' '}
+                                        {formatNumber(item?.estimateAmount)}
+                                      </span>
                                     </div>
                                   </div>
 

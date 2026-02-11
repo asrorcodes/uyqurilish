@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import {
   worksRequiredGet,
   worksRequiredCreate,
@@ -32,8 +32,21 @@ import type {
 // WORKS REQUIRED HOOK
 // ======================================
 
-export const useWorksRequired = (params: WorksRequiredParams) => {
+export const useWorksRequired = (
+  params: WorksRequiredParams & { infiniteScroll?: boolean },
+) => {
+  const {
+    infiniteScroll = false,
+    size: paramSize = 10,
+    ...restParams
+  } = params;
+  const size = infiniteScroll ? (params.size ?? 20) : paramSize;
+
   const [works, setWorks] = useState<WorkItem[]>([]);
+  const [allData, setAllData] = useState<WorkItem[]>([]);
+  const [currentPage, setCurrentPage] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [resources, setResources] = useState<ResourceType[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -42,22 +55,87 @@ export const useWorksRequired = (params: WorksRequiredParams) => {
     size: 10,
     total: 0,
   });
+  const paramsRef = useRef(restParams);
+  paramsRef.current = restParams;
 
-  const fetchWorks = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await worksRequiredGet(params);
-      setWorks(res.data || []);
-      setMetadata(res.metadata);
-    } catch (err: any) {
-      console.error("API Error:", err);
-      setError(err.message || "Ma'lumot yuklashda xatolik yuz berdi");
-      setWorks([]);
-    } finally {
-      setLoading(false);
+  const fetchWorksPage = useCallback(
+    async (pageNum: number, append: boolean, signal?: AbortSignal) => {
+      const p = {
+        ...paramsRef.current,
+        page: pageNum,
+        size,
+      };
+      if (append) {
+        setLoadingMore(true);
+        setLoading(false);
+      } else {
+        setLoading(true);
+        setLoadingMore(false);
+      }
+      setError(null);
+      try {
+        const res = await worksRequiredGet(p);
+        if (signal?.aborted) return;
+        const data = res.data || [];
+        const total = res.metadata?.total ?? 0;
+        setMetadata(res.metadata ?? { page: pageNum, size, total });
+
+        if (infiniteScroll) {
+          if (append) {
+            setAllData((prev) => {
+              const updated = [...prev, ...data];
+              setHasMore(updated.length < total);
+              return updated;
+            });
+            setLoadingMore(false);
+          } else {
+            setAllData(data);
+            setHasMore(data.length < total);
+            setLoading(false);
+          }
+          setCurrentPage(pageNum);
+        } else {
+          setWorks(data);
+          setLoading(false);
+        }
+      } catch (err: any) {
+        if (err?.name === "AbortError" || err?.name === "CanceledError") return;
+        console.error("API Error:", err);
+        setError(err.message || "Ma'lumot yuklashda xatolik yuz berdi");
+        if (!append) {
+          setWorks([]);
+          if (infiniteScroll) setAllData([]);
+          setLoading(false);
+        } else {
+          setLoadingMore(false);
+        }
+      }
+    },
+    [size, infiniteScroll],
+  );
+
+  const fetchWorks = useCallback(() => {
+    if (infiniteScroll) {
+      setAllData([]);
+      setCurrentPage(0);
+      setHasMore(true);
+      fetchWorksPage(0, false);
+    } else {
+      fetchWorksPage(paramsRef.current.page ?? 0, false);
     }
-  };
+  }, [infiniteScroll, fetchWorksPage]);
+
+  const loadMore = useCallback(() => {
+    if (!infiniteScroll || !hasMore || loading || loadingMore) return;
+    fetchWorksPage(currentPage + 1, true);
+  }, [
+    infiniteScroll,
+    hasMore,
+    loading,
+    loadingMore,
+    currentPage,
+    fetchWorksPage,
+  ]);
 
   const fetchResources = async () => {
     try {
@@ -72,9 +150,27 @@ export const useWorksRequired = (params: WorksRequiredParams) => {
   };
 
   useEffect(() => {
-    fetchWorks();
     fetchResources();
-  }, [JSON.stringify(params)]);
+  }, []);
+
+  useEffect(() => {
+    if (infiniteScroll) {
+      setAllData([]);
+      setCurrentPage(0);
+      setHasMore(true);
+      const abort = new AbortController();
+      fetchWorksPage(0, false, abort.signal);
+      return () => abort.abort();
+    } else {
+      fetchWorksPage(params.page ?? 0, false);
+    }
+  }, [
+    JSON.stringify({
+      ...restParams,
+      page: infiniteScroll ? undefined : params.page,
+    }),
+    infiniteScroll,
+  ]);
 
   // ======================================
   // PARENT WORKS CRUD
@@ -218,9 +314,14 @@ export const useWorksRequired = (params: WorksRequiredParams) => {
     }
   };
 
+  const displayWorks = infiniteScroll ? allData : works;
+
   return {
-    works,
+    works: displayWorks,
     loading,
+    loadingMore: infiniteScroll ? loadingMore : false,
+    hasMore: infiniteScroll ? hasMore : false,
+    loadMore: infiniteScroll ? loadMore : undefined,
     error,
     metadata,
     // Parent CRUD
@@ -229,9 +330,9 @@ export const useWorksRequired = (params: WorksRequiredParams) => {
     deleteWork,
     // Resources CRUD
     getResources,
-    createResourceItem, // 🆕
-    updateResourceItem, // 🆕
-    deleteResourceItem, // 🆕
+    createResourceItem,
+    updateResourceItem,
+    deleteResourceItem,
     refetch: fetchWorks,
     fetchWorkById,
     resources,

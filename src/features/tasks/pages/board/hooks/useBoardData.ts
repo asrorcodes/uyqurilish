@@ -16,10 +16,14 @@ import type {
 } from '../types';
 import { useAppToast } from '@/components/common/Toast';
 import { useBoardDataQuery, boardDataKeys } from './useBoardDataQuery';
+import { useAuthStore } from '@/features/auth/store/useAuthStore';
 
 export const useBoardData = (filters: BoardFilters, showArchived = false) => {
   const toast = useAppToast();
   const queryClient = useQueryClient();
+  const { user } = useAuthStore();
+  const isWarehouseman = user?.roles?.includes('WAREHOUSEMAN');
+  const isForeman = user?.roles?.includes('FOREMAN');
 
   // React Query hook - ma'lumotlarni cache'laydi va avtomatik yangilaydi
   // To'g'ridan-to'g'ri cache'dan foydalanamiz, local state yo'q!
@@ -68,11 +72,11 @@ export const useBoardData = (filters: BoardFilters, showArchived = false) => {
           old?.filter((w) => w.id !== data.requiredWorkId) || [];
 
         queryClient.setQueryData<BoardWorkItem[]>(
-          boardDataKeys.createdBase(),
+          boardDataKeys.createdBase(isWarehouseman),
           updateCreatedCache
         );
         queryClient.setQueryData<BoardWorkItem[]>(
-          boardDataKeys.created(filters),
+          boardDataKeys.created(filters, isWarehouseman),
           updateCreatedCache
         );
 
@@ -92,11 +96,11 @@ export const useBoardData = (filters: BoardFilters, showArchived = false) => {
         queryClient.setQueryData<{
           inProgress: BoardWorkItem[];
           finished: BoardWorkItem[];
-        }>(boardDataKeys.activeBase(), updateActiveCache);
+        }>(boardDataKeys.activeBase(isWarehouseman, isForeman), updateActiveCache);
         queryClient.setQueryData<{
           inProgress: BoardWorkItem[];
           finished: BoardWorkItem[];
-        }>(boardDataKeys.active(filters), updateActiveCache);
+        }>(boardDataKeys.active(filters, isWarehouseman, isForeman), updateActiveCache);
 
         toast.success('Muvaffaqiyatli', 'Иш жараёнга олиб келди');
 
@@ -114,7 +118,7 @@ export const useBoardData = (filters: BoardFilters, showArchived = false) => {
         throw err;
       }
     },
-    [toast, queryClient, filters, queryRefetch]
+    [toast, queryClient, filters, queryRefetch, isWarehouseman, isForeman]
   );
 
   const handleStatusChange = useCallback(
@@ -124,8 +128,8 @@ export const useBoardData = (filters: BoardFilters, showArchived = false) => {
       insertIndex?: number
     ) => {
       // Eski cache ma'lumotlarini saqlaymiz (xatolik bo'lsa qaytarish uchun)
-      const activeCacheKey = boardDataKeys.active(filters);
-      const activeBaseKey = boardDataKeys.activeBase();
+      const activeCacheKey = boardDataKeys.active(filters, isWarehouseman, isForeman);
+      const activeBaseKey = boardDataKeys.activeBase(isWarehouseman, isForeman);
       const oldActiveData = queryClient.getQueryData<{
         inProgress: BoardWorkItem[];
         finished: BoardWorkItem[];
@@ -262,12 +266,15 @@ export const useBoardData = (filters: BoardFilters, showArchived = false) => {
       }
 
       try {
-        // Status o'zgarsa - statusni yangilaymiz
+        // Status o'zgarsa - statusni yangilaymiz (FOREMAN: Жараёнда → Якунланди = PATCH PENDING)
         if (work.status !== newStatus) {
-          await updateWorkStatus(
-            work.id,
-            newStatus === 'FINISHED' ? 'COMPLETED' : 'IN_PROGRESS'
-          );
+          const apiStatus =
+            newStatus === 'FINISHED'
+              ? isForeman
+                ? 'PENDING'
+                : 'COMPLETED'
+              : 'IN_PROGRESS';
+          await updateWorkStatus(work.id, apiStatus);
         }
 
         // Order o'zgarsa - orderni ham backendga yuboramiz
@@ -311,14 +318,14 @@ export const useBoardData = (filters: BoardFilters, showArchived = false) => {
         toast.error('Xatolik', errorMessage);
       }
     },
-    [toast, queryClient, filters, queryRefetch]
+    [toast, queryClient, filters, queryRefetch, isWarehouseman, isForeman]
   );
 
   const handleReorder = useCallback(
     (status: BoardStatus, workId: number, insertIndex: number) => {
       if (status === 'CREATED') {
-        const createdCacheKey = boardDataKeys.created(filters);
-        const createdBaseKey = boardDataKeys.createdBase();
+        const createdCacheKey = boardDataKeys.created(filters, isWarehouseman);
+        const createdBaseKey = boardDataKeys.createdBase(isWarehouseman);
         // Avval base cache'dan o'qiymiz, agar yo'q bo'lsa filter cache'dan
         const currentCreated =
           queryClient.getQueryData<BoardWorkItem[]>(createdBaseKey) ||
@@ -367,8 +374,8 @@ export const useBoardData = (filters: BoardFilters, showArchived = false) => {
           queryRefetch(false).catch(() => {});
         });
       } else if (status === 'IN_PROGRESS' || status === 'FINISHED') {
-        const activeCacheKey = boardDataKeys.active(filters);
-        const activeBaseKey = boardDataKeys.activeBase();
+        const activeCacheKey = boardDataKeys.active(filters, isWarehouseman, isForeman);
+        const activeBaseKey = boardDataKeys.activeBase(isWarehouseman, isForeman);
         // Avval base cache'dan o'qiymiz, agar yo'q bo'lsa filter cache'dan
         const currentActive = queryClient.getQueryData<{
           inProgress: BoardWorkItem[];
@@ -404,7 +411,7 @@ export const useBoardData = (filters: BoardFilters, showArchived = false) => {
         queryClient.setQueryData(activeBaseKey, updateActiveCache);
       }
     },
-    [queryClient, filters, queryRefetch]
+    [queryClient, filters, queryRefetch, isWarehouseman, isForeman]
   );
 
   const handleDeleteCreatedWork = useCallback(async (id: number) => {

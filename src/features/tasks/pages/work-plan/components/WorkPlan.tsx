@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, useRef } from "react";
+import { Loader2 } from "lucide-react";
 import { DataTree } from "@/components/common/TreeTable";
 import { useBuildings } from "@/hooks/common/useBuildings";
 import { useBuildingSection } from "@/hooks/common/useBuildingSection";
@@ -41,9 +42,9 @@ const WorkPlan = () => {
     open: boolean;
     row: TableWorkItem | null;
   }>({ open: false, row: null });
-  const [page, setPage] = useState(0);
-  const [pageSize, setPageSize] = useState(20);
+  const pageSize = 20; // Fixed size for lazy loading (infinite scroll)
   const [selectedBuilding, setSelectedBuilding] = useState<string[]>([]);
+  const observerTarget = useRef<HTMLDivElement>(null);
   const [selectedSection, setSelectedSection] = useState<string[]>([]);
   const filtersRef = useRef<HTMLDivElement>(null);
   const tableHeight = useDynamicHeight(
@@ -110,6 +111,9 @@ const WorkPlan = () => {
   const {
     works,
     loading,
+    loadingMore,
+    hasMore,
+    loadMore,
     metadata,
     createWork,
     updateWork,
@@ -120,9 +124,9 @@ const WorkPlan = () => {
     deleteResourceItem,
     refetch,
     fetchWorkById,
-    resources
+    resources,
   } = useWorksRequired({
-    page,
+    infiniteScroll: true,
     size: pageSize,
     buildingId:
       selectedBuilding.length > 0 ? selectedBuilding.map(Number) : undefined,
@@ -135,6 +139,31 @@ const WorkPlan = () => {
     dateTo,
     dateFrom,
   });
+
+  // Intersection Observer for infinite scroll
+  useEffect(() => {
+    if (!observerTarget.current || !hasMore || loading || !loadMore) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (
+          entry.isIntersecting &&
+          hasMore &&
+          !loading &&
+          !loadingMore &&
+          loadMore
+        ) {
+          loadMore();
+        }
+      },
+      { threshold: 0.1 },
+    );
+    const currentTarget = observerTarget.current;
+    observer.observe(currentTarget);
+    return () => {
+      if (currentTarget) observer.unobserve(currentTarget);
+    };
+  }, [hasMore, loading, loadingMore, loadMore, works.length]);
 
   // Data management
   const { data, setData, loadChildren } = useWorkPlanData({
@@ -396,23 +425,6 @@ const WorkPlan = () => {
     onColumnOrderChange,
   } = useWorkPlanColumns(tableConfig.columns);
 
-  // Pagination
-  const handlePageChange = useCallback(
-    (newPage: number) => {
-      const total = metadata?.total || 0;
-      const totalPages = Math.ceil(total / pageSize);
-      if (newPage >= 0 && newPage < totalPages) {
-        setPage(newPage);
-      }
-    },
-    [metadata?.total, pageSize],
-  );
-
-  const handlePageSizeChange = useCallback((newSize: number) => {
-    setPageSize(newSize);
-    setPage(0);
-  }, []);
-
   return (
     <div className="w-full flex flex-col">
       <div
@@ -449,11 +461,10 @@ const WorkPlan = () => {
             modals.setColumnVisibilityDialogOpen(true)
           }
           canModify={!isReadOnly}
-          page={page}
-          pageSize={pageSize}
+          useInfiniteScroll={true}
+          displayedCount={works.length}
           total={metadata?.total || 0}
-          handlePageChange={handlePageChange}
-          handlePageSizeChange={handlePageSizeChange}
+          pageSize={pageSize}
         />
       </div>
 
@@ -469,21 +480,36 @@ const WorkPlan = () => {
             </div>
           </div>
         ) : (
-          <DataTree
-            data={data}
-            config={tableConfig}
-            onCellEdit={handleCellEdit}
-            modifiedRows={Array.from(modifiedRows)}
-            startIndex={page * pageSize}
-            onExpand={loadChildren}
-            storageKey="work-plan-table-widths"
-            visibleColumns={
-              visibleColumns.length > 0 ? visibleColumns : undefined
-            }
-            columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
-            onVisibleColumnsChange={onVisibleColumnsChange}
-            onColumnOrderChange={onColumnOrderChange}
-          />
+          <>
+            <DataTree
+              data={data}
+              config={tableConfig}
+              onCellEdit={handleCellEdit}
+              modifiedRows={Array.from(modifiedRows)}
+              startIndex={0}
+              onExpand={loadChildren}
+              storageKey="work-plan-table-widths"
+              visibleColumns={
+                visibleColumns.length > 0 ? visibleColumns : undefined
+              }
+              columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
+              onVisibleColumnsChange={onVisibleColumnsChange}
+              onColumnOrderChange={onColumnOrderChange}
+            />
+            {hasMore && !loading && works.length > 0 && (
+              <div
+                ref={observerTarget}
+                className="flex items-center justify-center py-4 min-h-[60px]"
+              >
+                {loadingMore && (
+                  <div className="flex items-center gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin text-[#635bff]" />
+                    <span className="text-sm text-gray-600">Юкланмоқда...</span>
+                  </div>
+                )}
+              </div>
+            )}
+          </>
         )}
       </div>
 

@@ -62,7 +62,7 @@ interface ActiveBoardApiItem {
   username: string;
   createdAt: string;
   workCategory: string;
-  status: 'IN_PROGRESS' | 'COMPLETED';
+  status: 'IN_PROGRESS' | 'PENDING' | 'COMPLETED';
   requiredWorkId: number;
   buildingSectionName?: string;
   startDate?: string | null;
@@ -126,12 +126,19 @@ const transformCreatedBoardItem = (
   };
 };
 
-// Transform ActiveBoardApiItem to BoardWorkItem (for IN_PROGRESS and FINISHED)
-const transformActiveBoardItem = (item: ActiveBoardApiItem): BoardWorkItem => {
+// Transform ActiveBoardApiItem to BoardWorkItem (for IN_PROGRESS, PENDING, FINISHED)
+// frontendStatus: WAREHOUSEMAN uchun ustun to'g'ri ko'rsatilishi kerak (CREATED / IN_PROGRESS / FINISHED)
+const transformActiveBoardItem = (
+  item: ActiveBoardApiItem,
+  frontendStatus?: BoardStatus
+): BoardWorkItem => {
   // Response'da amount va boshqa maydonlar yo'q, shuning uchun default qiymatlar
   const progress = item.prePaymentPercent ?? 0;
   const totalAmount = 0; // API'dan kelmaydi
   const completedAmount = 0; // API'dan kelmaydi
+  const status: BoardStatus =
+    frontendStatus ??
+    (item.status === 'COMPLETED' ? 'FINISHED' : 'IN_PROGRESS');
 
   return {
     id: item.id,
@@ -147,7 +154,7 @@ const transformActiveBoardItem = (item: ActiveBoardApiItem): BoardWorkItem => {
     moneyType: '',
     moneyTypeId: 0,
     unitPrice: 0,
-    status: item.status === 'COMPLETED' ? 'FINISHED' : 'IN_PROGRESS',
+    status,
     buildingName: '',
     buildingId: 0,
     buildingSectionName: item.buildingSectionName || '',
@@ -435,7 +442,9 @@ export const getActiveWorks = async (
     endDate,
   } = params;
 
-  const buildSearchParams = (status: 'IN_PROGRESS' | 'COMPLETED') => {
+  const buildSearchParams = (
+    status: 'IN_PROGRESS' | 'PENDING' | 'COMPLETED'
+  ) => {
     const sp = new URLSearchParams();
     sp.append('status', status);
     sp.append('page', String(page));
@@ -495,11 +504,72 @@ export const getActiveWorks = async (
   }>(`/works/boards/orders?${buildSearchParams('COMPLETED')}`);
 
   return {
-    inProgress: (inProgressResponse.data.data || []).map(
-      transformActiveBoardItem
+    inProgress: (inProgressResponse.data.data || []).map((item) =>
+      transformActiveBoardItem(item)
     ),
-    finished: (finishedResponse.data.data || []).map(transformActiveBoardItem),
+    finished: (finishedResponse.data.data || []).map((item) =>
+      transformActiveBoardItem(item)
+    ),
   };
+};
+
+// Orders API orqali bitta status bo'yicha ishlarni olish (WAREHOUSEMAN: IN_PROGRESS / PENDING / COMPLETED)
+// frontendStatus: qaysi ustunda ko'rsatish (CREATED / IN_PROGRESS / FINISHED)
+export const getOrdersByStatus = async (
+  params: ActiveWorksParams = {},
+  apiStatus: 'IN_PROGRESS' | 'PENDING' | 'COMPLETED',
+  frontendStatus?: BoardStatus
+): Promise<BoardWorkItem[]> => {
+  const {
+    page = 0,
+    size = 20,
+    buildingIds,
+    buildingSectionIds,
+    workCategoryIds,
+    bossIds,
+    search,
+    startDate,
+    endDate,
+  } = params;
+
+  const sp = new URLSearchParams();
+  sp.append('status', apiStatus);
+  sp.append('page', String(page));
+  sp.append('size', String(size));
+
+  if (buildingIds?.length) {
+    buildingIds.forEach((id) => {
+      if (id) sp.append('buildingId', id);
+    });
+  }
+  if (buildingSectionIds?.length) {
+    buildingSectionIds.forEach((id) => {
+      if (id) sp.append('sectionId', id);
+    });
+  }
+  if (workCategoryIds?.length) {
+    workCategoryIds.forEach((id) => {
+      if (id) sp.append('categoryId', id);
+    });
+  }
+  if (bossIds?.length) {
+    bossIds.forEach((id) => {
+      if (id) sp.append('bossId', id);
+    });
+  }
+  if (search?.trim()) sp.append('search', search.trim());
+  if (startDate) sp.append('start', startDate);
+  if (endDate) sp.append('end', endDate);
+
+  const response = await api.get<{
+    data: ActiveBoardApiItem[];
+    statusCode: number;
+    message: string | null;
+    metadata?: { page: number; size: number; total: number };
+  }>(`/works/boards/orders?${sp.toString()}`);
+
+  const items = response.data.data || [];
+  return items.map((item) => transformActiveBoardItem(item, frontendStatus));
 };
 
 // Get ARCHIVED items (from board orders API)
@@ -564,7 +634,9 @@ export const getArchivedWorks = async (
     metadata?: { page: number; size: number; total: number };
   }>(`/works/boards/orders?${sp.toString()}`);
 
-  return (response.data.data || []).map(transformActiveBoardItem);
+  return (response.data.data || []).map((item) =>
+    transformActiveBoardItem(item),
+  );
 };
 
 // Create work order (POST request to /works/boards/orders)
@@ -841,10 +913,10 @@ export const moveToProgress = async (
 };
 
 // Update work status (for moving between IN_PROGRESS, FINISHED, and ARCHIVED)
-// Uses PATCH /works/boards/orders/{id}?status=COMPLETED or ARCHIVED
+// Uses PATCH /works/boards/orders/{id}?status=COMPLETED | PENDING | ARCHIVED (FOREMAN: Якунланди → PENDING)
 export const updateWorkStatus = async (
   id: number,
-  status: 'IN_PROGRESS' | 'COMPLETED' | 'ARCHIVED'
+  status: 'IN_PROGRESS' | 'COMPLETED' | 'PENDING' | 'ARCHIVED'
 ): Promise<BoardWorkItem> => {
   // PATCH request to update status
   const response = await api.patch<ActiveBoardApiItem>(

@@ -1,5 +1,6 @@
 import { memo, useCallback, useMemo, useState, useEffect } from 'react';
 import { Search, LayoutGrid, Table2, Loader2, RefreshCw } from 'lucide-react';
+import { useAuthStore } from '@/features/auth/store/useAuthStore';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import type { BoardFilters as BoardFiltersType } from '../types';
@@ -32,6 +33,9 @@ export const BoardFilters = memo(
     onRefresh,
     isRefreshing = false,
   }: BoardFiltersProps) => {
+    const { user } = useAuthStore();
+    const isWarehouseman = user?.roles?.includes('WAREHOUSEMAN');
+
     // Local search state for immediate UI feedback
     const [localSearch, setLocalSearch] = useState(filters.search || '');
     
@@ -303,7 +307,7 @@ export const BoardFilters = memo(
           )}
 
           {/* View Toggle */}
-          {onViewModeChange && (
+          {onViewModeChange && !isWarehouseman && (
             <div className="flex items-center gap-1 border border-gray-300 rounded-md p-0.5 bg-gray-50 shrink-0">
               <Button
                 variant={viewMode === 'board' ? 'default' : 'ghost'}
