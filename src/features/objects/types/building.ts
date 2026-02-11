@@ -19,7 +19,17 @@ export interface BuildingItem {
   imageUrl: string | null;
   children?: BuildingItem[];
   isResource?: boolean;
-  color: string
+  color: string;
+  images: File[]
+  files: File[]
+}
+
+export interface File {
+  filePath: string;
+  name: string;
+  size: string;
+  mimeType: string;
+  url: string;
 }
 
 // ======================================
@@ -37,7 +47,7 @@ export interface BuildingCreateRequest {
   lat: number;
   lang: number;
   comment?: string | null;
-  color: string
+  color: string;
 }
 
 export interface BuildingUpdateRequest {
@@ -51,7 +61,7 @@ export interface BuildingUpdateRequest {
   lat: number;
   lang: number;
   comment?: string | null;
-  color: string
+  color: string;
 }
 
 // ======================================

@@ -1,6 +1,15 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { Home, Folder, Plus, Trash2, Upload, Edit } from "lucide-react";
+import {
+  Home,
+  Folder,
+  Plus,
+  Trash2,
+  Edit,
+  FileText,
+  Image as ImageIcon,
+  Eye,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAppToast } from "@/components/common/Toast";
 import {
@@ -17,11 +26,12 @@ import {
   type BuildingSectionCreateRequest,
   type BuildingSectionUpdateRequest,
 } from "@/shared/common/buildingSectionApi";
-import { uploadBuildingImage } from "../api/buildingApi";
+import { uploadFiles, deleteFile } from "../api/buildingApi";
 import type { BuildingSection } from "@/types/buildSection";
 import { useMoneyTypes } from "@/features/employees/hooks/useEmployees";
 import { BuildingSectionDialog } from "./BuildingSectionDialog";
 import { BuildingDialog } from "./BuildingDialog";
+import { ImagePreviewDialog } from "@/features/resources/components/ImagePreviewDialog";
 
 const BuildingDetailPage = () => {
   const { id } = useParams<{ id: string }>();
@@ -41,9 +51,12 @@ const BuildingDetailPage = () => {
   const [buildingDialogOpen, setBuildingDialogOpen] = useState(false);
 
   // File upload states
-  const [, setUploadingImage] = useState(false);
-  const [, setUploadingDocument] = useState(false);
-  const [dragActive, setDragActive] = useState(false);
+  const [uploadingImages, setUploadingImages] = useState(false);
+  const [uploadingDocuments, setUploadingDocuments] = useState(false);
+
+  // Image preview states
+  const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [previewImageName, setPreviewImageName] = useState<string>("");
 
   // States for building
   const [building, setBuilding] = useState<BuildingItem | null>(null);
@@ -125,6 +138,15 @@ const BuildingDetailPage = () => {
     });
   };
 
+  const formatFileSize = (bytes: string) => {
+    const size = parseInt(bytes);
+    if (isNaN(size)) return bytes;
+
+    if (size < 1024) return size + " B";
+    if (size < 1024 * 1024) return (size / 1024).toFixed(1) + " KB";
+    return (size / (1024 * 1024)).toFixed(1) + " MB";
+  };
+
   const handleAddSection = () => {
     setEditingSection(null);
     setSectionDialogOpen(true);
@@ -189,21 +211,23 @@ const BuildingDetailPage = () => {
     }
   };
 
-  const handleImageUpload = async (file: File) => {
+  const handleImageUpload = async (files: FileList | File[]) => {
     if (!buildingId) return;
-    setUploadingImage(true);
+
+    const imageFiles = Array.from(files).filter((file) =>
+      file.type.startsWith("image/"),
+    );
+
+    if (imageFiles.length === 0) {
+      toast.error("Xatolik", "Iltimos, rasm fayllarini tanlang");
+      return;
+    }
+
+    setUploadingImages(true);
     try {
-      await uploadBuildingImage(buildingId, file);
-      toast.success("Muvaffaqiyatli", "Rasm muvaffaqiyatli yuklandi");
-      // Reload building to get updated imageUrl
-      const response = await buildingsGet({
-        page: 0,
-        size: 1000,
-      });
-      const updatedBuilding = response.data?.find((b) => b.id === buildingId);
-      if (updatedBuilding) {
-        setBuilding(updatedBuilding);
-      }
+      await uploadFiles("BUILDING", buildingId, imageFiles);
+      toast.success("Muvaffaqiyatli", `${imageFiles.length} ta rasm yuklandi`);
+      await reloadBuilding();
     } catch (error: any) {
       console.error("Image upload error:", error);
       toast.error(
@@ -211,63 +235,66 @@ const BuildingDetailPage = () => {
         error?.response?.data?.message || "Rasm yuklashda xatolik",
       );
     } finally {
-      setUploadingImage(false);
+      setUploadingImages(false);
     }
   };
 
-  const handleDocumentUpload = async (_file: File) => {
-    // TODO: Implement document upload API
-    setUploadingDocument(true);
+  const handleDocumentUpload = async (files: FileList | File[]) => {
+    if (!buildingId) return;
+
+    const documentFiles = Array.from(files);
+
+    if (documentFiles.length === 0) {
+      toast.error("Xatolik", "Iltimos, hujjat fayllarini tanlang");
+      return;
+    }
+
+    setUploadingDocuments(true);
     try {
-      // await uploadDocument(buildingId, _file);
-      toast.success("Muvaffaqiyatli", "Ҳужжат muvaffaqiyatli yuklandi");
+      await uploadFiles("BUILDING", buildingId, documentFiles);
+      toast.success(
+        "Muvaffaqiyatli",
+        `${documentFiles.length} ta hujjat yuklandi`,
+      );
+      await reloadBuilding();
     } catch (error: any) {
       console.error("Document upload error:", error);
       toast.error(
         "Xatolik",
-        error?.response?.data?.message || "Ҳужжат yuklashda xatolik",
+        error?.response?.data?.message || "Hujjat yuklashda xatolik",
       );
     } finally {
-      setUploadingDocument(false);
+      setUploadingDocuments(false);
     }
   };
 
-  const handleDrag = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (e.type === "dragenter" || e.type === "dragover") {
-      setDragActive(true);
-    } else if (e.type === "dragleave") {
-      setDragActive(false);
+  const handleDeleteFile = async (filePath: string, fileName: string) => {
+    if (!window.confirm(`"${fileName}" faylini o'chirishni tasdiqlaysizmi?`)) {
+      return;
     }
-  }, []);
 
-  const handleDrop = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      setDragActive(false);
+    try {
+      await deleteFile(filePath);
+      toast.success("Muvaffaqiyatli", "Fayl o'chirildi");
+      await reloadBuilding();
+    } catch (error: any) {
+      console.error("File delete error:", error);
+      toast.error(
+        "Xatolik",
+        error?.response?.data?.message || "Faylni o'chirishda xatolik",
+      );
+    }
+  };
 
-      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-        const file = e.dataTransfer.files[0];
-        if (file.type.startsWith("image/")) {
-          handleImageUpload(file);
-        } else {
-          handleDocumentUpload(file);
-        }
-      }
-    },
-    [buildingId],
-  );
+  const handleImageFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      handleImageUpload(e.target.files);
+    }
+  };
 
-  const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      if (file.type.startsWith("image/")) {
-        handleImageUpload(file);
-      } else {
-        handleDocumentUpload(file);
-      }
+  const handleDocumentFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      handleDocumentUpload(e.target.files);
     }
   };
 
@@ -492,107 +519,164 @@ const BuildingDetailPage = () => {
           )}
         </div>
 
-        {/* Documents Upload */}
+        {/* Images Section */}
         <div>
-          <h2 className="text-xl font-semibold text-gray-900 mb-4">
-            Ҳужжатлар
-          </h2>
-          <div
-            onDragEnter={handleDrag}
-            onDragLeave={handleDrag}
-            onDragOver={handleDrag}
-            onDrop={handleDrop}
-            className={`border-2 border-dashed rounded-lg p-12 text-center transition-colors ${
-              dragActive
-                ? "border-blue-500 bg-blue-50"
-                : "border-gray-300 bg-gray-50"
-            }`}
-          >
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-xl font-semibold text-gray-900">Расмлар</h2>
+            <label htmlFor="image-upload">
+              <Button
+                type="button"
+                onClick={() => document.getElementById("image-upload")?.click()}
+                disabled={uploadingImages}
+                className="flex items-center gap-2 bg-[#635bff] hover:bg-[#5548e6] text-white"
+              >
+                <ImageIcon size={16} />
+                {uploadingImages ? "Yuklanmoqda..." : "Rasm yuklash (max 1mb)"}
+              </Button>
+            </label>
             <input
               type="file"
-              id="file-upload"
+              id="image-upload"
               className="hidden"
-              onChange={handleFileInput}
-              accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.gif"
+              onChange={handleImageFileInput}
+              accept="image/*"
               multiple
             />
-            <label
-              htmlFor="file-upload"
-              className="cursor-pointer flex flex-col items-center gap-3"
-            >
-              <Upload
-                className={`${dragActive ? "text-blue-500" : "text-gray-400"}`}
-                size={32}
-              />
-              <div>
-                <p className="text-sm font-medium text-gray-700">
-                  Drop files here or click to upload
-                </p>
-                <p className="text-xs text-gray-500 mt-1">
-                  PDF, Images, Documents
-                </p>
-              </div>
-            </label>
           </div>
+
+          {/* Images Grid */}
+          {building.images && building.images.length > 0 ? (
+            <div className="grid grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-4">
+              {building.images.map((image, index) => (
+                <div key={index} className="relative group">
+                  <img
+                    src={image.url}
+                    alt={image.name}
+                    className="w-full h-48 object-cover rounded-lg border border-gray-200"
+                  />
+                  <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 transition-all rounded-lg flex items-center justify-center gap-2">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setPreviewImage(image.url);
+                        setPreviewImageName(image.name);
+                      }}
+                      className="opacity-0 group-hover:opacity-100 text-white hover:text-white hover:bg-white/20"
+                    >
+                      <Eye size={16} />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() =>
+                        handleDeleteFile(image.filePath, image.name)
+                      }
+                      className="opacity-0 group-hover:opacity-100 text-white hover:text-white hover:bg-white/20"
+                    >
+                      <Trash2 size={16} />
+                    </Button>
+                  </div>
+                  <div className="mt-2">
+                    <p className="text-xs text-gray-700 truncate">
+                      {image.name}
+                    </p>
+                    <p className="text-xs text-gray-500">
+                      {formatFileSize(image.size)}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-8 text-gray-500">
+              Раsmlar мавжуд эмас
+            </div>
+          )}
         </div>
 
-        {/* Images */}
-        {building.imageUrl && (
-          <div>
-            <h2 className="text-xl font-semibold text-gray-900 mb-4">
-              Расмлар
-            </h2>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-              <div className="relative group">
-                <img
-                  src={building.imageUrl}
-                  alt={building.name}
-                  className="w-full h-48 object-cover rounded-lg border border-gray-200"
-                />
-                <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 transition-all rounded-lg flex items-center justify-center">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="opacity-0 group-hover:opacity-100 text-white hover:text-white hover:bg-white/20"
-                  >
-                    <Trash2 size={16} />
-                  </Button>
-                </div>
-                <div className="mt-2 text-xs text-gray-500">
-                  {/* TODO: Get filename and size from API */}
-                  IMG_3924.HEIC • 3.6 MB
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Documents List */}
-        {/* <div>
-          <h2 className="text-xl font-semibold text-gray-900 mb-4">
-            Ҳужжатлар
-          </h2>
-          <div className="space-y-2">
-            <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
-              <div className="flex items-center gap-3 flex-1 min-w-0">
-                <FileText className="text-gray-400 flex-shrink-0" size={20} />
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-gray-900 truncate">
-                    Shartnoma_274 (2).pdf
-                  </p>
-                  <p className="text-xs text-gray-500">3.1 MB</p>
-                </div>
-              </div>
+        {/* Documents Section */}
+        <div>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-xl font-semibold text-gray-900">Ҳужжатлар</h2>
+            <label htmlFor="document-upload">
               <Button
-                variant="ghost"
-                size="sm"
-                className="flex-shrink-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                type="button"
+                onClick={() =>
+                  document.getElementById("document-upload")?.click()
+                }
+                disabled={uploadingDocuments}
+                className="flex items-center gap-2 bg-[#635bff] hover:bg-[#5548e6] text-white"
               >
-                <Trash2 size={16} />
+                <FileText size={16} />
+                {uploadingDocuments ? "Yuklanmoqda..." : "Hujjat yuklash (max 1mb)"}
               </Button>
-            </div>
+            </label>
+            <input
+              type="file"
+              id="document-upload"
+              className="hidden"
+              onChange={handleDocumentFileInput}
+              accept=".pdf,.doc,.docx,.xls,.xlsx,.txt"
+              multiple
+            />
           </div>
-        </div> */}
+
+          {/* Documents List */}
+          {building.files && building.files.length > 0 ? (
+            <div className="space-y-2">
+              {building.files.map((file, index) => (
+                <div
+                  key={index}
+                  className="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
+                >
+                  <div className="flex items-center gap-3 flex-1 min-w-0">
+                    <FileText
+                      className="text-gray-400 flex-shrink-0"
+                      size={20}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-gray-900 truncate">
+                        {file.name}
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        {formatFileSize(file.size)}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <a
+                      href={file.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="flex-shrink-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                      >
+                        Ko'rish
+                      </Button>
+                    </a>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleDeleteFile(file.filePath, file.name)}
+                      className="flex-shrink-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                    >
+                      <Trash2 size={16} />
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-8 text-gray-500">
+              Ҳужжатлар мавжуд эмас
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Section Dialog */}
@@ -686,6 +770,19 @@ const BuildingDetailPage = () => {
         }}
         building={building}
         moneyTypes={moneyTypes}
+      />
+
+      {/* Image Preview Dialog */}
+      <ImagePreviewDialog
+        open={!!previewImage}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPreviewImage(null);
+            setPreviewImageName("");
+          }
+        }}
+        imageUrl={previewImage || ""}
+        alt={previewImageName}
       />
     </div>
   );
