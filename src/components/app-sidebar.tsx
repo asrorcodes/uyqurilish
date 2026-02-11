@@ -289,7 +289,6 @@ export const AppSidebar = memo(function AppSidebar({
     const tabIds = [
       "workrequest",
       "resourcerequest",
-      "moneyrequest",
       "requestmoneyfromcounterparties",
       "paymoneytocounterparties",
     ];
