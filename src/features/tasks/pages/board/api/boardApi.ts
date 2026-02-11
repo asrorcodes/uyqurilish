@@ -274,13 +274,17 @@ const transformWorksItem = (item: WorksItem): BoardWorkItem => {
   };
 };
 
+// Board lazy loading: har sahifada 20 ta
+const BOARD_PAGE_SIZE = 20;
+
 // Get CREATED items ("Яратилди" ustuni) from board API
+export type GetCreatedWorksResult = { data: BoardWorkItem[]; total: number };
 export const getCreatedWorks = async (
   params: CreatedWorksParams
-): Promise<BoardWorkItem[]> => {
+): Promise<GetCreatedWorksResult> => {
   const {
     page = 0,
-    size = 100, // Default size increased to 100 to match API example
+    size = BOARD_PAGE_SIZE,
     buildingIds,
     buildingSectionIds,
     workCategoryIds,
@@ -338,7 +342,9 @@ export const getCreatedWorks = async (
     metadata?: { page: number; size: number; total: number };
   }>(`/works/boards/requires?${searchParams.toString()}`);
 
-  return (response.data.data || []).map(transformCreatedBoardItem);
+  const data = (response.data.data || []).map(transformCreatedBoardItem);
+  const total = response.data.metadata?.total ?? data.length;
+  return { data, total };
 };
 
 // Get CREATED work detail by ID
@@ -427,12 +433,18 @@ export interface ActiveWorksParams {
 }
 
 // Get IN_PROGRESS and FINISHED items (from board orders API)
+export type GetActiveWorksResult = {
+  inProgress: BoardWorkItem[];
+  finished: BoardWorkItem[];
+  inProgressTotal: number;
+  finishedTotal: number;
+};
 export const getActiveWorks = async (
   params: ActiveWorksParams = {}
-): Promise<{ inProgress: BoardWorkItem[]; finished: BoardWorkItem[] }> => {
+): Promise<GetActiveWorksResult> => {
   const {
     page = 0,
-    size = 20,
+    size = BOARD_PAGE_SIZE,
     buildingIds,
     buildingSectionIds,
     workCategoryIds,
@@ -503,23 +515,25 @@ export const getActiveWorks = async (
     metadata?: { page: number; size: number; total: number };
   }>(`/works/boards/orders?${buildSearchParams('COMPLETED')}`);
 
-  return {
-    inProgress: (inProgressResponse.data.data || []).map((item) =>
-      transformActiveBoardItem(item)
-    ),
-    finished: (finishedResponse.data.data || []).map((item) =>
-      transformActiveBoardItem(item)
-    ),
-  };
+  const inProgress = (inProgressResponse.data.data || []).map((item) =>
+    transformActiveBoardItem(item)
+  );
+  const finished = (finishedResponse.data.data || []).map((item) =>
+    transformActiveBoardItem(item)
+  );
+  const inProgressTotal = inProgressResponse.data.metadata?.total ?? inProgress.length;
+  const finishedTotal = finishedResponse.data.metadata?.total ?? finished.length;
+  return { inProgress, finished, inProgressTotal, finishedTotal };
 };
 
 // Orders API orqali bitta status bo'yicha ishlarni olish (WAREHOUSEMAN: IN_PROGRESS / PENDING / COMPLETED)
 // frontendStatus: qaysi ustunda ko'rsatish (CREATED / IN_PROGRESS / FINISHED)
+export type GetOrdersByStatusResult = { data: BoardWorkItem[]; total: number };
 export const getOrdersByStatus = async (
   params: ActiveWorksParams = {},
   apiStatus: 'IN_PROGRESS' | 'PENDING' | 'COMPLETED',
   frontendStatus?: BoardStatus
-): Promise<BoardWorkItem[]> => {
+): Promise<GetOrdersByStatusResult> => {
   const {
     page = 0,
     size = 20,
@@ -569,7 +583,9 @@ export const getOrdersByStatus = async (
   }>(`/works/boards/orders?${sp.toString()}`);
 
   const items = response.data.data || [];
-  return items.map((item) => transformActiveBoardItem(item, frontendStatus));
+  const data = items.map((item) => transformActiveBoardItem(item, frontendStatus));
+  const total = response.data.metadata?.total ?? data.length;
+  return { data, total };
 };
 
 // Get ARCHIVED items (from board orders API)

@@ -86,6 +86,15 @@ const TasksBoardPage = () => {
     handleDeleteCreatedWork,
     handleDeleteWorkOrder,
     refetch,
+    hasMoreCreated,
+    loadMoreCreated,
+    loadingMoreCreated,
+    hasMoreActive,
+    loadMoreActive,
+    loadingMoreActive,
+    createdTotal,
+    inProgressTotal,
+    finishedTotal,
   } = useBoardData(filters, showArchived);
 
   // Jadval uchun ma'lumot – board cache'dan (API alohida so'rov yuborilmaydi)
@@ -744,6 +753,15 @@ const TasksBoardPage = () => {
                   ? { FINISHED: 'Кутилмоқда' }
                   : undefined
             }
+            hasMoreCreated={hasMoreCreated}
+            loadMoreCreated={loadMoreCreated}
+            loadingMoreCreated={loadingMoreCreated}
+            hasMoreActive={hasMoreActive}
+            loadMoreActive={loadMoreActive}
+            loadingMoreActive={loadingMoreActive}
+            createdTotal={createdTotal}
+            inProgressTotal={inProgressTotal}
+            finishedTotal={finishedTotal}
           />
         )}
       </div>
