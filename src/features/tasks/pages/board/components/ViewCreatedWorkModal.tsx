@@ -45,6 +45,7 @@ import { ImagePreviewDialog } from '@/features/resources/components/ImagePreview
 import { WorkReportDialog } from '../../works/components/WorkReportDialog';
 import { FormattedNumberInput } from '@/components/common/inputs/FormattedNumberInput';
 import { api } from '@/shared/lib/axios';
+import { useAuthStore } from '@/features/auth/store/useAuthStore';
 
 interface ViewCreatedWorkModalProps {
   open: boolean;
@@ -106,6 +107,11 @@ export const ViewCreatedWorkModal = ({
   const [reportBossName, setReportBossName] = useState<string>('');
 
   const toast = useAppToast();
+  const { user } = useAuthStore();
+  const roles = user?.roles ?? [];
+  const isWarehouseman = roles.includes('WAREHOUSEMAN');
+  const isAdmin = roles.includes('ADMIN');
+  const canManageResources = isWarehouseman || isAdmin;
 
   // Hooks for dropdowns
   const { buildings } = useBuildings();
@@ -501,21 +507,21 @@ export const ViewCreatedWorkModal = ({
                               <Truck size={16} /> Техника
                             </button>
                           </div>
-                          <div className="relative flex-1">
-                            <Search
-                              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-                              size={16}
-                            />
-                            <Input
-                              value={resourcesSearch}
-                              onChange={(e) =>
-                                setResourcesSearch(e.target.value)
-                              }
-                              type="search"
-                              placeholder="Ресурсларни қидиринг..."
-                              className="pl-9 h-10"
-                            />
-                          </div>
+                            <div className="relative flex-1">
+                              <Search
+                                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                                size={16}
+                              />
+                              <Input
+                                value={resourcesSearch}
+                                onChange={(e) =>
+                                  setResourcesSearch(e.target.value)
+                                }
+                                type="search"
+                                placeholder="Ресурсларни қидиринг..."
+                                className="pl-9 h-10"
+                              />
+                            </div>
                         </div>
 
                         {/* List */}
@@ -623,7 +629,8 @@ export const ViewCreatedWorkModal = ({
                                         </div>
                                       </div>
 
-                                      <div className="w-[120px] flex-shrink-0">
+                          {canManageResources && (
+                          <div className="w-[120px] flex-shrink-0">
                                         <div className="text-xs text-gray-500 mb-1">
                                           Миқдор
                                         </div>
@@ -676,6 +683,7 @@ export const ViewCreatedWorkModal = ({
                                           data-resource-id={item.resourceTypeId}
                                         />
                                       </div>
+                          )}
                                     </div>
                                   </div>
                                 );
@@ -683,7 +691,7 @@ export const ViewCreatedWorkModal = ({
                           </div>
                         </div>
 
-                        {summaryResourceItems.length > 0 && (
+                      {canManageResources && summaryResourceItems.length > 0 && (
                           <div className="border rounded-xl bg-gray-50 p-4 mt-4">
                             <div className="flex items-center justify-between mb-3">
                               <div className="flex items-center gap-2">

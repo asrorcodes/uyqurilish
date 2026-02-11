@@ -58,6 +58,7 @@ import {
   payWorkOrder,
   returnResources,
   consumeResourcesToWorkOrder,
+  getResourceSelections,
   type UpdateWorkOrderRequest,
   type WorkOrderDetail,
   type WorkOrderResourceHistoryItem,
@@ -65,6 +66,7 @@ import {
   type Files,
   type PayWorkOrderRequest,
   type ReturnResourceRequest,
+  type ResourceSelectionItem,
 } from '../api/boardApi';
 import type { BoardWorkItem } from '../types';
 import { useAppToast } from '@/components/common/Toast';
@@ -72,6 +74,7 @@ import { MoneyRequestDialog } from '../../works/components/MoneyRequestDialog';
 import { api } from '@/shared/lib/axios';
 import { ImagePreviewDialog } from '@/features/resources/components/ImagePreviewDialog';
 import { WorkReportDialog } from '../../works/components/WorkReportDialog';
+import { useAuthStore } from '@/features/auth/store/useAuthStore';
 
 interface EditWorkOrderModalProps {
   open: boolean;
@@ -101,6 +104,10 @@ export const EditWorkOrderModal = ({
   isForeman = false,
   isWarehouseman = false,
 }: EditWorkOrderModalProps) => {
+  const { user } = useAuthStore();
+  const isAdmin = (user?.roles ?? []).some((r) => String(r).toUpperCase() === 'ADMIN');
+  const canShowAddResource = isWarehouseman || isAdmin;
+
   // Form states - barcha maydonlar bo'sh
   const [buildingId, setBuildingId] = useState<number | null>(null);
   const [buildingSectionId, setBuildingSectionId] = useState<number | null>(
@@ -141,6 +148,13 @@ export const EditWorkOrderModal = ({
   const [filesOpen, setFilesOpen] = useState(false);
   const [brigadirOpen, setBrigadirOpen] = useState(false);
   const [brigadirSearch, setBrigadirSearch] = useState('');
+  const [addResourcePopoverOpen, setAddResourcePopoverOpen] = useState(false);
+  const [addResourceSearch, setAddResourceSearch] = useState('');
+  const [addResourceList, setAddResourceList] = useState<ResourceSelectionItem[]>([]);
+  const [addResourceListLoading, setAddResourceListLoading] = useState(false);
+  const [addResourceListError, setAddResourceListError] = useState<string | null>(null);
+  /** Popover ichida har bir resurs uchun kiritilgan miqdor (Qo'shish dan oldin) */
+  const [addResourceQuantities, setAddResourceQuantities] = useState<Record<number, number>>({});
   const [showCreateBrigadir, setShowCreateBrigadir] = useState(false);
   const [creatingBrigadir, setCreatingBrigadir] = useState(false);
   const [newBrigadirData, setNewBrigadirData] = useState<ChiefCreateRequest>({
@@ -459,6 +473,102 @@ export const EditWorkOrderModal = ({
 
   // Get all selected items for summary
   const summaryItems = getAllSelectedItems();
+
+  // Add resource popover: fetch from GET foreman/works/orders/resources/selections
+  useEffect(() => {
+    if (!addResourcePopoverOpen || buildingId == null) {
+      if (!addResourcePopoverOpen) {
+        setAddResourceList([]);
+        setAddResourceListError(null);
+      }
+      return;
+    }
+    let cancelled = false;
+    setAddResourceListLoading(true);
+    setAddResourceListError(null);
+    getResourceSelections(buildingId, {
+      type: tab,
+      page: 0,
+      size: 100,
+      search: addResourceSearch.trim() || undefined,
+    })
+      .then((res) => {
+        if (!cancelled) {
+          setAddResourceList(res.data || []);
+        }
+      })
+      .catch((err: any) => {
+        if (!cancelled) {
+          setAddResourceListError(err?.response?.data?.message || 'Юкланмади');
+          setAddResourceList([]);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setAddResourceListLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [addResourcePopoverOpen, buildingId, tab, addResourceSearch]);
+
+  // Add resource popover: filter by search (client-side)
+  const filteredAddResources = useMemo(() => {
+    if (!addResourceSearch.trim()) return addResourceList;
+    const q = addResourceSearch.trim().toLowerCase();
+    return addResourceList.filter(
+      (i) =>
+        (i.materialType && i.materialType.toLowerCase().includes(q)) ||
+        (i.code && i.code.toLowerCase().includes(q))
+    );
+  }, [addResourceList, addResourceSearch]);
+
+  // Map API ResourceSelectionItem to hook ResourceItem shape for toggleSelect
+  const selectionToResourceItem = useCallback(
+    (api: ResourceSelectionItem) => ({
+      materialType: api.materialType,
+      code: api.code,
+      amount: api.amount,
+      price: 0,
+      moneyType: '',
+      moneyTypeId: 0,
+      resourceTypeId: api.resourceTypeId,
+      unit: api.unit,
+      unitId: 0,
+      sourceName: '',
+      categoryName: '',
+      categoryId: 0,
+      sourceId: 0,
+      comment: null,
+      url: api.url,
+      createdAt: '',
+      favorite: api.isFavorite,
+      planAmount: api.planAmount ?? undefined,
+      usedAmount: api.usedAmount,
+      estimateAmount: null,
+    }),
+    []
+  );
+
+  // Popover "Qo'shish": tanlangan miqdorda resurslarni Танланган ресурслар ga qo'shish (amount > 0 bo'lganlariga)
+  const handleAddResourcesFromPopover = useCallback(() => {
+    const toAdd = Object.entries(addResourceQuantities).filter(
+      ([_, qty]) => typeof qty === 'number' && qty > 0
+    );
+    toAdd.forEach(([idStr, qty]) => {
+      const id = Number(idStr);
+      const item = addResourceList.find((i) => i.resourceTypeId === id);
+      if (item && item.amount > 0) {
+        if (!selectedIds.includes(id)) {
+          toggleSelect(id, selectionToResourceItem(item) as Parameters<typeof toggleSelect>[1]);
+        }
+        updateQuantity(id, qty);
+      }
+    });
+    setAddResourceQuantities({});
+    setAddResourcePopoverOpen(false);
+    setAddResourceSearch('');
+  }, [addResourceQuantities, addResourceList, selectedIds, toggleSelect, updateQuantity, selectionToResourceItem]);
+
   //   const resourcesTotalAmount = summaryItems.reduce((sum, item) => {
   //     const qty = quantities[item.resourceTypeId] ?? 0;
   //     const price = item.price || 0;
@@ -1217,7 +1327,7 @@ export const EditWorkOrderModal = ({
               <div className="flex-1 overflow-y-auto flex gap-4 pr-5">
                 {/* Main Content */}
                 <div className="flex-1 space-y-4">
-                  {/* Resources Section - ResourcePooling UI - Dropdown */}
+                  {/* Resources Secti  on - ResourcePooling UI - Dropdown */}
                   <div className="border rounded-lg overflow-hidden">
                     <button
                       onClick={() => {
@@ -1279,19 +1389,169 @@ export const EditWorkOrderModal = ({
                               <Truck size={16} /> Техника
                             </button>
                           </div>
-                          <div className="relative flex-1">
-                            <Search
-                              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-                              size={16}
-                            />
-                            <Input
-                              value={search}
-                              onChange={(e) => setSearch(e.target.value)}
-                              type="search"
-                              placeholder="Ресурсларни қидиринг..."
-                              className="pl-9 h-10"
-                            />
-                          </div>
+                          {!isWarehouseman && (
+                            <div className="relative flex-1">
+                              <Search
+                                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                                size={16}
+                              />
+                              <Input
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                type="search"
+                                placeholder="Ресурсларни қидиринг..."
+                                className="pl-9 h-10"
+                              />
+                            </div>
+                          )}
+                          {canShowAddResource && (
+                            <Popover
+                              open={addResourcePopoverOpen}
+                              onOpenChange={(open) => {
+                                setAddResourcePopoverOpen(open);
+                                if (!open) {
+                                  setAddResourceSearch('');
+                                  setAddResourceQuantities({});
+                                }
+                              }}
+                            >
+                              <PopoverTrigger asChild>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  className="h-9 gap-2 shrink-0 border-[#635bff]/30 text-[#635bff] hover:bg-[#635bff]/10 hover:text-[#5548d9]"
+                                >
+                                  <Plus className="h-4 w-4" />
+                                  Resurs qo&apos;shish
+                                </Button>
+                              </PopoverTrigger>
+                              <PopoverContent
+                                className="w-[400px] h-[420px] p-0 flex flex-col overflow-hidden z-[100]"
+                                align="end"
+                              >
+                                <div className="flex flex-col h-full min-h-0 flex-1">
+                                  <div className="px-3 py-2 border-b flex-shrink-0">
+                                    <h3 className="font-semibold text-gray-900 mb-2">
+                                      Ресурсни танланг
+                                    </h3>
+                                    <div className="relative">
+                                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                                      <Input
+                                        placeholder="Қидириш..."
+                                        value={addResourceSearch}
+                                        onChange={(e) =>
+                                          setAddResourceSearch(e.target.value)
+                                        }
+                                        className="pl-9 h-9"
+                                      />
+                                    </div>
+                                  </div>
+                                  <div
+                                    className="overflow-y-auto overscroll-contain flex-shrink min-h-0"
+                                    style={{ maxHeight: '264px' }}
+                                    onWheel={(e) => e.stopPropagation()}
+                                  >
+                                    {addResourceListLoading ? (
+                                      <div className="p-6 text-center text-sm text-gray-500">
+                                        Юкланмоқда...
+                                      </div>
+                                    ) : addResourceListError ? (
+                                      <div className="p-4 text-center text-sm text-red-600">
+                                        {addResourceListError}
+                                      </div>
+                                    ) : !buildingId ? (
+                                      <div className="p-4 text-center text-sm text-gray-500">
+                                        Бинони танланг
+                                      </div>
+                                    ) : filteredAddResources.length > 0 ? (
+                                      filteredAddResources.map((item) => {
+                                        const qty = addResourceQuantities[item.resourceTypeId] ?? 0;
+                                        const isDisabled = item.amount <= 0;
+                                        return (
+                                          <div
+                                            key={item.resourceTypeId}
+                                            className={`flex items-center gap-3 px-3 py-2 border-b border-gray-100 last:border-b-0 ${
+                                              isDisabled
+                                                ? 'opacity-60 pointer-events-none bg-gray-50'
+                                                : 'hover:bg-gray-50'
+                                            }`}
+                                          >
+                                            {/* <div className="flex-shrink-0 w-10 h-10 rounded-full bg-[#635bff]/20 flex items-center justify-center text-[#635bff] font-semibold">
+                                              {firstLetter}
+                                            </div> */}
+                                            <div className="flex-1 min-w-0">
+                                              <div className="font-semibold text-gray-900 truncate flex items-center gap-2 flex-wrap">
+                                                <span>{item.materialType || '—'}</span>
+                                                <span className="text-gray-500 font-normal text-sm shrink-0">
+                                                  Omborda: {item.amount}
+                                                </span>
+                                              </div>
+                                              <div className="text-gray-500 text-sm flex items-center gap-2 mt-0.5">
+                                                {item.code && (
+                                                  <span>{item.code}</span>
+                                                )}
+                                                <span>{item.unit || 'дона'}</span>
+                                              </div>
+                                            </div>
+                                            <div className="w-24 flex-shrink-0">
+                                              <Input
+                                                type="number"
+                                                min={0}
+                                                step={0.01}
+                                                value={qty > 0 ? String(qty) : ''}
+                                                onChange={(e) => {
+                                                  const raw = e.target.value;
+                                                  const num = raw === '' ? 0 : parseFloat(raw) || 0;
+                                                  setAddResourceQuantities((prev) => ({
+                                                    ...prev,
+                                                    [item.resourceTypeId]: num >= 0 ? num : 0,
+                                                  }));
+                                                }}
+                                                className="h-9 text-right"
+                                                placeholder="0"
+                                                disabled={isDisabled}
+                                              />
+                                            </div>
+                                          </div>
+                                        );
+                                      })
+                                    ) : (
+                                      <div className="p-4 text-center text-sm text-gray-500">
+                                        Натижа топилмади
+                                      </div>
+                                    )}
+                                  </div>
+                                  <div className="border-t px-3 py-3 flex-shrink-0 bg-gray-50 flex gap-2">
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      className="flex-1 h-10"
+                                      onClick={() => {
+                                        setAddResourcePopoverOpen(false);
+                                        setAddResourceQuantities({});
+                                        setAddResourceSearch('');
+                                      }}
+                                    >
+                                      Bekor qilish
+                                    </Button>
+                                    <Button
+                                      type="button"
+                                      onClick={handleAddResourcesFromPopover}
+                                      disabled={
+                                        !Object.values(addResourceQuantities).some(
+                                          (q) => Number(q) > 0
+                                        )
+                                      }
+                                      className="flex-1 h-10 bg-[#635bff] hover:bg-[#5548d9] text-white font-medium"
+                                    >
+                                      Qo&apos;shish
+                                    </Button>
+                                  </div>
+                                </div>
+                              </PopoverContent>
+                            </Popover>
+                          )}
                         </div>
 
                         {/* List */}
