@@ -347,14 +347,18 @@ const TasksBoardPage = () => {
       }
 
       // Qolgan kombinatsiyalarni hook orqali backend bilan yangilaymiz
-      // Permission tekshiruvi: IN_PROGRESS <-> FINISHED uchun isUpdateChildStatus true bo'lishi kerak
-      if (
-        (work.status === 'IN_PROGRESS' && newStatus === 'FINISHED') ||
-        (work.status === 'FINISHED' && newStatus === 'IN_PROGRESS')
-      ) {
+      // Permission: IN_PROGRESS <-> FINISHED. WAREHOUSEMAN: Кутилмоқда → Якунланди (PATCH COMPLETED) har doim ruxsat
+      const isMoveToFinished =
+        work.status === 'IN_PROGRESS' && newStatus === 'FINISHED';
+      const isMoveToInProgress =
+        work.status === 'FINISHED' && newStatus === 'IN_PROGRESS';
+      if (isMoveToFinished || isMoveToInProgress) {
+        const allowedForWarehouseman =
+          isWarehouseman && isMoveToFinished; // WAREHOUSEMAN: faqat Кутилмоқда → Якунланди
         if (
-          !workRequestPermissions ||
-          !workRequestPermissions.isUpdateChildStatus
+          !allowedForWarehouseman &&
+          (!workRequestPermissions ||
+            !workRequestPermissions.isUpdateChildStatus)
         ) {
           toast.error(
             'Хатолик',
@@ -365,7 +369,7 @@ const TasksBoardPage = () => {
       }
       handleStatusChangeApi(work, newStatus, insertIndex);
     },
-    [handleStatusChangeApi, workRequestPermissions, toast]
+    [handleStatusChangeApi, workRequestPermissions, toast, isWarehouseman]
   );
 
   const handleModalOpenChange = useCallback((open: boolean) => {

@@ -57,6 +57,7 @@ import {
   updateWorkStatus,
   payWorkOrder,
   returnResources,
+  consumeResourcesToWorkOrder,
   type UpdateWorkOrderRequest,
   type WorkOrderDetail,
   type WorkOrderResourceHistoryItem,
@@ -954,35 +955,47 @@ export const EditWorkOrderModal = ({
         };
       });
 
-      // Determine status based on work status
-      const status =
-        work.status === 'FINISHED'
-          ? 'COMPLETED'
-          : work.status === 'IN_PROGRESS'
-            ? 'IN_PROGRESS'
-            : 'CREATED';
+      if (isWarehouseman) {
+        // WAREHOUSEMAN: POST /foreman/works/orders/resources/all
+        const payload = resources.map((r) => ({
+          resourceTypeId: r.resourceTypeId,
+          unitPrice: typeof r.unitPrice === 'number' ? r.unitPrice : 0,
+          amount: r.amount,
+          moneyTypeId: r.moneyTypeId,
+          workOrderId: work.id,
+        }));
+        await consumeResourcesToWorkOrder(payload);
+        toast.success('Muvaffaqiyatli', 'Ресурслар сарфланди');
+      } else {
+        // Determine status based on work status
+        const status =
+          work.status === 'FINISHED'
+            ? 'COMPLETED'
+            : work.status === 'IN_PROGRESS'
+              ? 'IN_PROGRESS'
+              : 'CREATED';
 
-      // Update work order request with resources
-      const requestData: UpdateWorkOrderRequest = {
-        categoryName,
-        workTypeName,
-        // Agar workCode bo'sh bo'lsa, workOrderDetail'dan yoki work object'dan olamiz
-        workCode: workCode || workOrderDetail?.workCode || work?.workCode || '',
-        unit,
-        boosId: bossId,
-        amount,
-        unitPrice,
-        moneyTypeId: moneyTypeId || 1,
-        start: startDate,
-        end: endDate,
-        requiredWorkId: requiredWorkId || work.requiredWorkId || work.id,
-        status: status as 'CREATED' | 'IN_PROGRESS' | 'COMPLETED',
-        comment: comment || null,
-        resources,
-      };
+        // Update work order request with resources
+        const requestData: UpdateWorkOrderRequest = {
+          categoryName,
+          workTypeName,
+          workCode: workCode || workOrderDetail?.workCode || work?.workCode || '',
+          unit,
+          boosId: bossId,
+          amount,
+          unitPrice,
+          moneyTypeId: moneyTypeId || 1,
+          start: startDate,
+          end: endDate,
+          requiredWorkId: requiredWorkId || work.requiredWorkId || work.id,
+          status: status as 'CREATED' | 'IN_PROGRESS' | 'COMPLETED',
+          comment: comment || null,
+          resources,
+        };
 
-      await updateWorkOrder(work.id, requestData);
-      toast.success('Muvaffaqiyatli', 'Ресурслар сарфланди ва иш янгиланди');
+        await updateWorkOrder(work.id, requestData);
+        toast.success('Muvaffaqiyatli', 'Ресурслар сарфланди ва иш янгиланди');
+      }
 
       // Tanlangan resurslarni tozalash
       selectedResources.forEach((item) => {
