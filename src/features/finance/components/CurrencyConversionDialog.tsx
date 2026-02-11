@@ -1,26 +1,26 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogFooter,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { ArrowUpDown, Loader2 } from 'lucide-react';
-import { currencyExchange } from '../api/financeApi';
-import type { CurrencyExchangeRequest } from '../api/financeApi';
-import { useAppToast } from '@/components/common/Toast';
-import { FormattedNumberInput } from '@/components/common/inputs/FormattedNumberInput';
+} from "@/components/ui/select";
+import { ArrowUpDown, Loader2, Info } from "lucide-react";
+import { currencyExchange } from "../api/financeApi";
+import type { CurrencyExchangeRequest } from "../api/financeApi";
+import { useAppToast } from "@/components/common/Toast";
+import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
 
 interface CurrencyConversionDialogProps {
   open: boolean;
@@ -43,17 +43,38 @@ export const CurrencyConversionDialog = ({
   const [fromMoneyTypeId, setFromMoneyTypeId] = useState<number | null>(null);
   const [toMoneyTypeId, setToMoneyTypeId] = useState<number | null>(null);
   const [fromAmount, setFromAmount] = useState<number | null>(null);
-  const [toAmount, setToAmount] = useState<string>('');
+  const [toAmount, setToAmount] = useState<number | null>(null);
   const [buildingId, setBuildingId] = useState<number | null>(null);
+  const [hasToAmountError, setHasToAmountError] = useState(false);
 
   // USD va UZS money type'larini topish
-  const usdMoneyType = moneyTypes.find((m) => m.code.toUpperCase() === 'USD');
+  const usdMoneyType = moneyTypes.find((m) => m.code.toUpperCase() === "USD");
   const uzsMoneyType = moneyTypes.find(
     (m) =>
-      m.code.toUpperCase() === 'UZS' ||
+      m.code.toUpperCase() === "UZS" ||
       m.code.toUpperCase() === "SO'M" ||
-      m.code.toUpperCase() === 'SUM'
+      m.code.toUpperCase() === "SUM",
   );
+
+  // USD/UZS almashinuv ekanligini tekshirish
+  const isUsdUzsConversion = useCallback(() => {
+    if (!fromMoneyTypeId || !toMoneyTypeId) return false;
+
+    const fromCode = moneyTypes
+      .find((m) => m.id === fromMoneyTypeId)
+      ?.code.toUpperCase();
+    const toCode = moneyTypes
+      .find((m) => m.id === toMoneyTypeId)
+      ?.code.toUpperCase();
+
+    const isFromUsd = fromCode === "USD";
+    const isToUsd = toCode === "USD";
+    const isFromUzs =
+      fromCode === "UZS" || fromCode === "SO'M" || fromCode === "SUM";
+    const isToUzs = toCode === "UZS" || toCode === "SO'M" || toCode === "SUM";
+
+    return (isFromUsd && isToUzs) || (isFromUzs && isToUsd);
+  }, [fromMoneyTypeId, toMoneyTypeId, moneyTypes]);
 
   // Dialog ochilganda default qiymatlarni o'rnatish
   useEffect(() => {
@@ -65,101 +86,75 @@ export const CurrencyConversionDialog = ({
         setToMoneyTypeId(uzsMoneyType.id);
       }
       setFromAmount(null);
-      setToAmount('');
+      setToAmount(null);
       setBuildingId(null);
+      setHasToAmountError(false);
     }
   }, [open, usdMoneyType, uzsMoneyType]);
 
   // Switch button bosilganda pul turlarini almashtirish
   const handleSwitch = useCallback(() => {
     const tempFromId = fromMoneyTypeId;
-    const tempToAmount = parseFloat(toAmount.replace(/[,\s]/g, '')) || 0;
+    const tempFromAmount = fromAmount;
 
     setFromMoneyTypeId(toMoneyTypeId);
     setToMoneyTypeId(tempFromId);
-    setFromAmount(tempToAmount > 0 ? tempToAmount : null);
-    setToAmount(
-      fromAmount
-        ? fromAmount.toLocaleString('uz-UZ', {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-          })
-        : '0'
-    );
+    setFromAmount(toAmount);
+    setToAmount(tempFromAmount);
+    setHasToAmountError(false);
   }, [fromMoneyTypeId, toMoneyTypeId, fromAmount, toAmount]);
 
-  // From miqdorini o'zgartirganda To miqdorini hisoblash
-  useEffect(() => {
-    if (fromMoneyTypeId && toMoneyTypeId && fromAmount && fromAmount > 0) {
-      const amount = fromAmount;
-      if (amount > 0) {
-        // Agar fromMoneyTypeId USD va toMoneyTypeId UZS bo'lsa
-        const isUsdToUzs =
-          moneyTypes
-            .find((m) => m.id === fromMoneyTypeId)
-            ?.code.toUpperCase() === 'USD' &&
-          (moneyTypes
-            .find((m) => m.id === toMoneyTypeId)
-            ?.code.toUpperCase() === 'UZS' ||
-            moneyTypes
-              .find((m) => m.id === toMoneyTypeId)
-              ?.code.toUpperCase() === "SO'M" ||
-            moneyTypes
-              .find((m) => m.id === toMoneyTypeId)
-              ?.code.toUpperCase() === 'SUM');
+  // Maksimum "Ga miqdor" ni hisoblash
+  const getMaxToAmount = useCallback(() => {
+    if (!fromAmount || fromAmount <= 0) return 0;
 
-        // Agar toMoneyTypeId USD va fromMoneyTypeId UZS bo'lsa
-        const isUzsToUsd =
-          (moneyTypes
-            .find((m) => m.id === fromMoneyTypeId)
-            ?.code.toUpperCase() === 'UZS' ||
-            moneyTypes
-              .find((m) => m.id === fromMoneyTypeId)
-              ?.code.toUpperCase() === "SO'M" ||
-            moneyTypes
-              .find((m) => m.id === fromMoneyTypeId)
-              ?.code.toUpperCase() === 'SUM') &&
-          moneyTypes.find((m) => m.id === toMoneyTypeId)?.code.toUpperCase() ===
-            'USD';
+    if (isUsdUzsConversion()) {
+      const fromCode = moneyTypes
+        .find((m) => m.id === fromMoneyTypeId)
+        ?.code.toUpperCase();
+      const isFromUsd = fromCode === "USD";
 
-        let calculated = 0;
-        if (isUsdToUzs) {
-          calculated = amount * currentRate;
-        } else if (isUzsToUsd) {
-          calculated = amount / currentRate;
-        } else {
-          // Boshqa valyutalar uchun 1:1 (yoki keyinroq kurs qo'shiladi)
-          calculated = amount;
-        }
-
-        setToAmount(
-          calculated.toLocaleString('uz-UZ', {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-          })
-        );
+      if (isFromUsd) {
+        // USD → UZS
+        return fromAmount * currentRate;
       } else {
-        setToAmount('0');
+        // UZS → USD
+        return fromAmount / currentRate;
       }
     } else {
-      setToAmount('0');
+      // Boshqa valyutalar uchun Dan miqdor = maksimum Ga miqdor
+      return fromAmount;
     }
-  }, [fromAmount, currentRate, fromMoneyTypeId, toMoneyTypeId, moneyTypes]);
+  }, [
+    fromAmount,
+    currentRate,
+    fromMoneyTypeId,
+    toMoneyTypeId,
+    moneyTypes,
+    isUsdUzsConversion,
+  ]);
+
+  // Qo'shimcha xarajat
+  const additionalExpense = useCallback(() => {
+    const maxAmount = getMaxToAmount();
+    if (!toAmount || toAmount <= 0 || maxAmount <= 0) return 0;
+    return maxAmount - toAmount;
+  }, [toAmount, getMaxToAmount]);
 
   const handleConvert = useCallback(async () => {
     if (!fromMoneyTypeId || !toMoneyTypeId || !buildingId) {
-      toast.error('Хатолик', 'Барча майдонларни тўлдиринг');
+      toast.error("Хатолик", "Барча майдонларни тўлдиринг");
       return;
     }
 
     const amount = fromAmount || 0;
-    const exchangeAmount = parseFloat(toAmount.replace(/[,\s]/g, '')) || 0;
+    const exchangeAmount = toAmount || 0;
 
     if (amount <= 0) {
       const fromMoneyType = moneyTypes.find((m) => m.id === fromMoneyTypeId);
       toast.error(
-        'Хатолик',
-        `${fromMoneyType?.code || 'From'} миқдори 0 дан катта бўлиши керак`
+        "Хатолик",
+        `${fromMoneyType?.code || "From"} миқдори 0 дан катта бўлиши керак`,
       );
       return;
     }
@@ -167,8 +162,8 @@ export const CurrencyConversionDialog = ({
     if (exchangeAmount <= 0) {
       const toMoneyType = moneyTypes.find((m) => m.id === toMoneyTypeId);
       toast.error(
-        'Хатолик',
-        `${toMoneyType?.code || 'To'} миқдори 0 дан катта бўлиши керак`
+        "Хатолик",
+        `${toMoneyType?.code || "To"} миқдори 0 дан катта бўлиши керак`,
       );
       return;
     }
@@ -179,14 +174,14 @@ export const CurrencyConversionDialog = ({
         fromMoneyTypeId,
         toMoneyTypeId,
         amount,
-        exchangeAmount: currentRate,
+        toAmount: exchangeAmount,
         buildingId,
       };
 
       await currencyExchange(requestData);
       toast.success(
-        'Муваффақиятли',
-        'Валюта конвертацияси муваффақиятли амалга оширилди'
+        "Муваффақиятли",
+        "Валюта конвертацияси муваффақиятли амалга оширилди",
       );
       onOpenChange(false);
       if (onSuccess) {
@@ -196,8 +191,8 @@ export const CurrencyConversionDialog = ({
       const errorMessage =
         error?.response?.data?.message ||
         error.message ||
-        'Конвертацияда хатолик юз берди';
-      toast.error('Хатолик', errorMessage);
+        "Конвертацияда хатолик юз берди";
+      toast.error("Хатолик", errorMessage);
     } finally {
       setLoading(false);
     }
@@ -219,6 +214,33 @@ export const CurrencyConversionDialog = ({
     }
   }, [loading, onOpenChange]);
 
+  const handleToAmountChange = useCallback(
+    (value: number | null) => {
+      if (!value) {
+        setToAmount(null);
+        setHasToAmountError(false);
+        return;
+      }
+
+      const maxAmount = getMaxToAmount();
+      if (maxAmount > 0 && value > maxAmount) {
+        setHasToAmountError(true);
+        toast.error(
+          "Хатолик",
+          `Миқдор ${maxAmount.toLocaleString("uz-UZ", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          })} дан ошмаслиги керак`,
+        );
+      } else {
+        setHasToAmountError(false);
+      }
+
+      setToAmount(value);
+    },
+    [getMaxToAmount, toast],
+  );
+
   return (
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-[500px]">
@@ -227,13 +249,13 @@ export const CurrencyConversionDialog = ({
         </DialogHeader>
 
         <div className="space-y-4 py-4">
-          {/* Building Selection - Eng yuqorida */}
+          {/* Building Selection */}
           <div className="space-y-2">
             <Label htmlFor="building">
               Объект <span className="text-red-500">*</span>
             </Label>
             <Select
-              value={buildingId?.toString() || ''}
+              value={buildingId?.toString() || ""}
               onValueChange={(value) => setBuildingId(Number(value))}
             >
               <SelectTrigger id="building">
@@ -249,7 +271,6 @@ export const CurrencyConversionDialog = ({
             </Select>
           </div>
 
-          {/* Current Exchange Rate */}
           <div className="space-y-2">
             <Label>Жорий курс: 1 USD =</Label>
             <div className="flex items-center gap-2">
@@ -269,46 +290,53 @@ export const CurrencyConversionDialog = ({
             </div>
           </div>
 
-          {/* From Money Type */}
-          <div className="space-y-2">
-            <Label htmlFor="fromMoneyType">
-              Дан валюта <span className="text-red-500">*</span>
-            </Label>
-            <Select
-              value={fromMoneyTypeId?.toString() || ''}
-              onValueChange={(value) => {
-                setFromMoneyTypeId(Number(value));
-                setFromAmount(null);
-                setToAmount('0');
-              }}
-            >
-              <SelectTrigger id="fromMoneyType">
-                <SelectValue placeholder="Валютани танланг" />
-              </SelectTrigger>
-              <SelectContent>
-                {moneyTypes.map((money) => (
-                  <SelectItem key={money.id} value={money.id.toString()}>
-                    {money.code}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          {/* From: Валюта ва Миқдор */}
+          <div className="grid grid-cols-[200px,1fr] gap-3">
+            <div className="space-y-2">
+              <Label htmlFor="fromMoneyType">
+                Дан валюта <span className="text-red-500">*</span>
+              </Label>
+              <Select
+                value={fromMoneyTypeId?.toString() || ""}
+                onValueChange={(value) => {
+                  setFromMoneyTypeId(Number(value));
+                  setFromAmount(null);
+                  setToAmount(null);
+                  setHasToAmountError(false);
+                }}
+              >
+                <SelectTrigger id="fromMoneyType" className="w-[200px]">
+                  <SelectValue placeholder="Валюта" />
+                </SelectTrigger>
+                <SelectContent>
+                  {moneyTypes.map((money) => (
+                    <SelectItem key={money.id} value={money.id.toString()}>
+                      {money.code}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
 
-          {/* From Amount */}
-          <div className="space-y-2">
-            <Label htmlFor="fromAmount">
-              {moneyTypes.find((m) => m.id === fromMoneyTypeId)?.code || 'From'}{' '}
-              миқдори
-            </Label>
-            <FormattedNumberInput
-              value={fromAmount}
-              onChange={(value) => setFromAmount(value)}
-              placeholder="0.00"
-              allowDecimals={true}
-              emptyWhenZero={true}
-              inputProps={{ id: 'fromAmount' }}
-            />
+            <div className="space-y-2">
+              <Label htmlFor="fromAmount">
+                {moneyTypes.find((m) => m.id === fromMoneyTypeId)?.code ||
+                  "From"}{" "}
+                миқдори
+              </Label>
+              <FormattedNumberInput
+                value={fromAmount}
+                onChange={(value) => {
+                  setFromAmount(value);
+                  setToAmount(null);
+                  setHasToAmountError(false);
+                }}
+                placeholder="0.00"
+                allowDecimals={true}
+                emptyWhenZero={true}
+                inputProps={{ id: "fromAmount" }}
+              />
+            </div>
           </div>
 
           {/* Conversion Icon - Switch Button */}
@@ -323,49 +351,73 @@ export const CurrencyConversionDialog = ({
             </button>
           </div>
 
-          {/* To Money Type */}
-          <div className="space-y-2">
-            <Label htmlFor="toMoneyType">
-              Га валюта <span className="text-red-500">*</span>
-            </Label>
-            <Select
-              value={toMoneyTypeId?.toString() || ''}
-              onValueChange={(value) => {
-                setToMoneyTypeId(Number(value));
-                setToAmount('0');
-              }}
-            >
-              <SelectTrigger id="toMoneyType">
-                <SelectValue placeholder="Валютани танланг" />
-              </SelectTrigger>
-              <SelectContent>
-                {moneyTypes
-                  .filter((money) => money.id !== fromMoneyTypeId)
-                  .map((money) => (
-                    <SelectItem key={money.id} value={money.id.toString()}>
-                      {money.code}
-                    </SelectItem>
-                  ))}
-              </SelectContent>
-            </Select>
+          {/* To: Валюта ва Миқдор */}
+          <div className="grid grid-cols-[200px,1fr] gap-3">
+            <div className="space-y-2">
+              <Label htmlFor="toMoneyType">
+                Га валюта <span className="text-red-500">*</span>
+              </Label>
+              <Select
+                value={toMoneyTypeId?.toString() || ""}
+                onValueChange={(value) => {
+                  setToMoneyTypeId(Number(value));
+                  setToAmount(null);
+                  setHasToAmountError(false);
+                }}
+              >
+                <SelectTrigger id="toMoneyType" className="w-[200px]">
+                  <SelectValue placeholder="Валюта" />
+                </SelectTrigger>
+                <SelectContent>
+                  {moneyTypes
+                    .filter((money) => money.id !== fromMoneyTypeId)
+                    .map((money) => (
+                      <SelectItem key={money.id} value={money.id.toString()}>
+                        {money.code}
+                      </SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="toAmount">
+                {moneyTypes.find((m) => m.id === toMoneyTypeId)?.code || "To"}{" "}
+                миқдори
+              </Label>
+              <FormattedNumberInput
+                value={toAmount}
+                onChange={handleToAmountChange}
+                placeholder="0.00"
+                allowDecimals={true}
+                emptyWhenZero={true}
+                inputProps={{ id: "toAmount" }}
+              />
+            </div>
           </div>
 
-          {/* To Amount */}
-          <div className="space-y-2">
-            <Label htmlFor="toAmount">
-              {moneyTypes.find((m) => m.id === toMoneyTypeId)?.code || 'To'}{' '}
-              миқдори
-            </Label>
-            <Input
-              id="toAmount"
-              type="text"
-              value={toAmount}
-              readOnly
-              disabled
-              className="bg-gray-50"
-              placeholder="0"
-            />
-          </div>
+          {/* Qo'shimcha xarajat info - har doim ko'rsatiladi */}
+          {fromAmount &&
+            fromAmount > 0 &&
+            toAmount &&
+            toAmount > 0 &&
+            !hasToAmountError && (
+              <div className="flex items-start gap-2 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                <Info className="h-5 w-5 text-blue-600 flex-shrink-0 mt-0.5" />
+                <div className="flex-1 text-sm">
+                  <p className="font-medium text-blue-900 mb-1">
+                    Қўшимча харажат
+                  </p>
+                  <p className="text-blue-700">
+                    {additionalExpense().toLocaleString("uz-UZ", {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}{" "}
+                    {moneyTypes.find((m) => m.id === toMoneyTypeId)?.code || ""}
+                  </p>
+                </div>
+              </div>
+            )}
         </div>
 
         <DialogFooter>
@@ -381,7 +433,13 @@ export const CurrencyConversionDialog = ({
             type="button"
             onClick={handleConvert}
             disabled={
-              loading || !fromMoneyTypeId || !toMoneyTypeId || !buildingId
+              loading ||
+              !fromMoneyTypeId ||
+              !toMoneyTypeId ||
+              !buildingId ||
+              !fromAmount ||
+              !toAmount ||
+              hasToAmountError
             }
             className="bg-orange-600 hover:bg-orange-700 text-white"
           >
