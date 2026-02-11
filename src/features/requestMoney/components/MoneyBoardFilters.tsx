@@ -136,9 +136,15 @@ export const MoneyBoardFilters = memo(function MoneyBoardFilters({
           </label>
           <Select
             value={filters.buildingId != null ? String(filters.buildingId) : '__ALL__'}
-            onValueChange={(v) =>
-              updateFilter('buildingId', v === '__ALL__' ? null : Number(v))
-            }
+            onValueChange={(v) => {
+              if (v === '__ALL__') {
+                // Filterni butunlay олиб ташлайmiz (undefined) – backend барча объектларни қайтаради
+                const { buildingId, ...rest } = filters;
+                onFiltersChange(rest);
+              } else {
+                updateFilter('buildingId', Number(v));
+              }
+            }}
           >
             <SelectTrigger className="h-9 text-sm">
               <SelectValue placeholder={buildingsLoading ? 'Юкланмоқда...' : 'Барча объектлар'} />
