@@ -1562,7 +1562,7 @@ export const EditWorkOrderModal = ({
                             </div>
                           </div>
 
-                          <div className="max-h-[380px] overflow-auto divide-y">
+                          <div className="max-h-[380px] overflow-auto">
                             {resourcesLoading && (
                               <div className="p-10 text-center text-gray-500">
                                 Юкланмоқда...
@@ -1595,194 +1595,181 @@ export const EditWorkOrderModal = ({
                                 </div>
                               )}
 
-                            {!resourcesLoading &&
-                              !resourcesError &&
-                              items.map((item) => {
-                                const checked = selectedIds.includes(
-                                  item.resourceTypeId
-                                );
-                                const qtyRaw =
-                                  quantities[item.resourceTypeId] ?? 0;
-                                // Format qty to 2 decimal places
-                                const qty =
-                                  typeof qtyRaw === 'number'
-                                    ? Number(qtyRaw.toFixed(2))
-                                    : qtyRaw;
-                                const isDisabled =
-                                  tab === 'TECHNIQUE'
-                                    ? false
-                                    : item.amount === 0;
+                            {!resourcesLoading && !resourcesError && items.length > 0 && (
+                              <table className="w-full border-collapse text-sm">
+                                <thead className="sticky top-0 bg-gray-100 border-b z-10">
+                                  <tr>
+                                    <th className="text-left py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap">
+                                      Номи
+                                    </th>
+                                    <th className="text-left py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap">
+                                      Код
+                                    </th>
+                                    <th className="text-left py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap">
+                                      Бирлик
+                                    </th>
+                                    {tab !== 'TECHNIQUE' && (
+                                      <>
+                                        <th className="text-right py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap">
+                                          Омборда
+                                        </th>
+                                        <th className="text-right py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap">
+                                          Режада
+                                        </th>
+                                        <th className="text-right py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap">
+                                          Ишлатилган
+                                        </th>
+                                        <th className="text-right py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap">
+                                          Қолган
+                                        </th>
+                                      </>
+                                    )}
+                                    {tab === 'TECHNIQUE' && (
+                                      <th className="text-right py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap">
+                                        Бирлик нарх
+                                      </th>
+                                    )}
+                                    <th className="text-right py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap min-w-[90px]">
+                                      Миқдор
+                                    </th>
+                                    {tab === 'TECHNIQUE' && (
+                                      <th className="text-right py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap min-w-[90px]">
+                                        Бирлик нарх
+                                      </th>
+                                    )}
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {items.map((item) => {
+                                    const checked = selectedIds.includes(
+                                      item.resourceTypeId
+                                    );
+                                    const qtyRaw =
+                                      quantities[item.resourceTypeId] ?? 0;
+                                    const qty =
+                                      typeof qtyRaw === 'number'
+                                        ? Number(qtyRaw.toFixed(2))
+                                        : qtyRaw;
+                                    const isDisabled =
+                                      tab === 'TECHNIQUE'
+                                        ? false
+                                        : item.amount === 0;
+                                    const remaining =
+                                      (Number(item?.planAmount) ?? 0) -
+                                      (Number(item?.usedAmount) ?? 0);
 
-                                return (
-                                  <div
-                                    key={`${item.resourceTypeId}-${item.code}`}
-                                    className={`px-4 py-3 rounded-md transition ${
-                                      checked
-                                        ? 'bg-blue-50/40'
-                                        : isDisabled
-                                          ? 'bg-gray-100 cursor-not-allowed opacity-60'
-                                          : 'hover:bg-gray-50'
-                                    }`}
-                                  >
-                                    <div className="flex items-center gap-3">
-                                      {item.url ? (
-                                        <img
-                                          src={item.url}
-                                          alt={item.materialType}
-                                          className="w-12 h-12 rounded-md object-cover border"
-                                          onError={(e) => {
-                                            // @ts-ignore
-                                            e.currentTarget.style.display =
-                                              'none';
-                                          }}
-                                        />
-                                      ) : (
-                                        <div className="w-12 h-12 rounded-md bg-gray-100 border flex items-center justify-center text-xs text-gray-400">
-                                          {item.materialType?.[0] || '—'}
-                                        </div>
-                                      )}
+                                    const handleQtyChange = (value: number | undefined) => {
+                                      if (!isDisabled) {
+                                        const formattedValue =
+                                          typeof value === 'number'
+                                            ? Number(value.toFixed(2))
+                                            : value ?? 0;
+                                        updateQuantity(
+                                          item.resourceTypeId,
+                                          formattedValue
+                                        );
+                                        if (
+                                          formattedValue > 0 &&
+                                          !selectedIds.includes(item.resourceTypeId)
+                                        ) {
+                                          toggleSelect(item.resourceTypeId, item);
+                                        }
+                                        if (
+                                          formattedValue === 0 &&
+                                          selectedIds.includes(item.resourceTypeId)
+                                        ) {
+                                          toggleSelect(item.resourceTypeId, item);
+                                        }
+                                      }
+                                    };
 
-                                      <div className="flex-1">
-                                        <div className="flex items-center gap-2">
-                                          <div
-                                            className="font-semibold truncate"
-                                            title={item.materialType}
-                                          >
-                                            {getDisplayName(item.materialType)}
-                                          </div>
-                                          <span className="text-xs bg-gray-100 border rounded px-2 py-0.5">
-                                            {item.unit || '-'}
-                                          </span>
-                                          <span className="text-xs text-gray-500">
-                                            {item.code}
-                                          </span>
-                                        </div>
+                                    const focusNext = () => {
+                                      const currentIndex = items.findIndex(
+                                        (i) => i.resourceTypeId === item.resourceTypeId
+                                      );
+                                      const nextItem = items[currentIndex + 1];
+                                      if (nextItem) {
+                                        const nextInput = document.querySelector(
+                                          `input[data-resource-id="${nextItem.resourceTypeId}"]`
+                                        ) as HTMLInputElement;
+                                        nextInput?.focus();
+                                      }
+                                    };
 
-                                        <div className="flex flex-wrap items-center gap-1 text-sm mt-1">
-                                          {tab !== 'TECHNIQUE' && (
-                                            <span className="text-blue-600 font-medium">
-                                              Омборда:{' '}
+                                    return (
+                                      <tr
+                                        key={`${item.resourceTypeId}-${item.code}`}
+                                        className={`border-b border-gray-100 ${
+                                          checked
+                                            ? 'bg-blue-50/40'
+                                            : isDisabled
+                                              ? 'bg-gray-50 opacity-60'
+                                              : 'hover:bg-gray-50/50'
+                                        }`}
+                                      >
+                                        <td
+                                          className="py-1.5 px-2 text-gray-900 whitespace-nowrap max-w-[150px] cursor-pointer"
+                                          title={getDisplayName(item.materialType) || item.materialType || ''}
+                                        >
+                                          {(() => {
+                                            const name = getDisplayName(item.materialType) || '—';
+                                            return name.length > 15 ? `${name.slice(0, 15)}…` : name;
+                                          })()}
+                                        </td>
+                                        <td className="py-1.5 px-2 text-gray-600 whitespace-nowrap">
+                                          {item.code || '—'}
+                                        </td>
+                                        <td className="py-1.5 px-2 text-gray-600 whitespace-nowrap">
+                                          {item.unit || '—'}
+                                        </td>
+                                        {tab !== 'TECHNIQUE' && (
+                                          <>
+                                            <td className="py-1.5 px-2 text-right whitespace-nowrap">
                                               {formatNumber(item?.amount)}
-                                            </span>
-                                          )}
-                                          {tab === 'TECHNIQUE' && (
-                                            <span className="text-blue-600 font-medium">
-                                              Бирлик нарх:{' '}
-                                              {formatNumber(item?.price)}
-                                            </span>
-                                          )}
-                                          {/* Режада / Ишлатилган / Қолган — FOREMAN, WAREHOUSEMAN va barcha rollar uchun ko'rinadi */}
-                                          <span className="text-gray-500">
-                                            • Режада:{' '}
-                                            {formatNumber(item?.planAmount)}
-                                          </span>
-                                          <span className="text-gray-500">
-                                            • Ишлатилган:{' '}
-                                            {formatNumber(item?.usedAmount)}
-                                          </span>
-                                          <span className="text-gray-500">
-                                            • Қолган:{' '}
-                                            {formatNumber(
-                                              (Number(item?.planAmount) ?? 0) -
-                                                (Number(item?.usedAmount) ?? 0)
-                                            )}
-                                          </span>
-                                        </div>
-                                      </div>
-
-                                      {tab === 'TECHNIQUE' ? (
-                                        <div className="flex items-end gap-3">
-                                          <div className="w-[120px]">
-                                            <div className="text-xs text-gray-500 mb-1">
-                                              Миқдор
-                                            </div>
-                                            <FormattedNumberInput
-                                              value={
-                                                typeof qty === 'number'
-                                                  ? Number(qty.toFixed(2))
-                                                  : qty
+                                            </td>
+                                            <td className="py-1.5 px-2 text-right whitespace-nowrap">
+                                              {formatNumber(item?.planAmount)}
+                                            </td>
+                                            <td className="py-1.5 px-2 text-right whitespace-nowrap">
+                                              {formatNumber(item?.usedAmount)}
+                                            </td>
+                                            <td className="py-1.5 px-2 text-right whitespace-nowrap">
+                                              {formatNumber(remaining)}
+                                            </td>
+                                          </>
+                                        )}
+                                        {tab === 'TECHNIQUE' && (
+                                          <td className="py-1.5 px-2 text-right whitespace-nowrap">
+                                            {formatNumber(item?.price)}
+                                          </td>
+                                        )}
+                                        <td className="py-1 px-2">
+                                          <FormattedNumberInput
+                                            value={
+                                              typeof qty === 'number'
+                                                ? Number(qty.toFixed(2))
+                                                : qty
+                                            }
+                                            onChange={handleQtyChange}
+                                            onKeyDown={(e: React.KeyboardEvent) => {
+                                              if (e.key === 'Enter' && !isDisabled) {
+                                                e.preventDefault();
+                                                focusNext();
                                               }
-                                              onChange={(value) => {
-                                                if (!isDisabled) {
-                                                  // Format value to 2 decimal places before saving
-                                                  const formattedValue =
-                                                    typeof value === 'number'
-                                                      ? Number(value.toFixed(2))
-                                                      : value;
-                                                  updateQuantity(
-                                                    item.resourceTypeId,
-                                                    formattedValue
-                                                  );
-                                                  // Miqdor kiritilganda avtomatik tanlash
-                                                  if (
-                                                    formattedValue > 0 &&
-                                                    !selectedIds.includes(
-                                                      item.resourceTypeId
-                                                    )
-                                                  ) {
-                                                    toggleSelect(
-                                                      item.resourceTypeId,
-                                                      item
-                                                    );
-                                                  }
-                                                  // Miqdor 0 bo'lsa, tanlashdan olib tashlash
-                                                  if (
-                                                    formattedValue === 0 &&
-                                                    selectedIds.includes(
-                                                      item.resourceTypeId
-                                                    )
-                                                  ) {
-                                                    toggleSelect(
-                                                      item.resourceTypeId,
-                                                      item
-                                                    );
-                                                  }
-                                                }
-                                              }}
-                                              onKeyDown={(
-                                                e: React.KeyboardEvent
-                                              ) => {
-                                                if (
-                                                  e.key === 'Enter' &&
-                                                  !isDisabled
-                                                ) {
-                                                  e.preventDefault();
-                                                  const currentIndex =
-                                                    items.findIndex(
-                                                      (i) =>
-                                                        i.resourceTypeId ===
-                                                        item.resourceTypeId
-                                                    );
-                                                  const nextItem =
-                                                    items[currentIndex + 1];
-                                                  if (nextItem) {
-                                                    const nextInput =
-                                                      document.querySelector(
-                                                        `input[data-resource-id="${nextItem.resourceTypeId}"]`
-                                                      ) as HTMLInputElement;
-                                                    nextInput?.focus();
-                                                  }
-                                                }
-                                              }}
-                                              disabled={isDisabled}
-                                              className="h-9 text-right"
-                                              allowDecimals={true}
-                                              emptyWhenZero={true}
-                                              data-resource-id={
-                                                item.resourceTypeId
-                                              }
-                                            />
-                                          </div>
-                                          <div className="w-[160px]">
-                                            <div className="text-xs text-gray-500 mb-1">
-                                              Бирлик нарх
-                                            </div>
+                                            }}
+                                            disabled={isDisabled}
+                                            className="h-8 text-right w-full min-w-[70px]"
+                                            allowDecimals={true}
+                                            emptyWhenZero={true}
+                                            data-resource-id={item.resourceTypeId}
+                                          />
+                                        </td>
+                                        {tab === 'TECHNIQUE' && (
+                                          <td className="py-1 px-2">
                                             <FormattedNumberInput
                                               // @ts-ignore unitPrices from hook
                                               value={
-                                                unitPrices?.[
-                                                  item.resourceTypeId
-                                                ] ??
+                                                unitPrices?.[item.resourceTypeId] ??
                                                 item.price ??
                                                 0
                                               }
@@ -1796,100 +1783,19 @@ export const EditWorkOrderModal = ({
                                                 }
                                               }}
                                               disabled={isDisabled}
-                                              className="h-9 text-right"
+                                              className="h-8 text-right w-full min-w-[70px]"
                                               allowDecimals={true}
                                               emptyWhenZero={true}
                                               placeholder="0"
                                             />
-                                          </div>
-                                        </div>
-                                      ) : (
-                                        <div className="w-[160px]">
-                                          <div className="text-xs text-gray-500 mb-1">
-                                            Миқдор
-                                          </div>
-                                          <FormattedNumberInput
-                                            value={
-                                              typeof qty === 'number'
-                                                ? Number(qty.toFixed(2))
-                                                : qty
-                                            }
-                                            onChange={(value) => {
-                                              if (!isDisabled) {
-                                                // Format value to 2 decimal places before saving
-                                                const formattedValue =
-                                                  typeof value === 'number'
-                                                    ? Number(value.toFixed(2))
-                                                    : value;
-                                                updateQuantity(
-                                                  item.resourceTypeId,
-                                                  formattedValue
-                                                );
-                                                // Miqdor kiritilganda avtomatik tanlash
-                                                if (
-                                                  formattedValue > 0 &&
-                                                  !selectedIds.includes(
-                                                    item.resourceTypeId
-                                                  )
-                                                ) {
-                                                  toggleSelect(
-                                                    item.resourceTypeId,
-                                                    item
-                                                  );
-                                                }
-                                                // Miqdor 0 bo'lsa, tanlashdan olib tashlash
-                                                if (
-                                                  formattedValue === 0 &&
-                                                  selectedIds.includes(
-                                                    item.resourceTypeId
-                                                  )
-                                                ) {
-                                                  toggleSelect(
-                                                    item.resourceTypeId,
-                                                    item
-                                                  );
-                                                }
-                                              }
-                                            }}
-                                            onKeyDown={(
-                                              e: React.KeyboardEvent
-                                            ) => {
-                                              if (
-                                                e.key === 'Enter' &&
-                                                !isDisabled
-                                              ) {
-                                                e.preventDefault();
-                                                const currentIndex =
-                                                  items.findIndex(
-                                                    (i) =>
-                                                      i.resourceTypeId ===
-                                                      item.resourceTypeId
-                                                  );
-                                                const nextItem =
-                                                  items[currentIndex + 1];
-                                                if (nextItem) {
-                                                  const nextInput =
-                                                    document.querySelector(
-                                                      `input[data-resource-id="${nextItem.resourceTypeId}"]`
-                                                    ) as HTMLInputElement;
-                                                  nextInput?.focus();
-                                                }
-                                              }
-                                            }}
-                                            disabled={isDisabled}
-                                            className="h-9 text-right"
-                                            allowDecimals={true}
-                                            emptyWhenZero={true}
-                                            data-resource-id={
-                                              item.resourceTypeId
-                                            }
-                                          />
-                                        </div>
-                                      )}
-                                    </div>
-                                  </div>
-                                );
-                              })}
+                                          </td>
+                                        )}
+                                      </tr>
+                                    );
+                                  })}
+                                </tbody>
+                              </table>
+                            )}
                           </div>
                         </div>
 
