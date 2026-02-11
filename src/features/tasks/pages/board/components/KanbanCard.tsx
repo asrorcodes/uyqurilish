@@ -313,7 +313,7 @@ export const KanbanCard = memo(
             {work.bossName && work.bossName.trim() && (
               <div className="flex items-center gap-1 min-w-0">
                 <div className="size-5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs font-semibold shadow-sm flex-shrink-0">
-                  {userInitial}
+                  {userInitial} 
                 </div>
                 <span className="truncate text-xs ">
                   {highlightText(work.bossName, searchQuery)}
