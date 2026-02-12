@@ -94,7 +94,7 @@ export const useAuthStore = create<AuthState>()(
           error: null
         });
         // 4. Login sahifasiga yo'naltirish
-        // window.location.href = "/auth";
+        // window.location.href = "/auth";cccccc
       },
     }),
     {
