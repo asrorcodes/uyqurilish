@@ -4,7 +4,6 @@ import {
   useState,
   Suspense,
   lazy,
-  useCallback,
   memo,
   startTransition,
 } from 'react';
@@ -12,7 +11,7 @@ import { ClipboardList, Package, DollarSign, Layers } from 'lucide-react';
 
 import { useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '@/features/auth/store/useAuthStore';
-import { permissions } from '@/shared/common/permissionApi';
+import { getPermissionsFromStorage } from '@/shared/common/permissionApi';
 import { getRequisitionsCounts } from '../api/requisitionsApi';
 
 // Lazy-loaded tab pages
@@ -68,9 +67,6 @@ const tabs = [
 type TabId = (typeof tabs)[number]['id'];
 
 // Permissions cache key
-const PERMISSIONS_CACHE_KEY = 'requests:permissions:cache';
-const PERMISSIONS_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
-
 const RequestsPage = memo(function RequestsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const tabFromUrl = searchParams.get('t') as TabId | null;
@@ -86,46 +82,11 @@ const RequestsPage = memo(function RequestsPage() {
     return `requests:lastTab:${suffix}`;
   }, [user]);
 
-  const fetchPermissions = useCallback(async () => {
-    // Check cache first
-    try {
-      const cached = sessionStorage.getItem(PERMISSIONS_CACHE_KEY);
-      if (cached) {
-        const { data, timestamp } = JSON.parse(cached);
-        const now = Date.now();
-        if (now - timestamp < PERMISSIONS_CACHE_TTL) {
-          setPermissionsData(data || []);
-          return;
-        }
-      }
-    } catch (e) {
-      // Ignore cache errors
-    }
-
-    // Fetch from API
-    try {
-      const res = await permissions();
-      const data = res?.data || [];
-      setPermissionsData(data);
-
-      // Cache the result
-      try {
-        sessionStorage.setItem(
-          PERMISSIONS_CACHE_KEY,
-          JSON.stringify({ data, timestamp: Date.now() })
-        );
-      } catch (e) {
-        // Ignore cache errors
-      }
-    } catch (error) {
-      console.error('Failed to fetch permissions:', error);
-      setPermissionsData([]);
-    }
-  }, []);
-
+  // Permissions localStorage dan (login da bir marta saqlangan)
   useEffect(() => {
-    fetchPermissions();
-  }, [fetchPermissions]);
+    const res = getPermissionsFromStorage();
+    setPermissionsData(res?.data || []);
+  }, []);
 
 
   // Memoize allowedNameSet and allowedTabs

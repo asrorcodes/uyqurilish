@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { authApi } from "../api/authApi";
 import { queryClient } from "@/lib/queryClient";
+import { fetchAndSavePermissions } from "@/shared/common/permissionApi";
 
 interface AuthState {
   user: {
@@ -45,7 +46,13 @@ export const useAuthStore = create<AuthState>()(
 
           localStorage.setItem("token", data.accessToken);
           localStorage.setItem("role", data.roles[0]);
-          
+
+          // Login dan keyin permissions ni bir marta API dan olib localStorage ga saqlash
+          try {
+            await fetchAndSavePermissions();
+          } catch (permErr) {
+            console.warn("Permissions fetch after login failed:", permErr);
+          }
         } catch (err: any) {
           console.error("Login error:", err);
           set({

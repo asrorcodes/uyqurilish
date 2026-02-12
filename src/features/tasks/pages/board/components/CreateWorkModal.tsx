@@ -15,8 +15,7 @@ import {
 } from '@/features/requests/pages/work/api/workRequestApi';
 import { getBuildingSectionsByBuildingId } from '@/shared/common/buildingSectionApi';
 import { workCategories } from '@/shared/common/work-categories';
-import { useUnits } from '@/hooks/common/useUnits';
-import { useBuildings } from '@/hooks/common/useBuildings';
+import { useBuildings, useUnitsQuery } from '../hooks/useBoardFilters';
 import { createWork, type CreateWorkRequest } from '../api/boardApi';
 import { useAppToast } from '@/components/common/Toast';
 import type { BuildingSection } from '@/types/buildSection';
@@ -79,10 +78,10 @@ export const CreateWorkModal = ({
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  // Get units from hook
-  const { unit: units } = useUnits();
-  // Get buildings from hook
-  const { buildings, loading: buildingsLoading } = useBuildings();
+  // Get units from hook (board filters bilan bir xil cache – bitta so'rov)
+  const { data: units = [] } = useUnitsQuery();
+  // Get buildings from hook (board filters bilan bir xil cache)
+  const { data: buildings = [], isLoading: buildingsLoading } = useBuildings();
 
   // Resource pooling hook
   const {

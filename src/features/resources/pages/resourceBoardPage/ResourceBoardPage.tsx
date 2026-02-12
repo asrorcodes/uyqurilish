@@ -21,7 +21,7 @@ import {
   archiveRequisitionItem,
 } from "./api/resourceBoardApi";
 import { useContractors } from "@/features/contractors/hooks/useContractors";
-import { permissions } from "@/shared/common/permissionApi";
+import { getPermissionsFromStorage } from "@/shared/common/permissionApi";
 import { ResourceBoardHeader } from "./components/ResourceBoardHeader";
 import { SummaryCards } from "./components/SummaryCards";
 import { RequisitionCard } from "./components/RequisitionCard";
@@ -171,20 +171,12 @@ const ResourceBoardPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedSearch]);
 
-  // Fetch permissions on mount
+  // Permissions localStorage dan (login da bir marta saqlangan)
   useEffect(() => {
-    const loadPermissions = async () => {
-      try {
-        const res = await permissions();
-        const list = res?.data || [];
-        const item = list.find((p: any) => p?.name === "resourcerequest");
-        setPermissionsData(item?.permission || {});
-      } catch (error) {
-        console.error("Failed to fetch permissions:", error);
-        setPermissionsData({});
-      }
-    };
-    loadPermissions();
+    const res = getPermissionsFromStorage();
+    const list = res?.data || [];
+    const item = list.find((p: any) => p?.name === "resourcerequest");
+    setPermissionsData(item?.permission || {});
   }, []);
 
   // Memoize permission checks

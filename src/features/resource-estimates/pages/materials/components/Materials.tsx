@@ -24,7 +24,7 @@ import { useResourceEstimateHandlers } from '@/features/resource-estimates/hooks
 import { useResourceEstimateTableConfig } from '@/features/resource-estimates/hooks/useResourceEstimateTableConfig';
 import { useResourceEstimateTableHandlers } from '@/features/resource-estimates/hooks/useResourceEstimateTableHandlers';
 import { useResourceEstimateBuildingSelection } from '@/features/resource-estimates/hooks/useResourceEstimateBuildingSelection';
-import { permissions } from '@/shared/common/permissionApi';
+import { getPermissionsFromStorage } from '@/shared/common/permissionApi';
 import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 const Materials = () => {
   // Permission state
@@ -71,7 +71,7 @@ const Materials = () => {
   useEffect(() => {
     const loadPermissions = async () => {
       try {
-        const res = await permissions();
+        const res = getPermissionsFromStorage();
         const list = res?.data || [];
         const item = list.find((p: any) => p?.name === 'resourcerequest');
         setCanCreate(Boolean(item?.permission?.isCreate));

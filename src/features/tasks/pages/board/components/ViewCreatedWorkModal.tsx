@@ -27,7 +27,7 @@ import {
   X,
   Eye,
 } from 'lucide-react';
-import { useBuildings } from '@/hooks/common/useBuildings';
+import { useBuildings } from '../hooks/useBoardFilters';
 import { useBuildingSection } from '@/hooks/common/useBuildingSection';
 import {
   getCreatedWorkDetail,
@@ -114,7 +114,7 @@ export const ViewCreatedWorkModal = ({
   const canManageResources = isWarehouseman || isAdmin;
 
   // Hooks for dropdowns
-  const { buildings } = useBuildings();
+  const { data: buildings = [] } = useBuildings();
   const { buildingSection } = useBuildingSection(buildingId);
 
   // Fetch work detail when modal opens

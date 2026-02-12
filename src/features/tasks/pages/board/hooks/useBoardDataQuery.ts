@@ -10,6 +10,7 @@ import type { BoardFilters, BoardWorkItem } from '../types';
 import { workCategoriesGet } from '@/features/tasks/pages/work-categories/api/workCategoryApi';
 import type { WorkCategoryItem } from '../../work-categories/types/workCategory';
 import { useAuthStore } from '@/features/auth/store/useAuthStore';
+import { boardFilterKeys } from './useBoardFilters';
 
 // Query keys (WAREHOUSEMAN / FOREMAN uchun alohida cache - status mapping boshqacha)
 export const boardDataKeys = {
@@ -246,11 +247,11 @@ export const useBoardDataQuery = (filters: BoardFilters, showArchived = false) =
     gcTime: 10 * 60 * 1000,
   });
 
-  // Categories query - har doim bir xil tartibda chaqirilishi kerak
+  // Categories – BoardFilters bilan bir xil cache (bitta so'rov)
   const categoriesQuery = useQuery<WorkCategoryItem[]>({
-    queryKey: boardDataKeys.categories(),
+    queryKey: boardFilterKeys.categories(),
     queryFn: async () => {
-      const res = await workCategoriesGet({});
+      const res = await workCategoriesGet({ page: 0, size: 1000 });
       return res.data;
     },
     staleTime: 10 * 60 * 1000, // 10 minut - categories kam o'zgaradi

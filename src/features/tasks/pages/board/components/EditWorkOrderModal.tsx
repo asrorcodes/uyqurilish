@@ -41,7 +41,7 @@ import { chiefCreate } from '@/features/chiefs/api/chiefApi';
 import { useRoles } from '@/features/chiefs/hooks/useChiefs';
 import type { ChiefCreateRequest } from '@/features/chiefs/types';
 import { useEstimateResources } from '../hooks/useEstimateResources';
-import { useBuildings } from '@/hooks/common/useBuildings';
+import { useBuildings } from '../hooks/useBoardFilters';
 import { useBuildingSection } from '@/hooks/common/useBuildingSection';
 import {
   Popover,
@@ -138,7 +138,7 @@ export const EditWorkOrderModal = ({
   const toast = useAppToast();
 
   // Hooks for dropdowns
-  const { buildings } = useBuildings();
+  const { data: buildings = [] } = useBuildings();
   const { buildingSection } = useBuildingSection(buildingId);
 
   // Dropdown states - all closed by default
