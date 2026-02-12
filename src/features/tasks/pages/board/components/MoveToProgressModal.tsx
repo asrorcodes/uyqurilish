@@ -37,7 +37,7 @@ import { FormattedNumberInput } from '@/components/common/inputs/FormattedNumber
 import { PhoneNumberInput } from '@/components/common/inputs/PhoneNumberInput';
 import { useBrigadirs } from '../../work-plan/hooks/useWorkPlan';
 import { useEstimateResources } from '../hooks/useEstimateResources';
-import { useBuildings } from '@/hooks/common/useBuildings';
+import { useBuildings } from '../hooks/useBoardFilters';
 import { useBuildingSection } from '@/hooks/common/useBuildingSection';
 import { createWorkOrder, type CreateWorkOrderRequest } from '../api/boardApi';
 import { chiefCreate } from '@/features/chiefs/api/chiefApi';
@@ -111,7 +111,7 @@ export const MoveToProgressModal = ({
   const abortControllerRef = useRef<AbortController | null>(null);
 
   // Hooks for dropdowns
-  const { buildings } = useBuildings();
+  const { data: buildings = [] } = useBuildings();
   const { buildingSection } = useBuildingSection(buildingId);
 
   // Dropdown states

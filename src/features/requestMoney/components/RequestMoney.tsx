@@ -12,7 +12,7 @@ import { useAppToast } from "@/components/common/Toast";
 import { Loader2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { permissions } from "@/shared/common/permissionApi";
+import { getPermissionsFromStorage } from "@/shared/common/permissionApi";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMoneyTypes } from "@/features/employees/hooks/useEmployees";
 import { MoneyReqCreateModal } from "@/features/requests/pages/requestMoney/components/MoneyReqCreateModal";
@@ -26,8 +26,6 @@ import type { MoneyRequestCreateRequest } from "@/features/requests/pages/reques
 import { useBuildings } from "@/features/objects/hooks/useBuildings";
 
 const STORAGE_KEY_FILTERS = "request-money-board-filters";
-const PERMISSIONS_CACHE_KEY = "requestMoney:permissions";
-const PERMISSIONS_CACHE_TTL = 5 * 60 * 1000;
 
 const emptyModalData = {
   buildingId: null as number | null,
@@ -104,48 +102,14 @@ const RequestMoney = () => {
     }
   }, [filters]);
 
+  // Permissions localStorage dan (login da bir marta saqlangan)
   useEffect(() => {
-    const loadPermissions = async () => {
-      try {
-        const cached = sessionStorage.getItem(PERMISSIONS_CACHE_KEY);
-        if (cached) {
-          const { data, timestamp } = JSON.parse(cached);
-          if (Date.now() - timestamp < PERMISSIONS_CACHE_TTL) {
-            setCanCreate(Boolean(data?.isCreate));
-            setCanMadeMoney(Boolean(data?.isMadeMoney));
-            setCanUpdate(Boolean(data?.isUpdate));
-            return;
-          }
-        }
-      } catch {
-        // ignore
-      }
-      try {
-        const res = await permissions();
-        const list = res?.data || [];
-        const item = list.find(
-          (p: { name?: string }) => p?.name === "moneyrequest",
-        );
-        const data = {
-          isCreate: Boolean(item?.permission?.isCreate),
-          isDelete: Boolean(item?.permission?.isDelete),
-          isMadeMoney: Boolean(item?.permission?.isMadeMoney),
-          isUpdate: Boolean(item?.permission?.isUpdate),
-        };
-        setCanCreate(data.isCreate);
-        setCanMadeMoney(data.isMadeMoney);
-        setCanUpdate(data.isUpdate);
-        sessionStorage.setItem(
-          PERMISSIONS_CACHE_KEY,
-          JSON.stringify({ data, timestamp: Date.now() }),
-        );
-      } catch {
-        setCanCreate(false);
-        setCanMadeMoney(false);
-        setCanUpdate(false);
-      }
-    };
-    loadPermissions();
+    const res = getPermissionsFromStorage();
+    const list = res?.data || [];
+    const item = list.find((p) => p?.name === "moneyrequest");
+    setCanCreate(Boolean(item?.permission?.isCreate));
+    setCanMadeMoney(Boolean(item?.permission?.isMadeMoney));
+    setCanUpdate(Boolean(item?.permission?.isUpdate));
   }, []);
 
   const invalidateAll = useCallback(() => {

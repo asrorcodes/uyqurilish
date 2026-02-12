@@ -22,6 +22,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useAppToast } from '@/components/common/Toast';
 import { useAuthStore } from '@/features/auth/store/useAuthStore';
+import { getPermissionsFromStorage, fetchAndSavePermissions } from '@/shared/common/permissionApi';
 
 // Sahifa nomlarini URL bilan bog'lab olamiz
 const pageTitles: Record<string, string> = {
@@ -76,8 +77,18 @@ export interface ChatMessage {
 }
 
 const MainLayout = memo(function MainLayout() {
-  const { user } = useAuthStore();
+  const { user, accessToken } = useAuthStore();
   const isWarehouseman = user?.roles?.includes('WAREHOUSEMAN');
+  const permissionsFetchedRef = useRef(false);
+
+  // Token bor lekin permissions localStorage da yo'q bo'lsa (masalan refresh) bir marta yuklash
+  useEffect(() => {
+    if (!accessToken || permissionsFetchedRef.current) return;
+    const stored = getPermissionsFromStorage();
+    if (stored.data.length > 0) return;
+    permissionsFetchedRef.current = true;
+    fetchAndSavePermissions().catch(() => {});
+  }, [accessToken]);
   const location = useLocation();
   const { state, toggleSidebar } = useSidebar();
   const sidebarRef = useRef<HTMLDivElement>(null);
@@ -118,10 +129,12 @@ const MainLayout = memo(function MainLayout() {
   }, [location.pathname, location.search]);
 
   useEffect(() => {
-    if (!sidebarRef.current) return;
+    const el = sidebarRef.current;
+    if (!el) return;
 
     const updateWidth = () => {
-      setSidebarWidth(sidebarRef.current!.offsetWidth);
+      if (!sidebarRef.current) return;
+      setSidebarWidth(sidebarRef.current.offsetWidth);
     };
 
     // Birinchi mount
@@ -129,7 +142,7 @@ const MainLayout = memo(function MainLayout() {
 
     // Agar collapsable bo‘lsa va o‘zgarishlar bo‘lsa
     const observer = new ResizeObserver(updateWidth);
-    observer.observe(sidebarRef.current);
+    observer.observe(el);
 
     return () => observer.disconnect();
   }, [state]);

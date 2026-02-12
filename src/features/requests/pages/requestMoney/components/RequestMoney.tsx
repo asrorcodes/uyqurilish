@@ -17,7 +17,7 @@ import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDial
 import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 import { useRequestMoney } from "../hooks/useRequestMoney";
 import { useRequestMoneyColumns } from "../hooks/useRequestMoneyColumns";
-import { permissions } from "@/shared/common/permissionApi";
+import { getPermissionsFromStorage } from "@/shared/common/permissionApi";
 import type { DataTableConfig } from "@/components/common/DataTable/types";
 import type { MoneyRequestItem } from "../types";
 import {
@@ -71,9 +71,6 @@ const STATUS_CONFIG: Record<string, { color: string; bg: string }> = {
 };
 
 // Permissions cache key
-const PERMISSIONS_CACHE_KEY = "requests:permissions:moneyrequest";
-const PERMISSIONS_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
-
 const RequestMoney = memo(function RequestMoney() {
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(20);
@@ -106,64 +103,23 @@ const RequestMoney = memo(function RequestMoney() {
     return () => clearTimeout(timer);
   }, [searchText]);
 
-  // Load permissions with cache
+  // Permissions localStorage dan (login da bir marta saqlangan)
   useEffect(() => {
-    const loadPermissions = async () => {
-      // Check cache first
-      try {
-        const cached = sessionStorage.getItem(PERMISSIONS_CACHE_KEY);
-        if (cached) {
-          const { data, timestamp } = JSON.parse(cached);
-          const now = Date.now();
-          if (now - timestamp < PERMISSIONS_CACHE_TTL) {
-            setCanCreate(Boolean(data?.isCreate));
-            setCanDelete(Boolean(data?.isDelete));
-            setCanUpdateStatus(Boolean(data?.isUpdateStatus));
-            setCanMadeMoney(Boolean(data?.isMadeMoney));
-            setCanUpdate(Boolean(data?.isUpdate));
-            return;
-          }
-        }
-      } catch (e) {
-        // Ignore cache errors
-      }
-
-      // Fetch from API
-      try {
-        const res = await permissions();
-        const list = res?.data || [];
-        const item = list.find((p: any) => p?.name === "moneyrequest");
-        const permissionData = {
-          isCreate: Boolean(item?.permission?.isCreate),
-          isDelete: Boolean(item?.permission?.isDelete),
-          isUpdateStatus: Boolean(item?.permission?.isUpdateStatus),
-          isMadeMoney: Boolean(item?.permission?.isMadeMoney),
-          isUpdate: Boolean(item?.permission?.isUpdate),
-        };
-        setCanCreate(permissionData.isCreate);
-        setCanDelete(permissionData.isDelete);
-        setCanUpdateStatus(permissionData.isUpdateStatus);
-        setCanMadeMoney(permissionData.isMadeMoney);
-        setCanUpdate(permissionData.isUpdate);
-
-        // Cache the result
-        try {
-          sessionStorage.setItem(
-            PERMISSIONS_CACHE_KEY,
-            JSON.stringify({ data: permissionData, timestamp: Date.now() }),
-          );
-        } catch (e) {
-          // Ignore cache errors
-        }
-      } catch (e) {
-        setCanCreate(false);
-        setCanDelete(false);
-        setCanUpdateStatus(false);
-        setCanMadeMoney(false);
-        setCanUpdate(false);
-      }
+    const res = getPermissionsFromStorage();
+    const list = res?.data || [];
+    const item = list.find((p: any) => p?.name === "moneyrequest");
+    const permissionData = {
+      isCreate: Boolean(item?.permission?.isCreate),
+      isDelete: Boolean(item?.permission?.isDelete),
+      isUpdateStatus: Boolean(item?.permission?.isUpdateStatus),
+      isMadeMoney: Boolean(item?.permission?.isMadeMoney),
+      isUpdate: Boolean(item?.permission?.isUpdate),
     };
-    loadPermissions();
+    setCanCreate(permissionData.isCreate);
+    setCanDelete(permissionData.isDelete);
+    setCanUpdateStatus(permissionData.isUpdateStatus);
+    setCanMadeMoney(permissionData.isMadeMoney);
+    setCanUpdate(permissionData.isUpdate);
   }, []);
 
   const {

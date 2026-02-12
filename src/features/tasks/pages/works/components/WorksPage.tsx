@@ -27,7 +27,7 @@ import { useWorkColumns } from '../config/worksTableConfig';
 import { useWorkActions } from '../config/worksTableConfig';
 import { useWorkColumns as useWorkColumnVisibility } from '../hooks/useWorkColumns';
 import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
-import { permissions } from '@/shared/common/permissionApi';
+import { getPermissionsFromStorage } from '@/shared/common/permissionApi';
 import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 
 const WorksPage = () => {
@@ -102,7 +102,7 @@ const WorksPage = () => {
   useEffect(() => {
     const loadPermissions = async () => {
       try {
-        const res = await permissions();
+        const res = getPermissionsFromStorage();
         const list = res?.data || [];
         const item = list.find((p: any) => p?.name === 'workrequest');
         setIsRequestMoney(Boolean(item?.permission?.isRequestMoney));

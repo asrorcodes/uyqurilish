@@ -59,7 +59,7 @@ import { useMemo, useState, useCallback, memo, useEffect } from "react";
 import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 import { ChangePasswordDialog } from "@/features/auth/components/ChangePasswordDialog";
 import { getRequisitionsCounts } from "@/features/requests/api/requisitionsApi";
-import { permissions } from "@/shared/common/permissionApi";
+import { getPermissionsFromStorage } from "@/shared/common/permissionApi";
 
 // Rol nomlarini o'zbek tiliga tarjima qilish
 const getRoleNameUz = (role: string): string => {
@@ -254,20 +254,10 @@ export const AppSidebar = memo(function AppSidebar({
     }
   }, [user, location.pathname]);
 
-  // Fetch permissions for requests tabs
+  // Permissions localStorage dan (login da bir marta saqlangan)
   useEffect(() => {
-    const fetchPermissions = async () => {
-      try {
-        const res = await permissions();
-        const data = res?.data || [];
-        setPermissionsData(data);
-      } catch (error) {
-        console.error("Failed to fetch permissions:", error);
-        setPermissionsData([]);
-      }
-    };
-
-    fetchPermissions();
+    const res = getPermissionsFromStorage();
+    setPermissionsData(res?.data || []);
   }, []);
 
   // Har bir tab uchun permission mavjudligini tekshirish
