@@ -1,5 +1,10 @@
 // Board types
-export type BoardStatus = 'CREATED' | 'IN_PROGRESS' | 'FINISHED' | 'ARCHIVED' | 'COMPLETED';
+export type BoardStatus =
+  | "CREATED"
+  | "IN_PROGRESS"
+  | "FINISHED"
+  | "ARCHIVED"
+  | "COMPLETED";
 
 export interface BoardWorkItem {
   id: number;
@@ -40,6 +45,7 @@ export interface BoardWorkItem {
   totalPrice: number;
   // Ordering (backenddagi order maydoni)
   order?: number;
+  buildingColor: string | null;
 }
 
 // FIXED: Separate response for Resources
@@ -87,4 +93,3 @@ export interface MoveToProgressRequest {
   end: string;
   comment?: string | null;
 }
-
