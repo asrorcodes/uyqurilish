@@ -2,6 +2,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { authApi } from "../api/authApi";
+import { queryClient } from "@/lib/queryClient";
 
 interface AuthState {
   user: {
@@ -15,7 +16,7 @@ interface AuthState {
 
   login: (username: string, password: string) => Promise<void>;
   refresh: () => Promise<boolean>;
-  logout: () => void;
+  logout: () => Promise<void>;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -79,18 +80,21 @@ export const useAuthStore = create<AuthState>()(
         }
       },
 
-      logout: () => {
-        // localStorage ni to'liq tozalash
+      logout: async () => {
+        // 1. React Query cache'ni 100% tozalash (QA / ko'p account — aralashmasin)
+        await queryClient.clear();
+        // 2. Barcha storage'larni tozalash
         localStorage.clear();
-        // sessionStorage ni ham to'liq tozalash
         sessionStorage.clear();
-        // Zustand store'ni tozalash
+        // 3. Zustand store'ni tozalash
         set({
           user: null,
           accessToken: null,
           refreshToken: null,
           error: null
         });
+        // 4. Login sahifasiga yo'naltirish
+        // window.location.href = "/auth";
       },
     }),
     {
