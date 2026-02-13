@@ -1,7 +1,8 @@
-import { memo, useMemo, useCallback } from 'react';
-import { CheckCircle2, Check, X, Eye } from 'lucide-react';
-import type { ResourceRequisitionItem, ColumnStatus } from '../types';
-import { useAuthStore } from '@/features/auth/store/useAuthStore';
+import { memo, useMemo, useCallback } from "react";
+import { CheckCircle2, Check, X, Eye } from "lucide-react";
+import type { ResourceRequisitionItem, ColumnStatus } from "../types";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
+import { formatCurrencyMln } from "@/features/requestMoney/utils/format";
 
 interface RequisitionItemCardProps {
   item: ResourceRequisitionItem;
@@ -11,20 +12,21 @@ interface RequisitionItemCardProps {
   onDragEnd: () => void;
   onMoveToPending: (
     requisitionId: number,
-    item: ResourceRequisitionItem
+    item: ResourceRequisitionItem,
   ) => void;
   onAcceptPending?: (
     requisitionId: number,
-    item: ResourceRequisitionItem
+    item: ResourceRequisitionItem,
   ) => void;
   onRejectPending?: (
     requisitionId: number,
-    item: ResourceRequisitionItem
+    item: ResourceRequisitionItem,
   ) => void;
   onEditInProgress?: (
     requisitionId: number,
-    item: ResourceRequisitionItem
+    item: ResourceRequisitionItem,
   ) => void;
+  onViewItem?: (requisitionId: number, item: ResourceRequisitionItem) => void;
   canMoveToPending?: boolean;
   canMoveFromInProgress?: boolean;
   canMoveFromSendToDone?: boolean;
@@ -49,6 +51,7 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
   onAcceptPending,
   onRejectPending,
   onEditInProgress,
+  onViewItem, // Prop sifatida qabul qilamiz
   canMoveToPending = true,
   canMoveFromInProgress,
   canMoveFromSendToDone,
@@ -62,19 +65,17 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
 
   const isDragging = useMemo(
     () => draggedItem?.item.id === item.id,
-    [draggedItem?.item.id, item.id]
+    [draggedItem?.item.id, item.id],
   );
 
   const isDraggable = useMemo(() => {
-    if (fromStatus === 'request') {
-      // So'rovlar -> Jarayonda (modal orqali)
+    if (fromStatus === "request") {
       return canMoveToPending;
     }
-    // Jarayonda va Yuborildi ustunlaridan keyingi bosqichga ko'chirish mumkin
-    if (fromStatus === 'inProgress') {
+    if (fromStatus === "inProgress") {
       return !!canMoveFromInProgress;
     }
-    if (fromStatus === 'send') {
+    if (fromStatus === "send") {
       return !!canMoveFromSendToDone;
     }
     return false;
@@ -89,64 +90,58 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
     const status = item.status?.toUpperCase();
 
     switch (status) {
-      case 'REJECTED':
+      case "REJECTED":
         return {
-          border: 'border-red-300 border-2',
-          bg: 'bg-red-50/30',
-          iconBg: 'bg-red-100',
-          iconColor: 'text-red-600',
-          hoverBorder: 'hover:border-red-400',
+          border: "border-red-300 border-2",
+          bg: "bg-red-50/30",
+          iconBg: "bg-red-100",
+          iconColor: "text-red-600",
+          hoverBorder: "hover:border-red-400",
         };
-      case 'ACCEPTED':
+      case "ACCEPTED":
         return {
-          border: 'border-green-300 border-2',
-          bg: 'bg-green-50/30',
-          iconBg: 'bg-green-100',
-          iconColor: 'text-green-600',
-          hoverBorder: 'hover:border-green-400',
+          border: "border-green-300 border-2",
+          bg: "bg-green-50/30",
+          iconBg: "bg-green-100",
+          iconColor: "text-green-600",
+          hoverBorder: "hover:border-green-400",
         };
-      case 'PENDING':
+      case "PENDING":
         return {
-          border: 'border-blue-300 border-2',
-          bg: 'bg-blue-50/30',
-          iconBg: 'bg-blue-100',
-          iconColor: 'text-blue-600',
-          hoverBorder: 'hover:border-blue-400',
+          border: "border-blue-300 border-2",
+          bg: "bg-blue-50/30",
+          iconBg: "bg-blue-100",
+          iconColor: "text-blue-600",
+          hoverBorder: "hover:border-blue-400",
         };
       default:
         return {
-          border: 'border-gray-200',
-          bg: 'bg-white',
-          iconBg: 'bg-gray-100',
-          iconColor: 'text-gray-600',
-          hoverBorder: 'hover:border-gray-300',
+          border: "border-gray-200",
+          bg: "bg-white",
+          iconBg: "bg-gray-100",
+          iconColor: "text-gray-600",
+          hoverBorder: "hover:border-gray-300",
         };
     }
   }, [item.status]);
 
-  const cardClassName = useMemo(
-    () =>
-      `${getStatusStyles.bg} ${
-        getStatusStyles.border
-      } rounded-lg p-2.5 shadow-sm transition-all duration-200 ${
-        isDraggable
-          ? `cursor-move hover:shadow-md ${getStatusStyles.hoverBorder} hover:-translate-y-0.5 active:opacity-50`
-          : fromStatus === 'request' && !canMoveToPending
-            ? 'opacity-60 cursor-not-allowed'
-            : 'hover:shadow-sm'
-      } ${isDragging ? 'opacity-50 scale-95' : ''}`,
-    [isDraggable, isDragging, getStatusStyles, fromStatus, canMoveToPending]
-  );
-
+  // Click handler logicni yangilaymiz
   const handleClick = useCallback(() => {
-    if (fromStatus === 'request' && canMoveToPending) {
+    // 1. Request bo'lsa -> Pendingga o'tkazish
+    if (fromStatus === "request" && canMoveToPending) {
       onMoveToPending(requisitionId, item);
-    } else if (
-      fromStatus === 'inProgress' &&
-      onEditInProgress &&
-      canEditInProgress
-    ) {
+      return;
+    }
+
+    // 2. Jarayonda bo'lsa -> Edit qilish
+    if (fromStatus === "inProgress" && onEditInProgress && canEditInProgress) {
       onEditInProgress(requisitionId, item);
+      return;
+    }
+
+    // 3. YANGI: Send yoki Done bo'lsa -> onViewItem chaqirish
+    if ((fromStatus === "send" || fromStatus === "done") && onViewItem) {
+      onViewItem(requisitionId, item);
     }
   }, [
     fromStatus,
@@ -156,7 +151,47 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
     canMoveToPending,
     onEditInProgress,
     canEditInProgress,
+    onViewItem, // dependency ga qo'shildi
   ]);
+
+  // Kursor stilini aniqlash uchun yordamchi o'zgaruvchi
+  const isClickable = useMemo(() => {
+    if (isDraggable) return true; // move cursor
+    if (fromStatus === "request" && canMoveToPending) return true;
+    if (fromStatus === "inProgress" && canEditInProgress) return true;
+    if ((fromStatus === "send" || fromStatus === "done") && onViewItem)
+      return true;
+    return false;
+  }, [
+    isDraggable,
+    fromStatus,
+    canMoveToPending,
+    canEditInProgress,
+    onViewItem,
+  ]);
+
+  const cardClassName = useMemo(
+    () =>
+      `${getStatusStyles.bg} ${
+        getStatusStyles.border
+      } rounded-lg p-2.5 shadow-sm transition-all duration-200 ${
+        isDraggable
+          ? `cursor-move hover:shadow-md ${getStatusStyles.hoverBorder} hover:-translate-y-0.5 active:opacity-50`
+          : isClickable
+            ? `cursor-pointer hover:shadow-md ${getStatusStyles.hoverBorder}` // Clickable bo'lsa pointer
+            : fromStatus === "request" && !canMoveToPending
+              ? "opacity-60 cursor-not-allowed"
+              : "hover:shadow-sm"
+      } ${isDragging ? "opacity-50 scale-95" : ""}`,
+    [
+      isDraggable,
+      isDragging,
+      getStatusStyles,
+      fromStatus,
+      canMoveToPending,
+      isClickable,
+    ],
+  );
 
   const handleAccept = useCallback(
     (e: React.MouseEvent) => {
@@ -165,7 +200,7 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
         onAcceptPending(requisitionId, item);
       }
     },
-    [onAcceptPending, requisitionId, item]
+    [onAcceptPending, requisitionId, item],
   );
 
   const handleReject = useCallback(
@@ -175,32 +210,32 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
         onRejectPending(requisitionId, item);
       }
     },
-    [onRejectPending, requisitionId, item]
+    [onRejectPending, requisitionId, item],
   );
 
   const handleDragStart = useCallback(
     (e: React.DragEvent) => {
       onDragStart(e, item);
     },
-    [onDragStart, item]
+    [onDragStart, item],
   );
 
   const handleImageClick = useCallback(
     (e: React.MouseEvent) => {
-      e.stopPropagation(); // Card click ni to'xtatish
+      e.stopPropagation();
       if (onClickImage && item.imageUrl) {
         onClickImage(item.imageUrl);
       }
     },
-    [onClickImage, item.imageUrl]
+    [onClickImage, item.imageUrl],
   );
 
   const hasImage = useMemo(() => !!item.imageUrl, [item.imageUrl]);
   const isSupplier = useMemo(() => {
-    return user?.roles?.includes('SUPPLIER');
+    return user?.roles?.includes("SUPPLIER");
   }, [user?.roles]);
   const isAdmin = useMemo(() => {
-    return user?.roles?.includes('ADMIN');
+    return user?.roles?.includes("ADMIN");
   }, [user?.roles]);
 
   return (
@@ -236,33 +271,30 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
           <div className="text-xs">
             <span className="text-gray-500">Сумма:</span>
             <span className="font-semibold text-gray-900 ml-1">
-              {(item.unitPrice * item.madeAmount).toLocaleString('en-US', {
-                minimumFractionDigits: 0,
-                maximumFractionDigits: 3,
-              })}
+              {formatCurrencyMln(item.unitPrice * item.madeAmount)}
             </span>
           </div>
         )}
       </div>
       <div
         className={`flex items-center justify-between mt-1.5 pt-1.5 border-t ${
-          item.status?.toUpperCase() === 'REJECTED'
-            ? 'border-red-200'
-            : item.status?.toUpperCase() === 'ACCEPTED'
-              ? 'border-green-200'
-              : item.status?.toUpperCase() === 'PENDING'
-                ? 'border-blue-200'
-                : 'border-gray-100'
+          item.status?.toUpperCase() === "REJECTED"
+            ? "border-red-200"
+            : item.status?.toUpperCase() === "ACCEPTED"
+              ? "border-green-200"
+              : item.status?.toUpperCase() === "PENDING"
+                ? "border-blue-200"
+                : "border-gray-100"
         }`}
       >
         <div className="flex items-center gap-2.5">
           <div className="text-xs">
             <span className="text-gray-500">Сўров:</span>
             <span className="font-semibold text-gray-900 ml-1">
-              {item.requestAmount.toLocaleString('en-US', {
+              {item.requestAmount.toLocaleString("en-US", {
                 minimumFractionDigits: 0,
-                maximumFractionDigits: 3,
-              })}{' '}
+                maximumFractionDigits: 0,
+              })}{" "}
               {item.unit}
             </span>
           </div>
@@ -272,13 +304,16 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
               <div className="text-xs">
                 <span className="text-gray-500">Берилди:</span>
                 <span className="font-semibold text-green-600 ml-1">
-                  {item.madeAmount}
+                  {item.madeAmount.toLocaleString("en-US", {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 0,
+                  })}
                 </span>
               </div>
             </>
           )}
           <div className="flex items-center gap-1.5 flex-shrink-0">
-            {fromStatus === 'send' && (canAcceptSend || canRejectSend) && (
+            {fromStatus === "send" && (canAcceptSend || canRejectSend) && (
               <>
                 {canAcceptSend && (
                   <button
@@ -300,7 +335,7 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
                 )}
               </>
             )}
-            {fromStatus === 'done' && (
+            {fromStatus === "done" && (
               <CheckCircle2 className="size-3.5 text-green-500" />
             )}
           </div>
