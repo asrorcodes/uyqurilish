@@ -6,7 +6,7 @@ import { useAppToast } from "@/components/common/Toast";
 import { useBuildings } from "../hooks/useBuildings";
 import { useNavigate } from "react-router-dom";
 import { BuildingDialog } from "./BuildingDialog";
-import { useMoneyTypes } from "@/features/employees/hooks/useEmployees";
+import { useMoneyTypesQuery } from "@/features/employees/hooks/useEmployees";
 import {
   buildingCreate,
   buildingUpdate,
@@ -18,7 +18,7 @@ import type { BuildingItem } from "../types/building";
 const ObjectsPage = () => {
   const toast = useAppToast();
   const navigate = useNavigate();
-  const { moneyTypes } = useMoneyTypes();
+  const { data: moneyTypes = [] } = useMoneyTypesQuery();
 
   // States
   const [page] = useState(0);

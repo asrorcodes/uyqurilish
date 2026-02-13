@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   buildingsGet,
   buildingCreate,
@@ -10,96 +11,101 @@ import {
   type BuildingCreateRequest,
   type BuildingUpdateRequest,
 } from "../types/building";
+import type { BuildingResponse } from "../types/building";
 
-import type { BuildingItem } from "../types/building";
+const OBJECTS_BUILDINGS_KEY = "objects-buildings";
+
+const buildingsQueryKey = (params: BuildingsParams) =>
+  [
+    OBJECTS_BUILDINGS_KEY,
+    params.page ?? 0,
+    params.size ?? 10,
+    params.search ?? "",
+    params.status ?? "",
+    JSON.stringify(params.sorts ?? []),
+  ] as const;
 
 // ======================================
-// BUILDINGS HOOK
+// BUILDINGS HOOK (React Query – bitta so'rov, cache)
 // ======================================
 
 export const useBuildings = (params: BuildingsParams) => {
-  const [buildings, setBuildings] = useState<BuildingItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [metadata, setMetadata] = useState({
-    page: 0,
-    size: 10,
-    total: 0,
+  const queryClient = useQueryClient();
+  const queryKey = buildingsQueryKey(params);
+
+  const {
+    data,
+    isLoading: loading,
+    error: queryError,
+    refetch: queryRefetch,
+  } = useQuery<BuildingResponse>({
+    queryKey,
+    queryFn: () => buildingsGet(params),
+    staleTime: 60 * 1000,
   });
 
-  const fetchBuildings = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await buildingsGet(params);
-      setBuildings(res.data || []);
-      setMetadata(res.metadata);
-    } catch (err: any) {
-      console.error("API Error:", err);
-      setError(err.message || "Ma'lumot yuklashda xatolik yuz berdi");
-      setBuildings([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const buildings = data?.data ?? [];
+  const metadata = data?.metadata ?? { page: 0, size: 10, total: 0 };
+  const error = queryError
+    ? (queryError as Error)?.message ?? "Ma'lumot yuklashda xatolik yuz berdi"
+    : null;
 
-  useEffect(() => {
-    fetchBuildings();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    params.page,
-    params.size,
-    params.search,
-    params.status,
-    params.sorts,
-  ]);
+  const invalidate = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: [OBJECTS_BUILDINGS_KEY] });
+  }, [queryClient]);
 
-  // ======================================
-  // CRUD OPERATIONS
-  // ======================================
+  const createBuilding = useCallback(
+    async (data: BuildingCreateRequest) => {
+      try {
+        await buildingCreate(data);
+        await invalidate();
+        await queryRefetch();
+        return { success: true };
+      } catch (err: any) {
+        return { success: false, error: err.message };
+      }
+    },
+    [invalidate, queryRefetch]
+  );
 
-  const createBuilding = async (data: BuildingCreateRequest) => {
-    try {
-      await buildingCreate(data);
-      await fetchBuildings();
-      return { success: true };
-    } catch (err: any) {
-      console.error("Create Error:", err);
-      return { success: false, error: err.message };
-    }
-  };
+  const updateBuilding = useCallback(
+    async (id: number, data: BuildingUpdateRequest) => {
+      try {
+        await buildingUpdate(id, data);
+        await invalidate();
+        await queryRefetch();
+        return { success: true };
+      } catch (err: any) {
+        return { success: false, error: err.message };
+      }
+    },
+    [invalidate, queryRefetch]
+  );
 
-  const updateBuilding = async (id: number, data: BuildingUpdateRequest) => {
-    try {
-      await buildingUpdate(id, data);
-      await fetchBuildings();
-      return { success: true };
-    } catch (err: any) {
-      console.error("Update Error:", err);
-      return { success: false, error: err.message };
-    }
-  };
+  const deleteBuilding = useCallback(
+    async (id: number) => {
+      try {
+        await buildingDelete(id);
+        await invalidate();
+        await queryRefetch();
+        return { success: true };
+      } catch (err: any) {
+        return { success: false, error: err.message };
+      }
+    },
+    [invalidate, queryRefetch]
+  );
 
-  const deleteBuilding = async (id: number) => {
-    try {
-      await buildingDelete(id);
-      await fetchBuildings();
-      return { success: true };
-    } catch (err: any) {
-      console.error("Delete Error:", err);
-      return { success: false, error: err.message };
-    }
-  };
+  const refetch = useCallback(() => queryRefetch(), [queryRefetch]);
 
   return {
     buildings,
     loading,
     error,
     metadata,
-    // CRUD
     createBuilding,
     updateBuilding,
     deleteBuilding,
-    refetch: fetchBuildings,
+    refetch,
   };
 };

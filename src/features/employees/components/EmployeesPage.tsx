@@ -2,7 +2,7 @@ import { useState, useMemo, useCallback, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { DataTable } from '@/components/common/DataTable';
 import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
-import { useEmployees, useMoneyTypes } from '../hooks/useEmployees';
+import { useEmployees, useMoneyTypesQuery } from '../hooks/useEmployees';
 import { useBuildings } from '@/hooks/common/useBuildings';
 import { useRoles } from '@/hooks/common/useRoles';
 import { useEmployeeColumns } from '../hooks/useEmployeeColumns';
@@ -84,7 +84,7 @@ const EmployeesPage = () => {
   });
 
   const { buildings } = useBuildings();
-  const { moneyTypes } = useMoneyTypes();
+  const { data: moneyTypes = [] } = useMoneyTypesQuery();
   const { roles } = useRoles();
 
   // Chief rolini topish va filtrlash

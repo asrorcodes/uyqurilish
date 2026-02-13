@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   employeesGet,
   employeeCreate,
@@ -8,130 +9,144 @@ import {
   type EmployeesParams,
 } from '../api/employeeApi';
 import type {
-  EmployeeItem,
+  EmployeeResponse,
   MoneyTypeItem,
   EmployeeCreateRequest,
   EmployeeUpdateRequest,
 } from '../types/index';
 
+// Query key – stabil key uchun (params ob'ekt har render yangi bo'lsa ham)
+const employeesQueryKey = (params: EmployeesParams) =>
+  [
+    'employees',
+    params.page ?? 0,
+    params.size ?? 10,
+    params.search ?? '',
+    params.status ?? '',
+    params.buildingId ?? '',
+    params.roleId ?? '',
+    JSON.stringify(params.sorts ?? []),
+  ] as const;
+
 // ======================================
-// EMPLOYEES HOOK
+// EMPLOYEES HOOK (React Query – bitta so'rov, cache)
 // ======================================
 
 export const useEmployees = (params: EmployeesParams) => {
-  const [employees, setEmployees] = useState<EmployeeItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [metadata, setMetadata] = useState({
-    page: 0,
-    size: 10,
-    total: 0,
+  const queryClient = useQueryClient();
+  const queryKey = employeesQueryKey(params);
+
+  const {
+    data,
+    isLoading: loading,
+    error: queryError,
+    refetch: queryRefetch,
+  } = useQuery<EmployeeResponse>({
+    queryKey,
+    queryFn: () => employeesGet(params),
+    staleTime: 60 * 1000,
   });
 
-  const fetchEmployees = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await employeesGet(params);
-      setEmployees(res.data || []);
-      setMetadata(res.metadata);
-    } catch (err: any) {
-      console.error('API Error:', err);
-      const errorMessage =
-        err?.response?.data?.message ||
-        err.message ||
-        "Ma'lumot yuklashda xatolik yuz berdi";
-      setError(errorMessage);
-      setEmployees([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const employees = data?.data ?? [];
+  const metadata = data?.metadata ?? { page: 0, size: 10, total: 0 };
+  const error = queryError
+    ? (queryError as Error)?.message ?? "Ma'lumot yuklashda xatolik yuz berdi"
+    : null;
 
-  useEffect(() => {
-    fetchEmployees();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    params.page,
-    params.size,
-    params.search,
-    params.status,
-    params.buildingId,
-    params.roleId,
-    params.sorts,
-  ]);
+  const invalidate = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: ['employees'] });
+  }, [queryClient]);
 
-  // ======================================
-  // CRUD OPERATIONS
-  // ======================================
+  const createEmployee = useCallback(
+    async (data: EmployeeCreateRequest) => {
+      try {
+        const res = await employeeCreate(data);
+        await invalidate();
+        await queryRefetch();
+        return {
+          success: true,
+          data: res.data,
+          status: res.status,
+        };
+      } catch (err: any) {
+        return {
+          success: false,
+          message:
+            err?.response?.data?.message ||
+            err?.message ||
+            "Xodim qo'shishda xatolik",
+          status: err?.response?.status,
+        };
+      }
+    },
+    [invalidate, queryRefetch]
+  );
 
-  const createEmployee = async (data: EmployeeCreateRequest) => {
-    try {
-      const res = await employeeCreate(data);
-      await fetchEmployees();
-      return {
-        success: true,
-        data: res.data,
-        status: res.status,
-      };
-    } catch (err: any) {
-      return {
-        success: false,
-        message:
+  const updateEmployee = useCallback(
+    async (id: number, data: EmployeeUpdateRequest) => {
+      try {
+        await employeeUpdate(id, data);
+        await invalidate();
+        await queryRefetch();
+        return { success: true };
+      } catch (err: any) {
+        const errorMessage =
           err?.response?.data?.message ||
-          err?.message ||
-          "Xodim qo'shishda xatolik",
-        status: err?.response?.status,
-      };
-    }
-  };
+          err.message ||
+          'Xodim yangilashda xatolik';
+        return { success: false, error: errorMessage };
+      }
+    },
+    [invalidate, queryRefetch]
+  );
 
-  const updateEmployee = async (id: number, data: EmployeeUpdateRequest) => {
-    try {
-      await employeeUpdate(id, data);
-      await fetchEmployees();
-      return { success: true };
-    } catch (err: any) {
-      console.error('Update Error:', err);
-      const errorMessage =
-        err?.response?.data?.message ||
-        err.message ||
-        'Xodim yangilashda xatolik';
-      return { success: false, error: errorMessage };
-    }
-  };
+  const deleteEmployee = useCallback(
+    async (id: number) => {
+      try {
+        await employeeDelete(id);
+        await invalidate();
+        await queryRefetch();
+        return { success: true };
+      } catch (err: any) {
+        const errorMessage =
+          err?.response?.data?.message ||
+          err.message ||
+          "Xodim o'chirishda xatolik";
+        return { success: false, error: errorMessage };
+      }
+    },
+    [invalidate, queryRefetch]
+  );
 
-  const deleteEmployee = async (id: number) => {
-    try {
-      await employeeDelete(id);
-      await fetchEmployees();
-      return { success: true };
-    } catch (err: any) {
-      console.error('Delete Error:', err);
-      const errorMessage =
-        err?.response?.data?.message ||
-        err.message ||
-        "Xodim o'chirishda xatolik";
-      return { success: false, error: errorMessage };
-    }
-  };
+  const refetch = useCallback(() => queryRefetch(), [queryRefetch]);
 
   return {
     employees,
     loading,
     error,
     metadata,
-    // CRUD
     createEmployee,
     updateEmployee,
     deleteEmployee,
-    refetch: fetchEmployees,
+    refetch,
   };
 };
 
 // ======================================
-// MONEY TYPES HOOK
+// MONEY TYPES HOOKS
 // ======================================
+
+/** React Query – bitta so'rov, barcha consumer'lar cache'dan foydalanadi (/moneys/types) */
+export const useMoneyTypesQuery = () => {
+  return useQuery<MoneyTypeItem[]>({
+    queryKey: ['moneyTypes'],
+    queryFn: async () => {
+      const res = await getMoneyTypes();
+      return res.data ?? [];
+    },
+    staleTime: 10 * 60 * 1000,
+  });
+};
 
 export const useMoneyTypes = () => {
   const [moneyTypes, setMoneyTypes] = useState<MoneyTypeItem[]>([]);

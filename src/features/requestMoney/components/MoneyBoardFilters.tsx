@@ -14,8 +14,10 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
-import { useBuildings } from '@/hooks/common/useBuildings';
-import { useEmployees } from '@/features/employees/hooks/useEmployees';
+import {
+  useRequestMoneyBuildings,
+  useRequestMoneyStaffs,
+} from '../hooks/useRequestMoneyLookups';
 import type { MoneyBoardFiltersType } from '../types';
 import type { MoneyRequisitionStatus } from '../types';
 
@@ -65,11 +67,8 @@ export const MoneyBoardFilters = memo(function MoneyBoardFilters({
   const [dateRangeOpen, setDateRangeOpen] = useState(false);
   const isPending = localSearch !== (filters.search || '');
 
-  const { buildings, loading: buildingsLoading } = useBuildings();
-  const { employees, loading: employeesLoading } = useEmployees({
-    page: 0,
-    size: 1000,
-  });
+  const { data: buildings = [], isLoading: buildingsLoading } = useRequestMoneyBuildings();
+  const { data: employees = [], isLoading: employeesLoading } = useRequestMoneyStaffs();
 
   useEffect(() => {
     setLocalSearch(filters.search || '');
