@@ -1,35 +1,35 @@
-import { memo, useCallback, useMemo } from 'react';
-import { Package as PackageIcon } from 'lucide-react';
+import { memo, useCallback, useMemo } from "react";
+import { Package as PackageIcon } from "lucide-react";
 import type {
   ResourceRequisitionItem,
   ColumnStatus,
   ResourceRequisitionItemsGroups,
-} from '../types';
-import { RequisitionItemCard } from './RequisitionItemCard';
+} from "../types";
+import { RequisitionItemCard } from "./RequisitionItemCard";
 
 interface RequisitionColumnsProps {
   requisitionId: number;
   groups: ResourceRequisitionItemsGroups;
   onMoveToPending: (
     requisitionId: number,
-    item: ResourceRequisitionItem
+    item: ResourceRequisitionItem,
   ) => void;
   onMoveToDone: (
     requisitionId: number,
     item: ResourceRequisitionItem,
-    targetStatus: ColumnStatus
+    targetStatus: ColumnStatus,
   ) => void;
   onAcceptPending?: (
     requisitionId: number,
-    item: ResourceRequisitionItem
+    item: ResourceRequisitionItem,
   ) => void;
   onRejectPending?: (
     requisitionId: number,
-    item: ResourceRequisitionItem
+    item: ResourceRequisitionItem,
   ) => void;
   onEditInProgress?: (
     requisitionId: number,
-    item: ResourceRequisitionItem
+    item: ResourceRequisitionItem,
   ) => void;
   canMoveToPending?: boolean;
   draggedItem: {
@@ -43,10 +43,11 @@ interface RequisitionColumnsProps {
       item: ResourceRequisitionItem;
       requisitionId: number;
       fromStatus: ColumnStatus;
-    } | null
+    } | null,
   ) => void;
   onDragOverColumnChange: (column: ColumnStatus | null) => void;
   handleImageClick?: (imageUrl: string) => void;
+  onViewItem?: (requisitionId: number, item: ResourceRequisitionItem) => void;
 }
 
 export const RequisitionColumns = memo(function RequisitionColumns({
@@ -63,31 +64,32 @@ export const RequisitionColumns = memo(function RequisitionColumns({
   onDragItemChange,
   onDragOverColumnChange,
   handleImageClick,
+  onViewItem,
 }: RequisitionColumnsProps) {
   // Permissions from backend per column
   const canRequestToInProgress = useMemo(
     () => !!groups.request.permissions?.made_resources && canMoveToPending,
-    [groups.request.permissions?.made_resources, canMoveToPending]
+    [groups.request.permissions?.made_resources, canMoveToPending],
   );
 
   const canInProgressToSend = useMemo(
     () => !!groups.inProgress.permissions?.to_send,
-    [groups.inProgress.permissions?.to_send]
+    [groups.inProgress.permissions?.to_send],
   );
 
   const canInProgressEdit = useMemo(
     () => !!groups.inProgress.permissions?.made_resources,
-    [groups.inProgress.permissions?.made_resources]
+    [groups.inProgress.permissions?.made_resources],
   );
 
   const canSendToDoneAccept = useMemo(
     () => !!groups.send.permissions?.to_accepted,
-    [groups.send.permissions?.to_accepted]
+    [groups.send.permissions?.to_accepted],
   );
 
   const canSendToDoneReject = useMemo(
     () => !!groups.send.permissions?.to_rejected,
-    [groups.send.permissions?.to_rejected]
+    [groups.send.permissions?.to_rejected],
   );
 
   const totalItems = useMemo(
@@ -101,25 +103,25 @@ export const RequisitionColumns = memo(function RequisitionColumns({
       groups.inProgress?.items?.length,
       groups.send?.items?.length,
       groups.done?.items?.length,
-    ]
+    ],
   );
 
   const renderColumn = useCallback(
     (
       _label: string,
       items: ResourceRequisitionItem[] | undefined,
-      fromStatus: ColumnStatus
+      fromStatus: ColumnStatus,
     ) => {
       const handleDragStart = (
         e: React.DragEvent,
-        item: ResourceRequisitionItem
+        item: ResourceRequisitionItem,
       ) => {
-        e.dataTransfer.setData('itemId', String(item.id));
+        e.dataTransfer.setData("itemId", String(item.id));
         e.dataTransfer.setData(
-          'application/json',
-          JSON.stringify({ item, requisitionId, fromStatus })
+          "application/json",
+          JSON.stringify({ item, requisitionId, fromStatus }),
         );
-        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.effectAllowed = "move";
         onDragItemChange({ item, requisitionId, fromStatus });
       };
 
@@ -137,39 +139,39 @@ export const RequisitionColumns = memo(function RequisitionColumns({
 
           // So'rovlar -> Jarayonda (modal ochiladi)
           if (
-            sourceStatus === 'request' &&
-            fromStatus === 'inProgress' &&
+            sourceStatus === "request" &&
+            fromStatus === "inProgress" &&
             canRequestToInProgress
           ) {
-            e.dataTransfer.dropEffect = 'move';
+            e.dataTransfer.dropEffect = "move";
             onDragOverColumnChange(fromStatus);
             return;
           }
 
           // Jarayonda -> Yuborildi
           if (
-            sourceStatus === 'inProgress' &&
-            fromStatus === 'send' &&
+            sourceStatus === "inProgress" &&
+            fromStatus === "send" &&
             canInProgressToSend
           ) {
-            e.dataTransfer.dropEffect = 'move';
+            e.dataTransfer.dropEffect = "move";
             onDragOverColumnChange(fromStatus);
             return;
           }
 
           // Yuborildi -> Yakunlandi
           if (
-            sourceStatus === 'send' &&
-            fromStatus === 'done' &&
+            sourceStatus === "send" &&
+            fromStatus === "done" &&
             canSendToDoneAccept
           ) {
-            e.dataTransfer.dropEffect = 'move';
+            e.dataTransfer.dropEffect = "move";
             onDragOverColumnChange(fromStatus);
             return;
           }
         }
 
-        e.dataTransfer.dropEffect = 'none';
+        e.dataTransfer.dropEffect = "none";
         onDragOverColumnChange(null);
       };
 
@@ -194,9 +196,9 @@ export const RequisitionColumns = memo(function RequisitionColumns({
         e.stopPropagation();
         onDragOverColumnChange(null);
 
-        const raw = e.dataTransfer.getData('application/json');
+        const raw = e.dataTransfer.getData("application/json");
         if (!raw) {
-          console.error('No drag data found');
+          console.error("No drag data found");
           onDragItemChange(null);
           return;
         }
@@ -210,34 +212,34 @@ export const RequisitionColumns = memo(function RequisitionColumns({
           } = parsed;
 
           if (!item || !reqId || !sourceStatus) {
-            console.error('Invalid drag data:', parsed);
+            console.error("Invalid drag data:", parsed);
             onDragItemChange(null);
             return;
           }
 
           if (
-            sourceStatus === 'request' &&
-            fromStatus === 'inProgress' &&
+            sourceStatus === "request" &&
+            fromStatus === "inProgress" &&
             canRequestToInProgress
           ) {
             onMoveToPending(reqId, item);
           } else if (
-            sourceStatus === 'inProgress' &&
-            fromStatus === 'send' &&
+            sourceStatus === "inProgress" &&
+            fromStatus === "send" &&
             canInProgressToSend
           ) {
-            onMoveToDone(reqId, item, 'send');
+            onMoveToDone(reqId, item, "send");
           } else if (
-            sourceStatus === 'send' &&
-            fromStatus === 'done' &&
+            sourceStatus === "send" &&
+            fromStatus === "done" &&
             canSendToDoneAccept
           ) {
-            onMoveToDone(reqId, item, 'done');
+            onMoveToDone(reqId, item, "done");
           }
 
           onDragItemChange(null);
         } catch (error) {
-          console.error('Error parsing drag data:', error);
+          console.error("Error parsing drag data:", error);
           onDragItemChange(null);
         }
       };
@@ -245,14 +247,14 @@ export const RequisitionColumns = memo(function RequisitionColumns({
       const isDragOver = dragOverColumn === fromStatus;
       const canAcceptDrop =
         draggedItem &&
-        ((draggedItem.fromStatus === 'request' &&
-          fromStatus === 'inProgress' &&
+        ((draggedItem.fromStatus === "request" &&
+          fromStatus === "inProgress" &&
           canRequestToInProgress) ||
-          (draggedItem.fromStatus === 'inProgress' &&
-            fromStatus === 'send' &&
+          (draggedItem.fromStatus === "inProgress" &&
+            fromStatus === "send" &&
             canInProgressToSend) ||
-          (draggedItem.fromStatus === 'send' &&
-            fromStatus === 'done' &&
+          (draggedItem.fromStatus === "send" &&
+            fromStatus === "done" &&
             canSendToDoneAccept));
 
       //   const getColumnIcon = () => {
@@ -269,16 +271,16 @@ export const RequisitionColumns = memo(function RequisitionColumns({
 
       const getColumnBg = () => {
         if (isDragOver && canAcceptDrop) {
-          return 'bg-blue-100 border-2 border-blue-400 border-dashed';
+          return "bg-blue-100 border-2 border-blue-400 border-dashed";
         }
-        if (fromStatus === 'request') {
-          return 'bg-orange-50/50 border border-orange-200/50';
-        } else if (fromStatus === 'inProgress') {
-          return 'bg-blue-50/50 border border-blue-200/50';
-        } else if (fromStatus === 'send') {
-          return 'bg-purple-50/50 border border-purple-200/50';
+        if (fromStatus === "request") {
+          return "bg-orange-50/50 border border-orange-200/50";
+        } else if (fromStatus === "inProgress") {
+          return "bg-blue-50/50 border border-blue-200/50";
+        } else if (fromStatus === "send") {
+          return "bg-purple-50/50 border border-purple-200/50";
         } else {
-          return 'bg-green-50/50 border border-green-200/50';
+          return "bg-green-50/50 border border-green-200/50";
         }
       };
 
@@ -311,25 +313,26 @@ export const RequisitionColumns = memo(function RequisitionColumns({
                 onAcceptPending={onAcceptPending}
                 onRejectPending={onRejectPending}
                 onEditInProgress={onEditInProgress}
+                onViewItem={onViewItem}
                 canMoveToPending={
-                  fromStatus === 'request'
+                  fromStatus === "request"
                     ? canRequestToInProgress
                     : canMoveToPending
                 }
                 canMoveFromInProgress={
-                  fromStatus === 'inProgress' ? canInProgressToSend : undefined
+                  fromStatus === "inProgress" ? canInProgressToSend : undefined
                 }
                 canMoveFromSendToDone={
-                  fromStatus === 'send' ? canSendToDoneAccept : undefined
+                  fromStatus === "send" ? canSendToDoneAccept : undefined
                 }
                 canEditInProgress={
-                  fromStatus === 'inProgress' ? canInProgressEdit : undefined
+                  fromStatus === "inProgress" ? canInProgressEdit : undefined
                 }
                 canAcceptSend={
-                  fromStatus === 'send' ? canSendToDoneAccept : undefined
+                  fromStatus === "send" ? canSendToDoneAccept : undefined
                 }
                 canRejectSend={
-                  fromStatus === 'send' ? canSendToDoneReject : undefined
+                  fromStatus === "send" ? canSendToDoneReject : undefined
                 }
                 draggedItem={draggedItem}
                 onClickImage={handleImageClick}
@@ -354,7 +357,7 @@ export const RequisitionColumns = memo(function RequisitionColumns({
       onRejectPending,
       canMoveToPending,
       requisitionId,
-    ]
+    ],
   );
 
   if (totalItems === 0) {
@@ -368,10 +371,10 @@ export const RequisitionColumns = memo(function RequisitionColumns({
 
   return (
     <div className="grid grid-cols-4 gap-5">
-      {renderColumn('Сўровлар', groups.request.items, 'request')}
-      {renderColumn('Жараёнда', groups.inProgress.items, 'inProgress')}
-      {renderColumn('Юборилди', groups.send.items, 'send')}
-      {renderColumn('Якунланди', groups.done.items, 'done')}
+      {renderColumn("Сўровлар", groups.request.items, "request")}
+      {renderColumn("Жараёнда", groups.inProgress.items, "inProgress")}
+      {renderColumn("Юборилди", groups.send.items, "send")}
+      {renderColumn("Якунланди", groups.done.items, "done")}
     </div>
   );
 });
