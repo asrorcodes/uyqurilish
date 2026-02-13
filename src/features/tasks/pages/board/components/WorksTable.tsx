@@ -232,6 +232,7 @@ export const WorksTable = memo(function WorksTable({
         completedAmount: detail.completeAmount,
         totalAmount: detail.amount,
         totalPrice: detail.amount * detail.unitPrice,
+        buildingColor: null
       };
     },
     []
@@ -277,6 +278,7 @@ export const WorksTable = memo(function WorksTable({
         completedAmount: completeAmount,
         totalAmount: item.amount,
         totalPrice: item.amount * (item.unitPrice ?? 0),
+        buildingColor: null
       };
     },
     []

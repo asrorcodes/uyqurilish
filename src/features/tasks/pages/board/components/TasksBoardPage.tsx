@@ -9,7 +9,7 @@ import { CreateWorkModal } from './CreateWorkModal';
 import { RequestMoneyModal } from './RequestMoneyModal';
 import { useAppToast } from '@/components/common/Toast';
 import { updateWorkStatus, archiveCreatedWorks } from '../api/boardApi';
-import { permissions } from '@/shared/common/permissionApi';
+import { getPermissionsFromStorage } from '@/shared/common/permissionApi';
 import type {
   BoardFilters as BoardFiltersType,
   BoardWorkItem,
@@ -22,6 +22,18 @@ import { useAuthStore } from '@/features/auth/store/useAuthStore';
 import { Loader2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useBoardHeader } from '../context/BoardHeaderContext';
+
+type PermissionItem = {
+  name?: string;
+  permission?: {
+    isRequestMoney?: boolean;
+    isCreate?: boolean;
+    isUpdateStatus?: boolean;
+    isUpdateChildStatus?: boolean;
+    isUpdate?: boolean;
+    isDelete?: boolean;
+  };
+};
 
 const TasksBoardPage = () => {
   const toast = useAppToast();
@@ -220,53 +232,35 @@ const TasksBoardPage = () => {
     }
   }, [categories, categoryFilterInitialized]);
 
-  // Fetch permissions for workrequest
+  // Permissions localStorage dan (login da bir marta saqlangan)
   useEffect(() => {
-    const fetchPermissions = async () => {
-      try {
-        const res = await permissions();
-        const list = res?.data || [];
-        const workRequestItem = list.find(
-          (p: any) => p?.name === 'workrequest'
-        );
+    const res = getPermissionsFromStorage();
+    const list = (res?.data || []) as PermissionItem[];
+    const workRequestItem = list.find(
+      (p) => p?.name === 'workrequest'
+    );
 
-        if (workRequestItem?.permission) {
-          setWorkRequestPermissions({
-            isRequestMoney: Boolean(workRequestItem.permission.isRequestMoney),
-            isCreate: Boolean(workRequestItem.permission.isCreate),
-            isUpdateStatus: Boolean(workRequestItem.permission.isUpdateStatus),
-            isUpdateChildStatus: Boolean(
-              workRequestItem.permission.isUpdateChildStatus
-            ),
-            isUpdate: Boolean(workRequestItem.permission.isUpdate),
-            isDelete: Boolean(workRequestItem.permission.isDelete),
-          });
-        } else {
-          // Agar permission yo'q bo'lsa, barcha false
-          setWorkRequestPermissions({
-            isRequestMoney: false,
-            isCreate: false,
-            isUpdateStatus: false,
-            isUpdateChildStatus: false,
-            isUpdate: false,
-            isDelete: false,
-          });
-        }
-      } catch (error) {
-        console.error('Error loading permissions:', error);
-        // Xatolik bo'lsa, barcha false
-        setWorkRequestPermissions({
-          isRequestMoney: false,
-          isCreate: false,
-          isUpdateStatus: false,
-          isUpdateChildStatus: false,
-          isUpdate: false,
-          isDelete: false,
-        });
-      }
-    };
-
-    fetchPermissions();
+    if (workRequestItem?.permission) {
+      setWorkRequestPermissions({
+        isRequestMoney: Boolean(workRequestItem.permission.isRequestMoney),
+        isCreate: Boolean(workRequestItem.permission.isCreate),
+        isUpdateStatus: Boolean(workRequestItem.permission.isUpdateStatus),
+        isUpdateChildStatus: Boolean(
+          workRequestItem.permission.isUpdateChildStatus
+        ),
+        isUpdate: Boolean(workRequestItem.permission.isUpdate),
+        isDelete: Boolean(workRequestItem.permission.isDelete),
+      });
+    } else {
+      setWorkRequestPermissions({
+        isRequestMoney: false,
+        isCreate: false,
+        isUpdateStatus: false,
+        isUpdateChildStatus: false,
+        isUpdate: false,
+        isDelete: false,
+      });
+    }
   }, []);
 
   const handleFiltersChange = useCallback((nextFilters: BoardFiltersType) => {

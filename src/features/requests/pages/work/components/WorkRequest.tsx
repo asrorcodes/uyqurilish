@@ -1,7 +1,7 @@
 import { Plus, Trash2, Save, X, Search, Settings2 } from 'lucide-react';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { permissions } from '@/shared/common/permissionApi';
+import { getPermissionsFromStorage } from '@/shared/common/permissionApi';
 import { Input } from '@/components/ui/input';
 import { DataTree } from '@/components/common/TreeTable';
 import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
@@ -141,7 +141,7 @@ const WorkRequest = () => {
   useEffect(() => {
     const loadPermissions = async () => {
       try {
-        const res = await permissions();
+        const res = getPermissionsFromStorage();
         const list = res?.data || [];
         const item = list.find((p: any) => p?.name === 'workrequest');
         const isCreate = Boolean(item?.permission?.isCreate);

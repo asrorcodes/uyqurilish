@@ -134,6 +134,50 @@ export const CurrencyConversionDialog = ({
     isUsdUzsConversion,
   ]);
 
+  // YANGI: "Dan miqdor" o'zgarganda "Ga miqdor"ni avtomatik hisoblash
+  const handleFromAmountChange = useCallback(
+    (value: number | null) => {
+      setFromAmount(value);
+
+      if (!value) {
+        setToAmount(null);
+        setHasToAmountError(false);
+        return;
+      }
+
+      // Valyuta kodlarini aniqlash
+      const fromCode = moneyTypes
+        .find((m) => m.id === fromMoneyTypeId)
+        ?.code.toUpperCase();
+      const toCode = moneyTypes
+        .find((m) => m.id === toMoneyTypeId)
+        ?.code.toUpperCase();
+
+      const isToUzs = toCode === "UZS" || toCode === "SO'M" || toCode === "SUM";
+      const isFromUzs =
+        fromCode === "UZS" || fromCode === "SO'M" || fromCode === "SUM";
+
+      let calculatedAmount = value;
+
+      // MANTIQ:
+      if (fromCode === "USD" && isToUzs) {
+        // USD -> UZS (Ko'paytirish)
+        calculatedAmount = value * currentRate;
+      } else if (isFromUzs && toCode === "USD") {
+        // UZS -> USD (Bo'lish)
+        calculatedAmount = value / currentRate;
+      } else {
+        // Bank, Naqd va boshqa bir xil valyutalar yoki boshqa kombinatsiyalar -> 1 ga 1
+        calculatedAmount = value;
+      }
+
+      // Natijani yozish (foydalanuvchi keyin o'zgartira oladi)
+      setToAmount(calculatedAmount);
+      setHasToAmountError(false); // Avto hisoblanganda odatda xato bo'lmaydi
+    },
+    [fromMoneyTypeId, toMoneyTypeId, moneyTypes, currentRate],
+  );
+
   // Qo'shimcha xarajat
   const additionalExpense = useCallback(() => {
     const maxAmount = getMaxToAmount();
@@ -222,9 +266,14 @@ export const CurrencyConversionDialog = ({
         return;
       }
 
+      // User o'zi o'zgartirganda limitdan oshib ketmaganini tekshirish
       const maxAmount = getMaxToAmount();
-      if (maxAmount > 0 && value > maxAmount) {
+      // Kichik xatolik (floating point) uchun epsilon qo'shish mumkin,
+      // lekin hozircha qat'iy tekshiramiz.
+      if (maxAmount > 0 && value > maxAmount + 0.01) {
         setHasToAmountError(true);
+        // Toast shart emas, qizil rang yetarli bo'lishi mumkin,
+        // lekin ogohlantirish qoldiramiz
         toast.error(
           "Хатолик",
           `Миқдор ${maxAmount.toLocaleString("uz-UZ", {
@@ -326,11 +375,8 @@ export const CurrencyConversionDialog = ({
               </Label>
               <FormattedNumberInput
                 value={fromAmount}
-                onChange={(value) => {
-                  setFromAmount(value);
-                  setToAmount(null);
-                  setHasToAmountError(false);
-                }}
+                // BU YERDA O'ZGARISH: maxsus hendlerni ulaymiz
+                onChange={handleFromAmountChange}
                 placeholder="0.00"
                 allowDecimals={true}
                 emptyWhenZero={true}
@@ -391,12 +437,18 @@ export const CurrencyConversionDialog = ({
                 placeholder="0.00"
                 allowDecimals={true}
                 emptyWhenZero={true}
-                inputProps={{ id: "toAmount" }}
+                inputProps={{
+                  id: "toAmount",
+                  // Xatolik bo'lsa qizil hoshiya
+                  className: hasToAmountError
+                    ? "border-red-500 focus-visible:ring-red-500"
+                    : "",
+                }}
               />
             </div>
           </div>
 
-          {/* Qo'shimcha xarajat info - har doim ko'rsatiladi */}
+          {/* Qo'shimcha xarajat info */}
           {fromAmount &&
             fromAmount > 0 &&
             toAmount &&
@@ -418,6 +470,13 @@ export const CurrencyConversionDialog = ({
                 </div>
               </div>
             )}
+
+          {/* Xatolik xabari - input ostida */}
+          {hasToAmountError && (
+            <p className="text-sm text-red-500">
+              Миқдор рухsat etilganidan oshib ketdi
+            </p>
+          )}
         </div>
 
         <DialogFooter>
