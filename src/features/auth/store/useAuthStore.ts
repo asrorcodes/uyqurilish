@@ -29,7 +29,6 @@ export const useAuthStore = create<AuthState>()(
       loading: false,
       error: null,
 
-
       login: async (username, password) => {
         set({ loading: true, error: null });
         try {
@@ -41,7 +40,7 @@ export const useAuthStore = create<AuthState>()(
             accessToken: data.accessToken,
             refreshToken: data.refreshToken,
             loading: false,
-            error: null
+            error: null,
           });
 
           localStorage.setItem("token", data.accessToken);
@@ -98,14 +97,14 @@ export const useAuthStore = create<AuthState>()(
           user: null,
           accessToken: null,
           refreshToken: null,
-          error: null
+          error: null,
         });
         // 4. Login sahifasiga yo'naltirish
-        // window.location.href = "/auth";cccccc
+        window.location.href = "/auth";
       },
     }),
     {
-      name: "auth-storage", 
-    }
-  )
+      name: "auth-storage",
+    },
+  ),
 );
