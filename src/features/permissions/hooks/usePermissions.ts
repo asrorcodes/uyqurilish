@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   permissionsGet,
   permissionCreate,
@@ -6,85 +7,90 @@ import {
   permissionDelete,
 } from "../api/permissionsApi";
 import type {
-  PermissionItem,
   PermissionCreateRequest,
   PermissionUpdateRequest,
 } from "../types/index";
+import type { PermissionsResponse } from "../types/index";
+
+const PERMISSIONS_QUERY_KEY = ["permissions", "configurations"] as const;
 
 // ======================================
-// PERMISSIONS HOOK
+// PERMISSIONS HOOK (React Query – bitta so'rov, cache)
 // ======================================
 
 export const usePermissions = () => {
-  const [permissions, setPermissions] = useState<PermissionItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [metadata, setMetadata] = useState({
-    page: 0,
-    size: 10,
-    total: 0,
+  const queryClient = useQueryClient();
+
+  const {
+    data,
+    isLoading: loading,
+    error: queryError,
+    refetch: queryRefetch,
+  } = useQuery<PermissionsResponse>({
+    queryKey: PERMISSIONS_QUERY_KEY,
+    queryFn: permissionsGet,
+    staleTime: 60 * 1000,
   });
 
-  const fetchPermissions = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await permissionsGet();
-      setPermissions(res.data || []);
-      setMetadata(res.metadata || { page: 0, size: 10, total: 0 });
-    } catch (err: any) {
-      console.error("API Error:", err);
-      const errorMessage = err?.response?.data?.message || err.message || "Ma'lumot yuklashda xatolik yuz berdi";
-      setError(errorMessage);
-      setPermissions([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const permissions = data?.data ?? [];
+  const metadata = data?.metadata ?? { page: 0, size: 10, total: 0 };
+  const error = queryError
+    ? (queryError as Error)?.message ?? "Ma'lumot yuklashda xatolik yuz berdi"
+    : null;
 
-  useEffect(() => {
-    fetchPermissions();
-  }, []);
+  const invalidate = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: PERMISSIONS_QUERY_KEY });
+  }, [queryClient]);
 
-  // ======================================
-  // CRUD OPERATIONS
-  // ======================================
+  const createPermission = useCallback(
+    async (data: PermissionCreateRequest) => {
+      try {
+        await permissionCreate(data);
+        await invalidate();
+        await queryRefetch();
+        return { success: true };
+      } catch (err: any) {
+        const errorMessage =
+          err?.response?.data?.message || err?.message || "Qo'shishda xatolik";
+        return { success: false, error: errorMessage };
+      }
+    },
+    [invalidate, queryRefetch]
+  );
 
-  const createPermission = async (data: PermissionCreateRequest) => {
-    try {
-      await permissionCreate(data);
-      await fetchPermissions();
-      return { success: true };
-    } catch (err: any) {
-      console.error("Create Error:", err);
-      const errorMessage = err?.response?.data?.message || err.message || "Qo'shishda xatolik";
-      return { success: false, error: errorMessage };
-    }
-  };
+  const updatePermission = useCallback(
+    async (id: number, data: PermissionUpdateRequest) => {
+      try {
+        await permissionUpdate(id, data);
+        await invalidate();
+        await queryRefetch();
+        return { success: true };
+      } catch (err: any) {
+        const errorMessage =
+          err?.response?.data?.message || err?.message || "Yangilashda xatolik";
+        return { success: false, error: errorMessage };
+      }
+    },
+    [invalidate, queryRefetch]
+  );
 
-  const updatePermission = async (id: number, data: PermissionUpdateRequest) => {
-    try {
-      await permissionUpdate(id, data);
-      await fetchPermissions();
-      return { success: true };
-    } catch (err: any) {
-      console.error("Update Error:", err);
-      const errorMessage = err?.response?.data?.message || err.message || "Yangilashda xatolik";
-      return { success: false, error: errorMessage };
-    }
-  };
+  const deletePermission = useCallback(
+    async (id: number) => {
+      try {
+        await permissionDelete(id);
+        await invalidate();
+        await queryRefetch();
+        return { success: true };
+      } catch (err: any) {
+        const errorMessage =
+          err?.response?.data?.message || err?.message || "O'chirishda xatolik";
+        return { success: false, error: errorMessage };
+      }
+    },
+    [invalidate, queryRefetch]
+  );
 
-  const deletePermission = async (id: number) => {
-    try {
-      await permissionDelete(id);
-      await fetchPermissions();
-      return { success: true };
-    } catch (err: any) {
-      console.error("Delete Error:", err);
-      const errorMessage = err?.response?.data?.message || err.message || "O'chirishda xatolik";
-      return { success: false, error: errorMessage };
-    }
-  };
+  const refetch = useCallback(() => queryRefetch(), [queryRefetch]);
 
   return {
     permissions,
@@ -94,7 +100,7 @@ export const usePermissions = () => {
     createPermission,
     updatePermission,
     deletePermission,
-    refetch: fetchPermissions,
+    refetch,
   };
 };
 

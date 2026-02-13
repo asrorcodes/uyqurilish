@@ -1,18 +1,18 @@
 import { Plus, Trash2, Save, X, Loader2 } from "lucide-react";
 import { useState, useMemo, useCallback, useRef, useEffect } from "react";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/common/DataTable";
 import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 import { useAppToast } from "@/components/common/Toast";
 import { useTags } from "../hooks/useFinance";
 import { useBuildings } from "@/hooks/common/useBuildings";
-import { useMoneyTypes } from "@/features/employees/hooks/useEmployees";
+import { useMoneyTypesQuery } from "@/features/employees/hooks/useEmployees";
 import { uploadDocument } from "../api/financeApi";
 import type {
   TransactionItem,
   TransactionCreateRequest,
   TransactionUpdateRequest,
-  TransactionMetadata,
 } from "../types/index";
 import { FinanceFilters } from "./FinanceFilters";
 import { TotalsFooter } from "./TotalsFooter";
@@ -34,6 +34,9 @@ import {
   transactionDelete,
 } from "../api/financeApi";
 
+const FINANCE_TRANSACTIONS_KEY = "finance-transactions";
+const PAGE_SIZE = 20;
+
 const FinancePage = () => {
   const toast = useAppToast();
 
@@ -47,17 +50,8 @@ const FinancePage = () => {
     },
   );
 
-  // Pagination / lazy loading states
-  const [page, setPage] = useState(0);
-  const [size] = useState(20); // Default 20 ta yozuv
-  const [transactions, setTransactions] = useState<TransactionItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [metadata, setMetadata] = useState<TransactionMetadata | null>(null);
-  const [hasMore, setHasMore] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [totalCount, setTotalCount] = useState(0);
   const observerTarget = useRef<HTMLDivElement | null>(null);
+  const queryClient = useQueryClient();
 
   const { employees } = useEmployees({ page: 0, size: 1000 });
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -99,127 +93,105 @@ const FinancePage = () => {
 
   // Hooks
   const { buildings } = useBuildings();
-  const { moneyTypes } = useMoneyTypes();
+  const { data: moneyTypes = [] } = useMoneyTypesQuery();
   const { tags, refetch: refetchTags } = useTags();
 
-  // Qayta yuklash helperi – birinchi sahifadan boshlab yuklaydi
+  // Transactions – useInfiniteQuery (bitta so'rov bir xil parametrlar uchun, cache)
+  const transactionsQueryKey = useMemo(
+    () => [
+      FINANCE_TRANSACTIONS_KEY,
+      PAGE_SIZE,
+      filters.search,
+      filters.filterType,
+      filters.filterMoneyTypeId,
+      filters.filterBuildingId,
+      filters.filterStatus,
+      filters.filterFrom,
+      filters.filterTo,
+      sorts,
+    ],
+    [
+      filters.search,
+      filters.filterType,
+      filters.filterMoneyTypeId,
+      filters.filterBuildingId,
+      filters.filterStatus,
+      filters.filterFrom,
+      filters.filterTo,
+      sorts,
+    ]
+  );
+
+  const {
+    data: transactionsData,
+    isLoading: loading,
+    isFetchingNextPage: loadingMore,
+    hasNextPage: hasMore,
+    fetchNextPage,
+    error: queryError,
+  } = useInfiniteQuery({
+    queryKey: transactionsQueryKey,
+    queryFn: ({ pageParam }) =>
+      transactionsGet({
+        page: pageParam,
+        size: PAGE_SIZE,
+        search: filters.search.trim() || undefined,
+        type: filters.filterType as "INCOME" | "EXPENSE" | null,
+        moneyTypeId: filters.filterMoneyTypeId,
+        buildingId: filters.filterBuildingId,
+        status: filters.filterStatus as
+          | "ACCEPTED"
+          | "PENDING"
+          | "REJECTED"
+          | null,
+        from: filters.filterFrom || undefined,
+        to: filters.filterTo || undefined,
+        sorts: sorts.length > 0 ? sorts : undefined,
+      }),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, allPages) => {
+      const total = lastPage.metadata?.total ?? 0;
+      const loaded = allPages.reduce((sum, p) => sum + (p.data?.length ?? 0), 0);
+      return loaded < total ? allPages.length : undefined;
+    },
+    staleTime: 60 * 1000,
+  });
+
+  const transactions = useMemo(
+    () => transactionsData?.pages.flatMap((p) => p.data ?? []) ?? [],
+    [transactionsData]
+  );
+  const lastPage = transactionsData?.pages?.[transactionsData.pages.length - 1];
+  const metadata = lastPage?.metadata ?? null;
+  const totalCount = metadata?.total ?? 0;
+  const error = queryError
+    ? (queryError as Error)?.message ?? "Ma'lumot yuklashda xatolik yuz berdi"
+    : null;
+
   const refetch = useCallback(() => {
-    setPage(0);
-  }, []);
+    queryClient.removeQueries({ queryKey: [FINANCE_TRANSACTIONS_KEY] });
+  }, [queryClient]);
 
-  // Lazy loading bo'yicha transactionlarni sahifalar bo'yicha yuklash
+  // Infinite scroll – keyingi sahifani yuklash
   useEffect(() => {
-    let cancelled = false;
-
-    const load = async () => {
-      if (page === 0) {
-        setLoading(true);
-        setLoadingMore(false);
-      } else {
-        setLoadingMore(true);
-      }
-      setError(null);
-
-      try {
-        const res = await transactionsGet({
-          page,
-          size,
-          search: filters.search.trim() || undefined,
-          type: filters.filterType as "INCOME" | "EXPENSE" | null,
-          moneyTypeId: filters.filterMoneyTypeId,
-          buildingId: filters.filterBuildingId,
-          status: filters.filterStatus as
-            | "ACCEPTED"
-            | "PENDING"
-            | "REJECTED"
-            | null,
-          from: filters.filterFrom || undefined,
-          to: filters.filterTo || undefined,
-          sorts: sorts.length > 0 ? sorts : undefined,
-        });
-
-        if (cancelled) return;
-
-        const items = res.data || [];
-        const total = res.metadata?.total || 0;
-
-        setMetadata(res.metadata);
-        setTotalCount(total);
-
-        if (page === 0) {
-          setTransactions(items);
-          setHasMore(items.length < total);
-          setLoading(false);
-        } else {
-          setTransactions((prev) => {
-            const merged = [...prev, ...items];
-            setHasMore(merged.length < total);
-            return merged;
-          });
-          setLoadingMore(false);
-        }
-      } catch (err: any) {
-        if (cancelled) return;
-        console.error("[Finance] Error fetching transactions:", err);
-        const errorMessage =
-          err?.response?.data?.message ||
-          err.message ||
-          "Ma'lumot yuklashda xatolik yuz berdi";
-        setError(errorMessage);
-
-        if (page === 0) {
-          setTransactions([]);
-          setHasMore(false);
-          setLoading(false);
-        } else {
-          setLoadingMore(false);
-        }
-      }
-    };
-
-    load();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    page,
-    size,
-    filters.search,
-    filters.filterType,
-    filters.filterMoneyTypeId,
-    filters.filterBuildingId,
-    filters.filterStatus,
-    filters.filterFrom,
-    filters.filterTo,
-    sorts,
-  ]);
-
-  // Infinite scroll uchun kuzatuvchi
-  useEffect(() => {
-    if (!observerTarget.current || !hasMore || loading) {
-      return;
-    }
+    if (!observerTarget.current || !hasMore || loading) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
-        if (entry.isIntersecting && hasMore && !loading && !loadingMore) {
-          setPage((prev) => prev + 1);
+        if (entry?.isIntersecting && hasMore && !loading && !loadingMore) {
+          fetchNextPage();
         }
       },
-      { threshold: 0.1 },
+      { threshold: 0.1 }
     );
 
     const currentTarget = observerTarget.current;
     observer.observe(currentTarget);
-
     return () => {
-      if (currentTarget) {
-        observer.unobserve(currentTarget);
-      }
+      if (currentTarget) observer.unobserve(currentTarget);
     };
-  }, [hasMore, loading, loadingMore, transactions.length]);
+  }, [hasMore, loading, loadingMore, fetchNextPage]);
 
   const tagOptions = useMemo(() => {
     if (!tags || tags.length === 0) return [];
@@ -508,15 +480,15 @@ const FinancePage = () => {
   const handleSortChange = useCallback(
     (newSorts: Array<{ field: string; direction: "asc" | "desc" }>) => {
       setSorts(newSorts);
-      setPage(0); // Reset to first page when sorting changes
+      refetch(); // Reset to first page when sorting changes
     },
-    [],
+    [refetch],
   );
 
   // Handle filter changes - reset page
   const handleFilterChange = useCallback(() => {
-    setPage(0);
-  }, []);
+    refetch();
+  }, [refetch]);
 
   const handleRowEdit = useCallback(
     (row: TransactionItem) => {
