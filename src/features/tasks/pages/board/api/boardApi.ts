@@ -660,7 +660,7 @@ export const getArchivedWorks = async (
   }>(`/works/boards/orders?${sp.toString()}`);
 
   return (response.data.data || []).map((item) =>
-    transformActiveBoardItem(item),
+    transformActiveBoardItem(item, 'ARCHIVED'),
   );
 };
 
