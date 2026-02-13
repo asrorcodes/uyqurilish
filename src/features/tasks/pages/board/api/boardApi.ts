@@ -973,6 +973,7 @@ export interface RequiredResourceItem {
   favorite: boolean;
   requiredWorkId: number;
   usedAmount: number;
+  availableAmount: number;
   totalUsedPrice: number;
   category: string;
 }
