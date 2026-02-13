@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   employeesGet,
   employeeCreate,
@@ -130,8 +131,20 @@ export const useEmployees = (params: EmployeesParams) => {
 };
 
 // ======================================
-// MONEY TYPES HOOK
+// MONEY TYPES HOOKS
 // ======================================
+
+/** React Query – bitta so'rov, barcha consumer'lar cache'dan foydalanadi (/moneys/types) */
+export const useMoneyTypesQuery = () => {
+  return useQuery<MoneyTypeItem[]>({
+    queryKey: ['moneyTypes'],
+    queryFn: async () => {
+      const res = await getMoneyTypes();
+      return res.data ?? [];
+    },
+    staleTime: 10 * 60 * 1000,
+  });
+};
 
 export const useMoneyTypes = () => {
   const [moneyTypes, setMoneyTypes] = useState<MoneyTypeItem[]>([]);
