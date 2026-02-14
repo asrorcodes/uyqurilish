@@ -1,7 +1,7 @@
 import { EditableCombobox } from '@/components/common/EditableCombobox';
 import { FormattedNumberInput } from '@/components/common/inputs/FormattedNumberInput';
 import { Button } from '@/components/ui/button';
-import { permissions } from '@/shared/common/permissionApi';
+import { getPermissionsFromStorage } from '@/shared/common/permissionApi';
 import { useEffect, useState, useMemo, startTransition, useRef } from 'react';
 import {
   Select,
@@ -121,7 +121,7 @@ const InventarRequest = () => {
   useEffect(() => {
     const loadPermissions = async () => {
       try {
-        const res = await permissions();
+        const res = getPermissionsFromStorage();
         const list = res?.data || [];
         // resourcerequest permission ni topish
         const item = list.find((p: any) => p?.name === 'resourcerequest');

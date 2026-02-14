@@ -21,7 +21,7 @@ import { ImportStep2Dialog } from "./ImportStep2Dialog";
 import { WorkTypeModal } from "./WorkTypeModal";
 import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 import type { TableWorkItem } from "../utils/workPlanUtils";
-import { permissions } from "@/shared/common/permissionApi";
+import { getPermissionsFromStorage } from "@/shared/common/permissionApi";
 import { useDynamicHeight } from "@/hooks/useDynamicHeight";
 import { useExcelImport } from "../hooks/useExcel";
 import { exportExcelBySection } from "../api/excelApi";
@@ -282,21 +282,12 @@ const WorkPlan = () => {
     }
   }, [excelReadError, toast]);
 
-  // Fetch permissions for workrequest (controls "Ишни бошлаш" action visibility)
+  // Permissions localStorage dan (login da bir marta saqlangan)
   useEffect(() => {
-    const loadPermissions = async () => {
-      try {
-        const res = await permissions();
-        const list = res?.data || [];
-        const item = list.find((p: any) => p?.name === "workrequest");
-        const isCreate = Boolean(item?.permission?.isCreate);
-        setCanCreate(isCreate);
-      } catch (e) {
-        console.error("Error loading permissions:", e);
-        setCanCreate(false);
-      }
-    };
-    loadPermissions();
+    const res = getPermissionsFromStorage();
+    const list = res?.data || [];
+    const item = list.find((p: any) => p?.name === "workrequest");
+    setCanCreate(Boolean(item?.permission?.isCreate));
   }, []);
 
   const handleSubmit = async (payload: TaskPayload) => {

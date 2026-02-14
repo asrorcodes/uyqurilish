@@ -21,7 +21,7 @@ import {
   archiveRequisitionItem,
 } from "./api/resourceBoardApi";
 import { useContractors } from "@/features/contractors/hooks/useContractors";
-import { permissions } from "@/shared/common/permissionApi";
+import { getPermissionsFromStorage } from "@/shared/common/permissionApi";
 import { ResourceBoardHeader } from "./components/ResourceBoardHeader";
 import { SummaryCards } from "./components/SummaryCards";
 import { RequisitionCard } from "./components/RequisitionCard";
@@ -43,7 +43,7 @@ const ResourceBoardPage = () => {
   );
   const [totalCount, setTotalCount] = useState(0);
   const [page, setPage] = useState(0);
-  const [pageSize, setPageSize] = useState(20); // Lazy loader uchun 20 ta
+  const [pageSize, setPageSize] = useState(20);
   const [search, setSearch] = useState("");
   const [imageModalOpen, setImageModalOpen] = useState(false);
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string>("");
@@ -82,6 +82,19 @@ const ResourceBoardPage = () => {
   const [editGivenAmount, setEditGivenAmount] = useState<number>(0);
   const [editUnitPrice, setEditUnitPrice] = useState<number>(0);
   const [editing, setEditing] = useState(false);
+
+  // ---------- YANGI: VIEW MODAL UCHUN STATE ----------
+  const [viewModalOpen, setViewModalOpen] = useState(false);
+  const [selectedViewItem, setSelectedViewItem] = useState<{
+    requisitionId: number;
+    item: ResourceRequisitionItem;
+  } | null>(null);
+  const [selectedViewVendorId, setSelectedViewVendorId] = useState<
+    number | null
+  >(null);
+  const [viewGivenAmount, setViewGivenAmount] = useState<number>(0);
+  const [viewUnitPrice, setViewUnitPrice] = useState<number>(0);
+  // ----------------------------------------------------
 
   // Archive confirmation dialog state
   const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
@@ -129,7 +142,7 @@ const ResourceBoardPage = () => {
     fetchRequisitions();
   }, [fetchRequisitions]);
 
-  // Infinite scroll – pastga yetganda keyingi sahifani yuklash
+  // Infinite scroll
   useEffect(() => {
     if (!observerRef.current) return;
     if (requisitions.length === 0) return;
@@ -160,7 +173,6 @@ const ResourceBoardPage = () => {
     };
   }, [requisitions.length, totalCount, isLoadingRequisitions]);
 
-  // Search o'zgarganda ochiq bo'lgan dropdown'larni qayta yuklash
   useEffect(() => {
     const expandedRequisitions = requisitions.filter((req) => req.isExpanded);
     if (expandedRequisitions.length > 0) {
@@ -171,23 +183,13 @@ const ResourceBoardPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedSearch]);
 
-  // Fetch permissions on mount
   useEffect(() => {
-    const loadPermissions = async () => {
-      try {
-        const res = await permissions();
-        const list = res?.data || [];
-        const item = list.find((p: any) => p?.name === "resourcerequest");
-        setPermissionsData(item?.permission || {});
-      } catch (error) {
-        console.error("Failed to fetch permissions:", error);
-        setPermissionsData({});
-      }
-    };
-    loadPermissions();
+    const res = getPermissionsFromStorage();
+    const list = res?.data || [];
+    const item = list.find((p: any) => p?.name === "resourcerequest");
+    setPermissionsData(item?.permission || {});
   }, []);
 
-  // Memoize permission checks
   const canMoveToPending = useMemo(
     () => Boolean(permissionsData.isMadeResources),
     [permissionsData.isMadeResources],
@@ -282,14 +284,12 @@ const ResourceBoardPage = () => {
     toast,
   ]);
 
-  // Jarayonda ustunidagi kartochka bosilganda modalni ochish (detal ma'lumot bilan)
   const handleEditInProgressItem = useCallback(
     async (requisitionId: number, item: ResourceRequisitionItem) => {
       try {
         const res = await getResourceRequisitionItemDetail(item.id);
         const detail = res.data;
 
-        // Asosiy item ma'lumotlarini yangilab, modalga uzatamiz
         const enrichedItem: ResourceRequisitionItem = {
           ...item,
           name: detail.name,
@@ -300,13 +300,11 @@ const ResourceBoardPage = () => {
         };
 
         setSelectedEditItem({ requisitionId, item: enrichedItem });
-        // Default sifatida berilgan miqdor sifatida madeAmount (yoki requestAmount)
         setEditGivenAmount(detail.madeAmount ?? detail.requestAmount);
         setEditUnitPrice(detail.unitPrice ?? 0);
         setSelectedEditVendorId(detail.counterpartyId ?? null);
         setEditModalOpen(true);
       } catch (error: any) {
-        // eslint-disable-next-line no-console
         console.error("Error loading item detail:", error);
         const message =
           error?.response?.data?.message || "Маълумотларни юклашда хатолик";
@@ -363,6 +361,47 @@ const ResourceBoardPage = () => {
     toast,
   ]);
 
+  // ---------- YANGI: VIEW MODAL FUNKSIYASI ----------
+  const handleViewItem = useCallback(
+    async (requisitionId: number, item: ResourceRequisitionItem) => {
+      try {
+        // Detal ma'lumotlarni yuklaymiz (Vendor ID, narx, va hokazo uchun)
+        const res = await getResourceRequisitionItemDetail(item.id);
+        const detail = res.data;
+
+        const enrichedItem: ResourceRequisitionItem = {
+          ...item,
+          name: detail.name,
+          unit: detail.unit,
+          imageUrl: detail.imageUrl,
+          requestAmount: detail.requestAmount,
+          madeAmount: detail.madeAmount,
+        };
+
+        setSelectedViewItem({ requisitionId, item: enrichedItem });
+        setViewGivenAmount(detail.madeAmount ?? detail.requestAmount);
+        setViewUnitPrice(detail.unitPrice ?? 0);
+        setSelectedViewVendorId(detail.counterpartyId ?? null);
+        setViewModalOpen(true);
+      } catch (error: any) {
+        console.error("Error loading view detail:", error);
+        const message =
+          error?.response?.data?.message || "Маълумотларни юклашда хатолик";
+        toast.error("Хатолик", message);
+      }
+    },
+    [toast],
+  );
+
+  const handleCloseViewModal = useCallback(() => {
+    setViewModalOpen(false);
+    setSelectedViewItem(null);
+    setSelectedViewVendorId(null);
+    setViewGivenAmount(0);
+    setViewUnitPrice(0);
+  }, []);
+  // ----------------------------------------------------
+
   const handleMoveToDone = useCallback(
     async (
       requisitionId: number,
@@ -371,11 +410,9 @@ const ResourceBoardPage = () => {
     ) => {
       try {
         if (targetStatus === "send") {
-          // Jarayonda -> Yuborildi: status = SEND
           await moveItemToDone(item.id, "SEND");
           toast.success("Муваффақиятли", "Ресурс юборилди");
         } else if (targetStatus === "done") {
-          // Yuborildi -> Yakunlandi: backend talabi bo'yicha ham ACCEPTED yuboriladi
           await moveItemToDone(item.id, "ACCEPTED");
           toast.success("Муваффақиятли", "Ресурс якунланди");
         } else {
@@ -519,7 +556,6 @@ const ResourceBoardPage = () => {
       <div className="flex-1 overflow-y-auto">
         <div>
           {isLoadingRequisitions ? (
-            // Loading skeleton yoki spinner
             <div className="flex items-center justify-center py-20">
               <div className="flex flex-col items-center gap-3">
                 <div className="size-10 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin" />
@@ -527,7 +563,6 @@ const ResourceBoardPage = () => {
               </div>
             </div>
           ) : requisitions.length === 0 ? (
-            // Ma'lumot topilmadi
             <div className="flex items-center justify-center py-20">
               <div className="text-center">
                 <p className="text-gray-500">Маълумот топилмади</p>
@@ -535,7 +570,6 @@ const ResourceBoardPage = () => {
             </div>
           ) : (
             <>
-              {/* Requisition kartochkalari */}
               {requisitions.map((req) => (
                 <RequisitionCard
                   key={req.id}
@@ -559,10 +593,11 @@ const ResourceBoardPage = () => {
                   onDragOverColumnChange={setDragOverColumn}
                   handleImageClick={handleImageClick}
                   isLoadingItems={isLoadingItems(req.id)}
+                  // YANGI: View funksiyasini ulash
+                  onViewItem={handleViewItem}
                 />
               ))}
 
-              {/* Lazy loader sentinel */}
               {requisitions.length < totalCount && (
                 <div
                   ref={observerRef}
@@ -620,6 +655,26 @@ const ResourceBoardPage = () => {
         onVendorChange={setSelectedEditVendorId}
         onGivenAmountChange={setEditGivenAmount}
         onUnitPriceChange={setEditUnitPrice}
+        onClickImage={handleImageClick2}
+      />
+
+      {/* YANGI: Modal for "View" mode */}
+      <MoveToPendingModal
+        open={viewModalOpen}
+        isViewMode={true} // View rejimini yoqish
+        title="Ресурс маълумотлари"
+        selectedMoveItem={selectedViewItem}
+        selectedVendorId={selectedViewVendorId}
+        givenAmount={viewGivenAmount}
+        unitPrice={viewUnitPrice}
+        moving={false}
+        vendors={vendors}
+        vendorsLoading={vendorsLoading}
+        onClose={handleCloseViewModal}
+        onConfirm={() => {}} // View modeda kerak emas
+        onVendorChange={() => {}} // Read-only
+        onGivenAmountChange={() => {}} // Read-only
+        onUnitPriceChange={() => {}} // Read-only
         onClickImage={handleImageClick2}
       />
 

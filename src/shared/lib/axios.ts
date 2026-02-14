@@ -1,32 +1,36 @@
-import axios, { AxiosError } from 'axios';
-import type { InternalAxiosRequestConfig } from 'axios';
+import axios, { AxiosError } from "axios";
+import type { InternalAxiosRequestConfig } from "axios";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
+
+const BASE_URL =
+  import.meta.env.VITE_API_URL || "http://84.247.139.7:8081/api/v1";
 
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://84.247.139.7:8081/api/v1',
+  baseURL: BASE_URL,
   headers: {
-    'Content-Type': 'application/json',
+    "Content-Type": "application/json",
   },
 });
 
-// Request interceptor
 api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
-  const token = localStorage.getItem('token');
-  if (token) {
+  // localStorage emas — to'g'ridan-to'g'ri Zustand store dan o'qiymiz
+  const token = useAuthStore.getState().accessToken;
+
+  if (token && config.headers) {
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
 });
 
-// Response interceptor
 let isRefreshing = false;
 let failedQueue: Array<{
-  resolve: (value?: any) => void;
-  reject: (error?: any) => void;
+  resolve: (value?: unknown) => void;
+  reject: (error?: unknown) => void;
 }> = [];
 
 const processQueue = (
   error: AxiosError | null,
-  token: string | null = null
+  token: string | null = null,
 ) => {
   failedQueue.forEach((prom) => {
     if (error) {
@@ -35,7 +39,6 @@ const processQueue = (
       prom.resolve(token);
     }
   });
-
   failedQueue = [];
 };
 
@@ -46,16 +49,14 @@ api.interceptors.response.use(
       _retry?: boolean;
     };
 
-    // MUHIM: Login endpoint uchun interceptor ishlamasligi kerak
-    if (
-      originalRequest.url?.includes('/auth') &&
-      originalRequest.method === 'post'
-    ) {
+    // Auth endpointlarga yoki network xatolariga tegmaymiz
+    if (originalRequest.url?.includes("/auth") || !error.response) {
       return Promise.reject(error);
     }
 
-    // 401 xatosi va retry qilinmagan
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    // 401 — token muddati o'tgan
+    if (error.response.status === 401 && !originalRequest._retry) {
+      // Boshqa request allaqachon refresh qilayotgan bo'lsa — navbatga turamiz
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });
@@ -66,82 +67,39 @@ api.interceptors.response.use(
             }
             return api(originalRequest);
           })
-          .catch((err) => {
-            return Promise.reject(err);
-          });
+          .catch((err) => Promise.reject(err));
       }
 
       originalRequest._retry = true;
       isRefreshing = true;
 
-      const authStorage = localStorage.getItem('auth-storage');
-      if (!authStorage) {
-        isRefreshing = false;
-        processQueue(error, null);
-
-        // TUZATILDI: Faqat login sahifasida bo'lmasak redirect qilish
-        if (!window.location.pathname.includes('/auth')) {
-          localStorage.clear();
-          sessionStorage.clear();
-          window.location.href = '/auth';
-        }
-        return Promise.reject(error);
-      }
-
       try {
-        const authData = JSON.parse(authStorage);
-        const refreshToken = authData?.state?.refreshToken;
+        // Store dagi refresh() metodini chaqiramiz — logika u yerda
+        const success = await useAuthStore.getState().refresh();
 
-        if (!refreshToken) {
-          throw new Error('No refresh token');
+        if (!success) {
+          // refresh() ichida logout allaqachon chaqirilgan
+          processQueue(error, null);
+          return Promise.reject(error);
         }
 
-        const refreshResponse = await axios.post(
-          `${
-            import.meta.env.VITE_API_URL || 'http://84.247.139.7:8081/api/v1'
-          }/auth/tokens`,
-          { token: refreshToken },
-          {
-            headers: {
-              'Content-Type': 'application/json',
-            },
-          }
-        );
+        // Yangi token — store dan o'qiymiz (refresh() set qilib qo'ydi)
+        const newToken = useAuthStore.getState().accessToken;
 
-        const newAccessToken = refreshResponse.data.data.accessToken;
-        const newRefreshToken = refreshResponse.data.data.refreshToken;
-
-        localStorage.setItem('token', newAccessToken);
-
-        if (authData?.state) {
-          authData.state.accessToken = newAccessToken;
-          authData.state.refreshToken = newRefreshToken;
-          localStorage.setItem('auth-storage', JSON.stringify(authData));
-        }
+        processQueue(null, newToken);
 
         if (originalRequest.headers) {
-          originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
+          originalRequest.headers.Authorization = `Bearer ${newToken}`;
         }
-
-        isRefreshing = false;
-        processQueue(null, newAccessToken);
-
         return api(originalRequest);
       } catch (refreshError) {
-        isRefreshing = false;
         processQueue(refreshError as AxiosError, null);
-
-        // TUZATILDI: Faqat login sahifasida bo'lmasak redirect qilish
-        if (!window.location.pathname.includes('/auth')) {
-          localStorage.clear();
-          sessionStorage.clear();
-          window.location.href = '/auth';
-        }
-
         return Promise.reject(refreshError);
+      } finally {
+        isRefreshing = false;
       }
     }
 
     return Promise.reject(error);
-  }
+  },
 );

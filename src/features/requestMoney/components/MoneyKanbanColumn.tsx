@@ -89,7 +89,7 @@ export const MoneyKanbanColumn = memo(function MoneyKanbanColumn({
           )}
         </div>
       </div>
-      <div className="flex-1 overflow-y-auto p-1 space-y-1 min-h-[200px]">
+      <div className="flex-1 overflow-y-auto p-1 space-y-[2px] min-h-[200px]">
         {isLoading && items.length === 0 ? (
           <div className="flex items-center justify-center py-8">
             <Loader2 className="h-8 w-8 animate-spin text-[#635bff]" />

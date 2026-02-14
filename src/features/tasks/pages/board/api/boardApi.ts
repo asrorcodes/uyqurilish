@@ -1,11 +1,11 @@
-import { api } from '@/shared/lib/axios';
+import { api } from "@/shared/lib/axios";
 import type {
   BoardWorkItem,
   BoardStatus,
   MoveToProgressRequest,
   BoardResourceResponse,
-} from '../types';
-import type { WorkItem as WorksItem } from '../../works/types/works';
+} from "../types";
+import type { WorkItem as WorksItem } from "../../works/types/works";
 
 // API'dan keladigan CREATED (Яратилди) ustuni uchun board item tipi
 interface CreatedBoardApiItem {
@@ -19,7 +19,7 @@ interface CreatedBoardApiItem {
   username: string;
   workCategory: string;
   createdAt: string;
-  status: 'CREATED' | 'IN_PROGRESS';
+  status: "CREATED" | "IN_PROGRESS";
   buildingName?: string;
   buildingSectionName?: string;
   unitPrice?: number;
@@ -28,6 +28,7 @@ interface CreatedBoardApiItem {
   endDate?: string | null;
   comment?: string | null;
   order?: number;
+  buildingColor: string | null;
 }
 
 // Created work detail response
@@ -42,7 +43,7 @@ export interface CreatedWorkDetail {
   username: string;
   workCategory: string;
   createdAt: string;
-  status: 'CREATED' | 'IN_PROGRESS';
+  status: "CREATED" | "IN_PROGRESS";
   buildingName?: string;
   buildingSectionName?: string;
   unitPrice?: number;
@@ -62,7 +63,7 @@ interface ActiveBoardApiItem {
   username: string;
   createdAt: string;
   workCategory: string;
-  status: 'IN_PROGRESS' | 'PENDING' | 'COMPLETED';
+  status: "IN_PROGRESS" | "PENDING" | "COMPLETED";
   requiredWorkId: number;
   buildingSectionName?: string;
   startDate?: string | null;
@@ -70,6 +71,7 @@ interface ActiveBoardApiItem {
   order?: number;
   amount: number;
   totalPrice: number;
+  buildingColor: string | null;
 }
 
 // "Яратилди" ustuni uchun query parametrlari
@@ -88,7 +90,7 @@ export interface CreatedWorksParams {
 
 // Transform CreatedBoardApiItem to BoardWorkItem
 const transformCreatedBoardItem = (
-  item: CreatedBoardApiItem
+  item: CreatedBoardApiItem,
 ): BoardWorkItem => {
   const totalAmount = item.amount || 0;
   const completedAmount = item.completeAmount || 0;
@@ -100,18 +102,18 @@ const transformCreatedBoardItem = (
     workTypeId: 0,
     workCode: item.workCode,
     categoryName: item.workCategory,
-    bossName: item.username || '',
+    bossName: item.username || "",
     boosId: undefined,
     unit: item.unit,
     unitId: 0,
     amount: item.amount,
-    moneyType: '',
+    moneyType: "",
     moneyTypeId: item.moneyTypeId || 0,
     unitPrice: item.unitPrice || 0,
-    status: item.status === 'IN_PROGRESS' ? 'IN_PROGRESS' : 'CREATED',
-    buildingName: item.buildingName || '',
+    status: item.status === "IN_PROGRESS" ? "IN_PROGRESS" : "CREATED",
+    buildingName: item.buildingName || "",
     buildingId: 0, // Will be set by finding building by name
-    buildingSectionName: item.buildingSectionName || '',
+    buildingSectionName: item.buildingSectionName || "",
     buildingSectionId: 0, // Will be set by finding section by name
     requisitionId: undefined,
     requiredWorkId: item.id,
@@ -123,6 +125,7 @@ const transformCreatedBoardItem = (
     totalAmount,
     totalPrice: 0,
     order: item.order,
+    buildingColor: item.buildingColor,
   };
 };
 
@@ -130,7 +133,7 @@ const transformCreatedBoardItem = (
 // frontendStatus: WAREHOUSEMAN uchun ustun to'g'ri ko'rsatilishi kerak (CREATED / IN_PROGRESS / FINISHED)
 const transformActiveBoardItem = (
   item: ActiveBoardApiItem,
-  frontendStatus?: BoardStatus
+  frontendStatus?: BoardStatus,
 ): BoardWorkItem => {
   // Response'da amount va boshqa maydonlar yo'q, shuning uchun default qiymatlar
   const progress = item.prePaymentPercent ?? 0;
@@ -138,7 +141,7 @@ const transformActiveBoardItem = (
   const completedAmount = 0; // API'dan kelmaydi
   const status: BoardStatus =
     frontendStatus ??
-    (item.status === 'COMPLETED' ? 'FINISHED' : 'IN_PROGRESS');
+    (item.status === "COMPLETED" ? "FINISHED" : "IN_PROGRESS");
 
   return {
     id: item.id,
@@ -151,13 +154,13 @@ const transformActiveBoardItem = (
     unit: item.unit,
     unitId: 0,
     amount: item.amount, // API'dan kelmaydi
-    moneyType: '',
+    moneyType: "",
     moneyTypeId: 0,
     unitPrice: 0,
     status,
-    buildingName: '',
+    buildingName: "",
     buildingId: 0,
-    buildingSectionName: item.buildingSectionName || '',
+    buildingSectionName: item.buildingSectionName || "",
     buildingSectionId: 0,
     requisitionId: undefined,
     requiredWorkId: item.requiredWorkId,
@@ -170,6 +173,7 @@ const transformActiveBoardItem = (
     totalAmount,
     totalPrice: item.totalPrice,
     order: item.order,
+    buildingColor: item.buildingColor,
   };
 };
 
@@ -177,14 +181,14 @@ const transformActiveBoardItem = (
 // PATCH /works/boards/requires/{id}/order?order={orderId}
 export const updateCreatedOrder = async (
   id: number,
-  order: number
+  order: number,
 ): Promise<void> => {
   await api.patch(
     `/works/boards/requires/${id}/order`,
     {},
     {
       params: { order },
-    }
+    },
   );
 };
 
@@ -197,7 +201,7 @@ export const deleteCreatedOrder = async (id: Number) => {
   } catch (error: any) {
     return {
       success: false,
-      message: error?.response?.data?.message || 'Xatolik yuz berdi',
+      message: error?.response?.data?.message || "Xatolik yuz berdi",
       status: error?.response?.status,
     };
   }
@@ -212,7 +216,7 @@ export const deleteWorkOrder = async (id: Number) => {
   } catch (error: any) {
     return {
       success: false,
-      message: error?.response?.data?.message || 'Xatolik yuz berdi',
+      message: error?.response?.data?.message || "Xatolik yuz berdi",
       status: error?.response?.status,
     };
   }
@@ -222,14 +226,14 @@ export const deleteWorkOrder = async (id: Number) => {
 // PATCH /works/boards/orders/{id}/order?order={orderId}
 export const updateOrdersOrder = async (
   id: number,
-  order: number
+  order: number,
 ): Promise<void> => {
   await api.patch(
     `/works/boards/orders/${id}/order`,
     {},
     {
       params: { order },
-    }
+    },
   );
 };
 
@@ -256,7 +260,7 @@ const transformWorksItem = (item: WorksItem): BoardWorkItem => {
     moneyTypeId: item.moneyTypeId,
     unitPrice: item.unitPrice,
     status:
-      item.status === 'COMPLETED' ? 'FINISHED' : (item.status as BoardStatus),
+      item.status === "COMPLETED" ? "FINISHED" : (item.status as BoardStatus),
     buildingName: item.buildingName,
     buildingId: item.buildingId,
     buildingSectionName: item.buildingSectionName,
@@ -271,6 +275,7 @@ const transformWorksItem = (item: WorksItem): BoardWorkItem => {
     completedAmount,
     totalAmount,
     totalPrice: 0,
+    buildingColor: null,
   };
 };
 
@@ -280,7 +285,7 @@ const BOARD_PAGE_SIZE = 20;
 // Get CREATED items ("Яратилди" ustuni) from board API
 export type GetCreatedWorksResult = { data: BoardWorkItem[]; total: number };
 export const getCreatedWorks = async (
-  params: CreatedWorksParams
+  params: CreatedWorksParams,
 ): Promise<GetCreatedWorksResult> => {
   const {
     page = 0,
@@ -297,42 +302,42 @@ export const getCreatedWorks = async (
   // Query stringni qo'lda yasaymiz, shunda arraylar
   // buildingId=1&buildingId=2 ko'rinishida jo'natiladi
   const searchParams = new URLSearchParams();
-  searchParams.append('status', 'CREATED');
-  searchParams.append('page', String(page));
-  searchParams.append('size', String(size));
+  searchParams.append("status", "CREATED");
+  searchParams.append("page", String(page));
+  searchParams.append("size", String(size));
 
   if (buildingIds && buildingIds.length > 0) {
     buildingIds.forEach((id) => {
-      if (id) searchParams.append('buildingId', id);
+      if (id) searchParams.append("buildingId", id);
     });
   }
 
   if (buildingSectionIds && buildingSectionIds.length > 0) {
     buildingSectionIds.forEach((id) => {
-      if (id) searchParams.append('sectionId', id);
+      if (id) searchParams.append("sectionId", id);
     });
   }
 
   if (workCategoryIds && workCategoryIds.length > 0) {
     workCategoryIds.forEach((id) => {
-      if (id) searchParams.append('categoryId', id);
+      if (id) searchParams.append("categoryId", id);
     });
   }
 
   if (bossIds && bossIds.length > 0) {
     bossIds.forEach((id) => {
-      if (id) searchParams.append('bossId', id);
+      if (id) searchParams.append("bossId", id);
     });
   }
 
   if (search && search.trim()) {
-    searchParams.append('search', search.trim());
+    searchParams.append("search", search.trim());
   }
   if (startDate) {
-    searchParams.append('start', startDate);
+    searchParams.append("start", startDate);
   }
   if (endDate) {
-    searchParams.append('end', endDate);
+    searchParams.append("end", endDate);
   }
 
   const response = await api.get<{
@@ -350,7 +355,7 @@ export const getCreatedWorks = async (
 // Get CREATED work detail by ID
 // Note: Individual endpoint doesn't exist, so we fetch from list and filter by ID
 export const getCreatedWorkDetail = async (
-  id: number
+  id: number,
 ): Promise<CreatedWorkDetail> => {
   // Try to find by ID in the list endpoint
   // First, try with a reasonable page size
@@ -365,9 +370,9 @@ export const getCreatedWorkDetail = async (
       statusCode: number;
       message: string | null;
       metadata?: { page: number; size: number; total: number };
-    }>('/works/boards/requires', {
+    }>("/works/boards/requires", {
       params: {
-        status: 'CREATED',
+        status: "CREATED",
         page,
         size,
       },
@@ -440,7 +445,7 @@ export type GetActiveWorksResult = {
   finishedTotal: number;
 };
 export const getActiveWorks = async (
-  params: ActiveWorksParams = {}
+  params: ActiveWorksParams = {},
 ): Promise<GetActiveWorksResult> => {
   const {
     page = 0,
@@ -455,45 +460,45 @@ export const getActiveWorks = async (
   } = params;
 
   const buildSearchParams = (
-    status: 'IN_PROGRESS' | 'PENDING' | 'COMPLETED'
+    status: "IN_PROGRESS" | "PENDING" | "COMPLETED",
   ) => {
     const sp = new URLSearchParams();
-    sp.append('status', status);
-    sp.append('page', String(page));
-    sp.append('size', String(size));
+    sp.append("status", status);
+    sp.append("page", String(page));
+    sp.append("size", String(size));
 
     if (buildingIds && buildingIds.length > 0) {
       buildingIds.forEach((id) => {
-        if (id) sp.append('buildingId', id);
+        if (id) sp.append("buildingId", id);
       });
     }
 
     if (buildingSectionIds && buildingSectionIds.length > 0) {
       buildingSectionIds.forEach((id) => {
-        if (id) sp.append('sectionId', id);
+        if (id) sp.append("sectionId", id);
       });
     }
 
     if (workCategoryIds && workCategoryIds.length > 0) {
       workCategoryIds.forEach((id) => {
-        if (id) sp.append('categoryId', id);
+        if (id) sp.append("categoryId", id);
       });
     }
 
     if (bossIds && bossIds.length > 0) {
       bossIds.forEach((id) => {
-        if (id) sp.append('bossId', id);
+        if (id) sp.append("bossId", id);
       });
     }
 
     if (search && search.trim()) {
-      sp.append('search', search.trim());
+      sp.append("search", search.trim());
     }
     if (startDate) {
-      sp.append('start', startDate);
+      sp.append("start", startDate);
     }
     if (endDate) {
-      sp.append('end', endDate);
+      sp.append("end", endDate);
     }
 
     return sp.toString();
@@ -505,7 +510,7 @@ export const getActiveWorks = async (
     statusCode: number;
     message: string | null;
     metadata?: { page: number; size: number; total: number };
-  }>(`/works/boards/orders?${buildSearchParams('IN_PROGRESS')}`);
+  }>(`/works/boards/orders?${buildSearchParams("IN_PROGRESS")}`);
 
   // Get FINISHED items (COMPLETED status)
   const finishedResponse = await api.get<{
@@ -513,16 +518,18 @@ export const getActiveWorks = async (
     statusCode: number;
     message: string | null;
     metadata?: { page: number; size: number; total: number };
-  }>(`/works/boards/orders?${buildSearchParams('COMPLETED')}`);
+  }>(`/works/boards/orders?${buildSearchParams("COMPLETED")}`);
 
   const inProgress = (inProgressResponse.data.data || []).map((item) =>
-    transformActiveBoardItem(item)
+    transformActiveBoardItem(item),
   );
   const finished = (finishedResponse.data.data || []).map((item) =>
-    transformActiveBoardItem(item)
+    transformActiveBoardItem(item),
   );
-  const inProgressTotal = inProgressResponse.data.metadata?.total ?? inProgress.length;
-  const finishedTotal = finishedResponse.data.metadata?.total ?? finished.length;
+  const inProgressTotal =
+    inProgressResponse.data.metadata?.total ?? inProgress.length;
+  const finishedTotal =
+    finishedResponse.data.metadata?.total ?? finished.length;
   return { inProgress, finished, inProgressTotal, finishedTotal };
 };
 
@@ -531,8 +538,8 @@ export const getActiveWorks = async (
 export type GetOrdersByStatusResult = { data: BoardWorkItem[]; total: number };
 export const getOrdersByStatus = async (
   params: ActiveWorksParams = {},
-  apiStatus: 'IN_PROGRESS' | 'PENDING' | 'COMPLETED',
-  frontendStatus?: BoardStatus
+  apiStatus: "IN_PROGRESS" | "PENDING" | "COMPLETED",
+  frontendStatus?: BoardStatus,
 ): Promise<GetOrdersByStatusResult> => {
   const {
     page = 0,
@@ -547,33 +554,33 @@ export const getOrdersByStatus = async (
   } = params;
 
   const sp = new URLSearchParams();
-  sp.append('status', apiStatus);
-  sp.append('page', String(page));
-  sp.append('size', String(size));
+  sp.append("status", apiStatus);
+  sp.append("page", String(page));
+  sp.append("size", String(size));
 
   if (buildingIds?.length) {
     buildingIds.forEach((id) => {
-      if (id) sp.append('buildingId', id);
+      if (id) sp.append("buildingId", id);
     });
   }
   if (buildingSectionIds?.length) {
     buildingSectionIds.forEach((id) => {
-      if (id) sp.append('sectionId', id);
+      if (id) sp.append("sectionId", id);
     });
   }
   if (workCategoryIds?.length) {
     workCategoryIds.forEach((id) => {
-      if (id) sp.append('categoryId', id);
+      if (id) sp.append("categoryId", id);
     });
   }
   if (bossIds?.length) {
     bossIds.forEach((id) => {
-      if (id) sp.append('bossId', id);
+      if (id) sp.append("bossId", id);
     });
   }
-  if (search?.trim()) sp.append('search', search.trim());
-  if (startDate) sp.append('start', startDate);
-  if (endDate) sp.append('end', endDate);
+  if (search?.trim()) sp.append("search", search.trim());
+  if (startDate) sp.append("start", startDate);
+  if (endDate) sp.append("end", endDate);
 
   const response = await api.get<{
     data: ActiveBoardApiItem[];
@@ -583,14 +590,16 @@ export const getOrdersByStatus = async (
   }>(`/works/boards/orders?${sp.toString()}`);
 
   const items = response.data.data || [];
-  const data = items.map((item) => transformActiveBoardItem(item, frontendStatus));
+  const data = items.map((item) =>
+    transformActiveBoardItem(item, frontendStatus),
+  );
   const total = response.data.metadata?.total ?? data.length;
   return { data, total };
 };
 
 // Get ARCHIVED items (from board orders API)
 export const getArchivedWorks = async (
-  params: ActiveWorksParams = {}
+  params: ActiveWorksParams = {},
 ): Promise<BoardWorkItem[]> => {
   const {
     page = 0,
@@ -605,42 +614,42 @@ export const getArchivedWorks = async (
   } = params;
 
   const sp = new URLSearchParams();
-  sp.append('status', 'ARCHIVED');
-  sp.append('page', String(page));
-  sp.append('size', String(size));
+  sp.append("status", "ARCHIVED");
+  sp.append("page", String(page));
+  sp.append("size", String(size));
 
   if (buildingIds && buildingIds.length > 0) {
     buildingIds.forEach((id) => {
-      if (id) sp.append('buildingId', id);
+      if (id) sp.append("buildingId", id);
     });
   }
 
   if (buildingSectionIds && buildingSectionIds.length > 0) {
     buildingSectionIds.forEach((id) => {
-      if (id) sp.append('sectionId', id);
+      if (id) sp.append("sectionId", id);
     });
   }
 
   if (workCategoryIds && workCategoryIds.length > 0) {
     workCategoryIds.forEach((id) => {
-      if (id) sp.append('categoryId', id);
+      if (id) sp.append("categoryId", id);
     });
   }
 
   if (bossIds && bossIds.length > 0) {
     bossIds.forEach((id) => {
-      if (id) sp.append('bossId', id);
+      if (id) sp.append("bossId", id);
     });
   }
 
   if (search && search.trim()) {
-    sp.append('search', search.trim());
+    sp.append("search", search.trim());
   }
   if (startDate) {
-    sp.append('start', startDate);
+    sp.append("start", startDate);
   }
   if (endDate) {
-    sp.append('end', endDate);
+    sp.append("end", endDate);
   }
 
   const response = await api.get<{
@@ -651,7 +660,7 @@ export const getArchivedWorks = async (
   }>(`/works/boards/orders?${sp.toString()}`);
 
   return (response.data.data || []).map((item) =>
-    transformActiveBoardItem(item),
+    transformActiveBoardItem(item, 'ARCHIVED'),
   );
 };
 
@@ -668,7 +677,7 @@ export interface CreateWorkOrderRequest {
   start: string;
   end: string;
   requiredWorkId: number;
-  status: 'CREATED' | 'IN_PROGRESS';
+  status: "CREATED" | "IN_PROGRESS";
   comment?: string | null;
   resources: Array<{
     resourceTypeId: number;
@@ -691,7 +700,7 @@ export interface UpdateWorkOrderRequest {
   start: string;
   end: string;
   requiredWorkId: number;
-  status: 'CREATED' | 'IN_PROGRESS' | 'COMPLETED';
+  status: "CREATED" | "IN_PROGRESS" | "COMPLETED";
   comment?: string | null;
   resources: Array<{
     resourceTypeId: number;
@@ -739,7 +748,7 @@ export interface Files {
 // Work order resource usage history item
 export interface WorkOrderResourceHistoryItem {
   id: number;
-  type: 'MATERIAL' | 'INSTRUMENT' | 'TECHNIQUE';
+  type: "MATERIAL" | "INSTRUMENT" | "TECHNIQUE";
   code: string;
   resourceTypeName: string;
   resourceTypeId: number;
@@ -778,7 +787,7 @@ export interface PrePaymentsResponse {
 
 export const createWorkOrder = async (data: CreateWorkOrderRequest) => {
   try {
-  const res = await api.post('/works/boards/orders', data);
+    const res = await api.post("/works/boards/orders", data);
 
     // success
     return {
@@ -789,7 +798,7 @@ export const createWorkOrder = async (data: CreateWorkOrderRequest) => {
     // fail
     return {
       success: false,
-      message: error?.response?.data?.message || 'Xatolik yuz berdi',
+      message: error?.response?.data?.message || "Xatolik yuz berdi",
       status: error?.response?.status,
     };
   }
@@ -798,7 +807,7 @@ export const createWorkOrder = async (data: CreateWorkOrderRequest) => {
 // GET work order by ID
 export const getWorkOrder = async (id: number): Promise<WorkOrderDetail> => {
   const res = await api.get<{ data: WorkOrderDetail }>(
-    `/works/boards/orders/${id}`
+    `/works/boards/orders/${id}`,
   );
   return res.data.data;
 };
@@ -806,10 +815,10 @@ export const getWorkOrder = async (id: number): Promise<WorkOrderDetail> => {
 export const getRequiredResources = async (
   requiredWorkId: number,
   page: number = 0,
-  size: number = 1000
+  size: number = 1000,
 ): Promise<BoardResourceResponse> => {
   const res = await api.get<BoardResourceResponse>(
-    `/pto/works/required/resources?requiredWorkId=${requiredWorkId}&page=${page}&size=${size}`
+    `/pto/works/required/resources?requiredWorkId=${requiredWorkId}&page=${page}&size=${size}`,
   );
   return res.data;
 };
@@ -817,7 +826,7 @@ export const getRequiredResources = async (
 // PUT update work order
 export const updateWorkOrder = async (
   id: number,
-  data: UpdateWorkOrderRequest
+  data: UpdateWorkOrderRequest,
 ): Promise<any> => {
   const res = await api.put(`/works/boards/orders/${id}`, data);
   return res.data;
@@ -825,15 +834,15 @@ export const updateWorkOrder = async (
 
 // Get work order resources usage history (all types) for a given work order
 export const getWorkOrderResources = async (
-  workOrderId: number
+  workOrderId: number,
 ): Promise<WorkOrderResourceHistoryItem[]> => {
   const res = await api.get<{ data: WorkOrderResourceHistoryItem[] }>(
-    '/foreman/works/orders/resources',
+    "/foreman/works/orders/resources",
     {
       params: {
         workOrderId,
       },
-    }
+    },
   );
 
   return res.data.data || [];
@@ -841,15 +850,15 @@ export const getWorkOrderResources = async (
 
 // Get work order resources usage history by requiredWorkId (for ViewCreatedWorkModal)
 export const getWorkOrderResourcesByRequiredWorkId = async (
-  requiredWorkId: number
+  requiredWorkId: number,
 ): Promise<WorkOrderResourceHistoryItem[]> => {
   const res = await api.get<{ data: WorkOrderResourceHistoryItem[] }>(
-    '/foreman/works/orders/resources',
+    "/foreman/works/orders/resources",
     {
       params: {
         requiredWorkId,
       },
-    }
+    },
   );
 
   return res.data.data || [];
@@ -865,9 +874,9 @@ export interface ConsumeResourceItem {
 }
 
 export const consumeResourcesToWorkOrder = async (
-  resources: ConsumeResourceItem[]
+  resources: ConsumeResourceItem[],
 ): Promise<void> => {
-  await api.post('/foreman/works/orders/resources/all', resources);
+  await api.post("/foreman/works/orders/resources/all", resources);
 };
 
 // Return resources API
@@ -877,18 +886,18 @@ export interface ReturnResourceRequest {
 }
 
 export const returnResources = async (
-  data: ReturnResourceRequest[]
+  data: ReturnResourceRequest[],
 ): Promise<any> => {
-  const res = await api.put('/foreman/works/orders/resources/returns', data);
+  const res = await api.put("/foreman/works/orders/resources/returns", data);
   return res.data;
 };
 
 // Get pre-payments (avanslar) for a work order
 export const getWorkOrderPrePayments = async (
-  workOrderId: number
+  workOrderId: number,
 ): Promise<PrePaymentsResponse> => {
   const res = await api.get<PrePaymentsResponse>(
-    `/works/boards/orders/${workOrderId}/pre-payments`
+    `/works/boards/orders/${workOrderId}/pre-payments`,
   );
 
   return res.data;
@@ -904,26 +913,26 @@ export interface RequestMoneyForWorkOrderRequest {
 export const requestMoneyForWorkOrder = async (
   requisitionId: number,
   sourceId: number,
-  data: RequestMoneyForWorkOrderRequest
+  data: RequestMoneyForWorkOrderRequest,
 ): Promise<any> => {
   const res = await api.post(
     `/requisitions/moneys/requests?requisitionId=${requisitionId}&sourceId=${sourceId}`,
-    data
+    data,
   );
   return res.data;
 };
 
 // Move CREATED to IN_PROGRESS (POST request) - legacy
 export const moveToProgress = async (
-  data: MoveToProgressRequest
+  data: MoveToProgressRequest,
 ): Promise<BoardWorkItem> => {
-  const res = await api.post<WorksItem>('/foreman/works/orders', {
+  const res = await api.post<WorksItem>("/foreman/works/orders", {
     requiredWorkId: data.requiredWorkId,
     boosId: data.bossId,
     start: data.start,
     end: data.end,
     comment: data.comment,
-    status: 'IN_PROGRESS',
+    status: "IN_PROGRESS",
   });
   return transformWorksItem(res.data);
 };
@@ -932,7 +941,7 @@ export const moveToProgress = async (
 // Uses PATCH /works/boards/orders/{id}?status=COMPLETED | PENDING | ARCHIVED (FOREMAN: Якунланди → PENDING)
 export const updateWorkStatus = async (
   id: number,
-  status: 'IN_PROGRESS' | 'COMPLETED' | 'PENDING' | 'ARCHIVED'
+  status: "IN_PROGRESS" | "COMPLETED" | "PENDING" | "ARCHIVED",
 ): Promise<BoardWorkItem> => {
   // PATCH request to update status
   const response = await api.patch<ActiveBoardApiItem>(
@@ -942,7 +951,7 @@ export const updateWorkStatus = async (
       params: {
         status: status,
       },
-    }
+    },
   );
 
   // Transform the response to BoardWorkItem
@@ -964,6 +973,7 @@ export interface RequiredResourceItem {
   favorite: boolean;
   requiredWorkId: number;
   usedAmount: number;
+  availableAmount: number;
   totalUsedPrice: number;
   category: string;
 }
@@ -987,29 +997,29 @@ export interface RequiredResourcesResponse {
 export const getRequiredResourcesForCreatedWork = async (
   requiredWorkId: number,
   params: {
-    type?: 'MATERIAL' | 'INSTRUMENT' | 'TECHNIQUE';
+    type?: "MATERIAL" | "INSTRUMENT" | "TECHNIQUE";
     page?: number;
     size?: number;
     search?: string;
-  } = {}
+  } = {},
 ): Promise<RequiredResourcesResponse> => {
   const { type, page = 0, size = 10, search } = params;
 
   const queryParams = new URLSearchParams();
-  queryParams.append('requiredWorkId', String(requiredWorkId));
-  queryParams.append('page', String(page));
-  queryParams.append('size', String(size));
+  queryParams.append("requiredWorkId", String(requiredWorkId));
+  queryParams.append("page", String(page));
+  queryParams.append("size", String(size));
 
   if (type) {
-    queryParams.append('type', type);
+    queryParams.append("type", type);
   }
 
   if (search && search.trim()) {
-    queryParams.append('search', search.trim());
+    queryParams.append("search", search.trim());
   }
 
   const response = await api.get<RequiredResourcesResponse>(
-    `/resources/required?${queryParams.toString()}`
+    `/resources/required?${queryParams.toString()}`,
   );
 
   return response.data;
@@ -1026,9 +1036,9 @@ export interface WorkReportResponse {
 }
 
 export const getWorkReportByRequiredWorkId = async (
-  requiredWorkId: number
+  requiredWorkId: number,
 ): Promise<WorkReportResponse> => {
-  const res = await api.get<WorkReportResponse>('/reports/works', {
+  const res = await api.get<WorkReportResponse>("/reports/works", {
     params: {
       requiredWorkId,
     },
@@ -1040,7 +1050,7 @@ export const getWorkReportByRequiredWorkId = async (
 // CREATE WORK (POST /works/boards/requires)
 // ==========================================
 
-export type CreateWorkResourceType = 'MATERIAL' | 'INSTRUMENT' | 'TECHNIQUE';
+export type CreateWorkResourceType = "MATERIAL" | "INSTRUMENT" | "TECHNIQUE";
 
 export interface CreateWorkResource {
   type: CreateWorkResourceType;
@@ -1074,11 +1084,11 @@ export interface CreateWorkResponse {
 }
 
 export const createWork = async (
-  data: CreateWorkRequest
+  data: CreateWorkRequest,
 ): Promise<CreateWorkResponse> => {
   const res = await api.post<CreateWorkResponse>(
-    '/works/boards/requires',
-    data
+    "/works/boards/requires",
+    data,
   );
   return res.data;
 };
@@ -1113,22 +1123,22 @@ export interface ResourceSelectionsResponse {
 export const getResourceSelections = async (
   buildingId: number,
   params: {
-    type?: 'MATERIAL' | 'INSTRUMENT' | 'TECHNIQUE';
+    type?: "MATERIAL" | "INSTRUMENT" | "TECHNIQUE";
     page?: number;
     size?: number;
     search?: string;
-  } = {}
+  } = {},
 ): Promise<ResourceSelectionsResponse> => {
-  const { type = 'MATERIAL', page = 0, size = 10, search } = params;
+  const { type = "MATERIAL", page = 0, size = 10, search } = params;
 
   const queryParams = new URLSearchParams();
-  queryParams.append('buildingId', String(buildingId));
-  queryParams.append('type', type);
-  queryParams.append('page', String(page));
-  queryParams.append('size', String(size));
+  queryParams.append("buildingId", String(buildingId));
+  queryParams.append("type", type);
+  queryParams.append("page", String(page));
+  queryParams.append("size", String(size));
 
   if (search && search.trim()) {
-    queryParams.append('search', search.trim());
+    queryParams.append("search", search.trim());
   }
 
   const response = await api.get<{
@@ -1172,11 +1182,11 @@ export interface RequestMoneyResponse {
 }
 
 export const requestMoneyForSelectedWorks = async (
-  requests: RequestMoneyItem[]
+  requests: RequestMoneyItem[],
 ): Promise<RequestMoneyResponse> => {
   const res = await api.post<RequestMoneyResponse>(
-    '/works/boards/orders/requests',
-    requests
+    "/works/boards/orders/requests",
+    requests,
   );
   return res.data;
 };
@@ -1192,16 +1202,16 @@ export interface ArchiveCreatedWorksResponse {
 }
 
 export const archiveCreatedWorks = async (
-  workIds: number[]
+  workIds: number[],
 ): Promise<ArchiveCreatedWorksResponse> => {
   const res = await api.patch<ArchiveCreatedWorksResponse>(
-    '/works/boards/requires/status/all',
+    "/works/boards/requires/status/all",
     workIds,
     {
       params: {
-        status: 'ARCHIVED',
+        status: "ARCHIVED",
       },
-    }
+    },
   );
   return res.data;
 };
@@ -1223,11 +1233,11 @@ export interface PayWorkOrderResponse {
 }
 
 export const payWorkOrder = async (
-  data: PayWorkOrderRequest
+  data: PayWorkOrderRequest,
 ): Promise<PayWorkOrderResponse> => {
   const res = await api.post<PayWorkOrderResponse>(
-    '/foreman/works/orders/pay',
-    data
+    "/foreman/works/orders/pay",
+    data,
   );
   return res.data;
 };
@@ -1250,7 +1260,7 @@ export interface BalanceResponse {
 }
 
 export const getBalance = async (): Promise<BalanceResponse> => {
-  const res = await api.get<BalanceResponse>('/transactions/balance');
+  const res = await api.get<BalanceResponse>("/transactions/balance");
   return res.data;
 };
 
@@ -1301,7 +1311,7 @@ export interface WorksTableParams {
 
 export const getWorksTable = async (
   params: WorksTableParams = {},
-  signal?: AbortSignal
+  signal?: AbortSignal,
 ): Promise<WorksTableResponse> => {
   const { page = 0, size = 10, search } = params;
   const searchParams = new URLSearchParams({
@@ -1310,12 +1320,12 @@ export const getWorksTable = async (
   });
 
   if (search && search.trim()) {
-    searchParams.append('search', search.trim());
+    searchParams.append("search", search.trim());
   }
 
   const res = await api.get<WorksTableResponse>(
     `/works/boards/requires?${searchParams.toString()}`,
-    { signal }
+    { signal },
   );
   return res.data;
 };
@@ -1353,10 +1363,10 @@ export interface WorksTableDetailResponse {
 }
 
 export const getWorksTableDetail = async (
-  id: number
+  id: number,
 ): Promise<WorksTableDetailResponse> => {
   const res = await api.get<WorksTableDetailResponse>(
-    `/works/boards/requires/${id}`
+    `/works/boards/requires/${id}`,
   );
   return res.data;
 };

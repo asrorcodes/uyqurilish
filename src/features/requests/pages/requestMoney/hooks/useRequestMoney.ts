@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useAppToast } from "@/components/common/Toast";
-import { useMoneyTypes } from "@/features/employees/hooks/useEmployees";
+import { useMoneyTypesQuery } from "@/features/employees/hooks/useEmployees";
 import {
   getMoneyRequests,
   createMoneyRequest,
@@ -17,7 +17,7 @@ import type {
 
 export const useRequestMoney = (page: number, size: number, searchText: string, status?: string) => {
   const toast = useAppToast();
-  const { moneyTypes } = useMoneyTypes();
+  const { data: moneyTypes = [] } = useMoneyTypesQuery();
 
   const [moneyRequests, setMoneyRequests] = useState<MoneyRequestItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -136,28 +136,7 @@ export const useRequestMoney = (page: number, size: number, searchText: string, 
 
     // Create or Update
     if (id < 0) {
-      // New request
-      const createData: MoneyRequestCreateRequest = {
-        type: "REQUEST_MONEY",
-        sub: {
-          moneyTypeId: mergedData.finance?.moneyTypeId || 1,
-          amount: mergedData.finance?.total || 0,
-          comment: mergedData.comment || "",
-        },
-      };
-
-      const result = await handleCreate(createData);
-      if (result.success) {
-        toast.success("Muvaffaqiyatli", "Pul sо'rovi qo'shildi");
-        setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
-        setEditingData((prev) => {
-          const newData = { ...prev };
-          delete newData[id];
-          return newData;
-        });
-      } else {
-        toast.error("Xatolik", result.error || "Qo'shishda xatolik");
-      }
+      
     } else {
       // Update existing request
       const prevMade = originalRequest?.finance?.made || 0;

@@ -21,7 +21,7 @@ import { useCounterpartiesPayColumns } from '../hooks/useCounterpartiesPayColumn
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 import { Input } from '@/components/ui/input';
-import { permissions } from '@/shared/common/permissionApi';
+import { getPermissionsFromStorage } from '@/shared/common/permissionApi';
 
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat('uz-UZ').format(value);
@@ -80,7 +80,7 @@ const CounterpartiesPay = () => {
   useEffect(() => {
     const loadPermissions = async () => {
       try {
-        const res = await permissions();
+        const res = getPermissionsFromStorage();
         const list = res?.data || [];
         // paymoneytocounterparties permission ni topish
         const item = list.find(

@@ -2,6 +2,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { authApi } from "../api/authApi";
+import { queryClient } from "@/lib/queryClient";
+import { fetchAndSavePermissions } from "@/shared/common/permissionApi";
 
 interface AuthState {
   user: {
@@ -15,7 +17,7 @@ interface AuthState {
 
   login: (username: string, password: string) => Promise<void>;
   refresh: () => Promise<boolean>;
-  logout: () => void;
+  logout: () => Promise<void>;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -26,7 +28,6 @@ export const useAuthStore = create<AuthState>()(
       refreshToken: null,
       loading: false,
       error: null,
-
 
       login: async (username, password) => {
         set({ loading: true, error: null });
@@ -39,12 +40,18 @@ export const useAuthStore = create<AuthState>()(
             accessToken: data.accessToken,
             refreshToken: data.refreshToken,
             loading: false,
-            error: null
+            error: null,
           });
 
           localStorage.setItem("token", data.accessToken);
           localStorage.setItem("role", data.roles[0]);
-          
+
+          // Login dan keyin permissions ni bir marta API dan olib localStorage ga saqlash
+          try {
+            await fetchAndSavePermissions();
+          } catch (permErr) {
+            console.warn("Permissions fetch after login failed:", permErr);
+          }
         } catch (err: any) {
           console.error("Login error:", err);
           set({
@@ -79,22 +86,25 @@ export const useAuthStore = create<AuthState>()(
         }
       },
 
-      logout: () => {
-        // localStorage ni to'liq tozalash
+      logout: async () => {
+        // 1. React Query cache'ni 100% tozalash (QA / ko'p account — aralashmasin)
+        await queryClient.clear();
+        // 2. Barcha storage'larni tozalash
         localStorage.clear();
-        // sessionStorage ni ham to'liq tozalash
         sessionStorage.clear();
-        // Zustand store'ni tozalash
+        // 3. Zustand store'ni tozalash
         set({
           user: null,
           accessToken: null,
           refreshToken: null,
-          error: null
+          error: null,
         });
+        // 4. Login sahifasiga yo'naltirish
+        window.location.href = "/auth";
       },
     }),
     {
-      name: "auth-storage", 
-    }
-  )
+      name: "auth-storage",
+    },
+  ),
 );

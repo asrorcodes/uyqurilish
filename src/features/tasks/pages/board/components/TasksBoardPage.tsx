@@ -1,34 +1,46 @@
-import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
-import { BoardFilters, type ViewMode } from './BoardFilters';
-import { KanbanBoard } from './KanbanBoard';
-import { WorksTable } from './WorksTable';
-import { MoveToProgressModal } from './MoveToProgressModal';
-import { EditWorkOrderModal } from './EditWorkOrderModal';
-import { ViewCreatedWorkModal } from './ViewCreatedWorkModal';
-import { CreateWorkModal } from './CreateWorkModal';
-import { RequestMoneyModal } from './RequestMoneyModal';
-import { useAppToast } from '@/components/common/Toast';
-import { updateWorkStatus, archiveCreatedWorks } from '../api/boardApi';
-import { permissions } from '@/shared/common/permissionApi';
+import { useState, useMemo, useCallback, useEffect, useRef } from "react";
+import { BoardFilters, type ViewMode } from "./BoardFilters";
+import { KanbanBoard } from "./KanbanBoard";
+import { WorksTable } from "./WorksTable";
+import { MoveToProgressModal } from "./MoveToProgressModal";
+import { EditWorkOrderModal } from "./EditWorkOrderModal";
+import { ViewCreatedWorkModal } from "./ViewCreatedWorkModal";
+import { CreateWorkModal } from "./CreateWorkModal";
+import { RequestMoneyModal } from "./RequestMoneyModal";
+import { useAppToast } from "@/components/common/Toast";
+import { updateWorkStatus, archiveCreatedWorks } from "../api/boardApi";
+import { getPermissionsFromStorage } from "@/shared/common/permissionApi";
 import type {
   BoardFilters as BoardFiltersType,
   BoardWorkItem,
   MoveToProgressRequest,
   BoardStatus,
-} from '../types';
-import { useBoardData } from '../hooks/useBoardData';
-import { boardWorkItemToTableItem } from '../utils/boardTableUtils';
-import { useAuthStore } from '@/features/auth/store/useAuthStore';
-import { Loader2 } from 'lucide-react';
-import { Skeleton } from '@/components/ui/skeleton';
-import { useBoardHeader } from '../context/BoardHeaderContext';
+} from "../types";
+import { useBoardData } from "../hooks/useBoardData";
+import { boardWorkItemToTableItem } from "../utils/boardTableUtils";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
+import { Loader2 } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useBoardHeader } from "../context/BoardHeaderContext";
+
+type PermissionItem = {
+  name?: string;
+  permission?: {
+    isRequestMoney?: boolean;
+    isCreate?: boolean;
+    isUpdateStatus?: boolean;
+    isUpdateChildStatus?: boolean;
+    isUpdate?: boolean;
+    isDelete?: boolean;
+  };
+};
 
 const TasksBoardPage = () => {
   const toast = useAppToast();
   const boardHeader = useBoardHeader();
   const { user } = useAuthStore();
-  const isWarehouseman = user?.roles?.includes('WAREHOUSEMAN');
-  const isForeman = user?.roles?.includes('FOREMAN');
+  const isWarehouseman = user?.roles?.includes("WAREHOUSEMAN");
+  const isForeman = user?.roles?.includes("FOREMAN");
   const [filters, setFilters] = useState<BoardFiltersType>({});
   const [selectedWork, setSelectedWork] = useState<BoardWorkItem | null>(null);
   const [moveModalOpen, setMoveModalOpen] = useState(false);
@@ -36,7 +48,7 @@ const TasksBoardPage = () => {
   const [editWork, setEditWork] = useState<BoardWorkItem | null>(null);
   const [viewCreatedModalOpen, setViewCreatedModalOpen] = useState(false);
   const [viewCreatedWork, setViewCreatedWork] = useState<BoardWorkItem | null>(
-    null
+    null,
   );
   const [createWorkModalOpen, setCreateWorkModalOpen] = useState(false);
   const [requestMoneyModalOpen, setRequestMoneyModalOpen] = useState(false);
@@ -45,16 +57,16 @@ const TasksBoardPage = () => {
     useState(false);
   const [selectedWorkIds, setSelectedWorkIds] = useState<number[]>([]);
   const [selectedStatus, setSelectedStatus] = useState<BoardStatus | null>(
-    null
+    null,
   );
-  
+
   // View mode state
-  const [viewMode, setViewMode] = useState<ViewMode>('board');
+  const [viewMode, setViewMode] = useState<ViewMode>("board");
   const tableSize = 20; // Fixed size for lazy loading
-  
+
   // Archived column visibility state
   const [showArchived, setShowArchived] = useState(false);
-  
+
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Permissions state
@@ -112,44 +124,44 @@ const TasksBoardPage = () => {
   // Key: 'board-filters'
   // Initial load - localStorage'dan filterlarni yuklash
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === "undefined") return;
 
     try {
-      const stored = window.localStorage.getItem('board-filters');
+      const stored = window.localStorage.getItem("board-filters");
       if (stored) {
         const parsed = JSON.parse(stored) as BoardFiltersType;
         setFilters(parsed);
       }
     } catch (error) {
-      console.error('Error reading board filters from localStorage:', error);
+      console.error("Error reading board filters from localStorage:", error);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Filters o'zgarganda localStorage'ga saqlash
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === "undefined") return;
 
     try {
       // Faqat bo'sh bo'lmagan filterlarni saqlash
       const hasFilters = Object.keys(filters).length > 0;
       if (hasFilters) {
-        window.localStorage.setItem('board-filters', JSON.stringify(filters));
+        window.localStorage.setItem("board-filters", JSON.stringify(filters));
       } else {
         // Agar filterlar bo'sh bo'lsa, localStorage'dan o'chirish
-        window.localStorage.removeItem('board-filters');
+        window.localStorage.removeItem("board-filters");
       }
     } catch (error) {
-      console.error('Error saving board filters to localStorage:', error);
+      console.error("Error saving board filters to localStorage:", error);
     }
   }, [filters]);
 
   // selectedCategoryIds'ni localStorage'da saqlash va yuklash
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === "undefined") return;
 
     try {
-      const stored = window.localStorage.getItem('board-selected-category-ids');
+      const stored = window.localStorage.getItem("board-selected-category-ids");
       if (stored) {
         const parsed = JSON.parse(stored) as number[];
         if (Array.isArray(parsed) && parsed.length > 0) {
@@ -159,8 +171,8 @@ const TasksBoardPage = () => {
       }
     } catch (error) {
       console.error(
-        'Error reading selected category IDs from localStorage:',
-        error
+        "Error reading selected category IDs from localStorage:",
+        error,
       );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -168,22 +180,22 @@ const TasksBoardPage = () => {
 
   // selectedCategoryIds o'zgarganda localStorage'ga saqlash
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === "undefined") return;
     if (!categoryFilterInitialized) return; // Avtomatik to'ldirilgunga qadar saqlamaymiz
 
     try {
       if (selectedCategoryIds.length > 0) {
         window.localStorage.setItem(
-          'board-selected-category-ids',
-          JSON.stringify(selectedCategoryIds)
+          "board-selected-category-ids",
+          JSON.stringify(selectedCategoryIds),
         );
       } else {
-        window.localStorage.removeItem('board-selected-category-ids');
+        window.localStorage.removeItem("board-selected-category-ids");
       }
     } catch (error) {
       console.error(
-        'Error saving selected category IDs to localStorage:',
-        error
+        "Error saving selected category IDs to localStorage:",
+        error,
       );
     }
   }, [selectedCategoryIds, categoryFilterInitialized]);
@@ -195,14 +207,14 @@ const TasksBoardPage = () => {
   useEffect(() => {
     if (!categoryFilterInitialized && categories && categories.length > 0) {
       // localStorage'da saqlangan kategoriyalar bo'lsa, ularni ishlatamiz
-      const stored = window.localStorage.getItem('board-selected-category-ids');
+      const stored = window.localStorage.getItem("board-selected-category-ids");
       if (stored) {
         try {
           const parsed = JSON.parse(stored) as number[];
           if (Array.isArray(parsed) && parsed.length > 0) {
             // localStorage'dan yuklangan kategoriyalar mavjud kategoriyalar ichida bo'lishi kerak
             const validIds = parsed.filter((id) =>
-              categories.some((c) => c.id === id)
+              categories.some((c) => c.id === id),
             );
             if (validIds.length > 0) {
               setSelectedCategoryIds(validIds);
@@ -211,7 +223,7 @@ const TasksBoardPage = () => {
             }
           }
         } catch (error) {
-          console.error('Error parsing stored category IDs:', error);
+          console.error("Error parsing stored category IDs:", error);
         }
       }
       // Agar localStorage'da ma'lumot bo'lmasa yoki noto'g'ri bo'lsa, barcha kategoriyalarni tanlaymiz
@@ -220,76 +232,59 @@ const TasksBoardPage = () => {
     }
   }, [categories, categoryFilterInitialized]);
 
-  // Fetch permissions for workrequest
+  // Permissions localStorage dan (login da bir marta saqlangan)
   useEffect(() => {
-    const fetchPermissions = async () => {
-      try {
-        const res = await permissions();
-        const list = res?.data || [];
-        const workRequestItem = list.find(
-          (p: any) => p?.name === 'workrequest'
-        );
+    const res = getPermissionsFromStorage();
+    const list = (res?.data || []) as PermissionItem[];
+    const workRequestItem = list.find((p) => p?.name === "workrequest");
 
-        if (workRequestItem?.permission) {
-          setWorkRequestPermissions({
-            isRequestMoney: Boolean(workRequestItem.permission.isRequestMoney),
-            isCreate: Boolean(workRequestItem.permission.isCreate),
-            isUpdateStatus: Boolean(workRequestItem.permission.isUpdateStatus),
-            isUpdateChildStatus: Boolean(
-              workRequestItem.permission.isUpdateChildStatus
-            ),
-            isUpdate: Boolean(workRequestItem.permission.isUpdate),
-            isDelete: Boolean(workRequestItem.permission.isDelete),
-          });
-        } else {
-          // Agar permission yo'q bo'lsa, barcha false
-          setWorkRequestPermissions({
-            isRequestMoney: false,
-            isCreate: false,
-            isUpdateStatus: false,
-            isUpdateChildStatus: false,
-            isUpdate: false,
-            isDelete: false,
-          });
-        }
-      } catch (error) {
-        console.error('Error loading permissions:', error);
-        // Xatolik bo'lsa, barcha false
-        setWorkRequestPermissions({
-          isRequestMoney: false,
-          isCreate: false,
-          isUpdateStatus: false,
-          isUpdateChildStatus: false,
-          isUpdate: false,
-          isDelete: false,
-        });
-      }
-    };
-
-    fetchPermissions();
+    if (workRequestItem?.permission) {
+      setWorkRequestPermissions({
+        isRequestMoney: Boolean(workRequestItem.permission.isRequestMoney),
+        isCreate: Boolean(workRequestItem.permission.isCreate),
+        isUpdateStatus: Boolean(workRequestItem.permission.isUpdateStatus),
+        isUpdateChildStatus: Boolean(
+          workRequestItem.permission.isUpdateChildStatus,
+        ),
+        isUpdate: Boolean(workRequestItem.permission.isUpdate),
+        isDelete: Boolean(workRequestItem.permission.isDelete),
+      });
+    } else {
+      setWorkRequestPermissions({
+        isRequestMoney: false,
+        isCreate: false,
+        isUpdateStatus: false,
+        isUpdateChildStatus: false,
+        isUpdate: false,
+        isDelete: false,
+      });
+    }
   }, []);
 
   const handleFiltersChange = useCallback((nextFilters: BoardFiltersType) => {
     setFilters(nextFilters);
   }, []);
 
-  const handleCardClick = useCallback((work: BoardWorkItem) => {
-    // WAREHOUSEMAN: birinchi ustun (Жараёнда) orders API dan - detail GET /works/boards/orders/{id}
-    if (isWarehouseman && work.status === 'CREATED') {
-      setEditWork(work);
-      setEditModalOpen(true);
-      return;
-    }
-    // Oddiy user: CREATED ustunidagi kartalar uchun ViewCreatedWorkModal (requires API)
-    if (work.status === 'CREATED') {
-      setViewCreatedWork(work);
-      setViewCreatedModalOpen(true);
-    } else {
-      // IN_PROGRESS va FINISHED ustunlaridagi kartalar uchun EditWorkOrderModal ochiladi
-      setEditWork(work);
-      setEditModalOpen(true);
-    }
-  }, [isWarehouseman]);
+  const handleCardClick = useCallback(
+    (work: BoardWorkItem) => {
+      // WAREHOUSEMAN: birinchi ustun (Жараёнда) orders API dan - detail GET /works/boards/orders/{id}
+      if (isWarehouseman && work.status === "CREATED") {
+        setEditWork(work);
+        setEditModalOpen(true);
+        return;
+      }
+      // Oddiy user: CREATED ustunidagi kartalar uchun ViewCreatedWorkModal (requires API)
+      if (work.status === "CREATED") {
+        setViewCreatedWork(work);
+        setViewCreatedModalOpen(true);
+      } else {
+        // IN_PROGRESS va FINISHED ustunlaridagi kartalar uchun EditWorkOrderModal ochiladi
+        setEditWork(work);
+        setEditModalOpen(true);
+      }
+    },
+    [isWarehouseman],
+  );
 
   // Modal ichidagi "Сақлаш" bosilganda board ma'lumotlarini yangilaymiz
   // Asosiy POST so'rov MoveToProgressModal ichida /works/boards/orders ga yuboriladi
@@ -301,18 +296,18 @@ const TasksBoardPage = () => {
         // Board ma'lumotlarini qayta yuklaymiz (loading ko'rsatmasdan)
         await refetch(false);
       } catch (error) {
-        console.error('Error refreshing board after move to progress:', error);
+        console.error("Error refreshing board after move to progress:", error);
         throw error;
       }
     },
-    [refetch]
+    [refetch],
   );
 
   // Drag bilan status o'zgarganda kartani ustunlar orasida ko'chiramiz
   const handleStatusChange = useCallback(
     (work: BoardWorkItem, newStatus: BoardStatus, insertIndex?: number) => {
       // CREATED -> IN_PROGRESS: faqat modalni ochamiz, real POST modal ichida bo'ladi
-      if (work.status === 'CREATED' && newStatus === 'IN_PROGRESS') {
+      if (work.status === "CREATED" && newStatus === "IN_PROGRESS") {
         // Permission tekshiruvi: isCreate va isUpdateStatus true bo'lishi kerak
         if (
           !workRequestPermissions ||
@@ -320,56 +315,55 @@ const TasksBoardPage = () => {
           !workRequestPermissions.isUpdateStatus
         ) {
           toast.error(
-            'Хатолик',
-            "Яратилди -> Жараёнда ўтказиш учун рухсат йўқ"
+            "Хатолик",
+            "Яратилди -> Жараёнда ўтказиш учун рухсат йўқ",
           );
           return;
         }
-        setSelectedWork({ ...work, status: 'IN_PROGRESS' });
+        setSelectedWork({ ...work, status: "IN_PROGRESS" });
         setMoveModalOpen(true);
         return;
       }
 
       // IN_PROGRESS -> CREATED: ruxsat берилмайди (Жараёнда -> Яратилди move бўлмаслиги керак)
-      if (work.status === 'IN_PROGRESS' && newStatus === 'CREATED') {
+      if (work.status === "IN_PROGRESS" && newStatus === "CREATED") {
         return;
       }
 
       // CREATED ustunida reordering - faqat UI'da ko'rsatamiz, API chaqirmaymiz
       if (
-        work.status === 'CREATED' &&
-        newStatus === 'CREATED' &&
+        work.status === "CREATED" &&
+        newStatus === "CREATED" &&
         insertIndex !== undefined
       ) {
         // Reordering within CREATED column - just update UI locally
-        handleReorderApi('CREATED', work.id, insertIndex);
+        handleReorderApi("CREATED", work.id, insertIndex);
         return;
       }
 
       // Qolgan kombinatsiyalarni hook orqali backend bilan yangilaymiz
       // Permission: IN_PROGRESS <-> FINISHED. WAREHOUSEMAN: Кутилмоқда → Якунланди (PATCH COMPLETED) har doim ruxsat
       const isMoveToFinished =
-        work.status === 'IN_PROGRESS' && newStatus === 'FINISHED';
+        work.status === "IN_PROGRESS" && newStatus === "FINISHED";
       const isMoveToInProgress =
-        work.status === 'FINISHED' && newStatus === 'IN_PROGRESS';
+        work.status === "FINISHED" && newStatus === "IN_PROGRESS";
       if (isMoveToFinished || isMoveToInProgress) {
-        const allowedForWarehouseman =
-          isWarehouseman && isMoveToFinished; // WAREHOUSEMAN: faqat Кутилмоқда → Якунланди
+        const allowedForWarehouseman = isWarehouseman && isMoveToFinished; // WAREHOUSEMAN: faqat Кутилмоқда → Якунланди
         if (
           !allowedForWarehouseman &&
           (!workRequestPermissions ||
             !workRequestPermissions.isUpdateChildStatus)
         ) {
           toast.error(
-            'Хатолик',
-            "Жараёнда <-> Якунланди ўзгартиришлар учун рухсат йўқ"
+            "Хатолик",
+            "Жараёнда <-> Якунланди ўзгартиришлар учун рухсат йўқ",
           );
           return;
         }
       }
       handleStatusChangeApi(work, newStatus, insertIndex);
     },
-    [handleStatusChangeApi, workRequestPermissions, toast, isWarehouseman]
+    [handleStatusChangeApi, workRequestPermissions, toast, isWarehouseman],
   );
 
   const handleModalOpenChange = useCallback((open: boolean) => {
@@ -418,10 +412,10 @@ const TasksBoardPage = () => {
   const canArchive = useCallback(
     (work: BoardWorkItem) => {
       if (isForeman) return false;
-      if (isWarehouseman && work.status === 'IN_PROGRESS') return false;
+      if (isWarehouseman && work.status === "IN_PROGRESS") return false;
       return true;
     },
-    [isForeman, isWarehouseman]
+    [isForeman, isWarehouseman],
   );
 
   // Handle archive work
@@ -429,37 +423,37 @@ const TasksBoardPage = () => {
     async (work: BoardWorkItem) => {
       try {
         // Use updateWorkStatus to archive (only for IN_PROGRESS and FINISHED)
-        if (work.status === 'IN_PROGRESS' || work.status === 'FINISHED') {
-          await updateWorkStatus(work.id, 'ARCHIVED');
-          toast.success('Муваффақиятли', 'Иш архивланди');
+        if (work.status === "IN_PROGRESS" || work.status === "FINISHED") {
+          await updateWorkStatus(work.id, "ARCHIVED");
+          toast.success("Муваффақиятли", "Иш архивланди");
           await refetch();
         } else {
           await archiveCreatedWorks([work.id]);
-          toast.success('Муваффақиятли', 'Иш архивланди');
+          toast.success("Муваффақиятли", "Иш архивланди");
           await refetch();
         }
       } catch (error: any) {
-        console.error('Error archiving work:', error);
+        console.error("Error archiving work:", error);
         toast.error(
-          'Хатолик',
-          error?.response?.data?.message || 'Архивлашда хатолик'
+          "Хатолик",
+          error?.response?.data?.message || "Архивлашда хатолик",
         );
       }
     },
-    [refetch, toast]
+    [refetch, toast],
   );
 
   // Handle delete work
   const handleDelete = useCallback(
     async (work: BoardWorkItem) => {
-      if (work.status === 'CREATED') {
+      if (work.status === "CREATED") {
         await handleDeleteCreatedWork(work.id);
       } else {
         await handleDeleteWorkOrder(work.id);
       }
       refetch();
     },
-    [toast]
+    [toast],
   );
 
   const handleToggleSelectWork = useCallback(
@@ -485,12 +479,12 @@ const TasksBoardPage = () => {
         }
       }
     },
-    [selectedStatus]
+    [selectedStatus],
   );
 
   // Handle complete selected works
   const handleCompleteSelected = useCallback(async () => {
-    if (selectedWorkIds.length === 0 || selectedStatus !== 'IN_PROGRESS') {
+    if (selectedWorkIds.length === 0 || selectedStatus !== "IN_PROGRESS") {
       return;
     }
 
@@ -500,22 +494,22 @@ const TasksBoardPage = () => {
         selectedWorkIds.map((id) => {
           const work = inProgress.find((w) => w.id === id);
           if (work) {
-            return handleStatusChangeApi(work, 'FINISHED');
+            return handleStatusChangeApi(work, "FINISHED");
           }
-        })
+        }),
       );
       toast.success(
-        'Муваффақиятли',
-        `${selectedWorkIds.length} та иш якунланди`
+        "Муваффақиятли",
+        `${selectedWorkIds.length} та иш якунланди`,
       );
       setSelectedWorkIds([]);
       setSelectedStatus(null);
       await refetch();
     } catch (error: any) {
-      console.error('Error completing works:', error);
+      console.error("Error completing works:", error);
       toast.error(
-        'Хатолик',
-        error?.response?.data?.message || 'Якунлашда хатолик'
+        "Хатолик",
+        error?.response?.data?.message || "Якунлашда хатолик",
       );
     }
   }, [
@@ -535,11 +529,11 @@ const TasksBoardPage = () => {
 
     try {
       // CREATED status uchun alohida API endpoint
-      if (selectedStatus === 'CREATED') {
+      if (selectedStatus === "CREATED") {
         await archiveCreatedWorks(selectedWorkIds);
         toast.success(
-          'Муваффақиятли',
-          `${selectedWorkIds.length} та иш архивланди`
+          "Муваффақиятли",
+          `${selectedWorkIds.length} та иш архивланди`,
         );
         setSelectedWorkIds([]);
         setSelectedStatus(null);
@@ -548,35 +542,35 @@ const TasksBoardPage = () => {
       }
 
       // IN_PROGRESS va FINISHED status uchun eski logika
-      if (selectedStatus !== 'IN_PROGRESS' && selectedStatus !== 'FINISHED') {
+      if (selectedStatus !== "IN_PROGRESS" && selectedStatus !== "FINISHED") {
         toast.error(
-          'Хатолик',
-          'Фақат "Яратилди", "Жараёнда" ва "Якунланди" ишларни архивлаш мумкин'
+          "Хатолик",
+          'Фақат "Яратилди", "Жараёнда" ва "Якунланди" ишларни архивлаш мумкин',
         );
         return;
       }
 
       // Barcha tanlangan ishlarni ARCHIVED statusiga o'zgartirish
       const worksToArchive =
-        selectedStatus === 'IN_PROGRESS'
+        selectedStatus === "IN_PROGRESS"
           ? inProgress.filter((w) => selectedWorkIds.includes(w.id))
           : finished.filter((w) => selectedWorkIds.includes(w.id));
 
       await Promise.all(
-        worksToArchive.map((work) => updateWorkStatus(work.id, 'ARCHIVED'))
+        worksToArchive.map((work) => updateWorkStatus(work.id, "ARCHIVED")),
       );
       toast.success(
-        'Муваффақиятли',
-        `${selectedWorkIds.length} та иш архивланди`
+        "Муваффақиятли",
+        `${selectedWorkIds.length} та иш архивланди`,
       );
       setSelectedWorkIds([]);
       setSelectedStatus(null);
       await refetch();
     } catch (error: any) {
-      console.error('Error archiving works:', error);
+      console.error("Error archiving works:", error);
       toast.error(
-        'Хатолик',
-        error?.response?.data?.message || 'Архивлашда хатолик'
+        "Хатолик",
+        error?.response?.data?.message || "Архивлашда хатолик",
       );
     }
   }, [selectedWorkIds, selectedStatus, inProgress, finished, refetch, toast]);
@@ -598,9 +592,9 @@ const TasksBoardPage = () => {
     if (!selectedStatus || selectedWorkIds.length === 0) return [];
 
     const allWorks = [
-      ...(selectedStatus === 'CREATED' ? created : []),
-      ...(selectedStatus === 'IN_PROGRESS' ? inProgress : []),
-      ...(selectedStatus === 'FINISHED' ? finished : []),
+      ...(selectedStatus === "CREATED" ? created : []),
+      ...(selectedStatus === "IN_PROGRESS" ? inProgress : []),
+      ...(selectedStatus === "FINISHED" ? finished : []),
     ];
 
     return allWorks.filter((work) => selectedWorkIds.includes(work.id));
@@ -609,7 +603,7 @@ const TasksBoardPage = () => {
   // Handle request money
   const handleRequestMoney = useCallback(() => {
     if (selectedWorks.length === 0) {
-      toast.error('Хатолик', 'Ишлар танланмаган');
+      toast.error("Хатолик", "Ишлар танланмаган");
       return;
     }
     setRequestMoneyModalOpen(true);
@@ -621,6 +615,18 @@ const TasksBoardPage = () => {
     setSelectedStatus(null);
     refetch();
   }, [refetch]);
+
+  // Agar barcha tanlangan ishlarning progressi 100 bo'lsa → pul so'rash disable
+  useEffect(() => {
+    if (!boardHeader) return;
+    if (selectedWorks.length === 0) {
+      boardHeader.setIsRequestMoneyDisabled(false);
+      return;
+    }
+    const allCompleted = selectedWorks.every((w) => w.progress === 100);
+
+    boardHeader.setIsRequestMoneyDisabled(allCompleted);
+  }, [selectedWorks, boardHeader]);
 
   // Use refs to store latest function references without causing re-renders
   const handleCompleteSelectedRef = useRef(handleCompleteSelected);
@@ -658,7 +664,7 @@ const TasksBoardPage = () => {
     try {
       await refetch();
     } catch (error) {
-      console.error('Error refreshing data:', error);
+      console.error("Error refreshing data:", error);
     } finally {
       setTimeout(() => setIsRefreshing(false), 500);
     }
@@ -681,7 +687,7 @@ const TasksBoardPage = () => {
 
       {/* Kanban board yoki Table view yoki loader */}
       <div className="flex-1 overflow-hidden px-4 pb-4 pt-3 relative">
-        {viewMode === 'table' ? (
+        {viewMode === "table" ? (
           <WorksTable
             size={tableSize}
             searchQuery={filters.search}
@@ -752,9 +758,9 @@ const TasksBoardPage = () => {
             onShowArchivedChange={setShowArchived}
             columnTitleOverrides={
               isWarehouseman
-                ? { CREATED: 'Жараёнда', IN_PROGRESS: 'Кутилмоқда' }
+                ? { CREATED: "Жараёнда", IN_PROGRESS: "Кутилмоқда" }
                 : isForeman
-                  ? { FINISHED: 'Кутилмоқда' }
+                  ? { FINISHED: "Кутилмоқда" }
                   : undefined
             }
             hasMoreCreated={hasMoreCreated}

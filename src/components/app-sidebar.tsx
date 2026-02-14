@@ -59,7 +59,7 @@ import { useMemo, useState, useCallback, memo, useEffect } from "react";
 import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 import { ChangePasswordDialog } from "@/features/auth/components/ChangePasswordDialog";
 import { getRequisitionsCounts } from "@/features/requests/api/requisitionsApi";
-import { permissions } from "@/shared/common/permissionApi";
+import { getPermissionsFromStorage } from "@/shared/common/permissionApi";
 
 // Rol nomlarini o'zbek tiliga tarjima qilish
 const getRoleNameUz = (role: string): string => {
@@ -254,20 +254,10 @@ export const AppSidebar = memo(function AppSidebar({
     }
   }, [user, location.pathname]);
 
-  // Fetch permissions for requests tabs
+  // Permissions localStorage dan (login da bir marta saqlangan)
   useEffect(() => {
-    const fetchPermissions = async () => {
-      try {
-        const res = await permissions();
-        const data = res?.data || [];
-        setPermissionsData(data);
-      } catch (error) {
-        console.error("Failed to fetch permissions:", error);
-        setPermissionsData([]);
-      }
-    };
-
-    fetchPermissions();
+    const res = getPermissionsFromStorage();
+    setPermissionsData(res?.data || []);
   }, []);
 
   // Har bir tab uchun permission mavjudligini tekshirish
@@ -289,7 +279,6 @@ export const AppSidebar = memo(function AppSidebar({
     const tabIds = [
       "workrequest",
       "resourcerequest",
-      "moneyrequest",
       "requestmoneyfromcounterparties",
       "paymoneytocounterparties",
     ];
@@ -380,7 +369,7 @@ export const AppSidebar = memo(function AppSidebar({
               </div>
               <div className="flex flex-col leading-tight flex-1 min-w-0">
                 <span className="font-semibold truncate">Build ERP</span>
-                <span className="text-xs text-muted-foreground">v1.0.0</span>
+                <span className="text-xs text-muted-foreground">v1.0.1</span>
               </div>
             </SidebarMenuButton>
           </SidebarMenuItem>

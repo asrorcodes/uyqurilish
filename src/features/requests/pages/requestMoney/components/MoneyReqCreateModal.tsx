@@ -1,26 +1,29 @@
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogFooter,
-} from '@/components/ui/dialog';
+} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { Input } from '@/components/ui/input';
+} from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import type { BuildingItem } from "@/features/objects/types/building";
+import { useEffect } from "react";
 
 interface MoneyReqCreateModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   modalData: {
+    buildingId: number | null; // Qo'shildi
     moneyTypeId: number | null;
     moneyType: string;
     amount: number;
@@ -28,6 +31,7 @@ interface MoneyReqCreateModalProps {
     comment: string;
   };
   onModalDataChange: (data: {
+    buildingId: number | null; // Qo'shildi
     moneyType: string;
     moneyTypeId: number | null;
     amount: number;
@@ -41,6 +45,7 @@ interface MoneyReqCreateModalProps {
   };
   isEditing: boolean;
   moneysOptions: Array<{ label: string; value: string; id: number }>;
+  buildings: BuildingItem[]; // Yangi prop
   onCreate: () => void;
   onClose: () => void;
   /** ARCHIVED yoki ACCEPTED bo'lsa Saqlash tugmasi disabled */
@@ -53,29 +58,70 @@ export const MoneyReqCreateModal = ({
   modalData,
   onModalDataChange,
   moneysOptions,
+  buildings, // Propdan qabul qilamiz
   onCreate,
   onClose,
   permissions,
   isEditing,
   disableSave = false,
 }: MoneyReqCreateModalProps) => {
+  useEffect(() => {
+    if (!modalData.buildingId && buildings.length > 0 && !isEditing) {
+      onModalDataChange({
+        ...modalData,
+        buildingId: buildings[0].id,
+      });
+    }
+  }, [buildings, modalData.buildingId]);
+
   // Format number with spaces
   const formatNumber = (num: number) => {
-    return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
   };
 
   const parseNumber = (str: string) => {
-    return parseInt(str.replace(/\s/g, '')) || 0;
+    return parseInt(str.replace(/\s/g, "")) || 0;
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{isEditing ? 'Пул бериш' : 'Пул сўраш'}</DialogTitle>
+          <DialogTitle>{isEditing ? "Пул бериш" : "Пул сўраш"}</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4 py-4">
+          {/* 1. OBYEKT TANLASH (Yangi qo'shilgan qism) */}
+          <div className="grid grid-cols-1 gap-4">
+            <div>
+              <Label htmlFor="building">Объект</Label>
+              <Select
+                disabled={isEditing} // Tahrirlash rejimida obyektni o'zgartirib bo'lmaydi (ixtiyoriy)
+                value={modalData.buildingId?.toString() || ""}
+                onValueChange={(val) => {
+                  onModalDataChange({
+                    ...modalData,
+                    buildingId: Number(val),
+                  });
+                }}
+              >
+                <SelectTrigger id="building" className="mt-1">
+                  <SelectValue placeholder="Объектни танланг" />
+                </SelectTrigger>
+                <SelectContent>
+                  {buildings.map((building) => (
+                    <SelectItem
+                      key={building.id}
+                      value={building.id.toString()}
+                    >
+                      {building.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 gap-4">
             <div>
               <Label htmlFor="amount">Сўралган сумма</Label>
@@ -158,7 +204,7 @@ export const MoneyReqCreateModal = ({
             <Textarea
               disabled={!permissions.isUpdate}
               id="comment"
-              value={modalData.comment || ''}
+              value={modalData.comment || ""}
               onChange={(e) =>
                 onModalDataChange({ ...modalData, comment: e.target.value })
               }
@@ -178,7 +224,7 @@ export const MoneyReqCreateModal = ({
             disabled={disableSave}
             className="bg-[#635bff] hover:bg-[#7200e0] text-white disabled:opacity-50 disabled:pointer-events-none"
           >
-            {`${isEditing ? 'Тўлаш' : 'Пул сўраш'}`}
+            {`${isEditing ? "Тўлаш" : "Пул сўраш"}`}
           </Button>
         </DialogFooter>
       </DialogContent>

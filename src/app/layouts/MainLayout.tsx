@@ -1,9 +1,9 @@
 // src/app/layouts/MainLayout.tsx
-import { Outlet, useLocation } from 'react-router-dom';
-import { AppSidebar } from '@/components/app-sidebar';
-import { SidebarProvider, useSidebar } from '@/components/ui/sidebar';
-import { useMemo, memo, useState, useRef, useEffect, useCallback } from 'react';
-import { Toaster } from '@/components/ui/toaster';
+import { Outlet, useLocation } from "react-router-dom";
+import { AppSidebar } from "@/components/app-sidebar";
+import { SidebarProvider, useSidebar } from "@/components/ui/sidebar";
+import { useMemo, memo, useState, useRef, useEffect, useCallback } from "react";
+import { Toaster } from "@/components/ui/toaster";
 import {
   ArrowLeft,
   ArrowRight,
@@ -11,61 +11,65 @@ import {
   Paperclip,
   Send,
   X,
-} from 'lucide-react';
-import { useBoardHeader } from '@/features/tasks/pages/board/context/BoardHeaderContext';
-import { Button } from '@/components/ui/button';
+} from "lucide-react";
+import { useBoardHeader } from "@/features/tasks/pages/board/context/BoardHeaderContext";
+import { Button } from "@/components/ui/button";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from '@/components/ui/popover';
-import { Textarea } from '@/components/ui/textarea';
-import { useAppToast } from '@/components/common/Toast';
-import { useAuthStore } from '@/features/auth/store/useAuthStore';
+} from "@/components/ui/popover";
+import { Textarea } from "@/components/ui/textarea";
+import { useAppToast } from "@/components/common/Toast";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
+import {
+  getPermissionsFromStorage,
+  fetchAndSavePermissions,
+} from "@/shared/common/permissionApi";
 
 // Sahifa nomlarini URL bilan bog'lab olamiz
 const pageTitles: Record<string, string> = {
-  '/': 'Бош саҳифа',
-  '/dashboard': 'Бош саҳифа',
-  '/organizations': 'Ташкилотлар',
-  '/admins': 'Админлар',
-  '/tariffs': 'Тарифлар',
-  '/employees': 'Ходимлар',
-  '/chiefs': 'Бригадирлар',
-  '/objects': 'Объектлар',
-  '/tasks/board': 'Ишлар доскаси',
-  '/resource-board': 'Ресурс борд',
-  '/request-money': 'Пул сўровлари',
-  '/tasks/work-plan': 'Ишлар режаси',
-  '/tasks/work-types': 'Иш турлари рўйхати',
-  '/tasks/works': 'Ишлар',
-  '/tasks/work-categories': 'Иш бўлимлари',
-  '/resources': 'Ресурслар ',
-  '/resources?tab=material': 'Материаллар',
-  '/resources?tab=instrument': 'Асбоблар',
-  '/resources?tab=technique': 'Техника',
-  '/resource-estimates': 'Ресурслар сметаси',
-  '/resource-estimates?tab=all': 'Барча ресурслар',
-  '/resource-estimates?tab=material': 'Материаллар',
-  '/resource-estimates?tab=instrument': 'Асбоблар',
-  '/resource-estimates?tab=technique': 'Техника',
-  '/resource-estimates?tab=salary': 'Машинашхоналар',
-  '/resource-estimates?tab=other': 'Баъзи ресурслар',
-  '/finance': 'Кирим-чиқим',
-  '/permissions': 'Рухсатлар',
-  '/requests': 'Заявкалар',
-  '/requests?t=workrequest': 'Иш сўровлари',
-  '/requests?t=resourcerequest': 'Ресурслар сўрови',
-  '/requests?t=moneyrequest': 'Пул сўровлари',
-  '/requests?t=requestmoneyfromcounterparties': 'Контрагентларга пул сўрови',
-  '/requests?t=paymoneytocounterparties': 'Контрагентларга пул бериш',
-  '/reports': 'Хисоботлар',
-  '/contractors': 'Контрагентлар',
-  '/settings': 'Созламалар',
-  '/settings?tab=currency': 'Пул турлари',
-  '/settings?tab=measurements': 'Бирликлар',
-  '/settings?tab=tags': 'Теглар',
-  '/settings?tab=warehouses': 'Омборхоналар',
+  "/": "Бош саҳифа",
+  "/dashboard": "Бош саҳифа",
+  "/organizations": "Ташкилотлар",
+  "/admins": "Админлар",
+  "/tariffs": "Тарифлар",
+  "/employees": "Ходимлар",
+  "/chiefs": "Бригадирлар",
+  "/objects": "Объектлар",
+  "/tasks/board": "Ишлар доскаси",
+  "/resource-board": "Ресурс борд",
+  "/request-money": "Пул сўровлари",
+  "/tasks/work-plan": "Ишлар режаси",
+  "/tasks/work-types": "Иш турлари рўйхати",
+  "/tasks/works": "Ишлар",
+  "/tasks/work-categories": "Иш бўлимлари",
+  "/resources": "Ресурслар ",
+  "/resources?tab=material": "Материаллар",
+  "/resources?tab=instrument": "Асбоблар",
+  "/resources?tab=technique": "Техника",
+  "/resource-estimates": "Ресурслар сметаси",
+  "/resource-estimates?tab=all": "Барча ресурслар",
+  "/resource-estimates?tab=material": "Материаллар",
+  "/resource-estimates?tab=instrument": "Асбоблар",
+  "/resource-estimates?tab=technique": "Техника",
+  "/resource-estimates?tab=salary": "Машинашхоналар",
+  "/resource-estimates?tab=other": "Баъзи ресурслар",
+  "/finance": "Кирим-чиқим",
+  "/permissions": "Рухсатлар",
+  "/requests": "Заявкалар",
+  "/requests?t=workrequest": "Иш сўровлари",
+  "/requests?t=resourcerequest": "Ресурслар сўрови",
+  "/requests?t=moneyrequest": "Пул сўровлари",
+  "/requests?t=requestmoneyfromcounterparties": "Контрагентларга пул сўрови",
+  "/requests?t=paymoneytocounterparties": "Контрагентларга пул бериш",
+  "/reports": "Хисоботлар",
+  "/contractors": "Контрагентлар",
+  "/settings": "Созламалар",
+  "/settings?tab=currency": "Пул турлари",
+  "/settings?tab=measurements": "Бирликлар",
+  "/settings?tab=tags": "Теглар",
+  "/settings?tab=warehouses": "Омборхоналар",
 };
 
 export interface ChatMessage {
@@ -76,28 +80,38 @@ export interface ChatMessage {
 }
 
 const MainLayout = memo(function MainLayout() {
-  const { user } = useAuthStore();
-  const isWarehouseman = user?.roles?.includes('WAREHOUSEMAN');
+  const { user, accessToken } = useAuthStore();
+  const isWarehouseman = user?.roles?.includes("WAREHOUSEMAN");
+  const permissionsFetchedRef = useRef(false);
+
+  // Token bor lekin permissions localStorage da yo'q bo'lsa (masalan refresh) bir marta yuklash
+  useEffect(() => {
+    if (!accessToken || permissionsFetchedRef.current) return;
+    const stored = getPermissionsFromStorage();
+    if (stored.data.length > 0) return;
+    permissionsFetchedRef.current = true;
+    fetchAndSavePermissions().catch(() => {});
+  }, [accessToken]);
   const location = useLocation();
   const { state, toggleSidebar } = useSidebar();
   const sidebarRef = useRef<HTMLDivElement>(null);
   const [sidebarWidth, setSidebarWidth] = useState(0);
   const [chatVisibility, setChatVisibility] = useState(false);
   const boardHeader = useBoardHeader();
-  const isBoardPage = location.pathname === '/tasks/board';
+  const isBoardPage = location.pathname === "/tasks/board";
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
-      who: 'dev',
+      who: "dev",
       message:
-        'Саломалайкум! Қўллаб-қувватлаш хизматига хуш келибсиз. Сизга қандай ёрдам бера оламиз?',
+        "Саломалайкум! Қўллаб-қувватлаш хизматига хуш келибсиз. Сизга қандай ёрдам бера оламиз?",
       date: Date.now().toString(),
     },
   ]);
-  const [userMessage, setUserMessage] = useState('');
+  const [userMessage, setUserMessage] = useState("");
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
   const toast = useAppToast();
@@ -114,14 +128,16 @@ const MainLayout = memo(function MainLayout() {
       return pageTitles[fullUrl];
     }
     // Agar to'liq URL topilmasa, faqat pathname ni tekshiramiz
-    return pageTitles[location.pathname] || 'BuildPro ERP';
+    return pageTitles[location.pathname] || "BuildPro ERP";
   }, [location.pathname, location.search]);
 
   useEffect(() => {
-    if (!sidebarRef.current) return;
+    const el = sidebarRef.current;
+    if (!el) return;
 
     const updateWidth = () => {
-      setSidebarWidth(sidebarRef.current!.offsetWidth);
+      if (!sidebarRef.current) return;
+      setSidebarWidth(sidebarRef.current.offsetWidth);
     };
 
     // Birinchi mount
@@ -129,7 +145,7 @@ const MainLayout = memo(function MainLayout() {
 
     // Agar collapsable bo‘lsa va o‘zgarishlar bo‘lsa
     const observer = new ResizeObserver(updateWidth);
-    observer.observe(sidebarRef.current);
+    observer.observe(el);
 
     return () => observer.disconnect();
   }, [state]);
@@ -137,8 +153,8 @@ const MainLayout = memo(function MainLayout() {
   const formatTimeHHMM = (timestamp: string | number): string => {
     const date = new Date(Number(timestamp));
 
-    const hh = date.getHours().toString().padStart(2, '0');
-    const mm = date.getMinutes().toString().padStart(2, '0');
+    const hh = date.getHours().toString().padStart(2, "0");
+    const mm = date.getMinutes().toString().padStart(2, "0");
 
     return `${hh}:${mm}`;
   };
@@ -148,54 +164,54 @@ const MainLayout = memo(function MainLayout() {
       const file = e.target.files?.[0];
       if (file) {
         uploadImageDirectly(file);
-        e.target.value = '';
+        e.target.value = "";
       }
     },
-    [user?.username, location.pathname, userMessage, toast]
+    [user?.username, location.pathname, userMessage, toast],
   );
 
   const uploadImageDirectly = async (file: File) => {
     const formData = new FormData();
-    formData.append('chat_id', '-1003639120915');
-    formData.append('message_thread_id', '4');
-    formData.append('photo', file);
+    formData.append("chat_id", "-1003639120915");
+    formData.append("message_thread_id", "4");
+    formData.append("photo", file);
     formData.append(
-      'caption',
+      "caption",
       `1.Telefon raqami: ${user?.username}\n2.Bo'lim nomi: ${
         location.pathname
-      }\n3.Habar matni: ${userMessage.trim() || 'Расм'}`
+      }\n3.Habar matni: ${userMessage.trim() || "Расм"}`,
     );
-    formData.append('parse_mode', 'HTML');
+    formData.append("parse_mode", "HTML");
 
     const url = `https://api.telegram.org/bot7978023711:AAHk2mBpnQ_Ngmyk8wnkA3QbdGgB1zD-IDg/sendPhoto`;
 
     try {
       const res = await fetch(url, {
-        method: 'POST',
+        method: "POST",
         body: formData,
       });
 
       if (res.ok) {
-        toast.success('Муваффақиятли', 'Расм юборилди');
+        toast.success("Муваффақиятли", "Расм юборилди");
         const newMessage = {
-          who: 'user',
+          who: "user",
           message: userMessage.trim(),
           date: Date.now().toString(),
           image: file,
         } as ChatMessage;
 
         const newMessage2 = {
-          who: 'dev',
-          message: 'Рахмат! Расмингиз қабул қилинди.',
+          who: "dev",
+          message: "Рахмат! Расмингиз қабул қилинди.",
           date: Date.now().toString(),
         } as ChatMessage;
 
         setMessages((prev) => [...prev, newMessage, newMessage2]);
       } else {
-        toast.error('Хатолик', 'Расмни юбориб бўлмади');
+        toast.error("Хатолик", "Расмни юбориб бўлмади");
       }
     } catch (error) {
-      toast.error('Хатолик', 'Расмни юбориб бўлмади');
+      toast.error("Хатолик", "Расмни юбориб бўлмади");
     }
   };
 
@@ -206,43 +222,43 @@ const MainLayout = memo(function MainLayout() {
       `1.Telefon raqami: ${user?.username}`,
       `2.Bo'lim nomi: ${location.pathname}`,
       `3.Habar matni: ${userMessage.trim()}`,
-    ].join('\n');
+    ].join("\n");
 
     const url = `https://api.telegram.org/bot7978023711:AAHk2mBpnQ_Ngmyk8wnkA3QbdGgB1zD-IDg/sendMessage`;
     const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         chat_id: -1003639120915,
         message_thread_id: 4,
         text,
-        parse_mode: 'HTML',
+        parse_mode: "HTML",
       }),
     });
 
     if (res.ok) {
-      toast.success('Муваффақиятли', 'Хабар юборилди');
+      toast.success("Муваффақиятли", "Хабар юборилди");
       const newMessage = {
-        who: 'user',
+        who: "user",
         message: userMessage.trim(),
         date: Date.now().toString(),
       } as ChatMessage;
 
       const newMessage2 = {
-        who: 'dev',
+        who: "dev",
         message:
-          'Рахмат! Сизнинг хабарингиз қабул қилинди. Тез орада жавоб берамиз.',
+          "Рахмат! Сизнинг хабарингиз қабул қилинди. Тез орада жавоб берамиз.",
         date: Date.now().toString(),
       } as ChatMessage;
 
       setMessages((prev) => [...prev, newMessage, newMessage2]);
-      setUserMessage('');
+      setUserMessage("");
     } else {
-      toast.error('Хатолик', 'Хабаригизни юбориб бўлмади');
+      toast.error("Хатолик", "Хабаригизни юбориб бўлмади");
     }
   };
 
-  const isObjectsPage = location.pathname.includes('/objects');
+  const isObjectsPage = location.pathname.includes("/objects");
 
   return (
     <div className="w-full min-h-screen flex">
@@ -264,7 +280,7 @@ const MainLayout = memo(function MainLayout() {
              w-5 h-5 flex items-center justify-center bg-white dark:bg-gray-800 
              rounded-full shadow border z-50"
             >
-              {state === 'expanded' ? (
+              {state === "expanded" ? (
                 <ArrowLeft className="size-4" />
               ) : (
                 <ArrowRight className="size-4" />
@@ -280,12 +296,12 @@ const MainLayout = memo(function MainLayout() {
                   <span className="text-sm text-gray-700">
                     <span className="font-semibold">
                       {boardHeader.selectedCount}
-                    </span>{' '}
+                    </span>{" "}
                     ta иш танланган
                   </span>
                   <div className="flex items-center gap-2">
                     {/* CREATED ustuni: faqat Arxivlash */}
-                    {boardHeader.selectedStatus === 'CREATED' &&
+                    {boardHeader.selectedStatus === "CREATED" &&
                       boardHeader.onArchive && (
                         <Button
                           size="sm"
@@ -298,7 +314,7 @@ const MainLayout = memo(function MainLayout() {
                       )}
 
                     {/* IN_PROGRESS ustuni: Pul so'rash, Yakunlash va Arxivlash */}
-                    {boardHeader.selectedStatus === 'IN_PROGRESS' && (
+                    {boardHeader.selectedStatus === "IN_PROGRESS" && (
                       <>
                         {!isWarehouseman && boardHeader.onRequestMoney && (
                           <Button
@@ -306,6 +322,12 @@ const MainLayout = memo(function MainLayout() {
                             variant="default"
                             className="bg-[#635bff] hover:bg-[#5548d9] text-white"
                             onClick={boardHeader.onRequestMoney}
+                            disabled={boardHeader.isRequestMoneyDisabled}
+                            title={
+                              boardHeader.isRequestMoneyDisabled
+                                ? "Барча танланган ишлар 100% якунланган"
+                                : undefined
+                            }
                           >
                             💸 Pul so'rash
                           </Button>
@@ -334,7 +356,7 @@ const MainLayout = memo(function MainLayout() {
                     )}
 
                     {/* FINISHED ustuni: Pul so'rash va Arxivlash */}
-                    {boardHeader.selectedStatus === 'FINISHED' && (
+                    {boardHeader.selectedStatus === "FINISHED" && (
                       <>
                         {!isWarehouseman && boardHeader.onRequestMoney && (
                           <Button
@@ -342,6 +364,12 @@ const MainLayout = memo(function MainLayout() {
                             variant="default"
                             className="bg-[#635bff] hover:bg-[#5548d9] text-white"
                             onClick={boardHeader.onRequestMoney}
+                            disabled={boardHeader.isRequestMoneyDisabled}
+                            title={
+                              boardHeader.isRequestMoneyDisabled
+                                ? "Барча танланган ишлар 100% якунланган"
+                                : undefined
+                            }
                           >
                             💸 Pul so'rash
                           </Button>
@@ -461,7 +489,7 @@ const MainLayout = memo(function MainLayout() {
                     );
                   })} */}
                   {messages.map((message, index) => {
-                    const hasImage = message.image && message.who === 'user';
+                    const hasImage = message.image && message.who === "user";
                     const hasMessage =
                       message.message && message.message.trim().length > 0;
 
@@ -469,16 +497,16 @@ const MainLayout = memo(function MainLayout() {
                       <div
                         key={index}
                         className={`w-full flex items-center ${
-                          message.who === 'dev'
-                            ? 'justify-start'
-                            : 'justify-end'
+                          message.who === "dev"
+                            ? "justify-start"
+                            : "justify-end"
                         }`}
                       >
                         <div
                           className={`max-w-[250px] flex flex-col ${
-                            message.who === 'dev'
-                              ? 'bg-gray-200 text-black'
-                              : 'bg-[#2563EB] text-white'
+                            message.who === "dev"
+                              ? "bg-gray-200 text-black"
+                              : "bg-[#2563EB] text-white"
                           } rounded-lg overflow-hidden text-sm`}
                         >
                           {/* Rasm */}
@@ -507,9 +535,9 @@ const MainLayout = memo(function MainLayout() {
 
                               <span
                                 className={`text-[10px] self-end ${
-                                  message.who === 'dev'
-                                    ? 'text-gray-600'
-                                    : 'text-blue-100'
+                                  message.who === "dev"
+                                    ? "text-gray-600"
+                                    : "text-blue-100"
                                 }`}
                               >
                                 {formatTimeHHMM(message.date)}
@@ -530,7 +558,7 @@ const MainLayout = memo(function MainLayout() {
                         placeholder="Хабар ёзинг..."
                         onChange={(e) => setUserMessage(e.target.value)}
                         onKeyDown={(e) => {
-                          if (e.key === 'Enter' && !e.shiftKey) {
+                          if (e.key === "Enter" && !e.shiftKey) {
                             e.preventDefault();
                             handleSubmit(e as any);
                           }
@@ -541,7 +569,7 @@ const MainLayout = memo(function MainLayout() {
                       <div className="flex flex-col justify-between items-center gap-y-4">
                         <div
                           onClick={() =>
-                            document.getElementById('image-upload')?.click()
+                            document.getElementById("image-upload")?.click()
                           }
                           className="p-2 border hover:bg-gray-200 rounded-lg cursor-pointer"
                         >

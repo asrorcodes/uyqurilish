@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   transactionsGet,
   transactionCreate,
@@ -117,34 +118,29 @@ export const useTransactions = (params: TransactionsParams) => {
 };
 
 // ======================================
-// TAGS HOOK
+// TAGS HOOK (React Query – bitta so'rov, cache)
 // ======================================
 
-export const useTags = () => {
-  const [tags, setTags] = useState<TagItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+const FINANCE_TAGS_KEY = ["finance", "tags"] as const;
 
-  const fetchTags = async () => {
-    setLoading(true);
-    setError(null);
-    try {
+export const useTagsQuery = () => {
+  return useQuery<TagItem[]>({
+    queryKey: FINANCE_TAGS_KEY,
+    queryFn: async () => {
       const res = await tagsGet();
-      setTags(res.data || []);
-    } catch (err: any) {
-      console.error("Tags API Error:", err);
-      const errorMessage = err?.response?.data?.message || err.message || "Taglar yuklashda xatolik";
-      setError(errorMessage);
-      setTags([]);
-    } finally {
-      setLoading(false);
-    }
+      return res.data ?? [];
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+};
+
+export const useTags = () => {
+  const { data: tags = [], isLoading: loading, error: queryError, refetch } = useTagsQuery();
+  return {
+    tags,
+    loading,
+    error: queryError ? (queryError as Error)?.message ?? "Taglar yuklashda xatolik" : null,
+    refetch,
   };
-
-  useEffect(() => {
-    fetchTags();
-  }, []);
-
-  return { tags, loading, error, refetch: fetchTags };
 };
 

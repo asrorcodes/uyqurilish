@@ -25,7 +25,7 @@ import { api } from '@/shared/lib/axios';
 import { useAppToast } from '@/components/common/Toast';
 import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
 import { useInstrumentColumns } from '../hooks/useInstrumentColumns';
-import { permissions } from '@/shared/common/permissionApi';
+import { getPermissionsFromStorage } from '@/shared/common/permissionApi';
 import { ResourceFilterBar } from '@/features/resources/components/ResourceFilterBar';
 import { ResourceRequestDialog } from '@/features/resources/components/ResourceRequestDialog';
 import { ImageUploadDialog } from '@/features/resources/components/ImageUploadDialog';
@@ -182,19 +182,12 @@ const Instruments = () => {
     [unit]
   );
 
-  // Load permissions for resourcerequest
+  // Permissions localStorage dan (login da bir marta saqlangan)
   useEffect(() => {
-    const loadPermissions = async () => {
-      try {
-        const res = await permissions();
-        const list = res?.data || [];
-        const item = list.find((p: any) => p?.name === 'resourcerequest');
-        setCanCreate(Boolean(item?.permission?.isCreate));
-      } catch (e) {
-        setCanCreate(false);
-      }
-    };
-    loadPermissions();
+    const res = getPermissionsFromStorage();
+    const list = res?.data || [];
+    const item = list.find((p: any) => p?.name === 'resourcerequest');
+    setCanCreate(Boolean(item?.permission?.isCreate));
   }, []);
 
   // Instruments uchun lazy loading bilan ma'lumot yuklash

@@ -30,7 +30,7 @@ import {
 import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
 import { useContractors } from '../hooks/useContractors';
 import { useContractorsColumns } from '../hooks/useContractorsColumns';
-import { useMoneyTypes } from '@/features/employees/hooks/useEmployees';
+import { useMoneyTypesQuery } from '@/features/employees/hooks/useEmployees';
 import { useAppToast } from '@/components/common/Toast';
 import { PhoneNumberInput } from '@/components/common/inputs/PhoneNumberInput';
 import FormattedNumberInput from '@/components/common/inputs/FormattedNumberInput';
@@ -59,7 +59,7 @@ const ContractorsPage = () => {
     size,
   });
 
-  const { moneyTypes } = useMoneyTypes();
+  const { data: moneyTypes = [] } = useMoneyTypesQuery();
 
   // Format phone number for display: +998XXXXXXXXX -> +998 (XX) XXX-XX-XX
   const formatPhoneDisplay = (phone: string): string => {

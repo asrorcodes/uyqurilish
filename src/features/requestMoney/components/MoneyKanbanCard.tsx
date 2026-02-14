@@ -1,21 +1,21 @@
-import { memo, useCallback, useRef, useState } from 'react';
-import { Calendar, Archive } from 'lucide-react';
-import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
-import type { MoneyRequisitionItem } from '../types';
-import { formatCurrencyMln } from '../utils/format';
+import { memo, useCallback, useRef, useState } from "react";
+import { Calendar, Archive } from "lucide-react";
+import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
+import type { MoneyRequisitionItem } from "../types";
+import { formatCurrencyMln } from "../utils/format";
 
 const formatDate = (iso: string | null | undefined) => {
-  if (!iso) return '-';
+  if (!iso) return "-";
   const d = new Date(iso);
-  if (isNaN(d.getTime())) return '-';
-  const dd = String(d.getDate()).padStart(2, '0');
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  if (isNaN(d.getTime())) return "-";
+  const dd = String(d.getDate()).padStart(2, "0");
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
   const yyyy = d.getFullYear();
   return `${dd}.${mm}.${yyyy}`;
 };
 
 const getInitial = (name: string) => {
-  if (!name || !name.trim()) return '?';
+  if (!name || !name.trim()) return "?";
   return name.trim().charAt(0).toUpperCase();
 };
 
@@ -56,7 +56,7 @@ export const MoneyKanbanCard = memo(function MoneyKanbanCard({
       setArchiveModalOpen(open);
       if (!open) markIgnoreNextCardClick();
     },
-    [markIgnoreNextCardClick]
+    [markIgnoreNextCardClick],
   );
 
   const handleCardClick = useCallback(() => {
@@ -66,12 +66,12 @@ export const MoneyKanbanCard = memo(function MoneyKanbanCard({
 
   const handleDragStart = useCallback(
     (e: React.DragEvent) => {
-      e.dataTransfer.setData('application/json', JSON.stringify(item));
-      e.dataTransfer.setData('workId', String(item.id));
-      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData("application/json", JSON.stringify(item));
+      e.dataTransfer.setData("workId", String(item.id));
+      e.dataTransfer.effectAllowed = "move";
       onDragStart?.(e, item);
     },
-    [item, onDragStart]
+    [item, onDragStart],
   );
 
   return (
@@ -79,41 +79,40 @@ export const MoneyKanbanCard = memo(function MoneyKanbanCard({
       draggable
       onDragStart={handleDragStart}
       onClick={handleCardClick}
-      className="bg-white rounded-xl p-4 shadow-[0px_2px_4px_rgba(0,0,0,0.05)] hover:shadow-[0px_4px_12px_rgba(0,0,0,0.08)] transition-shadow cursor-pointer select-none border border-gray-100"
+      className="bg-white rounded-xl px-2 py-1 shadow-[0px_2px_4px_rgba(0,0,0,0.05)] hover:shadow-[0px_4px_12px_rgba(0,0,0,0.08)] transition-shadow cursor-pointer select-none border border-gray-100"
     >
       {/* Yuqori qator: avatar + ism | sana + arxiv */}
       {/* <div className="flex items-start gap-3 mb-3"> */}
-      
-        <div className="w-full flex items-center justify-between ">
-          <div
-            className=" text-gray-900 text-[15px]"
-            title={item.userName}
-          >
-            {item.userName.length > 10 ? `${item.userName.slice(0, 10)}…` : item.userName}
-          </div>
-          <div className="flex items-center justify-between gap-2 mt-1.5 flex-wrap">
-            <div className="flex items-center gap-1.5 text-xs text-gray-600">
-              <span>{dateStr}</span>
-              {madeDateStr && (
-                <>
-                  <span className="text-gray-400">–</span>
-                  <span>{madeDateStr}</span>
-                </>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setArchiveModalOpen(true);
-              }}
-              className="p-1 rounded hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
-              aria-label="Архив"
-            >
-              <Archive className="size-3.5" />
-            </button>
-          </div>
+
+      <div className="w-full flex items-center justify-between ">
+        <div className=" text-gray-900 text-[15px]" title={item.userName}>
+          {item.userName.length > 10
+            ? `${item.userName.slice(0, 10)}…`
+            : item.userName}
         </div>
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-1.5 text-xs text-gray-600">
+            <span>{dateStr}</span>
+            {madeDateStr && (
+              <>
+                <span className="text-gray-400">–</span>
+                <span>{madeDateStr}</span>
+              </>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setArchiveModalOpen(true);
+            }}
+            className="p-1 rounded hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
+            aria-label="Архив"
+          >
+            {item.status !== "ARCHIVED" && <Archive className="size-3.5" />}
+          </button>
+        </div>
+      </div>
       {/* </div> */}
 
       {/* Pastki qator: Сўралди va Берилди */}
@@ -129,8 +128,8 @@ export const MoneyKanbanCard = memo(function MoneyKanbanCard({
           <span
             className={
               made > 0
-                ? 'font-semibold text-green-600'
-                : 'font-medium text-gray-900'
+                ? "font-semibold text-green-600"
+                : "font-medium text-gray-900"
             }
           >
             {formatCurrencyMln(made)}
@@ -150,7 +149,9 @@ export const MoneyKanbanCard = memo(function MoneyKanbanCard({
               <div className="flex-shrink-0 w-8 h-8 rounded-full bg-green-500 text-white flex items-center justify-center text-xs font-semibold">
                 {getInitial(item.userName)}
               </div>
-              <span className="font-semibold text-gray-900">{item.userName}</span>
+              <span className="font-semibold text-gray-900">
+                {item.userName}
+              </span>
             </div>
             <div className="flex items-center gap-1.5 text-gray-600">
               <Calendar className="size-3.5 flex-shrink-0 text-gray-500" />
@@ -160,10 +161,22 @@ export const MoneyKanbanCard = memo(function MoneyKanbanCard({
             </div>
             <div className="flex justify-between gap-4 pt-1 border-t border-gray-200">
               <span className="text-gray-600">
-                Сўралди: <span className="font-medium text-gray-900">{formatCurrencyMln(total)}</span>
+                Сўралди:{" "}
+                <span className="font-medium text-gray-900">
+                  {formatCurrencyMln(total)}
+                </span>
               </span>
               <span className="text-gray-600">
-                Берилди: <span className={made > 0 ? 'font-semibold text-green-600' : 'font-medium text-gray-900'}>{formatCurrencyMln(made)}</span>
+                Берилди:{" "}
+                <span
+                  className={
+                    made > 0
+                      ? "font-semibold text-green-600"
+                      : "font-medium text-gray-900"
+                  }
+                >
+                  {formatCurrencyMln(made)}
+                </span>
               </span>
             </div>
           </div>

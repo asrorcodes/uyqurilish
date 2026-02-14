@@ -46,6 +46,7 @@ interface MoveToPendingModalProps {
   onGivenAmountChange: (amount: number) => void;
   onUnitPriceChange: (price: number) => void;
   onClickImage: (imageUrl: string) => void;
+  isViewMode?: boolean;
 }
 
 export const MoveToPendingModal = memo(function MoveToPendingModal({
@@ -65,6 +66,7 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
   onGivenAmountChange,
   onUnitPriceChange,
   onClickImage,
+  isViewMode = false,
 }: MoveToPendingModalProps) {
   const toast = useAppToast();
   const [createVendorOpen, setCreateVendorOpen] = useState(false);
@@ -79,15 +81,6 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
     phone: "",
   });
 
-  // BUНИ O'CHIRIB TASHLANG - bu useEffect kerak emas
-  // Parent component allaqachon unitPrice ni boshqaradi
-  // useEffect(() => {
-  //   if (selectedMoveItem && unitPrice) {
-  //     onUnitPriceChange(unitPrice);
-  //   }
-  // }, [selectedMoveItem?.item.id]);
-
-  // Extract imageUrl early to avoid dependency issues
   const imageUrl = selectedMoveItem?.item.imageUrl;
 
   const totalPrice = useMemo(() => {
@@ -100,7 +93,6 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
     [totalPrice],
   );
 
-  // TO'G'RI SHART - 0 dan katta bo'lishi kerak
   const isConfirmDisabled = useMemo(
     () => moving || !selectedVendorId || givenAmount <= 0 || unitPrice <= 0,
     [moving, selectedVendorId, givenAmount, unitPrice],
@@ -108,33 +100,37 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
 
   const handleVendorChange = useCallback(
     (value: string) => {
+      if (isViewMode) return;
       onVendorChange(Number(value));
     },
-    [onVendorChange],
+    [onVendorChange, isViewMode],
   );
 
   const handleGivenAmountChange = useCallback(
     (value: number | null) => {
+      if (isViewMode) return;
       onGivenAmountChange(value || 0);
     },
-    [onGivenAmountChange],
+    [onGivenAmountChange, isViewMode],
   );
 
   const handleUnitPriceChange = useCallback(
     (value: number | null) => {
+      if (isViewMode) return;
       onUnitPriceChange(value || 0);
     },
-    [onUnitPriceChange],
+    [onUnitPriceChange, isViewMode],
   );
 
   const handleOpenCreateVendor = useCallback(() => {
+    if (isViewMode) return;
     setNewVendorData({
       name: "",
       responsiblePerson: "",
       phone: "",
     });
     setCreateVendorOpen(true);
-  }, []);
+  }, [isViewMode]);
 
   const handleCreateVendor = useCallback(
     async (e: React.FormEvent) => {
@@ -173,7 +169,6 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
         }
         setCreateVendorOpen(false);
       } catch (error: any) {
-        // eslint-disable-next-line no-console
         console.error("Error creating contractor:", error);
         const message =
           error?.response?.data?.message || "Контрагент яратишда хатолик";
@@ -185,7 +180,6 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
     [newVendorData, toast, onVendorChange, onRefreshVendors],
   );
 
-  // Simple handler without useCallback - no need for complex dependencies
   const handleImageClick = () => {
     if (onClickImage && imageUrl) {
       onClickImage(imageUrl);
@@ -194,7 +188,6 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
 
   const hasImage = useMemo(() => !!imageUrl, [imageUrl]);
 
-  // Return null AFTER all hooks
   if (!selectedMoveItem) return null;
 
   return (
@@ -203,7 +196,8 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
         <DialogContent className="max-w-md rounded-2xl shadow-xl">
           <DialogHeader className="pb-4 border-b border-gray-200">
             <DialogTitle className="text-xl font-bold text-gray-900">
-              {title}
+              {/* Agar ViewMode bo'lsa sarlavhani o'zgartiramiz */}
+              {isViewMode ? "Ресурс маълумотлари" : title}
             </DialogTitle>
           </DialogHeader>
 
@@ -247,14 +241,19 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
             {/* Vendor Selection */}
             <div>
               <label className="block text-sm font-semibold text-gray-700 mb-2.5">
-                Контрагент танлаш
+                Контрагент
               </label>
               <div className="flex items-center gap-2">
                 <Select
                   value={selectedVendorId?.toString() || ""}
                   onValueChange={handleVendorChange}
+                  disabled={isViewMode} // ViewMode da o'chirilgan
                 >
-                  <SelectTrigger className="flex-1 h-10 border-gray-300 focus:border-blue-400 focus:ring-blue-400">
+                  <SelectTrigger
+                    className={`flex-1 h-10 border-gray-300 focus:border-blue-400 focus:ring-blue-400 ${
+                      isViewMode ? "bg-gray-50 opacity-100" : ""
+                    }`}
+                  >
                     <SelectValue placeholder="Контрагентни танланг" />
                   </SelectTrigger>
                   <SelectContent>
@@ -278,15 +277,18 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
                     )}
                   </SelectContent>
                 </Select>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="gap-2 border-gray-300 hover:bg-gray-50"
-                  type="button"
-                  onClick={handleOpenCreateVendor}
-                >
-                  <Plus className="size-4" />
-                </Button>
+                {/* ViewMode da yangi yaratish tugmasini yashiramiz */}
+                {!isViewMode && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="gap-2 border-gray-300 hover:bg-gray-50"
+                    type="button"
+                    onClick={handleOpenCreateVendor}
+                  >
+                    <Plus className="size-4" />
+                  </Button>
+                )}
               </div>
             </div>
 
@@ -300,8 +302,11 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
                   value={givenAmount}
                   onChange={handleGivenAmountChange}
                   placeholder="0"
-                  className="w-full h-10 border-gray-300 focus:border-blue-400 focus:ring-blue-400"
+                  className={`w-full h-10 border-gray-300 focus:border-blue-400 focus:ring-blue-400 ${
+                    isViewMode ? "bg-gray-50 text-gray-700" : ""
+                  }`}
                   allowDecimals={true}
+                  disabled={isViewMode} // ViewMode da o'chirilgan
                 />
               </div>
               <div>
@@ -312,8 +317,11 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
                   value={unitPrice}
                   onChange={handleUnitPriceChange}
                   placeholder="0"
-                  className="w-full h-10 border-gray-300 focus:border-blue-400 focus:ring-blue-400"
+                  className={`w-full h-10 border-gray-300 focus:border-blue-400 focus:ring-blue-400 ${
+                    isViewMode ? "bg-gray-50 text-gray-700" : ""
+                  }`}
                   allowDecimals={true}
+                  disabled={isViewMode} // ViewMode da o'chirilgan
                 />
               </div>
             </div>
@@ -328,28 +336,42 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
 
             {/* Action Buttons */}
             <div className="flex justify-end gap-3 pt-2 border-t border-gray-200">
-              <Button
-                variant="outline"
-                onClick={onClose}
-                disabled={moving}
-                className="px-6 border-gray-300 hover:bg-gray-50"
-              >
-                Бекор қилиш
-              </Button>
-              <Button
-                onClick={onConfirm}
-                disabled={isConfirmDisabled}
-                className="px-6 bg-[#635bff] hover:bg-[#5548e6] text-white shadow-md hover:shadow-lg transition-all"
-              >
-                {moving ? "Бириктирилмоқда..." : "Тасдиқлаш"}
-              </Button>
+              {isViewMode ? (
+                // ViewMode bo'lsa faqat Yopish tugmasi
+                <Button
+                  onClick={onClose}
+                  className="px-6 bg-gray-100 hover:bg-gray-200 text-gray-900 border border-gray-300"
+                >
+                  Ёпиш
+                </Button>
+              ) : (
+                // Aks holda Bekor qilish va Tasdiqlash
+                <>
+                  <Button
+                    variant="outline"
+                    onClick={onClose}
+                    disabled={moving}
+                    className="px-6 border-gray-300 hover:bg-gray-50"
+                  >
+                    Бекор қилиш
+                  </Button>
+                  <Button
+                    onClick={onConfirm}
+                    disabled={isConfirmDisabled}
+                    className="px-6 bg-[#635bff] hover:bg-[#5548e6] text-white shadow-md hover:shadow-lg transition-all"
+                  >
+                    {moving ? "Бириктирилмоқда..." : "Тасдиқлаш"}
+                  </Button>
+                </>
+              )}
             </div>
           </div>
         </DialogContent>
       </Dialog>
 
-      {/* Контрагент яратиш учун кичик модал */}
+      {/* Kontragent yaratish modali o'zgarishsiz qoladi, faqat viewMode da ochilmaydi */}
       <Dialog open={createVendorOpen} onOpenChange={setCreateVendorOpen}>
+        {/* ... (bu qism o'zgarishsiz) ... */}
         <DialogContent className="max-w-sm rounded-2xl shadow-xl">
           <DialogHeader>
             <DialogTitle className="text-lg font-bold text-gray-900">
@@ -357,6 +379,7 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={handleCreateVendor} className="space-y-4 pt-2">
+            {/* ... form content ... */}
             <div className="space-y-2">
               <label className="block text-sm font-semibold text-gray-700">
                 Компания номи

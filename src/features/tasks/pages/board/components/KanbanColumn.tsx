@@ -373,7 +373,7 @@ export const KanbanColumn = memo(
         <div
           ref={containerRef}
           className={`
-          flex-1 rounded-2xl border px-2.5 py-3 space-y-2 overflow-y-auto transition-all border-dashed ${color}
+          flex-1 rounded-2xl border px-1 py-1 space-y-[2px] overflow-y-auto transition-all border-dashed ${color}
         `}
           onDragOver={canDrop ? handleDragOver : undefined}
           onDragLeave={canDrop ? handleDragLeave : undefined}
