@@ -228,7 +228,7 @@ const RequestMoney = () => {
     }
     setEditItem(row);
     setModalData({
-      buildingId: 0,
+      buildingId: row.buildingId,
       moneyType: row.finance?.moneyType ?? "",
       moneyTypeId: row.finance?.moneyTypeId ?? null,
       amount: row.finance?.total ?? 0,
