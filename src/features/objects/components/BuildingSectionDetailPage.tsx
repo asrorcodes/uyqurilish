@@ -23,6 +23,7 @@ import type { BuildingSection } from "@/types/buildSection";
 import { BuildingSectionDialog } from "./BuildingSectionDialog";
 import { useMoneyTypes } from "@/features/employees/hooks/useEmployees";
 import { ImagePreviewDialog } from "@/features/resources/components/ImagePreviewDialog";
+import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 
 const BuildingSectionDetailPage = () => {
   const { id, sectionId } = useParams<{ id: string; sectionId: string }>();
@@ -39,7 +40,13 @@ const BuildingSectionDetailPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [sectionDialogOpen, setSectionDialogOpen] = useState(false);
-
+  const [deleteSectionOpen, setDeleteSectionOpen] = useState(false);
+  const [deleteImageOpen, setDeleteImageOpen] = useState(false);
+  const [deleteFileOpen, setDeleteFileOpen] = useState(false);
+  const [filePath, setFilePath] = useState<string>("");
+  const [fileName, setFileName] = useState<string>("");
+  const [imagePath, setImagePath] = useState<string>("");
+  const [imageName, setImageName] = useState<string>("");
   // File upload states
   const [uploadingImages, setUploadingImages] = useState(false);
   const [uploadingDocuments, setUploadingDocuments] = useState(false);
@@ -123,7 +130,7 @@ const BuildingSectionDetailPage = () => {
     setUploadingImages(true);
     try {
       await uploadFiles("BUILDING_SECTION", sectionIdNum, imageFiles);
-      toast.success("Muvaffaqiyatli", `${imageFiles.length} ta rasm yuklandi`);
+      toast.success("Муваффақиятли", `${imageFiles.length} ta rasm yuklandi`);
       await reloadSection();
     } catch (error: any) {
       console.error("Image upload error:", error);
@@ -150,7 +157,7 @@ const BuildingSectionDetailPage = () => {
     try {
       await uploadFiles("BUILDING_SECTION", sectionIdNum, documentFiles);
       toast.success(
-        "Muvaffaqiyatli",
+        "Муваффақиятли",
         `${documentFiles.length} ta hujjat yuklandi`,
       );
       await reloadSection();
@@ -166,21 +173,15 @@ const BuildingSectionDetailPage = () => {
   };
 
   const handleDeleteFile = async (filePath: string, fileName: string) => {
-    if (!window.confirm(`"${fileName}" faylini o'chirishni tasdiqlaysizmi?`)) {
-      return;
-    }
+    setFilePath(filePath);
+    setFileName(fileName);
+    setDeleteFileOpen(true);
+  };
 
-    try {
-      await deleteFile(filePath);
-      toast.success("Muvaffaqiyatli", "Fayl o'chirildi");
-      await reloadSection();
-    } catch (error: any) {
-      console.error("File delete error:", error);
-      toast.error(
-        "Xatolik",
-        error?.response?.data?.message || "Faylni o'chirishda xatolik",
-      );
-    }
+  const handleDeleteImage = async (filePath: string, fileName: string) => {
+    setImagePath(filePath);
+    setImageName(fileName);
+    setDeleteImageOpen(true);
   };
 
   const handleImageFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -199,7 +200,7 @@ const BuildingSectionDetailPage = () => {
     setSectionDialogOpen(true);
   };
 
-  const handleDeleteSection = async () => {
+  const confirmDeleteSection = async () => {
     if (!section || !sectionIdNum) return;
 
     if (
@@ -207,7 +208,7 @@ const BuildingSectionDetailPage = () => {
     ) {
       try {
         await deleteBuildingSection(sectionIdNum);
-        toast.success("Muvaffaqiyatli", "Bo'lim o'chirildi");
+        toast.success("Муваффақиятли", "Bo'lim o'chirildi");
         navigate(`/objects/${buildingId}`);
       } catch (error: any) {
         console.error("Section delete error:", error);
@@ -216,6 +217,32 @@ const BuildingSectionDetailPage = () => {
           error?.response?.data?.message || "O'chirishda xatolik",
         );
       }
+    }
+  };
+
+  const confirmDeleteImage = async () => {
+    try {
+      await deleteFile(imagePath);
+      toast.success("Муваффақиятли", "Расм ўчирилди");
+      await reloadSection();
+    } catch (error: any) {
+      toast.error(
+        "Хатолик",
+        error?.response?.data?.message || "Расмни ўчиришда хатолик",
+      );
+    }
+  };
+
+  const confirmDeleteFile = async () => {
+    try {
+      await deleteFile(filePath);
+      toast.success("Муваффақиятли", "Файл ўчирилди");
+      await reloadSection();
+    } catch (error: any) {
+      toast.error(
+        "Хатолик",
+        error?.response?.data?.message || "Файлни ўчиришда хатолик",
+      );
     }
   };
 
@@ -240,7 +267,7 @@ const BuildingSectionDetailPage = () => {
       <div className="w-full h-96 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Yuklanmoqda...</p>
+          <p className="text-gray-600">Юкланмоқда...</p>
         </div>
       </div>
     );
@@ -250,13 +277,13 @@ const BuildingSectionDetailPage = () => {
     return (
       <div className="w-full h-96 flex items-center justify-center">
         <div className="text-center text-red-600">
-          <p className="text-lg font-semibold mb-2">Xatolik yuz berdi</p>
+          <p className="text-lg font-semibold mb-2">Хатолик юз берди</p>
           <p>{error || "Ma'lumot topilmadi"}</p>
           <Button
             onClick={() => navigate(`/objects/${buildingId}`)}
             className="mt-4"
           >
-            Orqaga
+            Орқага
           </Button>
         </div>
       </div>
@@ -282,7 +309,7 @@ const BuildingSectionDetailPage = () => {
             </Button>
             <div className="flex items-center gap-2 text-sm text-gray-600">
               <Link to="/objects" className="hover:text-gray-900">
-                Obyektlar
+                Объектлар
               </Link>
               <span>/</span>
               <Link
@@ -303,16 +330,18 @@ const BuildingSectionDetailPage = () => {
               className="flex items-center gap-2"
             >
               <Edit size={16} />
-              Tahrirlash
+              Таҳрирлаш
             </Button>
             <Button
               variant="outline"
               size="sm"
-              onClick={handleDeleteSection}
+              onClick={() => {
+                setDeleteSectionOpen(true);
+              }}
               className="flex items-center gap-2 text-red-600 hover:text-red-700 hover:bg-red-50"
             >
               <Trash2 size={16} />
-              O'chirish
+              Ўчириш
             </Button>
           </div>
         </div>
@@ -340,7 +369,7 @@ const BuildingSectionDetailPage = () => {
                 className="flex items-center gap-2 bg-[#635bff] hover:bg-[#5548e6] text-white"
               >
                 <ImageIcon size={16} />
-                {uploadingImages ? "Yuklanmoqda..." : "Rasm yuklash (max 1mb)"}
+                {uploadingImages ? "Юкланмоқда..." : "Расм юклаш (мах 1мб)"}
               </Button>
             </label>
             <input
@@ -379,7 +408,7 @@ const BuildingSectionDetailPage = () => {
                       variant="ghost"
                       size="sm"
                       onClick={() =>
-                        handleDeleteFile(image.filePath, image.name)
+                        handleDeleteImage(image.filePath, image.name)
                       }
                       className="opacity-0 group-hover:opacity-100 text-white hover:text-white hover:bg-white/20"
                     >
@@ -399,7 +428,7 @@ const BuildingSectionDetailPage = () => {
             </div>
           ) : (
             <div className="text-center py-8 text-gray-500">
-              Rasmlar mavjud emas
+              Расмлар мавжуд эмас
             </div>
           )}
         </div>
@@ -418,7 +447,9 @@ const BuildingSectionDetailPage = () => {
                 className="flex items-center gap-2 bg-[#635bff] hover:bg-[#5548e6] text-white"
               >
                 <FileText size={16} />
-                {uploadingDocuments ? "Yuklanmoqda..." : "Hujjat yuklash (max 1mb)"}
+                {uploadingDocuments
+                  ? "Юкланмоқда..."
+                  : "Ҳужжат юклаш (мах 1мб)"}
               </Button>
             </label>
             <input
@@ -513,7 +544,7 @@ const BuildingSectionDetailPage = () => {
               endedDate: data.endedDate || null,
             };
             await updateBuildingSection(sectionIdNum, updateData);
-            toast.success("Muvaffaqiyatli", "Bo'lim yangilandi");
+            toast.success("Муваффақиятли", "Bo'lim yangilandi");
             await reloadSection();
             return { success: true };
           } catch (error: any) {
@@ -539,6 +570,39 @@ const BuildingSectionDetailPage = () => {
         }}
         imageUrl={previewImage || ""}
         alt={previewImageName}
+      />
+
+      <ConfirmDialog
+        open={deleteSectionOpen}
+        onOpenChange={setDeleteSectionOpen}
+        onConfirm={confirmDeleteSection}
+        title={`"${section?.name}" бўлимини ўчириш`}
+        description="Бу амални ортга қайтариб бўлмайди. Бўлимни ўчиришни тасдиқлайсизми?"
+        confirmText="Тасдиқлаш"
+        cancelText="Бекор қилиш"
+        variant="destructive"
+      />
+
+      <ConfirmDialog
+        open={deleteImageOpen}
+        onOpenChange={setDeleteImageOpen}
+        onConfirm={confirmDeleteImage}
+        title={`"${imageName}" расмни ўчириш`}
+        description="Бу амални ортга қайтариб бўлмайди. Расмни ўчиришни тасдиқлайсизми?"
+        confirmText="Тасдиқлаш"
+        cancelText="Бекор қилиш"
+        variant="destructive"
+      />
+
+      <ConfirmDialog
+        open={deleteFileOpen}
+        onOpenChange={setDeleteFileOpen}
+        onConfirm={confirmDeleteFile}
+        title={`"${fileName}" файл ўчириш`}
+        description="Бу амални ортга қайтариб бўлмайди. Файлни ўчиришни тасдиқлайсизми?"
+        confirmText="Тасдиқлаш"
+        cancelText="Бекор қилиш"
+        variant="destructive"
       />
     </div>
   );
