@@ -1,98 +1,116 @@
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getCounterParties,
   createCounterParty,
   updateCounterParty,
   deleteCounterParty,
   type CounterPartiesParams,
-  type CounterPartyItem,
   type CounterPartyCreateRequest,
   type CounterPartyUpdateRequest,
 } from "../api/contractorsApi";
+import type { CounterPartyResponse } from "../api/contractorsApi";
+
+const CONTRACTORS_QUERY_KEY = "contractors";
+
+const contractorsQueryKey = (params: CounterPartiesParams = {}) =>
+  [
+    CONTRACTORS_QUERY_KEY,
+    params.page ?? 0,
+    params.size ?? 20,
+    JSON.stringify(params.sort ?? []),
+  ] as const;
+
+// ======================================
+// CONTRACTORS HOOK (React Query – bitta so'rov, cache)
+// ======================================
 
 export const useContractors = (params: CounterPartiesParams = {}) => {
-  const [contractors, setContractors] = useState<CounterPartyItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [metadata, setMetadata] = useState({
-    page: 0,
-    size: 10,
-    total: 0,
+  const queryClient = useQueryClient();
+  const queryKey = contractorsQueryKey(params);
+
+  const {
+    data,
+    isLoading: loading,
+    error: queryError,
+    refetch: queryRefetch,
+  } = useQuery<CounterPartyResponse>({
+    queryKey,
+    queryFn: () => getCounterParties(params),
+    staleTime: 60 * 1000,
   });
 
-  const fetchContractors = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await getCounterParties(params);
-      setContractors(res.data || []);
-      setMetadata({
-        page: res.metadata?.page ?? 0,
-        size: res.metadata?.size ?? 10,
-        total: res.metadata?.total ?? 0,
-      });
-    } catch (err: any) {
-      console.error("API Error:", err);
-      const errorMessage =
-        err?.response?.data?.message ||
-        err.message ||
-        "Ma'lumot yuklashda xatolik yuz berdi";
-      setError(errorMessage);
-      setContractors([]);
-    } finally {
-      setLoading(false);
-    }
+  const contractors = data?.data ?? [];
+  const metadata = {
+    page: data?.metadata?.page ?? 0,
+    size: data?.metadata?.size ?? 10,
+    total: data?.metadata?.total ?? 0,
   };
+  const error = queryError
+    ? (queryError as Error)?.message ?? "Ma'lumot yuklashda xatolik yuz berdi"
+    : null;
 
-  useEffect(() => {
-    fetchContractors();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params.page, params.size]);
+  const invalidate = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: [CONTRACTORS_QUERY_KEY] });
+  }, [queryClient]);
 
-  const createContractor = async (data: CounterPartyCreateRequest) => {
-    try {
-      await createCounterParty(data);
-      await fetchContractors();
-      return { success: true };
-    } catch (err: any) {
-      console.error("Create Error:", err);
-      const errorMessage =
-        err?.response?.data?.message ||
-        err.message ||
-        "Kontragent qo'shishda xatolik";
-      return { success: false, error: errorMessage };
-    }
-  };
+  const createContractor = useCallback(
+    async (data: CounterPartyCreateRequest) => {
+      try {
+        await createCounterParty(data);
+        await invalidate();
+        await queryRefetch();
+        return { success: true };
+      } catch (err: any) {
+        const errorMessage =
+          err?.response?.data?.message ||
+          err?.message ||
+          "Kontragent qo'shishda xatolik";
+        return { success: false, error: errorMessage };
+      }
+    },
+    [invalidate, queryRefetch]
+  );
 
-  const updateContractor = async (id: number, data: CounterPartyUpdateRequest) => {
-    try {
-      await updateCounterParty(id, data);
-      await fetchContractors();
-      return { success: true };
-    } catch (err: any) {
-      console.error("Update Error:", err);
-      const errorMessage =
-        err?.response?.data?.message ||
-        err.message ||
-        "Kontragent yangilashda xatolik";
-      return { success: false, error: errorMessage };
-    }
-  };
+  const updateContractor = useCallback(
+    async (id: number, data: CounterPartyUpdateRequest) => {
+      try {
+        await updateCounterParty(id, data);
+        await invalidate();
+        await queryRefetch();
+        return { success: true };
+      } catch (err: any) {
+        const errorMessage =
+          err?.response?.data?.message ||
+          err?.message ||
+          "Kontragent yangilashda xatolik";
+        return { success: false, error: errorMessage };
+      }
+    },
+    [invalidate, queryRefetch]
+  );
 
-  const deleteContractor = async (id: number) => {
-    try {
-      await deleteCounterParty(id);
-      await fetchContractors();
-      return { success: true };
-    } catch (err: any) {
-      console.error("Delete Error:", err);
-      const errorMessage =
-        err?.response?.data?.message ||
-        err.message ||
-        "Kontragent o'chirishda xatolik";
-      return { success: false, error: errorMessage };
-    }
-  };
+  const deleteContractor = useCallback(
+    async (id: number) => {
+      try {
+        await deleteCounterParty(id);
+        await invalidate();
+        await queryRefetch();
+        return { success: true };
+      } catch (err: any) {
+        const errorMessage =
+          err?.response?.data?.message ||
+          err?.message ||
+          "Kontragent o'chirishda xatolik";
+        return { success: false, error: errorMessage };
+      }
+    },
+    [invalidate, queryRefetch]
+  );
+
+  const refetch = useCallback(() => {
+    void queryRefetch();
+  }, [queryRefetch]);
 
   return {
     contractors,
@@ -102,7 +120,7 @@ export const useContractors = (params: CounterPartiesParams = {}) => {
     createContractor,
     updateContractor,
     deleteContractor,
-    refetch: fetchContractors,
+    refetch,
   };
 };
 

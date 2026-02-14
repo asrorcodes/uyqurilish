@@ -97,41 +97,41 @@ export const BuildingSectionDialog = ({
       <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>
-            {section ? "Bo'limni tahrirlash" : "Yangi bo'lim qo'shish"}
+            {section ? "Бўлимни таҳрирлаш" : "Янги бўлим қўшиш"}
           </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4 py-4">
           <div>
             <Label htmlFor="name">
-              Bo'lim nomi <span className="text-red-500">*</span>
+              Бўлим номи <span className="text-red-500">*</span>
             </Label>
             <Input
               id="name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Bo'lim nomi"
+              placeholder="Бўлим номи"
               className="mt-1"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="totalValue">Umumiy summa</Label>
+              <Label htmlFor="totalValue">Ўмумий сумма</Label>
               <FormattedNumberInput
                 value={totalValue || 0}
                 onChange={(value) => setTotalValue(value || null)}
-                placeholder="Summa"
+                placeholder="сумма"
                 className="mt-1"
               />
             </div>
             <div>
-              <Label htmlFor="moneyType">Valyuta</Label>
+              <Label htmlFor="moneyType">Валюта</Label>
               <EditableCombobox
                 value={moneyTypeId?.toString() || ''}
                 options={moneyTypeOptions}
                 onChange={(value) => setMoneyTypeId(Number(value) || null)}
-                placeholder="Valyuta"
+                placeholder="Валюта"
                 allowCustomValue={false}
               />
             </div>
@@ -150,7 +150,7 @@ export const BuildingSectionDialog = ({
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="startedDate">Boshlanish sanasi</Label>
+              <Label htmlFor="startedDate">Бошланиш санаси</Label>
               <Input
                 id="startedDate"
                 type="date"
@@ -160,7 +160,7 @@ export const BuildingSectionDialog = ({
               />
             </div>
             <div>
-              <Label htmlFor="endedDate">Tugash sanasi</Label>
+              <Label htmlFor="endedDate">Тугаш санаси</Label>
               <Input
                 id="endedDate"
                 type="date"
@@ -174,14 +174,14 @@ export const BuildingSectionDialog = ({
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={loading}>
-            Bekor qilish
+            Бекор қилиш
           </Button>
           <Button
             onClick={handleSubmit}
             disabled={loading || !name.trim()}
             className="bg-[#635bff] hover:bg-[#5548e6] text-white"
           >
-            {loading ? 'Saqlanmoqda...' : 'Saqlash'}
+            {loading ? 'Сақланмоқда...' : 'Сақлаш'}
           </Button>
         </DialogFooter>
       </DialogContent>

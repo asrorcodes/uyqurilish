@@ -2,7 +2,6 @@ import { memo, useMemo, useCallback, useState } from "react";
 import {
   MoreVertical,
   Calendar,
-  Copy,
   Archive,
   Trash2,
   Banknote,
@@ -28,6 +27,7 @@ import {
 } from "../utils/kanbanCardUtils";
 import { Separator } from "@radix-ui/react-separator";
 import { formatCurrencyMln } from "@/features/requestMoney/utils/format";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
 
 interface KanbanCardProps {
   work: BoardWorkItem;
@@ -47,7 +47,6 @@ export const KanbanCard = memo(
   ({
     work,
     onCardClick,
-    onDuplicate,
     onArchive,
     canArchive,
     onDelete,
@@ -58,7 +57,12 @@ export const KanbanCard = memo(
   }: KanbanCardProps) => {
     const [menuOpen, setMenuOpen] = useState(false);
     const [infoOpen, setInfoOpen] = useState(false);
-
+    const { user } = useAuthStore();
+    const isForeman = useMemo(
+      () =>
+        (user?.roles ?? []).some((r) => String(r).toUpperCase() === "FOREMAN"),
+      [user?.roles],
+    );
     // Memoize computed values
     const progress = useMemo(() => work.progress || 0, [work.progress]);
     const completedAmount = useMemo(
@@ -116,14 +120,14 @@ export const KanbanCard = memo(
       setMenuOpen(true);
     }, []);
 
-    const handleDuplicate = useCallback(
-      (e: React.MouseEvent) => {
-        e.stopPropagation();
-        setMenuOpen(false);
-        onDuplicate?.(work);
-      },
-      [onDuplicate, work],
-    );
+    // const handleDuplicate = useCallback(
+    //   (e: React.MouseEvent) => {
+    //     e.stopPropagation();
+    //     setMenuOpen(false);
+    //     onDuplicate?.(work);
+    //   },
+    //   [onDuplicate, work],
+    // );
 
     const handleArchive = useCallback(
       (e: React.MouseEvent) => {
@@ -163,43 +167,45 @@ export const KanbanCard = memo(
                 <div className="w-full flex gap-2 items-center justify-between">
                   {(work.buildingSectionName || work.categoryName) && (
                     <div className="flex items-center justify-start gap-1 text-gray-500">
-                      <span
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (isCheckboxDisabled) {
-                            setInfoOpen(true);
-                            return;
-                          }
-                          if (onToggleSelect) {
-                            onToggleSelect(work, !isSelected);
-                          }
-                        }}
-                        onMouseDown={(e) => {
-                          if (isCheckboxDisabled) {
+                      {!isForeman && ( // ← faqat prorab uchun yashirish
+                        <span
+                          onClick={(e) => {
                             e.stopPropagation();
-                            e.preventDefault();
-                            setInfoOpen(true);
-                          }
-                        }}
-                        className={`flex items-center gap-1 ${
-                          isCheckboxDisabled
-                            ? "cursor-not-allowed opacity-50"
-                            : "cursor-pointer"
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          className={`size-4 ${isCheckboxDisabled ? "pointer-events-none" : "cursor-pointer"}`}
-                          checked={isSelected}
-                          disabled={isCheckboxDisabled}
-                          onChange={(e) => {
-                            e.stopPropagation();
-                            if (!isCheckboxDisabled) {
-                              onToggleSelect?.(work, e.target.checked);
+                            if (isCheckboxDisabled) {
+                              setInfoOpen(true);
+                              return;
+                            }
+                            if (onToggleSelect) {
+                              onToggleSelect(work, !isSelected);
                             }
                           }}
-                        />
-                      </span>
+                          onMouseDown={(e) => {
+                            if (isCheckboxDisabled) {
+                              e.stopPropagation();
+                              e.preventDefault();
+                              setInfoOpen(true);
+                            }
+                          }}
+                          className={`flex items-center gap-1 ${
+                            isCheckboxDisabled
+                              ? "cursor-not-allowed opacity-50"
+                              : "cursor-pointer"
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            className={`size-4 ${isCheckboxDisabled ? "pointer-events-none" : "cursor-pointer"}`}
+                            checked={isSelected}
+                            disabled={isCheckboxDisabled}
+                            onChange={(e) => {
+                              e.stopPropagation();
+                              if (!isCheckboxDisabled) {
+                                onToggleSelect?.(work, e.target.checked);
+                              }
+                            }}
+                          />
+                        </span>
+                      )}
                       <span
                         className="flex items-center gap-1 truncate max-w-[140px] px-2 py-1 rounded-full font-medium text-xs bg-blue-100/40 text-blue-600"
                         title={work.buildingSectionName}
@@ -282,8 +288,7 @@ export const KanbanCard = memo(
                     <Archive className="size-4" />
                   </button>
                 )
-              ) : work.status !== "IN_PROGRESS" ? (
-                // CREATED uchun popover
+              ) : work.status !== "IN_PROGRESS" && !isForeman ? ( // ← isForeman tekshiruvi
                 <Popover open={menuOpen} onOpenChange={setMenuOpen}>
                   <PopoverTrigger asChild>
                     <button
@@ -295,13 +300,6 @@ export const KanbanCard = memo(
                   </PopoverTrigger>
                   <PopoverContent className="w-48 p-1" align="end">
                     <div className="flex flex-col">
-                      <button
-                        onClick={handleDuplicate}
-                        className="hidden items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded transition-colors"
-                      >
-                        <Copy className="h-4 w-4 text-gray-500" />
-                        <span>Дубликат қилиш</span>
-                      </button>
                       {(canArchive === undefined || canArchive(work)) && (
                         <button
                           onClick={handleArchive}
@@ -373,43 +371,45 @@ export const KanbanCard = memo(
                       </div>
                     )}
                   </div>
-                  <span
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (isCheckboxDisabled) {
-                        setInfoOpen(true);
-                        return;
-                      }
-                      if (onToggleSelect) {
-                        onToggleSelect(work, !isSelected);
-                      }
-                    }}
-                    onMouseDown={(e) => {
-                      if (isCheckboxDisabled) {
+                  {work.status !== "ARCHIVED" && (
+                    <span
+                      onClick={(e) => {
                         e.stopPropagation();
-                        e.preventDefault();
-                        setInfoOpen(true);
-                      }
-                    }}
-                    className={`flex items-center gap-1 ${
-                      isCheckboxDisabled
-                        ? "cursor-not-allowed opacity-50"
-                        : "cursor-pointer"
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      className={`size-4 ${isCheckboxDisabled ? "pointer-events-none" : "cursor-pointer"}`}
-                      checked={isSelected}
-                      disabled={isCheckboxDisabled}
-                      onChange={(e) => {
-                        e.stopPropagation();
-                        if (!isCheckboxDisabled) {
-                          onToggleSelect?.(work, e.target.checked);
+                        if (isCheckboxDisabled) {
+                          setInfoOpen(true);
+                          return;
+                        }
+                        if (onToggleSelect) {
+                          onToggleSelect(work, !isSelected);
                         }
                       }}
-                    />
-                  </span>
+                      onMouseDown={(e) => {
+                        if (isCheckboxDisabled) {
+                          e.stopPropagation();
+                          e.preventDefault();
+                          setInfoOpen(true);
+                        }
+                      }}
+                      className={`flex items-center gap-1 ${
+                        isCheckboxDisabled
+                          ? "cursor-not-allowed opacity-50"
+                          : "cursor-pointer"
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        className={`size-4 ${isCheckboxDisabled ? "pointer-events-none" : "cursor-pointer"}`}
+                        checked={isSelected}
+                        disabled={isCheckboxDisabled}
+                        onChange={(e) => {
+                          e.stopPropagation();
+                          if (!isCheckboxDisabled) {
+                            onToggleSelect?.(work, e.target.checked);
+                          }
+                        }}
+                      />
+                    </span>
+                  )}
                 </div>
               </div>
             )}

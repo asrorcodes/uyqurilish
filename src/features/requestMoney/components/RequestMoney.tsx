@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getPermissionsFromStorage } from "@/shared/common/permissionApi";
 import { useQueryClient } from "@tanstack/react-query";
-import { useMoneyTypes } from "@/features/employees/hooks/useEmployees";
+import { useMoneyTypesQuery } from "@/features/employees/hooks/useEmployees";
 import { MoneyReqCreateModal } from "@/features/requests/pages/requestMoney/components/MoneyReqCreateModal";
 import { RequestMoneyDetailModal } from "@/features/requests/pages/requestMoney/components/RequestMoneyDetailModal";
 import {
@@ -23,7 +23,7 @@ import {
   type PayRequestPayload,
 } from "@/features/requests/pages/requestMoney/api/requestMoneyApi";
 import type { MoneyRequestCreateRequest } from "@/features/requests/pages/requestMoney/types";
-import { useBuildings } from "@/features/objects/hooks/useBuildings";
+import { useRequestMoneyBuildings } from "../hooks/useRequestMoneyLookups";
 
 const STORAGE_KEY_FILTERS = "request-money-board-filters";
 
@@ -39,7 +39,7 @@ const emptyModalData = {
 const RequestMoney = () => {
   const toast = useAppToast();
   const queryClient = useQueryClient();
-  const { moneyTypes } = useMoneyTypes();
+  const { data: moneyTypes = [] } = useMoneyTypesQuery();
   const [filters, setFilters] = useState<MoneyBoardFiltersType>({
     datePreset: 30,
   });
@@ -71,7 +71,7 @@ const RequestMoney = () => {
     handleStatusChange,
   } = useMoneyRequisitionsBoard(filters, showArchived);
 
-  const { buildings } = useBuildings({});
+  const { data: buildings = [] } = useRequestMoneyBuildings();
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -228,7 +228,7 @@ const RequestMoney = () => {
     }
     setEditItem(row);
     setModalData({
-      buildingId: 0,
+      buildingId: row.buildingId,
       moneyType: row.finance?.moneyType ?? "",
       moneyTypeId: row.finance?.moneyTypeId ?? null,
       amount: row.finance?.total ?? 0,

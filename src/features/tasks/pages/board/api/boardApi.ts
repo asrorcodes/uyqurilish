@@ -660,7 +660,7 @@ export const getArchivedWorks = async (
   }>(`/works/boards/orders?${sp.toString()}`);
 
   return (response.data.data || []).map((item) =>
-    transformActiveBoardItem(item),
+    transformActiveBoardItem(item, 'ARCHIVED'),
   );
 };
 
@@ -973,6 +973,7 @@ export interface RequiredResourceItem {
   favorite: boolean;
   requiredWorkId: number;
   usedAmount: number;
+  availableAmount: number;
   totalUsedPrice: number;
   category: string;
 }

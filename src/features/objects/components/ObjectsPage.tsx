@@ -6,7 +6,7 @@ import { useAppToast } from "@/components/common/Toast";
 import { useBuildings } from "../hooks/useBuildings";
 import { useNavigate } from "react-router-dom";
 import { BuildingDialog } from "./BuildingDialog";
-import { useMoneyTypes } from "@/features/employees/hooks/useEmployees";
+import { useMoneyTypesQuery } from "@/features/employees/hooks/useEmployees";
 import {
   buildingCreate,
   buildingUpdate,
@@ -14,11 +14,12 @@ import {
 } from "../api/buildingApi";
 import { getBuildingSectionsByBuildingId } from "@/shared/common/buildingSectionApi";
 import type { BuildingItem } from "../types/building";
+import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 
 const ObjectsPage = () => {
   const toast = useAppToast();
   const navigate = useNavigate();
-  const { moneyTypes } = useMoneyTypes();
+  const { data: moneyTypes = [] } = useMoneyTypesQuery();
 
   // States
   const [page] = useState(0);
@@ -30,7 +31,11 @@ const ObjectsPage = () => {
 
   // Dialog state
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [editingBuilding, setEditingBuilding] = useState<BuildingItem | null>(
+    null,
+  );
+  const [deletingBuilding, setDeletingBuilding] = useState<BuildingItem | null>(
     null,
   );
 
@@ -55,29 +60,33 @@ const ObjectsPage = () => {
     [],
   );
 
+  // Step 1: card'dagi delete tugmasi bosilganda — faqat state'ni set qilamiz
   const handleDelete = useCallback(
-    async (building: BuildingItem, e: React.MouseEvent) => {
+    (building: BuildingItem, e: React.MouseEvent) => {
       e.stopPropagation();
-      if (
-        window.confirm(
-          `"${building.name}" obyektini o'chirishni tasdiqlaysizmi?`,
-        )
-      ) {
-        try {
-          await buildingDelete(building.id);
-          toast.success("Muvaffaqiyatli", "Obyekt o'chirildi");
-          await refetch();
-        } catch (error: any) {
-          console.error("Delete error:", error);
-          toast.error(
-            "Xatolik",
-            error?.response?.data?.message || "O'chirishda xatolik",
-          );
-        }
-      }
+      setDeletingBuilding(building);
+      setDeleteDialogOpen(true);
     },
-    [toast, refetch],
+    [],
   );
+
+  // Step 2: ConfirmDialog tasdiqlanganda — haqiqiy o'chirish logikasi (void)
+  const handleDeleteConfirm = useCallback(async () => {
+    if (!deletingBuilding) return;
+    try {
+      await buildingDelete(deletingBuilding.id);
+      toast.success("Muvaffaqiyatli", "Obyekt o'chirildi");
+      await refetch();
+    } catch (error: any) {
+      console.error("Delete error:", error);
+      toast.error(
+        "Xatolik",
+        error?.response?.data?.message || "O'chirishda xatolik",
+      );
+    } finally {
+      setDeletingBuilding(null);
+    }
+  }, [deletingBuilding, toast, refetch]);
 
   const handleCardClick = (buildingId: number) => {
     navigate(`/objects/${buildingId}`);
@@ -88,7 +97,6 @@ const ObjectsPage = () => {
     const loadSectionsCounts = async () => {
       const counts: Record<number, number> = {};
 
-      // Load sections count for each building in parallel
       const promises = buildings.map(async (building) => {
         try {
           const response = await getBuildingSectionsByBuildingId(
@@ -154,7 +162,6 @@ const ObjectsPage = () => {
       {/* Header */}
       <div className="flex-shrink-0 border-b bg-white px-6 py-4">
         <div className="flex items-center justify-between">
-          {/* Left side - Title */}
           <div className="flex items-center gap-3">
             <Folder className="text-blue-600" size={28} />
             <div>
@@ -165,7 +172,6 @@ const ObjectsPage = () => {
             </div>
           </div>
 
-          {/* Right side - Add Button */}
           <Button
             onClick={handleAddNew}
             className="flex items-center gap-2 bg-[#635bff] hover:bg-[#5548e6] text-white h-9"
@@ -225,7 +231,6 @@ const ObjectsPage = () => {
 
                 {/* Top Section: Icon and Text */}
                 <div className="flex items-start gap-4 mb-4">
-                  {/* Folder Icon in Light Blue Square */}
                   <div className="flex-shrink-0 w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
                     <Folder
                       className="text-blue-600"
@@ -234,7 +239,6 @@ const ObjectsPage = () => {
                     />
                   </div>
 
-                  {/* Text Content */}
                   <div className="flex-1 min-w-0">
                     <h3 className="font-semibold text-gray-900 text-base mb-1 leading-tight">
                       {building.name || "-"}
@@ -290,7 +294,6 @@ const ObjectsPage = () => {
         }}
         onSubmit={async (data) => {
           if (editingBuilding) {
-            // Update
             const result = await buildingUpdate(editingBuilding.id, data);
             if (result) {
               toast.success("Muvaffaqiyatli", "Obyekt yangilandi");
@@ -299,7 +302,6 @@ const ObjectsPage = () => {
             }
             return { success: false, error: "Yangilashda xatolik" };
           } else {
-            // Create
             const result = await buildingCreate(data);
             if (result) {
               toast.success("Muvaffaqiyatli", "Obyekt qo'shildi");
@@ -311,6 +313,17 @@ const ObjectsPage = () => {
         }}
         building={editingBuilding}
         moneyTypes={moneyTypes}
+      />
+
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        onConfirm={handleDeleteConfirm}
+        title={`"${deletingBuilding?.name}" объектини ўчириш`}
+        description="Бу амални ортга қайтариб бўлмайди. Объектни ўчиришни тасдиқлайсизми?"
+        confirmText="Тасдиқлаш"
+        cancelText="Бекор қилиш"
+        variant="destructive"
       />
     </div>
   );

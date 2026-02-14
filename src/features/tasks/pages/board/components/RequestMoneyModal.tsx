@@ -1,18 +1,18 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from "react";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
-import { FormattedNumberInput } from '@/components/common/inputs/FormattedNumberInput';
-import { getWorkOrder, type WorkOrderDetail } from '../api/boardApi';
-import { requestMoneyForSelectedWorks } from '../api/boardApi';
-import { useAppToast } from '@/components/common/Toast';
-import { Loader2 } from 'lucide-react';
-import type { BoardWorkItem } from '../types';
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
+import { getWorkOrder, type WorkOrderDetail } from "../api/boardApi";
+import { requestMoneyForSelectedWorks } from "../api/boardApi";
+import { useAppToast } from "@/components/common/Toast";
+import { Loader2 } from "lucide-react";
+import type { BoardWorkItem } from "../types";
 
 interface RequestMoneyModalProps {
   open: boolean;
@@ -35,12 +35,16 @@ export const RequestMoneyModal = ({
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [workOrders, setWorkOrders] = useState<WorkOrderWithAmount[]>([]);
-  const [comment, setComment] = useState<string>('');
+  const [comment, setComment] = useState<string>("");
 
   // Create a stable reference for selected works IDs
   const selectedWorksIds = useMemo(
-    () => selectedWorks.map((w) => w.id).sort().join(','),
-    [selectedWorks]
+    () =>
+      selectedWorks
+        .map((w) => w.id)
+        .sort()
+        .join(","),
+    [selectedWorks],
   );
 
   // Fetch work order details for selected works
@@ -52,22 +56,22 @@ export const RequestMoneyModal = ({
           const orders = await Promise.all(
             selectedWorks.map(async (work) => {
               // CREATED status uchun getWorkOrder ishlamaydi, shuning uchun faqat basic info qaytaramiz
-              if (work.status === 'CREATED') {
+              if (work.status === "CREATED") {
                 const remainAmount = work.amount * work.unitPrice;
                 return {
                   id: work.id,
-                  buildingName: work.buildingName || '',
-                  buildingSection: work.buildingSectionName || '',
-                  workCategory: work.categoryName || '',
+                  buildingName: work.buildingName || "",
+                  buildingSection: work.buildingSectionName || "",
+                  workCategory: work.categoryName || "",
                   workType: work.workType,
-                  workCode: work.workCode || '',
+                  workCode: work.workCode || "",
                   unit: work.unit,
                   amount: work.amount,
                   unitPrice: work.unitPrice,
-                  bossName: work.bossName || '',
+                  bossName: work.bossName || "",
                   bossId: 0,
-                  start: work.start || '',
-                  end: work.end || '',
+                  start: work.start || "",
+                  end: work.end || "",
                   prePaymentAmount: 0,
                   remainAmount: remainAmount,
                   requiredWorkId: work.requiredWorkId,
@@ -90,18 +94,18 @@ export const RequestMoneyModal = ({
                 const remainAmount = work.amount * work.unitPrice;
                 return {
                   id: work.id,
-                  buildingName: work.buildingName || '',
-                  buildingSection: work.buildingSectionName || '',
-                  workCategory: work.categoryName || '',
+                  buildingName: work.buildingName || "",
+                  buildingSection: work.buildingSectionName || "",
+                  workCategory: work.categoryName || "",
                   workType: work.workType,
-                  workCode: work.workCode || '',
+                  workCode: work.workCode || "",
                   unit: work.unit,
                   amount: work.amount,
                   unitPrice: work.unitPrice,
-                  bossName: work.bossName || '',
+                  bossName: work.bossName || "",
                   bossId: 0,
-                  start: work.start || '',
-                  end: work.end || '',
+                  start: work.start || "",
+                  end: work.end || "",
                   prePaymentAmount: 0,
                   remainAmount: remainAmount,
                   requiredWorkId: work.requiredWorkId,
@@ -110,14 +114,16 @@ export const RequestMoneyModal = ({
                   requestedAmount: remainAmount,
                 } as WorkOrderWithAmount;
               }
-            })
+            }),
           );
           // Faqat remainAmount > 0 bo'lgan ishlarni ko'rsatish (100% to'lanmaganlar)
-          const filteredOrders = orders.filter((order) => (order.remainAmount || 0) > 0);
+          const filteredOrders = orders.filter(
+            (order) => (order.remainAmount || 0) > 0,
+          );
           setWorkOrders(filteredOrders);
         } catch (error) {
-          console.error('Error fetching work orders:', error);
-          toast.error('Xatolik', 'Ишлар маълумотларини юклаб бўлмади');
+          console.error("Error fetching work orders:", error);
+          toast.error("Xatolik", "Ишлар маълумотларини юклаб бўлмади");
         } finally {
           setLoading(false);
         }
@@ -126,7 +132,7 @@ export const RequestMoneyModal = ({
       fetchWorkOrders();
     } else {
       setWorkOrders([]);
-      setComment('');
+      setComment("");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, selectedWorksIds]);
@@ -135,18 +141,18 @@ export const RequestMoneyModal = ({
   const updateRequestedAmount = (workId: number, amount: number) => {
     setWorkOrders((prev) =>
       prev.map((order) =>
-        order.id === workId ? { ...order, requestedAmount: amount } : order
-      )
+        order.id === workId ? { ...order, requestedAmount: amount } : order,
+      ),
     );
   };
 
   // Format number helper
   const formatNumber = (value: number | null | undefined): string => {
     if (value === null || value === undefined || isNaN(value)) {
-      return '0';
+      return "0";
     }
     const num = Number(value);
-    return num.toLocaleString('en-US', {
+    return num.toLocaleString("en-US", {
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
     });
@@ -157,7 +163,7 @@ export const RequestMoneyModal = ({
     // Validate: at least one work should have requested amount > 0
     const hasAnyRequest = workOrders.some((order) => order.requestedAmount > 0);
     if (!hasAnyRequest) {
-      toast.error('Xatolik', 'Кам деганда бир иш учун пул миқдорини киритинг');
+      toast.error("Xatolik", "Кам деганда бир иш учун пул миқдорини киритинг");
       return;
     }
 
@@ -172,14 +178,14 @@ export const RequestMoneyModal = ({
         }));
 
       await requestMoneyForSelectedWorks(requests);
-      toast.success('Muvaffaqiyatli', 'Пул сўрови муваффақиятли юборилди');
+      toast.success("Muvaffaqiyatli", "Пул сўрови муваффақиятли юборилди");
       onOpenChange(false);
       onSuccess?.();
     } catch (error: any) {
-      console.error('Error requesting money:', error);
+      console.error("Error requesting money:", error);
       toast.error(
-        'Xatolik',
-        error?.response?.data?.message || 'Пул сўровини юборишда хатолик'
+        "Xatolik",
+        error?.response?.data?.message || "Пул сўровини юборишда хатолик",
       );
     } finally {
       setSubmitting(false);
@@ -232,10 +238,10 @@ export const RequestMoneyModal = ({
                     {workOrders.map((order) => (
                       <tr key={order.id} className="hover:bg-gray-50">
                         <td className="px-4 py-3 text-sm text-gray-900">
-                          {order.bossName || '-'}
+                          {order.bossName || "-"}
                         </td>
                         <td className="px-4 py-3 text-sm text-gray-900">
-                          {order.workType || '-'}
+                          {order.workType || "-"}
                         </td>
                         <td className="px-4 py-3 text-sm text-right text-gray-900">
                           {formatNumber(order.prePaymentAmount)} сўм
@@ -245,7 +251,18 @@ export const RequestMoneyModal = ({
                         </td>
                         <td className="px-4 py-3 text-right">
                           <FormattedNumberInput
-                            value={order.requestedAmount}
+                            value={
+                              order.requestedAmount != null
+                                ? Number(
+                                    order.requestedAmount
+                                      .toLocaleString("en-US", {
+                                        minimumFractionDigits: 0,
+                                        maximumFractionDigits: 0,
+                                      })
+                                      .replace(/,/g, ""),
+                                  )
+                                : order.requestedAmount
+                            }
                             onChange={(value) =>
                               updateRequestedAmount(order.id, value)
                             }
@@ -291,11 +308,10 @@ export const RequestMoneyModal = ({
             disabled={submitting || loading || totalRequested === 0}
             className="bg-[#635bff] hover:bg-[#5548d9] text-white"
           >
-            {submitting ? 'Юборилмоқда...' : 'Юбориш'}
+            {submitting ? "Юборилмоқда..." : "Юбориш"}
           </Button>
         </div>
       </DialogContent>
     </Dialog>
   );
 };
-

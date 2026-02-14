@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useAppToast } from "@/components/common/Toast";
-import { useMoneyTypes } from "@/features/employees/hooks/useEmployees";
+import { useMoneyTypesQuery } from "@/features/employees/hooks/useEmployees";
 import {
   getMoneyRequests,
   createMoneyRequest,
@@ -17,7 +17,7 @@ import type {
 
 export const useRequestMoney = (page: number, size: number, searchText: string, status?: string) => {
   const toast = useAppToast();
-  const { moneyTypes } = useMoneyTypes();
+  const { data: moneyTypes = [] } = useMoneyTypesQuery();
 
   const [moneyRequests, setMoneyRequests] = useState<MoneyRequestItem[]>([]);
   const [loading, setLoading] = useState(false);
