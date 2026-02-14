@@ -25,6 +25,8 @@ export interface MoneyRequisitionItem {
   comment: string | null;
   hasDetail: boolean;
   madeDate: string | null;
+  buildingName: string;
+  buildingId: number
 }
 
 export interface MoneyRequisitionsResponse {
