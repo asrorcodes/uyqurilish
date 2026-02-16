@@ -303,17 +303,26 @@ const TasksBoardPage = () => {
     [refetch],
   );
 
+  // Ruxsatni har doim localStorage dan o'qiymiz (state kech yangilanishi xatolik bermasin)
+  const getWorkRequestPermissions = useCallback(() => {
+    const res = getPermissionsFromStorage();
+    const list = res?.data ?? [];
+    const item = list.find((p) => p?.name === "workrequest");
+    const perm = item?.permission;
+    return {
+      isCreate: Boolean(perm?.isCreate),
+      isUpdateStatus: Boolean(perm?.isUpdateStatus),
+      isUpdateChildStatus: Boolean(perm?.isUpdateChildStatus),
+    };
+  }, []);
+
   // Drag bilan status o'zgarganda kartani ustunlar orasida ko'chiramiz
   const handleStatusChange = useCallback(
     (work: BoardWorkItem, newStatus: BoardStatus, insertIndex?: number) => {
       // CREATED -> IN_PROGRESS: faqat modalni ochamiz, real POST modal ichida bo'ladi
       if (work.status === "CREATED" && newStatus === "IN_PROGRESS") {
-        // Permission tekshiruvi: isCreate va isUpdateStatus true bo'lishi kerak
-        if (
-          !workRequestPermissions ||
-          !workRequestPermissions.isCreate ||
-          !workRequestPermissions.isUpdateStatus
-        ) {
+        const perm = getWorkRequestPermissions();
+        if (!perm.isCreate || !perm.isUpdateStatus) {
           toast.error(
             "Хатолик",
             "Яратилди -> Жараёнда ўтказиш учун рухсат йўқ",
@@ -349,11 +358,8 @@ const TasksBoardPage = () => {
         work.status === "FINISHED" && newStatus === "IN_PROGRESS";
       if (isMoveToFinished || isMoveToInProgress) {
         const allowedForWarehouseman = isWarehouseman && isMoveToFinished; // WAREHOUSEMAN: faqat Кутилмоқда → Якунланди
-        if (
-          !allowedForWarehouseman &&
-          (!workRequestPermissions ||
-            !workRequestPermissions.isUpdateChildStatus)
-        ) {
+        const perm = getWorkRequestPermissions();
+        if (!allowedForWarehouseman && !perm.isUpdateChildStatus) {
           toast.error(
             "Хатолик",
             "Жараёнда <-> Якунланди ўзгартиришлар учун рухсат йўқ",
@@ -363,7 +369,7 @@ const TasksBoardPage = () => {
       }
       handleStatusChangeApi(work, newStatus, insertIndex);
     },
-    [handleStatusChangeApi, workRequestPermissions, toast, isWarehouseman],
+    [handleStatusChangeApi, getWorkRequestPermissions, toast, isWarehouseman],
   );
 
   const handleModalOpenChange = useCallback((open: boolean) => {

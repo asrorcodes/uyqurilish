@@ -938,23 +938,17 @@ export const moveToProgress = async (
 };
 
 // Update work status (for moving between IN_PROGRESS, FINISHED, and ARCHIVED)
-// Uses PATCH /works/boards/orders/{id}?status=COMPLETED | PENDING | ARCHIVED (FOREMAN: Якунланди → PENDING)
+// PATCH /works/boards/orders/{id}?status=COMPLETED | PENDING | ARCHIVED
 export const updateWorkStatus = async (
   id: number,
   status: "IN_PROGRESS" | "COMPLETED" | "PENDING" | "ARCHIVED",
 ): Promise<BoardWorkItem> => {
-  // PATCH request to update status
   const response = await api.patch<ActiveBoardApiItem>(
     `/works/boards/orders/${id}`,
-    {}, // Empty body, status is in query params
-    {
-      params: {
-        status: status,
-      },
-    },
+    {},
+    { params: { status } },
   );
 
-  // Transform the response to BoardWorkItem
   return transformActiveBoardItem(response.data);
 };
 

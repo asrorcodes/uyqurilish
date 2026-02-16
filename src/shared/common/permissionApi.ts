@@ -62,8 +62,11 @@ export const getPermissionsFromStorage = (): { data: PermissionItem[] } => {
   try {
     const raw = localStorage.getItem(PERMISSIONS_STORAGE_KEY);
     if (!raw) return { data: [] };
-    const parsed = JSON.parse(raw) as { data?: PermissionItem[] };
-    return { data: Array.isArray(parsed?.data) ? parsed.data : [] };
+    const parsed = JSON.parse(raw) as { data?: PermissionItem[] } | PermissionItem[];
+
+    if (Array.isArray(parsed)) return { data: parsed };
+    if (Array.isArray(parsed?.data)) return { data: parsed.data };
+    return { data: [] };
   } catch {
     return { data: [] };
   }
