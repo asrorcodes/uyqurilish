@@ -25,6 +25,23 @@ export const getRoleNameCyrillic = (role: RoleItem): string => {
 };
 
 /**
+ * Role nomi (string) bo'yicha Cyrillic label.
+ * Filter dropdown va boshqa joylarda ishlatiladi.
+ */
+export const getRoleLabelByRoleName = (roleName: string): string => {
+  const roleMap: Record<string, string> = {
+    app_admin: 'Админ',
+    app_chief: 'Бригадир',
+    app_foreman: 'Прораб',
+    app_accountant: 'Бухгалтер',
+    app_warehouseman: 'Омборчи',
+    app_pto: 'ПТО',
+    app_supplier: 'Таъминотчи',
+  };
+  return roleMap[roleName?.toLowerCase() ?? ''] ?? roleName ?? '';
+};
+
+/**
  * Telefon raqamini ko'rsatish formati: +998XXXXXXXXX -> +998 (XX) XXX-XX-XX
  */
 export const formatPhoneDisplay = (phone: string): string => {

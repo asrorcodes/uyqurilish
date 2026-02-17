@@ -1,45 +1,62 @@
+/**
+ * Brigadirlar sahifasi – brigadirlar ro'yxati, filterlar, jadval, yaratish/tahrirlash modali.
+ *
+ * Struktura:
+ * - ChiefFilters: qidiruv, status, bino, sana oralig'i, sahifa/hajm, "Ustunlar", "Yangi brigadir"
+ * - DataTable: jadval (tahrirlash, o'chirish, ustunlar visibility)
+ * - ColumnVisibilityDialog: ustunlarni yashirish/tartiblash
+ * - ChiefCreateModal: yangi brigadir yoki mavjudni tahrirlash
+ * - ChiefDeleteConfirmDialog: o'chirish tasdiqlash
+ * - ChiefHistoryDialog: brigadir tarixi
+ */
 import { useState, useMemo, useCallback, useRef } from 'react';
-import { Button } from '@/components/ui/button';
 import { DataTable } from '@/components/common/DataTable';
-import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
 import { useChiefs, useRoles } from '../hooks/useChiefs';
 import { useBuildings } from '@/hooks/common/useBuildings';
+import { useChiefsPageFilters } from '../hooks/useChiefsPageFilters';
+import { useChiefsPageModal } from '../hooks/useChiefsPageModal';
 import { useChiefColumns } from '../hooks/useChiefColumns';
 import { useChiefHandlers } from '../hooks/useChiefHandlers';
+import { createChiefsTableConfig } from '../config/chiefsTableConfig';
 import type {
   ChiefItem,
-  ChiefCreateRequest,
   ChiefDisplayItem,
   ChiefUpdateRequest,
   HistoryItem,
 } from '../types/index';
 import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
-import { createChiefsTableConfig } from '../config/chiefsTableConfig';
 import { ChiefFilters } from './ChiefFilters';
 import { ChiefCreateModal } from './ChiefCreateModal';
-import { useDynamicHeight } from '@/hooks/useDynamicHeight';
-import { getHistory, getOneChief } from '../api/chiefApi';
-import { useAppToast } from '@/components/common/Toast';
+import { ChiefsPageLoadingState } from './ChiefsPageLoadingState';
+import { ChiefsPageErrorState } from './ChiefsPageErrorState';
+import { ChiefDeleteConfirmDialog } from './ChiefDeleteConfirmDialog';
 import { ChiefHistoryDialog } from './ChiefHistoryModal';
+import { useDynamicHeight } from '@/hooks/useDynamicHeight';
+import { getHistory } from '../api/chiefApi';
+import { useAppToast } from '@/components/common/Toast';
 
 const ChiefsPage = () => {
-  // States
+  const toast = useAppToast();
+
+  // ========== Filterlar ==========
+  const filters = useChiefsPageFilters();
+
+  // ========== Pagination & Sort ==========
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);
+  const [sorts, setSorts] = useState<Array<{ field: string; direction: 'asc' | 'desc' }>>([]);
+
+  // ========== Jadval tahrirlash (inline) ==========
   const [editingRowId, setEditingRowId] = useState<number | null>(null);
   const [editingData, setEditingData] = useState<Partial<ChiefItem>>({});
   const [originalData, setOriginalData] = useState<ChiefItem | null>(null);
   const [showPasswordEdit, setShowPasswordEdit] = useState(false);
-  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
-    useState(false);
-  const filtersRef = useRef<HTMLDivElement>(null);
-  const tableHeight = useDynamicHeight(
-    filtersRef as React.RefObject<HTMLElement>,
-    {
-      minHeight: 400,
-      topOffset: 0,
-    }
-  );
+
+  // ========== Ustunlar dialog ==========
+  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] = useState(false);
+
+  // ========== Tarix dialog ==========
+  const [openHistory, setOpenHistory] = useState(false);
   const [historyData, setHistoryData] = useState<HistoryItem>({
     fullName: '',
     job: '',
@@ -47,36 +64,14 @@ const ChiefsPage = () => {
     instruments: [],
   });
 
-  // Filter States
-  const [searchText, setSearchText] = useState('');
-  const [filterStatus, setFilterStatus] = useState<string | null>(null);
-  const [filterBuildingId, setFilterBuildingId] = useState<number[] | null>(
-    null
-  );
-
-  // Sort States
-  const [sorts, setSorts] = useState<
-    Array<{ field: string; direction: 'asc' | 'desc' }>
-  >([]);
-  const [dateFrom, setDateFrom] = useState<string>('');
-  const [dateTo, setDateTo] = useState<string>('');
-  // Modal States
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [openHistory, setOpenHistory] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
-  const [modalData, setModalData] = useState<ChiefCreateRequest>({
-    fullName: '',
-    phoneNumber: '',
-    password: 'default123@',
-    buildingIds: [],
-    salary: null,
-    moneyTypeId: 1,
-    jobTitle: '',
-    roles: [],
-    comment: null,
+  // ========== Layout ==========
+  const filtersRef = useRef<HTMLDivElement>(null);
+  const tableHeight = useDynamicHeight(filtersRef as React.RefObject<HTMLElement>, {
+    minHeight: 400,
+    topOffset: 0,
   });
 
-  // Hooks
+  // ========== Ma'lumotlar ==========
   const {
     chiefs,
     loading,
@@ -89,47 +84,26 @@ const ChiefsPage = () => {
   } = useChiefs({
     page,
     size,
-    search: searchText.trim() || undefined,
-    status: filterStatus as 'ACTIVE' | 'INACTIVE' | null,
-    buildingId: filterBuildingId,
+    search: filters.searchText.trim() || undefined,
+    status: filters.filterStatus as 'ACTIVE' | 'INACTIVE' | null,
+    buildingId: filters.filterBuildingId,
     sorts: sorts.length > 0 ? sorts : undefined,
-    start: dateFrom,
-    end: dateTo,
+    start: filters.dateFrom,
+    end: filters.dateTo,
   });
 
   const { buildings } = useBuildings();
   const { chiefRole } = useRoles();
-  const toast = useAppToast();
 
-  const handleDateFrom = useCallback((value: string) => {
-    setDateFrom(value);
-  }, []);
+  // ========== Create/Edit modal ==========
+  const modal = useChiefsPageModal({
+    buildings,
+    setOriginalData,
+    setEditingData,
+  });
 
-  const handleDateTo = useCallback((value: string) => {
-    setDateTo(value);
-  }, []);
-
-  // Building options
-  const buildingOptions = useMemo(
-    () => buildings.map((b) => ({ label: b.name, value: String(b.id) })),
-    [buildings]
-  );
-
-  // Handlers hook
-  const {
-    handleDeleteClick,
-    confirmDelete,
-    togglePasswordVisibility,
-    handleCopyPhone,
-    handleCellEdit,
-    handleSaveEdit,
-    handleCancelEdit,
-    handleCreate,
-    copiedPhone,
-    visiblePasswords,
-    deleteDialog,
-    setDeleteDialog,
-  } = useChiefHandlers({
+  // ========== Jadval handlerlar ==========
+  const handlers = useChiefHandlers({
     editingRowId,
     editingData,
     originalData,
@@ -143,123 +117,46 @@ const ChiefsPage = () => {
     deleteChief,
   });
 
-  // Table height hook
-  //   const { filtersRef, tableHeight } = useTableHeight();
-
-  // Handle sort change
-  const handleSortChange = useCallback(
-    (newSorts: Array<{ field: string; direction: 'asc' | 'desc' }>) => {
-      setSorts(newSorts);
-      setPage(0);
-    },
-    []
-  );
-
-  // Modal handlers
-  const handleOpenModal = useCallback(() => {
-    const defBuildingId = buildings?.[0]?.id;
-
-    setModalData({
-      fullName: '',
-      phoneNumber: '',
-      password: 'default123@',
-      buildingIds: defBuildingId ? [defBuildingId] : [],
-      salary: null,
-      moneyTypeId: 1,
-      jobTitle: '',
-      roles: [],
-      comment: null,
-    });
-
-    setIsModalOpen(true);
-  }, [buildings]);
-
-  const handleCloseModal = useCallback(() => {
-    setIsModalOpen(false);
-    setIsEditing(false);
-    setModalData({
-      fullName: '',
-      phoneNumber: '',
-      password: 'default123@',
-      buildingIds: [],
-      salary: null,
-      moneyTypeId: 1,
-      jobTitle: '',
-      roles: [],
-      comment: null,
-    });
+  const handleSortChange = useCallback((newSorts: Array<{ field: string; direction: 'asc' | 'desc' }>) => {
+    setSorts(newSorts);
+    setPage(0);
   }, []);
 
-  const handleRowClick = useCallback(
-    async (row: ChiefDisplayItem) => {
-      try {
-        const res = await getOneChief(row.id);
-
-        setModalData({
-          fullName: res.fullName,
-          phoneNumber: res.phoneNumber,
-          password: res.password || '',
-          buildingIds: res.buildings?.map((b) => b.id) || [],
-          salary: res.salary,
-          moneyTypeId: res.moneyTypeId,
-          jobTitle: res.jobTitle,
-          roles: res.roles,
-          comment: res.comment,
-          status: res.status,
-        });
-        setOriginalData(res);
-        setEditingData(res);
-        setIsEditing(true);
-        setIsModalOpen(true);
-      } catch (error) {
-        console.error('Xatolik:', error);
-        toast.error("Ma'lumot yuklanmadi");
-      }
-    },
-    [toast]
-  );
-
   const handleCreateSubmit = useCallback(async () => {
-    if (isEditing) {
+    if (modal.isEditing) {
       const updateData: ChiefUpdateRequest = {
-        fullName: modalData.fullName,
-        phoneNumber: modalData.phoneNumber,
+        fullName: modal.modalData.fullName,
+        phoneNumber: modal.modalData.phoneNumber,
         password: originalData!.password,
-        buildingIds: modalData.buildingIds,
+        buildingIds: modal.modalData.buildingIds,
         salary: originalData!.salary,
         moneyTypeId: originalData!.moneyTypeId,
         jobTitle: editingData.jobTitle || '',
         roles: originalData!.roles || [],
         comment: editingData.comment || '',
-        status:
-          modalData.status !== undefined
-            ? modalData.status
-            : originalData!.status,
+        status: modal.modalData.status !== undefined ? modal.modalData.status : originalData!.status,
       };
-
-      const result = await updateChief(editingData.id!!, updateData);
+      const result = await updateChief(editingData.id!, updateData);
       if (result.success) {
         toast.success('Muvaffaqiyatli', 'Birgador yangilandi');
         setEditingData({});
         setOriginalData(null);
-        handleCloseModal();
+        modal.closeModal();
       } else {
         toast.error('Xatolik', result.error || 'Yangilashda xatolik');
       }
     } else {
-      const success = await handleCreate(modalData);
-      if (success) {
-        handleCloseModal();
-      }
+      const success = await handlers.handleCreate(modal.modalData);
+      if (success) modal.closeModal();
     }
   }, [
-    isEditing,
-    modalData,
+    modal.isEditing,
+    modal.modalData,
+    modal.closeModal,
     originalData,
     editingData,
     updateChief,
-    handleCreate,
-    handleCloseModal,
+    handlers.handleCreate,
     toast,
   ]);
 
@@ -269,136 +166,95 @@ const ChiefsPage = () => {
         const res = await getHistory(row.id);
         setHistoryData({ ...res, fullName: row.fullName, job: row.job });
         setOpenHistory(true);
-      } catch (error) {
+      } catch {
         toast.error('Хатолик', 'Тарихни олиб бўлмади');
       }
     },
     [toast]
   );
 
-  // Table config
-  const tableConfigBase = useMemo(
+  // ========== Dropdown options va jadval konfiguratsiyasi ==========
+  const buildingOptions = useMemo(
+    () => buildings.map((b) => ({ label: b.name, value: String(b.id) })),
+    [buildings]
+  );
+
+  const tableConfig = useMemo(
     () =>
       createChiefsTableConfig({
         editingRowId,
         editingData,
-        visiblePasswords,
-        copiedPhone,
+        visiblePasswords: handlers.visiblePasswords,
+        copiedPhone: handlers.copiedPhone,
         showPasswordEdit,
         buildingOptions,
-        onCellEdit: handleCellEdit,
-        onCopyPhone: handleCopyPhone,
-        onTogglePasswordVisibility: togglePasswordVisibility,
-        onTogglePasswordEdit: () => setShowPasswordEdit(!showPasswordEdit),
-        onSaveEdit: handleSaveEdit,
-        onCancelEdit: handleCancelEdit,
-        onDeleteClick: handleDeleteClick,
-        onRowClick: handleRowClick,
+        onCellEdit: handlers.handleCellEdit,
+        onCopyPhone: handlers.handleCopyPhone,
+        onTogglePasswordVisibility: handlers.togglePasswordVisibility,
+        onTogglePasswordEdit: () => setShowPasswordEdit((v) => !v),
+        onSaveEdit: handlers.handleSaveEdit,
+        onCancelEdit: handlers.handleCancelEdit,
+        onDeleteClick: handlers.handleDeleteClick,
+        onRowClick: modal.openEditModal,
         onSortChange: handleSortChange,
         onHistoryClick: handleHistoryClick,
       }),
     [
       editingRowId,
       editingData,
-      visiblePasswords,
-      copiedPhone,
+      handlers.visiblePasswords,
+      handlers.copiedPhone,
       showPasswordEdit,
       buildingOptions,
-      handleCellEdit,
-      handleCopyPhone,
-      togglePasswordVisibility,
-      handleSaveEdit,
-      handleCancelEdit,
-      handleDeleteClick,
-      handleRowClick,
+      handlers.handleCellEdit,
+      handlers.handleCopyPhone,
+      handlers.togglePasswordVisibility,
+      handlers.handleSaveEdit,
+      handlers.handleCancelEdit,
+      handlers.handleDeleteClick,
+      modal.openEditModal,
       handleSortChange,
       handleHistoryClick,
     ]
   );
 
-  const {
-    visibleColumns,
-    columnOrder,
-    onVisibleColumnsChange,
-    onColumnOrderChange,
-  } = useChiefColumns(tableConfigBase.columns);
+  const { visibleColumns, columnOrder, onVisibleColumnsChange, onColumnOrderChange } =
+    useChiefColumns(tableConfig.columns);
 
-  const tableConfig = useMemo(
-    () => ({
-      ...tableConfigBase,
-      columns: tableConfigBase.columns,
-    }),
-    [tableConfigBase]
-  );
-
-  const hasActiveFilters = useMemo(
-    () =>
-      !!searchText ||
-      (!!filterBuildingId && filterBuildingId.length > 0) ||
-      !!filterStatus ||
-      !!dateFrom ||
-      !!dateTo,
-    [searchText, filterStatus, filterBuildingId, dateFrom, dateTo]
-  );
-
-  const handleClearFilters = useCallback(() => {
-    setSearchText('');
-    setFilterBuildingId(null);
-    setFilterStatus(null);
-    setDateFrom('');
-    setDateTo('');
-  }, []);
-
-  // Render
+  // ========== Early return: loading / error ==========
   if (loading && chiefs.length === 0) {
-    return (
-      <div className="w-full h-96 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Юкланмоқда...</p>
-        </div>
-      </div>
-    );
+    return <ChiefsPageLoadingState />;
   }
 
   if (error) {
-    return (
-      <div className="w-full h-96 flex items-center justify-center">
-        <div className="text-center text-red-600">
-          <p className="text-lg font-semibold mb-2">Xatolik yuz berdi</p>
-          <p>{error}</p>
-          <Button onClick={refetch} className="mt-4">
-            Qayta yuklash
-          </Button>
-        </div>
-      </div>
-    );
+    return <ChiefsPageErrorState error={error} onRetry={refetch} />;
   }
 
+  // ========== Asosiy render ==========
   return (
     <div className="w-full flex flex-col">
       <div ref={filtersRef} className="sticky top-0 z-10 pb-4 bg-white">
         <ChiefFilters
-          filterTo={dateTo}
-          filterFrom={dateFrom}
-          onFilterFromChange={handleDateFrom}
-          onFilterToChange={handleDateTo}
-          searchText={searchText}
-          onSearchChange={setSearchText}
-          filterStatus={filterStatus}
-          onStatusChange={setFilterStatus}
-          filterBuildingId={filterBuildingId}
-          onBuildingChange={setFilterBuildingId}
+          filterTo={filters.dateTo}
+          filterFrom={filters.dateFrom}
+          onFilterFromChange={filters.setDateFrom}
+          onFilterToChange={filters.setDateTo}
+          searchText={filters.searchText}
+          onSearchChange={filters.setSearchText}
+          filterStatus={filters.filterStatus}
+          onStatusChange={filters.setFilterStatus}
+          filterBuildingId={filters.filterBuildingId}
+          onBuildingChange={filters.setFilterBuildingId}
           buildings={buildings}
           page={page}
           size={size}
           total={metadata.total}
           onPageChange={setPage}
           onSizeChange={setSize}
-          onAddNew={handleOpenModal}
+          onAddNew={modal.openModal}
           onColumnSettingsClick={() => setColumnVisibilityDialogOpen(true)}
-          onClearFilters={handleClearFilters}
-          hasActiveFilters={hasActiveFilters}
+          onClearFilters={filters.clearFilters}
+          hasActiveFilters={filters.hasActiveFilters}
         />
       </div>
 
@@ -410,9 +266,7 @@ const ChiefsPage = () => {
           data={chiefs}
           config={tableConfig}
           storageKey="chiefs-table-widths"
-          visibleColumns={
-            visibleColumns.length > 0 ? visibleColumns : undefined
-          }
+          visibleColumns={visibleColumns.length > 0 ? visibleColumns : undefined}
           columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
           onVisibleColumnsChange={onVisibleColumnsChange}
           onColumnOrderChange={onColumnOrderChange}
@@ -434,25 +288,20 @@ const ChiefsPage = () => {
       )}
 
       <ChiefCreateModal
-        isEditing={isEditing}
-        open={isModalOpen}
-        onOpenChange={setIsModalOpen}
-        modalData={modalData}
-        onModalDataChange={setModalData}
+        isEditing={modal.isEditing}
+        open={modal.open}
+        onOpenChange={modal.setOpen}
+        modalData={modal.modalData}
+        onModalDataChange={modal.setModalData}
         buildingOptions={buildingOptions}
         onCreate={handleCreateSubmit}
-        onClose={handleCloseModal}
+        onClose={modal.closeModal}
       />
 
-      <ConfirmDialog
-        open={deleteDialog.open}
-        onOpenChange={(open) => setDeleteDialog({ ...deleteDialog, open })}
-        onConfirm={confirmDelete}
-        title="Ишончингиз комилми?"
-        description="Биргадор ўчирилади. Бу амални қайтариб бўлмайди."
-        confirmText="Ўчириш"
-        cancelText="Бекор қилиш"
-        variant="destructive"
+      <ChiefDeleteConfirmDialog
+        open={handlers.deleteDialog.open}
+        onOpenChange={(open) => handlers.setDeleteDialog({ ...handlers.deleteDialog, open })}
+        onConfirm={handlers.confirmDelete}
       />
 
       <ChiefHistoryDialog

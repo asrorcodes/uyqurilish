@@ -1,0 +1,179 @@
+/**
+ * Materiallar ro'yxati – filtrlash, sahifalash (infinite scroll), materialsGet.
+ * Filter/sort o'zgarganda page 0. observerRef ni jadval pastidagi sentinel div ga ref qilib bering.
+ */
+import { useState, useCallback, useRef, useEffect } from "react";
+import { materialsGet } from "../api/materialApi";
+import type { MaterialItem } from "../types/material";
+
+const PAGE_SIZE = 20;
+
+export const useMaterialsData = () => {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("");
+  const [selectedBuilding, setSelectedBuilding] = useState<string>("all");
+  const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const [selectedUnit, setSelectedUnit] = useState<string>("all");
+  const [sorts, setSorts] = useState<
+    Array<{ field: string; direction: "asc" | "desc" }>
+  >([]);
+  const [allData, setAllData] = useState<MaterialItem[]>([]);
+  const [page, setPage] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [totalCount, setTotalCount] = useState(0);
+  const observerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchQuery(searchQuery);
+      setPage(0);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  const fetchPage = useCallback(
+    async (pageNum: number, signal?: AbortSignal) => {
+      const res = await materialsGet(
+        {
+          page: pageNum,
+          size: PAGE_SIZE,
+          search: debouncedSearchQuery.trim() || undefined,
+          type: "MATERIAL",
+          sourceId:
+            selectedBuilding !== "all" ? Number(selectedBuilding) : undefined,
+          workCategoryId:
+            selectedCategory !== "all" ? Number(selectedCategory) : undefined,
+          unitId: selectedUnit !== "all" ? Number(selectedUnit) : undefined,
+          sorts: sorts.length > 0 ? sorts : undefined,
+        },
+        signal
+      );
+      const dataWithId = (res.data || []).map((item) => ({
+        ...item,
+        id: item.resourceTypeId,
+      }));
+      const total = res.metadata?.total ?? 0;
+      return { items: dataWithId, total };
+    },
+    [
+      debouncedSearchQuery,
+      selectedBuilding,
+      selectedCategory,
+      selectedUnit,
+      sorts,
+    ]
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    const ac = new AbortController();
+
+    const load = async () => {
+      if (page === 0) {
+        setLoading(true);
+        setLoadingMore(false);
+      } else {
+        setLoadingMore(true);
+      }
+      try {
+        const { items, total } = await fetchPage(page, ac.signal);
+        if (cancelled) return;
+        setTotalCount(total);
+        if (page === 0) {
+          setAllData(items);
+          setHasMore(items.length < total);
+          setLoading(false);
+        } else {
+          setAllData((prev) => {
+            const merged = [...prev, ...items];
+            setHasMore(merged.length < total);
+            return merged;
+          });
+          setLoadingMore(false);
+        }
+      } catch (e: any) {
+        if (e?.name === "CanceledError" || e?.name === "AbortError") return;
+        if (page === 0) {
+          setAllData([]);
+          setHasMore(false);
+          setLoading(false);
+        } else {
+          setLoadingMore(false);
+        }
+      }
+    };
+    load();
+    return () => {
+      cancelled = true;
+      ac.abort();
+    };
+  }, [page, fetchPage]);
+
+  useEffect(() => {
+    const el = observerRef.current;
+    if (!el || !hasMore || loading) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (
+          entries[0]?.isIntersecting &&
+          hasMore &&
+          !loading &&
+          !loadingMore
+        ) {
+          setPage((p) => p + 1);
+        }
+      },
+      { threshold: 0.1 }
+    );
+    observer.observe(el);
+    return () => observer.unobserve(el);
+  }, [hasMore, loading, loadingMore, allData.length]);
+
+  const refetch = useCallback(() => setPage(0), []);
+
+  const handleBuildingChange = useCallback((value: string) => {
+    setSelectedBuilding(value);
+    setPage(0);
+  }, []);
+
+  const handleCategoryChange = useCallback((value: string) => {
+    setSelectedCategory(value);
+    setPage(0);
+  }, []);
+
+  const handleUnitChange = useCallback((value: string) => {
+    setSelectedUnit(value);
+    setPage(0);
+  }, []);
+
+  const handleSortChange = useCallback(
+    (newSorts: Array<{ field: string; direction: "asc" | "desc" }>) => {
+      setSorts(newSorts);
+      setPage(0);
+    },
+    []
+  );
+
+  return {
+    searchQuery,
+    setSearchQuery,
+    selectedBuilding,
+    selectedCategory,
+    selectedUnit,
+    sorts,
+    setSorts,
+    allData,
+    loading,
+    loadingMore,
+    hasMore,
+    totalCount,
+    observerRef,
+    refetch,
+    handleBuildingChange,
+    handleCategoryChange,
+    handleUnitChange,
+    handleSortChange,
+  };
+};

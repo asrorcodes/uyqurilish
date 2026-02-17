@@ -69,6 +69,7 @@ export const useRequestMoney = (page: number, size: number, searchText: string, 
 
   const handleAddNew = () => {
     const newId = Math.min(...moneyRequests.map((m) => m.id), 0) - 1;
+    const firstMoneyType = moneyTypes[0];
     const newRequest: Partial<MoneyRequestItem> = {
       id: newId,
       requisitionId: 0,
@@ -79,8 +80,8 @@ export const useRequestMoney = (page: number, size: number, searchText: string, 
       sourceId: 0,
       userId: 0,
       finance: {
-        moneyType: "UZS",
-        moneyTypeId: 1,
+        moneyType: firstMoneyType?.code ?? "UZS",
+        moneyTypeId: firstMoneyType?.id ?? 1,
         total: 0,
         made: 0,
         rest: 0,

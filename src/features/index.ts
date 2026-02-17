@@ -10,6 +10,7 @@ export { default as PermissionsPage } from "@/features/permissions/components/Pe
 export { default as RequestsPage } from "@/features/requests/components/RequestsPage";
 export { default as ReportsPage } from "@/features/reports/components/ReportsPage";
 export { default as ContractorsPage } from "@/features/contractors/components/ContractorsPage";
+export { default as ContractorDetailPage } from "@/features/contractors/components/ContractorDetailPage";
 export { default as SettingsPage } from "@/features/settings/components/SettingsPage";
 export { default as EmployeesPage } from "@/features/employees/components/EmployeesPage";
 export { default as ChiefsPage } from "@/features/chiefs/components/ChiefsPage";

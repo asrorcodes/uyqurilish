@@ -138,15 +138,15 @@ export const MoneyRequisitionsTable = memo(function MoneyRequisitionsTable({
                     </TableCell>
                     <TableCell className="font-medium text-gray-900 text-sm py-3 pl-4">{row.userName}</TableCell>
                     <TableCell className="text-right text-sm text-gray-800 py-3 pl-4">
-                      {formatCurrencyMln(row.finance?.total ?? 0, row.finance?.moneyType ?? 'UZS')}
+                      {formatCurrencyMln(row.finance?.total ?? 0, row.finance?.moneyType ?? '')}
                     </TableCell>
                     <TableCell className="text-right text-sm py-3 pl-4">
                       <span className={`font-medium ${row.finance?.made ? 'text-green-600' : 'text-gray-800'}`}>
-                        {formatCurrencyMln(row.finance?.made ?? 0, row.finance?.moneyType ?? 'UZS')}
+                        {formatCurrencyMln(row.finance?.made ?? 0, row.finance?.moneyType ?? '')}
                       </span>
                     </TableCell>
                     <TableCell className={`text-right text-sm font-medium py-3 pl-4 ${rest > 0 ? 'text-green-600' : rest < 0 ? 'text-red-600' : 'text-gray-800'}`}>
-                      {formatCurrencyMln(rest, row.finance?.moneyType ?? 'UZS')}
+                      {formatCurrencyMln(rest, row.finance?.moneyType ?? '')}
                     </TableCell>
                     <TableCell className="text-sm text-gray-600 py-3 pl-4 max-w-[200px] truncate" title={row.comment ?? ''}>
                       {row.comment?.trim() || '-'}

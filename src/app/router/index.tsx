@@ -5,6 +5,7 @@ import { BoardHeaderProvider } from '@/features/tasks/pages/board/context/BoardH
 
 import {
   ContractorsPage,
+  ContractorDetailPage,
   EmployeesPage,
   FinancePage,
   LoginPage,
@@ -81,6 +82,7 @@ export const router = createBrowserRouter(
             { path: 'requests', element: <RequestsPage /> },
             { path: 'reports', element: <ReportsPage /> },
             { path: 'contractors', element: <ContractorsPage /> },
+            { path: 'contractors/:id', element: <ContractorDetailPage /> },
             { path: 'settings', element: <SettingsPage /> },
           ],
         },

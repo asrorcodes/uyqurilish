@@ -1,9 +1,11 @@
-import { Plus, Trash2, Save, X, Loader2 } from "lucide-react";
-import { useState, useMemo, useCallback, useRef, useEffect } from "react";
-import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
+/**
+ * Moliya sahifasi: tranzaksiyalar jadvali, filtrlash, sahifalash (infinite scroll),
+ * qator bo‘yicha tahrirlash, o‘chirish, TransactionDialog orqali yaratish/tahrirlash.
+ * Yuklash/xatolik/bo‘sh holat va o‘chirish tasdiqlashi alohida komponentlarda.
+ */
+import { Trash2, Save, X, Loader2 } from "lucide-react";
+import { useState, useMemo, useCallback, useRef } from "react";
 import { DataTable } from "@/components/common/DataTable";
-import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 import { useAppToast } from "@/components/common/Toast";
 import { useTags } from "../hooks/useFinance";
 import { useBuildings } from "@/hooks/common/useBuildings";
@@ -17,7 +19,12 @@ import type {
 import { FinanceFilters } from "./FinanceFilters";
 import { TotalsFooter } from "./TotalsFooter";
 import { CurrencyConversionDialog } from "./CurrencyConversionDialog";
+import { FinancePageLoadingState } from "./FinancePageLoadingState";
+import { FinancePageErrorState } from "./FinancePageErrorState";
+import { FinanceEmptyState } from "./FinanceEmptyState";
+import { FinanceDeleteConfirmDialog } from "./FinanceDeleteConfirmDialog";
 import { useFinanceFilters } from "../hooks/useFinanceFilters";
+import { useFinanceTransactions } from "../hooks/useFinanceTransactions";
 import { useFinanceTableConfig } from "../config/financeTableConfig";
 import { validateTransaction } from "../utils/transactionValidation";
 import { processTagChange } from "../utils/tagUtils";
@@ -28,88 +35,59 @@ import { useDynamicHeight } from "@/hooks/useDynamicHeight";
 import { useEmployees } from "@/features/employees/hooks/useEmployees";
 import { TransactionDialog } from "./CreateTransactionDialog";
 import {
-  transactionsGet,
   transactionCreate,
   transactionUpdate,
   transactionDelete,
 } from "../api/financeApi";
 
-const FINANCE_TRANSACTIONS_KEY = "finance-transactions";
-const PAGE_SIZE = 20;
-
 const FinancePage = () => {
   const toast = useAppToast();
 
-  // Refs for measuring filter height
+  // ========== Refs & layout ==========
   const filtersRef = useRef<HTMLDivElement>(null);
   const tableHeight = useDynamicHeight(
     filtersRef as React.RefObject<HTMLElement>,
-    {
-      minHeight: 400,
-      topOffset: 30,
-    },
+    { minHeight: 400, topOffset: 30 }
   );
 
-  const observerTarget = useRef<HTMLDivElement | null>(null);
-  const queryClient = useQueryClient();
-
-  const { employees } = useEmployees({ page: 0, size: 1000 });
+  // ========== Dialog & edit state ==========
   const [dialogOpen, setDialogOpen] = useState(false);
   const [selectedTransaction, setSelectedTransaction] =
     useState<TransactionItem | null>(null);
-
-  // Edit tugmasi bosilganda
-  const handleEdit = (transaction: TransactionItem) => {
+  const handleEdit = useCallback((transaction: TransactionItem) => {
     setSelectedTransaction(transaction);
     setDialogOpen(true);
-  };
+  }, []);
 
-  // const handleSuccess = () => {
-  //   // Refresh data or show success message
-  // };
-
-  // Sort States
   const [sorts, setSorts] = useState<
     Array<{ field: string; direction: "asc" | "desc" }>
   >([]);
-
   const [modifiedRows, setModifiedRows] = useState<number[]>([]);
   const [editingData, setEditingData] = useState<
     Record<number, Partial<TransactionItem>>
   >({});
-
   const [deleteDialog, setDeleteDialog] = useState<{
     open: boolean;
     id?: number;
   }>({ open: false });
-
   const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
     useState(false);
   const [currencyConversionDialogOpen, setCurrencyConversionDialogOpen] =
     useState(false);
 
-  // Filters
+  // ========== Filters & transactions ==========
   const filters = useFinanceFilters();
-
-  // Hooks
-  const { buildings } = useBuildings();
-  const { data: moneyTypes = [] } = useMoneyTypesQuery();
-  const { tags, refetch: refetchTags } = useTags();
-
-  // Transactions – useInfiniteQuery (bitta so'rov bir xil parametrlar uchun, cache)
-  const transactionsQueryKey = useMemo(
-    () => [
-      FINANCE_TRANSACTIONS_KEY,
-      PAGE_SIZE,
-      filters.search,
-      filters.filterType,
-      filters.filterMoneyTypeId,
-      filters.filterBuildingId,
-      filters.filterStatus,
-      filters.filterFrom,
-      filters.filterTo,
-      sorts,
-    ],
+  const filterValues = useMemo(
+    () => ({
+      search: filters.search,
+      filterType: filters.filterType,
+      filterMoneyTypeId: filters.filterMoneyTypeId,
+      filterBuildingId: filters.filterBuildingId,
+      filterStatus: filters.filterStatus,
+      filterFrom: filters.filterFrom,
+      filterTo: filters.filterTo,
+      filterTagId: filters.filterTagId,
+    }),
     [
       filters.search,
       filters.filterType,
@@ -118,80 +96,25 @@ const FinancePage = () => {
       filters.filterStatus,
       filters.filterFrom,
       filters.filterTo,
-      sorts,
+      filters.filterTagId,
     ]
   );
-
   const {
-    data: transactionsData,
-    isLoading: loading,
-    isFetchingNextPage: loadingMore,
-    hasNextPage: hasMore,
-    fetchNextPage,
-    error: queryError,
-  } = useInfiniteQuery({
-    queryKey: transactionsQueryKey,
-    queryFn: ({ pageParam }) =>
-      transactionsGet({
-        page: pageParam,
-        size: PAGE_SIZE,
-        search: filters.search.trim() || undefined,
-        type: filters.filterType as "INCOME" | "EXPENSE" | null,
-        moneyTypeId: filters.filterMoneyTypeId,
-        buildingId: filters.filterBuildingId,
-        status: filters.filterStatus as
-          | "ACCEPTED"
-          | "PENDING"
-          | "REJECTED"
-          | null,
-        from: filters.filterFrom || undefined,
-        to: filters.filterTo || undefined,
-        sorts: sorts.length > 0 ? sorts : undefined,
-      }),
-    initialPageParam: 0,
-    getNextPageParam: (lastPage, allPages) => {
-      const total = lastPage.metadata?.total ?? 0;
-      const loaded = allPages.reduce((sum, p) => sum + (p.data?.length ?? 0), 0);
-      return loaded < total ? allPages.length : undefined;
-    },
-    staleTime: 60 * 1000,
-  });
+    transactions,
+    loading,
+    loadingMore,
+    hasMore,
+    error,
+    metadata,
+    totalCount,
+    refetch,
+    observerRef,
+  } = useFinanceTransactions(filterValues, sorts);
 
-  const transactions = useMemo(
-    () => transactionsData?.pages.flatMap((p) => p.data ?? []) ?? [],
-    [transactionsData]
-  );
-  const lastPage = transactionsData?.pages?.[transactionsData.pages.length - 1];
-  const metadata = lastPage?.metadata ?? null;
-  const totalCount = metadata?.total ?? 0;
-  const error = queryError
-    ? (queryError as Error)?.message ?? "Ma'lumot yuklashda xatolik yuz berdi"
-    : null;
-
-  const refetch = useCallback(() => {
-    queryClient.removeQueries({ queryKey: [FINANCE_TRANSACTIONS_KEY] });
-  }, [queryClient]);
-
-  // Infinite scroll – keyingi sahifani yuklash
-  useEffect(() => {
-    if (!observerTarget.current || !hasMore || loading) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (entry?.isIntersecting && hasMore && !loading && !loadingMore) {
-          fetchNextPage();
-        }
-      },
-      { threshold: 0.1 }
-    );
-
-    const currentTarget = observerTarget.current;
-    observer.observe(currentTarget);
-    return () => {
-      if (currentTarget) observer.unobserve(currentTarget);
-    };
-  }, [hasMore, loading, loadingMore, fetchNextPage]);
+  const { buildings } = useBuildings();
+  const { data: moneyTypes = [] } = useMoneyTypesQuery();
+  const { employees } = useEmployees({ page: 0, size: 1000 });
+  const { tags, refetch: refetchTags } = useTags();
 
   const tagOptions = useMemo(() => {
     if (!tags || tags.length === 0) return [];
@@ -202,7 +125,7 @@ const FinancePage = () => {
     }));
   }, [tags]);
 
-  // CRUD wrapperlar – API chaqiruvlari va keyin birinchi sahifani qayta yuklash
+  // ========== CRUD & file/tag handlers ==========
   const createTransaction = useCallback(
     async (data: TransactionCreateRequest) => {
       try {
@@ -476,13 +399,11 @@ const FinancePage = () => {
     setDeleteDialog({ open: false });
   }, [deleteDialog, deleteTransaction, toast]);
 
-  // Handle sort change
   const handleSortChange = useCallback(
     (newSorts: Array<{ field: string; direction: "asc" | "desc" }>) => {
       setSorts(newSorts);
-      refetch(); // Reset to first page when sorting changes
     },
-    [refetch],
+    [],
   );
 
   // Handle filter changes - reset page
@@ -490,25 +411,7 @@ const FinancePage = () => {
     refetch();
   }, [refetch]);
 
-  const handleRowEdit = useCallback(
-    (row: TransactionItem) => {
-      if (modifiedRows.includes(row.id)) {
-        return;
-      }
-
-      if (row.id < 0) {
-        return;
-      }
-
-      setModifiedRows(() => [row.id]);
-      setEditingData(() => ({
-        [row.id]: { ...row },
-      }));
-    },
-    [modifiedRows],
-  );
-
-  // Display data
+  // ========== Display data (merged with inline edits) ==========
   const displayData = useMemo(
     () =>
       transactions.map((transaction) => {
@@ -531,7 +434,7 @@ const FinancePage = () => {
     [newRows, displayData],
   );
 
-  // Table config
+  // ========== Table config & column visibility ==========
   const tableConfig = useFinanceTableConfig({
     modifiedRows,
     editingData,
@@ -554,7 +457,6 @@ const FinancePage = () => {
     onColumnOrderChange,
   } = useFinanceColumns(tableConfig.columns);
 
-  // Actions
   const actions: DataTableAction<TransactionItem>[] = useMemo(
     () => [
       {
@@ -588,32 +490,19 @@ const FinancePage = () => {
       actions,
       onRowClick: handleEdit,
     }),
-    [tableConfig, actions, handleRowEdit],
+    [tableConfig, actions, handleEdit],
   );
 
-  // Render
+  // ========== Loading / error early return ==========
   if (loading && transactions.length === 0) {
-    return (
-      <div className="w-full h-96 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Юкланмоқда...</p>
-        </div>
-      </div>
-    );
+    return <FinancePageLoadingState />;
   }
-
   if (error) {
     return (
-      <div className="w-full h-96 flex items-center justify-center">
-        <div className="text-center text-red-600">
-          <p className="text-lg font-semibold mb-2">Xatolik yuz berdi</p>
-          <p>{error}</p>
-          <Button onClick={refetch} className="mt-4">
-            Qayta yuklash
-          </Button>
-        </div>
-      </div>
+      <FinancePageErrorState
+        error={error}
+        onRetry={refetch}
+      />
     );
   }
 
@@ -683,42 +572,7 @@ const FinancePage = () => {
       {/* Table Container */}
       <div className="flex-1 overflow-y-auto bg-white">
         {allDisplayData.length === 0 && !loading ? (
-          <div className="flex flex-col items-center justify-center py-16 px-4">
-            <div className="text-center">
-              <div className="mx-auto h-16 w-16 rounded-full bg-gradient-to-br from-blue-100 to-purple-100 flex items-center justify-center mb-4">
-                <svg
-                  className="h-8 w-8 text-gray-400"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  aria-hidden="true"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
-                </svg>
-              </div>
-              <h3 className="mt-2 text-base font-semibold text-gray-900">
-                Транзакциялар топилмади
-              </h3>
-              <p className="mt-2 text-sm text-gray-500 max-w-sm mx-auto">
-                Янги транзакция қўшиш учун юқоридаги "Янги қўшиш" тугмасини
-                босинг ёки филтрларни текширинг
-              </p>
-              <div className="mt-6">
-                <Button
-                  onClick={handleAddNew}
-                  className="bg-[#635bff] hover:bg-[#7200e0]"
-                >
-                  <Plus size={18} className="mr-2" />
-                  Янги қўшиш
-                </Button>
-              </div>
-            </div>
-          </div>
+          <FinanceEmptyState onAddNew={handleAddNew} />
         ) : (
           <>
             <div className="overflow-auto" style={{ height: tableHeight }}>
@@ -739,9 +593,7 @@ const FinancePage = () => {
 
               {hasMore && !loading && allDisplayData.length > 0 && (
                 <div
-                  ref={(el) => {
-                    observerTarget.current = el;
-                  }}
+                  ref={observerRef}
                   className="flex items-center justify-center py-4 min-h-[60px]"
                 >
                   {loadingMore && (
@@ -802,16 +654,10 @@ const FinancePage = () => {
         />
       )}
 
-      {/* Delete Confirmation Dialog */}
-      <ConfirmDialog
+      <FinanceDeleteConfirmDialog
         open={deleteDialog.open}
-        onOpenChange={(open) => setDeleteDialog({ ...deleteDialog, open })}
+        onOpenChange={(open) => setDeleteDialog((prev) => ({ ...prev, open }))}
         onConfirm={confirmDelete}
-        title="Ишончингиз комилми?"
-        description="Transaction o'chiriladi. Bu amalni qaytarib bo'lmaydi."
-        confirmText="Ўчириш"
-        cancelText="Бекор қилиш"
-        variant="destructive"
       />
 
       {/* Currency Conversion Dialog */}
