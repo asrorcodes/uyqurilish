@@ -167,7 +167,7 @@ export const KanbanCard = memo(
                 <div className="w-full flex gap-2 items-center justify-between">
                   {(work.buildingSectionName || work.categoryName) && (
                     <div className="flex items-center justify-start gap-1 text-gray-500">
-                      {!isForeman && ( // ← faqat prorab uchun yashirish
+                      {!isForeman && onToggleSelect && ( // ← faqat prorab uchun yashirish; checkbox faqat onToggleSelect berilganda
                         <span
                           onClick={(e) => {
                             e.stopPropagation();
@@ -371,7 +371,7 @@ export const KanbanCard = memo(
                       </div>
                     )}
                   </div>
-                  {work.status !== "ARCHIVED" && (
+                  {work.status !== "ARCHIVED" && onToggleSelect && (
                     <span
                       onClick={(e) => {
                         e.stopPropagation();
