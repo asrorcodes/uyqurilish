@@ -8,8 +8,16 @@ import { updateFavorite } from "@/features/resource-estimates/api/resourcesapi";
 import { useCategories } from "@/hooks/common/useCategories";
 import { useBuildings } from "@/hooks/common/useBuildings";
 import { useUnits } from "@/hooks/common/useUnits";
-import type { MaterialItem, MaterialCreateRequest, MaterialUpdateRequest } from "../types/material";
-import { materialCreate, materialUpdate, materialDelete } from "../api/materialApi";
+import type {
+  MaterialItem,
+  MaterialCreateRequest,
+  MaterialUpdateRequest,
+} from "../types/material";
+import {
+  materialCreate,
+  materialUpdate,
+  materialDelete,
+} from "../api/materialApi";
 import { MaterialDeleteDialog } from "./MaterialDeleteDialog";
 import { MaterialsLoadingState } from "./MaterialsLoadingState";
 import { DataTable } from "@/components/common/DataTable";
@@ -26,6 +34,7 @@ import { ImageUploadDialog } from "@/features/resources/components/ImageUploadDi
 import { ImagePreviewDialog } from "@/features/resources/components/ImagePreviewDialog";
 import { useDynamicHeight } from "@/hooks/useDynamicHeight";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
+import { MaterialDialog, type MaterialFormValues } from "./MaterialDialog";
 
 function getTodayDate() {
   const today = new Date();
@@ -59,6 +68,8 @@ const Materials = () => {
     handleCategoryChange,
     handleUnitChange,
     handleSortChange,
+    error,
+    retryLoadMore,
   } = data;
 
   const { categoriesAll } = useCategories();
@@ -66,7 +77,8 @@ const Materials = () => {
   const { unit } = useUnits();
 
   const [canCreate, setCanCreate] = useState(false);
-  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] = useState(false);
+  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
+    useState(false);
   const [isAddingNew, setIsAddingNew] = useState(false);
   const [newMaterial, setNewMaterial] = useState<MaterialCreateRequest>({
     name: "",
@@ -76,9 +88,13 @@ const Materials = () => {
     type: "MATERIAL",
   });
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [editingData, setEditingData] = useState<MaterialCreateRequest | null>(null);
+  const [editingData, setEditingData] = useState<MaterialCreateRequest | null>(
+    null,
+  );
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [selectedMaterial, setSelectedMaterial] = useState<MaterialItem | null>(null);
+  const [selectedMaterial, setSelectedMaterial] = useState<MaterialItem | null>(
+    null,
+  );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [selectAll, setSelectAll] = useState(false);
@@ -94,14 +110,23 @@ const Materials = () => {
   const [imageModalOpen, setImageModalOpen] = useState(false);
   const [imagePreviewUrl, setImagePreviewUrl] = useState("");
   const [imageUploadDialogOpen, setImageUploadDialogOpen] = useState(false);
-  const [selectedImageRow, setSelectedImageRow] = useState<MaterialItem | null>(null);
+  const [selectedImageRow, setSelectedImageRow] = useState<MaterialItem | null>(
+    null,
+  );
   const [imageFile, setImageFile] = useState<File | null>(null);
+  const [formDialogOpen, setFormDialogOpen] = useState(false);
+  const [formMode, setFormMode] = useState<"create" | "edit">("create");
+  const [formInitialValues, setFormInitialValues] =
+    useState<Partial<MaterialFormValues>>();
 
   const filtersRef = useRef<HTMLDivElement>(null);
-  const tableHeight = useDynamicHeight(filtersRef as React.RefObject<HTMLElement>, {
-    minHeight: 400,
-    topOffset: 0,
-  });
+  const tableHeight = useDynamicHeight(
+    filtersRef as React.RefObject<HTMLElement>,
+    {
+      minHeight: 400,
+      topOffset: 0,
+    },
+  );
 
   const buildingOptions = useMemo(
     () =>
@@ -113,7 +138,7 @@ const Materials = () => {
             : String(item.name || item.id || ""),
         value: item.id.toString(),
       })) ?? [],
-    [buildings]
+    [buildings],
   );
 
   const categoryOptionsForFilter = useMemo(
@@ -122,8 +147,9 @@ const Materials = () => {
         id: cat.id,
         name: cat.name,
         value: cat.id.toString(),
+        label: cat.name, // ← shu qo'shiladi
       })) ?? [],
-    [categoriesAll]
+    [categoriesAll],
   );
 
   const unitOptionsForFilter = useMemo(
@@ -134,13 +160,12 @@ const Materials = () => {
         code: u.code,
         value: u.id.toString(),
       })) ?? [],
-    [unit]
+    [unit],
   );
 
   const unitOptions = useMemo(
-    () =>
-      unit?.map((u: any) => ({ label: u.code, value: u.code })) ?? [],
-    [unit]
+    () => unit?.map((u: any) => ({ label: u.code, value: u.code })) ?? [],
+    [unit],
   );
 
   useEffect(() => {
@@ -155,7 +180,7 @@ const Materials = () => {
       await materialCreate(data);
       return { success: true };
     } catch (err: any) {
-      console.error('Create Error:', err);
+      console.error("Create Error:", err);
       return { success: false, error: err.message };
     }
   }, []);
@@ -166,11 +191,11 @@ const Materials = () => {
         await materialUpdate(id, data);
         return { success: true };
       } catch (err: any) {
-        console.error('Update Error:', err);
+        console.error("Update Error:", err);
         return { success: false, error: err.message };
       }
     },
-    []
+    [],
   );
 
   const deleteMaterial = useCallback(async (id: number) => {
@@ -188,10 +213,10 @@ const Materials = () => {
     return isAddingNew
       ? ([
           {
-            id: 'new' as any,
+            id: "new" as any,
             materialType: newMaterial.name,
             code: newMaterial.code,
-            unit: '',
+            unit: "",
             planAmount: 0,
             usedAmount: 0,
             amount: 0,
@@ -200,7 +225,7 @@ const Materials = () => {
             planRestAmount: 0,
             resourceTypeId: 0,
             unitId: 0,
-            url: '',
+            url: "",
             favorite: false,
           } as unknown as MaterialItem,
           ...allData,
@@ -217,19 +242,19 @@ const Materials = () => {
         await updateFavorite(
           "ResourceTypeEntity",
           material.resourceTypeId,
-          !Boolean(material.favorite)
+          !Boolean(material.favorite),
         );
         refetch();
       } catch {}
     },
-    [refetch]
+    [refetch],
   );
 
   // ======================================
   // IMAGE HANDLERS
   // ======================================
   const handleImageClick = useCallback((url: string) => {
-    if (!url || url.trim() === '') {
+    if (!url || url.trim() === "") {
       return;
     }
     setImagePreviewUrl(url);
@@ -246,16 +271,16 @@ const Materials = () => {
     const newErrors: Record<string, string> = {};
 
     if (!data.name.trim()) {
-      newErrors.name = 'Материал номи киритилиши шарт';
+      newErrors.name = "Материал номи киритилиши шарт";
     }
     if (!data.code.trim()) {
-      newErrors.code = 'Код киритилиши шарт';
+      newErrors.code = "Код киритилиши шарт";
     }
     if (!data.category || !data.category.trim()) {
-      newErrors.category = 'Категория танланиши шарт';
+      newErrors.category = "Категория танланиши шарт";
     }
     if (!data.unit || !data.unit.trim()) {
-      newErrors.unit = 'Бирлик танланиши шарт';
+      newErrors.unit = "Бирлик танланиши шарт";
     }
 
     setErrors(newErrors);
@@ -264,16 +289,17 @@ const Materials = () => {
 
   // Yangi qator qo'shishni boshlash
   const handleStartAddNew = useCallback(() => {
-    setIsAddingNew(true);
+    // setIsAddingNew(true);
     setEditingId(null);
     setNewMaterial({
-      name: '',
-      code: '',
-      category: '',
-      unit: '',
-      type: 'MATERIAL',
+      name: "",
+      code: "",
+      category: "",
+      unit: "",
+      type: "MATERIAL",
     });
     setErrors({});
+    handleOpenCreate();
   }, []);
 
   // Yangi materialni saqlash
@@ -301,28 +327,28 @@ const Materials = () => {
   const handleCancelNew = useCallback(() => {
     setIsAddingNew(false);
     setNewMaterial({
-      name: '',
-      code: '',
-      category: '',
-      unit: '',
-      type: 'MATERIAL',
+      name: "",
+      code: "",
+      category: "",
+      unit: "",
+      type: "MATERIAL",
     });
     setErrors({});
   }, []);
 
   // Tahrirlashni boshlash
-  const handleStartEdit = useCallback((material: MaterialItem) => {
-    setEditingId(material.resourceTypeId);
-    setEditingData({
-      name: material.materialType,
-      code: material.code,
-      category: '',
-      unit: material.unit || '',
-      type: 'MATERIAL',
-    });
-    setIsAddingNew(false);
-    setErrors({});
-  }, []);
+  // const handleStartEdit = useCallback((material: MaterialItem) => {
+  //   setEditingId(material.resourceTypeId);
+  //   setEditingData({
+  //     name: material.materialType,
+  //     code: material.code,
+  //     category: "",
+  //     unit: material.unit || "",
+  //     type: "MATERIAL",
+  //   });
+  //   setIsAddingNew(false);
+  //   setErrors({});
+  // }, []);
 
   // Tahrirlashni saqlash
   const handleSaveEdit = useCallback(
@@ -339,7 +365,7 @@ const Materials = () => {
         setErrors({ submit: result.error || "Хатолик юз берди" });
       }
     },
-    [editingData, validate, updateMaterial, refetch]
+    [editingData, validate, updateMaterial, refetch],
   );
 
   // Tahrirlashni bekor qilish
@@ -355,13 +381,25 @@ const Materials = () => {
     setIsDeleteDialogOpen(true);
   }, []);
 
-  const handleRowClick = useCallback(
-    (row: MaterialItem) => {
-      if ((row as any).id === "new") return;
-      handleStartEdit(row);
-    },
-    [handleStartEdit]
-  );
+  // const handleRowClick = useCallback(
+  //   (row: MaterialItem) => {
+  //     if ((row as any).id === "new") return;
+  //     handleStartEdit(row);
+  //   },
+  //   [handleStartEdit],
+  // );
+
+  const handleOpenEdit = (material: MaterialItem) => {
+    setSelectedMaterial(material);
+    setFormMode("edit");
+    setFormInitialValues({
+      name: material.materialType,
+      code: material.code,
+      unit: material.unit,
+      type: "MATERIAL",
+    });
+    setFormDialogOpen(true);
+  };
 
   const config = useMaterialTableConfig({
     user,
@@ -381,12 +419,12 @@ const Materials = () => {
     handleCancelEdit,
     handleDeleteClick,
     handleSortChange,
-    onRowClick: handleRowClick,
+    onRowClick: handleOpenEdit,
   });
 
   const handleSelectRow = useCallback(
     (id: number | string) => {
-      if (id === ('new' as any)) return;
+      if (id === ("new" as any)) return;
       setSelectedIds((prev) => {
         const exists = prev.includes(Number(id));
         const next = exists
@@ -396,7 +434,7 @@ const Materials = () => {
         return next;
       });
     },
-    [allData.length]
+    [allData.length],
   );
 
   const handleSelectAll = useCallback(
@@ -410,7 +448,7 @@ const Materials = () => {
         setSelectAll(false);
       }
     },
-    [allData]
+    [allData],
   );
 
   // Column visibility and ordering
@@ -452,13 +490,13 @@ const Materials = () => {
         setRequestLoading(true);
         setRequestError(null);
         setRequestItems([]);
-        const qs = ids.map((id: number) => `resourceTypeIds=${id}`).join('&');
+        const qs = ids.map((id: number) => `resourceTypeIds=${id}`).join("&");
         const res = await api.get(`/resources/all?${qs}`);
         const list = res?.data?.data ?? res?.data ?? [];
         setRequestItems(Array.isArray(list) ? list : []);
       } catch (e: any) {
         setRequestError(
-          e?.response?.data?.message || e.message || 'Юклашда хатолик'
+          e?.response?.data?.message || e.message || "Юклашда хатолик",
         );
       } finally {
         setRequestLoading(false);
@@ -491,29 +529,29 @@ const Materials = () => {
       }>;
 
       const payload = {
-        type: 'REQUEST_MATERIAL' as const,
+        type: "REQUEST_MATERIAL" as const,
         sub: {
           sourceId: Number(requestSource) || 0,
           date: requestDate || undefined,
-          comment: requestNote ?? '',
+          comment: requestNote ?? "",
           items: items,
         },
       };
 
-      await api.post('/requisitions', payload);
-      toast.success('Муваффақиятли', 'Заявка юборилди');
+      await api.post("/requisitions", payload);
+      toast.success("Муваффақиятли", "Заявка юборилди");
       setRequestOpen(false);
       setRequestItems([]);
       setRequestQty({});
-      setRequestNote('');
+      setRequestNote("");
       setRequestDate(getTodayDate());
       // Clear selection after successful submit
       setSelectedIds([]);
       setSelectAll(false);
     } catch (e: any) {
-      console.error('❌ Submit requisition error', e);
+      console.error("❌ Submit requisition error", e);
       setRequestError(
-        e?.response?.data?.message || e.message || 'Юборишда хатолик'
+        e?.response?.data?.message || e.message || "Юборишда хатолик",
       );
     } finally {
       setSubmitLoading(false);
@@ -534,7 +572,7 @@ const Materials = () => {
     if (!open) {
       setRequestItems([]);
       setRequestQty({});
-      setRequestNote('');
+      setRequestNote("");
       setRequestDate(getTodayDate());
     }
   }, []);
@@ -542,12 +580,12 @@ const Materials = () => {
   // Handle image upload
   const handleImageUpload = useCallback(async () => {
     if (!selectedImageRow || !imageFile) {
-      toast.error('Xatolik', 'Rasm tanlang');
+      toast.error("Xatolik", "Rasm tanlang");
       return;
     }
 
     const formData = new FormData();
-    formData.append('image', imageFile);
+    formData.append("image", imageFile);
 
     try {
       await api.put(
@@ -555,9 +593,9 @@ const Materials = () => {
         formData,
         {
           headers: {
-            'Content-Type': 'multipart/form-data',
+            "Content-Type": "multipart/form-data",
           },
-        }
+        },
       );
       toast.success("Muvaffaqiyatli", "Rasm yuklandi");
       setImageUploadDialogOpen(false);
@@ -568,7 +606,7 @@ const Materials = () => {
       console.error("Upload error:", error);
       toast.error(
         "Xatolik",
-        error?.response?.data?.message ?? "Rasm yuklashda xatolik"
+        error?.response?.data?.message ?? "Rasm yuklashda xatolik",
       );
     }
   }, [selectedImageRow, imageFile, toast, refetch]);
@@ -578,7 +616,7 @@ const Materials = () => {
     (file: File | null) => {
       if (file) {
         if (file.size > 1024 * 1024) {
-          toast.error('Xatolik', "Rasm hajmi 1MB dan katta bo'lmasligi kerak");
+          toast.error("Xatolik", "Rasm hajmi 1MB dan katta bo'lmasligi kerak");
           return;
         }
         setImageFile(file);
@@ -586,8 +624,14 @@ const Materials = () => {
         setImageFile(null);
       }
     },
-    [toast]
+    [toast],
   );
+
+  const handleOpenCreate = () => {
+    setFormMode("create");
+    setFormInitialValues(undefined);
+    setFormDialogOpen(true);
+  };
 
   const isForeman = user?.roles?.includes("FOREMAN") ?? false;
   return (
@@ -634,6 +678,27 @@ const Materials = () => {
         <MaterialsLoadingState />
       ) : (
         <>
+          {error && (
+            <div className="flex items-center justify-between bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded mb-2">
+              <span className="text-sm">{error}</span>
+              <div className="flex gap-2">
+                {allData.length > 0 && (
+                  <button
+                    onClick={retryLoadMore}
+                    className="text-xs underline hover:no-underline"
+                  >
+                    Qayta urinish
+                  </button>
+                )}
+                <button
+                  onClick={refetch}
+                  className="text-xs underline hover:no-underline"
+                >
+                  Qayta yuklash
+                </button>
+              </div>
+            </div>
+          )}
           {/* DataTable */}
           <div
             className="overflow-y-auto overflow-x-auto flex-shrink-0"
@@ -677,11 +742,11 @@ const Materials = () => {
             <div className="border-t border-gray-200 bg-white/80 backdrop-blur-sm px-6 py-4">
               <div className="flex items-center justify-between">
                 <div className="text-sm text-gray-600">
-                  Кўрсатилмоқда:{' '}
+                  Кўрсатилмоқда:{" "}
                   <span className="font-semibold text-gray-900">
                     {allData.length}
-                  </span>{' '}
-                  /{' '}
+                  </span>{" "}
+                  /{" "}
                   <span className="font-semibold text-gray-900">
                     {totalCount}
                   </span>
@@ -767,6 +832,37 @@ const Materials = () => {
         onFileSelect={handleImageFileSelect}
         onUpload={handleImageUpload}
         resourceType="material"
+      />
+
+      <MaterialDialog
+        open={formDialogOpen}
+        onOpenChange={setFormDialogOpen}
+        mode={formMode}
+        initialValues={formInitialValues}
+        categoryOptions={categoryOptionsForFilter}
+        unitOptions={unitOptions}
+        onSubmit={async (values) => {
+          if (formMode === "create") {
+            const data: MaterialCreateRequest = {
+              name: values.name,
+              code: values.code,
+              category: values.category,
+              unit: values.unit,
+              type: "MATERIAL",
+            };
+            await materialCreate(data);
+          } else {
+            const data: MaterialUpdateRequest = {
+              name: values.name,
+              code: values.code,
+              category: values.category,
+              unit: values.unit,
+              type: "MATERIAL",
+            };
+            await materialUpdate(selectedMaterial!.resourceTypeId, data);
+          }
+          refetch();
+        }}
       />
     </div>
   );
