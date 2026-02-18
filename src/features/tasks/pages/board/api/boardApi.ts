@@ -1088,6 +1088,57 @@ export const createWork = async (
 };
 
 // ==========================================
+// GET RESOURCE TYPES (api/v1/resources/types — omborda йўқ ресурсни қўшиш учун)
+// ==========================================
+
+export interface ResourceTypeItem {
+  id: number;
+  name: string;
+  code: string;
+  unit: string;
+  category?: string;
+  category_id?: number;
+  unitCode?: string;
+  unit_id?: number;
+}
+
+export const getResourceTypes = async (
+  params: {
+    type: "MATERIAL" | "INSTRUMENT" | "TECHNIQUE";
+    search?: string;
+    page?: number;
+    size?: number;
+  } = { type: "MATERIAL" },
+): Promise<ResourceTypeItem[]> => {
+  const query = new URLSearchParams();
+  query.append("type", params.type);
+  query.append("page", String(params.page ?? 0));
+  query.append("size", String(params.size ?? 50));
+  if (params.search?.trim()) {
+    query.append("search", params.search.trim());
+  }
+  const res = await api.get<{ data: ResourceTypeItem[] }>(
+    `/resources/types?${query.toString()}`,
+  );
+  return res.data?.data ?? [];
+};
+
+export interface CreateResourceTypeRequest {
+  name: string;
+  code: string;
+  category: string;
+  unit: string;
+  type: "WORK" | "MATERIAL" | "INSTRUMENT" | "TECHNIQUE";
+}
+
+export const createResourceType = async (
+  data: CreateResourceTypeRequest,
+): Promise<ResourceTypeItem> => {
+  const res = await api.post<ResourceTypeItem>("/resources/types", data);
+  return res.data;
+};
+
+// ==========================================
 // GET RESOURCE SELECTIONS (for CreateWorkModal)
 // ==========================================
 

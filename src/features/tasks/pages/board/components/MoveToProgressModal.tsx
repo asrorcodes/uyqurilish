@@ -39,7 +39,12 @@ import { useBrigadirs } from "../../work-plan/hooks/useWorkPlan";
 import { useEstimateResources } from "../hooks/useEstimateResources";
 import { useBuildings } from "../hooks/useBoardFilters";
 import { useBuildingSection } from "@/hooks/common/useBuildingSection";
-import { createWorkOrder, type CreateWorkOrderRequest } from "../api/boardApi";
+import {
+  createWorkOrder,
+  consumeResourcesToWorkOrder,
+  type CreateWorkOrderRequest,
+  type ConsumeResourceItem,
+} from "../api/boardApi";
 import { chiefCreate } from "@/features/chiefs/api/chiefApi";
 import { useRoles } from "@/features/chiefs/hooks/useChiefs";
 import type { ChiefCreateRequest } from "@/features/chiefs/types";
@@ -85,6 +90,10 @@ export const MoveToProgressModal = ({
   const [endDate, setEndDate] = useState<string>("");
   const [comment, setComment] = useState<string>("");
   const [loading, setLoading] = useState(false);
+  const [consumeLoading, setConsumeLoading] = useState(false);
+  const [createdWorkOrderId, setCreatedWorkOrderId] = useState<number | null>(
+    null,
+  );
   const [brigadirOpen, setBrigadirOpen] = useState(false);
   const [brigadirSearch, setBrigadirSearch] = useState("");
   const [workAmount, setWorkAmount] = useState<number>(0);
@@ -173,6 +182,7 @@ export const MoveToProgressModal = ({
       setComment("");
       setShowCreateBrigadir(false);
       setBrigadirSearch("");
+      setCreatedWorkOrderId(null);
     }
   }, [work, open, buildings]);
 
@@ -381,6 +391,13 @@ export const MoveToProgressModal = ({
 
       const res = await createWorkOrder(requestData);
       if (res.success) {
+        const orderId =
+          (res as any).data?.data?.id ??
+          (res as any).data?.id ??
+          null;
+        if (orderId != null) {
+          setCreatedWorkOrderId(Number(orderId));
+        }
         toast.success("Муваффақиятли");
         await onConfirm({
           requiredWorkId: work.requiredWorkId || work.id,
@@ -389,7 +406,9 @@ export const MoveToProgressModal = ({
           end: endDate,
           comment: comment || null,
         });
-        onOpenChange(false);
+        if (orderId == null) {
+          onOpenChange(false);
+        }
       } else {
         toast.error("Хатолик", res.message);
       }
@@ -399,6 +418,52 @@ export const MoveToProgressModal = ({
       setLoading(false);
     }
   };
+
+  const summaryConsumeItems = useMemo(
+    () =>
+      items.filter(
+        (item) =>
+          selectedIds.includes(item.resourceTypeId) &&
+          (quantities[item.resourceTypeId] ?? 0) > 0,
+      ),
+    [items, selectedIds, quantities],
+  );
+
+  const handleConsumeResources = useCallback(async () => {
+    if (createdWorkOrderId == null || summaryConsumeItems.length === 0) return;
+
+    setConsumeLoading(true);
+    try {
+      const payload: ConsumeResourceItem[] = summaryConsumeItems.map(
+        (item) => ({
+          resourceTypeId: item.resourceTypeId,
+          unitPrice:
+            unitPrices[item.resourceTypeId] ?? (item as any).price ?? 0,
+          amount: quantities[item.resourceTypeId] ?? 0,
+          moneyTypeId: moneyTypeId ?? 1,
+          workOrderId: createdWorkOrderId,
+        }),
+      );
+      await consumeResourcesToWorkOrder(payload);
+      toast.success("Muvaffaqiyatli", "Ресурслар сарфланди");
+      onOpenChange(false);
+    } catch (error: any) {
+      console.error("Error consuming resources:", error);
+      toast.error(
+        "Xatolik",
+        error?.response?.data?.message || "Ресурсларни сарфлашда хатолик",
+      );
+    } finally {
+      setConsumeLoading(false);
+    }
+  }, [
+    createdWorkOrderId,
+    summaryConsumeItems,
+    quantities,
+    unitPrices,
+    moneyTypeId,
+    toast,
+  ]);
 
   const formatDate = (dateString: string) => {
     if (!dateString) return "";
@@ -1265,14 +1330,24 @@ export const MoveToProgressModal = ({
             <Button
               variant="outline"
               onClick={() => onOpenChange(false)}
-              disabled={loading}
+              disabled={loading || consumeLoading}
             >
               Ёпиш
             </Button>
+            {createdWorkOrderId != null && summaryConsumeItems.length > 0 && (
+                <Button
+                  onClick={handleConsumeResources}
+                  disabled={consumeLoading}
+                  className="bg-[#635bff] text-white hover:bg-[#5548e6]"
+                >
+                  {consumeLoading ? "Сарфланилмоқда..." : "Ресурсни сарфлаш"}
+                </Button>
+              )}
             <Button
               onClick={handleSubmit}
               disabled={
                 loading ||
+                consumeLoading ||
                 !permissions ||
                 !permissions.isCreate ||
                 !permissions.isUpdateStatus ||

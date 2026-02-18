@@ -41,6 +41,7 @@ const TasksBoardPage = () => {
   const { user } = useAuthStore();
   const isWarehouseman = user?.roles?.includes("WAREHOUSEMAN");
   const isForeman = user?.roles?.includes("FOREMAN");
+  const isAccountant = user?.roles?.includes("ACCOUNTANT");
   const [filters, setFilters] = useState<BoardFiltersType>({});
   const [selectedWork, setSelectedWork] = useState<BoardWorkItem | null>(null);
   const [moveModalOpen, setMoveModalOpen] = useState(false);
@@ -756,8 +757,8 @@ const TasksBoardPage = () => {
             canArchive={canArchive}
             onDelete={handleDelete}
             onAddNew={handleAddNew}
-            selectedIds={selectedWorkIds}
-            onToggleSelect={handleToggleSelectWork}
+            selectedIds={isAccountant ? undefined : selectedWorkIds}
+            onToggleSelect={isAccountant ? undefined : handleToggleSelectWork}
             selectedStatus={selectedStatus}
             searchQuery={filters.search}
             showArchived={showArchived}
