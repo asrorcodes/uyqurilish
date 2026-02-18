@@ -1,7 +1,3 @@
-/**
- * Materiallar ro'yxati – filtrlash, sahifalash (infinite scroll), materialsGet.
- * Filter/sort o'zgarganda page 0. observerRef ni jadval pastidagi sentinel div ga ref qilib bering.
- */
 import { useState, useCallback, useRef, useEffect } from "react";
 import { materialsGet } from "../api/materialApi";
 import type { MaterialItem } from "../types/material";
@@ -23,6 +19,7 @@ export const useMaterialsData = () => {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [totalCount, setTotalCount] = useState(0);
+  const [error, setError] = useState<string | null>(null);
   const observerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -48,7 +45,7 @@ export const useMaterialsData = () => {
           unitId: selectedUnit !== "all" ? Number(selectedUnit) : undefined,
           sorts: sorts.length > 0 ? sorts : undefined,
         },
-        signal
+        signal,
       );
       const dataWithId = (res.data || []).map((item) => ({
         ...item,
@@ -63,7 +60,7 @@ export const useMaterialsData = () => {
       selectedCategory,
       selectedUnit,
       sorts,
-    ]
+    ],
   );
 
   useEffect(() => {
@@ -71,16 +68,21 @@ export const useMaterialsData = () => {
     const ac = new AbortController();
 
     const load = async () => {
+      setError(null);
+
       if (page === 0) {
         setLoading(true);
         setLoadingMore(false);
       } else {
         setLoadingMore(true);
       }
+
       try {
         const { items, total } = await fetchPage(page, ac.signal);
         if (cancelled) return;
+
         setTotalCount(total);
+
         if (page === 0) {
           setAllData(items);
           setHasMore(items.length < total);
@@ -94,17 +96,37 @@ export const useMaterialsData = () => {
           setLoadingMore(false);
         }
       } catch (e: any) {
+        if (cancelled) return;
         if (e?.name === "CanceledError" || e?.name === "AbortError") return;
+
+        const serverMessage = e?.response?.data?.message;
+        const status = e?.response?.status;
+
+        const message =
+          serverMessage ||
+          (status === 500
+            ? "Server xatosi. Iltimos, keyinroq urinib ko'ring."
+            : status === 403
+              ? "Ruxsat yo'q."
+              : status === 404
+                ? "Ma'lumot topilmadi."
+                : "Tarmoq xatosi. Internetni tekshiring.");
+
         if (page === 0) {
+          setError(message);
           setAllData([]);
           setHasMore(false);
           setLoading(false);
         } else {
+          setError(message);
+          setHasMore(false);
           setLoadingMore(false);
         }
       }
     };
+
     load();
+
     return () => {
       cancelled = true;
       ac.abort();
@@ -113,25 +135,39 @@ export const useMaterialsData = () => {
 
   useEffect(() => {
     const el = observerRef.current;
-    if (!el || !hasMore || loading) return;
+    if (!el || !hasMore || loading || loadingMore || error) return;
+
     const observer = new IntersectionObserver(
       (entries) => {
         if (
           entries[0]?.isIntersecting &&
           hasMore &&
           !loading &&
-          !loadingMore
+          !loadingMore &&
+          !error
         ) {
           setPage((p) => p + 1);
         }
       },
-      { threshold: 0.1 }
+      { threshold: 0.1 },
     );
+
     observer.observe(el);
     return () => observer.unobserve(el);
-  }, [hasMore, loading, loadingMore, allData.length]);
+  }, [hasMore, loading, loadingMore, error, allData.length]);
 
-  const refetch = useCallback(() => setPage(0), []);
+  const refetch = useCallback(() => {
+    setError(null);
+    setPage(0);
+  }, []);
+
+  const retryLoadMore = useCallback(() => {
+    if (!loadingMore && error) {
+      setError(null);
+      setHasMore(true);
+      setPage((p) => p + 1);
+    }
+  }, [loadingMore, error]);
 
   const handleBuildingChange = useCallback((value: string) => {
     setSelectedBuilding(value);
@@ -153,7 +189,7 @@ export const useMaterialsData = () => {
       setSorts(newSorts);
       setPage(0);
     },
-    []
+    [],
   );
 
   return {
@@ -169,8 +205,10 @@ export const useMaterialsData = () => {
     loadingMore,
     hasMore,
     totalCount,
+    error,
     observerRef,
     refetch,
+    retryLoadMore,
     handleBuildingChange,
     handleCategoryChange,
     handleUnitChange,
