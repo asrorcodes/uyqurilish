@@ -8,8 +8,16 @@ import { updateFavorite } from "@/features/resource-estimates/api/resourcesapi";
 import { useCategories } from "@/hooks/common/useCategories";
 import { useBuildings } from "@/hooks/common/useBuildings";
 import { useUnits } from "@/hooks/common/useUnits";
-import type { InstrumentCreateRequest, InstrumentItem } from "../types/instrumentTypes";
-import { instrumentCreate, instrumentUpdate, instrumentDelete } from "../api/instrumentapi";
+import type {
+  InstrumentCreateRequest,
+  InstrumentItem,
+  InstrumentUpdateRequest,
+} from "../types/instrumentTypes";
+import {
+  instrumentCreate,
+  instrumentUpdate,
+  instrumentDelete,
+} from "../api/instrumentapi";
 import { InstrumentDeleteDialog } from "./Instrumentdeletedialog";
 import { InstrumentsLoadingState } from "./InstrumentsLoadingState";
 import { DataTable } from "@/components/common/DataTable";
@@ -26,6 +34,12 @@ import { ImageUploadDialog } from "@/features/resources/components/ImageUploadDi
 import { ImagePreviewDialog } from "@/features/resources/components/ImagePreviewDialog";
 import { useDynamicHeight } from "@/hooks/useDynamicHeight";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
+import {
+  MaterialDialog,
+  type MaterialFormValues,
+  type MaterialInitialValues,
+} from "../../materials/components/MaterialDialog";
+import { getResourceTypeById } from "@/features/resources/api/resourceBoardApi";
 
 function getTodayDate() {
   const today = new Date();
@@ -65,7 +79,8 @@ const Instruments = () => {
   const { unit } = useUnits();
 
   const [canCreate, setCanCreate] = useState(false);
-  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] = useState(false);
+  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
+    useState(false);
   const [isAddingNew, setIsAddingNew] = useState(false);
   const [newInstrument, setNewInstrument] = useState<InstrumentCreateRequest>({
     name: "",
@@ -75,9 +90,11 @@ const Instruments = () => {
     type: "INSTRUMENT",
   });
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [editingData, setEditingData] = useState<InstrumentCreateRequest | null>(null);
+  const [editingData, setEditingData] =
+    useState<InstrumentCreateRequest | null>(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [selectedInstrument, setSelectedInstrument] = useState<InstrumentItem | null>(null);
+  const [selectedInstrument, setSelectedInstrument] =
+    useState<InstrumentItem | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [selectAll, setSelectAll] = useState(false);
@@ -93,14 +110,24 @@ const Instruments = () => {
   const [imageModalOpen, setImageModalOpen] = useState(false);
   const [imagePreviewUrl, setImagePreviewUrl] = useState("");
   const [imageUploadDialogOpen, setImageUploadDialogOpen] = useState(false);
-  const [selectedImageRow, setSelectedImageRow] = useState<InstrumentItem | null>(null);
+  const [selectedImageRow, setSelectedImageRow] =
+    useState<InstrumentItem | null>(null);
   const [imageFile, setImageFile] = useState<File | null>(null);
+  const [formDialogOpen, setFormDialogOpen] = useState(false);
+  const [formMode, setFormMode] = useState<"create" | "edit">("create");
+  const [formInitialValues, setFormInitialValues] =
+    useState<Partial<MaterialInitialValues>>();
+  const [selectedMaterial, setSelectedMaterial] =
+    useState<InstrumentItem | null>(null);
 
   const filtersRef = useRef<HTMLDivElement>(null);
-  const tableHeight = useDynamicHeight(filtersRef as React.RefObject<HTMLElement>, {
-    minHeight: 400,
-    topOffset: 0,
-  });
+  const tableHeight = useDynamicHeight(
+    filtersRef as React.RefObject<HTMLElement>,
+    {
+      minHeight: 400,
+      topOffset: 0,
+    },
+  );
 
   const buildingOptions = useMemo(
     () =>
@@ -112,7 +139,7 @@ const Instruments = () => {
             : String(item.name || item.id || ""),
         value: item.id.toString(),
       })) ?? [],
-    [buildings]
+    [buildings],
   );
 
   const categoryOptionsForFilter = useMemo(
@@ -121,8 +148,9 @@ const Instruments = () => {
         id: cat.id,
         name: cat.name,
         value: cat.id.toString(),
+        label: cat.name,
       })) ?? [],
-    [categoriesAll]
+    [categoriesAll],
   );
 
   const unitOptionsForFilter = useMemo(
@@ -133,12 +161,12 @@ const Instruments = () => {
         code: u.code,
         value: u.id.toString(),
       })) ?? [],
-    [unit]
+    [unit],
   );
 
   const unitOptions = useMemo(
     () => unit?.map((u: any) => ({ label: u.code, value: u.code })) ?? [],
-    [unit]
+    [unit],
   );
 
   useEffect(() => {
@@ -153,23 +181,23 @@ const Instruments = () => {
       isAddingNew
         ? ([
             {
-              id: 'new' as any,
+              id: "new" as any,
               favorite: false,
               code: newInstrument.code,
               materialType: newInstrument.name,
-              categoryName: '',
-              unit: '',
+              categoryName: "",
+              unit: "",
               amount: 0,
               price: 0,
-              moneyType: '',
-              sourceName: '',
-              createdAt: '',
+              moneyType: "",
+              sourceName: "",
+              createdAt: "",
               resourceTypeId: 0,
             } as unknown as InstrumentItem,
             ...allData,
           ] as InstrumentItem[])
         : allData,
-    [isAddingNew, newInstrument.code, newInstrument.name, allData]
+    [isAddingNew, newInstrument.code, newInstrument.name, allData],
   );
 
   const createInstrument = useCallback(
@@ -183,7 +211,7 @@ const Instruments = () => {
         return { success: false, error: err.message };
       }
     },
-    [refetch]
+    [refetch],
   );
 
   const updateInstrument = useCallback(
@@ -197,7 +225,7 @@ const Instruments = () => {
         return { success: false, error: err.message };
       }
     },
-    [refetch]
+    [refetch],
   );
 
   const deleteInstrument = useCallback(
@@ -211,7 +239,7 @@ const Instruments = () => {
         return { success: false, error: err.message };
       }
     },
-    [refetch]
+    [refetch],
   );
 
   const handleFavoriteToggle = useCallback(
@@ -220,19 +248,19 @@ const Instruments = () => {
         await updateFavorite(
           "ResourceTypeEntity",
           instrument.resourceTypeId,
-          !Boolean(instrument.favorite)
+          !Boolean(instrument.favorite),
         );
         refetch();
       } catch {}
     },
-    [refetch]
+    [refetch],
   );
 
   // ======================================
   // IMAGE HANDLERS
   // ======================================
   const handleImageClick = useCallback((url: string) => {
-    if (!url || url.trim() === '') {
+    if (!url || url.trim() === "") {
       return;
     }
     setImagePreviewUrl(url);
@@ -249,16 +277,16 @@ const Instruments = () => {
     const newErrors: Record<string, string> = {};
 
     if (!data.name.trim()) {
-      newErrors.name = 'Инструмент номи киритилиши шарт';
+      newErrors.name = "Инструмент номи киритилиши шарт";
     }
     if (!data.code.trim()) {
-      newErrors.code = 'Код киритилиши шарт';
+      newErrors.code = "Код киритилиши шарт";
     }
     if (!data.category || !data.category.trim()) {
-      newErrors.category = 'Категория танланиши шарт';
+      newErrors.category = "Категория танланиши шарт";
     }
     if (!data.unit || !data.unit.trim()) {
-      newErrors.unit = 'Бирлик танланиши шарт';
+      newErrors.unit = "Бирлик танланиши шарт";
     }
 
     setErrors(newErrors);
@@ -266,18 +294,18 @@ const Instruments = () => {
   }, []);
 
   // Yangi qator qo'shishni boshlash
-  const handleStartAddNew = useCallback(() => {
-    setIsAddingNew(true);
-    setEditingId(null);
-    setNewInstrument({
-      name: '',
-      code: '',
-      category: '',
-      unit: '',
-      type: 'INSTRUMENT',
-    });
-    setErrors({});
-  }, []);
+  // const handleStartAddNew = useCallback(() => {
+  //   setIsAddingNew(true);
+  //   setEditingId(null);
+  //   setNewInstrument({
+  //     name: "",
+  //     code: "",
+  //     category: "",
+  //     unit: "",
+  //     type: "INSTRUMENT",
+  //   });
+  //   setErrors({});
+  // }, []);
 
   // Yangi instrumentni saqlash
   const handleSaveNew = useCallback(async () => {
@@ -304,28 +332,28 @@ const Instruments = () => {
   const handleCancelNew = useCallback(() => {
     setIsAddingNew(false);
     setNewInstrument({
-      name: '',
-      code: '',
-      category: '',
-      unit: '',
-      type: 'INSTRUMENT',
+      name: "",
+      code: "",
+      category: "",
+      unit: "",
+      type: "INSTRUMENT",
     });
     setErrors({});
   }, []);
 
   // Tahrirlashni boshlash
-  const handleStartEdit = useCallback((instrument: InstrumentItem) => {
-    setEditingId(instrument.resourceTypeId);
-    setEditingData({
-      name: instrument.materialType,
-      code: instrument.code,
-      category: '',
-      unit: instrument.unit || '',
-      type: 'INSTRUMENT',
-    });
-    setIsAddingNew(false);
-    setErrors({});
-  }, []);
+  // const handleStartEdit = useCallback((instrument: InstrumentItem) => {
+  //   setEditingId(instrument.resourceTypeId);
+  //   setEditingData({
+  //     name: instrument.materialType,
+  //     code: instrument.code,
+  //     category: "",
+  //     unit: instrument.unit || "",
+  //     type: "INSTRUMENT",
+  //   });
+  //   setIsAddingNew(false);
+  //   setErrors({});
+  // }, []);
 
   // Tahrirlashni saqlash
   const handleSaveEdit = useCallback(
@@ -342,7 +370,7 @@ const Instruments = () => {
         setErrors({ submit: result.error || "Хатолик юз берди" });
       }
     },
-    [editingData, validate, updateInstrument, refetch]
+    [editingData, validate, updateInstrument, refetch],
   );
 
   // Tahrirlashni bekor qilish
@@ -358,14 +386,43 @@ const Instruments = () => {
     setIsDeleteDialogOpen(true);
   }, []);
 
-  const handleRowClick = useCallback(
-    (row: InstrumentItem) => {
-      if ((row as any).id === "new") return;
-      const isEditing = editingId === (row as any).resourceTypeId;
-      if (!isEditing && editingId === null) handleStartEdit(row);
-    },
-    [editingId, handleStartEdit]
-  );
+  // const handleRowClick = useCallback(
+  //   (row: InstrumentItem) => {
+  //     if ((row as any).id === "new") return;
+  //     const isEditing = editingId === (row as any).resourceTypeId;
+  //     if (!isEditing && editingId === null) handleStartEdit(row);
+  //   },
+  //   [editingId, handleStartEdit]
+  // );
+
+  const handleOpenEdit = async (instrument: InstrumentItem) => {
+    setSelectedMaterial(instrument);
+    setFormMode("edit");
+    try {
+      const data = await getResourceTypeById(instrument.id);
+
+      // id orqali categorydan name topamiz
+      const categoryName =
+        categoriesAll?.find((c: any) => c.id === data.category_id)?.name ?? "";
+
+      setFormInitialValues({
+        name: data.name,
+        code: data.code,
+        category: categoryName,
+        unit: instrument.unit,
+      });
+    } catch (e) {
+      toast.error("Хатолик", "Маълумот юклашда хатолик юз берди");
+      return;
+    }
+    setFormDialogOpen(true);
+  };
+
+  const handleOpenCreate = () => {
+    setFormMode("create");
+    setFormInitialValues(undefined);
+    setFormDialogOpen(true);
+  };
 
   const config = useInstrumentTableConfig({
     user,
@@ -385,12 +442,12 @@ const Instruments = () => {
     handleCancelEdit,
     handleDeleteClick,
     handleSortChange,
-    onRowClick: handleRowClick,
+    onRowClick: handleOpenEdit,
   });
 
   const handleSelectRow = useCallback(
     (id: number | string) => {
-      if (id === ('new' as any)) return;
+      if (id === ("new" as any)) return;
       setSelectedIds((prev) => {
         const exists = prev.includes(Number(id));
         const next = exists
@@ -400,7 +457,7 @@ const Instruments = () => {
         return next;
       });
     },
-    [allData.length]
+    [allData.length],
   );
 
   const handleSelectAll = useCallback(
@@ -414,7 +471,7 @@ const Instruments = () => {
         setSelectAll(false);
       }
     },
-    [allData]
+    [allData],
   );
 
   // 1. COLUMNS - alohida useMemo
@@ -441,7 +498,7 @@ const Instruments = () => {
   // Handle request button click
   const handleRequestButtonClick = useCallback(() => {
     (document.activeElement as HTMLElement | null)?.blur();
-    setRequestSource(selectedBuilding !== 'all' ? selectedBuilding : '');
+    setRequestSource(selectedBuilding !== "all" ? selectedBuilding : "");
     // Build resourceTypeIds from selected rows
     const ids = allData
       .filter((item: any) => selectedIds.includes(Number(item.id)))
@@ -464,13 +521,13 @@ const Instruments = () => {
         setRequestError(null);
         setRequestItems([]);
         setRequestQty({});
-        const qs = ids.map((id: number) => `resourceTypeIds=${id}`).join('&');
+        const qs = ids.map((id: number) => `resourceTypeIds=${id}`).join("&");
         const res = await api.get(`/resources/all/selections?${qs}`);
         const list = res?.data?.data ?? res?.data ?? [];
         setRequestItems(Array.isArray(list) ? list : []);
       } catch (e: any) {
         setRequestError(
-          e?.response?.data?.message || e.message || 'Юклашда хатолик'
+          e?.response?.data?.message || e.message || "Юклашда хатолик",
         );
       } finally {
         setRequestLoading(false);
@@ -488,13 +545,13 @@ const Instruments = () => {
         requestItems.length > 0
           ? requestItems
           : allData.filter((item: any) =>
-              selectedIds.includes(Number(item.id))
+              selectedIds.includes(Number(item.id)),
             );
 
       const items = sourceItems
         .map((item: any) => {
           const key = Number(
-            item.id ?? item.resourceTypeId ?? item.resourceId ?? 0
+            item.id ?? item.resourceTypeId ?? item.resourceId ?? 0,
           );
           const amount = Number(requestQty[key] ?? 0);
           const resourceTypeId = Number(item.resourceTypeId ?? item.id ?? 0);
@@ -508,28 +565,28 @@ const Instruments = () => {
       }>;
 
       const payload = {
-        type: 'REQUEST_MATERIAL' as const,
+        type: "REQUEST_MATERIAL" as const,
         sub: {
           sourceId: Number(requestSource) || 0,
           date: requestDate || undefined,
-          comment: requestNote ?? '',
+          comment: requestNote ?? "",
           items,
         },
       };
 
-      await api.post('/requisitions', payload);
-      toast.success('Муваффақиятли', 'Заявка юборилди');
+      await api.post("/requisitions", payload);
+      toast.success("Муваффақиятли", "Заявка юборилди");
       setRequestOpen(false);
       setRequestItems([]);
       setRequestQty({});
-      setRequestNote('');
+      setRequestNote("");
       setRequestDate(getTodayDate());
-      setRequestSource('');
+      setRequestSource("");
       setSelectedIds([]);
       setSelectAll(false);
     } catch (e: any) {
       setRequestError(
-        e?.response?.data?.message || e.message || 'Юборишда хатолик'
+        e?.response?.data?.message || e.message || "Юборишда хатолик",
       );
     } finally {
       setSubmitLoading(false);
@@ -551,21 +608,59 @@ const Instruments = () => {
       setRequestItems([]);
       setRequestQty({});
       setRequestError(null);
-      setRequestNote('');
+      setRequestNote("");
       setRequestLoading(false);
       setSubmitLoading(false);
     }
   }, []);
 
+  const handleSubmit = async (values: MaterialFormValues) => {
+    if (formMode === "create") {
+      const data: InstrumentCreateRequest = {
+        name: values.name,
+        code: values.code,
+        category: values.category,
+        unit: values.unit,
+        type: "INSTRUMENT",
+      };
+      const res = await createInstrument(data);
+      if (res.success) {
+        toast.success("Муваффақиятли", "Инструмент яратилди");
+      } else {
+        toast.error(
+          "Хатолик",
+          res.error ?? "Инструмент яратишда хатолик юз берди",
+        );
+      }
+    } else {
+      const data: InstrumentUpdateRequest = {
+        name: values.name,
+        code: values.code,
+        category: values.category,
+        unit: values.unit,
+        type: "INSTRUMENT",
+      };
+      const res = await updateInstrument(selectedMaterial?.id!, data);
+      if (res.success) {
+        toast.success("Муваффақиятли", "Инструмент янгиланди");
+      } else {
+        toast.error(
+          "Хатолик",
+          res.error ?? "Инструмент янгилашда хатолик юз берди",
+        );
+      }
+    }
+  };
+
   // Handle image upload
   const handleImageUpload = useCallback(async () => {
     if (!selectedImageRow || !imageFile) {
-      toast.error('Xatolik', 'Rasm tanlang');
+      toast.error("Xatolik", "Rasm tanlang");
       return;
     }
 
     const formData = new FormData();
-    formData.append('image', imageFile);
+    formData.append("image", imageFile);
 
     try {
       await api.put(
@@ -573,9 +668,9 @@ const Instruments = () => {
         formData,
         {
           headers: {
-            'Content-Type': 'multipart/form-data',
+            "Content-Type": "multipart/form-data",
           },
-        }
+        },
       );
       toast.success("Muvaffaqiyatli", "Rasm yuklandi");
       setImageUploadDialogOpen(false);
@@ -586,7 +681,7 @@ const Instruments = () => {
       console.error("Upload error:", error);
       toast.error(
         "Xatolik",
-        error?.response?.data?.message ?? "Rasm yuklashda xatolik"
+        error?.response?.data?.message ?? "Rasm yuklashda xatolik",
       );
     }
   }, [selectedImageRow, imageFile, toast, refetch]);
@@ -596,7 +691,7 @@ const Instruments = () => {
     (file: File | null) => {
       if (file) {
         if (file.size > 1024 * 1024) {
-          toast.error('Xatolik', "Rasm hajmi 1MB dan katta bo'lmasligi kerak");
+          toast.error("Xatolik", "Rasm hajmi 1MB dan katta bo'lmasligi kerak");
           return;
         }
         setImageFile(file);
@@ -604,13 +699,13 @@ const Instruments = () => {
         setImageFile(null);
       }
     },
-    [toast]
+    [toast],
   );
 
   // ======================================
   // RENDER
   // ======================================
-  const isForeman = user?.roles?.includes('FOREMAN') ?? false;
+  const isForeman = user?.roles?.includes("FOREMAN") ?? false;
   return (
     <div className="w-full flex flex-col">
       {/* Filters */}
@@ -629,7 +724,7 @@ const Instruments = () => {
           buildingOptions={buildingOptions}
           categoryOptions={categoryOptionsForFilter}
           unitOptions={unitOptionsForFilter}
-          onAddClick={handleStartAddNew}
+          onAddClick={handleOpenCreate}
           isAddingNew={isAddingNew}
           addButtonLabel="Инструмент қўшиш"
           canCreate={canCreate}
@@ -678,8 +773,8 @@ const Instruments = () => {
               currentSorts={sorts}
               rowClassName={(row: InstrumentItem) => {
                 return (row as any).red
-                  ? 'bg-red-50 hover:bg-red-100 text-red-900'
-                  : '';
+                  ? "bg-red-50 hover:bg-red-100 text-red-900"
+                  : "";
               }}
             />
             {hasMore && !loading && allData.length > 0 && (
@@ -690,9 +785,7 @@ const Instruments = () => {
                 {loadingMore && (
                   <div className="flex items-center gap-2">
                     <Loader2 className="h-4 w-4 animate-spin text-[#635bff]" />
-                    <span className="text-sm text-gray-600">
-                      Юкланмоқда...
-                    </span>
+                    <span className="text-sm text-gray-600">Юкланмоқда...</span>
                   </div>
                 )}
               </div>
@@ -703,11 +796,11 @@ const Instruments = () => {
             <div className="border-t border-gray-200 bg-white/80 backdrop-blur-sm px-6 py-4">
               <div className="flex items-center justify-between">
                 <div className="text-sm text-gray-600">
-                  Кўрсатилмоқда:{' '}
+                  Кўрсатилмоқда:{" "}
                   <span className="font-semibold text-gray-900">
                     {allData.length}
-                  </span>{' '}
-                  /{' '}
+                  </span>{" "}
+                  /{" "}
                   <span className="font-semibold text-gray-900">
                     {totalCount}
                   </span>
@@ -793,6 +886,17 @@ const Instruments = () => {
         onFileSelect={handleImageFileSelect}
         onUpload={handleImageUpload}
         resourceType="instrument"
+      />
+
+      <MaterialDialog
+        open={formDialogOpen}
+        onOpenChange={setFormDialogOpen}
+        mode={formMode}
+        type="INSTRUMENT"
+        initialValues={formInitialValues}
+        categoryOptions={categoryOptionsForFilter}
+        unitOptions={unitOptions}
+        onSubmit={handleSubmit}
       />
     </div>
   );

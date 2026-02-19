@@ -8,8 +8,16 @@ import { updateFavorite } from "@/features/resource-estimates/api/resourcesapi";
 import { useCategories } from "@/hooks/common/useCategories";
 import { useBuildings } from "@/hooks/common/useBuildings";
 import { useUnits } from "@/hooks/common/useUnits";
-import type { TechniqueCreateRequest, TechniqueItem } from "../types/techniqueTypes";
-import { techniqueCreate, techniqueUpdate, techniqueDelete } from "../api/techniqueapi";
+import type {
+  TechniqueCreateRequest,
+  TechniqueItem,
+  TechniqueUpdateRequest,
+} from "../types/techniqueTypes";
+import {
+  techniqueCreate,
+  techniqueUpdate,
+  techniqueDelete,
+} from "../api/techniqueapi";
 import { DataTable } from "@/components/common/DataTable";
 import { useAppToast } from "@/components/common/Toast";
 import { api } from "@/shared/lib/axios";
@@ -24,6 +32,12 @@ import { ImagePreviewDialog } from "@/features/resources/components/ImagePreview
 import { useDynamicHeight } from "@/hooks/useDynamicHeight";
 import { MaterialDeleteDialog } from "../../materials/components/MaterialDeleteDialog";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
+import {
+  MaterialDialog,
+  type MaterialFormValues,
+  type MaterialInitialValues,
+} from "../../materials/components/MaterialDialog";
+import { getResourceTypeById } from "@/features/resources/api/resourceBoardApi";
 
 const Technologies = () => {
   const toast = useAppToast();
@@ -62,7 +76,7 @@ const Technologies = () => {
         name: item.name,
         value: item.id.toString(),
       })) ?? [],
-    [buildings]
+    [buildings],
   );
   const categoryOptionsForSelect = useMemo(
     () =>
@@ -70,8 +84,9 @@ const Technologies = () => {
         id: cat.id,
         name: cat.name,
         value: cat.id.toString(),
+        label: cat.name,
       })) ?? [],
-    [categoriesAll]
+    [categoriesAll],
   );
   const unitOptionsForSelect = useMemo(
     () =>
@@ -81,11 +96,30 @@ const Technologies = () => {
         code: u.code,
         value: u.id.toString(),
       })) ?? [],
-    [unit]
+    [unit],
+  );
+
+  const unitOptions = useMemo(
+    () =>
+      unit?.map((u: any) => ({
+        value: u.code,
+        label: u.code,
+      })) ?? [],
+    [unit],
+  );
+
+  const categoryOptions = useMemo(
+    () =>
+      categoriesAll?.map((c: any) => ({
+        value: c.name,
+        label: c.name,
+      })) ?? [],
+    [categoriesAll],
   );
 
   // ========== Add / edit / delete / image state ==========
-  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] = useState(false);
+  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
+    useState(false);
   const [isAddingNew, setIsAddingNew] = useState(false);
   const [newTechnique, setNewTechnique] = useState<TechniqueCreateRequest>({
     name: "",
@@ -95,47 +129,124 @@ const Technologies = () => {
     type: "TECHNIQUE",
   });
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [editingData, setEditingData] = useState<TechniqueCreateRequest | null>(null);
+  const [editingData, setEditingData] = useState<TechniqueCreateRequest | null>(
+    null,
+  );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [selectAll, setSelectAll] = useState(false);
   const [imageModalOpen, setImageModalOpen] = useState(false);
   const [imagePreviewUrl, setImagePreviewUrl] = useState("");
   const [imageUploadDialogOpen, setImageUploadDialogOpen] = useState(false);
-  const [selectedImageRow, setSelectedImageRow] = useState<TechniqueItem | null>(null);
+  const [selectedImageRow, setSelectedImageRow] =
+    useState<TechniqueItem | null>(null);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [selectedMaterial, setSelectedMaterial] = useState<TechniqueItem | null>(null);
-
+  const [selectedMaterial, setSelectedMaterial] =
+    useState<TechniqueItem | null>(null);
+  const [formDialogOpen, setFormDialogOpen] = useState(false);
+  const [formMode, setFormMode] = useState<"create" | "edit">("create");
+  const [formInitialValues, setFormInitialValues] =
+    useState<Partial<MaterialInitialValues>>();
   const filtersRef = useRef<HTMLDivElement>(null);
-  const tableHeight = useDynamicHeight(filtersRef as React.RefObject<HTMLElement>, {
-    minHeight: 400,
-    topOffset: 0,
-  });
+  const tableHeight = useDynamicHeight(
+    filtersRef as React.RefObject<HTMLElement>,
+    {
+      minHeight: 400,
+      topOffset: 0,
+    },
+  );
 
   const tableData = useMemo(
     () =>
       isAddingNew
         ? ([
             {
-              id: 'new' as any,
+              id: "new" as any,
               favorite: false,
               code: newTechnique.code,
               materialType: newTechnique.name,
-              categoryName: '',
-              unit: '',
+              categoryName: "",
+              unit: "",
               amount: 0,
               price: 0,
-              moneyType: '',
-              sourceName: '',
-              createdAt: '',
+              moneyType: "",
+              sourceName: "",
+              createdAt: "",
               resourceTypeId: 0,
             } as unknown as TechniqueItem,
             ...allData,
           ] as TechniqueItem[])
         : allData,
-    [isAddingNew, newTechnique.code, newTechnique.name, allData]
+    [isAddingNew, newTechnique.code, newTechnique.name, allData],
   );
+
+  const handleSubmit = async (values: MaterialFormValues) => {
+    if (formMode === "create") {
+      const data: TechniqueCreateRequest = {
+        name: values.name,
+        code: values.code,
+        category: values.category,
+        unit: values.unit,
+        type: "TECHNIQUE",
+      };
+      const res = await createTechnique(data);
+      if (res.success) {
+        toast.success("Муваффақиятли", " Техника яратилди");
+      } else {
+        toast.error(
+          "Хатолик",
+          res.error ?? "Техника яратишда хатолик юз берди",
+        );
+      }
+    } else {
+      const data: TechniqueUpdateRequest = {
+        name: values.name,
+        code: values.code,
+        category: values.category,
+        unit: values.unit,
+        type: "TECHNIQUE",
+      };
+      const res = await updateTechnique(selectedMaterial?.id!, data);
+      if (res.success) {
+        toast.success("Муваффақиятли", "Техника янгиланди");
+      } else {
+        toast.error(
+          "Хатолик",
+          res.error ?? "Техника янгилашда хатолик юз берди",
+        );
+      }
+    }
+  };
+
+  const handleOpenEdit = async (instrument: TechniqueItem) => {
+    setSelectedMaterial(instrument);
+    setFormMode("edit");
+    try {
+      const data = await getResourceTypeById(instrument.id);
+
+      // id orqali categorydan name topamiz
+      const categoryName =
+        categoriesAll?.find((c: any) => c.id === data.category_id)?.name ?? "";
+
+      setFormInitialValues({
+        name: data.name,
+        code: data.code,
+        category: categoryName,
+        unit: instrument.unit,
+      });
+    } catch (e) {
+      toast.error("Хатолик", "Маълумот юклашда хатолик юз берди");
+      return;
+    }
+    setFormDialogOpen(true);
+  };
+
+  const handleOpenCreate = () => {
+    setFormMode("create");
+    setFormInitialValues(undefined);
+    setFormDialogOpen(true);
+  };
 
   const createTechnique = useCallback(
     async (payload: TechniqueCreateRequest) => {
@@ -148,7 +259,7 @@ const Technologies = () => {
         return { success: false, error: err.message };
       }
     },
-    [refetch]
+    [refetch],
   );
 
   const updateTechnique = useCallback(
@@ -162,7 +273,7 @@ const Technologies = () => {
         return { success: false, error: err.message };
       }
     },
-    [refetch]
+    [refetch],
   );
 
   const deleteTechnique = useCallback(
@@ -176,7 +287,7 @@ const Technologies = () => {
         return { success: false, error: err.message };
       }
     },
-    [refetch]
+    [refetch],
   );
 
   const handleFavoriteToggle = useCallback(
@@ -185,17 +296,17 @@ const Technologies = () => {
         await updateFavorite(
           "ResourceTypeEntity",
           item.resourceTypeId,
-          !Boolean(item.favorite)
+          !Boolean(item.favorite),
         );
         refetch();
       } catch {}
     },
-    [refetch]
+    [refetch],
   );
 
   // ========== Image handlers ==========
   const handleImageClick = useCallback((url: string) => {
-    if (!url || url.trim() === '') {
+    if (!url || url.trim() === "") {
       return;
     }
     setImagePreviewUrl(url);
@@ -209,28 +320,28 @@ const Technologies = () => {
 
   const validate = useCallback((data: TechniqueCreateRequest): boolean => {
     const newErrors: Record<string, string> = {};
-    if (!data.name.trim()) newErrors.name = 'Техника номи киритилиши шарт';
-    if (!data.code.trim()) newErrors.code = 'Код киритилиши шарт';
+    if (!data.name.trim()) newErrors.name = "Техника номи киритилиши шарт";
+    if (!data.code.trim()) newErrors.code = "Код киритилиши шарт";
     if (!data.category || !data.category.trim())
-      newErrors.category = 'Категория танланиши шарт';
+      newErrors.category = "Категория танланиши шарт";
     if (!data.unit || !data.unit.trim())
-      newErrors.unit = 'Бирлик танланиши шарт';
+      newErrors.unit = "Бирлик танланиши шарт";
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   }, []);
 
-  const handleStartAddNew = useCallback(() => {
-    setIsAddingNew(true);
-    setEditingId(null);
-    setNewTechnique({
-      name: '',
-      code: '',
-      category: '',
-      unit: '',
-      type: 'TECHNIQUE',
-    });
-    setErrors({});
-  }, []);
+  // const handleStartAddNew = useCallback(() => {
+  //   setIsAddingNew(true);
+  //   setEditingId(null);
+  //   setNewTechnique({
+  //     name: "",
+  //     code: "",
+  //     category: "",
+  //     unit: "",
+  //     type: "TECHNIQUE",
+  //   });
+  //   setErrors({});
+  // }, []);
 
   const handleSaveNew = useCallback(async () => {
     if (!validate(newTechnique)) return;
@@ -238,42 +349,42 @@ const Technologies = () => {
     if (result.success) {
       setIsAddingNew(false);
       setNewTechnique({
-        name: '',
-        code: '',
-        category: '',
-        unit: '',
-        type: 'TECHNIQUE',
+        name: "",
+        code: "",
+        category: "",
+        unit: "",
+        type: "TECHNIQUE",
       });
       setErrors({});
     } else {
-      setErrors({ submit: result.error || 'Хатолик юз берди' });
+      setErrors({ submit: result.error || "Хатолик юз берди" });
     }
   }, [newTechnique, validate, createTechnique]);
 
   const handleCancelNew = useCallback(() => {
     setIsAddingNew(false);
     setNewTechnique({
-      name: '',
-      code: '',
-      category: '',
-      unit: '',
-      type: 'TECHNIQUE',
+      name: "",
+      code: "",
+      category: "",
+      unit: "",
+      type: "TECHNIQUE",
     });
     setErrors({});
   }, []);
 
-  const handleStartEdit = useCallback((item: TechniqueItem) => {
-    setEditingId(item.resourceTypeId);
-    setEditingData({
-      name: item.materialType,
-      code: item.code,
-      category: '',
-      unit: item.unit || '',
-      type: 'TECHNIQUE',
-    });
-    setIsAddingNew(false);
-    setErrors({});
-  }, []);
+  // const handleStartEdit = useCallback((item: TechniqueItem) => {
+  //   setEditingId(item.resourceTypeId);
+  //   setEditingData({
+  //     name: item.materialType,
+  //     code: item.code,
+  //     category: "",
+  //     unit: item.unit || "",
+  //     type: "TECHNIQUE",
+  //   });
+  //   setIsAddingNew(false);
+  //   setErrors({});
+  // }, []);
 
   const handleSaveEdit = useCallback(
     async (id: number) => {
@@ -284,10 +395,10 @@ const Technologies = () => {
         setEditingData(null);
         setErrors({});
       } else {
-        setErrors({ submit: result.error || 'Хатолик юz berdi' });
+        setErrors({ submit: result.error || "Хатолик юz berdi" });
       }
     },
-    [editingData, validate, updateTechnique]
+    [editingData, validate, updateTechnique],
   );
 
   const handleCancelEdit = useCallback(() => {
@@ -311,14 +422,14 @@ const Technologies = () => {
     setSelectedMaterial(null);
   };
 
-  const handleRowClick = useCallback(
-    (row: TechniqueItem) => {
-      if ((row as any).id === "new") return;
-      const isEditing = editingId === (row as any).resourceTypeId;
-      if (!isEditing && editingId === null) handleStartEdit(row);
-    },
-    [editingId, handleStartEdit]
-  );
+  // const handleRowClick = useCallback(
+  //   (row: TechniqueItem) => {
+  //     if ((row as any).id === "new") return;
+  //     const isEditing = editingId === (row as any).resourceTypeId;
+  //     if (!isEditing && editingId === null) handleStartEdit(row);
+  //   },
+  //   [editingId, handleStartEdit],
+  // );
 
   const config = useTechniqueTableConfig({
     user,
@@ -337,12 +448,12 @@ const Technologies = () => {
     handleCancelEdit,
     handleDeleteClick,
     handleSortChange,
-    onRowClick: handleRowClick,
+    onRowClick: handleOpenEdit,
   });
 
   const handleSelectRow = useCallback(
     (id: number | string) => {
-      if (id === ('new' as any)) return;
+      if (id === ("new" as any)) return;
       setSelectedIds((prev) => {
         const exists = prev.includes(Number(id));
         const next = exists
@@ -352,7 +463,7 @@ const Technologies = () => {
         return next;
       });
     },
-    [allData.length]
+    [allData.length],
   );
 
   const handleSelectAll = useCallback(
@@ -366,7 +477,7 @@ const Technologies = () => {
         setSelectAll(false);
       }
     },
-    [allData]
+    [allData],
   );
 
   const {
@@ -387,7 +498,7 @@ const Technologies = () => {
       await api.put(
         `/images?type=ResourceTypeEntity&id=${selectedImageRow.resourceTypeId}`,
         formData,
-        { headers: { "Content-Type": "multipart/form-data" } }
+        { headers: { "Content-Type": "multipart/form-data" } },
       );
       toast.success("Muvaffaqiyatli", "Rasm yuklandi");
       setImageUploadDialogOpen(false);
@@ -398,7 +509,7 @@ const Technologies = () => {
       console.error("Upload error:", error);
       toast.error(
         "Xatolik",
-        error?.response?.data?.message ?? "Rasm yuklashda xatolik"
+        error?.response?.data?.message ?? "Rasm yuklashda xatolik",
       );
     }
   }, [selectedImageRow, imageFile, toast, refetch]);
@@ -415,7 +526,7 @@ const Technologies = () => {
         setImageFile(null);
       }
     },
-    [toast]
+    [toast],
   );
 
   const isForeman = user?.roles?.includes("FOREMAN") ?? false;
@@ -437,7 +548,7 @@ const Technologies = () => {
           buildingOptions={buildingOptions}
           categoryOptions={categoryOptionsForSelect}
           unitOptions={unitOptionsForSelect}
-          onAddClick={handleStartAddNew}
+          onAddClick={handleOpenCreate}
           isAddingNew={isAddingNew}
           addButtonLabel="Техника қўшиш"
           canCreate={false}
@@ -486,8 +597,8 @@ const Technologies = () => {
               currentSorts={sorts}
               rowClassName={(row: TechniqueItem) => {
                 return (row as any).red
-                  ? 'bg-red-50 hover:bg-red-100 text-red-900'
-                  : '';
+                  ? "bg-red-50 hover:bg-red-100 text-red-900"
+                  : "";
               }}
             />
 
@@ -499,9 +610,7 @@ const Technologies = () => {
                 {loadingMore && (
                   <div className="flex items-center gap-2">
                     <Loader2 className="h-4 w-4 animate-spin text-[#635bff]" />
-                    <span className="text-sm text-gray-600">
-                      Юкланмоқда...
-                    </span>
+                    <span className="text-sm text-gray-600">Юкланмоқда...</span>
                   </div>
                 )}
               </div>
@@ -513,11 +622,11 @@ const Technologies = () => {
             <div className="border-t border-gray-200 bg-white/80 backdrop-blur-sm px-6 py-4">
               <div className="flex items-center justify-between">
                 <div className="text-sm text-gray-600">
-                  Кўрсатилмоқда:{' '}
+                  Кўрсатилмоқда:{" "}
                   <span className="font-semibold text-gray-900">
                     {allData.length}
-                  </span>{' '}
-                  /{' '}
+                  </span>{" "}
+                  /{" "}
                   <span className="font-semibold text-gray-900">
                     {totalCount}
                   </span>
@@ -578,6 +687,17 @@ const Technologies = () => {
         onClose={handleCloseDeleteDialog}
         onConfirm={handleDeleteConfirm}
         material={selectedMaterial}
+      />
+
+      <MaterialDialog
+        open={formDialogOpen}
+        onOpenChange={setFormDialogOpen}
+        mode={formMode}
+        type="TECHNIQUE"
+        initialValues={formInitialValues}
+        categoryOptions={categoryOptions}
+        unitOptions={unitOptions}
+        onSubmit={handleSubmit}
       />
     </div>
   );
