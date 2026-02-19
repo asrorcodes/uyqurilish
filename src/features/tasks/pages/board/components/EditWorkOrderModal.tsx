@@ -46,6 +46,8 @@ import { PrePaymentsSection } from "./PrePaymentsSection";
 import { HistorySection } from "./HistorySection";
 import { FilesSection } from "./FilesSection";
 import { DetailsSidebar } from "./DetailsSidebar";
+import { ResourceRequestDialog } from "@/features/resources/components/ResourceRequestDialog";
+import { getPermissionsFromStorage } from "@/shared/common/permissionApi";
 
 interface EditWorkOrderModalProps {
   open: boolean;
@@ -82,6 +84,14 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
     (r) => String(r).toUpperCase() === "ADMIN",
   );
   const canShowAddResource = isWarehouseman || isAdmin;
+
+  const [canRequestResource, setCanRequestResource] = useState(false);
+  useEffect(() => {
+    const res = getPermissionsFromStorage();
+    const list = res?.data ?? [];
+    const item = list.find((p: { name?: string }) => p?.name === "resourcerequest");
+    setCanRequestResource(Boolean((item as any)?.permission?.isCreate));
+  }, []);
 
   const [buildingId, setBuildingId] = useState<number | null>(null);
   const [buildingSectionId, setBuildingSectionId] = useState<number | null>(
@@ -182,6 +192,17 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
     useState<WorkOrderResourceHistoryItem | null>(null);
   const [returnAmount, setReturnAmount] = useState<number>(0);
   const [returning, setReturning] = useState(false);
+
+  const [requestOpen, setRequestOpen] = useState(false);
+  const [requestItems, setRequestItems] = useState<any[]>([]);
+  const [requestQty, setRequestQty] = useState<Record<number, number>>({});
+  const [requestSource, setRequestSource] = useState<string>("");
+  const [requestNote, setRequestNote] = useState("");
+  const [requestDate, setRequestDate] = useState(() =>
+    new Date().toISOString().split("T")[0],
+  );
+  const [requestError, setRequestError] = useState<string | null>(null);
+  const [requestSubmitLoading, setRequestSubmitLoading] = useState(false);
 
   const [isDetailsDirty, setIsDetailsDirty] = useState(false);
 
@@ -380,7 +401,107 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
     [toast],
   );
 
-  const summaryItems = getAllSelectedItems();
+  const summaryItems = useMemo(
+    () =>
+      getAllSelectedItems().filter(
+        (item) => (quantities[item.resourceTypeId] ?? 0) > 0,
+      ),
+    [quantities, selectedIds, getAllSelectedItems],
+  );
+
+  const buildingOptionsForRequest = useMemo(
+    () =>
+      buildings.map((b: { id: number; name: string }) => ({
+        id: b.id,
+        name: b.name,
+        value: String(b.id),
+      })),
+    [buildings],
+  );
+
+  const handleRequestResourcesClick = useCallback(() => {
+    const items = summaryItems.map((item) => ({
+      id: item.resourceTypeId,
+      resourceTypeId: item.resourceTypeId,
+      materialType: item.materialType,
+      name: item.materialType,
+      code: item.code,
+      unit: item.unit,
+    }));
+    const qty: Record<number, number> = {};
+    summaryItems.forEach((item) => {
+      qty[item.resourceTypeId] = quantities[item.resourceTypeId] ?? 0;
+    });
+    setRequestItems(items);
+    setRequestQty(qty);
+    setRequestSource(buildingId != null ? String(buildingId) : "");
+    setRequestDate(new Date().toISOString().split("T")[0]);
+    setRequestError(null);
+    setRequestOpen(true);
+  }, [summaryItems, quantities, buildingId]);
+
+  const handleRequestSubmit = useCallback(async () => {
+    try {
+      setRequestSubmitLoading(true);
+      setRequestError(null);
+      const items = requestItems
+        .map((item) => {
+          const key = Number(item.id ?? item.resourceTypeId ?? 0);
+          const amount = Number(requestQty[key] ?? 0);
+          const resourceTypeId = Number(item.resourceTypeId ?? item.id ?? 0);
+          return amount > 0 && resourceTypeId
+            ? { resourceTypeId, amount }
+            : null;
+        })
+        .filter(Boolean) as Array<{ resourceTypeId: number; amount: number }>;
+
+      if (items.length === 0) {
+        setRequestError("Кам та 1 та ресурс учун миқдор киритинг");
+        setRequestSubmitLoading(false);
+        return;
+      }
+
+      await api.post("/requisitions", {
+        type: "REQUEST_MATERIAL",
+        sub: {
+          sourceId: Number(requestSource) || 0,
+          date: requestDate || undefined,
+          comment: requestNote ?? "",
+          items,
+        },
+      });
+      toast.success("Муваффақиятли", "Заявка юборилди");
+      setRequestOpen(false);
+      setRequestItems([]);
+      setRequestQty({});
+      setRequestNote("");
+      setRequestDate(new Date().toISOString().split("T")[0]);
+    } catch (e: any) {
+      setRequestError(
+        e?.response?.data?.message || e?.message || "Юборишда хатолик",
+      );
+    } finally {
+      setRequestSubmitLoading(false);
+    }
+  }, [
+    requestItems,
+    requestQty,
+    requestSource,
+    requestDate,
+    requestNote,
+    toast,
+  ]);
+
+  const handleRequestDialogClose = useCallback((open: boolean) => {
+    setRequestOpen(open);
+    if (!open) {
+      setRequestItems([]);
+      setRequestQty({});
+      setRequestNote("");
+      setRequestDate(new Date().toISOString().split("T")[0]);
+      setRequestError(null);
+    }
+  }, []);
 
   useEffect(() => {
     if (!addResourcePopoverOpen || buildingId == null) {
@@ -1058,8 +1179,15 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
                     work={work}
                     currentStatus={currentStatus}
                     isForeman={isForeman}
+                    isWarehouseman={isWarehouseman}
+                    canRequestResource={canRequestResource}
                     summaryItems={summaryItems}
                     onSpendResources={handleSpendResources}
+                    onRequestResourcesClick={
+                      isWarehouseman && canRequestResource
+                        ? handleRequestResourcesClick
+                        : undefined
+                    }
                     submitLoading={loading}
                   />
 
@@ -1269,6 +1397,39 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
         onConfirm={handleReturnResource}
         returning={returning}
       />
+
+      {isWarehouseman && canRequestResource && (
+        <ResourceRequestDialog
+          open={requestOpen}
+          onOpenChange={handleRequestDialogClose}
+          title="Ресурс сўраш"
+          description="Ҳар бир ресурс учун сўралган миқдорни киритинг."
+          itemLabel="Ресурс"
+          requestSource={requestSource}
+          onSourceChange={setRequestSource}
+          buildingOptions={buildingOptionsForRequest}
+          hideSourceSelect={true}
+          sourceLabel={
+            buildings.find((b: { id: number; name: string }) => b.id === buildingId)?.name ??
+            work?.buildingName ??
+            ""
+          }
+          requestItems={requestItems}
+          requestQty={requestQty}
+          onQtyChange={(key, value) => {
+            setRequestQty((prev) => ({ ...prev, [key]: value }));
+          }}
+          requestLoading={false}
+          requestError={requestError}
+          requestNote={requestNote}
+          onNoteChange={setRequestNote}
+          requestDate={requestDate}
+          onDateChange={setRequestDate}
+          onSubmit={handleRequestSubmit}
+          submitLoading={requestSubmitLoading}
+          selectedCount={requestItems.length}
+        />
+      )}
     </>
   );
 });

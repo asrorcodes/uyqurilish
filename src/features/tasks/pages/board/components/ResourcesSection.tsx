@@ -54,8 +54,14 @@ export interface ResourcesSectionProps {
   currentStatus: WorkStatus;
   /** FOREMAN: архив/якунланган ишда ҳам миқдорни киритиш имконияти */
   isForeman?: boolean;
+  /** WAREHOUSEMAN: Ресурслар жадвалида чекбокс устуни кўрсатиш */
+  isWarehouseman?: boolean;
+  /** app_permissions.resourcerequest.permission.isCreate — Resurs so'rash тугмасини кўрсатиш */
+  canRequestResource?: boolean;
   summaryItems: ResourceItem[];
   onSpendResources: () => void;
+  /** WAREHOUSEMAN: Resurs so'rash — ResourceFilterBar dagi kabi so'rov dialogini ochish */
+  onRequestResourcesClick?: () => void;
   submitLoading: boolean;
   onAddResourceFromTypes?: (
     resourceType: { id: number; name: string; code: string; unit: string },
@@ -97,8 +103,11 @@ export const ResourcesSection = memo(function ResourcesSection({
   work,
   currentStatus,
   isForeman = false,
+  isWarehouseman = false,
+  canRequestResource = false,
   summaryItems,
   onSpendResources,
+  onRequestResourcesClick,
   submitLoading,
   onAddResourceFromTypes,
 }: ResourcesSectionProps) {
@@ -107,6 +116,7 @@ export const ResourcesSection = memo(function ResourcesSection({
   const isFinished = status === "FINISHED";
   const canEditResources = !isArchived && (!isFinished || isForeman);
   const hasAnyQty = Object.values(addResourceQuantities).some((q) => Number(q) > 0);
+  const showCheckboxes = isWarehouseman || canRequestResource;
 
   const [showAddFromTypes, setShowAddFromTypes] = useState(false);
   const [newResourceName, setNewResourceName] = useState("");
@@ -176,6 +186,7 @@ export const ResourcesSection = memo(function ResourcesSection({
               ))}
             </div>
             {canShowAddResource && (
+              <>
               <Popover
                 open={addResourcePopoverOpen}
                 onOpenChange={(o) => {
@@ -486,6 +497,23 @@ export const ResourcesSection = memo(function ResourcesSection({
                   </div>
                 </PopoverContent>
               </Popover>
+              {isWarehouseman && canRequestResource && (
+                <Button
+                  type="button"
+                  size="sm"
+                  className="h-9 gap-2 shrink-0 bg-orange-500 hover:bg-orange-600 text-white disabled:opacity-60 disabled:pointer-events-none"
+                  onClick={onRequestResourcesClick ?? onSpendResources}
+                  disabled={
+                    submitLoading ||
+                    status === "ARCHIVED" ||
+                    selectedIds.length === 0
+                  }
+                >
+                  <Package className="h-4 w-4" />
+                  Resurs so&apos;rash ({selectedIds.length})
+                </Button>
+              )}
+              </>
             )}
           </div>
 
@@ -516,6 +544,11 @@ export const ResourcesSection = memo(function ResourcesSection({
                 <table className="w-full border-collapse text-sm">
                   <thead className="sticky top-0 bg-gray-100 border-b z-10">
                     <tr>
+                      {showCheckboxes && (
+                        <th className="w-10 py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap text-center">
+                          <span className="sr-only">Танлаш</span>
+                        </th>
+                      )}
                       <th className="text-left py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap">
                         Номи
                       </th>
@@ -574,6 +607,10 @@ export const ResourcesSection = memo(function ResourcesSection({
                         isArchived ||
                         (!isForeman && isFinished) ||
                         (tab === "TECHNIQUE" ? false : !isForeman && item.amount === 0);
+                      // Чекбокс кўрсатилганда: фақат архив/якунланганда ўчирилади
+                      const isCheckboxDisabled = showCheckboxes
+                        ? isArchived || isFinished
+                        : isDisabled;
                       const remaining =
                         (Number(item?.planAmount) ?? 0) -
                         (Number(item?.usedAmount) ?? 0);
@@ -628,9 +665,23 @@ export const ResourcesSection = memo(function ResourcesSection({
                                 : "hover:bg-gray-50/50"
                           }`}
                         >
+                          {showCheckboxes && (
+                            <td className="w-10 py-1.5 px-2 align-middle text-center">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => !isCheckboxDisabled && toggleSelect(item.resourceTypeId, item)}
+                                onClick={(e) => e.stopPropagation()}
+                                disabled={isCheckboxDisabled}
+                                className="size-4 cursor-pointer rounded border-gray-300 text-[#635bff] focus:ring-[#635bff] disabled:opacity-50 disabled:cursor-not-allowed"
+                                aria-label={nameDisplay}
+                              />
+                            </td>
+                          )}
                           <td
                             className="py-1.5 px-2 text-gray-900 whitespace-nowrap max-w-[150px] cursor-pointer"
                             title={getDisplayName(item.materialType) || item.materialType || ""}
+                            onClick={() => showCheckboxes && !isCheckboxDisabled && toggleSelect(item.resourceTypeId, item)}
                           >
                             {nameDisplay}
                           </td>

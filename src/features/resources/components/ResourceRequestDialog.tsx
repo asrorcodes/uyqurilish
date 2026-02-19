@@ -56,6 +56,9 @@ interface ResourceRequestDialogProps {
   requestSource: string;
   onSourceChange: (value: string) => void;
   buildingOptions: FilterOption[];
+  /** Manba avtomatik tanlangan bo'lsa (masalan, kartochkadan) — tanlash yashiriladi */
+  hideSourceSelect?: boolean;
+  sourceLabel?: string;
 
   // Request data
   requestItems: RequestItem[];
@@ -86,6 +89,8 @@ export const ResourceRequestDialog = memo(
     requestSource,
     onSourceChange,
     buildingOptions,
+    hideSourceSelect = false,
+    sourceLabel,
     requestItems,
     requestQty,
     onQtyChange,
@@ -277,18 +282,24 @@ export const ResourceRequestDialog = memo(
             {/* Source */}
             <div className="space-y-2">
               <label className="text-sm font-medium">Манба</label>
-              <Select value={requestSource} onValueChange={onSourceChange}>
-                <SelectTrigger className="w-60">
-                  <SelectValue placeholder="Манба танланг" />
-                </SelectTrigger>
-                <SelectContent>
-                  {buildingOptions.map((item) => (
-                    <SelectItem key={item.id} value={item.value}>
-                      {item.name || String(item.id)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {hideSourceSelect ? (
+                <div className="w-60 h-10 px-3 flex items-center rounded-md border bg-gray-50 text-gray-700 text-sm">
+                  {sourceLabel || buildingOptions.find((b) => b.value === requestSource)?.name || requestSource || '—'}
+                </div>
+              ) : (
+                <Select value={requestSource} onValueChange={onSourceChange}>
+                  <SelectTrigger className="w-60">
+                    <SelectValue placeholder="Манба танланг" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {buildingOptions.map((item) => (
+                      <SelectItem key={item.id} value={item.value}>
+                        {item.name || String(item.id)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
             </div>
 
             {/* Expected date */}

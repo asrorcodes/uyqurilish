@@ -468,7 +468,7 @@ const Materials = () => {
           setRequestOpen(true);
         }}
       >
-        <Package className="w-4 h-4" /> Resurs so'rash ({selectedIds.length})
+        <Package className="w-4 h-4" /> Resurs so'rash  ({selectedIds.length})
       </Button>
     );
   }, [canCreate, selectedIds.length]);
