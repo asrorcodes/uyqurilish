@@ -1,7 +1,3 @@
-/**
- * Texnikalar ro'yxati – filtrlash, sahifalash (infinite scroll), techniquesGet.
- * Filter/sort o'zgarganda refetch (page 0). observerRef ni jadval pastidagi sentinel div ga ref qilib bering.
- */
 import { useState, useCallback, useRef, useEffect } from "react";
 import { techniquesGet } from "../api/techniqueapi";
 import type { TechniqueItem } from "../types/techniqueTypes";
@@ -19,6 +15,7 @@ export const useTechnologiesData = () => {
   >([]);
   const [allData, setAllData] = useState<TechniqueItem[]>([]);
   const [page, setPage] = useState(0);
+  const [refreshKey, setRefreshKey] = useState(0);
   const [hasMore, setHasMore] = useState(true);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -59,7 +56,7 @@ export const useTechnologiesData = () => {
       selectedCategory,
       selectedUnit,
       sorts,
-    ]
+    ],
   );
 
   useEffect(() => {
@@ -102,29 +99,27 @@ export const useTechnologiesData = () => {
     return () => {
       cancelled = true;
     };
-  }, [page, fetchPage]);
+  }, [page, fetchPage, refreshKey]);
 
   useEffect(() => {
     const el = observerRef.current;
     if (!el || !hasMore || loading) return;
     const observer = new IntersectionObserver(
       (entries) => {
-        if (
-          entries[0]?.isIntersecting &&
-          hasMore &&
-          !loading &&
-          !loadingMore
-        ) {
+        if (entries[0]?.isIntersecting && hasMore && !loading && !loadingMore) {
           setPage((p) => p + 1);
         }
       },
-      { threshold: 0.1 }
+      { threshold: 0.1 },
     );
     observer.observe(el);
     return () => observer.unobserve(el);
   }, [hasMore, loading, loadingMore, allData.length]);
 
-  const refetch = useCallback(() => setPage(0), []);
+  const refetch = useCallback(() => {
+    setPage(0);
+    setRefreshKey((k) => k + 1);
+  }, []);
 
   const handleBuildingChange = useCallback((value: string) => {
     setSelectedBuilding(value);
@@ -146,7 +141,7 @@ export const useTechnologiesData = () => {
       setSorts(newSorts);
       setPage(0);
     },
-    []
+    [],
   );
 
   return {

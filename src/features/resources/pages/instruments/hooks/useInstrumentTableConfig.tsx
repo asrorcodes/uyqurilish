@@ -6,7 +6,10 @@ import { Input } from "@/components/ui/input";
 import { EditableCombobox } from "@/components/common/EditableCombobox";
 import { Star, Eye, Upload, Check, X, Trash2 } from "lucide-react";
 import type { DataTableConfig } from "@/components/common/DataTable/types";
-import type { InstrumentItem, InstrumentCreateRequest } from "../types/instrumentTypes";
+import type {
+  InstrumentItem,
+  InstrumentCreateRequest,
+} from "../types/instrumentTypes";
 
 const NUM_CELL = (v: unknown) => (
   <div className="px-2 py-0.5">
@@ -36,12 +39,14 @@ export interface UseInstrumentTableConfigParams {
   handleSaveEdit: (id: number) => void;
   handleCancelEdit: () => void;
   handleDeleteClick: (item: InstrumentItem) => void;
-  handleSortChange: (sorts: Array<{ field: string; direction: "asc" | "desc" }>) => void;
+  handleSortChange: (
+    sorts: Array<{ field: string; direction: "asc" | "desc" }>,
+  ) => void;
   onRowClick?: (row: InstrumentItem) => void;
 }
 
 export function useInstrumentTableConfig(
-  params: UseInstrumentTableConfigParams
+  params: UseInstrumentTableConfigParams,
 ): DataTableConfig<InstrumentItem> {
   const {
     user,
@@ -84,7 +89,9 @@ export function useInstrumentTableConfig(
               {(row as any).id === "new" ? null : (
                 <Star
                   className={`size-4 cursor-pointer ${
-                    row.favorite ? "text-yellow-500 fill-yellow-500" : "text-gray-400"
+                    row.favorite
+                      ? "text-yellow-500 fill-yellow-500"
+                      : "text-gray-400"
                   }`}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -103,7 +110,7 @@ export function useInstrumentTableConfig(
           visible:
             (user &&
               !user.roles.some((role) =>
-                ["FOREMAN", "SUPPLIER"].includes(role)
+                ["FOREMAN", "SUPPLIER"].includes(role),
               )) ??
             false,
           render: (url: string, row: InstrumentItem) => {
@@ -219,20 +226,86 @@ export function useInstrumentTableConfig(
             return <div className="px-2 py-0.5">{(row as any).unit}</div>;
           },
         },
-        { id: "planAmount", label: "Смета", accessor: "planAmount", width: 10, sortable: true, render: NUM_CELL },
-        { id: "usedAmount", label: "Ишлатилган", accessor: "usedAmount", width: 10, sortable: true, render: NUM_CELL },
-        { id: "amount", label: "Омборда", accessor: "amount", width: 10, sortable: true, render: NUM_CELL },
-        { id: "progressAmount", label: "Жараёнда", accessor: "progressAmount", width: 10, sortable: true, render: NUM_CELL },
-        { id: "pendingAmount", label: "Кутилмоқда", accessor: "pendingAmount", width: 10, sortable: true, render: NUM_CELL },
-        { id: "planRestAmount", label: "Смета қолдиғи", accessor: "planRestAmount", width: 10, sortable: true, render: NUM_CELL },
+        {
+          id: "planAmount",
+          label: "Смета",
+          accessor: "planAmount",
+          width: 10,
+          sortable: true,
+          render: NUM_CELL,
+        },
+        {
+          id: "usedAmount",
+          label: "Ишлатилган",
+          accessor: "usedAmount",
+          width: 10,
+          sortable: true,
+          render: NUM_CELL,
+        },
+        {
+          id: "amount",
+          label: "Омборда",
+          accessor: "amount",
+          width: 10,
+          sortable: true,
+          render: NUM_CELL,
+        },
+        {
+          id: "progressAmount",
+          label: "Жараёнда",
+          accessor: "progressAmount",
+          width: 10,
+          sortable: true,
+          render: NUM_CELL,
+        },
+        {
+          id: "pendingAmount",
+          label: "Кутилмоқда",
+          accessor: "pendingAmount",
+          width: 10,
+          sortable: true,
+          render: NUM_CELL,
+        },
+        {
+          id: "planRestAmount",
+          label: "Смета қолдиғи",
+          accessor: "planRestAmount",
+          width: 10,
+          sortable: true,
+          render: NUM_CELL,
+        },
       ],
       actions:
         user && !user.roles.includes("FOREMAN")
           ? [
-              { label: "Сақлаш", icon: <Check className="w-4 h-4 text-green-600" />, onClick: () => handleSaveNew(), show: (row) => (row as any).id === "new", variant: "ghost" as const },
-              { label: "Бекор қилиш", icon: <X className="w-4 h-4 text-red-600" />, onClick: () => handleCancelNew(), show: (row) => (row as any).id === "new", variant: "ghost" as const },
-              { label: "Сақлаш", icon: <Check className="w-4 h-4 text-green-600" />, onClick: (row) => handleSaveEdit((row as any).resourceTypeId), show: (row) => editingId === (row as any).resourceTypeId, variant: "ghost" as const },
-              { label: "Бекор қилиш", icon: <X className="w-4 h-4 text-red-600" />, onClick: () => handleCancelEdit(), show: (row) => editingId === (row as any).resourceTypeId, variant: "ghost" as const },
+              {
+                label: "Сақлаш",
+                icon: <Check className="w-4 h-4 text-green-600" />,
+                onClick: () => handleSaveNew(),
+                show: (row) => (row as any).id === "new",
+                variant: "ghost" as const,
+              },
+              {
+                label: "Бекор қилиш",
+                icon: <X className="w-4 h-4 text-red-600" />,
+                onClick: () => handleCancelNew(),
+                show: (row) => (row as any).id === "new",
+                variant: "ghost" as const,
+              },
+              {
+                label: "Сақлаш",
+                icon: <Check className="w-4 h-4 text-green-600" />,
+                onClick: (row) => handleSaveEdit((row as any).resourceTypeId),
+                show: (row) => editingId === (row as any).resourceTypeId,
+                variant: "ghost" as const,
+              },
+              {
+                label: "Бекор қилиш",
+                icon: <X className="w-4 h-4 text-red-600" />,
+                onClick: () => handleCancelEdit(),
+                show: (row) => editingId === (row as any).resourceTypeId,
+                variant: "ghost" as const,
+              },
               {
                 label: "Ўчириш",
                 icon: <Trash2 className="w-4 h-4 text-red-600" />,
@@ -268,6 +341,6 @@ export function useInstrumentTableConfig(
       handleDeleteClick,
       handleSortChange,
       onRowClick,
-    ]
+    ],
   );
 }

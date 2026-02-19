@@ -19,6 +19,7 @@ export const useInstrumentsData = () => {
   >([]);
   const [allData, setAllData] = useState<InstrumentItem[]>([]);
   const [page, setPage] = useState(0);
+  const [refreshKey, setRefreshKey] = useState(0);
   const [hasMore, setHasMore] = useState(true);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -60,7 +61,7 @@ export const useInstrumentsData = () => {
       selectedCategory,
       selectedUnit,
       sorts,
-    ]
+    ],
   );
 
   useEffect(() => {
@@ -103,29 +104,27 @@ export const useInstrumentsData = () => {
     return () => {
       cancelled = true;
     };
-  }, [page, fetchPage]);
+  }, [page, fetchPage, refreshKey]);
 
   useEffect(() => {
     const el = observerRef.current;
     if (!el || !hasMore || loading) return;
     const observer = new IntersectionObserver(
       (entries) => {
-        if (
-          entries[0]?.isIntersecting &&
-          hasMore &&
-          !loading &&
-          !loadingMore
-        ) {
+        if (entries[0]?.isIntersecting && hasMore && !loading && !loadingMore) {
           setPage((p) => p + 1);
         }
       },
-      { threshold: 0.1 }
+      { threshold: 0.1 },
     );
     observer.observe(el);
     return () => observer.unobserve(el);
   }, [hasMore, loading, loadingMore, allData.length]);
 
-  const refetch = useCallback(() => setPage(0), []);
+  const refetch = useCallback(() => {
+    setPage(0);
+    setRefreshKey((k) => k + 1);
+  }, []);
 
   const handleBuildingChange = useCallback((value: string) => {
     setSelectedBuilding(value);
@@ -147,7 +146,7 @@ export const useInstrumentsData = () => {
       setSorts(newSorts);
       setPage(0);
     },
-    []
+    [],
   );
 
   return {

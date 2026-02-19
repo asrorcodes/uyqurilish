@@ -12,10 +12,7 @@ import { Label } from "@/components/ui/label";
 import { EditableCombobox } from "@/components/common/EditableCombobox";
 import { Loader2 } from "lucide-react";
 
-// ─── Types ────────────────────────────────────────────────────────────────────
-
 type MaterialType =
-  | "WORK"
   | "MATERIAL"
   | "TECHNIQUE"
   | "INSTRUMENT"
@@ -30,80 +27,94 @@ export interface MaterialFormValues {
   type: MaterialType;
 }
 
+type FormFields = Omit<MaterialFormValues, "type">;
+
 interface Option {
   label: string;
   value: string;
+}
+
+export interface MaterialInitialValues {
+  name?: string;
+  code?: string;
+  category?: string;
+  category_id?: number;
+  unit?: string;
+  unit_id?: number;
 }
 
 export interface MaterialDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   mode: "create" | "edit";
-  initialValues?: Partial<MaterialFormValues>;
+  type: MaterialType;
+  initialValues?: MaterialInitialValues;
   categoryOptions: Option[];
   unitOptions: Option[];
   onSubmit: (values: MaterialFormValues) => Promise<void>;
 }
 
-// ─── Constants ────────────────────────────────────────────────────────────────
-
-const TYPE_OPTIONS: Option[] = [
-  { label: "Материал", value: "MATERIAL" },
-  { label: "Иш", value: "WORK" },
-  { label: "Техника", value: "TECHNIQUE" },
-  { label: "Асбоб-ускуна", value: "INSTRUMENT" },
-  { label: "Иш ҳақи", value: "SALARY" },
-  { label: "Бошқа", value: "OTHER" },
-];
-
-const DEFAULT_VALUES: MaterialFormValues = {
+const DEFAULT_VALUES: FormFields = {
   name: "",
   code: "",
   category: "",
   unit: "",
-  type: "MATERIAL",
 };
 
-// ─── Validation ───────────────────────────────────────────────────────────────
-
-function validate(values: MaterialFormValues): Record<string, string> {
+function validate(values: FormFields): Record<string, string> {
   const errors: Record<string, string> = {};
   if (!values.name.trim()) errors.name = "Ном киритилиши шарт";
   if (!values.code.trim()) errors.code = "Код киритилиши шарт";
   if (!values.category.trim()) errors.category = "Категория танланиши шарт";
   if (!values.unit.trim()) errors.unit = "Бирлик танланиши шарт";
-  if (!values.type) errors.type = "Тур танланиши шарт";
   return errors;
 }
 
-// ─── Component ────────────────────────────────────────────────────────────────
+const DIALOG_TITLES: Record<MaterialType, { create: string; edit: string }> = {
+  MATERIAL: { create: "Янги материал қўшиш", edit: "Материални таҳрирлаш" },
+  INSTRUMENT: { create: "Янги асбоб қўшиш", edit: "Асбобни таҳрирлаш" },
+  TECHNIQUE: { create: "Янги техника қўшиш", edit: "Техникани таҳрирлаш" },
+  SALARY: { create: "Янги маош қўшиш", edit: "Маошни таҳрирлаш" },
+  OTHER: { create: "Янги элемент қўшиш", edit: "Элементни таҳрирлаш" },
+};
 
 export function MaterialDialog({
   open,
   onOpenChange,
   mode,
+  type,
   initialValues,
   categoryOptions,
   unitOptions,
   onSubmit,
 }: MaterialDialogProps) {
-  const [values, setValues] = useState<MaterialFormValues>(DEFAULT_VALUES);
+  const [values, setValues] = useState<FormFields>(DEFAULT_VALUES);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (open) {
-      setValues({ ...DEFAULT_VALUES, ...initialValues });
+      const categoryValue = initialValues?.category_id
+        ? String(initialValues.category_id)
+        : (initialValues?.category ?? "");
+
+      const unitValue = initialValues?.unit_id
+        ? String(initialValues.unit_id)
+        : (initialValues?.unit ?? "");
+
+      setValues({
+        name: initialValues?.name ?? "",
+        code: initialValues?.code ?? "",
+        category: categoryValue,
+        unit: unitValue,
+      });
       setErrors({});
       setSubmitError(null);
     }
-  }, [open]);
+  }, [open, initialValues]);
 
-  const set = <K extends keyof MaterialFormValues>(
-    key: K,
-    val: MaterialFormValues[K],
-  ) => {
+  const set = <K extends keyof FormFields>(key: K, val: FormFields[K]) => {
     setValues((prev) => ({ ...prev, [key]: val }));
     setErrors((prev) => {
       if (!prev[key]) return prev;
@@ -122,7 +133,7 @@ export function MaterialDialog({
     try {
       setLoading(true);
       setSubmitError(null);
-      await onSubmit(values);
+      await onSubmit({ ...values, type });
       onOpenChange(false);
     } catch (e: any) {
       setSubmitError(
@@ -138,20 +149,21 @@ export function MaterialDialog({
     onOpenChange(val);
   };
 
+  const title =
+    DIALOG_TITLES[type]?.[mode] ??
+    (mode === "create" ? "Янги элемент қўшиш" : "Таҳрирлаш");
+
   return (
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-[480px]">
         <DialogHeader>
-          <DialogTitle>
-            {mode === "create" ? "Янги материал қўшиш" : "Материални таҳрирлаш"}
-          </DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
 
         <div className="grid gap-4 py-2">
-          {/* Nom */}
           <Field label="Номи" error={errors.name} required>
             <Input
-              placeholder="Материал номи"
+              placeholder="Номи"
               value={values.name}
               onChange={(e) => set("name", e.target.value)}
               className={
@@ -160,7 +172,6 @@ export function MaterialDialog({
             />
           </Field>
 
-          {/* Kod */}
           <Field label="Код" error={errors.code} required>
             <Input
               placeholder="Масалан: MAT-001"
@@ -172,19 +183,6 @@ export function MaterialDialog({
             />
           </Field>
 
-          {/* Tur */}
-          <Field label="Тур" error={errors.type} required>
-            <EditableCombobox
-              value={values.type}
-              options={TYPE_OPTIONS}
-              onChange={(val) => set("type", val as MaterialType)}
-              placeholder="Тур танланг"
-              allowCustomValue={false}
-              searchEnabled={false}
-            />
-          </Field>
-
-          {/* Kategoriya */}
           <Field label="Категория" error={errors.category} required>
             <EditableCombobox
               value={values.category}
@@ -193,11 +191,10 @@ export function MaterialDialog({
               placeholder="Категория танланг"
               searchPlaceholder="Категория қидириш..."
               emptyMessage="Категория топилмади"
-              allowCustomValue
+              allowCustomValue={true}
             />
           </Field>
 
-          {/* O'lchov birligi */}
           <Field label="Ўлчов бирлиги" error={errors.unit} required>
             <EditableCombobox
               value={values.unit}
@@ -206,11 +203,10 @@ export function MaterialDialog({
               placeholder="Бирлик танланг"
               searchPlaceholder="Бирлик қидириш..."
               emptyMessage="Бирлик топилмади"
-              allowCustomValue
+              allowCustomValue={true}
             />
           </Field>
 
-          {/* Submit error */}
           {submitError && (
             <div className="text-sm text-red-600 bg-red-50 border border-red-200 rounded px-3 py-2">
               {submitError}
@@ -226,7 +222,11 @@ export function MaterialDialog({
           >
             Бекор қилиш
           </Button>
-          <Button onClick={handleSubmit} disabled={loading} className="bg-[#635bff] text-white">
+          <Button
+            onClick={handleSubmit}
+            disabled={loading}
+            className="bg-[#635bff] text-white"
+          >
             {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {mode === "create" ? "Қўшиш" : "Сақлаш"}
           </Button>
@@ -235,8 +235,6 @@ export function MaterialDialog({
     </Dialog>
   );
 }
-
-// ─── Field wrapper ────────────────────────────────────────────────────────────
 
 function Field({
   label,

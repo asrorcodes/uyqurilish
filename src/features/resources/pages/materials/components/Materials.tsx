@@ -34,7 +34,12 @@ import { ImageUploadDialog } from "@/features/resources/components/ImageUploadDi
 import { ImagePreviewDialog } from "@/features/resources/components/ImagePreviewDialog";
 import { useDynamicHeight } from "@/hooks/useDynamicHeight";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
-import { MaterialDialog, type MaterialFormValues } from "./MaterialDialog";
+import {
+  MaterialDialog,
+  type MaterialFormValues,
+  type MaterialInitialValues,
+} from "./MaterialDialog";
+import { getResourceTypeById } from "@/features/resources/api/resourceBoardApi";
 
 function getTodayDate() {
   const today = new Date();
@@ -117,7 +122,7 @@ const Materials = () => {
   const [formDialogOpen, setFormDialogOpen] = useState(false);
   const [formMode, setFormMode] = useState<"create" | "edit">("create");
   const [formInitialValues, setFormInitialValues] =
-    useState<Partial<MaterialFormValues>>();
+    useState<Partial<MaterialInitialValues>>();
 
   const filtersRef = useRef<HTMLDivElement>(null);
   const tableHeight = useDynamicHeight(
@@ -147,7 +152,7 @@ const Materials = () => {
         id: cat.id,
         name: cat.name,
         value: cat.id.toString(),
-        label: cat.name, // ← shu qo'shiladi
+        label: cat.name,
       })) ?? [],
     [categoriesAll],
   );
@@ -168,6 +173,15 @@ const Materials = () => {
     [unit],
   );
 
+  const categoryOptions = useMemo(
+    () =>
+      categoriesAll?.map((c: any) => ({
+        value: c.name,
+        label: c.name,
+      })) ?? [],
+    [categoriesAll],
+  );
+
   useEffect(() => {
     const res = getPermissionsFromStorage();
     const list = res?.data || [];
@@ -175,9 +189,48 @@ const Materials = () => {
     setCanCreate(Boolean(item?.permission?.isCreate));
   }, []);
 
+  const handleSubmit = async (values: MaterialFormValues) => {
+    if (formMode === "create") {
+      const data: MaterialCreateRequest = {
+        name: values.name,
+        code: values.code,
+        category: values.category,
+        unit: values.unit,
+        type: "MATERIAL",
+      };
+      const res = await createMaterial(data);
+      if (res.success) {
+        toast.success("Муваффақиятли", " Техника яратилди");
+      } else {
+        toast.error(
+          "Хатолик",
+          res.error ?? "Техника яратишда хатолик юз берди",
+        );
+      }
+    } else {
+      const data: MaterialUpdateRequest = {
+        name: values.name,
+        code: values.code,
+        category: values.category,
+        unit: values.unit,
+        type: "MATERIAL",
+      };
+      const res = await updateMaterial(selectedMaterial?.id!, data);
+      if (res.success) {
+        toast.success("Муваффақиятли", "Техника янгиланди");
+      } else {
+        toast.error(
+          "Хатолик",
+          res.error ?? "Техника янгилашда хатолик юз берди",
+        );
+      }
+    }
+  };
+
   const createMaterial = useCallback(async (data: MaterialCreateRequest) => {
     try {
       await materialCreate(data);
+      refetch();
       return { success: true };
     } catch (err: any) {
       console.error("Create Error:", err);
@@ -189,6 +242,7 @@ const Materials = () => {
     async (id: number, data: MaterialUpdateRequest) => {
       try {
         await materialUpdate(id, data);
+        refetch();
         return { success: true };
       } catch (err: any) {
         console.error("Update Error:", err);
@@ -389,15 +443,24 @@ const Materials = () => {
   //   [handleStartEdit],
   // );
 
-  const handleOpenEdit = (material: MaterialItem) => {
+  const handleOpenEdit = async (material: MaterialItem) => {
     setSelectedMaterial(material);
     setFormMode("edit");
-    setFormInitialValues({
-      name: material.materialType,
-      code: material.code,
-      unit: material.unit,
-      type: "MATERIAL",
-    });
+    try {
+      const data = await getResourceTypeById(material.id);
+      const categoryName =
+        categoriesAll?.find((c: any) => c.id === data.category_id)?.name ?? "";
+
+      setFormInitialValues({
+        name: data.name,
+        code: data.code,
+        category: categoryName,
+        unit: material.unit,
+      });
+    } catch (e) {
+      toast.error("Хатолик", "Маълумот юклашда хатолик юз берди");
+      return;
+    }
     setFormDialogOpen(true);
   };
 
@@ -838,31 +901,11 @@ const Materials = () => {
         open={formDialogOpen}
         onOpenChange={setFormDialogOpen}
         mode={formMode}
+        type="MATERIAL"
         initialValues={formInitialValues}
-        categoryOptions={categoryOptionsForFilter}
+        categoryOptions={categoryOptions}
         unitOptions={unitOptions}
-        onSubmit={async (values) => {
-          if (formMode === "create") {
-            const data: MaterialCreateRequest = {
-              name: values.name,
-              code: values.code,
-              category: values.category,
-              unit: values.unit,
-              type: "MATERIAL",
-            };
-            await materialCreate(data);
-          } else {
-            const data: MaterialUpdateRequest = {
-              name: values.name,
-              code: values.code,
-              category: values.category,
-              unit: values.unit,
-              type: "MATERIAL",
-            };
-            await materialUpdate(selectedMaterial!.resourceTypeId, data);
-          }
-          refetch();
-        }}
+        onSubmit={handleSubmit}
       />
     </div>
   );
