@@ -69,6 +69,9 @@ export const useEstimateResources = ({
   const [allSelectedItems, setAllSelectedItems] = useState<
     Record<number, { item: ResourceItem; tab: "MATERIAL" | "INSTRUMENT" | "TECHNIQUE" }>
   >({});
+  /** WAREHOUSEMAN: Миқдор Омбордадан ошганда qizil border uchun (ogohlantirish) */
+  const [quantityExceededId, setQuantityExceededId] = useState<number | null>(null);
+  const exceededTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   
   // Track if we've already fetched for this combination of open + requiredWorkId
   const hasFetchedRef = useRef<string>('');
@@ -99,16 +102,11 @@ export const useEstimateResources = ({
     };
   };
 
-  // Reset pagination when switching tab (but preserve selections)
+  // Reset pagination when switching tab (selectedIds faqat checkbox orqali o'zgaradi — allSelectedItems dan sync qilinmaydi)
   useEffect(() => {
     if (!open) return;
     setPage(0);
-    // Restore selectedIds for current tab from allSelectedItems
-    const currentTabSelectedIds = Object.entries(allSelectedItems)
-      .filter(([_, { tab: itemTab }]) => itemTab === tab)
-      .map(([id]) => Number(id));
-    setSelectedIds(currentTabSelectedIds);
-  }, [tab, open, allSelectedItems]);
+  }, [tab, open]);
 
   // Clear all selections when modal closes
   useEffect(() => {
@@ -222,26 +220,16 @@ export const useEstimateResources = ({
       //   return newState;
       // });
     } else {
-      // Add to selection
+      // Add to selection (faqat "Resurs so'rash" tugmasi uchun — quantities o'rnatilmaydi, shuning uchun "Танланган ресурслар"ga qo'shilmaydi)
       setSelectedIds((prev) => {
         if (prev.includes(id)) return prev;
         return [...prev, id];
       });
-      // Quantities ni yangilash - agar mavjud bo'lmasa, estimateAmount yoki 0 qo'yamiz
-      setQuantities((prev) => {
-        if (prev[id] !== undefined) return prev;
-        // Agar estimateAmount mavjud bo'lsa, uni ishlatamiz, aks holda 0
-        const initialQuantity = (item.estimateAmount !== null && item.estimateAmount !== undefined && item.estimateAmount > 0)
-          ? item.estimateAmount
-          : 0;
-        return { ...prev, [id]: initialQuantity };
-      });
       setAllSelectedItems((prev) => {
-        // Agar allaqachon tanlangan bo'lsa, yangilamaymiz
         if (prev[id]) return prev;
         return {
-        ...prev,
-        [id]: { item, tab },
+          ...prev,
+          [id]: { item, tab },
         };
       });
     }
@@ -280,8 +268,31 @@ export const useEstimateResources = ({
   };
 
   const updateQuantity = (id: number, value: number) => {
-    setQuantities((prev) => ({ ...prev, [id]: value }));
+    const item = items.find((i) => i.resourceTypeId === id);
+    const maxAmount =
+      tab !== "TECHNIQUE" && item != null && typeof item.amount === "number"
+        ? item.amount
+        : undefined;
+    const clamped =
+      maxAmount != null && value > maxAmount ? maxAmount : value;
+    if (maxAmount != null && value > maxAmount) {
+      if (exceededTimeoutRef.current) clearTimeout(exceededTimeoutRef.current);
+      setQuantityExceededId(id);
+      exceededTimeoutRef.current = setTimeout(() => {
+        setQuantityExceededId(null);
+        exceededTimeoutRef.current = null;
+      }, 2500);
+    }
+    setQuantities((prev) => ({ ...prev, [id]: clamped }));
   };
+
+  const clearQuantityExceeded = useCallback(() => {
+    if (exceededTimeoutRef.current) {
+      clearTimeout(exceededTimeoutRef.current);
+      exceededTimeoutRef.current = null;
+    }
+    setQuantityExceededId(null);
+  }, []);
 
   const updateUnitPrice = (id: number, value: number) => {
     setUnitPrices((prev) => ({ ...prev, [id]: value }));
@@ -292,6 +303,23 @@ export const useEstimateResources = ({
       ...item,
       tab,
     }));
+  };
+
+  /** Миқдор > 0 kiritilganda "Танланган ресурслар"ga qo'shish uchun — faqat allSelectedItems, selectedIds (checkbox) yangilanmaydi */
+  const ensureItemInSummary = (id: number, item: ResourceItem, itemTab: "MATERIAL" | "INSTRUMENT" | "TECHNIQUE") => {
+    setAllSelectedItems((prev) => {
+      if (prev[id]) return prev;
+      return { ...prev, [id]: { item, tab: itemTab } };
+    });
+  };
+
+  /** Миқдор 0 qilinganda "Танланган ресурслар"dan olib tashlash — faqat allSelectedItems, checkbox holati o'zgarmaydi */
+  const removeItemFromSummary = (id: number) => {
+    setAllSelectedItems((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
   };
 
   return {
@@ -307,6 +335,8 @@ export const useEstimateResources = ({
     quantities,
     unitPrices,
     allSelected,
+    quantityExceededId,
+    clearQuantityExceeded,
     setTab,
     setSearch,
     setPage,
@@ -315,6 +345,8 @@ export const useEstimateResources = ({
     toggleSelectAll,
     updateQuantity,
     updateUnitPrice,
+    ensureItemInSummary,
+    removeItemFromSummary,
     getAllSelectedItems,
     refetch: fetchData,
   };

@@ -237,10 +237,14 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
     selectedIds,
     quantities,
     unitPrices,
+    quantityExceededId,
+    clearQuantityExceeded,
     setTab,
     toggleSelect,
     updateQuantity,
     updateUnitPrice,
+    ensureItemInSummary,
+    removeItemFromSummary,
     getAllSelectedItems,
     refetch: refetchResources,
   } = useEstimateResources({
@@ -1174,6 +1178,8 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
                     toggleSelect={toggleSelect}
                     quantities={quantities}
                     updateQuantity={updateQuantity}
+                    ensureItemInSummary={ensureItemInSummary}
+                    removeItemFromSummary={removeItemFromSummary}
                     unitPrices={unitPrices}
                     updateUnitPrice={updateUnitPrice}
                     work={work}
@@ -1189,6 +1195,8 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
                         : undefined
                     }
                     submitLoading={loading}
+                    quantityExceededId={quantityExceededId ?? undefined}
+                    onClearQuantityExceeded={clearQuantityExceeded}
                   />
 
                   {/* Pre-payments — WAREHOUSEMAN uchun yashiriladi */}

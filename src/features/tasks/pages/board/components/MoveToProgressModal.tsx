@@ -49,6 +49,7 @@ import { chiefCreate } from "@/features/chiefs/api/chiefApi";
 import { useRoles } from "@/features/chiefs/hooks/useChiefs";
 import type { ChiefCreateRequest } from "@/features/chiefs/types";
 import { useAppToast } from "@/components/common/Toast";
+import { getPermissionsFromStorage } from "@/shared/common/permissionApi";
 import type { BoardWorkItem, MoveToProgressRequest } from "../types";
 
 interface MoveToProgressModalProps {
@@ -94,6 +95,33 @@ export const MoveToProgressModal = ({
   const [createdWorkOrderId, setCreatedWorkOrderId] = useState<number | null>(
     null,
   );
+  const [effectivePermissions, setEffectivePermissions] = useState<
+    MoveToProgressModalProps["permissions"]
+  >(null);
+
+  useEffect(() => {
+    setEffectivePermissions(permissions ?? null);
+  }, [permissions]);
+
+  useEffect(() => {
+    if (!open) return;
+    if (permissions?.isCreate && permissions?.isUpdateStatus) return;
+    const res = getPermissionsFromStorage();
+    const list = res?.data ?? [];
+    const item = list.find((p: { name?: string }) => p?.name === "workrequest");
+    const perm = (item as { permission?: { isRequestMoney?: boolean; isCreate?: boolean; isUpdateStatus?: boolean; isUpdateChildStatus?: boolean; isUpdate?: boolean; isDelete?: boolean } })?.permission;
+    if (perm) {
+      setEffectivePermissions({
+        isRequestMoney: Boolean(perm.isRequestMoney),
+        isCreate: Boolean(perm.isCreate),
+        isUpdateStatus: Boolean(perm.isUpdateStatus),
+        isUpdateChildStatus: Boolean(perm.isUpdateChildStatus),
+        isUpdate: Boolean(perm.isUpdate),
+        isDelete: Boolean(perm.isDelete),
+      });
+    }
+  }, [open, permissions?.isCreate, permissions?.isUpdateStatus]);
+
   const [brigadirOpen, setBrigadirOpen] = useState(false);
   const [brigadirSearch, setBrigadirSearch] = useState("");
   const [workAmount, setWorkAmount] = useState<number>(0);
@@ -348,7 +376,7 @@ export const MoveToProgressModal = ({
   };
 
   const handleSubmit = async () => {
-    if (!permissions || !permissions.isCreate || !permissions.isUpdateStatus) {
+    if (!effectivePermissions?.isCreate || !effectivePermissions?.isUpdateStatus) {
       return;
     }
 
@@ -1348,9 +1376,8 @@ export const MoveToProgressModal = ({
               disabled={
                 loading ||
                 consumeLoading ||
-                !permissions ||
-                !permissions.isCreate ||
-                !permissions.isUpdateStatus ||
+                !effectivePermissions?.isCreate ||
+                !effectivePermissions?.isUpdateStatus ||
                 !buildingId ||
                 !buildingSectionId ||
                 !categoryName ||

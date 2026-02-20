@@ -1,4 +1,4 @@
-import { memo, useCallback, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Plus, MoreVertical, Loader2, Archive } from 'lucide-react';
 import {
   Popover,
@@ -239,6 +239,30 @@ export const KanbanColumn = memo(
       []
     );
 
+    const handleDragEnd = useCallback((e: React.DragEvent) => {
+      setDragOverIndex(null);
+      setDraggedWorkId(null);
+      setGhostHeight(null);
+      const target = e.currentTarget as HTMLElement;
+      target.querySelector('[data-dragging]')?.setAttribute('data-dragging', 'false');
+      document.querySelectorAll('[data-dragging="true"]').forEach((el) => {
+        el.setAttribute('data-dragging', 'false');
+      });
+    }, []);
+
+    useEffect(() => {
+      const onDocumentDragEnd = () => {
+        setDragOverIndex(null);
+        setDraggedWorkId(null);
+        setGhostHeight(null);
+        document.querySelectorAll('[data-dragging="true"]').forEach((el) => {
+          el.setAttribute('data-dragging', 'false');
+        });
+      };
+      document.addEventListener('dragend', onDocumentDragEnd);
+      return () => document.removeEventListener('dragend', onDocumentDragEnd);
+    }, []);
+
     return (
       <div className={`flex-1 min-w-[320px] flex flex-col`}>
         {/* Column header */}
@@ -413,6 +437,7 @@ export const KanbanColumn = memo(
                 data-card-index={index}
                 draggable={true}
                 onDragStart={(e) => handleDragStart(e, work)}
+                onDragEnd={handleDragEnd}
                 className={`transition-opacity ${
                   draggedWorkId === work.id ? 'opacity-50' : 'opacity-100'
                 }`}

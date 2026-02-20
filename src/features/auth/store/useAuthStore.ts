@@ -92,15 +92,13 @@ export const useAuthStore = create<AuthState>()(
         // 2. Barcha storage'larni tozalash
         localStorage.clear();
         sessionStorage.clear();
-        // 3. Zustand store'ni tozalash
+        // 3. Zustand store'ni tozalash — ProtectedRoute avtomatik /auth ga yo'naltiradi (sahifa qayta yuklanmasdan)
         set({
           user: null,
           accessToken: null,
           refreshToken: null,
           error: null,
         });
-        // 4. Login sahifasiga yo'naltirish
-        window.location.href = "/auth";
       },
     }),
     {
