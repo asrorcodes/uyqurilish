@@ -44,6 +44,7 @@ type UseEstimateResourcesProps = {
   requiredWorkId?: number;
   workAmount?: number;
   initialTab?: "MATERIAL" | "INSTRUMENT" | "TECHNIQUE";
+  restrictQuantityToWarehouse?: boolean;
 };
 
 export const useEstimateResources = ({
@@ -51,6 +52,7 @@ export const useEstimateResources = ({
   requiredWorkId,
   workAmount = 0,
   initialTab = "MATERIAL",
+  restrictQuantityToWarehouse = false,
 }: UseEstimateResourcesProps) => {
   const DEFAULT_PAGE_SIZE = 10;
 
@@ -270,7 +272,10 @@ export const useEstimateResources = ({
   const updateQuantity = (id: number, value: number) => {
     const item = items.find((i) => i.resourceTypeId === id);
     const maxAmount =
-      tab !== "TECHNIQUE" && item != null && typeof item.amount === "number"
+      restrictQuantityToWarehouse &&
+      tab !== "TECHNIQUE" &&
+      item != null &&
+      typeof item.amount === "number"
         ? item.amount
         : undefined;
     const clamped =

@@ -8,7 +8,6 @@ import {
   Wrench,
   Truck,
   X,
-  Undo2,
 } from "lucide-react";
 import { formatNumber, formatDateDisplay } from "../utils/editWorkOrderModalUtils";
 import type { WorkOrderResourceHistoryItem } from "../api/boardApi";
@@ -68,7 +67,10 @@ export interface HistorySectionProps {
   loading: boolean;
   error: string | null;
   onRefetch: () => void;
-  onOpenReturnModal: (item: WorkOrderResourceHistoryItem) => void;
+  /** WAREHOUSEMAN: Нарх ва Жами сумма Ҳаммаси/Материал/Техника табларида йўқ, фақат Инструмент да кўринади */
+  isWarehouseman?: boolean;
+  /** FOREMAN: Нарх ва Жами сумма барча табларда кўринмайди */
+  isForeman?: boolean;
 }
 
 export const HistorySection = memo(function HistorySection({
@@ -80,9 +82,12 @@ export const HistorySection = memo(function HistorySection({
   loading,
   error,
   onRefetch,
-  onOpenReturnModal,
+  isWarehouseman = false,
+  isForeman = false,
 }: HistorySectionProps) {
   const tabs: HistoryTab[] = ["all", "material", "instrument", "technique"];
+  const showPriceAndTotal =
+    !isForeman && (!isWarehouseman || tab === "instrument");
 
   return (
     <div className="border rounded-lg overflow-hidden">
@@ -113,10 +118,7 @@ export const HistorySection = memo(function HistorySection({
                   : items.filter(
                       (i) => i.type === TYPE_MAP[t as Exclude<HistoryTab, "all">],
                     );
-              const sum = filtered.reduce(
-                (s, i) => s + (i.price || 0) * (i.amount || 0),
-                0,
-              );
+              const count = filtered.length;
               return (
                 <button
                   key={t}
@@ -127,7 +129,7 @@ export const HistorySection = memo(function HistorySection({
                       : "text-gray-600 hover:text-gray-900"
                   }`}
                 >
-                  {TAB_LABELS[t]} ({sum.toLocaleString()})
+                  {TAB_LABELS[t]} ({count})
                 </button>
               );
             })}
@@ -149,22 +151,23 @@ export const HistorySection = memo(function HistorySection({
                   <th className="px-4 py-2 text-right text-xs font-medium text-gray-600">
                     Миқдор
                   </th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-gray-600">
-                    Нарх
-                  </th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-gray-600">
-                    Жами сумма
-                  </th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-gray-600">
-                    Қайтариш
-                  </th>
+                  {showPriceAndTotal && (
+                    <>
+                      <th className="px-4 py-2 text-right text-xs font-medium text-gray-600">
+                        Нарх
+                      </th>
+                      <th className="px-4 py-2 text-right text-xs font-medium text-gray-600">
+                        Жами сумма
+                      </th>
+                    </>
+                  )}
                 </tr>
               </thead>
               <tbody className="divide-y">
                 {loading && (
                   <tr>
                     <td
-                      colSpan={7}
+                      colSpan={showPriceAndTotal ? 6 : 4}
                       className="px-4 py-4 text-center text-sm text-gray-500"
                     >
                       Маълумот юкланмоқда...
@@ -173,7 +176,7 @@ export const HistorySection = memo(function HistorySection({
                 )}
                 {error && !loading && (
                   <tr>
-                    <td colSpan={7} className="px-4 py-4 text-center">
+                    <td colSpan={showPriceAndTotal ? 6 : 4} className="px-4 py-4 text-center">
                       <div className="flex flex-col items-center gap-3">
                         <div className="text-sm text-red-600 font-medium">
                           {error}
@@ -190,7 +193,7 @@ export const HistorySection = memo(function HistorySection({
                   items.length === 0 && (
                     <tr>
                       <td
-                        colSpan={7}
+                        colSpan={showPriceAndTotal ? 6 : 4}
                         className="px-4 py-4 text-center text-sm text-gray-500"
                       >
                         Ресурслар тарихи топилмади
@@ -248,21 +251,16 @@ export const HistorySection = memo(function HistorySection({
                           <td className="px-4 py-3 text-sm text-gray-700 text-right">
                             {formatNumber(item.amount)} {item.unit}
                           </td>
-                          <td className="px-4 py-3 text-sm text-gray-700 text-right">
-                            {formatNumber(item.price || 0)}
-                          </td>
-                          <td className="px-4 py-3 text-sm font-medium text-gray-900 text-right">
-                            {formatNumber(total)}
-                          </td>
-                          <td className="px-4 py-3 text-right">
-                            <button
-                              onClick={() => onOpenReturnModal(item)}
-                              className="flex items-center gap-1.5 text-blue-600 hover:text-blue-700 hover:underline text-sm"
-                            >
-                              <Undo2 size={16} />
-                              Қайтариб олиш
-                            </button>
-                          </td>
+                          {showPriceAndTotal && (
+                            <>
+                              <td className="px-4 py-3 text-sm text-gray-700 text-right">
+                                {formatNumber(item.price || 0)}
+                              </td>
+                              <td className="px-4 py-3 text-sm font-medium text-gray-900 text-right">
+                                {formatNumber(total)}
+                              </td>
+                            </>
+                          )}
                         </tr>
                       );
                     })}

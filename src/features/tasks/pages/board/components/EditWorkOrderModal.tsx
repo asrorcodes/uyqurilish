@@ -251,6 +251,7 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
     open: open && !!work && resourcesOpen,
     requiredWorkId: requiredWorkId ?? work?.requiredWorkId ?? work?.id,
     workAmount: amount || 0,
+    restrictQuantityToWarehouse: isWarehouseman,
   });
 
   useEffect(() => {
@@ -771,12 +772,15 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
   };
 
   useEffect(() => {
-    if (!historyOpen || !work?.id) return;
+    const shouldFetch =
+      work?.id &&
+      (historyOpen || (resourcesOpen && isWarehouseman));
+    if (!shouldFetch) return;
     const fetchHistory = async () => {
       try {
         setHistoryLoading(true);
         setHistoryError(null);
-        const data = await getWorkOrderResources(work.id);
+        const data = await getWorkOrderResources(work!.id);
         setHistoryItems(data || []);
       } catch (error: any) {
         setHistoryItems([]);
@@ -790,7 +794,7 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
       }
     };
     fetchHistory();
-  }, [historyOpen, work?.id]);
+  }, [historyOpen, resourcesOpen, isWarehouseman, work?.id]);
 
   useEffect(() => {
     if (prePaymentsOpen && work?.id) {
@@ -1197,6 +1201,10 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
                     submitLoading={loading}
                     quantityExceededId={quantityExceededId ?? undefined}
                     onClearQuantityExceeded={clearQuantityExceeded}
+                    historyItems={isWarehouseman ? historyItems : undefined}
+                    onOpenReturnModal={
+                      isWarehouseman ? handleOpenReturnModal : undefined
+                    }
                   />
 
                   {/* Pre-payments — WAREHOUSEMAN uchun yashiriladi */}
@@ -1268,7 +1276,8 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
                         setHistoryLoading(false);
                       }
                     }}
-                    onOpenReturnModal={handleOpenReturnModal}
+                    isWarehouseman={isWarehouseman}
+                    isForeman={isForeman}
                   />
 
                   <FilesSection

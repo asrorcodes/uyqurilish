@@ -14,6 +14,7 @@ import {
   ChevronUp,
   Search,
   Plus,
+  Undo2,
 } from "lucide-react";
 import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
 import {
@@ -22,7 +23,10 @@ import {
   getDisplayName,
 } from "../utils/editWorkOrderModalUtils";
 import type { ResourceItem } from "../hooks/useEstimateResources";
-import type { ResourceSelectionItem } from "../api/boardApi";
+import type {
+  ResourceSelectionItem,
+  WorkOrderResourceHistoryItem,
+} from "../api/boardApi";
 import type { BoardWorkItem } from "../types";
 
 type ResourceTab = "MATERIAL" | "INSTRUMENT" | "TECHNIQUE";
@@ -78,9 +82,11 @@ export interface ResourcesSectionProps {
     quantity: number,
     unitPrice?: number
   ) => void;
-  /** Миқдор Омбордадан ошганida qizil border (ogohlantirish) */
   quantityExceededId?: number;
   onClearQuantityExceeded?: () => void;
+  /** WAREHOUSEMAN: тарихдаги ишлатилган ресурслар — "Қайтариб олиш" учун */
+  historyItems?: WorkOrderResourceHistoryItem[];
+  onOpenReturnModal?: (item: WorkOrderResourceHistoryItem) => void;
 }
 
 export const ResourcesSection = memo(function ResourcesSection({
@@ -124,12 +130,15 @@ export const ResourcesSection = memo(function ResourcesSection({
   submitLoading,
   quantityExceededId,
   onClearQuantityExceeded,
+  historyItems = [],
+  onOpenReturnModal,
 }: ResourcesSectionProps) {
   const isArchived = currentStatus === "ARCHIVED";
   const isFinished = currentStatus === "FINISHED";
   const showCheckboxes = (isWarehouseman || canRequestResource) && !isFinished;
   const canEditResources =
     isForeman || (!isArchived && !isFinished);
+  const canEditQuantity = !isForeman && !isArchived && !isFinished;
   const inputFinishedClass = isFinished ? "text-black placeholder:text-black" : "";
 
   return (
@@ -152,7 +161,6 @@ export const ResourcesSection = memo(function ResourcesSection({
 
       {open && (
         <div className="p-4">
-          {/* Tabs */}
           <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
             <div className="flex gap-2 bg-gray-100 rounded-full p-1">
               <button
@@ -310,7 +318,6 @@ export const ResourcesSection = memo(function ResourcesSection({
             </div>
           </div>
 
-          {/* Table */}
           <div className="border rounded-xl overflow-hidden">
             <div className="flex items-center justify-end px-4 py-2 bg-gray-50 border-b">
               <span className="text-sm text-gray-600">Жами: {total}</span>
@@ -343,9 +350,15 @@ export const ResourcesSection = memo(function ResourcesSection({
                       <th className="text-left py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap">
                         Номи
                       </th>
-                      <th className="text-left py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap">
-                        Код
-                      </th>
+                      {isWarehouseman && onOpenReturnModal ? (
+                        <th className="text-left py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap">
+                          Қайтариш
+                        </th>
+                      ) : (
+                        <th className="text-left py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap">
+                          Код
+                        </th>
+                      )}
                       <th className="text-left py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap">
                         Бирлик
                       </th>
@@ -370,12 +383,12 @@ export const ResourcesSection = memo(function ResourcesSection({
                           Бирлик нарх (база)
                         </th>
                       )}
-                      {canEditResources && (
+                      {(canEditResources || isForeman) && (
                         <th className="text-right py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap min-w-[90px]">
                           Миқдор
                         </th>
                       )}
-                      {tab === "TECHNIQUE" && canEditResources && (
+                      {tab === "TECHNIQUE" && (canEditResources || isForeman) && (
                         <th className="text-right py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap min-w-[90px]">
                           Бирлик нарх (киритиш)
                         </th>
@@ -413,8 +426,11 @@ export const ResourcesSection = memo(function ResourcesSection({
                               ? Number(value.toFixed(2))
                               : value ?? 0;
                           updateQuantity(item.resourceTypeId, formattedValue);
-                          // "Танланган ресурслар"ga qo'shish/olib tashlash — checkbox (selectedIds) yangilanmaydi, faqat bosilganda belgilanadi
-                          if (formattedValue > 0) {
+                          const effectiveQty =
+                            isWarehouseman && tab !== "TECHNIQUE" && warehouseAmount >= 0 && formattedValue > warehouseAmount
+                              ? warehouseAmount
+                              : formattedValue;
+                          if (effectiveQty > 0) {
                             ensureItemInSummary?.(item.resourceTypeId, item, tab);
                           } else {
                             removeItemFromSummary?.(item.resourceTypeId);
@@ -468,9 +484,42 @@ export const ResourcesSection = memo(function ResourcesSection({
                           >
                             {nameDisplay}
                           </td>
-                          <td className="py-1.5 px-2 text-gray-600 whitespace-nowrap">
-                            {item.code || "—"}
-                          </td>
+                          {isWarehouseman && onOpenReturnModal ? (
+                            <td className="py-1.5 px-2 text-gray-600 whitespace-nowrap align-top">
+                              {(() => {
+                                const rowHistory = (historyItems ?? []).filter(
+                                  (h) => h.resourceTypeId === item.resourceTypeId,
+                                );
+                                if (rowHistory.length === 0) {
+                                  return (
+                                    <span className="text-gray-400 text-xs">
+                                      —
+                                    </span>
+                                  );
+                                }
+                                return rowHistory.map((historyItem) => (
+                                  <button
+                                    key={historyItem.id}
+                                    type="button"
+                                    onClick={() =>
+                                      onOpenReturnModal(historyItem)
+                                    }
+                                    className="flex items-center justify-center text-blue-600 hover:text-blue-700 hover:underline text-xs mb-1 last:mb-0"
+                                    title={`Қайтариб олиш ${formatNumber(historyItem.amount)} ${historyItem.unit}`}
+                                  >
+                                    <Undo2 size={14} />
+                                    {/* Қайтариб олиш{" "}
+                                    {formatNumber(historyItem.amount)}{" "}
+                                    {historyItem.unit} */}
+                                  </button>
+                                ));
+                              })()}
+                            </td>
+                          ) : (
+                            <td className="py-1.5 px-2 text-gray-600 whitespace-nowrap">
+                              {item.code || "—"}
+                            </td>
+                          )}
                           <td className="py-1.5 px-2 text-gray-600 whitespace-nowrap">
                             {item.unit || "—"}
                           </td>
@@ -495,54 +544,68 @@ export const ResourcesSection = memo(function ResourcesSection({
                               {formatNumber(item?.price)}
                             </td>
                           )}
-                          {canEditResources && (
+                          {(canEditResources || isForeman) && (
                             <td className="py-1 px-2">
-                              <FormattedNumberInput
-                                value={
-                                  typeof qty === "number"
-                                    ? Number(qty.toFixed(2))
-                                    : qty
-                                }
-                                onChange={handleQtyChange}
-                                disabled={isDisabled}
-                                className={`h-8 text-right w-full min-w-[70px] ${inputFinishedClass} ${
-                                  isQuantityExceeded
-                                    ? "border-2 border-red-500 focus-visible:ring-red-500"
-                                    : ""
-                                }`}
-                                allowDecimals
-                                emptyWhenZero
-                                inputProps={{
-                                  onBlur: () => onClearQuantityExceeded?.(),
-                                }}
-                              />
-                              {isQuantityExceeded && (
-                                <p className="text-xs text-red-600 mt-0.5">
-                                  Омбордадан ошмаслиги керак (макс:{" "}
-                                  {formatNumber(warehouseAmount)})
-                                </p>
+                              {canEditQuantity ? (
+                                <>
+                                  <FormattedNumberInput
+                                    value={
+                                      typeof qty === "number"
+                                        ? Number(qty.toFixed(2))
+                                        : qty
+                                    }
+                                    onChange={handleQtyChange}
+                                    disabled={isDisabled}
+                                    className={`h-8 text-right w-full min-w-[70px] ${inputFinishedClass} ${
+                                      isQuantityExceeded
+                                        ? "border-2 border-red-500 focus-visible:ring-red-500"
+                                        : ""
+                                    }`}
+                                    allowDecimals
+                                    emptyWhenZero
+                                    inputProps={{
+                                      onBlur: () => onClearQuantityExceeded?.(),
+                                    }}
+                                  />
+                                  {isQuantityExceeded && (
+                                    <p className="text-xs text-red-600 mt-0.5">
+                                      Омбордадан ошмаслиги керак (макс:{" "}
+                                      {formatNumber(warehouseAmount)})
+                                    </p>
+                                  )}
+                                </>
+                              ) : (
+                                <span className="text-sm text-gray-700">
+                                  {formatNumber(qty)}
+                                </span>
                               )}
                             </td>
                           )}
-                          {tab === "TECHNIQUE" && canEditResources && (
+                          {tab === "TECHNIQUE" && (canEditResources || isForeman) && (
                             <td className="py-1 px-2">
-                              <FormattedNumberInput
-                                value={
-                                  unitPrices?.[item.resourceTypeId] ??
-                                  item.price ??
-                                  0
-                                }
-                                onChange={(value) => {
-                                  if (!isDisabled) {
-                                    updateUnitPrice(item.resourceTypeId, value);
+                              {canEditQuantity ? (
+                                <FormattedNumberInput
+                                  value={
+                                    unitPrices?.[item.resourceTypeId] ??
+                                    item.price ??
+                                    0
                                   }
-                                }}
-                                disabled={isDisabled}
-                                className={`h-8 text-right w-full min-w-[70px] ${inputFinishedClass}`}
-                                allowDecimals
-                                emptyWhenZero
-                                placeholder="0"
-                              />
+                                  onChange={(value) => {
+                                    if (!isDisabled) {
+                                      updateUnitPrice(item.resourceTypeId, value);
+                                    }
+                                  }}
+                                  disabled={isDisabled}
+                                  className={`h-8 text-right w-full min-w-[70px] ${inputFinishedClass}`}
+                                  allowDecimals
+                                  emptyWhenZero
+                                  placeholder="0"
+                                />
+                              ) : (
+                                <span className="text-sm text-gray-700">
+                                  {formatNumber(unitPrices?.[item.resourceTypeId] ?? item.price ?? 0)}
+                                </span>
+                              )}
                             </td>
                           )}
                         </tr>
@@ -554,50 +617,49 @@ export const ResourcesSection = memo(function ResourcesSection({
             </div>
           </div>
 
-          {(() => {
-            // Faqat miqdori > 0 bo'lganlar — checkbox tanlagan lekin miqdor kiritilmagan resurslar ko'rinmasin
+          {!isForeman && (() => {
             const displaySummaryItems = summaryItems.filter(
               (item) => (quantities[item.resourceTypeId] ?? 0) > 0,
             );
             return displaySummaryItems.length > 0 ? (
-            <div className="border rounded-xl bg-gray-50 p-4 mt-4">
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-sm font-semibold text-gray-700">
-                  Танланган ресурслар
-                </span>
-                <span className="text-xs text-gray-500">
-                  {displaySummaryItems.length} та
-                </span>
+              <div className="border rounded-xl bg-gray-50 p-4 mt-4">
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-sm font-semibold text-gray-700">
+                    Танланган ресурслар
+                  </span>
+                  <span className="text-xs text-gray-500">
+                    {displaySummaryItems.length} та
+                  </span>
+                </div>
+                <div className="space-y-2 max-h-[120px] overflow-y-auto">
+                  {displaySummaryItems.map((item) => {
+                    const qty = quantities[item.resourceTypeId] ?? 0;
+                    return (
+                      <div
+                        key={item.resourceTypeId}
+                        className="flex items-center justify-between text-sm bg-white px-3 py-2 rounded border"
+                      >
+                        <span className="font-medium truncate max-w-[200px]">
+                          {getDisplayName(item.materialType) || "—"}
+                        </span>
+                        <span className="text-gray-600">
+                          {formatNumberWithDecimals(qty)} {item.unit || ""}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="mt-4 flex justify-end">
+                  <Button
+                    type="button"
+                    onClick={onSpendResources}
+                    disabled={submitLoading}
+                    className="bg-[#635bff] hover:bg-[#5548d9] text-white"
+                  >
+                    {submitLoading ? "Юкланмоқда..." : "Ресурсни сарфлаш"}
+                  </Button>
+                </div>
               </div>
-              <div className="space-y-2 max-h-[120px] overflow-y-auto">
-                {displaySummaryItems.map((item) => {
-                  const qty = quantities[item.resourceTypeId] ?? 0;
-                  return (
-                    <div
-                      key={item.resourceTypeId}
-                      className="flex items-center justify-between text-sm bg-white px-3 py-2 rounded border"
-                    >
-                      <span className="font-medium truncate max-w-[200px]">
-                        {getDisplayName(item.materialType) || "—"}
-                      </span>
-                      <span className="text-gray-600">
-                        {formatNumberWithDecimals(qty)} {item.unit || ""}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-              <div className="mt-4 flex justify-end">
-                <Button
-                  type="button"
-                  onClick={onSpendResources}
-                  disabled={submitLoading}
-                  className="bg-[#635bff] hover:bg-[#5548d9]"
-                >
-                  {submitLoading ? "Юкланмоқда..." : "Ресурсни сарфлаш"}
-                </Button>
-              </div>
-            </div>
             ) : null;
           })()}
         </div>
