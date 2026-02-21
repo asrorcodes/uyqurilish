@@ -59,11 +59,11 @@ export const BoardFilters = memo(
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [localSearch]); // Only depend on localSearch for debouncing, filters and onFiltersChange are stable
 
-    // React Query hooks - ma'lumotlar cache'lanadi va avtomatik yangilanadi
+    // React Query hooks - WAREHOUSEMAN da boshqa endpointlar ishlatiladi
     const {
       data: buildings = [],
       isLoading: buildingsLoading,
-    } = useBuildings();
+    } = useBuildings(isWarehouseman);
 
     const {
       data: categories = [],
@@ -72,7 +72,7 @@ export const BoardFilters = memo(
 
     const {
       data: brigadirs = [],
-    } = useBrigadirsQuery(undefined);
+    } = useBrigadirsQuery(undefined, isWarehouseman);
 
     const updateFilter = useCallback(
       (k: keyof BoardFiltersType, v: any) => {

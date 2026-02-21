@@ -27,7 +27,6 @@ import { FormattedNumberInput } from '@/components/common/inputs/FormattedNumber
 import {
   Package,
   Wrench,
-  Truck,
   Search,
   ChevronDown,
   ChevronUp,
@@ -569,6 +568,7 @@ export const CreateWorkModal = ({
                           >
                             <Wrench size={16} /> Инструмент
                           </button>
+                          {/* Техника — hozircha kerak emas, keyinroq qayta ko'rib chiqamiz
                           <button
                             className={`flex items-center gap-2 px-4 py-2 rounded-full ${
                               resourcesTab === 'TECHNIQUE'
@@ -579,6 +579,7 @@ export const CreateWorkModal = ({
                           >
                             <Truck size={16} /> Техника
                           </button>
+                          */}
                         </div>
                         <div className="relative flex-1">
                           <Search

@@ -31,6 +31,10 @@ import {
   type PayWorkOrderRequest,
   type ReturnResourceRequest,
   type ResourceSelectionItem,
+  getResourcesByTypeIds,
+  putPlanResources,
+  postResourceType,
+  type CreateResourceTypeRequest,
 } from "../api/boardApi";
 import type { BoardWorkItem } from "../types";
 import { useAppToast } from "@/components/common/Toast";
@@ -146,6 +150,20 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
   const [addResourceUnitPrices, setAddResourceUnitPrices] = useState<
     Record<number, number>
   >({});
+  const [addResourceSubmitLoading, setAddResourceSubmitLoading] =
+    useState(false);
+  const [newResourceIdsForPlan, setNewResourceIdsForPlan] = useState<
+    number[]
+  >([]);
+  const [newResourceForm, setNewResourceForm] =
+    useState<CreateResourceTypeRequest>({
+      name: "",
+      code: "",
+      category: "",
+      unit: "",
+      type: "WORK",
+    });
+  const [newResourceCreating, setNewResourceCreating] = useState(false);
   const [showCreateBrigadir, setShowCreateBrigadir] = useState(false);
   const [creatingBrigadir, setCreatingBrigadir] = useState(false);
   const [newBrigadirData, setNewBrigadirData] = useState<ChiefCreateRequest>({
@@ -203,6 +221,7 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
   );
   const [requestError, setRequestError] = useState<string | null>(null);
   const [requestSubmitLoading, setRequestSubmitLoading] = useState(false);
+  const [requestItemsLoading, setRequestItemsLoading] = useState(false);
 
   const [isDetailsDirty, setIsDetailsDirty] = useState(false);
 
@@ -424,26 +443,42 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
     [buildings],
   );
 
-  const handleRequestResourcesClick = useCallback(() => {
-    const items = summaryItems.map((item) => ({
-      id: item.resourceTypeId,
-      resourceTypeId: item.resourceTypeId,
-      materialType: item.materialType,
-      name: item.materialType,
-      code: item.code,
-      unit: item.unit,
-    }));
-    const qty: Record<number, number> = {};
-    summaryItems.forEach((item) => {
-      qty[item.resourceTypeId] = quantities[item.resourceTypeId] ?? 0;
-    });
-    setRequestItems(items);
-    setRequestQty(qty);
+  const handleRequestResourcesClick = useCallback(async () => {
+    if (selectedIds.length === 0) return;
+    setRequestError(null);
+    setRequestItemsLoading(true);
     setRequestSource(buildingId != null ? String(buildingId) : "");
     setRequestDate(new Date().toISOString().split("T")[0]);
-    setRequestError(null);
     setRequestOpen(true);
-  }, [summaryItems, quantities, buildingId]);
+    try {
+      const res = await getResourcesByTypeIds(selectedIds);
+      const list = res.data ?? [];
+      const items = list.map((row) => ({
+        id: row.resourceTypeId,
+        resourceTypeId: row.resourceTypeId,
+        materialType: row.materialType,
+        name: row.materialType,
+        code: row.code,
+        unit: row.unit,
+        planAmount: row.planAmount,
+        usedAmount: row.usedAmount,
+        planRestAmount: row.planRestAmount,
+      }));
+      const qty: Record<number, number> = {};
+      list.forEach((row) => {
+        qty[row.resourceTypeId] =
+          quantities[row.resourceTypeId] ?? row.planRestAmount ?? 0;
+      });
+      setRequestItems(items);
+      setRequestQty(qty);
+    } catch (e: any) {
+      setRequestError(
+        e?.response?.data?.message || e?.message || "Ресурслар юклашда хатолик",
+      );
+    } finally {
+      setRequestItemsLoading(false);
+    }
+  }, [selectedIds, quantities, buildingId]);
 
   const handleRequestSubmit = useCallback(async () => {
     try {
@@ -552,32 +587,6 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
     );
   }, [addResourceList, addResourceSearch]);
 
-  const selectionToResourceItem = useCallback(
-    (api: ResourceSelectionItem) => ({
-      materialType: api.materialType,
-      code: api.code,
-      amount: api.amount,
-      price: 0,
-      moneyType: "",
-      moneyTypeId: 0,
-      resourceTypeId: api.resourceTypeId,
-      unit: api.unit,
-      unitId: 0,
-      sourceName: "",
-      categoryName: "",
-      categoryId: 0,
-      sourceId: 0,
-      comment: null,
-      url: api.url,
-      createdAt: "",
-      favorite: api.isFavorite,
-      planAmount: api.planAmount ?? undefined,
-      usedAmount: api.usedAmount,
-      estimateAmount: null,
-    }),
-    [],
-  );
-
   const handleAddResourceFromTypes = useCallback(
     (
       resourceType: { id: number; name: string; code: string; unit: string },
@@ -618,44 +627,97 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
     [tab, selectedIds, toggleSelect, updateQuantity, updateUnitPrice],
   );
 
-  const handleAddResourcesFromPopover = useCallback(() => {
-    const toAdd = Object.entries(addResourceQuantities).filter(
-      ([_, qty]) => typeof qty === "number" && qty > 0,
-    );
-    const isTechnique = tab === "TECHNIQUE";
-    toAdd.forEach(([idStr, qty]) => {
-      const id = Number(idStr);
-      const item = addResourceList.find((i) => i.resourceTypeId === id);
-      if (!item) return;
-      // TECHNIQUE: omborda 0 бўлса ҳам қоʻшиш мумкин
-      if (item.amount <= 0 && !isTechnique) return;
-      if (!selectedIds.includes(id)) {
-        toggleSelect(
-          id,
-          selectionToResourceItem(item) as Parameters<typeof toggleSelect>[1],
-        );
-      }
-      updateQuantity(id, qty);
-      if (isTechnique) {
-        const price = addResourceUnitPrices[id] ?? (item as { price?: number }).price ?? 0;
-        updateUnitPrice(id, price);
-      }
-    });
-    setAddResourceQuantities({});
-    setAddResourceUnitPrices({});
-    setAddResourcePopoverOpen(false);
-    setAddResourceSearch("");
+  const handleAddResourcesFromPopover = useCallback(async () => {
+    const idsFromQuantities = Object.entries(addResourceQuantities)
+      .filter(([, qty]) => typeof qty === "number" && qty > 0)
+      .map(([idStr]) => Number(idStr));
+    const allIds = [...new Set([...idsFromQuantities, ...newResourceIdsForPlan])];
+    if (!work?.id || allIds.length === 0) {
+      toast.error("Xatolik", "Кам та битта ресурс танланги");
+      return;
+    }
+    setAddResourceSubmitLoading(true);
+    try {
+      await putPlanResources(work.id, allIds);
+      toast.success("Muvaffaqiyatli", "Ресурслар режага қўшилди");
+      setAddResourceQuantities({});
+      setAddResourceUnitPrices({});
+      setNewResourceIdsForPlan([]);
+      setNewResourceForm({
+        name: "",
+        code: "",
+        category: "",
+        unit: "",
+        type: "WORK",
+      });
+      setAddResourcePopoverOpen(false);
+      setAddResourceSearch("");
+      if (refetchResources) await refetchResources();
+    } catch (e: any) {
+      toast.error(
+        "Xatolik",
+        e?.response?.data?.message || "Ресурсларни қўшишда хатолик",
+      );
+    } finally {
+      setAddResourceSubmitLoading(false);
+    }
   }, [
     addResourceQuantities,
-    addResourceUnitPrices,
-    addResourceList,
-    tab,
-    selectedIds,
-    toggleSelect,
-    updateQuantity,
-    updateUnitPrice,
-    selectionToResourceItem,
+    newResourceIdsForPlan,
+    work?.id,
+    toast,
+    refetchResources,
   ]);
+
+  const handleAddResourcePopoverOpenChange = useCallback((open: boolean) => {
+    setAddResourcePopoverOpen(open);
+    if (!open) {
+      setNewResourceIdsForPlan([]);
+      setNewResourceForm({
+        name: "",
+        code: "",
+        category: "",
+        unit: "",
+        type: "WORK",
+      });
+    }
+  }, []);
+
+  const handleAddNewResource = useCallback(
+    async (data: CreateResourceTypeRequest) => {
+      if (!data.name?.trim() || !data.code?.trim() || !data.unit?.trim()) {
+        toast.error("Xatolik", "Номи, код ва бирлик мажбурий");
+      return;
+    }
+      setNewResourceCreating(true);
+      try {
+        const res = await postResourceType({
+          name: data.name.trim(),
+          code: data.code.trim(),
+          category: data.category?.trim() ?? "",
+          unit: data.unit.trim(),
+          type: data.type || "WORK",
+        });
+        setNewResourceIdsForPlan((prev) => [...prev, res.id]);
+        toast.success("Muvaffaqiyatli", "Янги ресурс яратилди");
+        setNewResourceForm({
+          name: "",
+          code: "",
+          category: "",
+          unit: "",
+          type: "WORK",
+        });
+      } catch (e: any) {
+        toast.error(
+          "Xatolik",
+          e?.response?.data?.message || "Ресурс яратишда хатолик",
+        );
+      } finally {
+        setNewResourceCreating(false);
+      }
+    },
+    [toast],
+  );
 
   const handleSubmit = async () => {
     if (!permissions || !permissions.isUpdate) return;
@@ -1028,6 +1090,8 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
         toggleSelect(item.resourceTypeId, item);
       });
 
+      if (refetchResources) await refetchResources();
+
       if (onSuccess) onSuccess();
     } catch (error: any) {
       console.error("Error spending resources:", error);
@@ -1161,7 +1225,9 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
                     onTabChange={setTab}
                     canShowAddResource={canShowAddResource}
                     addResourcePopoverOpen={addResourcePopoverOpen}
-                    onAddResourcePopoverOpenChange={setAddResourcePopoverOpen}
+                    onAddResourcePopoverOpenChange={
+                      handleAddResourcePopoverOpenChange
+                    }
                     addResourceSearch={addResourceSearch}
                     onAddResourceSearchChange={setAddResourceSearch}
                     addResourceListLoading={addResourceListLoading}
@@ -1173,6 +1239,14 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
                     addResourceUnitPrices={addResourceUnitPrices}
                     onAddResourceUnitPricesChange={setAddResourceUnitPrices}
                     onAddResourcesFromPopover={handleAddResourcesFromPopover}
+                    addResourceSubmitLoading={addResourceSubmitLoading}
+                    newResourceForm={newResourceForm}
+                    onNewResourceFormChange={(v) =>
+                      setNewResourceForm((prev) => ({ ...prev, ...v }))
+                    }
+                    onAddNewResource={handleAddNewResource}
+                    newResourceCreating={newResourceCreating}
+                    newResourceIdsForPlan={newResourceIdsForPlan}
                     onAddResourceFromTypes={handleAddResourceFromTypes}
                     resourcesLoading={resourcesLoading}
                     resourcesError={resourcesError}
@@ -1219,33 +1293,33 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
                       rest={prePaymentsRest}
                       onRefetch={async () => {
                         if (!work?.id) return;
-                        setPrePaymentsLoading(true);
-                        setPrePaymentsError(null);
-                        try {
+                                  setPrePaymentsLoading(true);
+                                  setPrePaymentsError(null);
+                                  try {
                           const response =
                             await getWorkOrderPrePayments(work.id);
-                          const payments = response.data || [];
-                          setPrePayments(payments);
-                          const sum = payments.reduce(
+                                    const payments = response.data || [];
+                                    setPrePayments(payments);
+                                    const sum = payments.reduce(
                             (acc: number, item: PrePaymentItem) =>
                               acc + (item.amount || 0),
                             0,
-                          );
-                          setPrePaymentsSum(sum);
+                                    );
+                                    setPrePaymentsSum(sum);
                           const totalPrice =
                             (workOrderDetail?.amount || 0) *
                             (workOrderDetail?.unitPrice || 0);
                           const paidAmount =
                             workOrderDetail?.prePaymentAmount || 0;
-                          setPrePaymentsRest(totalPrice - paidAmount);
-                        } catch (error: any) {
-                          setPrePaymentsError(
-                            error?.response?.data?.message ||
-                              error?.message ||
+                                    setPrePaymentsRest(totalPrice - paidAmount);
+                                  } catch (error: any) {
+                                    setPrePaymentsError(
+                                      error?.response?.data?.message ||
+                                        error?.message ||
                               "Аванслар юклашда хатолик",
-                          );
-                        } finally {
-                          setPrePaymentsLoading(false);
+                                    );
+                                  } finally {
+                                    setPrePaymentsLoading(false);
                         }
                       }}
                     />
@@ -1261,19 +1335,19 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
                     error={historyError}
                     onRefetch={async () => {
                       if (!work?.id) return;
-                      setHistoryLoading(true);
-                      setHistoryError(null);
-                      try {
-                        const data = await getWorkOrderResources(work.id);
-                        setHistoryItems(data || []);
-                      } catch (error: any) {
-                        setHistoryError(
-                          error?.response?.data?.message ||
-                            error?.message ||
+                                            setHistoryLoading(true);
+                                            setHistoryError(null);
+                                            try {
+                                              const data = await getWorkOrderResources(work.id);
+                                              setHistoryItems(data || []);
+                                            } catch (error: any) {
+                                              setHistoryError(
+                                                error?.response?.data?.message ||
+                                                  error?.message ||
                             "Ресурслар тарихи юклашда хатолик",
-                        );
-                      } finally {
-                        setHistoryLoading(false);
+                                              );
+                                            } finally {
+                                              setHistoryLoading(false);
                       }
                     }}
                     isWarehouseman={isWarehouseman}
@@ -1289,8 +1363,8 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
                     onRemoveFile={handleRemoveFile}
                     onPreview={(url) => {
                       setImagePreviewUrl(url);
-                      setImageModalOpen(true);
-                    }}
+                                      setImageModalOpen(true);
+                                    }}
                     reportData={reportData}
                     onReportClick={() => setReportOpen(true)}
                   />
@@ -1436,7 +1510,7 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
           onQtyChange={(key, value) => {
             setRequestQty((prev) => ({ ...prev, [key]: value }));
           }}
-          requestLoading={false}
+          requestLoading={requestItemsLoading}
           requestError={requestError}
           requestNote={requestNote}
           onNoteChange={setRequestNote}

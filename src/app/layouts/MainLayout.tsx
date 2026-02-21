@@ -8,6 +8,7 @@ import {
   ArrowLeft,
   ArrowRight,
   MessageCircle,
+  Package,
   Paperclip,
   Send,
   X,
@@ -26,6 +27,12 @@ import {
   getPermissionsFromStorage,
   fetchAndSavePermissions,
 } from "@/shared/common/permissionApi";
+import { ResourceRequestDialog } from "@/features/resources/components/ResourceRequestDialog";
+import {
+  getSelectionsResources,
+  type SelectionsResourceItem,
+} from "@/features/tasks/pages/board/api/boardApi";
+import { api } from "@/shared/lib/axios";
 
 // Sahifa nomlarini URL bilan bog'lab olamiz
 const pageTitles: Record<string, string> = {
@@ -109,6 +116,35 @@ const MainLayout = memo(function MainLayout() {
   ]);
   const [userMessage, setUserMessage] = useState("");
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
+
+  // WAREHOUSEMAN: Resurs so'rash (Жараёнда tanlangan ishlar) — modal ochilganda API chaqiriladi
+  const [resourceRequestOpen, setResourceRequestOpen] = useState(false);
+  const [requestItems, setRequestItems] = useState<
+    Array<{
+      id?: number;
+      resourceTypeId?: number;
+      materialType?: string;
+      name?: string;
+      code?: string;
+      unit?: string;
+      planAmount?: number;
+      usedAmount?: number;
+      planRestAmount?: number;
+    }>
+  >([]);
+  const [requestQty, setRequestQty] = useState<Record<number, number>>({});
+  const [requestSource, setRequestSource] = useState<string>("");
+  const [requestNote, setRequestNote] = useState("");
+  const [requestDate, setRequestDate] = useState(() =>
+    new Date().toISOString().split("T")[0],
+  );
+  const [requestError, setRequestError] = useState<string | null>(null);
+  const [requestSubmitLoading, setRequestSubmitLoading] = useState(false);
+  const [requestItemsLoading, setRequestItemsLoading] = useState(false);
+  const [buildingFromBoard, setBuildingFromBoard] = useState<{
+    id: number;
+    name: string;
+  } | null>(null);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -260,6 +296,157 @@ const MainLayout = memo(function MainLayout() {
 
   const isObjectsPage = location.pathname.includes("/objects");
 
+  // Barqaror dependency — array reference o‘rniga string (cheksiz loop oldini olish)
+  const idsForResourceRequest =
+    boardHeader?.selectedWorkIdsForResourceRequest ?? [];
+  const idsKey =
+    resourceRequestOpen && idsForResourceRequest.length > 0
+      ? idsForResourceRequest.join(",")
+      : "";
+
+  // Modal ochilganda GET .../selections/resources?workOrderIds=...
+  useEffect(() => {
+    if (!resourceRequestOpen || !idsKey) {
+      if (!resourceRequestOpen) {
+        setRequestItems([]);
+        setRequestQty({});
+        setBuildingFromBoard(null);
+      }
+      return;
+    }
+    const ids = idsKey.split(",").map(Number).filter(Boolean);
+    let cancelled = false;
+    setRequestItemsLoading(true);
+    setRequestError(null);
+    getSelectionsResources(ids)
+      .then((res) => {
+        if (cancelled) return;
+        const list = res.data ?? [];
+        const planRest = (row: SelectionsResourceItem) =>
+          (row.planAmount ?? 0) - (row.usedAmount ?? 0);
+        const items = list.map((row) => ({
+          id: row.resourceTypeId,
+          resourceTypeId: row.resourceTypeId,
+          materialType: row.materialType,
+          name: row.materialType,
+          code: row.code,
+          unit: row.unit,
+          planAmount: row.planAmount,
+          usedAmount: row.usedAmount,
+          planRestAmount: planRest(row),
+        }));
+        const qty: Record<number, number> = {};
+        list.forEach((row) => {
+          qty[row.resourceTypeId] = planRest(row) || 0;
+        });
+        setRequestItems(items);
+        setRequestQty(qty);
+        setRequestDate(new Date().toISOString().split("T")[0]);
+        const other = res.metadata?.other;
+        if (other) {
+          setBuildingFromBoard({ id: other.id, name: other.name });
+          setRequestSource(String(other.id));
+        } else {
+          setBuildingFromBoard(null);
+          setRequestSource("");
+        }
+      })
+      .catch((e: any) => {
+        if (!cancelled) {
+          setRequestError(
+            e?.response?.data?.message || e?.message || "Ресурслар юклашда хатолик",
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setRequestItemsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [resourceRequestOpen, idsKey]);
+
+  const handleResourceRequestSubmit = useCallback(async () => {
+    try {
+      setRequestSubmitLoading(true);
+      setRequestError(null);
+      const items = requestItems
+        .map((item) => {
+          const key = Number(item.id ?? item.resourceTypeId ?? 0);
+          const amount = Number(requestQty[key] ?? 0);
+          const resourceTypeId = Number(item.resourceTypeId ?? item.id ?? 0);
+          return amount > 0 && resourceTypeId
+            ? { resourceTypeId, amount }
+            : null;
+        })
+        .filter(Boolean) as Array<{ resourceTypeId: number; amount: number }>;
+
+      if (items.length === 0) {
+        setRequestError("Кам та 1 та ресурс учун миқдор киритинг");
+        setRequestSubmitLoading(false);
+        return;
+      }
+
+      await api.post("/requisitions", {
+        type: "REQUEST_MATERIAL",
+        sub: {
+          sourceId: Number(requestSource) || 0,
+          date: requestDate || undefined,
+          comment: requestNote ?? "",
+          items,
+        },
+      });
+      toast.success("Муваффақиятли", "Заявка юборилди");
+      setResourceRequestOpen(false);
+      setRequestItems([]);
+      setRequestQty({});
+      setRequestNote("");
+      setRequestDate(new Date().toISOString().split("T")[0]);
+    } catch (e: any) {
+      setRequestError(
+        e?.response?.data?.message || e?.message || "Юборишда хатолик",
+      );
+    } finally {
+      setRequestSubmitLoading(false);
+    }
+  }, [
+    requestItems,
+    requestQty,
+    requestSource,
+    requestDate,
+    requestNote,
+    toast,
+  ]);
+
+  const handleResourceRequestClose = useCallback((open: boolean) => {
+    setResourceRequestOpen(open);
+    if (!open) {
+      setRequestItems([]);
+      setRequestQty({});
+      setRequestNote("");
+      setRequestDate(new Date().toISOString().split("T")[0]);
+      setRequestError(null);
+    }
+  }, []);
+
+  const handleResourceRequestQtyChange = useCallback((key: number, value: number) => {
+    setRequestQty((prev) => ({ ...prev, [key]: value }));
+  }, []);
+
+  const resourceRequestBuildingOptions = useMemo(
+    () =>
+      buildingFromBoard
+        ? [
+            {
+              id: buildingFromBoard.id,
+              name: buildingFromBoard.name,
+              value: String(buildingFromBoard.id),
+            },
+          ]
+        : [],
+    [buildingFromBoard?.id, buildingFromBoard?.name],
+  );
+
   return (
     <div className="w-full min-h-screen flex">
       {/* Sidebar */}
@@ -300,20 +487,36 @@ const MainLayout = memo(function MainLayout() {
                     ta иш танланган
                   </span>
                   <div className="flex items-center gap-2">
-                    {/* CREATED ustuni: faqat Arxivlash */}
-                    {boardHeader.selectedStatus === "CREATED" &&
-                      boardHeader.onArchive && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="border-gray-300"
-                          onClick={boardHeader.onArchive}
-                        >
-                          📦 Arxivlash
-                        </Button>
-                      )}
+                    {/* CREATED (Жараёнда): WAREHOUSEMAN — faqat Resurs so'rash; boshqalar — Arxivlash */}
+                    {boardHeader.selectedStatus === "CREATED" && (
+                      <>
+                        {isWarehouseman &&
+                          boardHeader.selectedWorkIdsForResourceRequest?.length >
+                            0 && (
+                            <Button
+                              size="sm"
+                              className="bg-orange-500 hover:bg-orange-600 text-white"
+                              onClick={() => setResourceRequestOpen(true)}
+                            >
+                              <Package className="w-4 h-4 mr-2" />
+                              Resurs so'rash (
+                              {boardHeader.selectedWorkIdsForResourceRequest.length})
+                            </Button>
+                            )}
+                        {!isWarehouseman && boardHeader.onArchive && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="border-gray-300"
+                            onClick={boardHeader.onArchive}
+                          >
+                            📦 Arxivlash
+                          </Button>
+                        )}
+                      </>
+                    )}
 
-                    {/* IN_PROGRESS ustuni: Pul so'rash, Yakunlash va Arxivlash */}
+                    {/* IN_PROGRESS (Кутилмоқда): WAREHOUSEMAN — faqat Yakunlash; boshqalar — Pul so'rash, Yakunlash, Arxivlash */}
                     {boardHeader.selectedStatus === "IN_PROGRESS" && (
                       <>
                         {!isWarehouseman && boardHeader.onRequestMoney && (
@@ -336,13 +539,13 @@ const MainLayout = memo(function MainLayout() {
                           <Button
                             size="sm"
                             variant="default"
-                            className="bg-emerald-500 hover:bg-emerald-600"
+                            className="bg-emerald-500 hover:bg-emerald-600 text-white"
                             onClick={boardHeader.onComplete}
                           >
                             ✓ Yakunlash
                           </Button>
                         )}
-                        {boardHeader.onArchive && (
+                        {!isWarehouseman && boardHeader.onArchive && (
                           <Button
                             size="sm"
                             variant="outline"
@@ -355,7 +558,7 @@ const MainLayout = memo(function MainLayout() {
                       </>
                     )}
 
-                    {/* FINISHED ustuni: Pul so'rash va Arxivlash */}
+                    {/* FINISHED (Якунланди): WAREHOUSEMAN — faqat Arxivlash; boshqalar — Pul so'rash, Arxivlash */}
                     {boardHeader.selectedStatus === "FINISHED" && (
                       <>
                         {!isWarehouseman && boardHeader.onRequestMoney && (
@@ -398,6 +601,35 @@ const MainLayout = memo(function MainLayout() {
           <Outlet />
           <Toaster />
         </main>
+
+        {/* WAREHOUSEMAN: Resurs so'rash — faqat ochiq bo‘lganda mount (setRef/ol infinite loop oldini olish) */}
+        {isWarehouseman && resourceRequestOpen && (
+          <ResourceRequestDialog
+            open={true}
+            onOpenChange={handleResourceRequestClose}
+            title="Ресурс сўраш"
+            description="Ҳар бир ресурс учун сўралган миқдорни киритинг."
+            itemLabel="Ресурс"
+            requestSource={requestSource}
+            onSourceChange={setRequestSource}
+            buildingOptions={resourceRequestBuildingOptions}
+            hideSourceSelect={true}
+            sourceLabel={buildingFromBoard?.name ?? "Объект"}
+            requestItems={requestItems}
+            requestQty={requestQty}
+            onQtyChange={handleResourceRequestQtyChange}
+            requestLoading={requestItemsLoading}
+            requestError={requestError}
+            requestNote={requestNote}
+            onNoteChange={setRequestNote}
+            requestDate={requestDate}
+            onDateChange={setRequestDate}
+            onSubmit={handleResourceRequestSubmit}
+            submitLoading={requestSubmitLoading}
+            selectedCount={requestItems.length}
+          />
+        )}
+
         <div className="fixed bottom-5 right-5 z-50">
           <Popover open={chatVisibility} onOpenChange={setChatVisibility}>
             <PopoverTrigger asChild>

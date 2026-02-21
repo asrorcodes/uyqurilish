@@ -19,7 +19,6 @@ import {
   Search,
   Package,
   Wrench,
-  Truck,
   X,
   ChevronDown,
   ChevronUp,
@@ -474,6 +473,7 @@ export const MoveToProgressModal = ({
       );
       await consumeResourcesToWorkOrder(payload);
       toast.success("Muvaffaqiyatli", "Ресурслар сарфланди");
+      if (refetchResources) await refetchResources();
       onOpenChange(false);
     } catch (error: any) {
       console.error("Error consuming resources:", error);
@@ -491,6 +491,7 @@ export const MoveToProgressModal = ({
     unitPrices,
     moneyTypeId,
     toast,
+    refetchResources,
   ]);
 
   const formatDate = (dateString: string) => {
@@ -642,6 +643,7 @@ export const MoveToProgressModal = ({
                         >
                           <Wrench size={16} /> Инструмент
                         </button>
+                        {/* Техника — hozircha kerak emas, keyinroq qayta ko'rib chiqamiz
                         <button
                           className={`flex items-center gap-2 px-4 py-2 rounded-full ${
                             tab === "TECHNIQUE"
@@ -652,6 +654,7 @@ export const MoveToProgressModal = ({
                         >
                           <Truck size={16} /> Техника
                         </button>
+                        */}
                       </div>
                     </div>
 
@@ -664,67 +667,81 @@ export const MoveToProgressModal = ({
                       </div>
 
                       <div className="max-h-[380px] overflow-auto">
-                        {resourcesLoading && (
-                          <div className="p-10 text-center text-gray-500">
-                            Юкланмоқда...
-                          </div>
-                        )}
-                        {resourcesError && !resourcesLoading && (
-                          <div className="p-10 text-center text-red-600">
-                            {resourcesError}
-                          </div>
-                        )}
-                        {!resourcesLoading &&
-                          !resourcesError &&
-                          items.length === 0 && (
-                            <div className="p-10 text-center text-gray-500">
-                              Маълумот топилмади
-                            </div>
-                          )}
-
-                        {!resourcesLoading &&
-                          !resourcesError &&
-                          items.length > 0 && (
-                            <table className="w-full border-collapse text-sm">
-                              <thead className="sticky top-0 bg-gray-100 border-b z-10">
+                        <table className="w-full border-collapse text-sm">
+                          <thead className="sticky top-0 bg-gray-100 border-b z-10">
+                            <tr>
+                              <th className="text-left py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap">
+                                Номи
+                              </th>
+                              <th className="text-left py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap">
+                                Код
+                              </th>
+                              <th className="text-left py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap">
+                                Бирлик
+                              </th>
+                              {tab !== "TECHNIQUE" && (
+                                <>
+                                  <th className="text-right py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap">
+                                    Омборда
+                                  </th>
+                                  <th className="text-right py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap">
+                                    Режада
+                                  </th>
+                                  <th className="text-right py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap">
+                                    Ишлатилган
+                                  </th>
+                                  <th className="text-right py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap">
+                                    Қолган
+                                  </th>
+                                </>
+                              )}
+                              {tab === "TECHNIQUE" && (
+                                <th className="text-right py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap min-w-[90px]">
+                                  Бирлик нарх
+                                </th>
+                              )}
+                              <th className="text-right py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap min-w-[90px]">
+                                Миқдор
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {resourcesLoading && (
+                              <tr>
+                                <td
+                                  colSpan={12}
+                                  className="px-4 py-8 text-center text-gray-500 text-sm"
+                                >
+                                  Юкланмоқда...
+                                </td>
+                              </tr>
+                            )}
+                            {!resourcesLoading && resourcesError && (
+                              <tr>
+                                <td
+                                  colSpan={12}
+                                  className="px-4 py-8 text-center text-red-600 text-sm"
+                                >
+                                  {resourcesError}
+                                </td>
+                              </tr>
+                            )}
+                            {!resourcesLoading &&
+                              !resourcesError &&
+                              items.length === 0 && (
                                 <tr>
-                                  <th className="text-left py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap">
-                                    Номи
-                                  </th>
-                                  <th className="text-left py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap">
-                                    Код
-                                  </th>
-                                  <th className="text-left py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap">
-                                    Бирлик
-                                  </th>
-                                  {tab !== "TECHNIQUE" && (
-                                    <>
-                                      <th className="text-right py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap">
-                                        Омборда
-                                      </th>
-                                      <th className="text-right py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap">
-                                        Режада
-                                      </th>
-                                      <th className="text-right py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap">
-                                        Ишлатилган
-                                      </th>
-                                      <th className="text-right py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap">
-                                        Қолган
-                                      </th>
-                                    </>
-                                  )}
-                                  {tab === "TECHNIQUE" && (
-                                    <th className="text-right py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap min-w-[90px]">
-                                      Бирлик нарх
-                                    </th>
-                                  )}
-                                  <th className="text-right py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap min-w-[90px]">
-                                    Миқдор
-                                  </th>
+                                  <td
+                                    colSpan={12}
+                                    className="px-4 py-8 text-center text-gray-500 text-sm"
+                                  >
+                                    Маълумот топилмади
+                                  </td>
                                 </tr>
-                              </thead>
-                              <tbody>
-                                {items.map((item) => {
+                              )}
+                            {!resourcesLoading &&
+                              !resourcesError &&
+                              items.length > 0 &&
+                              items.map((item) => {
                                   const checked = selectedIds.includes(
                                     item.resourceTypeId,
                                   );
@@ -827,9 +844,8 @@ export const MoveToProgressModal = ({
                                     </tr>
                                   );
                                 })}
-                              </tbody>
-                            </table>
-                          )}
+                          </tbody>
+                        </table>
                       </div>
                     </div>
                   </div>

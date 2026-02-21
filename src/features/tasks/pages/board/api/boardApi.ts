@@ -1415,3 +1415,160 @@ export const getWorksTableDetail = async (
   );
   return res.data;
 };
+
+// ======================================
+// Board filters – WAREHOUSEMAN role
+// ======================================
+
+/** GET /buildings – WAREHOUSEMAN uchun объектлар рўйхати */
+export interface BuildingsForWarehousemanResponse {
+  data: Array<{ id: number; name: string }>;
+  message: string | null;
+  statusCode: number;
+  metadata: null;
+  time?: string;
+}
+
+export const getBuildingsForWarehouseman =
+  async (): Promise<BuildingsForWarehousemanResponse> => {
+    const res = await api.get<BuildingsForWarehousemanResponse>("/buildings");
+    return res.data;
+  };
+
+/** GET /hr/staffs/selections?role=WAREHOUSEMAN – WAREHOUSEMAN учун биргадирлар (staff) */
+export interface StaffSelectionItem {
+  id: number;
+  fullName: string;
+  job: string;
+}
+
+export interface StaffSelectionsResponse {
+  data: StaffSelectionItem[];
+  message: string | null;
+  statusCode: number;
+  metadata?: { page: number; size: number; total: number };
+  time?: string;
+}
+
+export const getStaffSelectionsForWarehouseman = async (params?: {
+  search?: string;
+  page?: number;
+  size?: number;
+}): Promise<StaffSelectionsResponse> => {
+  const query = new URLSearchParams();
+  query.set("role", "WAREHOUSEMAN");
+  query.set("page", String(params?.page ?? 0));
+  query.set("size", String(params?.size ?? 100));
+  if (params?.search?.trim()) query.set("search", params.search.trim());
+  const res = await api.get<StaffSelectionsResponse>(
+    `/hr/staffs/selections?${query.toString()}`,
+  );
+  return res.data;
+};
+
+// GET /resources/all?resourceTypeIds=1&resourceTypeIds=2&... — Resurs so'rash modal uchun tanlangan resurslar
+export interface ResourceAllItem {
+  materialType: string;
+  code: string;
+  unit: string;
+  planAmount?: number;
+  usedAmount?: number;
+  amount?: number;
+  planRestAmount?: number;
+  resourceTypeId: number;
+  unitId?: number;
+  url?: string;
+  favorite?: boolean;
+}
+
+export interface ResourcesAllResponse {
+  data: ResourceAllItem[];
+  message: string | null;
+  statusCode: number;
+  metadata?: { page: number; size: number; total: number };
+}
+
+export const getResourcesByTypeIds = async (
+  resourceTypeIds: number[],
+): Promise<ResourcesAllResponse> => {
+  if (resourceTypeIds.length === 0) {
+    return { data: [], message: null, statusCode: 200 };
+  }
+  const query = new URLSearchParams();
+  resourceTypeIds.forEach((id) => query.append("resourceTypeIds", String(id)));
+  const res = await api.get<ResourcesAllResponse>(
+    `/resources/all?${query.toString()}`,
+  );
+  return res.data;
+};
+
+// GET /works/boards/orders/selections/resources?workOrderIds=... — Жараёнда tanlangan ishlar uchun resurslar (Resurs so'rash modal)
+export interface SelectionsResourceItem {
+  materialType: string;
+  code: string;
+  amount: number;
+  resourceTypeId: number;
+  unit: string;
+  url?: string;
+  planAmount: number;
+  usedAmount: number;
+}
+
+export interface SelectionsResourcesResponse {
+  data: SelectionsResourceItem[];
+  message: string | null;
+  statusCode: number;
+  metadata?: {
+    other?: { id: number; name: string };
+  };
+}
+
+export const getSelectionsResources = async (
+  workOrderIds: number[],
+): Promise<SelectionsResourcesResponse> => {
+  if (workOrderIds.length === 0) {
+    return { data: [], message: null, statusCode: 200 };
+  }
+  const query = new URLSearchParams();
+  workOrderIds.forEach((id) => query.append("workOrderIds", String(id)));
+  const res = await api.get<SelectionsResourcesResponse>(
+    `/works/boards/orders/selections/resources?${query.toString()}`,
+  );
+  return res.data;
+};
+
+// PUT /works/boards/orders/:orderId/plan-resources?resourceTypeIds=... — rejaга ресурсларни қўшиш
+export const putPlanResources = async (
+  workOrderId: number,
+  resourceTypeIds: number[],
+): Promise<void> => {
+  if (resourceTypeIds.length === 0) return;
+  const query = new URLSearchParams();
+  resourceTypeIds.forEach((id) => query.append("resourceTypeIds", String(id)));
+  await api.put(
+    `/works/boards/orders/${workOrderId}/plan-resources?${query.toString()}`,
+  );
+};
+
+// POST /resources/types — мавжуд бўлмаган ресурс яратиш (Resurs qo'shish диалоги учун)
+// CreateResourceTypeRequest yuqorida e'lon qilingan (type: "WORK" | "MATERIAL" | ...)
+
+export interface CreateResourceTypeResponse {
+  id: number;
+  name?: string;
+  code?: string;
+  category?: string;
+  unit?: string;
+  type?: string;
+  [key: string]: unknown;
+}
+
+export const postResourceType = async (
+  data: CreateResourceTypeRequest,
+): Promise<CreateResourceTypeResponse> => {
+  const res = await api.post<CreateResourceTypeResponse>(
+    "/resources/types",
+    data,
+  );
+  return res.data;
+};

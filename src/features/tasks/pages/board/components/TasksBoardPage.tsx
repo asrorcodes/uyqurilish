@@ -582,17 +582,28 @@ const TasksBoardPage = () => {
     }
   }, [selectedWorkIds, selectedStatus, inProgress, finished, refetch, toast]);
 
-  // Update board header context when selected work IDs change
+  // Ref to avoid re-running effect when context identity changes (prevents infinite loop)
+  const boardHeaderRef = useRef(boardHeader);
+  boardHeaderRef.current = boardHeader;
+
+  // Update board header context when selected work IDs change (do NOT depend on boardHeader)
   useEffect(() => {
-    if (boardHeader) {
-      boardHeader.setSelectedCount(selectedWorkIds.length);
-      boardHeader.setSelectedStatus(selectedStatus);
+    const header = boardHeaderRef.current;
+    if (header) {
+      header.setSelectedCount(selectedWorkIds.length);
+      header.setSelectedStatus(selectedStatus);
+      // WAREHOUSEMAN: Жараёнда (CREATED) ustunidagi tanlangan ID lar — MainLayout "Resurs so'rash" uchun
+      if (selectedStatus === "CREATED" && selectedWorkIds.length > 0) {
+        header.setSelectedWorkIdsForResourceRequest(selectedWorkIds);
+      } else {
+        header.setSelectedWorkIdsForResourceRequest([]);
+      }
     }
     // Agar hech narsa tanlanmagan bo'lsa, ustunni ham tozalaymiz
     if (selectedWorkIds.length === 0 && selectedStatus !== null) {
       setSelectedStatus(null);
     }
-  }, [selectedWorkIds, selectedStatus, boardHeader]);
+  }, [selectedWorkIds, selectedStatus]);
 
   // Get selected works based on selected IDs and status
   const selectedWorks = useMemo(() => {
@@ -625,15 +636,15 @@ const TasksBoardPage = () => {
 
   // Agar barcha tanlangan ishlarning progressi 100 bo'lsa → pul so'rash disable
   useEffect(() => {
-    if (!boardHeader) return;
+    const header = boardHeaderRef.current;
+    if (!header) return;
     if (selectedWorks.length === 0) {
-      boardHeader.setIsRequestMoneyDisabled(false);
+      header.setIsRequestMoneyDisabled(false);
       return;
     }
     const allCompleted = selectedWorks.every((w) => w.progress === 100);
-
-    boardHeader.setIsRequestMoneyDisabled(allCompleted);
-  }, [selectedWorks, boardHeader]);
+    header.setIsRequestMoneyDisabled(allCompleted);
+  }, [selectedWorks]);
 
   // Use refs to store latest function references without causing re-renders
   const handleCompleteSelectedRef = useRef(handleCompleteSelected);
@@ -654,16 +665,17 @@ const TasksBoardPage = () => {
     toast,
   ]);
 
-  // Set action handlers in context (only when boardHeader.setActions changes)
+  // Set action handlers in context once (setActions is stable; use ref to avoid loop)
   useEffect(() => {
-    if (boardHeader?.setActions) {
-      boardHeader.setActions({
+    const header = boardHeaderRef.current;
+    if (header?.setActions) {
+      header.setActions({
         onComplete: () => handleCompleteSelectedRef.current(),
         onArchive: () => handleArchiveSelectedRef.current(),
         onRequestMoney: () => handleRequestMoneyRef.current(),
       });
     }
-  }, [boardHeader?.setActions]);
+  }, []);
 
   // Handle refresh – board va jadval bir xil cache'dan foydalanadi, refetch() ikkalasini yangilaydi
   const handleRefresh = useCallback(async () => {

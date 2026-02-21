@@ -85,7 +85,8 @@ export const HistorySection = memo(function HistorySection({
   isWarehouseman = false,
   isForeman = false,
 }: HistorySectionProps) {
-  const tabs: HistoryTab[] = ["all", "material", "instrument", "technique"];
+  // Техника — hozircha kerak emas, keyinroq qayta ko'rib chiqamiz
+  const tabs: HistoryTab[] = ["all", "material", "instrument" /* "technique" */];
   const showPriceAndTotal =
     !isForeman && (!isWarehouseman || tab === "instrument");
 

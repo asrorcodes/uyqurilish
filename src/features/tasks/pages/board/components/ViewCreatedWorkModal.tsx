@@ -181,37 +181,37 @@ export const ViewCreatedWorkModal = ({
     }
   }, [workDetail, buildingId, buildingSection, buildingSectionId]);
 
+  const refetchResourcesView = useCallback(async () => {
+    if (!work?.id) return;
+    try {
+      setResourcesLoading(true);
+      setResourcesError(null);
+      const response = await getRequiredResourcesForCreatedWork(work.id, {
+        type: resourcesTab,
+        page: 0,
+        size: 100,
+        search: resourcesSearch.trim() || undefined,
+      });
+      setResourcesItems(response.data.items || []);
+      setResourcesTotal(response.metadata?.total || 0);
+    } catch (error: any) {
+      console.error("Error fetching required resources:", error);
+      setResourcesItems([]);
+      setResourcesError(
+        error?.response?.data?.message ||
+          error?.message ||
+          "Ресурслар юклашда хатолик",
+      );
+    } finally {
+      setResourcesLoading(false);
+    }
+  }, [work?.id, resourcesTab, resourcesSearch]);
+
   // Fetch resources when dropdown opens
   useEffect(() => {
     if (!resourcesOpen || !work?.id) return;
-
-    const fetchResources = async () => {
-      try {
-        setResourcesLoading(true);
-        setResourcesError(null);
-        const response = await getRequiredResourcesForCreatedWork(work.id, {
-          type: resourcesTab,
-          page: 0,
-          size: 100,
-          search: resourcesSearch.trim() || undefined,
-        });
-        setResourcesItems(response.data.items || []);
-        setResourcesTotal(response.metadata?.total || 0);
-      } catch (error: any) {
-        console.error("Error fetching required resources:", error);
-        setResourcesItems([]);
-        setResourcesError(
-          error?.response?.data?.message ||
-            error?.message ||
-            "Ресурслар юклашда хатолик",
-        );
-      } finally {
-        setResourcesLoading(false);
-      }
-    };
-
-    fetchResources();
-  }, [resourcesOpen, work?.id, resourcesTab, resourcesSearch]);
+    refetchResourcesView();
+  }, [resourcesOpen, work?.id, refetchResourcesView]);
 
   // Fetch resource usage history when dropdown opens
   useEffect(() => {
@@ -380,6 +380,7 @@ export const ViewCreatedWorkModal = ({
         toggleResourceSelect(item.resourceTypeId, item);
         updateResourceQuantity(item.resourceTypeId, 0);
       });
+      await refetchResourcesView();
     } catch (error: any) {
       console.error("Error consuming resources:", error);
       toast.error(
@@ -396,6 +397,7 @@ export const ViewCreatedWorkModal = ({
     toast,
     toggleResourceSelect,
     updateResourceQuantity,
+    refetchResourcesView,
   ]);
 
   const formatFileSize = (bytes: number): string => {
@@ -489,6 +491,7 @@ export const ViewCreatedWorkModal = ({
                             >
                               <Wrench size={16} /> Инструмент
                             </button>
+                            {/* Техника — hozircha kerak emas, keyinroq qayta ko'rib chiqamiz
                             <button
                               className={`flex items-center gap-2 px-4 py-2 rounded-full ${
                                 resourcesTab === "TECHNIQUE"
@@ -499,6 +502,7 @@ export const ViewCreatedWorkModal = ({
                             >
                               <Truck size={16} /> Техника
                             </button>
+                            */}
                           </div>
                         </div>
 
@@ -511,63 +515,77 @@ export const ViewCreatedWorkModal = ({
                           </div>
 
                           <div className="max-h-[380px] overflow-auto">
-                            {resourcesLoading && (
-                              <div className="p-10 text-center text-gray-500">
-                                Юкланмоқда...
-                              </div>
-                            )}
-                            {resourcesError && !resourcesLoading && (
-                              <div className="p-10 text-center text-red-600">
-                                {resourcesError}
-                              </div>
-                            )}
-                            {!resourcesLoading &&
-                              !resourcesError &&
-                              resourcesItems.length === 0 && (
-                                <div className="p-10 text-center text-gray-500">
-                                  Маълумот топилмади
-                                </div>
-                              )}
-
-                            {!resourcesLoading &&
-                              !resourcesError &&
-                              resourcesItems.length > 0 && (
-                                <table className="w-full border-collapse text-sm">
-                                  <thead className="sticky top-0 bg-gray-100 border-b z-10">
+                            <table className="w-full border-collapse text-sm">
+                              <thead className="sticky top-0 bg-gray-100 border-b z-10">
+                                <tr>
+                                  <th className="text-left py-2 px-3 font-medium text-gray-700 whitespace-nowrap">
+                                    Номи
+                                  </th>
+                                  <th className="text-left py-2 px-3 font-medium text-gray-700 whitespace-nowrap">
+                                    Код
+                                  </th>
+                                  <th className="text-left py-2 px-3 font-medium text-gray-700 whitespace-nowrap">
+                                    Бирлик
+                                  </th>
+                                  {resourcesTab !== "TECHNIQUE" ? (
+                                    <>
+                                      <th className="text-right py-2 px-3 font-medium text-gray-700 whitespace-nowrap">
+                                        Омборда
+                                      </th>
+                                      <th className="text-right py-2 px-3 font-medium text-gray-700 whitespace-nowrap">
+                                        Режада
+                                      </th>
+                                      <th className="text-right py-2 px-3 font-medium text-gray-700 whitespace-nowrap">
+                                        Ишлатилган
+                                      </th>
+                                      <th className="text-right py-2 px-3 font-medium text-gray-700 whitespace-nowrap">
+                                        Қолган
+                                      </th>
+                                    </>
+                                  ) : (
+                                    <th className="text-right py-2 px-3 font-medium text-gray-700 whitespace-nowrap">
+                                      Бирлик нарх
+                                    </th>
+                                  )}
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {resourcesLoading && (
+                                  <tr>
+                                    <td
+                                      colSpan={10}
+                                      className="px-4 py-8 text-center text-gray-500 text-sm"
+                                    >
+                                      Юкланмоқда...
+                                    </td>
+                                  </tr>
+                                )}
+                                {!resourcesLoading && resourcesError && (
+                                  <tr>
+                                    <td
+                                      colSpan={10}
+                                      className="px-4 py-8 text-center text-red-600 text-sm"
+                                    >
+                                      {resourcesError}
+                                    </td>
+                                  </tr>
+                                )}
+                                {!resourcesLoading &&
+                                  !resourcesError &&
+                                  resourcesItems.length === 0 && (
                                     <tr>
-                                      <th className="text-left py-2 px-3 font-medium text-gray-700 whitespace-nowrap">
-                                        Номи
-                                      </th>
-                                      <th className="text-left py-2 px-3 font-medium text-gray-700 whitespace-nowrap">
-                                        Код
-                                      </th>
-                                      <th className="text-left py-2 px-3 font-medium text-gray-700 whitespace-nowrap">
-                                        Бирлик
-                                      </th>
-                                      {resourcesTab !== "TECHNIQUE" ? (
-                                        <>
-                                          <th className="text-right py-2 px-3 font-medium text-gray-700 whitespace-nowrap">
-                                            Омборда
-                                          </th>
-                                          <th className="text-right py-2 px-3 font-medium text-gray-700 whitespace-nowrap">
-                                            Режада
-                                          </th>
-                                          <th className="text-right py-2 px-3 font-medium text-gray-700 whitespace-nowrap">
-                                            Ишлатилган
-                                          </th>
-                                          <th className="text-right py-2 px-3 font-medium text-gray-700 whitespace-nowrap">
-                                            Қолган
-                                          </th>
-                                        </>
-                                      ) : (
-                                        <th className="text-right py-2 px-3 font-medium text-gray-700 whitespace-nowrap">
-                                          Бирлик нарх
-                                        </th>
-                                      )}
+                                      <td
+                                        colSpan={10}
+                                        className="px-4 py-8 text-center text-gray-500 text-sm"
+                                      >
+                                        Маълумот топилмади
+                                      </td>
                                     </tr>
-                                  </thead>
-                                  <tbody>
-                                    {resourcesItems.map((item) => {
+                                  )}
+                                {!resourcesLoading &&
+                                  !resourcesError &&
+                                  resourcesItems.length > 0 &&
+                                  resourcesItems.map((item) => {
                                       const checked =
                                         selectedResourceIds.includes(
                                           item.resourceTypeId,
@@ -670,9 +688,8 @@ export const ViewCreatedWorkModal = ({
                                         </tr>
                                       );
                                     })}
-                                  </tbody>
-                                </table>
-                              )}
+                              </tbody>
+                            </table>
                           </div>
                         </div>
 
