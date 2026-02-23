@@ -9,7 +9,7 @@ import { CreateWorkModal } from "./CreateWorkModal";
 import { RequestMoneyModal } from "./RequestMoneyModal";
 import { useAppToast } from "@/components/common/Toast";
 import { updateWorkStatus, archiveCreatedWorks } from "../api/boardApi";
-import { getPermissionsFromStorage } from "@/shared/common/permissionApi";
+import { usePermissions } from "@/shared/common/usePermissions";
 import type {
   BoardFilters as BoardFiltersType,
   BoardWorkItem,
@@ -22,18 +22,6 @@ import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { Loader2 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBoardHeader } from "../context/BoardHeaderContext";
-
-type PermissionItem = {
-  name?: string;
-  permission?: {
-    isRequestMoney?: boolean;
-    isCreate?: boolean;
-    isUpdateStatus?: boolean;
-    isUpdateChildStatus?: boolean;
-    isUpdate?: boolean;
-    isDelete?: boolean;
-  };
-};
 
 const TasksBoardPage = () => {
   const toast = useAppToast();
@@ -233,12 +221,10 @@ const TasksBoardPage = () => {
     }
   }, [categories, categoryFilterInitialized]);
 
-  // Permissions localStorage dan (login da bir marta saqlangan)
-  useEffect(() => {
-    const res = getPermissionsFromStorage();
-    const list = (res?.data || []) as PermissionItem[];
-    const workRequestItem = list.find((p) => p?.name === "workrequest");
+  const { data: permissionsList } = usePermissions();
 
+  useEffect(() => {
+    const workRequestItem = permissionsList.find((p) => p?.name === "workrequest");
     if (workRequestItem?.permission) {
       setWorkRequestPermissions({
         isRequestMoney: Boolean(workRequestItem.permission.isRequestMoney),
@@ -260,7 +246,7 @@ const TasksBoardPage = () => {
         isDelete: false,
       });
     }
-  }, []);
+  }, [permissionsList]);
 
   const handleFiltersChange = useCallback((nextFilters: BoardFiltersType) => {
     setFilters(nextFilters);
@@ -304,18 +290,15 @@ const TasksBoardPage = () => {
     [refetch],
   );
 
-  // Ruxsatni har doim localStorage dan o'qiymiz (state kech yangilanishi xatolik bermasin)
   const getWorkRequestPermissions = useCallback(() => {
-    const res = getPermissionsFromStorage();
-    const list = res?.data ?? [];
-    const item = list.find((p) => p?.name === "workrequest");
+    const item = permissionsList.find((p) => p?.name === "workrequest");
     const perm = item?.permission;
     return {
       isCreate: Boolean(perm?.isCreate),
       isUpdateStatus: Boolean(perm?.isUpdateStatus),
       isUpdateChildStatus: Boolean(perm?.isUpdateChildStatus),
     };
-  }, []);
+  }, [permissionsList]);
 
   // Drag bilan status o'zgarganda kartani ustunlar orasida ko'chiramiz
   const handleStatusChange = useCallback(

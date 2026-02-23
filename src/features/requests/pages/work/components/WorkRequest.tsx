@@ -1,7 +1,7 @@
 import { Plus, Trash2, Save, X, Search, Settings2 } from 'lucide-react';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { getPermissionsFromStorage } from '@/shared/common/permissionApi';
+import { useStoredPermissions } from '@/shared/common/usePermissions';
 import { Input } from '@/components/ui/input';
 import { DataTree } from '@/components/common/TreeTable';
 import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
@@ -59,10 +59,15 @@ const WorkRequest = () => {
   // Filter States
   const [searchText, setSearchText] = useState('');
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
-  const [canCreate, setCanCreate] = useState<boolean>(false);
-  const [canUpdate, setCanUpdate] = useState<boolean>(false);
-  const [canUpdateStatus, setCanUpdateStatus] = useState<boolean>(false);
-  const [canDelete, setCanDelete] = useState<boolean>(false);
+  const storedPermissions = useStoredPermissions();
+  const workRequestPerm = useMemo(
+    () => storedPermissions.find((p: any) => p?.name === 'workrequest'),
+    [storedPermissions]
+  );
+  const canCreate = Boolean(workRequestPerm?.permission?.isCreate);
+  const canUpdate = Boolean(workRequestPerm?.permission?.isUpdate);
+  const canUpdateStatus = Boolean(workRequestPerm?.permission?.isUpdateStatus);
+  const canDelete = Boolean(workRequestPerm?.permission?.isDelete);
 
   // Expandable Rows States (Resources - children)
   const [workResources, setWorkResources] = useState<
@@ -135,33 +140,6 @@ const WorkRequest = () => {
     };
 
     fetchLookupData();
-  }, []);
-
-  // Fetch permissions for workrequest (controls Add button visibility, editing, status editing, and delete)
-  useEffect(() => {
-    const loadPermissions = async () => {
-      try {
-        const res = getPermissionsFromStorage();
-        const list = res?.data || [];
-        const item = list.find((p: any) => p?.name === 'workrequest');
-        const isCreate = Boolean(item?.permission?.isCreate);
-        const isUpdate = Boolean(item?.permission?.isUpdate);
-        const isUpdateStatus = Boolean(item?.permission?.isUpdateStatus);
-        const isDelete = Boolean(item?.permission?.isDelete);
-
-        setCanCreate(isCreate);
-        setCanUpdate(isUpdate);
-        setCanUpdateStatus(isUpdateStatus);
-        setCanDelete(isDelete);
-      } catch (e) {
-        console.error('Error loading permissions:', e);
-        setCanCreate(false);
-        setCanUpdate(false);
-        setCanUpdateStatus(false);
-        setCanDelete(false);
-      }
-    };
-    loadPermissions();
   }, []);
 
   // ======================================

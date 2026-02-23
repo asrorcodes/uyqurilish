@@ -27,7 +27,6 @@ import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDial
 import { useInstrumentColumns } from "../hooks/useInstrumentColumns";
 import { useInstrumentTableConfig } from "../hooks/useInstrumentTableConfig";
 import { useInstrumentsData } from "../hooks/useInstrumentsData";
-import { getPermissionsFromStorage } from "@/shared/common/permissionApi";
 import { ResourceFilterBar } from "@/features/resources/components/ResourceFilterBar";
 import { ResourceRequestDialog } from "@/features/resources/components/ResourceRequestDialog";
 import { ImageUploadDialog } from "@/features/resources/components/ImageUploadDialog";
@@ -39,6 +38,7 @@ import {
   type MaterialFormValues,
   type MaterialInitialValues,
 } from "../../materials/components/MaterialDialog";
+import { usePermissions } from "@/shared/common/usePermissions";
 import { getResourceTypeById } from "@/features/resources/api/resourceBoardApi";
 
 function getTodayDate() {
@@ -169,12 +169,11 @@ const Instruments = () => {
     [unit],
   );
 
+  const { data: permissionsList } = usePermissions();
   useEffect(() => {
-    const res = getPermissionsFromStorage();
-    const list = res?.data || [];
-    const item = list.find((p: any) => p?.name === "resourcerequest");
+    const item = permissionsList.find((p: { name?: string }) => p?.name === "resourcerequest");
     setCanCreate(Boolean(item?.permission?.isCreate));
-  }, []);
+  }, [permissionsList]);
 
   const tableData = useMemo(
     () =>

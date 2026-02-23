@@ -27,7 +27,6 @@ import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDial
 import { useMaterialColumns } from "../hooks/useMaterialColumns";
 import { useMaterialTableConfig } from "../hooks/useMaterialTableConfig";
 import { useMaterialsData } from "../hooks/useMaterialsData";
-import { getPermissionsFromStorage } from "@/shared/common/permissionApi";
 import { ResourceFilterBar } from "@/features/resources/components/ResourceFilterBar";
 import { ResourceRequestDialog } from "@/features/resources/components/ResourceRequestDialog";
 import { ImageUploadDialog } from "@/features/resources/components/ImageUploadDialog";
@@ -40,6 +39,7 @@ import {
   type MaterialInitialValues,
 } from "./MaterialDialog";
 import { getResourceTypeById } from "@/features/resources/api/resourceBoardApi";
+import { usePermissions } from "@/shared/common/usePermissions";
 
 function getTodayDate() {
   const today = new Date();
@@ -182,12 +182,11 @@ const Materials = () => {
     [categoriesAll],
   );
 
+  const { data: permissionsList } = usePermissions();
   useEffect(() => {
-    const res = getPermissionsFromStorage();
-    const list = res?.data || [];
-    const item = list.find((p: any) => p?.name === "resourcerequest");
+    const item = permissionsList.find((p: { name?: string }) => p?.name === "resourcerequest");
     setCanCreate(Boolean(item?.permission?.isCreate));
-  }, []);
+  }, [permissionsList]);
 
   const handleSubmit = async (values: MaterialFormValues) => {
     if (formMode === "create") {

@@ -89,9 +89,10 @@ export interface ChatMessage {
 const MainLayout = memo(function MainLayout() {
   const { user, accessToken } = useAuthStore();
   const isWarehouseman = user?.roles?.includes("WAREHOUSEMAN");
+  const location = useLocation();
   const permissionsFetchedRef = useRef(false);
 
-  // Token bor lekin permissions localStorage da yo'q bo'lsa (masalan refresh) bir marta yuklash
+  // Token bor lekin permissions localStorage da yo'q bo'lsa (masalan sahifa yangilanganda) bir marta yuklash
   useEffect(() => {
     if (!accessToken || permissionsFetchedRef.current) return;
     const stored = getPermissionsFromStorage();
@@ -99,7 +100,6 @@ const MainLayout = memo(function MainLayout() {
     permissionsFetchedRef.current = true;
     fetchAndSavePermissions().catch(() => {});
   }, [accessToken]);
-  const location = useLocation();
   const { state, toggleSidebar } = useSidebar();
   const sidebarRef = useRef<HTMLDivElement>(null);
   const [sidebarWidth, setSidebarWidth] = useState(0);

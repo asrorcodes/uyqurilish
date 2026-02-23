@@ -59,7 +59,7 @@ import { useMemo, useState, useCallback, memo, useEffect } from "react";
 import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 import { ChangePasswordDialog } from "@/features/auth/components/ChangePasswordDialog";
 import { getRequisitionsCounts } from "@/features/requests/api/requisitionsApi";
-import { getPermissionsFromStorage } from "@/shared/common/permissionApi";
+import { usePermissions } from "@/shared/common/usePermissions";
 
 // Rol nomlarini o'zbek tiliga tarjima qilish
 const getRoleNameUz = (role: string): string => {
@@ -129,7 +129,7 @@ export const AppSidebar = memo(function AppSidebar({
     useState(true);
   const [isRequestsDropdownOpen, setIsRequestsDropdownOpen] = useState(true);
   const [isSettingsDropdownOpen, setIsSettingsDropdownOpen] = useState(true);
-  const [permissionsData, setPermissionsData] = useState<any[]>([]);
+  const { data: permissionsData = [] } = usePermissions();
 
   // Tasks dropdown'ni avtomatik ochish agar tasks sahifasida bo'lsa
   useEffect(() => {
@@ -253,12 +253,6 @@ export const AppSidebar = memo(function AppSidebar({
       };
     }
   }, [user, location.pathname]);
-
-  // Permissions localStorage dan (login da bir marta saqlangan)
-  useEffect(() => {
-    const res = getPermissionsFromStorage();
-    setPermissionsData(res?.data || []);
-  }, []);
 
   // Har bir tab uchun permission mavjudligini tekshirish
   const hasPermission = useMemo(() => {

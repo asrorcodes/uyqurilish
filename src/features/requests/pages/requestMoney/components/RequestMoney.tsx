@@ -17,7 +17,7 @@ import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDial
 import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 import { useRequestMoney } from "../hooks/useRequestMoney";
 import { useRequestMoneyColumns } from "../hooks/useRequestMoneyColumns";
-import { getPermissionsFromStorage } from "@/shared/common/permissionApi";
+import { useStoredPermissions } from "@/shared/common/usePermissions";
 import type { DataTableConfig } from "@/components/common/DataTable/types";
 import type { MoneyRequestItem } from "../types";
 import {
@@ -86,12 +86,16 @@ const RequestMoney = memo(function RequestMoney() {
     number | null
   >(null);
 
-  // Permissions for moneyrequest
-  const [canCreate, setCanCreate] = useState<boolean>(false);
-  const [canDelete, setCanDelete] = useState<boolean>(false);
-  const [canUpdateStatus, setCanUpdateStatus] = useState<boolean>(false);
-  const [canMadeMoney, setCanMadeMoney] = useState<boolean>(false);
-  const [canUpdate, setCanUpdate] = useState<boolean>(false);
+  const storedPermissions = useStoredPermissions();
+  const moneyRequestPerm = useMemo(
+    () => storedPermissions.find((p: any) => p?.name === 'moneyrequest'),
+    [storedPermissions]
+  );
+  const canCreate = Boolean(moneyRequestPerm?.permission?.isCreate);
+  const canDelete = Boolean(moneyRequestPerm?.permission?.isDelete);
+  const canUpdateStatus = Boolean(moneyRequestPerm?.permission?.isUpdateStatus);
+  const canMadeMoney = Boolean(moneyRequestPerm?.permission?.isMadeMoney);
+  const canUpdate = Boolean(moneyRequestPerm?.permission?.isUpdate);
 
   // Debounce search text
   useEffect(() => {
@@ -102,25 +106,6 @@ const RequestMoney = memo(function RequestMoney() {
     }, 300);
     return () => clearTimeout(timer);
   }, [searchText]);
-
-  // Permissions localStorage dan (login da bir marta saqlangan)
-  useEffect(() => {
-    const res = getPermissionsFromStorage();
-    const list = res?.data || [];
-    const item = list.find((p: any) => p?.name === "moneyrequest");
-    const permissionData = {
-      isCreate: Boolean(item?.permission?.isCreate),
-      isDelete: Boolean(item?.permission?.isDelete),
-      isUpdateStatus: Boolean(item?.permission?.isUpdateStatus),
-      isMadeMoney: Boolean(item?.permission?.isMadeMoney),
-      isUpdate: Boolean(item?.permission?.isUpdate),
-    };
-    setCanCreate(permissionData.isCreate);
-    setCanDelete(permissionData.isDelete);
-    setCanUpdateStatus(permissionData.isUpdateStatus);
-    setCanMadeMoney(permissionData.isMadeMoney);
-    setCanUpdate(permissionData.isUpdate);
-  }, []);
 
   const {
     moneyRequests,

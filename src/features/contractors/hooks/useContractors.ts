@@ -25,7 +25,16 @@ const contractorsQueryKey = (params: CounterPartiesParams = {}) =>
 // CONTRACTORS HOOK (React Query – bitta so'rov, cache)
 // ======================================
 
-export const useContractors = (params: CounterPartiesParams = {}) => {
+export interface UseContractorsOptions {
+  /** false bo'lsa so'rov yuborilmaydi (masalan WAREHOUSEMAN roli uchun) */
+  enabled?: boolean;
+}
+
+export const useContractors = (
+  params: CounterPartiesParams = {},
+  options: UseContractorsOptions = {}
+) => {
+  const { enabled = true } = options;
   const queryClient = useQueryClient();
   const queryKey = contractorsQueryKey(params);
 
@@ -38,6 +47,7 @@ export const useContractors = (params: CounterPartiesParams = {}) => {
     queryKey,
     queryFn: () => getCounterParties(params),
     staleTime: 60 * 1000,
+    enabled,
   });
 
   const contractors = data?.data ?? [];

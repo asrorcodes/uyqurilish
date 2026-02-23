@@ -18,6 +18,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { useAuthStore } from '@/features/auth/store/useAuthStore';
 import { useContractors } from '../hooks/useContractors';
 import { useAppToast } from '@/components/common/Toast';
 import { PhoneNumberInput } from '@/components/common/inputs/PhoneNumberInput';
@@ -28,6 +29,8 @@ import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 const ContractorsPage = () => {
   const toast = useAppToast();
   const navigate = useNavigate();
+  const { user } = useAuthStore();
+  const isWarehouseman = user?.roles?.includes('WAREHOUSEMAN');
   const [page] = useState(0);
   const [size] = useState(20);
 
@@ -38,10 +41,10 @@ const ContractorsPage = () => {
     createContractor,
     updateContractor,
     deleteContractor,
-  } = useContractors({
-    page,
-    size,
-  });
+  } = useContractors(
+    { page, size },
+    { enabled: !isWarehouseman }
+  );
 
 
   // Format phone number for display: +998XXXXXXXXX -> +998 (XX) XXX-XX-XX

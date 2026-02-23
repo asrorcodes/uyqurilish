@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import { MoneyBoardFilters, type ViewMode } from "./MoneyBoardFilters";
 import { MoneyKanbanBoard } from "./MoneyKanbanBoard";
 import { MoneyRequisitionsTable } from "./MoneyRequisitionsTable";
@@ -12,7 +12,7 @@ import { useAppToast } from "@/components/common/Toast";
 import { Loader2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getPermissionsFromStorage } from "@/shared/common/permissionApi";
+import { useStoredPermissions } from "@/shared/common/usePermissions";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMoneyTypesQuery } from "@/features/employees/hooks/useEmployees";
 import { MoneyReqCreateModal } from "@/features/requests/pages/requestMoney/components/MoneyReqCreateModal";
@@ -53,9 +53,14 @@ const RequestMoney = () => {
   const [detailRequestId, setDetailRequestId] = useState<number | null>(null);
   const [detailStatus, setDetailStatus] =
     useState<MoneyRequisitionStatus | null>(null);
-  const [canCreate, setCanCreate] = useState(false);
-  const [canMadeMoney, setCanMadeMoney] = useState(false);
-  const [canUpdate, setCanUpdate] = useState(false);
+  const storedPermissions = useStoredPermissions();
+  const moneyRequestPerm = useMemo(
+    () => storedPermissions.find((p) => p?.name === "moneyrequest"),
+    [storedPermissions]
+  );
+  const canCreate = Boolean(moneyRequestPerm?.permission?.isCreate);
+  const canMadeMoney = Boolean(moneyRequestPerm?.permission?.isMadeMoney);
+  const canUpdate = Boolean(moneyRequestPerm?.permission?.isUpdate);
 
   const {
     pending,
@@ -101,16 +106,6 @@ const RequestMoney = () => {
       // ignore
     }
   }, [filters]);
-
-  // Permissions localStorage dan (login da bir marta saqlangan)
-  useEffect(() => {
-    const res = getPermissionsFromStorage();
-    const list = res?.data || [];
-    const item = list.find((p) => p?.name === "moneyrequest");
-    setCanCreate(Boolean(item?.permission?.isCreate));
-    setCanMadeMoney(Boolean(item?.permission?.isMadeMoney));
-    setCanUpdate(Boolean(item?.permission?.isUpdate));
-  }, []);
 
   const invalidateAll = useCallback(() => {
     refetch();

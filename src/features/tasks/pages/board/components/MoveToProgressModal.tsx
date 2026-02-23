@@ -48,7 +48,7 @@ import { chiefCreate } from "@/features/chiefs/api/chiefApi";
 import { useRoles } from "@/features/chiefs/hooks/useChiefs";
 import type { ChiefCreateRequest } from "@/features/chiefs/types";
 import { useAppToast } from "@/components/common/Toast";
-import { getPermissionsFromStorage } from "@/shared/common/permissionApi";
+import { usePermissions } from "@/shared/common/usePermissions";
 import type { BoardWorkItem, MoveToProgressRequest } from "../types";
 
 interface MoveToProgressModalProps {
@@ -102,13 +102,13 @@ export const MoveToProgressModal = ({
     setEffectivePermissions(permissions ?? null);
   }, [permissions]);
 
+  const { data: permissionsList } = usePermissions();
+
   useEffect(() => {
     if (!open) return;
     if (permissions?.isCreate && permissions?.isUpdateStatus) return;
-    const res = getPermissionsFromStorage();
-    const list = res?.data ?? [];
-    const item = list.find((p: { name?: string }) => p?.name === "workrequest");
-    const perm = (item as { permission?: { isRequestMoney?: boolean; isCreate?: boolean; isUpdateStatus?: boolean; isUpdateChildStatus?: boolean; isUpdate?: boolean; isDelete?: boolean } })?.permission;
+    const item = permissionsList.find((p) => p?.name === "workrequest");
+    const perm = item?.permission;
     if (perm) {
       setEffectivePermissions({
         isRequestMoney: Boolean(perm.isRequestMoney),
@@ -119,7 +119,7 @@ export const MoveToProgressModal = ({
         isDelete: Boolean(perm.isDelete),
       });
     }
-  }, [open, permissions?.isCreate, permissions?.isUpdateStatus]);
+  }, [open, permissions?.isCreate, permissions?.isUpdateStatus, permissionsList]);
 
   const [brigadirOpen, setBrigadirOpen] = useState(false);
   const [brigadirSearch, setBrigadirSearch] = useState("");

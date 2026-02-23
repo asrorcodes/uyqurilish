@@ -18,10 +18,10 @@ import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDial
 import { TablePagination } from '@/components/common/TablePagination';
 import { useCounterpartiesPay } from '../hooks/useCounterpartiesPay';
 import { useCounterpartiesPayColumns } from '../hooks/useCounterpartiesPayColumns';
-import { useState, useMemo, useRef, useEffect } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 import { Input } from '@/components/ui/input';
-import { getPermissionsFromStorage } from '@/shared/common/permissionApi';
+import { useStoredPermissions } from '@/shared/common/usePermissions';
 
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat('uz-UZ').format(value);
@@ -69,32 +69,17 @@ const CounterpartiesPay = () => {
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [searchText, setSearchText] = useState('');
 
-  // Permission for paymoneytocounterparties
-  const [canMadeMoney, setCanMadeMoney] = useState<boolean>(false);
+  const storedPermissions = useStoredPermissions();
+  const perm = useMemo(
+    () =>
+      storedPermissions.find((p: any) => p?.name === 'paymoneytocounterparties'),
+    [storedPermissions]
+  );
+  const canMadeMoney = Boolean(perm?.permission?.isMadeMoney);
 
   // Column visibility dialog
   const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
     useState(false);
-
-  // Load permissions
-  useEffect(() => {
-    const loadPermissions = async () => {
-      try {
-        const res = getPermissionsFromStorage();
-        const list = res?.data || [];
-        // paymoneytocounterparties permission ni topish
-        const item = list.find(
-          (p: any) => p?.name === 'paymoneytocounterparties'
-        );
-        // paymoneytocounterparties->permission->isMadeMoney
-        const isMadeMoney = Boolean(item?.permission?.isMadeMoney);
-        setCanMadeMoney(isMadeMoney);
-      } catch (e) {
-        setCanMadeMoney(false);
-      }
-    };
-    loadPermissions();
-  }, []);
 
   const {
     sources,

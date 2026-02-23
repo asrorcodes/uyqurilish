@@ -3,7 +3,10 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { authApi } from "../api/authApi";
 import { queryClient } from "@/lib/queryClient";
-import { fetchAndSavePermissions } from "@/shared/common/permissionApi";
+import {
+  clearPermissions,
+  fetchAndSavePermissions,
+} from "@/shared/common/permissionApi";
 
 interface AuthState {
   user: {
@@ -46,12 +49,9 @@ export const useAuthStore = create<AuthState>()(
           localStorage.setItem("token", data.accessToken);
           localStorage.setItem("role", data.roles[0]);
 
-          // Login dan keyin permissions ni bir marta API dan olib localStorage ga saqlash
-          try {
-            await fetchAndSavePermissions();
-          } catch (permErr) {
-            console.warn("Permissions fetch after login failed:", permErr);
-          }
+          // Yangi role uchun eski ruxsatlarni tozalash va API dan yangi ruxsatlarni yuklash
+          clearPermissions();
+          await fetchAndSavePermissions({ force: true });
         } catch (err: any) {
           console.error("Login error:", err);
           set({
@@ -87,12 +87,10 @@ export const useAuthStore = create<AuthState>()(
       },
 
       logout: async () => {
-        // 1. React Query cache'ni 100% tozalash (QA / ko'p account — aralashmasin)
+        clearPermissions();
         await queryClient.clear();
-        // 2. Barcha storage'larni tozalash
         localStorage.clear();
         sessionStorage.clear();
-        // 3. Zustand store'ni tozalash — ProtectedRoute avtomatik /auth ga yo'naltiradi (sahifa qayta yuklanmasdan)
         set({
           user: null,
           accessToken: null,

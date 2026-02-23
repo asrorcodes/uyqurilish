@@ -11,7 +11,7 @@ import { ClipboardList, Package, DollarSign, Layers } from 'lucide-react';
 
 import { useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '@/features/auth/store/useAuthStore';
-import { getPermissionsFromStorage } from '@/shared/common/permissionApi';
+import { useStoredPermissions } from '@/shared/common/usePermissions';
 import { getRequisitionsCounts } from '../api/requisitionsApi';
 
 // Lazy-loaded tab pages
@@ -71,7 +71,7 @@ const RequestsPage = memo(function RequestsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const tabFromUrl = searchParams.get('t') as TabId | null;
   const [activeTab, setActiveTab] = useState<TabId>(tabFromUrl || 'workrequest');
-  const [permissionsData, setPermissionsData] = useState<any[]>([]);
+  const permissionsData = useStoredPermissions();
   const { user } = useAuthStore();
   const [activeTabStatusCounts, setActiveTabStatusCounts] = useState<
     Array<{ status: string; count: number }>
@@ -82,14 +82,6 @@ const RequestsPage = memo(function RequestsPage() {
     return `requests:lastTab:${suffix}`;
   }, [user]);
 
-  // Permissions localStorage dan (login da bir marta saqlangan)
-  useEffect(() => {
-    const res = getPermissionsFromStorage();
-    setPermissionsData(res?.data || []);
-  }, []);
-
-
-  // Memoize allowedNameSet and allowedTabs
   const allowedNameSet = useMemo(() => {
     return new Set(permissionsData.map((p: any) => p.name));
   }, [permissionsData]);

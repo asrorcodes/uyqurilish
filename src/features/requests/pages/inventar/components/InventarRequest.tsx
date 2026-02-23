@@ -1,8 +1,8 @@
 import { EditableCombobox } from '@/components/common/EditableCombobox';
 import { FormattedNumberInput } from '@/components/common/inputs/FormattedNumberInput';
 import { Button } from '@/components/ui/button';
-import { getPermissionsFromStorage } from '@/shared/common/permissionApi';
-import { useEffect, useState, useMemo, startTransition, useRef } from 'react';
+import { useStoredPermissions } from '@/shared/common/usePermissions';
+import { useState, useMemo, startTransition, useRef } from 'react';
 import {
   Select,
   SelectContent,
@@ -109,39 +109,18 @@ const InventarRequest = () => {
     search: search.trim(),
   });
 
-  // Permission-based editing (resourcerequest)
-  const [canUpdateStatus, setCanUpdateStatus] = useState<boolean>(false);
-  const [canMadeResources, setCanMadeResources] = useState<boolean>(false);
-  const [canDelete, setCanDelete] = useState<boolean>(false);
+  const storedPermissions = useStoredPermissions();
+  const resourcerequestPerm = useMemo(
+    () => storedPermissions.find((p: any) => p?.name === 'resourcerequest'),
+    [storedPermissions]
+  );
+  const canUpdateStatus = Boolean(resourcerequestPerm?.permission?.isUpdateStatus);
+  const canMadeResources = Boolean(resourcerequestPerm?.permission?.isMadeResources);
+  const canDelete = Boolean(resourcerequestPerm?.permission?.isDelete);
 
   // Column visibility dialog
   const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
     useState(false);
-
-  useEffect(() => {
-    const loadPermissions = async () => {
-      try {
-        const res = getPermissionsFromStorage();
-        const list = res?.data || [];
-        // resourcerequest permission ni topish
-        const item = list.find((p: any) => p?.name === 'resourcerequest');
-        // resourcerequest->permission->isUpdateStatus
-        const isUpdateStatus = Boolean(item?.permission?.isUpdateStatus);
-        // resourcerequest->permission->isMadeResources
-        const isMadeResources = Boolean(item?.permission?.isMadeResources);
-        // resourcerequest->permission->isDelete
-        const isDelete = Boolean(item?.permission?.isDelete);
-        setCanUpdateStatus(isUpdateStatus);
-        setCanMadeResources(isMadeResources);
-        setCanDelete(isDelete);
-      } catch (e) {
-        setCanUpdateStatus(false);
-        setCanMadeResources(false);
-        setCanDelete(false);
-      }
-    };
-    loadPermissions();
-  }, []);
 
   const toggle = (id: number) => {
     const isCurrentlyOpen = !!expanded[id];

@@ -51,7 +51,7 @@ import { HistorySection } from "./HistorySection";
 import { FilesSection } from "./FilesSection";
 import { DetailsSidebar } from "./DetailsSidebar";
 import { ResourceRequestDialog } from "@/features/resources/components/ResourceRequestDialog";
-import { getPermissionsFromStorage } from "@/shared/common/permissionApi";
+import { usePermissions } from "@/shared/common/usePermissions";
 
 interface EditWorkOrderModalProps {
   open: boolean;
@@ -89,13 +89,12 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
   );
   const canShowAddResource = isWarehouseman || isAdmin;
 
+  const { data: permissionsList } = usePermissions();
   const [canRequestResource, setCanRequestResource] = useState(false);
   useEffect(() => {
-    const res = getPermissionsFromStorage();
-    const list = res?.data ?? [];
-    const item = list.find((p: { name?: string }) => p?.name === "resourcerequest");
-    setCanRequestResource(Boolean((item as any)?.permission?.isCreate));
-  }, []);
+    const item = permissionsList.find((p) => p?.name === "resourcerequest");
+    setCanRequestResource(Boolean(item?.permission?.isCreate));
+  }, [permissionsList]);
 
   const [buildingId, setBuildingId] = useState<number | null>(null);
   const [buildingSectionId, setBuildingSectionId] = useState<number | null>(
@@ -1085,9 +1084,10 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
       await consumeResourcesToWorkOrder(payload);
       toast.success("Muvaffaqiyatli", "Ресурслар сарфланди");
 
+      // Miqdorni nolga tushirish va summarydan olib tashlash; checkbox faqat qo'lda bosilganda o'zgaradi
       selectedResources.forEach((item) => {
         updateQuantity(item.resourceTypeId, 0);
-        toggleSelect(item.resourceTypeId, item);
+        removeItemFromSummary(item.resourceTypeId);
       });
 
       if (refetchResources) await refetchResources();

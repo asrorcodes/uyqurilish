@@ -18,10 +18,10 @@ import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDial
 import { TablePagination } from '@/components/common/TablePagination';
 import { useCounterpartiesRequest } from '../hooks/useCounterpartiesRequest';
 import { useCounterpartiesRequestColumns } from '../hooks/useCounterpartiesRequestColumns';
-import { useState, useMemo, useRef, useEffect } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 import { Input } from '@/components/ui/input';
-import { getPermissionsFromStorage } from '@/shared/common/permissionApi';
+import { useStoredPermissions } from '@/shared/common/usePermissions';
 
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat('uz-UZ').format(value);
@@ -69,40 +69,20 @@ const CounterpartiesRequest = () => {
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [searchText, setSearchText] = useState('');
 
-  // Permission for requestmoneyfromcounterparties
-  const [canRequestMoney, setCanRequestMoney] = useState<boolean>(false);
-  const [canUpdateMoneyStatus, setCanUpdateMoneyStatus] =
-    useState<boolean>(false);
+  const storedPermissions = useStoredPermissions();
+  const perm = useMemo(
+    () =>
+      storedPermissions.find(
+        (p: any) => p?.name === 'requestmoneyfromcounterparties'
+      ),
+    [storedPermissions]
+  );
+  const canRequestMoney = Boolean(perm?.permission?.isRequestMoney);
+  const canUpdateMoneyStatus = Boolean(perm?.permission?.isUpdateMoneyStatus);
 
   // Column visibility dialog
   const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
     useState(false);
-
-  // Load permissions
-  useEffect(() => {
-    const loadPermissions = async () => {
-      try {
-        const res = getPermissionsFromStorage();
-        const list = res?.data || [];
-        // requestmoneyfromcounterparties permission ni topish
-        const item = list.find(
-          (p: any) => p?.name === 'requestmoneyfromcounterparties'
-        );
-        // requestmoneyfromcounterparties->permission->isRequestMoney
-        const isRequestMoney = Boolean(item?.permission?.isRequestMoney);
-        // requestmoneyfromcounterparties->permission->isUpdateMoneyStatus
-        const isUpdateMoneyStatus = Boolean(
-          item?.permission?.isUpdateMoneyStatus
-        );
-        setCanRequestMoney(isRequestMoney);
-        setCanUpdateMoneyStatus(isUpdateMoneyStatus);
-      } catch (e) {
-        setCanRequestMoney(false);
-        setCanUpdateMoneyStatus(false);
-      }
-    };
-    loadPermissions();
-  }, []);
 
   const {
     sources,

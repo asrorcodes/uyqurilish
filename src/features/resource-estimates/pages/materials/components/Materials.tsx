@@ -24,8 +24,9 @@ import { useResourceEstimateHandlers } from '@/features/resource-estimates/hooks
 import { useResourceEstimateTableConfig } from '@/features/resource-estimates/hooks/useResourceEstimateTableConfig';
 import { useResourceEstimateTableHandlers } from '@/features/resource-estimates/hooks/useResourceEstimateTableHandlers';
 import { useResourceEstimateBuildingSelection } from '@/features/resource-estimates/hooks/useResourceEstimateBuildingSelection';
-import { getPermissionsFromStorage } from '@/shared/common/permissionApi';
 import { useDynamicHeight } from '@/hooks/useDynamicHeight';
+import { usePermissions } from '@/shared/common/usePermissions';
+
 const Materials = () => {
   // Permission state
   const [canCreate, setCanCreate] = useState<boolean>(false);
@@ -67,20 +68,11 @@ const Materials = () => {
     filterBuildingId ? Number(filterBuildingId) : null
   );
 
-  // Load permissions for resourcerequest
+  const { data: permissionsList } = usePermissions();
   useEffect(() => {
-    const loadPermissions = async () => {
-      try {
-        const res = getPermissionsFromStorage();
-        const list = res?.data || [];
-        const item = list.find((p: any) => p?.name === 'resourcerequest');
-        setCanCreate(Boolean(item?.permission?.isCreate));
-      } catch (e) {
-        setCanCreate(false);
-      }
-    };
-    loadPermissions();
-  }, []);
+    const item = permissionsList.find((p: { name?: string }) => p?.name === 'resourcerequest');
+    setCanCreate(Boolean(item?.permission?.isCreate));
+  }, [permissionsList]);
 
   // Default building selection - faqat localStorage'dan o'qish
   useResourceEstimateBuildingSelection(

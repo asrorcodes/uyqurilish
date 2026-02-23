@@ -20,6 +20,7 @@ import {
   acceptPendingItem,
   rejectPendingItem,
 } from './api/resourceBoardApi';
+import { useAuthStore } from '@/features/auth/store/useAuthStore';
 import { useContractors } from '@/features/contractors/hooks/useContractors';
 import { ResourceBoardHeader } from './components/ResourceBoardHeader';
 import { SummaryCards } from './components/SummaryCards';
@@ -35,6 +36,8 @@ import type {
 
 const ResourceBoardPage = () => {
   const toast = useAppToast();
+  const { user } = useAuthStore();
+  const isWarehouseman = user?.roles?.includes('WAREHOUSEMAN');
 
   // ========== Pagination & Search ==========
   const [page, setPage] = useState(0);
@@ -67,12 +70,12 @@ const ResourceBoardPage = () => {
   // ========== Permissions ==========
   const { canMoveToPending, canUpdateChildStatus } = useResourceBoardPermissions();
 
-  // ========== Vendors (Kontragentlar) ==========
+  // ========== Vendors (Kontragentlar) — WAREHOUSEMAN da supplier/counterparties so'rov yuborilmasin ==========
   const {
     contractors: vendors,
     loading: vendorsLoading,
     refetch: refetchVendors,
-  } = useContractors({ page: 0, size: 100 });
+  } = useContractors({ page: 0, size: 100 }, { enabled: !isWarehouseman });
 
   // ========== Resource Board Data ==========
   const {

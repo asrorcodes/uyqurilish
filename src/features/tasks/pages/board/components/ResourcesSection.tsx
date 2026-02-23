@@ -269,10 +269,18 @@ export const ResourcesSection = memo(function ResourcesSection({
               {canShowAddResource && buildingId != null && (
                 <Popover
                   open={addResourcePopoverOpen}
-                  onOpenChange={onAddResourcePopoverOpenChange}
+                  onOpenChange={(open) =>
+                    isWarehouseman && isFinished ? undefined : onAddResourcePopoverOpenChange(open)
+                  }
                 >
                   <PopoverTrigger asChild>
-                    <Button type="button" variant="outline" size="sm" className="h-8">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-8"
+                      disabled={isWarehouseman && isFinished}
+                    >
                       <Plus size={14} className="mr-1" />
                       Resurs qo'shish
                     </Button>
@@ -694,14 +702,24 @@ export const ResourcesSection = memo(function ResourcesSection({
                                   );
                                 }
                                 const first = rowHistory[0];
+                                const returnDisabled = isFinished;
                                 return (
                                   <button
                                     type="button"
+                                    disabled={returnDisabled}
                                     onClick={() =>
-                                      onOpenReturnModal(first)
+                                      !returnDisabled && onOpenReturnModal(first)
                                     }
-                                    className="flex items-center justify-center w-full text-blue-600 hover:text-blue-700 hover:underline text-xs"
-                                    title={`Қайтариб олиш ${formatNumber(first.amount)} ${first.unit}`}
+                                    className={`flex items-center justify-center w-full text-xs ${
+                                      returnDisabled
+                                        ? "text-gray-400 cursor-not-allowed opacity-60"
+                                        : "text-blue-600 hover:text-blue-700 hover:underline"
+                                    }`}
+                                    title={
+                                      returnDisabled
+                                        ? undefined
+                                        : `Қайтариб олиш ${formatNumber(first.amount)} ${first.unit}`
+                                    }
                                   >
                                     <Undo2 size={14} />
                                   </button>

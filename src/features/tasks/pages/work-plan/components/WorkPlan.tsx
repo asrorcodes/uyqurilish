@@ -21,7 +21,7 @@ import { ImportStep2Dialog } from "./ImportStep2Dialog";
 import { WorkTypeModal } from "./WorkTypeModal";
 import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 import type { TableWorkItem } from "../utils/workPlanUtils";
-import { getPermissionsFromStorage } from "@/shared/common/permissionApi";
+import { useStoredPermissions } from "@/shared/common/usePermissions";
 import { useDynamicHeight } from "@/hooks/useDynamicHeight";
 import { useExcelImport } from "../hooks/useExcel";
 import { exportExcelBySection } from "../api/excelApi";
@@ -69,7 +69,15 @@ const WorkPlan = () => {
   const [search, setSearch] = useState<string>("");
   const [dateFrom, setDateFrom] = useState<string>("");
   const [dateTo, setDateTo] = useState<string>("");
-  const [canCreate, setCanCreate] = useState<boolean>(false);
+  const storedPermissions = useStoredPermissions();
+  const canCreate = useMemo(
+    () =>
+      Boolean(
+        storedPermissions.find((p: any) => p?.name === "workrequest")
+          ?.permission?.isCreate
+      ),
+    [storedPermissions]
+  );
 
   // Dialog uchun alohida state'lar (sahifadagi filterlarga ta'sir qilmasligi uchun)
   const [dialogSelectedBuilding, setDialogSelectedBuilding] = useState<
@@ -281,14 +289,6 @@ const WorkPlan = () => {
       );
     }
   }, [excelReadError, toast]);
-
-  // Permissions localStorage dan (login da bir marta saqlangan)
-  useEffect(() => {
-    const res = getPermissionsFromStorage();
-    const list = res?.data || [];
-    const item = list.find((p: any) => p?.name === "workrequest");
-    setCanCreate(Boolean(item?.permission?.isCreate));
-  }, []);
 
   const handleSubmit = async (payload: TaskPayload) => {
     if (selectedWork !== null) {
