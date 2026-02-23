@@ -8,7 +8,7 @@ import { useState, useMemo, useCallback, useRef } from "react";
 import { DataTable } from "@/components/common/DataTable";
 import { useAppToast } from "@/components/common/Toast";
 import { useTags } from "../hooks/useFinance";
-import { useBuildings } from "@/hooks/common/useBuildings";
+import { useUserBuildings } from "@/hooks/common/useBuildings";
 import { useMoneyTypesQuery } from "@/features/employees/hooks/useEmployees";
 import { uploadDocument } from "../api/financeApi";
 import type {
@@ -47,7 +47,7 @@ const FinancePage = () => {
   const filtersRef = useRef<HTMLDivElement>(null);
   const tableHeight = useDynamicHeight(
     filtersRef as React.RefObject<HTMLElement>,
-    { minHeight: 400, topOffset: 30 }
+    { minHeight: 400, topOffset: 30 },
   );
 
   // ========== Dialog & edit state ==========
@@ -97,7 +97,7 @@ const FinancePage = () => {
       filters.filterFrom,
       filters.filterTo,
       filters.filterTagId,
-    ]
+    ],
   );
   const {
     transactions,
@@ -111,7 +111,7 @@ const FinancePage = () => {
     observerRef,
   } = useFinanceTransactions(filterValues, sorts);
 
-  const { buildings } = useBuildings();
+  const { buildings } = useUserBuildings();
   const { data: moneyTypes = [] } = useMoneyTypesQuery();
   const { employees } = useEmployees({ page: 0, size: 1000 });
   const { tags, refetch: refetchTags } = useTags();
@@ -135,7 +135,9 @@ const FinancePage = () => {
       } catch (err: any) {
         console.error("Create Error:", err);
         const errorMessage =
-          err?.response?.data?.message || err.message || "Transaction qo'shishda xatolik";
+          err?.response?.data?.message ||
+          err.message ||
+          "Transaction qo'shishda xatolik";
         return { success: false, error: errorMessage };
       }
     },
@@ -151,7 +153,9 @@ const FinancePage = () => {
       } catch (err: any) {
         console.error("Update Error:", err);
         const errorMessage =
-          err?.response?.data?.message || err.message || "Transaction yangilashda xatolik";
+          err?.response?.data?.message ||
+          err.message ||
+          "Transaction yangilashda xatolik";
         return { success: false, error: errorMessage };
       }
     },
@@ -167,7 +171,9 @@ const FinancePage = () => {
       } catch (err: any) {
         console.error("Delete Error:", err);
         const errorMessage =
-          err?.response?.data?.message || err.message || "Transaction o'chirishda xatolik";
+          err?.response?.data?.message ||
+          err.message ||
+          "Transaction o'chirishda xatolik";
         return { success: false, error: errorMessage };
       }
     },
@@ -498,12 +504,7 @@ const FinancePage = () => {
     return <FinancePageLoadingState />;
   }
   if (error) {
-    return (
-      <FinancePageErrorState
-        error={error}
-        onRetry={refetch}
-      />
-    );
+    return <FinancePageErrorState error={error} onRetry={refetch} />;
   }
 
   return (
@@ -609,7 +610,8 @@ const FinancePage = () => {
             </div>
 
             {/* Totals Footer + pastki statistika */}
-            {(metadata?.other && metadata.other.length > 0) || totalCount > 0 ? (
+            {(metadata?.other && metadata.other.length > 0) ||
+            totalCount > 0 ? (
               <div className="border-t border-gray-200 bg-white/80 backdrop-blur-sm px-4 py-3 space-y-2">
                 {metadata?.other && metadata.other.length > 0 && (
                   <TotalsFooter totals={metadata.other} className="pt-0" />

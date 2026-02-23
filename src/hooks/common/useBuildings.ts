@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { building } from "@/shared/common/buildingApi";
-import type { Building } from "@/types/buildings";
+import { building, userBuildings } from "@/shared/common/buildingApi";
+import type { Building, UserBuilding } from "@/types/buildings";
 
 const BUILDINGS_QUERY_KEY = ["pto", "buildings"] as const;
 
@@ -16,12 +16,44 @@ export const useBuildingsQuery = () => {
   });
 };
 
+export const useUserBuildingsQuery = () => {
+  return useQuery<UserBuilding[]>({
+    queryKey: BUILDINGS_QUERY_KEY,
+    queryFn: async () => {
+      const res = await userBuildings();
+      return res.data ?? [];
+    },
+    staleTime: 10 * 60 * 1000,
+  });
+};
+
 /** useBuildingsQuery orqali – backward compatible */
 export const useBuildings = () => {
-  const { data: buildings = [], isLoading: loading, error: queryError } = useBuildingsQuery();
+  const {
+    data: buildings = [],
+    isLoading: loading,
+    error: queryError,
+  } = useBuildingsQuery();
   return {
     buildings,
     loading,
-    error: queryError ? (queryError as Error)?.message ?? "Xatolik yuz berdi" : null,
+    error: queryError
+      ? ((queryError as Error)?.message ?? "Xatolik yuz berdi")
+      : null,
+  };
+};
+
+export const useUserBuildings = () => {
+  const {
+    data: buildings = [],
+    isLoading: loading,
+    error: queryError,
+  } = useUserBuildingsQuery();
+  return {
+    buildings,
+    loading,
+    error: queryError
+      ? ((queryError as Error)?.message ?? "Xatolik yuz berdi")
+      : null,
   };
 };

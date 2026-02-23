@@ -12,7 +12,7 @@
 import { useState, useMemo, useCallback, useRef } from 'react';
 import { DataTable } from '@/components/common/DataTable';
 import { useChiefs, useRoles } from '../hooks/useChiefs';
-import { useBuildings } from '@/hooks/common/useBuildings';
+import { useUserBuildings } from '@/hooks/common/useBuildings';
 import { useChiefsPageFilters } from '../hooks/useChiefsPageFilters';
 import { useChiefsPageModal } from '../hooks/useChiefsPageModal';
 import { useChiefColumns } from '../hooks/useChiefColumns';
@@ -92,7 +92,7 @@ const ChiefsPage = () => {
     end: filters.dateTo,
   });
 
-  const { buildings } = useBuildings();
+  const { buildings } = useUserBuildings();
   const { chiefRole } = useRoles();
 
   // ========== Create/Edit modal ==========
