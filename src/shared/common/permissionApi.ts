@@ -69,6 +69,19 @@ export const fetchAndSavePermissions = async (
 };
 
 /**
+ * Login/refresh response dan kelgan permission ro'yxatini localStorage ga yozish.
+ * Permission endpoint ga alohida so'rov yuborish shart emas.
+ */
+export const savePermissionsToStorage = (permission: PermissionItem[]): void => {
+  try {
+    const normalized = { data: Array.isArray(permission) ? permission : [] };
+    localStorage.setItem(PERMISSIONS_STORAGE_KEY, JSON.stringify(normalized));
+  } catch (e) {
+    console.warn("Failed to save permissions to localStorage", e);
+  }
+};
+
+/**
  * localStorage'dagi ruxsatlarni tozalash (logout da boshqa role ruxsatlari qolmasin).
  */
 export const clearPermissions = () => {

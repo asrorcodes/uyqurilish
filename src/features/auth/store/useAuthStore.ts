@@ -5,7 +5,7 @@ import { authApi } from "../api/authApi";
 import { queryClient } from "@/lib/queryClient";
 import {
   clearPermissions,
-  fetchAndSavePermissions,
+  savePermissionsToStorage,
 } from "@/shared/common/permissionApi";
 
 interface AuthState {
@@ -38,6 +38,12 @@ export const useAuthStore = create<AuthState>()(
           const res = await authApi.login({ username, password });
           const data = res.data;
 
+          localStorage.setItem("token", data.accessToken);
+          localStorage.setItem("role", data.roles[0]);
+
+          // Ruxsatlar auth response ichida keladi — alohida permission so'rovi yo'q
+          savePermissionsToStorage(data.permission ?? []);
+
           set({
             user: { username, roles: data.roles },
             accessToken: data.accessToken,
@@ -45,13 +51,6 @@ export const useAuthStore = create<AuthState>()(
             loading: false,
             error: null,
           });
-
-          localStorage.setItem("token", data.accessToken);
-          localStorage.setItem("role", data.roles[0]);
-
-          // Yangi role uchun eski ruxsatlarni tozalash va API dan yangi ruxsatlarni yuklash
-          clearPermissions();
-          await fetchAndSavePermissions({ force: true });
         } catch (err: any) {
           console.error("Login error:", err);
           set({
@@ -71,12 +70,15 @@ export const useAuthStore = create<AuthState>()(
           const res = await authApi.refreshToken({ token: state.refreshToken });
           const data = res.data;
 
+          localStorage.setItem("token", data.accessToken);
+          if (data.permission && data.permission.length > 0) {
+            savePermissionsToStorage(data.permission);
+          }
+
           set({
             accessToken: data.accessToken,
             refreshToken: data.refreshToken,
           });
-
-          localStorage.setItem("token", data.accessToken);
           return true;
         } catch (err: any) {
           console.error("Refresh token error:", err);

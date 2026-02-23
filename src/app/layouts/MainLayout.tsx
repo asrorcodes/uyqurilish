@@ -23,10 +23,6 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useAppToast } from "@/components/common/Toast";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
-import {
-  getPermissionsFromStorage,
-  fetchAndSavePermissions,
-} from "@/shared/common/permissionApi";
 import { ResourceRequestDialog } from "@/features/resources/components/ResourceRequestDialog";
 import {
   getSelectionsResources,
@@ -87,19 +83,9 @@ export interface ChatMessage {
 }
 
 const MainLayout = memo(function MainLayout() {
-  const { user, accessToken } = useAuthStore();
+  const { user } = useAuthStore();
   const isWarehouseman = user?.roles?.includes("WAREHOUSEMAN");
   const location = useLocation();
-  const permissionsFetchedRef = useRef(false);
-
-  // Token bor lekin permissions localStorage da yo'q bo'lsa (masalan sahifa yangilanganda) bir marta yuklash
-  useEffect(() => {
-    if (!accessToken || permissionsFetchedRef.current) return;
-    const stored = getPermissionsFromStorage();
-    if (stored.data.length > 0) return;
-    permissionsFetchedRef.current = true;
-    fetchAndSavePermissions().catch(() => {});
-  }, [accessToken]);
   const { state, toggleSidebar } = useSidebar();
   const sidebarRef = useRef<HTMLDivElement>(null);
   const [sidebarWidth, setSidebarWidth] = useState(0);

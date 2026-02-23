@@ -1,29 +1,21 @@
 import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
-import {
-  fetchRequisitionsPermissions,
-  getPermissionsFromStorage,
-  type PermissionItem,
-} from "./permissionApi";
+import { getPermissionsFromStorage, type PermissionItem } from "./permissionApi";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 
-const REQUISITIONS_PERMISSIONS_KEY = ["requisitions-permissions"] as const;
-
 /**
- * Har sahifada /requisitions/permissions ga so'rov yuboradi, eng yangi ruxsatlar bilan ishlash uchun.
- * localStorage ishlatilmaydi; staleTime: 0 — sahifaga har kirilganda yangilab oladi.
+ * Ruxsatlar — faqat localStorage (login/auth response dan saqlangan).
+ * /requisitions/permissions endpoint ga so'rov yuborilmaydi.
  */
 export const usePermissions = () => {
-  const { data, isLoading, error } = useQuery<PermissionItem[]>({
-    queryKey: REQUISITIONS_PERMISSIONS_KEY,
-    queryFn: fetchRequisitionsPermissions,
-    staleTime: 0,
-  });
-
+  const user = useAuthStore((s) => s.user);
+  const data = useMemo(
+    () => getPermissionsFromStorage().data,
+    [user?.username ?? ""]
+  );
   return {
-    data: data ?? [],
-    isLoading,
-    error: error ?? null,
+    data,
+    isLoading: false,
+    error: null,
   };
 };
 
