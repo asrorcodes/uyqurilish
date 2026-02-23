@@ -655,7 +655,7 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
   }, [permissionsList]);
 
   const status = currentStatus || work?.status;
-  const isFinished = status === "FINISHED";
+  const isFinishedOrArchived = status === "FINISHED" || status === "ARCHIVED";
 
   if (!work) return null;
 
@@ -704,7 +704,7 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
                 onRefetch={refetchResources}
                 tab={tab}
                 onTabChange={setTab}
-                canShowAddResource={!isFinished}
+                canShowAddResource={!isFinishedOrArchived}
                 addResourcePopoverOpen={addResourcePopoverOpen}
                 onAddResourcePopoverOpenChange={setAddResourcePopoverOpen}
                 addResourceSearch={addResourceSearch}
@@ -743,17 +743,19 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
                 currentStatus={currentStatus}
                 isForeman={false}
                 isWarehouseman={true}
-                canRequestResource={canRequestResource}
+                canRequestResource={canRequestResource && !isFinishedOrArchived}
                 summaryItems={summaryItems}
                 onSpendResources={handleSpendResources}
                 onRequestResourcesClick={
-                  canRequestResource ? handleRequestResourcesClick : undefined
+                  canRequestResource && !isFinishedOrArchived
+                    ? handleRequestResourcesClick
+                    : undefined
                 }
                 submitLoading={spendResourcesLoading}
                 quantityExceededId={quantityExceededId ?? undefined}
                 onClearQuantityExceeded={clearQuantityExceeded}
                 historyItems={historyItems}
-                onOpenReturnModal={isFinished ? undefined : handleOpenReturnModal}
+                onOpenReturnModal={isFinishedOrArchived ? undefined : handleOpenReturnModal}
               />
 
               <HistorySection
