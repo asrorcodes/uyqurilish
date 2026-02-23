@@ -4,6 +4,7 @@ import { KanbanBoard } from "./KanbanBoard";
 import { WorksTable } from "./WorksTable";
 import { MoveToProgressModal } from "./MoveToProgressModal";
 import { EditWorkOrderModal } from "./EditWorkOrderModal";
+import { WarehousemanBoardModal } from "./WarehousemanBoardModal";
 import { ViewCreatedWorkModal } from "./ViewCreatedWorkModal";
 import { CreateWorkModal } from "./CreateWorkModal";
 import { RequestMoneyModal } from "./RequestMoneyModal";
@@ -39,6 +40,7 @@ const TasksBoardPage = () => {
   const [viewCreatedWork, setViewCreatedWork] = useState<BoardWorkItem | null>(
     null,
   );
+  const [warehousemanWork, setWarehousemanWork] = useState<BoardWorkItem | null>(null);
   const [createWorkModalOpen, setCreateWorkModalOpen] = useState(false);
   const [requestMoneyModalOpen, setRequestMoneyModalOpen] = useState(false);
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>([]);
@@ -254,10 +256,9 @@ const TasksBoardPage = () => {
 
   const handleCardClick = useCallback(
     (work: BoardWorkItem) => {
-      // WAREHOUSEMAN: birinchi ustun (Жараёнда) orders API dan - detail GET /works/boards/orders/{id}
-      if (isWarehouseman && work.status === "CREATED") {
-        setEditWork(work);
-        setEditModalOpen(true);
+      // WAREHOUSEMAN: barcha ustunlarda WarehousemanBoardModal
+      if (isWarehouseman) {
+        setWarehousemanWork(work);
         return;
       }
       // Oddiy user: CREATED ustunidagi kartalar uchun ViewCreatedWorkModal (requires API)
@@ -789,8 +790,20 @@ const TasksBoardPage = () => {
         />
       )}
 
-      {/* EditWorkOrderModal - IN_PROGRESS va FINISHED ustunlaridagi kartalar uchun */}
-      {editWork && (
+      {/* WarehousemanBoardModal - WAREHOUSEMAN uchun barcha ustunlarda */}
+      {warehousemanWork && (
+        <WarehousemanBoardModal
+          open={!!warehousemanWork}
+          onOpenChange={(open) => {
+            if (!open) setWarehousemanWork(null);
+          }}
+          work={warehousemanWork}
+          onSuccess={handleEditSuccess}
+        />
+      )}
+
+      {/* EditWorkOrderModal - IN_PROGRESS va FINISHED (warehouseman emas) */}
+      {editWork && !isWarehouseman && (
         <EditWorkOrderModal
           open={editModalOpen}
           onOpenChange={handleEditModalOpenChange}
@@ -798,7 +811,7 @@ const TasksBoardPage = () => {
           onSuccess={handleEditSuccess}
           permissions={workRequestPermissions}
           isForeman={isForeman}
-          isWarehouseman={isWarehouseman}
+          isWarehouseman={false}
         />
       )}
 

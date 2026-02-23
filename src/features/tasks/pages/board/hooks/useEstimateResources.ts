@@ -327,6 +327,17 @@ export const useEstimateResources = ({
     });
   };
 
+  /** Barcha checkbox tanlovlarini tozalash (masalan, Resurs soʻrash modalida Юбориш dan keyin) */
+  const clearSelection = () => {
+    setSelectedIds([]);
+    setAllSelectedItems({});
+    setQuantities((prev) => {
+      const next = { ...prev };
+      Object.keys(next).forEach((k) => delete next[Number(k)]);
+      return next;
+    });
+  };
+
   return {
     tab,
     search,
@@ -354,6 +365,7 @@ export const useEstimateResources = ({
     removeItemFromSummary,
     getAllSelectedItems,
     refetch: fetchData,
+    clearSelection,
   };
 };
 
