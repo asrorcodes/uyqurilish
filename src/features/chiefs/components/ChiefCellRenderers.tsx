@@ -56,7 +56,7 @@ export const FullNameCell = ({
     );
   }
   return (
-    <span className="max-w-[25ch] block truncate text-sm cursor-pointer hover:bg-gray-100 px-2 py-1 rounded">
+    <span className="max-w-[25ch] block truncate text-sm cursor-pointer px-2 py-1 rounded">
       {value || <span className="text-gray-400 italic">Bo'sh</span>}
     </span>
   );
@@ -81,7 +81,7 @@ export const PhoneCell = ({
   }
   return (
     <div className="w-[160px] flex items-center">
-      <span className="text-sm cursor-pointer hover:bg-gray-100 px-2 py-1 rounded">
+      <span className="text-sm cursor-pointer  px-2 py-1 rounded">
         {formatPhoneDisplay(value)}
       </span>
     </div>
@@ -125,7 +125,7 @@ export const PasswordCell = ({
   }
   return (
     <div className="flex items-center justify-between gap-2 group">
-      <span className="text-sm font-mono cursor-pointer hover:bg-gray-100 px-2 py-1 rounded">
+      <span className="text-sm font-mono cursor-pointer  px-2 py-1 rounded">
         {isVisible ? value || '••••••••' : '••••••••'}
       </span>
       <button
@@ -166,7 +166,7 @@ export const JobTitleCell = ({
     );
   }
   return (
-    <span className="max-w-[25ch] block truncate text-sm cursor-pointer hover:bg-gray-100 px-2 py-1 rounded">
+    <span className="max-w-[25ch] block truncate text-sm cursor-pointer  px-2 py-1 rounded">
       {value || <span className="text-gray-400 italic">Bo'sh</span>}
     </span>
   );
@@ -234,7 +234,7 @@ export const JobTitleCell = ({
 
 //   if (buildingNames.length === 0) {
 //     return (
-//       <span className="text-gray-400 italic cursor-pointer hover:bg-gray-100 px-2 py-1 rounded">
+//       <span className="text-gray-400 italic cursor-pointer  px-2 py-1 rounded">
 //         Bo'sh
 //       </span>
 //     );
@@ -242,7 +242,7 @@ export const JobTitleCell = ({
 
 //   return (
 //     <div
-//       className="flex flex-wrap gap-1 truncate cursor-pointer hover:bg-gray-100 px-2 py-1 rounded"
+//       className="flex flex-wrap gap-1 truncate cursor-pointer  px-2 py-1 rounded"
 //       title={buildingNames.join(', ')}
 //     >
 //       {buildingNames.slice(0, 1).map((name: string, idx: number) => (
@@ -323,7 +323,7 @@ export const CommentCell = ({
     );
   }
   return (
-    <span className="max-w-[25ch] block truncate text-sm cursor-pointer hover:bg-gray-100 px-2 py-1 rounded">
+    <span className="max-w-[25ch] block truncate text-sm cursor-pointer  px-2 py-1 rounded">
       {value || <span className="text-gray-400 italic">Bo'sh</span>}
     </span>
   );

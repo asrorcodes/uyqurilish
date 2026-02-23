@@ -27,6 +27,7 @@ import {
   WorkCategoriesPage,
   WorksPage,
   ChiefsPage,
+  ChiefsDetailPage,
   OrganizationsPage,
   AdminsPage,
   TariffsPage
@@ -68,6 +69,7 @@ export const router = createBrowserRouter(
             { path: 'objects/:id/sections/:sectionId', element: <BuildingSectionDetailPage /> },
             { path: 'employees', element: <EmployeesPage /> },
             { path: 'chiefs', element: <ChiefsPage /> },
+            { path: 'chiefs/:id', element: <ChiefsDetailPage /> },
             { path: 'tasks/board', element: <TasksBoardPage /> },
             { path: 'resource-board', element: <ResourceBoardPage /> },
             { path: 'request-money', element: <RequestMoneyPage /> },
