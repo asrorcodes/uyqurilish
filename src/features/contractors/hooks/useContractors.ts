@@ -55,6 +55,7 @@ export const useContractors = (
     page: data?.metadata?.page ?? 0,
     size: data?.metadata?.size ?? 10,
     total: data?.metadata?.total ?? 0,
+    other: data?.metadata?.other ?? {},
   };
   const error = queryError
     ? (queryError as Error)?.message ?? "Ma'lumot yuklashda xatolik yuz berdi"
