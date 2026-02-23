@@ -6,7 +6,7 @@ import { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import { Loader2 } from "lucide-react";
 import { updateFavorite } from "@/features/resource-estimates/api/resourcesapi";
 import { useCategories } from "@/hooks/common/useCategories";
-import { useBuildings } from "@/hooks/common/useBuildings";
+import { useUserBuildings } from "@/hooks/common/useBuildings";
 import { useUnits } from "@/hooks/common/useUnits";
 import type {
   InstrumentCreateRequest,
@@ -75,7 +75,7 @@ const Instruments = () => {
   } = data;
 
   const { categoriesAll } = useCategories();
-  const { buildings } = useBuildings();
+  const { buildings } = useUserBuildings();
   const { unit } = useUnits();
 
   const [canCreate, setCanCreate] = useState(false);
@@ -171,7 +171,9 @@ const Instruments = () => {
 
   const { data: permissionsList } = usePermissions();
   useEffect(() => {
-    const item = permissionsList.find((p: { name?: string }) => p?.name === "resourcerequest");
+    const item = permissionsList.find(
+      (p: { name?: string }) => p?.name === "resourcerequest",
+    );
     setCanCreate(Boolean(item?.permission?.isCreate));
   }, [permissionsList]);
 

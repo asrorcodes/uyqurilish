@@ -16,8 +16,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
-import type { BuildingItem } from "@/features/objects/types/building";
 import { useEffect } from "react";
+import type { UserBuilding } from "@/types/buildings";
 
 interface MoneyReqCreateModalProps {
   open: boolean;
@@ -45,7 +45,7 @@ interface MoneyReqCreateModalProps {
   };
   isEditing: boolean;
   moneysOptions: Array<{ label: string; value: string; id: number }>;
-  buildings: BuildingItem[]; // Yangi prop
+  buildings: UserBuilding[]; // Yangi prop
   onCreate: () => void;
   onClose: () => void;
   /** ARCHIVED yoki ACCEPTED bo'lsa Saqlash tugmasi disabled */

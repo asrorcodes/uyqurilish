@@ -23,7 +23,7 @@ import {
   type PayRequestPayload,
 } from "@/features/requests/pages/requestMoney/api/requestMoneyApi";
 import type { MoneyRequestCreateRequest } from "@/features/requests/pages/requestMoney/types";
-import { useRequestMoneyBuildings } from "../hooks/useRequestMoneyLookups";
+import { useUserBuildings } from "@/hooks/common/useBuildings";
 
 const STORAGE_KEY_FILTERS = "request-money-board-filters";
 
@@ -56,7 +56,7 @@ const RequestMoney = () => {
   const storedPermissions = useStoredPermissions();
   const moneyRequestPerm = useMemo(
     () => storedPermissions.find((p) => p?.name === "moneyrequest"),
-    [storedPermissions]
+    [storedPermissions],
   );
   const canCreate = Boolean(moneyRequestPerm?.permission?.isCreate);
   const canMadeMoney = Boolean(moneyRequestPerm?.permission?.isMadeMoney);
@@ -76,7 +76,8 @@ const RequestMoney = () => {
     handleStatusChange,
   } = useMoneyRequisitionsBoard(filters, showArchived);
 
-  const { data: buildings = [] } = useRequestMoneyBuildings();
+  // const { data: buildings = [] } = useRequestMoneyBuildings();
+  const { buildings } = useUserBuildings();
 
   useEffect(() => {
     if (typeof window === "undefined") return;
