@@ -434,7 +434,7 @@ export const MoveToProgressModal = ({
           comment: comment || null,
         });
         if (orderId == null) {
-          onOpenChange(false);
+        onOpenChange(false);
         }
       } else {
         toast.error("Хатолик", res.message);
@@ -706,13 +706,13 @@ export const MoveToProgressModal = ({
                             </tr>
                           </thead>
                           <tbody>
-                            {resourcesLoading && (
+                        {resourcesLoading && (
                               <tr>
                                 <td
                                   colSpan={12}
                                   className="px-4 py-8 text-center text-gray-500 text-sm"
                                 >
-                                  Юкланмоқда...
+                            Юкланмоқда...
                                 </td>
                               </tr>
                             )}
@@ -722,30 +722,30 @@ export const MoveToProgressModal = ({
                                   colSpan={12}
                                   className="px-4 py-8 text-center text-red-600 text-sm"
                                 >
-                                  {resourcesError}
+                            {resourcesError}
                                 </td>
                               </tr>
-                            )}
-                            {!resourcesLoading &&
-                              !resourcesError &&
-                              items.length === 0 && (
+                        )}
+                        {!resourcesLoading &&
+                          !resourcesError &&
+                          items.length === 0 && (
                                 <tr>
                                   <td
                                     colSpan={12}
                                     className="px-4 py-8 text-center text-gray-500 text-sm"
                                   >
-                                    Маълумот топилмади
+                              Маълумот топилмади
                                   </td>
                                 </tr>
-                              )}
-                            {!resourcesLoading &&
-                              !resourcesError &&
+                          )}
+                        {!resourcesLoading &&
+                          !resourcesError &&
                               items.length > 0 &&
-                              items.map((item) => {
-                                  const checked = selectedIds.includes(
+                          items.map((item) => {
+                            const checked = selectedIds.includes(
                                     item.resourceTypeId,
-                                  );
-                                  const isDisabled =
+                            );
+                            const isDisabled =
                                     tab === "TECHNIQUE"
                                       ? false
                                       : item.amount === 0;
@@ -753,13 +753,13 @@ export const MoveToProgressModal = ({
                                     (Number(item?.planAmount) ?? 0) -
                                     (Number(item?.usedAmount) ?? 0);
 
-                                  return (
+                            return (
                                     <tr
-                                      key={`${item.resourceTypeId}-${item.code}`}
+                                key={`${item.resourceTypeId}-${item.code}`}
                                       className={`border-b border-gray-100 ${
-                                        checked
+                                  checked
                                           ? "bg-blue-50/40"
-                                          : isDisabled
+                                    : isDisabled
                                             ? "bg-gray-50 opacity-60"
                                             : "hover:bg-gray-50/50"
                                       }`}
@@ -772,9 +772,9 @@ export const MoveToProgressModal = ({
                                         }
                                       >
                                         <div className="flex items-center gap-2">
-                                          {item.url ? (
-                                            <img
-                                              src={item.url}
+                                  {item.url ? (
+                                    <img
+                                      src={item.url}
                                               alt=""
                                               className="w-6 h-6 rounded object-cover border"
                                             />
@@ -788,7 +788,7 @@ export const MoveToProgressModal = ({
                                               ? `${name.slice(0, 20)}…`
                                               : name;
                                           })()}
-                                        </div>
+                                    </div>
                                       </td>
                                       <td className="py-1.5 px-2 text-gray-600 whitespace-nowrap">
                                         {item.code || "—"}
@@ -802,10 +802,10 @@ export const MoveToProgressModal = ({
                                             {formatNumber(item?.amount)}
                                           </td>
                                           <td className="py-1.5 px-2 text-right whitespace-nowrap">
-                                            {formatNumber(item?.planAmount)}
+                                        {formatNumber(item?.planAmount)}
                                           </td>
                                           <td className="py-1.5 px-2 text-right whitespace-nowrap">
-                                            {formatNumber(item?.usedAmount)}
+                                        {formatNumber(item?.usedAmount)}
                                           </td>
                                           <td className="py-1.5 px-2 text-right whitespace-nowrap">
                                             {formatNumber(remaining)}
@@ -814,27 +814,27 @@ export const MoveToProgressModal = ({
                                       )}
                                       {tab === "TECHNIQUE" && (
                                         <td className="py-1 px-2">
-                                          <FormattedNumberInput
+                                        <FormattedNumberInput
                                             // @ts-ignore
-                                            value={
+                                          value={
                                               unitPrices?.[
-                                                item.resourceTypeId
+                                                  item.resourceTypeId
                                               ] ??
-                                              item.price ??
-                                              0
-                                            }
-                                            onChange={(value) => {
+                                            item.price ??
+                                            0
+                                          }
+                                          onChange={(value) => {
                                               // @ts-ignore
                                               updateUnitPrice(
                                                 item.resourceTypeId,
                                                 value,
                                               );
-                                            }}
+                                          }}
                                             className="h-8 text-right w-full min-w-[70px]"
-                                            allowDecimals={true}
-                                            emptyWhenZero={true}
-                                            placeholder="0"
-                                          />
+                                          allowDecimals={true}
+                                          emptyWhenZero={true}
+                                          placeholder="0"
+                                        />
                                         </td>
                                       )}
                                       {/* Quantity is READ-ONLY text as per request */}
@@ -842,12 +842,12 @@ export const MoveToProgressModal = ({
                                         {formatNumber(item.estimateAmount)}
                                       </td>
                                     </tr>
-                                  );
-                                })}
+                            );
+                          })}
                           </tbody>
                         </table>
                       </div>
-                    </div>
+                        </div>
                   </div>
                 )}
               </div>

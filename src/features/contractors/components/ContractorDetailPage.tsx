@@ -1,17 +1,32 @@
-import { ChevronRight, ArrowLeft, Eye } from 'lucide-react';
-import { useState, useEffect, useRef } from 'react';
+import { ArrowLeft, Edit, Trash2, ChevronRight, Eye } from 'lucide-react';
+import { useState, useEffect, useRef, useCallback, Fragment } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { getCounterPartyItems } from '../api/contractorsApi';
+import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { PhoneNumberInput } from '@/components/common/inputs/PhoneNumberInput';
+import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
+import { getCounterPartyRequisitions, getRequisitionResources } from '../api/contractorsApi';
 import type {
   CounterPartyItem,
-  CounterPartyItemDetail,
-  CounterPartyItemFinance,
+  CounterPartyRequisitionItem,
+  RequisitionResourceItem,
 } from '../api/contractorsApi';
 import { useAppToast } from '@/components/common/Toast';
+import { useContractors } from '../hooks/useContractors';
+import { RequestMoneyModal } from './RequestMoneyModal';
 
-function formatMoney(value: number, moneyType: string) {
-  return `${value.toLocaleString('en-US')} ${moneyType}`;
+function formatUzs(value: number | null | undefined) {
+  const n = value ?? 0;
+  return `${Number(n).toLocaleString('en-US')} UZS`;
 }
 
 const ContractorDetailPage = () => {
@@ -19,13 +34,35 @@ const ContractorDetailPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useAppToast();
+  const { updateContractor, deleteContractor } = useContractors(
+    { page: 0, size: 1 },
+    { enabled: true }
+  );
 
   const contractor = location.state?.contractor as CounterPartyItem | undefined;
 
-  const [items, setItems] = useState<CounterPartyItemDetail[]>([]);
+  const [items, setItems] = useState<CounterPartyRequisitionItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [requisitionsMeta, setRequisitionsMeta] = useState<{
+    total?: number;
+    other?: import('../api/contractorsApi').CounterPartyRequisitionsMetadataOther;
+  }>({});
   const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
+  const [resourcesByRequisitionId, setResourcesByRequisitionId] = useState<
+    Record<number, RequisitionResourceItem[]>
+  >({});
+  const [loadingResourcesId, setLoadingResourcesId] = useState<number | null>(null);
   const fetchingIdRef = useRef<number | null>(null);
+
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [formData, setFormData] = useState({
+    name: '',
+    responsiblePerson: '',
+    phone: '',
+  });
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [requestMoneyModalOpen, setRequestMoneyModalOpen] = useState(false);
 
   useEffect(() => {
     const stateContractor = location.state?.contractor as CounterPartyItem | undefined;
@@ -37,12 +74,19 @@ const ContractorDetailPage = () => {
     fetchingIdRef.current = numId;
 
     setLoading(true);
-    getCounterPartyItems(numId)
-      .then((res) => setItems(res.data || []))
+    getCounterPartyRequisitions(numId, { page: 0, size: 100 })
+      .then((res) => {
+        setItems(res.data || []);
+        setRequisitionsMeta({
+          total: res.metadata?.total,
+          other: res.metadata?.other,
+        });
+      })
       .catch((err) => {
         console.error(err);
         toast.error('Хатолик', 'Маълумотларни юклашда хатолик');
         setItems([]);
+        setRequisitionsMeta({});
       })
       .finally(() => {
         if (fetchingIdRef.current === numId) fetchingIdRef.current = null;
@@ -50,6 +94,32 @@ const ContractorDetailPage = () => {
       });
     // Faqat id o'zgarganda fetch qilamiz; contractor/toast dependency qo'shilmasa infinite loop bo'ladi
   }, [id]);
+
+  const handleExpandRow = useCallback(
+    (index: number, item: CounterPartyRequisitionItem) => {
+      const isExpanded = expandedIndex === index;
+      if (isExpanded) {
+        setExpandedIndex(null);
+        return;
+      }
+      setExpandedIndex(index);
+      const rid = item.id;
+      setLoadingResourcesId(rid);
+      getRequisitionResources(rid, { page: 0, size: 500 })
+        .then((res) => {
+          setResourcesByRequisitionId((prev) => ({
+            ...prev,
+            [rid]: res.data || [],
+          }));
+        })
+        .catch((err) => {
+          console.error(err);
+          toast.error('Хатолик', 'Ресурсларни юклашда хатолик');
+        })
+        .finally(() => setLoadingResourcesId(null));
+    },
+    [expandedIndex, toast]
+  );
 
   if (!contractor) {
     return (
@@ -67,12 +137,81 @@ const ContractorDetailPage = () => {
     );
   }
 
-  const paid = contractor.credit ?? 0;
-  const total = contractor.debit ?? 0;
-  const pending = Math.max(0, total - paid);
+  const other = requisitionsMeta.other;
+  const balance = other?.balance != null ? Number(other.balance) : (contractor.balance ?? 0);
+  const loan = other?.loan != null ? Number(other.loan) : (contractor.loan ?? 0);
+  const total = (contractor.total ?? 0) || loan + balance;
+  const paid = other?.totalMade != null ? Number(other.totalMade) : (contractor.made ?? contractor.credit ?? 0);
+  const pending = other?.pending != null ? Number(other.pending) : Math.max(0, total - paid);
 
-  const getFirstFinance = (item: CounterPartyItemDetail): CounterPartyItemFinance | null =>
-    item.finance && item.finance.length > 0 ? item.finance[0] : null;
+  const handleEditContractor = () => {
+    setFormData({
+      name: contractor.name || '',
+      responsiblePerson: contractor.responsiblePerson || '',
+      phone: contractor.phone || '',
+    });
+    setEditModalOpen(true);
+  };
+
+  const handleDeleteContractor = () => {
+    setDeleteDialogOpen(true);
+  };
+
+  const toggleSelect = (requisitionId: number) => {
+    setSelectedIds((prev) =>
+      prev.includes(requisitionId)
+        ? prev.filter((id) => id !== requisitionId)
+        : [...prev, requisitionId]
+    );
+  };
+
+  const confirmDelete = async () => {
+    if (!contractor) return;
+    const result = await deleteContractor(contractor.id);
+    if (result.success) {
+      toast.success('Муваффақиятли', 'Контрагент ўчирилди');
+      setDeleteDialogOpen(false);
+      navigate('/contractors');
+    } else {
+      toast.error('Хатолик', result.error || 'Контрагент ўчиришда хатолик');
+    }
+  };
+
+  const handleSaveContractor = async () => {
+    if (!contractor) return;
+    if (!formData.name.trim()) {
+      toast.error('Хатолик', 'Номи киритилиши керак');
+      return;
+    }
+    if (!formData.responsiblePerson.trim()) {
+      toast.error('Хатолик', 'Контакт шахс киритилиши керак');
+      return;
+    }
+    if (!formData.phone.trim()) {
+      toast.error('Хатолик', 'Телефон киритилиши керак');
+      return;
+    }
+    const data = {
+      name: formData.name.trim(),
+      responsiblePerson: formData.responsiblePerson.trim(),
+      phone: formData.phone.trim(),
+    };
+    const result = await updateContractor(contractor.id, data);
+    if (result.success) {
+      toast.success('Муваффақиятли', 'Контрагент янгиланди');
+      setEditModalOpen(false);
+      setFormData({ name: '', responsiblePerson: '', phone: '' });
+      navigate(`/contractors/${contractor.id}`, {
+        replace: true,
+        state: { contractor: { ...contractor, ...data } },
+      });
+    } else {
+      toast.error(
+        'Хатолик',
+        result.error || 'Контрагент янгилашда хатолик'
+      );
+    }
+  };
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
@@ -89,170 +228,355 @@ const ContractorDetailPage = () => {
             </Button>
             <div>
               <h1 className="text-xl font-semibold text-gray-900">
-                {contractor.name}
+                {contractor.name} 
               </h1>
               <p className="text-sm text-gray-600 mt-0.5">
-                {contractor.responsiblePerson}
+                {contractor.contact}
                 {contractor.phone && ` • ${contractor.phone}`}
               </p>
             </div>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleEditContractor();
+                }}
+                className="flex items-center gap-1"
+              >
+                <Edit size={14} />
+                Tahrirlash
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleDeleteContractor();
+                }}
+                className="flex items-center gap-1 text-red-600 hover:text-red-700 hover:bg-red-50"
+              >
+                <Trash2 size={14} />
+                O&apos;chirish
+              </Button>
+            </div>
           </div>
           <div className="flex items-center gap-6">
-            <div className="text-right">
-              <div className="text-xs text-gray-500">To&apos;langan</div>
-              <div className="font-medium">{paid.toLocaleString()} UZS</div>
+            {selectedIds.length > 0 && (
+              <Button
+                variant="default"
+                className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-10 px-4 flex-shrink-0"
+                onClick={() => setRequestMoneyModalOpen(true)}
+              >
+                💸 Pul so&apos;rash
+                <span className="ml-1 rounded-full bg-white/20 px-2 py-0.5 text-xs font-medium">
+                  {selectedIds.length}
+                </span>
+              </Button>
+            )}
+            <div className="text-center">
+              <div className="text-xs text-gray-500">Jami to&apos;langan</div>
+              <div className="font-medium">{Number(paid).toLocaleString()}</div>
             </div>
-            <div className="text-right">
+            <div className="text-center">
               <div className="text-xs text-gray-500">Kutilmoqda</div>
               <div className="font-medium text-amber-600">
-                {pending.toLocaleString()} UZS
+                {Number(pending).toLocaleString()}
               </div>
             </div>
-            <div className="text-right">
-              <div className="text-xs text-gray-500">Umumiy</div>
-              <div className="font-medium">{total.toLocaleString()} UZS</div>
+            <div className="text-center">
+              <div className="text-xs text-gray-500">Balans</div>
+              <div className="font-medium text-emerald-600">
+                {Number(balance).toLocaleString()}
+              </div>
+            </div>
+            <div className="text-center">
+              <div className="text-xs text-gray-500">Qarz</div>
+              <div className="font-medium text-red-600">
+                {Number(loan).toLocaleString()}
+              </div>
             </div>
           </div>
         </div>
       </div>
 
       <div className="flex-1 overflow-y-auto p-4">
-        <div
-          className="rounded-xl overflow-hidden bg-gray-100/80"
-          style={{ border: '1px solid #e5e7eb' }}
-        >
+        <div className="bg-white border rounded-lg m-4 overflow-x-auto">
           {loading ? (
-            <div className="text-center py-12 text-gray-500 bg-white">
+            <div className="text-center py-12 text-gray-500">
               Юкланмоқда...
             </div>
           ) : items.length === 0 ? (
-            <div className="text-center py-12 text-gray-500 bg-white">
+            <div className="text-center py-12 text-gray-500">
               Маълумотлар топилмади
             </div>
           ) : (
-            <>
-              {/* Header row */}
-              <div className="grid grid-cols-[auto_1fr_1fr_1fr_1fr_1fr_1fr_1fr_auto] gap-4 px-4 py-3 bg-transparent text-gray-500 text-sm font-normal">
-                <div className="w-5" />
-                <div>Sana</div>
-                <div>Manba</div>
-                <div>Oluvchi</div>
-                <div>Ta&apos;minlovchi</div>
-                <div className="text-right">Jami</div>
-                <div className="text-right">To&apos;langan</div>
-                <div className="text-right">Qoldiq</div>
-                <div className="w-8" />
-              </div>
+            <table
+              className="w-full"
+              style={{ tableLayout: 'fixed', minWidth: '100%' }}
+            >
+              <colgroup>
+                <col style={{ width: '100px' }} />
+                <col style={{ width: '110px' }} />
+                <col style={{ width: '140px' }} />
+                <col style={{ width: '120px' }} />
+                <col style={{ width: '140px' }} />
+                <col style={{ width: '120px' }} />
+                <col style={{ width: '120px' }} />
+                <col style={{ width: '120px' }} />
+                <col style={{ width: '40px' }} />
+              </colgroup>
+              <thead>
+                <tr className="border-b bg-gray-50">
+                  <th className="py-4 px-2 text-center font-semibold text-sm text-gray-700">
+                    N#
+                  </th>
+                  <th className="text-left py-4 px-4 font-semibold text-sm text-gray-700">Sana</th>
+                  <th className="text-left py-4 px-4 font-semibold text-sm text-gray-700">Manba</th>
+                  <th className="text-left py-4 px-4 font-semibold text-sm text-gray-700">Oluvchi</th>
+                  <th className="text-left py-4 px-4 font-semibold text-sm text-gray-700">
+                    Ta&apos;minlovchi
+                  </th>
+                  <th className="text-right py-4 px-4 font-semibold text-sm text-gray-700">Jami</th>
+                  <th className="text-right py-4 px-4 font-semibold text-sm text-gray-700">
+                    To&apos;langan
+                  </th>
+                  <th className="text-right py-4 px-4 font-semibold text-sm text-gray-700">Qoldiq</th>
+                  <th className="py-4 px-2 w-10" aria-hidden />
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((item, index) => {
+                  const isExpanded = expandedIndex === index;
+                  const resources = resourcesByRequisitionId[item.id] ?? [];
+                  const resourcesLoading = loadingResourcesId === item.id;
 
-              {/* Data rows */}
-              {items.map((item, index) => {
-                const finance = getFirstFinance(item);
-                const isExpanded = expandedIndex === index;
-                const hasItems = item.items && item.items.length > 0;
-
-                return (
-                  <div key={index}>
-                    <div
-                      className={`grid grid-cols-[auto_1fr_1fr_1fr_1fr_1fr_1fr_1fr_auto] gap-4 px-4 py-3 items-center bg-white border-b border-gray-100 last:border-b-0 cursor-pointer hover:bg-gray-50/80 transition-colors ${
-                        hasItems ? 'cursor-pointer' : ''
-                      }`}
-                      onClick={() =>
-                        hasItems &&
-                        setExpandedIndex((prev) => (prev === index ? null : index))
-                      }
-                    >
-                      <div className="flex items-center justify-center w-5 text-gray-600">
-                        <ChevronRight size={16} strokeWidth={2.5} />
-                      </div>
-                      <div className="font-semibold text-gray-900 truncate" title={item.date}>
-                        {item.date}
-                      </div>
-                      <div className="font-semibold text-gray-900 truncate" title={item.source}>
-                        {item.source}
-                      </div>
-                      <div className="font-semibold text-gray-900 truncate" title={item.receiverName}>
-                        {item.receiverName}
-                      </div>
-                      <div className="font-semibold text-gray-900 truncate" title={item.supplierName}>
-                        {item.supplierName}
-                      </div>
-                      <div className="text-right font-semibold text-gray-900">
-                        {finance
-                          ? formatMoney(finance.total, finance.moneyType)
-                          : '-'}
-                      </div>
-                      <div className="text-right font-semibold text-gray-900">
-                        {finance
-                          ? formatMoney(finance.made, finance.moneyType)
-                          : '-'}
-                      </div>
-                      <div className="text-right font-semibold text-gray-900">
-                        {finance
-                          ? formatMoney(finance.rest, finance.moneyType)
-                          : '-'}
-                      </div>
-                      <div
-                        className="flex items-center justify-center w-8 text-gray-600 hover:text-gray-900"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (hasItems)
-                            setExpandedIndex((prev) => (prev === index ? null : index));
-                        }}
+                  return (
+                    <Fragment key={item.id}>
+                      <tr
+                        className="border-b hover:bg-gray-50 cursor-pointer"
+                        onClick={() => handleExpandRow(index, item)}
                       >
-                        <Eye size={18} strokeWidth={1.5} className="opacity-80" />
-                      </div>
-                    </div>
-
-                    {isExpanded && hasItems && (
-                      <div className="bg-gray-50/90 border-b border-gray-100 px-4 py-4">
-                        <table className="w-full text-sm">
-                          <thead>
-                            <tr className="text-gray-500 text-xs font-normal">
-                              <th className="text-left py-2 pr-3">№</th>
-                              <th className="text-left py-2 pr-3">Код</th>
-                              <th className="text-left py-2 pr-3">Номи</th>
-                              <th className="text-left py-2 pr-3">Бирлик</th>
-                              <th className="text-right py-2 pr-3">Сўров миқдори</th>
-                              <th className="text-right py-2 pr-3">Бэрилган</th>
-                              <th className="text-right py-2 pr-3">Бирлик нарх</th>
-                              <th className="text-right py-2">Умумий нарх</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {item.items!.map((resource, idx) => (
-                              <tr key={resource.id} className="border-t border-gray-100">
-                                <td className="py-2 pr-3 text-gray-900">{idx + 1}</td>
-                                <td className="py-2 pr-3 text-gray-900">{resource.code || '-'}</td>
-                                <td className="py-2 pr-3 text-gray-900" title={resource.name}>
-                                  {resource.name.slice(0, 15)}
-                                  {resource.name.length > 15 ? '...' : ''}
-                                </td>
-                                <td className="py-2 pr-3 text-gray-900">{resource.unit}</td>
-                                <td className="py-2 pr-3 text-right text-gray-900">
-                                  {resource.requestAmount.toLocaleString()}
-                                </td>
-                                <td className="py-2 pr-3 text-right text-gray-900">
-                                  {resource.madeAmount.toLocaleString()}
-                                </td>
-                                <td className="py-2 pr-3 text-right text-gray-900">
-                                  {resource.unitPrice.toLocaleString()}
-                                </td>
-                                <td className="py-2 text-right text-gray-900">
-                                  {(resource.madeAmount * resource.unitPrice).toLocaleString()}
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </>
+                        <td className="py-2 px-2">
+                          <div className="flex items-center justify-center gap-2">
+                            <span className="text-gray-600 text-sm tabular-nums">
+                              {index + 1}
+                            </span>
+                            <span onClick={(e) => e.stopPropagation()}>
+                              <Checkbox
+                                checked={selectedIds.includes(item.id)}
+                                onCheckedChange={() => toggleSelect(item.id)}
+                                aria-label={`Requisition ${item.id} ni tanlash`}
+                                className="h-5 w-5 border-2 border-gray-400 text-white data-[state=checked]:bg-[#635bff] data-[state=checked]:border-[#635bff]"
+                              />
+                            </span>
+                            <ChevronRight
+                              size={16}
+                              strokeWidth={2.5}
+                              className={`shrink-0 text-gray-600 ${isExpanded ? 'rotate-90' : ''}`}
+                            />
+                          </div>
+                        </td>
+                        <td className="py-2 px-4 font-medium text-gray-900 truncate" title={item.deliveryDate}>
+                          {item.deliveryDate}
+                        </td>
+                        <td className="py-2 px-4 font-medium text-gray-900 truncate" title={item.source}>
+                          {item.source}
+                        </td>
+                        <td className="py-2 px-4 font-medium text-gray-900 truncate" title={item.receiver}>
+                          {item.receiver}
+                        </td>
+                        <td className="py-2 px-4 font-medium text-gray-900 truncate" title={item.supplier}>
+                          {item.supplier}
+                        </td>
+                        <td className="py-2 px-4 text-right font-medium text-gray-900 tabular-nums">
+                          {formatUzs(item.total)}
+                        </td>
+                        <td className="py-2 px-4 text-right font-medium text-gray-900 tabular-nums">
+                          {item.madeTotal != null ? formatUzs(item.madeTotal) : '0'}
+                        </td>
+                        <td className="py-2 px-4 text-right font-medium text-gray-900 tabular-nums">
+                          {formatUzs(item.rest)}
+                        </td>
+                        <td
+                          className="py-2 px-2 text-center align-middle"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleExpandRow(index, item);
+                          }}
+                        >
+                          <Eye size={18} strokeWidth={1.5} className="inline-block text-gray-600 opacity-80 hover:text-gray-900" />
+                        </td>
+                      </tr>
+                      {isExpanded && (
+                        <tr key={`${item.id}-expanded`}>
+                          <td colSpan={9} className="p-0 border-b border-gray-100 bg-gray-50/90">
+                            {resourcesLoading ? (
+                              <div className="text-center py-6 text-gray-500 text-sm">
+                                Юкланмоқда...
+                              </div>
+                            ) : resources.length === 0 ? (
+                              <div className="text-center py-6 text-gray-500 text-sm">
+                                Ресурслар топилмади
+                              </div>
+                            ) : (
+                              <div className="px-4 py-4">
+                                <table className="w-full text-sm">
+                                  <thead>
+                                    <tr className="text-gray-500 text-xs font-normal">
+                                      <th className="text-left py-2 pr-3">№</th>
+                                      <th className="text-left py-2 pr-3">Код</th>
+                                      <th className="text-left py-2 pr-3">Номи</th>
+                                      <th className="text-left py-2 pr-3">Бирлик</th>
+                                      <th className="text-right py-2 pr-3">Сўров миқдори</th>
+                                      <th className="text-right py-2 pr-3">Бэрилган</th>
+                                      <th className="text-right py-2 pr-3">Бирлик нарх</th>
+                                      <th className="text-right py-2">Умумий нарх</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {resources.map((resource, idx) => (
+                                      <tr key={resource.id} className="border-t border-gray-100">
+                                        <td className="py-2 pr-3 text-gray-900">{idx + 1}</td>
+                                        <td className="py-2 pr-3 text-gray-900">{resource.code || '-'}</td>
+                                        <td className="py-2 pr-3 text-gray-900" title={resource.name}>
+                                          {resource.name.length > 15
+                                            ? `${resource.name.slice(0, 15)}...`
+                                            : resource.name}
+                                        </td>
+                                        <td className="py-2 pr-3 text-gray-900">{resource.unit}</td>
+                                        <td className="py-2 pr-3 text-right text-gray-900 tabular-nums">
+                                          {resource.requestAmount.toLocaleString('en-US')}
+                                        </td>
+                                        <td className="py-2 pr-3 text-right text-gray-900 tabular-nums">
+                                          {resource.madeAmount.toLocaleString('en-US')}
+                                        </td>
+                                        <td className="py-2 pr-3 text-right text-gray-900 tabular-nums">
+                                          {resource.unitPrice.toLocaleString('en-US')}
+                                        </td>
+                                        <td className="py-2 text-right text-gray-900 tabular-nums">
+                                          {resource.totalPrice.toLocaleString('en-US')}
+                                        </td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
           )}
         </div>
       </div>
+
+      {/* Edit Contractor Modal */}
+      <Dialog
+        open={editModalOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            setEditModalOpen(false);
+            setFormData({ name: '', responsiblePerson: '', phone: '' });
+          }
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-semibold">
+              Kontragentni tahrirlash
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div>
+              <Label htmlFor="edit-name">Nomi *</Label>
+              <Input
+                id="edit-name"
+                value={formData.name}
+                onChange={(e) =>
+                  setFormData({ ...formData, name: e.target.value })
+                }
+                placeholder="Kontragent nomi"
+                className="mt-1"
+              />
+            </div>
+            <div>
+              <Label htmlFor="edit-responsiblePerson">Kontakt shaxs</Label>
+              <Input
+                id="edit-responsiblePerson"
+                value={formData.responsiblePerson}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    responsiblePerson: e.target.value,
+                  })
+                }
+                placeholder="Ism familiya"
+                className="mt-1"
+              />
+            </div>
+            <div>
+              <Label htmlFor="edit-phone">Telefon</Label>
+              <PhoneNumberInput
+                value={formData.phone}
+                onChange={(value) =>
+                  setFormData({ ...formData, phone: value })
+                }
+                className="mt-1"
+                inputProps={{ placeholder: '+998 ...' }}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setEditModalOpen(false);
+                setFormData({ name: '', responsiblePerson: '', phone: '' });
+              }}
+            >
+              Bekor qilish
+            </Button>
+            <Button
+              onClick={handleSaveContractor}
+              className="bg-[#635bff] hover:bg-[#7200e0] text-white"
+            >
+              Saqlash
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        onConfirm={confirmDelete}
+        title="Ишончингиз комилми?"
+        description={
+          contractor
+            ? `"${contractor.name}" контрагентни ўчиришни хохлайсизми? Бу амални қайтариб бўлмайди.`
+            : 'Бу амални қайтариб бўлмайди.'
+        }
+        confirmText="Ўчириш"
+        cancelText="Бекор қилиш"
+        variant="destructive"
+      />
+
+      {/* Pul so'rash modal — joriy kontragent uchun */}
+      <RequestMoneyModal
+        open={requestMoneyModalOpen}
+        onOpenChange={setRequestMoneyModalOpen}
+        selectedIds={contractor ? [contractor.id] : []}
+        onSuccess={() => {
+          setSelectedIds([]);
+        }}
+      />
     </div>
   );
 };

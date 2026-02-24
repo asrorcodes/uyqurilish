@@ -1,11 +1,4 @@
-import {
-  Plus,
-  Search,
-  Edit,
-  Eye,
-  Trash2,
-  Folder,
-} from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import { useState, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -18,13 +11,13 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useAuthStore } from '@/features/auth/store/useAuthStore';
 import { useContractors } from '../hooks/useContractors';
 import { useAppToast } from '@/components/common/Toast';
 import { PhoneNumberInput } from '@/components/common/inputs/PhoneNumberInput';
-import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
-import type { CounterPartyItem } from '../api/contractorsApi';
 import { useDynamicHeight } from '@/hooks/useDynamicHeight';
+import { RequestMoneyModal } from './RequestMoneyModal';
 
 const ContractorsPage = () => {
   const toast = useAppToast();
@@ -39,12 +32,20 @@ const ContractorsPage = () => {
     loading,
     error,
     createContractor,
-    updateContractor,
-    deleteContractor,
+    metadata,
   } = useContractors(
     { page, size },
     { enabled: !isWarehouseman }
   );
+
+  const other = metadata?.other ?? {};
+  const totalAmount =
+    other.pending != null
+      ? Number(other.pending)
+      : (Number(other.balance ?? 0) + Number(other.loan ?? 0)) || 0;
+  const totalMade = other.totalMade != null ? Number(other.totalMade) : 0;
+  const balance = other.balance != null ? Number(other.balance) : 0;
+  const loan = other.loan != null ? Number(other.loan) : 0;
 
 
   // Format phone number for display: +998XXXXXXXXX -> +998 (XX) XXX-XX-XX
@@ -89,58 +90,16 @@ const ContractorsPage = () => {
 
   const [searchText, setSearchText] = useState('');
   const [createModalOpen, setCreateModalOpen] = useState(false);
-  const [editModalOpen, setEditModalOpen] = useState(false);
-  const [editingContractor, setEditingContractor] =
-    useState<CounterPartyItem | null>(null);
-  const [viewModalOpen, setViewModalOpen] = useState(false);
-  const [viewingContractor, setViewingContractor] =
-    useState<CounterPartyItem | null>(null);
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [contractorToDelete, setContractorToDelete] =
-    useState<CounterPartyItem | null>(null);
-
-  // Form states
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [formData, setFormData] = useState({
     name: '',
     responsiblePerson: '',
     phone: '',
   });
+  const [requestMoneyModalOpen, setRequestMoneyModalOpen] = useState(false);
 
   const handleCreateContractor = () => {
     setCreateModalOpen(true);
-  };
-
-  const handleEditContractor = (contractor: CounterPartyItem) => {
-    setEditingContractor(contractor);
-    setFormData({
-      name: contractor.name || '',
-      responsiblePerson: contractor.responsiblePerson || '',
-      phone: contractor.phone || '',
-    });
-    setEditModalOpen(true);
-  };
-
-  const handleViewContractor = (contractor: CounterPartyItem) => {
-    setViewingContractor(contractor);
-    setViewModalOpen(true);
-  };
-
-  const handleDeleteContractor = (contractor: CounterPartyItem) => {
-    setContractorToDelete(contractor);
-    setDeleteDialogOpen(true);
-  };
-
-  const confirmDelete = async () => {
-    if (!contractorToDelete) return;
-
-    const result = await deleteContractor(contractorToDelete.id);
-    if (result.success) {
-      toast.success('Муваффақиятли', 'Контрагент ўчирилди');
-      setDeleteDialogOpen(false);
-      setContractorToDelete(null);
-    } else {
-      toast.error('Хатолик', result.error || 'Контрагент ўчиришда хатолик');
-    }
   };
 
   const handleSaveContractor = async () => {
@@ -156,74 +115,49 @@ const ContractorsPage = () => {
       toast.error('Хатолик', 'Телефон киритилиши керак');
       return;
     }
-
     const data = {
       name: formData.name.trim(),
       responsiblePerson: formData.responsiblePerson.trim(),
       phone: formData.phone.trim(),
     };
-
-    const result = editingContractor
-      ? await updateContractor(editingContractor.id, data)
-      : await createContractor(data);
-
+    const result = await createContractor(data);
     if (result.success) {
-      toast.success(
-        'Муваффақиятли',
-        editingContractor ? 'Контрагент янгиланди' : 'Контрагент қўшилди'
-      );
+      toast.success('Муваффақиятли', 'Контрагент қўшилди');
       setCreateModalOpen(false);
-      setEditModalOpen(false);
-      setEditingContractor(null);
       setFormData({ name: '', responsiblePerson: '', phone: '' });
     } else {
-      toast.error(
-        'Хатолик',
-        result.error ||
-          (editingContractor
-            ? 'Контрагент янгилашда хатолик'
-            : 'Контрагент қўшишда хатолик')
-      );
+      toast.error('Хатолик', result.error || 'Контрагент қўшишда хатолик');
     }
   };
 
   const filteredContractors = useMemo(() => {
     if (!searchText.trim()) return contractors;
+    const q = searchText.toLowerCase().trim();
     return contractors.filter(
-      (contractor) =>
-        contractor.name?.toLowerCase().includes(searchText.toLowerCase()) ||
-        contractor.responsiblePerson
-          ?.toLowerCase()
-          .includes(searchText.toLowerCase()) ||
-        contractor.phone?.includes(searchText)
+      (c) =>
+        c.name?.toLowerCase().includes(q) ||
+        (c.contact ?? c.contact)?.toLowerCase().includes(q) ||
+        c.phone?.includes(searchText)
     );
   }, [contractors, searchText]);
 
-  // Table columns configuration
+  const toggleSelect = (id: number) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
+  // Table columns: N, Checkbox + Nomi, So'rovlar, Kontakt, Telefon, Jami (UZS), Berilgan, Balans, Qarz
   const tableColumns = useMemo(
     () => [
-      {
-        id: 'name',
-        label: 'KOMPANIYA NOMI',
-        accessor: 'name' as any,
-        width: 200,
-      },
-      {
-        id: 'responsiblePerson',
-        label: 'ALOQA SHAXSI',
-        accessor: 'responsiblePerson' as any,
-        width: 150,
-      },
-      { id: 'phone', label: 'TELEFON', accessor: 'phone' as any, width: 150 },
-      {
-        id: 'address',
-        label: 'MANZIL',
-        accessor: 'address' as any,
-        width: 200,
-      },
-      { id: 'debit', label: 'DEBIT', accessor: 'debit' as any, width: 120 },
-      { id: 'credit', label: 'KREDIT', accessor: 'credit' as any, width: 120 },
-      { id: 'actions', label: 'AMALLAR', accessor: 'id' as any, width: 150 },
+      { id: 'name', label: 'Nomi', width: 180 },
+      { id: 'requestCount', label: "So'rovlar", width: 90 },
+      { id: 'contact', label: 'Kontakt', width: 140 },
+      { id: 'phone', label: 'Telefon', width: 140 },
+      { id: 'total', label: 'Jami (UZS)', width: 120 },
+      { id: 'made', label: 'Berilgan', width: 120 },
+      { id: 'balance', label: 'Balans', width: 120 },
+      { id: 'loan', label: 'Qarz', width: 120 },
     ],
     []
   );
@@ -246,27 +180,75 @@ const ContractorsPage = () => {
         className="bg-white border-b shadow-sm py-4 px-6 flex-shrink-0"
       >
         {/* Search and Filter */}
-        <div className="flex justify-between gap-3">
-          <div className="relative flex-1 max-w-md">
+        <div className="flex justify-between gap-3 flex-wrap items-center">
+          <div className="relative flex-1 min-w-[200px] max-w-md">
             <Search
               className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
               size={18}
             />
             <Input
-              placeholder="Kontragent qidirish..."
+              placeholder="Qidirish..."
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               className="pl-10 h-10"
             />
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-6">
+            {selectedIds.length > 0 && (
+              <Button
+                variant="default"
+                className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-10 px-4 flex-shrink-0"
+                onClick={() => setRequestMoneyModalOpen(true)}
+              >
+                💸 Pul so&apos;rash
+                <span className="ml-1 rounded-full bg-white/20 px-2 py-0.5 text-xs font-medium">
+                  {selectedIds.length}
+                </span>
+              </Button>
+            )}
+            <div className="text-center">
+              <div className="text-xs text-gray-500">Jami to'langan</div>
+              <div className="font-medium text-gray-900">
+                {totalAmount.toLocaleString('en-US', {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 0,
+                })}
+              </div>
+            </div>
+            <div className="text-center">
+              <div className="text-xs text-gray-500">Kutilmoqda</div>
+              <div className="font-medium text-amber-600">
+                {totalMade.toLocaleString('en-US', {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 0,
+                })}
+              </div>
+            </div>
+            <div className="text-center">
+              <div className="text-xs text-gray-500">Balans</div>
+              <div className="font-medium text-emerald-600">
+                {balance.toLocaleString('en-US', {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 0,
+                })}
+              </div>
+            </div>
+            <div className="text-center">
+              <div className="text-xs text-gray-500">Qarz</div>
+              <div className="font-medium text-red-600">
+                {loan.toLocaleString('en-US', {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 0,
+                })}
+              </div>
+            </div>
             <Button
               onClick={handleCreateContractor}
-              className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-10 px-4"
+              className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-10 px-4 flex-shrink-0"
             >
               <Plus size={18} />
-              Kontragent yaratish
+              Kontragent qo&apos;shish
             </Button>
           </div>
         </div>
@@ -283,7 +265,7 @@ const ContractorsPage = () => {
             style={{ tableLayout: 'fixed', minWidth: '100%' }}
           >
             <colgroup>
-              <col style={{ width: '48px' }} />
+              <col style={{ width: '64px' }} />
               {tableColumns.map((col) => (
                 <col
                   key={col.id}
@@ -293,11 +275,13 @@ const ContractorsPage = () => {
             </colgroup>
             <thead>
               <tr className="border-b bg-gray-50">
-                <th className="w-12 py-4 px-2 text-center font-semibold text-sm text-gray-700 border-r border-gray-200" aria-label="" />
+                <th className="py-4  px-2 text-center font-semibold text-sm text-gray-700 w-16">
+                  N#
+                </th>
                 {tableColumns.map((col) => (
                   <th
                     key={col.id}
-                    className="text-left py-4 px-4 font-semibold text-sm text-gray-700 border-r border-gray-200 last:border-r-0"
+                    className="text-left py-4 px-4 font-semibold text-sm text-gray-700"
                   >
                     <span className="truncate block">{col.label}</span>
                   </th>
@@ -336,7 +320,7 @@ const ContractorsPage = () => {
                   </td>
                 </tr>
               ) : (
-                filteredContractors.map((contractor) => (
+                filteredContractors.map((contractor, index) => (
                   <tr
                     key={contractor.id}
                     className="border-b hover:bg-gray-50 cursor-pointer"
@@ -356,81 +340,72 @@ const ContractorsPage = () => {
                       }
                     }}
                   >
-                    <td className="py-2 px-2 text-center border-r border-gray-200 align-middle">
-                      <Folder
-                        size={22}
-                        className="inline-block fill-blue-100 stroke-blue-500 text-blue-100"
-                        strokeWidth={1.5}
-                        aria-hidden
-                      />
-                    </td>
-                    <td className="py-2 px-4 font-medium truncate border-r border-gray-200">
-                      {contractor.name}
-                    </td>
-                    <td className="py-2 px-4 text-gray-600 truncate border-r border-gray-200">
-                      {contractor.responsiblePerson}
-                    </td>
-                    <td className="py-2 px-4 text-gray-600 truncate border-r border-gray-200">
-                      {formatPhoneDisplay(contractor.phone)}
-                    </td>
-                    <td className="py-2 px-4 text-gray-600 truncate border-r border-gray-200">
-                      {contractor.address || '-'}
-                    </td>
-                    <td className="py-2 px-4 border-r border-gray-200">
-                      <div className="font-medium truncate">
-                        {contractor.moneyType || '-'}
-                      </div>
-                      <div className="text-sm truncate">
-                        {contractor.debit?.toLocaleString() || '0'}
-                      </div>
-                    </td>
-                    <td className="py-2 px-4 border-r border-gray-200">
-                      <div className="font-medium truncate">
-                        {contractor.moneyType || '-'}
-                      </div>
-                      <div className="text-sm truncate">
-                        {contractor.credit?.toLocaleString() || '0'}
-                      </div>
-                    </td>
                     <td
-                      className="py-2 px-4 border-r border-gray-200 last:border-r-0"
+                      className="py-2"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <div className="flex items-center gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
+                      <div className="flex items-center justify-center gap-2">
+                        <span className="text-gray-600 text-sm tabular-nums">
+                          {index + 1}
+                        </span>
+                        <Checkbox
+                          checked={selectedIds.includes(contractor.id)}
+                          onCheckedChange={() => toggleSelect(contractor.id)}
+                          aria-label={`${contractor.name} ни танлаш`}
+                          className="h-4 w-4 border-2 border-gray-400 data-[state=checked]:bg-[#635bff] data-[state=checked]:border-[#635bff] text-white"
+                        />
+                        <button
+                          type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            handleViewContractor(contractor);
+                            navigate(`/contractors/${contractor.id}`, {
+                              state: { contractor },
+                            });
                           }}
-                          className="flex items-center gap-1"
+                          className="flex items-center justify-center w-8 h-8 rounded text-blue-500 hover:text-blue-600 hover:bg-blue-50 transition-colors"
+                          aria-label={`${contractor.name} деталлари`}
                         >
-                          <Eye size={14} />
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleEditContractor(contractor);
-                          }}
-                          className="flex items-center gap-1"
-                        >
-                          <Edit size={14} />
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleDeleteContractor(contractor);
-                          }}
-                          className="flex items-center gap-1 text-red-600 hover:text-red-700 hover:bg-red-50"
-                        >
-                          <Trash2 size={14} />
-                        </Button>
+                        </button>
                       </div>
+                    </td>
+                    <td className="py-2 px-4">
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium truncate">{contractor.name}</span>
+                       
+                      </div>
+                    </td>
+                    <td className="py-2 px-4 text-gray-600">
+                      {contractor.requestCount ?? 0}
+                    </td>
+                    <td className="py-2 px-4 text-gray-600 truncate">
+                      {contractor.contact ?? contractor.responsiblePerson ?? '-'}
+                    </td>
+                    <td className="py-2 px-4 text-gray-600 truncate">
+                      {formatPhoneDisplay(contractor.phone)}
+                    </td>
+                    <td className="py-2 px-4  tabular-nums">
+                      {(contractor.total ?? 0).toLocaleString('en-US', {
+                        minimumFractionDigits: 0,
+                        maximumFractionDigits: 0,
+                      })}
+                    </td>
+                    <td className="py-2 px-4  tabular-nums">
+                      {(contractor.made ?? 0).toLocaleString('en-US', {
+                        minimumFractionDigits: 0,
+                        maximumFractionDigits: 0,
+                      })}
+                    </td>
+                    <td className="py-2 px-4  tabular-nums">
+                      {(contractor.balance ?? 0).toLocaleString('en-US', {
+                        minimumFractionDigits: 0,
+                        maximumFractionDigits: 0,
+                      })}
+                    </td>
+                    <td className="py-2 px-4 tabular-nums">
+                      {(contractor.loan ?? 0).toLocaleString('en-US', {
+                        minimumFractionDigits: 0,
+                        maximumFractionDigits: 0,
+                      })}
                     </td>
                   </tr>
                 ))
@@ -441,14 +416,12 @@ const ContractorsPage = () => {
       </div>
 
       {/* Column Visibility Dialog */}
-      {/* Create/Edit Contractor Modal */}
+      {/* Create Contractor Modal */}
       <Dialog
-        open={createModalOpen || editModalOpen}
+        open={createModalOpen}
         onOpenChange={(open) => {
           if (!open) {
             setCreateModalOpen(false);
-            setEditModalOpen(false);
-            setEditingContractor(null);
             setFormData({ name: '', responsiblePerson: '', phone: '' });
           }
         }}
@@ -456,7 +429,7 @@ const ContractorsPage = () => {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="text-xl font-semibold">
-              {editingContractor ? 'Kontragentni tahrirlash' : 'Yangi kontragent'}
+              Yangi kontragent
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
@@ -504,8 +477,6 @@ const ContractorsPage = () => {
               variant="outline"
               onClick={() => {
                 setCreateModalOpen(false);
-                setEditModalOpen(false);
-                setEditingContractor(null);
                 setFormData({ name: '', responsiblePerson: '', phone: '' });
               }}
             >
@@ -521,146 +492,14 @@ const ContractorsPage = () => {
         </DialogContent>
       </Dialog>
 
-      {/* View Contractor Modal */}
-      <Dialog open={viewModalOpen} onOpenChange={setViewModalOpen}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="text-xl font-semibold">
-              Контрагент маълумотлари
-            </DialogTitle>
-          </DialogHeader>
-          {viewingContractor && (
-            <div className="space-y-4 py-4">
-              {/* Company Info */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="md:col-span-2">
-                  <Label>Компания номи</Label>
-                  <div className="mt-1 px-3 py-2 bg-gray-50 rounded-md border border-gray-200 text-gray-900">
-                    {viewingContractor.name || '-'}
-                  </div>
-                </div>
-
-                <div>
-                  <Label>Жавобгар шахс</Label>
-                  <div className="mt-1 px-3 py-2 bg-gray-50 rounded-md border border-gray-200 text-gray-900">
-                    {viewingContractor.responsiblePerson || '-'}
-                  </div>
-                </div>
-
-                <div>
-                  <Label>Телефон</Label>
-                  <div className="mt-1 px-3 py-2 bg-gray-50 rounded-md border border-gray-200 text-gray-900">
-                    {formatPhoneDisplay(viewingContractor.phone) || '-'}
-                  </div>
-                </div>
-
-                <div className="md:col-span-2">
-                  <Label>Манзил</Label>
-                  <div className="mt-1 px-3 py-2 bg-gray-50 rounded-md border border-gray-200 text-gray-900">
-                    {viewingContractor.address || '-'}
-                  </div>
-                </div>
-
-                <div className="md:col-span-2">
-                  <Label>Email</Label>
-                  <div className="mt-1 px-3 py-2 bg-gray-50 rounded-md border border-gray-200 text-gray-900">
-                    {viewingContractor.email || '-'}
-                  </div>
-                </div>
-              </div>
-
-              {/* Financial Info */}
-              <div className="border-t pt-4 mt-4">
-                <h3 className="font-semibold mb-3 text-lg">
-                  Молиявий маълумотлар
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <Label>Debit</Label>
-                    <div className="mt-1 px-3 py-2 bg-gray-50 rounded-md border border-gray-200 text-gray-900">
-                      {viewingContractor.debit?.toLocaleString() || '0'}{' '}
-                      {viewingContractor.moneyType || ''}
-                    </div>
-                  </div>
-
-                  <div>
-                    <Label>Kredit</Label>
-                    <div className="mt-1 px-3 py-2 bg-gray-50 rounded-md border border-gray-200 text-gray-900">
-                      {viewingContractor.credit?.toLocaleString() || '0'}{' '}
-                      {viewingContractor.moneyType || ''}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Additional Info */}
-              <div className="border-t pt-4 mt-4">
-                <h3 className="font-semibold mb-3 text-lg">
-                  Қўшимча маълумотлар
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <Label>ИНН (TIN)</Label>
-                    <div className="mt-1 px-3 py-2 bg-gray-50 rounded-md border border-gray-200 text-gray-900">
-                      {viewingContractor.tin || '-'}
-                    </div>
-                  </div>
-
-                  <div>
-                    <Label>ОКЭД</Label>
-                    <div className="mt-1 px-3 py-2 bg-gray-50 rounded-md border border-gray-200 text-gray-900">
-                      {viewingContractor.oked || '-'}
-                    </div>
-                  </div>
-
-                  <div>
-                    <Label>МФИ</Label>
-                    <div className="mt-1 px-3 py-2 bg-gray-50 rounded-md border border-gray-200 text-gray-900">
-                      {viewingContractor.mfi || '-'}
-                    </div>
-                  </div>
-
-                  <div>
-                    <Label>Ҳисоб рақами</Label>
-                    <div className="mt-1 px-3 py-2 bg-gray-50 rounded-md border border-gray-200 text-gray-900">
-                      {viewingContractor.accountNumber || '-'}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setViewModalOpen(false);
-                setViewingContractor(null);
-              }}
-            >
-              Yopish
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Delete Confirmation Dialog */}
-      <ConfirmDialog
-        open={deleteDialogOpen}
-        onOpenChange={setDeleteDialogOpen}
-        onConfirm={confirmDelete}
-        title="Ишончингиз комилми?"
-        description={
-          contractorToDelete
-            ? `"${contractorToDelete.name}" контрагентни ўчиришни хохлайсизми? Бу амални қайтариб бўлмайди.`
-            : 'Бу амални қайтариб бўлмайди.'
-        }
-        confirmText="Ўчириш"
-        cancelText="Бекор қилиш"
-        variant="destructive"
+      <RequestMoneyModal
+        open={requestMoneyModalOpen}
+        onOpenChange={setRequestMoneyModalOpen}
+        selectedIds={selectedIds}
+        onSuccess={() => setSelectedIds([])}
       />
     </div>
   );
 };
- 
+
 export default ContractorsPage;

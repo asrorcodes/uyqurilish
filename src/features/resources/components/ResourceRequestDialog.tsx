@@ -102,7 +102,7 @@ export const ResourceRequestDialog = memo(
     onDateChange,
     onSubmit,
     submitLoading,
-    selectedCount,
+    selectedCount: _selectedCount,
   }: ResourceRequestDialogProps) => {
     useEffect(() => {
       if (open && requestItems.length > 0) {
@@ -153,15 +153,15 @@ export const ResourceRequestDialog = memo(
       // Check if there are any items
       if (requestItems.length === 0) return false;
 
-      // Check if ALL items have quantity > 0
-      //   const allItemsHaveQuantity = requestItems.every((item) => {
-      //     const key = Number(
-      //       item.id ?? item.resourceTypeId ?? item.resourceId ?? 0
-      //     );
-      //     const qty = requestQty[key] || 0;
-      //     return qty > 0;
-      //   });
-
+      // Сўралаётган миқдор: barcha qatorlar uchun 0 dan katta son bo'lishi shart
+      const allItemsHaveQuantity = requestItems.every((item) => {
+        const key = Number(
+          item.id ?? item.resourceTypeId ?? item.resourceId ?? 0
+        );
+        const qty = requestQty[key] ?? 0;
+        return typeof qty === 'number' && qty > 0;
+      });
+      if (!allItemsHaveQuantity) return false;
 
       return true;
     }, [requestSource, requestItems, requestQty]);
@@ -252,10 +252,11 @@ export const ResourceRequestDialog = memo(
               <FormattedNumberInput
                 value={currentQty}
                 onChange={handleQtyChange(key)}
-                placeholder="Миқдор"
+                placeholder="0 дан катта"
                 className="h-9 w-32 mx-auto text-right"
                 allowDecimals={true}
                 emptyWhenZero={true}
+                inputProps={{ 'aria-required': true }}
               />
             </td>
           </tr>
@@ -328,7 +329,9 @@ export const ResourceRequestDialog = memo(
                   <th className="px-1 py-1 text-center">Ишлатилган</th>
                   <th className="px-1 py-1 text-center">Режада қолди</th>
                   <th className="px-1 py-1 text-center">Омборда мавжуд</th>
-                  <th className="px-1 py-1 text-center">Сўралаётган миқдор</th>
+                  <th className="px-1 py-1 text-center">
+                    Сўралаётган миқдор <span className="text-red-500">*</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>{renderTableRows}</tbody>
@@ -350,7 +353,7 @@ export const ResourceRequestDialog = memo(
             <AlertDialogCancel>Бекор қилиш</AlertDialogCancel>
             <Button
               onClick={handleSubmit}
-              disabled={!isFormValid || submitLoading || selectedCount === 0}
+              disabled={!isFormValid || submitLoading}
               className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white"
             >
               {submitLoading ? 'Юкланмоқда...' : 'Юбориш'}
