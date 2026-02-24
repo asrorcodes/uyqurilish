@@ -174,6 +174,7 @@ const transformActiveBoardItem = (
     totalPrice: item.totalPrice,
     order: item.order,
     buildingColor: item.buildingColor,
+    originalStatus: item.status,
   };
 };
 
@@ -660,7 +661,7 @@ export const getArchivedWorks = async (
   }>(`/works/boards/orders?${sp.toString()}`);
 
   return (response.data.data || []).map((item) =>
-    transformActiveBoardItem(item, 'ARCHIVED'),
+    transformActiveBoardItem(item, "ARCHIVED"),
   );
 };
 
