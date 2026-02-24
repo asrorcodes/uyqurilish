@@ -23,6 +23,8 @@ import type {
 import { useAppToast } from '@/components/common/Toast';
 import { useContractors } from '../hooks/useContractors';
 import { RequestMoneyModal } from './RequestMoneyModal';
+import { GiveMoneyModal } from './GiveMoneyModal';
+import { PaymentHistoryModal } from './PaymentHistoryModal';
 
 function formatUzs(value: number | null | undefined) {
   const n = value ?? 0;
@@ -63,6 +65,10 @@ const ContractorDetailPage = () => {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [requestMoneyModalOpen, setRequestMoneyModalOpen] = useState(false);
+  const [giveMoneyModalOpen, setGiveMoneyModalOpen] = useState(false);
+  const [paymentHistoryModalOpen, setPaymentHistoryModalOpen] = useState(false);
+  const [paymentHistoryRequisitionId, setPaymentHistoryRequisitionId] = useState<number | null>(null);
+  const [paymentHistoryRequisitionLabel, setPaymentHistoryRequisitionLabel] = useState<string>('');
 
   useEffect(() => {
     const stateContractor = location.state?.contractor as CounterPartyItem | undefined;
@@ -130,7 +136,7 @@ const ContractorDetailPage = () => {
           className="mb-4 flex items-center gap-2"
         >
           <ArrowLeft size={18} />
-          Orqaga
+          Орқага
         </Button>
         <p className="text-gray-500">Маълумот топилмади. Рўйхатдан киринг.</p>
       </div>
@@ -246,7 +252,7 @@ const ContractorDetailPage = () => {
                 className="flex items-center gap-1"
               >
                 <Edit size={14} />
-                Tahrirlash
+                Таҳрирлаш
               </Button>
               <Button
                 variant="outline"
@@ -258,41 +264,44 @@ const ContractorDetailPage = () => {
                 className="flex items-center gap-1 text-red-600 hover:text-red-700 hover:bg-red-50"
               >
                 <Trash2 size={14} />
-                O&apos;chirish
+                Ўчириш
               </Button>
             </div>
           </div>
           <div className="flex items-center gap-6">
-            {selectedIds.length > 0 && (
-              <Button
-                variant="default"
-                className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-10 px-4 flex-shrink-0"
-                onClick={() => setRequestMoneyModalOpen(true)}
-              >
-                💸 Pul so&apos;rash
-                <span className="ml-1 rounded-full bg-white/20 px-2 py-0.5 text-xs font-medium">
-                  {selectedIds.length}
-                </span>
-              </Button>
-            )}
+            <Button
+              variant="default"
+              className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-10 px-4 flex-shrink-0"
+              onClick={() => setRequestMoneyModalOpen(true)}
+            >
+                💸 Пул сўраш
+            </Button>
+            <Button
+              variant="default"
+              className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white h-10 px-4 flex-shrink-0 disabled:opacity-50 disabled:pointer-events-none"
+              onClick={() => setGiveMoneyModalOpen(true)}
+              disabled={selectedIds.length === 0}
+            >
+              Пул тақсимлаш
+            </Button>
             <div className="text-center">
-              <div className="text-xs text-gray-500">Jami to&apos;langan</div>
+              <div className="text-xs text-gray-500">Жами тўланган</div>
               <div className="font-medium">{Number(paid).toLocaleString()}</div>
             </div>
             <div className="text-center">
-              <div className="text-xs text-gray-500">Kutilmoqda</div>
+              <div className="text-xs text-gray-500">Кутилмоқда</div>
               <div className="font-medium text-amber-600">
                 {Number(pending).toLocaleString()}
               </div>
             </div>
             <div className="text-center">
-              <div className="text-xs text-gray-500">Balans</div>
+              <div className="text-xs text-gray-500">Баланс</div>
               <div className="font-medium text-emerald-600">
                 {Number(balance).toLocaleString()}
               </div>
             </div>
             <div className="text-center">
-              <div className="text-xs text-gray-500">Qarz</div>
+              <div className="text-xs text-gray-500">Қарз</div>
               <div className="font-medium text-red-600">
                 {Number(loan).toLocaleString()}
               </div>
@@ -332,17 +341,17 @@ const ContractorDetailPage = () => {
                   <th className="py-4 px-2 text-center font-semibold text-sm text-gray-700">
                     N#
                   </th>
-                  <th className="text-left py-4 px-4 font-semibold text-sm text-gray-700">Sana</th>
-                  <th className="text-left py-4 px-4 font-semibold text-sm text-gray-700">Manba</th>
-                  <th className="text-left py-4 px-4 font-semibold text-sm text-gray-700">Oluvchi</th>
+                  <th className="text-left py-4 px-4 font-semibold text-sm text-gray-700">Сана</th>
+                  <th className="text-left py-4 px-4 font-semibold text-sm text-gray-700">Манба</th>
+                  <th className="text-left py-4 px-4 font-semibold text-sm text-gray-700">Олувчи</th>
                   <th className="text-left py-4 px-4 font-semibold text-sm text-gray-700">
-                    Ta&apos;minlovchi
+                    Таъминловчи
                   </th>
-                  <th className="text-right py-4 px-4 font-semibold text-sm text-gray-700">Jami</th>
+                  <th className="text-right py-4 px-4 font-semibold text-sm text-gray-700">Жами</th>
                   <th className="text-right py-4 px-4 font-semibold text-sm text-gray-700">
-                    To&apos;langan
+                    Тўланган
                   </th>
-                  <th className="text-right py-4 px-4 font-semibold text-sm text-gray-700">Qoldiq</th>
+                  <th className="text-right py-4 px-4 font-semibold text-sm text-gray-700">Қолдиқ</th>
                   <th className="py-4 px-2 w-10" aria-hidden />
                 </tr>
               </thead>
@@ -403,10 +412,12 @@ const ContractorDetailPage = () => {
                           className="py-2 px-2 text-center align-middle"
                           onClick={(e) => {
                             e.stopPropagation();
-                            handleExpandRow(index, item);
+                            setPaymentHistoryRequisitionId(item.id);
+                            setPaymentHistoryRequisitionLabel(`${item.deliveryDate ?? ''} • ${item.source ?? ''}`.trim() || `#${item.id}`);
+                            setPaymentHistoryModalOpen(true);
                           }}
                         >
-                          <Eye size={18} strokeWidth={1.5} className="inline-block text-gray-600 opacity-80 hover:text-gray-900" />
+                          <Eye size={18} strokeWidth={1.5} className="inline-block text-gray-600 opacity-80 hover:text-gray-900 cursor-pointer" />
                         </td>
                       </tr>
                       {isExpanded && (
@@ -489,19 +500,19 @@ const ContractorDetailPage = () => {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="text-xl font-semibold">
-              Kontragentni tahrirlash
+              Контрагентни таҳрирлаш
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div>
-              <Label htmlFor="edit-name">Nomi *</Label>
+              <Label htmlFor="edit-name">Номи *</Label>
               <Input
                 id="edit-name"
                 value={formData.name}
                 onChange={(e) =>
                   setFormData({ ...formData, name: e.target.value })
                 }
-                placeholder="Kontragent nomi"
+                placeholder="Контрагент номи"
                 className="mt-1"
               />
             </div>
@@ -540,13 +551,13 @@ const ContractorDetailPage = () => {
                 setFormData({ name: '', responsiblePerson: '', phone: '' });
               }}
             >
-              Bekor qilish
+              Бекор қилиш
             </Button>
             <Button
               onClick={handleSaveContractor}
               className="bg-[#635bff] hover:bg-[#7200e0] text-white"
             >
-              Saqlash
+              Сақлаш
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -573,9 +584,25 @@ const ContractorDetailPage = () => {
         open={requestMoneyModalOpen}
         onOpenChange={setRequestMoneyModalOpen}
         selectedIds={contractor ? [contractor.id] : []}
-        onSuccess={() => {
-          setSelectedIds([]);
-        }}
+        onSuccess={() => {}}
+      />
+
+      {/* Pul taqsimlash / Pul berish modal — tanlangan requisition lar uchun */}
+      <GiveMoneyModal
+        open={giveMoneyModalOpen}
+        onOpenChange={setGiveMoneyModalOpen}
+        contractorId={contractor?.id ?? 0}
+        contractorName={contractor?.name ?? ''}
+        selectedRequisitionIds={selectedIds}
+        onSuccess={() => setSelectedIds([])}
+      />
+
+      {/* To'lovlar tarixi modal — Eye icon bosilganda */}
+      <PaymentHistoryModal
+        open={paymentHistoryModalOpen}
+        onOpenChange={setPaymentHistoryModalOpen}
+        requisitionId={paymentHistoryRequisitionId}
+        requisitionLabel={paymentHistoryRequisitionLabel}
       />
     </div>
   );

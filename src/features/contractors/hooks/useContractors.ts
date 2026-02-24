@@ -58,7 +58,7 @@ export const useContractors = (
     other: data?.metadata?.other ?? {},
   };
   const error = queryError
-    ? (queryError as Error)?.message ?? "Ma'lumot yuklashda xatolik yuz berdi"
+    ? (queryError as Error)?.message ?? "Маълумот юклашда хатолик юз берди"
     : null;
 
   const invalidate = useCallback(() => {
@@ -76,7 +76,7 @@ export const useContractors = (
         const errorMessage =
           err?.response?.data?.message ||
           err?.message ||
-          "Kontragent qo'shishda xatolik";
+          "Контрагент қўшишда хатолик";
         return { success: false, error: errorMessage };
       }
     },
@@ -94,7 +94,7 @@ export const useContractors = (
         const errorMessage =
           err?.response?.data?.message ||
           err?.message ||
-          "Kontragent yangilashda xatolik";
+          "Контрагент янгилашда хатолик";
         return { success: false, error: errorMessage };
       }
     },
@@ -112,7 +112,7 @@ export const useContractors = (
         const errorMessage =
           err?.response?.data?.message ||
           err?.message ||
-          "Kontragent o'chirishda xatolik";
+          "Контрагент ўчиришда хатолик";
         return { success: false, error: errorMessage };
       }
     },

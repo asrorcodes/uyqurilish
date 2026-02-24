@@ -147,17 +147,17 @@ const ContractorsPage = () => {
     );
   };
 
-  // Table columns: N, Checkbox + Nomi, So'rovlar, Kontakt, Telefon, Jami (UZS), Berilgan, Balans, Qarz
+  // Устунлар: N#, Checkbox, Номи, Сўровлар, Контакт, Телефон, Жами, Берилган, Баланс, Қарз
   const tableColumns = useMemo(
     () => [
-      { id: 'name', label: 'Nomi', width: 180 },
-      { id: 'requestCount', label: "So'rovlar", width: 90 },
-      { id: 'contact', label: 'Kontakt', width: 140 },
-      { id: 'phone', label: 'Telefon', width: 140 },
-      { id: 'total', label: 'Jami (UZS)', width: 120 },
-      { id: 'made', label: 'Berilgan', width: 120 },
-      { id: 'balance', label: 'Balans', width: 120 },
-      { id: 'loan', label: 'Qarz', width: 120 },
+      { id: 'name', label: 'Номи', width: 180 },
+      { id: 'requestCount', label: 'Сўровлар', width: 90 },
+      { id: 'contact', label: 'Контакт', width: 140 },
+      { id: 'phone', label: 'Телефон', width: 140 },
+      { id: 'total', label: 'Жами (UZS)', width: 120 },
+      { id: 'made', label: 'Берилган', width: 120 },
+      { id: 'balance', label: 'Баланс', width: 120 },
+      { id: 'loan', label: 'Қарз', width: 120 },
     ],
     []
   );
@@ -187,7 +187,7 @@ const ContractorsPage = () => {
               size={18}
             />
             <Input
-              placeholder="Qidirish..."
+              placeholder="Қидириш..."
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               className="pl-10 h-10"
@@ -201,14 +201,14 @@ const ContractorsPage = () => {
                 className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-10 px-4 flex-shrink-0"
                 onClick={() => setRequestMoneyModalOpen(true)}
               >
-                💸 Pul so&apos;rash
+                💸 Пул сўраш
                 <span className="ml-1 rounded-full bg-white/20 px-2 py-0.5 text-xs font-medium">
                   {selectedIds.length}
                 </span>
               </Button>
             )}
             <div className="text-center">
-              <div className="text-xs text-gray-500">Jami to'langan</div>
+              <div className="text-xs text-gray-500">Жами тўланган</div>
               <div className="font-medium text-gray-900">
                 {totalAmount.toLocaleString('en-US', {
                   minimumFractionDigits: 0,
@@ -217,7 +217,7 @@ const ContractorsPage = () => {
               </div>
             </div>
             <div className="text-center">
-              <div className="text-xs text-gray-500">Kutilmoqda</div>
+              <div className="text-xs text-gray-500">Кутилмоқда</div>
               <div className="font-medium text-amber-600">
                 {totalMade.toLocaleString('en-US', {
                   minimumFractionDigits: 0,
@@ -226,7 +226,7 @@ const ContractorsPage = () => {
               </div>
             </div>
             <div className="text-center">
-              <div className="text-xs text-gray-500">Balans</div>
+              <div className="text-xs text-gray-500">Баланс</div>
               <div className="font-medium text-emerald-600">
                 {balance.toLocaleString('en-US', {
                   minimumFractionDigits: 0,
@@ -235,7 +235,7 @@ const ContractorsPage = () => {
               </div>
             </div>
             <div className="text-center">
-              <div className="text-xs text-gray-500">Qarz</div>
+              <div className="text-xs text-gray-500">Қарз</div>
               <div className="font-medium text-red-600">
                 {loan.toLocaleString('en-US', {
                   minimumFractionDigits: 0,
@@ -248,7 +248,7 @@ const ContractorsPage = () => {
               className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-10 px-4 flex-shrink-0"
             >
               <Plus size={18} />
-              Kontragent qo&apos;shish
+              Контрагент қўшиш
             </Button>
           </div>
         </div>
@@ -429,24 +429,24 @@ const ContractorsPage = () => {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="text-xl font-semibold">
-              Yangi kontragent
+              Янги контрагент
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div>
-              <Label htmlFor="name">Nomi *</Label>
+              <Label htmlFor="name">Номи *</Label>
               <Input
                 id="name"
                 value={formData.name}
                 onChange={(e) =>
                   setFormData({ ...formData, name: e.target.value })
                 }
-                placeholder="Kontragent nomi"
+                placeholder="Контрагент номи"
                 className="mt-1"
               />
             </div>
             <div>
-              <Label htmlFor="responsiblePerson">Kontakt shaxs</Label>
+              <Label htmlFor="responsiblePerson">Контакт шахс</Label>
               <Input
                 id="responsiblePerson"
                 value={formData.responsiblePerson}
@@ -456,12 +456,12 @@ const ContractorsPage = () => {
                     responsiblePerson: e.target.value,
                   })
                 }
-                placeholder="Ism familiya"
+                placeholder="Исм фамилия"
                 className="mt-1"
               />
             </div>
             <div>
-              <Label htmlFor="phone">Telefon</Label>
+              <Label htmlFor="phone">Телефон</Label>
               <PhoneNumberInput
                 value={formData.phone}
                 onChange={(value) =>
@@ -480,13 +480,13 @@ const ContractorsPage = () => {
                 setFormData({ name: '', responsiblePerson: '', phone: '' });
               }}
             >
-              Bekor qilish
+              Бекор қилиш
             </Button>
             <Button
               onClick={handleSaveContractor}
               className="bg-[#635bff] hover:bg-[#7200e0] text-white"
             >
-              Saqlash
+              Сақлаш
             </Button>
           </DialogFooter>
         </DialogContent>
