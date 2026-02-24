@@ -3,7 +3,8 @@
  * rasm, favorit, resurs so‘rov dialogi. Ma’lumot useMaterialsData, jadval useMaterialTableConfig.
  */
 import { useState, useMemo, useCallback, useRef, useEffect } from "react";
-import { Loader2 } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Loader2, ArrowRight, FileCheck } from "lucide-react";
 import { updateFavorite } from "@/features/resources/api/favoritesApi";
 import { useCategories } from "@/hooks/common/useCategories";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
@@ -23,6 +24,7 @@ import { MaterialsLoadingState } from "./MaterialsLoadingState";
 import { DataTable } from "@/components/common/DataTable";
 import { api } from "@/shared/lib/axios";
 import { useAppToast } from "@/components/common/Toast";
+import { useToast } from "@/hooks/use-toast";
 import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
 import { useMaterialColumns } from "../hooks/useMaterialColumns";
 import { useMaterialTableConfig } from "../hooks/useMaterialTableConfig";
@@ -51,6 +53,7 @@ function getTodayDate() {
 
 const Materials = () => {
   const toast = useAppToast();
+  const { toast: toastWithNode } = useToast();
   const { user } = useAuthStore();
 
   // ========== Data (filters + infinite list) ==========
@@ -600,9 +603,34 @@ const Materials = () => {
         },
       };
 
-      await api.post("/requisitions", payload);
-      toast.success("Муваффақиятли", "Заявка юборилди");
+      const res = await api.post<{ data: number }>("/requisitions", payload);
+      const requisitionId = res.data?.data ?? res.data;
       setRequestOpen(false);
+      toastWithNode({
+        title: "Заявка юборилди",
+        description: (
+          <div className="flex flex-col gap-2.5 mt-0.5">
+            {requisitionId != null ? (
+              <>
+                <p className="text-sm text-muted-foreground flex items-center gap-1.5">
+                  <FileCheck className="size-3.5 shrink-0" />
+                  Сўров №{requisitionId} яратилди
+                </p>
+                <Link
+                  to={`/resource-board?open=${requisitionId}`}
+                  className="inline-flex items-center gap-2 w-fit rounded-lg bg-primary/10 text-primary px-3 py-2 text-sm font-medium hover:bg-primary/20 transition-colors"
+                >
+                  <span>Ресурс бордда кўриш</span>
+                  <ArrowRight className="size-4 shrink-0" />
+                </Link>
+              </>
+            ) : (
+              <p className="text-sm text-muted-foreground">Заявка муваффақиятли юборилди.</p>
+            )}
+          </div>
+        ),
+        duration: 6000,
+      });
       setRequestItems([]);
       setRequestQty({});
       setRequestNote("");
@@ -626,6 +654,7 @@ const Materials = () => {
     requestNote,
     allData,
     selectedIds,
+    toastWithNode,
   ]);
 
   // Handle request dialog close

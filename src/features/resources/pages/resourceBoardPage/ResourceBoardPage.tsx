@@ -9,6 +9,7 @@
  * - Modallar: Move to Pending, Edit, View, Archive tasdiqlash
  */
 import { useState, useCallback, useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAppToast } from '@/components/common/Toast';
 import { useResourceBoard } from './hooks/useResourceBoard';
 import { useDebounce } from './hooks/useDebounce';
@@ -35,6 +36,7 @@ import type {
 } from './types';
 
 const ResourceBoardPage = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
   const toast = useAppToast();
   const { user } = useAuthStore();
   const isWarehouseman = user?.roles?.includes('WAREHOUSEMAN');
@@ -147,6 +149,37 @@ const ResourceBoardPage = () => {
   useEffect(() => {
     if (showArchived) void fetchArchivedRequisitions();
   }, [showArchived, fetchArchivedRequisitions]);
+
+  /** URL ?open=ID bo'lsa – shu so'rov accordionini ochish (Materiallar "Resurs so'rash" Toast linkidan kelganda) */
+  const openedFromUrlRef = useRef<number | null>(null);
+  useEffect(() => {
+    const openIdStr = searchParams.get('open');
+    if (!openIdStr || showArchived) return;
+    const openId = Number(openIdStr);
+    if (!Number.isFinite(openId)) return;
+    if (openedFromUrlRef.current === openId) return;
+    if (isLoadingRequisitions || requisitions.length === 0) return;
+    const found = requisitions.some((r) => r.id === openId);
+    if (!found) return;
+    openedFromUrlRef.current = openId;
+    setRequisitions((prev) =>
+      prev.map((req) =>
+        req.id === openId ? { ...req, isExpanded: true } : req
+      )
+    );
+    void loadItems(openId);
+    setSearchParams((prev) => {
+      prev.delete('open');
+      return prev;
+    }, { replace: true });
+  }, [
+    searchParams,
+    showArchived,
+    isLoadingRequisitions,
+    requisitions,
+    loadItems,
+    setSearchParams,
+  ]);
 
   // ========== Handlers ==========
 
