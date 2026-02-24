@@ -4,7 +4,7 @@
  */
 import { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import { Loader2 } from "lucide-react";
-import { updateFavorite } from "@/features/resource-estimates/api/resourcesapi";
+import { updateFavorite } from "@/features/resources/api/favoritesApi";
 import { useCategories } from "@/hooks/common/useCategories";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
 import { useUnits } from "@/hooks/common/useUnits";

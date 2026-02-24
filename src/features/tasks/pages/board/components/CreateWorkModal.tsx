@@ -9,10 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { EditableCombobox } from '@/components/common/EditableCombobox';
-import {
-  getWorkTypes,
-  type WorkType,
-} from '@/features/requests/pages/work/api/workRequestApi';
+import { getWorkTypes, type WorkType } from '../api/workTypesApi';
 import { getBuildingSectionsByBuildingId } from '@/shared/common/buildingSectionApi';
 import { workCategories } from '@/shared/common/work-categories';
 import { useBuildings, useUnitsQuery } from '../hooks/useBoardFilters';
@@ -22,7 +19,7 @@ import type { BuildingSection } from '@/types/buildSection';
 import {
   useWorkOrderResourcePoolingForRequest,
   type WorkOrderResourceItemForRequest,
-} from '@/features/requests/pages/work/hooks/useWorkOrderResourcePoolingForRequest';
+} from '../hooks/useWorkOrderResourcePoolingForRequest';
 import { FormattedNumberInput } from '@/components/common/inputs/FormattedNumberInput';
 import {
   Package,

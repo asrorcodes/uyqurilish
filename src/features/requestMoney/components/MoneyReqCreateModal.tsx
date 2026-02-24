@@ -23,7 +23,7 @@ interface MoneyReqCreateModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   modalData: {
-    buildingId: number | null; // Qo'shildi
+    buildingId: number | null;
     moneyTypeId: number | null;
     moneyType: string;
     amount: number;
@@ -31,7 +31,7 @@ interface MoneyReqCreateModalProps {
     comment: string;
   };
   onModalDataChange: (data: {
-    buildingId: number | null; // Qo'shildi
+    buildingId: number | null;
     moneyType: string;
     moneyTypeId: number | null;
     amount: number;
@@ -45,10 +45,9 @@ interface MoneyReqCreateModalProps {
   };
   isEditing: boolean;
   moneysOptions: Array<{ label: string; value: string; id: number }>;
-  buildings: UserBuilding[]; // Yangi prop
+  buildings: UserBuilding[];
   onCreate: () => void;
   onClose: () => void;
-  /** ARCHIVED yoki ACCEPTED bo'lsa Saqlash tugmasi disabled */
   disableSave?: boolean;
 }
 
@@ -58,7 +57,7 @@ export const MoneyReqCreateModal = ({
   modalData,
   onModalDataChange,
   moneysOptions,
-  buildings, // Propdan qabul qilamiz
+  buildings,
   onCreate,
   onClose,
   permissions,
@@ -74,7 +73,6 @@ export const MoneyReqCreateModal = ({
     }
   }, [buildings, modalData.buildingId]);
 
-  // Format number with spaces
   const formatNumber = (num: number) => {
     return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
   };
@@ -91,12 +89,11 @@ export const MoneyReqCreateModal = ({
         </DialogHeader>
 
         <div className="space-y-4 py-4">
-          {/* 1. OBYEKT TANLASH (Yangi qo'shilgan qism) */}
           <div className="grid grid-cols-1 gap-4">
             <div>
               <Label htmlFor="building">Объект</Label>
               <Select
-                disabled={isEditing} // Tahrirlash rejimida obyektni o'zgartirib bo'lmaydi (ixtiyoriy)
+                disabled={isEditing}
                 value={modalData.buildingId?.toString() || ""}
                 onValueChange={(val) => {
                   onModalDataChange({
@@ -175,7 +172,6 @@ export const MoneyReqCreateModal = ({
                 value={modalData.moneyType}
                 onValueChange={(code) => {
                   const selected = moneysOptions.find((m) => m.value === code);
-
                   onModalDataChange({
                     ...modalData,
                     moneyType: code,
@@ -186,7 +182,6 @@ export const MoneyReqCreateModal = ({
                 <SelectTrigger className="mt-1">
                   <SelectValue placeholder="Валютани танланг" />
                 </SelectTrigger>
-
                 <SelectContent>
                   {moneysOptions.map((option) => (
                     <SelectItem key={option.value} value={option.value}>
@@ -198,7 +193,6 @@ export const MoneyReqCreateModal = ({
             </div>
           </div>
 
-          {/* Изоҳ - full width */}
           <div>
             <Label htmlFor="comment">Изоҳ</Label>
             <Textarea

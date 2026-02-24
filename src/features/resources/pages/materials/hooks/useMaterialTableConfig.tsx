@@ -4,7 +4,7 @@
 import { useMemo } from "react";
 import { Input } from "@/components/ui/input";
 import { EditableCombobox } from "@/components/common/EditableCombobox";
-import { Star, Eye, Upload, Check, X, Trash2 } from "lucide-react";
+import { Star, Eye, Upload } from "lucide-react";
 import type { DataTableConfig } from "@/components/common/DataTable/types";
 import type { MaterialItem, MaterialCreateRequest } from "../types/material";
 
@@ -225,25 +225,7 @@ export function useMaterialTableConfig(
         { id: "pendingAmount", label: "Кутилмоқда", accessor: "pendingAmount", width: 10, sortable: true, render: NUM_CELL },
         { id: "planRestAmount", label: "Смета қолдиғи", accessor: "planRestAmount", width: 10, sortable: true, render: NUM_CELL },
       ],
-      actions:
-        user && !user.roles.includes("FOREMAN")
-          ? [
-              { label: "Сақлаш", icon: <Check className="w-4 h-4 text-green-600" />, onClick: () => handleSaveNew(), show: (row) => (row as any).id === "new", variant: "ghost" as const },
-              { label: "Бекор қилиш", icon: <X className="w-4 h-4 text-red-600" />, onClick: () => handleCancelNew(), show: (row) => (row as any).id === "new", variant: "ghost" as const },
-              { label: "Сақлаш", icon: <Check className="w-4 h-4 text-green-600" />, onClick: (row) => handleSaveEdit((row as any).resourceTypeId), show: (row) => editingId === (row as any).resourceTypeId, variant: "ghost" as const },
-              { label: "Бекор қилиш", icon: <X className="w-4 h-4 text-red-600" />, onClick: () => handleCancelEdit(), show: (row) => editingId === (row as any).resourceTypeId, variant: "ghost" as const },
-              {
-                label: "Ўчириш",
-                icon: <Trash2 className="w-4 h-4 text-red-600" />,
-                onClick: (row) => handleDeleteClick(row as MaterialItem),
-                show: (row) =>
-                  editingId !== (row as any).resourceTypeId &&
-                  (row as any).id !== "new" &&
-                  ((row as any).amount || 0) === 0,
-                variant: "destructive" as const,
-              },
-            ]
-          : [],
+      actions: [],
       enableSelection: true,
       enablePagination: false,
       emptyMessage: "Маълумот топилмади",

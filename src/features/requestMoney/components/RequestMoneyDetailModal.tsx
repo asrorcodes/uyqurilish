@@ -20,7 +20,6 @@ interface RequestMoneyDetailModalProps {
   onOpenChange: (open: boolean) => void;
   requestMoneyId: number | null;
   onSuccess?: () => void;
-  /** ARCHIVED yoki ACCEPTED bo'lsa Saqlash tugmasi disabled */
   disableSave?: boolean;
 }
 
@@ -48,8 +47,6 @@ export const RequestMoneyDetailModal = ({
           const response = await getRequestMoneyDetails(requestMoneyId);
           const loadedWorks = response.data?.works || [];
           setWorks(loadedWorks);
-
-          // Har bir қатор учун default қиймат сифатида so'ralayotgan сумма ни ўрнатамиз
           const initialPayments: Record<number, number> = {};
           loadedWorks.forEach((work) => {
             if (work.requestAmount && work.requestAmount > 0) {
@@ -57,12 +54,12 @@ export const RequestMoneyDetailModal = ({
             }
           });
           setPayments(initialPayments);
-        } catch (error: any) {
+        } catch (error: unknown) {
+          const err = error as { response?: { data?: { message?: string } }; message?: string };
           console.error('Error fetching request money details:', error);
-          // Use toast without adding it to dependencies to avoid infinite loop
           toast.error(
             'Xatolik',
-            error?.response?.data?.message || 'Маълумот юклашда хатолик'
+            err?.response?.data?.message || 'Маълумот юклашда хатолик'
           );
           setWorks([]);
         } finally {
@@ -74,14 +71,10 @@ export const RequestMoneyDetailModal = ({
       setWorks([]);
       setPayments({});
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, requestMoneyId]);
 
   const handlePaymentChange = (workId: number, value: string) => {
-    // Faqat рақамларни оламиз
     const cleaned = value.replace(/\D/g, '');
-
-    // Агар input бўш ёки рақам йўқ бўлса, state'дан ўчириб ташлаймиз
     if (!cleaned) {
       setPayments((prev) => {
         const next = { ...prev };
@@ -90,7 +83,6 @@ export const RequestMoneyDetailModal = ({
       });
       return;
     }
-
     const numeric = Number(cleaned);
     setPayments((prev) => ({ ...prev, [workId]: numeric }));
   };
@@ -118,11 +110,12 @@ export const RequestMoneyDetailModal = ({
         onSuccess();
       }
       onOpenChange(false);
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { message?: string } } };
       console.error('Error paying request money details:', error);
       toast.error(
         'Хатолик',
-        error?.response?.data?.message || 'Тўловларни сақлашда хатолик'
+        err?.response?.data?.message || 'Тўловларни сақлашда хатолик'
       );
     } finally {
       setSaving(false);
@@ -155,27 +148,13 @@ export const RequestMoneyDetailModal = ({
               <table className="w-full">
                 <thead className="bg-[#635bff] text-white">
                   <tr>
-                    <th className="px-4 py-3 text-left text-sm font-semibold">
-                      МАСЪУЛ ШАХС
-                    </th>
-                    <th className="px-4 py-3 text-left text-sm font-semibold">
-                      ИШ НОМИ
-                    </th>
-                    <th className="px-4 py-3 text-right text-sm font-semibold">
-                      УМУМИЙ СУММА
-                    </th>
-                    <th className="px-4 py-3 text-right text-sm font-semibold">
-                      БЕРИЛГАН ПУЛ
-                    </th>
-                    <th className="px-4 py-3 text-right text-sm font-semibold">
-                      ҚОЛГАН ПУЛ
-                    </th>
-                    <th className="px-4 py-3 text-right text-sm font-semibold">
-                      СЎРАЛАЁТГАН СУММА
-                    </th>
-                    <th className="px-4 py-3 text-right text-sm font-semibold">
-                      БЕРИЛАДИГАН СУММА
-                    </th>
+                    <th className="px-4 py-3 text-left text-sm font-semibold">МАСЪУЛ ШАХС</th>
+                    <th className="px-4 py-3 text-left text-sm font-semibold">ИШ НОМИ</th>
+                    <th className="px-4 py-3 text-right text-sm font-semibold">УМУМИЙ СУММА</th>
+                    <th className="px-4 py-3 text-right text-sm font-semibold">БЕРИЛГАН ПУЛ</th>
+                    <th className="px-4 py-3 text-right text-sm font-semibold">ҚОЛГАН ПУЛ</th>
+                    <th className="px-4 py-3 text-right text-sm font-semibold">СЎРАЛАЁТГАН СУММА</th>
+                    <th className="px-4 py-3 text-right text-sm font-semibold">БЕРИЛАДИГАН СУММА</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y bg-gray-50">
@@ -183,17 +162,13 @@ export const RequestMoneyDetailModal = ({
                     <tr key={work.id} className="hover:bg-gray-100">
                       <td className="px-4 py-3">
                         <div>
-                          <div className="font-medium text-gray-900">
-                            {work.username}
-                          </div>
+                          <div className="font-medium text-gray-900">{work.username}</div>
                           <div className="text-sm text-gray-500 mt-1">
                             {formatPhoneDisplay(work.phoneNumber)}
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-gray-900">
-                        {work.workType}
-                      </td>
+                      <td className="px-4 py-3 text-gray-900">{work.workType}</td>
                       <td className="px-4 py-3 text-right text-gray-900">
                         {formatCurrency(work.totalAmount)} {work.moneyType}
                       </td>
