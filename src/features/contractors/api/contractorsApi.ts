@@ -205,6 +205,25 @@ export const getCounterParties = async (
   return res.data;
 };
 
+// GET - Pul turlari (modal dropdown uchun)
+export interface MoneyTypeItem {
+  id: number;
+  name: string;
+  code: string;
+}
+
+export interface MoneyTypesResponse {
+  data: MoneyTypeItem[];
+  message: string | null;
+  statusCode: number;
+  metadata: null;
+}
+
+export const getMoneyTypes = async (): Promise<MoneyTypesResponse> => {
+  const res = await api.get<MoneyTypesResponse>("/moneys/types");
+  return res.data;
+};
+
 // POST - Yangi counterparty qo'shish
 export const createCounterParty = async (
   data: CounterPartyCreateRequest

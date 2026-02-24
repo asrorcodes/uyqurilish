@@ -3,21 +3,13 @@ import { useState, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useAuthStore } from '@/features/auth/store/useAuthStore';
 import { useContractors } from '../hooks/useContractors';
 import { useAppToast } from '@/components/common/Toast';
-import { PhoneNumberInput } from '@/components/common/inputs/PhoneNumberInput';
 import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 import { RequestMoneyModal } from './RequestMoneyModal';
+import { CreateContractorModal } from './CreateContractorModal';
 
 const ContractorsPage = () => {
   const toast = useAppToast();
@@ -95,6 +87,7 @@ const ContractorsPage = () => {
     name: '',
     responsiblePerson: '',
     phone: '',
+    moneyTypeId: null as number | null,
   });
   const [requestMoneyModalOpen, setRequestMoneyModalOpen] = useState(false);
 
@@ -115,16 +108,21 @@ const ContractorsPage = () => {
       toast.error('Хатолик', 'Телефон киритилиши керак');
       return;
     }
+    if (formData.moneyTypeId == null) {
+      toast.error('Хатолик', 'Пул тури танланиши керак');
+      return;
+    }
     const data = {
       name: formData.name.trim(),
       responsiblePerson: formData.responsiblePerson.trim(),
       phone: formData.phone.trim(),
+      moneyTypeId: formData.moneyTypeId,
     };
     const result = await createContractor(data);
     if (result.success) {
       toast.success('Муваффақиятли', 'Контрагент қўшилди');
       setCreateModalOpen(false);
-      setFormData({ name: '', responsiblePerson: '', phone: '' });
+      setFormData({ name: '', responsiblePerson: '', phone: '', moneyTypeId: null });
     } else {
       toast.error('Хатолик', result.error || 'Контрагент қўшишда хатолик');
     }
@@ -415,82 +413,13 @@ const ContractorsPage = () => {
         </div>
       </div>
 
-      {/* Column Visibility Dialog */}
-      {/* Create Contractor Modal */}
-      <Dialog
+      <CreateContractorModal
         open={createModalOpen}
-        onOpenChange={(open) => {
-          if (!open) {
-            setCreateModalOpen(false);
-            setFormData({ name: '', responsiblePerson: '', phone: '' });
-          }
-        }}
-      >
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-xl font-semibold">
-              Янги контрагент
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div>
-              <Label htmlFor="name">Номи *</Label>
-              <Input
-                id="name"
-                value={formData.name}
-                onChange={(e) =>
-                  setFormData({ ...formData, name: e.target.value })
-                }
-                placeholder="Контрагент номи"
-                className="mt-1"
-              />
-            </div>
-            <div>
-              <Label htmlFor="responsiblePerson">Контакт шахс</Label>
-              <Input
-                id="responsiblePerson"
-                value={formData.responsiblePerson}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    responsiblePerson: e.target.value,
-                  })
-                }
-                placeholder="Исм фамилия"
-                className="mt-1"
-              />
-            </div>
-            <div>
-              <Label htmlFor="phone">Телефон</Label>
-              <PhoneNumberInput
-                value={formData.phone}
-                onChange={(value) =>
-                  setFormData({ ...formData, phone: value })
-                }
-                className="mt-1"
-                inputProps={{ placeholder: '+998 ...' }}
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setCreateModalOpen(false);
-                setFormData({ name: '', responsiblePerson: '', phone: '' });
-              }}
-            >
-              Бекор қилиш
-            </Button>
-            <Button
-              onClick={handleSaveContractor}
-              className="bg-[#635bff] hover:bg-[#7200e0] text-white"
-            >
-              Сақлаш
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        onOpenChange={setCreateModalOpen}
+        formData={formData}
+        onFormDataChange={setFormData}
+        onSave={handleSaveContractor}
+      />
 
       <RequestMoneyModal
         open={requestMoneyModalOpen}
