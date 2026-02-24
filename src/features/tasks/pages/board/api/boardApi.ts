@@ -761,6 +761,7 @@ export interface WorkOrderResourceHistoryItem {
   moneyTypeId: number;
   requisitionStatus: string | null;
   usedDate: string;
+  usedAmount: number;
 }
 
 // Pre-payment (avans) item
@@ -887,9 +888,13 @@ export interface ReturnResourceRequest {
 }
 
 export const returnResources = async (
+  workOrderId: number,
   data: ReturnResourceRequest[],
 ): Promise<any> => {
-  const res = await api.put("/foreman/works/orders/resources/returns", data);
+  const res = await api.put("/foreman/works/orders/resources/returns", data, {
+    params: { workOrderId },
+  });
+
   return res.data;
 };
 

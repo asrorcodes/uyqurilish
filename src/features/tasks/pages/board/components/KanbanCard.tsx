@@ -64,6 +64,14 @@ export const KanbanCard = memo(
       [user?.roles],
     );
 
+    const isWarehouseman = useMemo(
+      () =>
+        (user?.roles ?? []).some(
+          (r) => String(r).toUpperCase() === "WAREHOUSEMAN",
+        ),
+      [user?.roles],
+    );
+
     // COMPLETED statusli kartalar uchun yashil background
     const isCompleted = work.originalStatus === "COMPLETED";
 
@@ -152,7 +160,7 @@ export const KanbanCard = memo(
         <div className="flex items-start justify-between">
           <div className="w-full flex flex-col gap-1">
             <div className="flex items-center justify-start w-full">
-              {work.status === "CREATED" ? (
+              {work.status === "CREATED" && !isWarehouseman ? (
                 <div className="w-full flex gap-2 items-center justify-between">
                   {(work.buildingSectionName || work.categoryName) && (
                     <div className="flex items-center justify-start gap-1 text-gray-500">
@@ -273,7 +281,9 @@ export const KanbanCard = memo(
                     <Archive className="size-4" />
                   </button>
                 )
-              ) : work.status !== "IN_PROGRESS" && !isForeman ? (
+              ) : work.status !== "IN_PROGRESS" &&
+                !isForeman &&
+                !(isWarehouseman && work.status === "CREATED") ? (
                 <Popover open={menuOpen} onOpenChange={setMenuOpen}>
                   <PopoverTrigger asChild>
                     <button
@@ -309,7 +319,7 @@ export const KanbanCard = memo(
               )}
             </div>
             <Separator className="h-[1px] bg-gray-100 " />
-            {work.status !== "CREATED" && (
+            {(work.status !== "CREATED" || isWarehouseman) && (
               <div className="flex items-center justify-between w-full font-semibold text-sm text-gray-900">
                 <div className="flex gap-2 items-center">
                   <Banknote
@@ -353,45 +363,48 @@ export const KanbanCard = memo(
                       </div>
                     )}
                   </div>
-                  {work.status !== "ARCHIVED" && onToggleSelect && (
-                    <span
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (isCheckboxDisabled) {
-                          setInfoOpen(true);
-                          return;
-                        }
-                        if (onToggleSelect) {
-                          onToggleSelect(work, !isSelected);
-                        }
-                      }}
-                      onMouseDown={(e) => {
-                        if (isCheckboxDisabled) {
+                  {work.status !== "ARCHIVED" &&
+                    onToggleSelect &&
+                    isWarehouseman &&
+                    work.originalStatus !== "PENDING" && (
+                      <span
+                        onClick={(e) => {
                           e.stopPropagation();
-                          e.preventDefault();
-                          setInfoOpen(true);
-                        }
-                      }}
-                      className={`flex items-center gap-1 ${
-                        isCheckboxDisabled
-                          ? "cursor-not-allowed opacity-50"
-                          : "cursor-pointer"
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        className={`size-4 ${isCheckboxDisabled ? "pointer-events-none" : "cursor-pointer"}`}
-                        checked={isSelected}
-                        disabled={isCheckboxDisabled}
-                        onChange={(e) => {
-                          e.stopPropagation();
-                          if (!isCheckboxDisabled) {
-                            onToggleSelect?.(work, e.target.checked);
+                          if (isCheckboxDisabled) {
+                            setInfoOpen(true);
+                            return;
+                          }
+                          if (onToggleSelect) {
+                            onToggleSelect(work, !isSelected);
                           }
                         }}
-                      />
-                    </span>
-                  )}
+                        onMouseDown={(e) => {
+                          if (isCheckboxDisabled) {
+                            e.stopPropagation();
+                            e.preventDefault();
+                            setInfoOpen(true);
+                          }
+                        }}
+                        className={`flex items-center gap-1 ${
+                          isCheckboxDisabled
+                            ? "cursor-not-allowed opacity-50"
+                            : "cursor-pointer"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          className={`size-4 ${isCheckboxDisabled ? "pointer-events-none" : "cursor-pointer"}`}
+                          checked={isSelected}
+                          disabled={isCheckboxDisabled}
+                          onChange={(e) => {
+                            e.stopPropagation();
+                            if (!isCheckboxDisabled) {
+                              onToggleSelect?.(work, e.target.checked);
+                            }
+                          }}
+                        />
+                      </span>
+                    )}
                 </div>
               </div>
             )}
@@ -399,7 +412,7 @@ export const KanbanCard = memo(
         </div>
 
         {/* Progress bar - faqat "Яратилди" (CREATED) bo'limida ko'rsatiladi */}
-        {work.status === "CREATED" && (
+        {work.status === "CREATED" && !isWarehouseman && (
           <div className="flex-1 min-h-0 flex flex-col justify-center ">
             <div
               className={`h-1.5 bg-gray-100 rounded-full overflow-hidden border-2 transition-all w-full ${

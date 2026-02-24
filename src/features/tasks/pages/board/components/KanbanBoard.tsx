@@ -1,8 +1,8 @@
-import { memo, useCallback, useMemo, useRef, useEffect } from 'react';
-import { KanbanColumn } from './KanbanColumn';
-import type { BoardWorkItem, BoardStatus } from '../types';
-import { COLUMN_CONFIG } from '../utils/constants';
-import type { WorkCategoryItem } from '../../work-categories/types/workCategory';
+import { memo, useCallback, useMemo, useRef, useEffect } from "react";
+import { KanbanColumn } from "./KanbanColumn";
+import type { BoardWorkItem, BoardStatus } from "../types";
+import { COLUMN_CONFIG } from "../utils/constants";
+import type { WorkCategoryItem } from "../../work-categories/types/workCategory";
 
 interface KanbanBoardProps {
   created: BoardWorkItem[];
@@ -12,7 +12,11 @@ interface KanbanBoardProps {
   categories: WorkCategoryItem[];
   onCardClick?: (work: BoardWorkItem) => void;
   onMoveToProgress?: (work: BoardWorkItem) => void;
-  onStatusChange?: (work: BoardWorkItem, newStatus: BoardStatus, insertIndex?: number) => void;
+  onStatusChange?: (
+    work: BoardWorkItem,
+    newStatus: BoardStatus,
+    insertIndex?: number,
+  ) => void;
   onAddNew?: (status: BoardStatus) => void;
   selectedCategoryIds?: number[];
   onCategoryFilterChange?: (categoryIds: number[]) => void;
@@ -35,8 +39,10 @@ interface KanbanBoardProps {
   onShowArchivedChange?: (show: boolean) => void;
   /** WAREHOUSEMAN role uchun ustun nomlari: Яратилди->Жараёнда, Жараёнда->Кутилмоқда */
   columnTitleOverrides?: Partial<
-    Record<'CREATED' | 'IN_PROGRESS' | 'FINISHED' | 'ARCHIVED', string>
+    Record<"CREATED" | "IN_PROGRESS" | "FINISHED" | "ARCHIVED", string>
   >;
+  /** WAREHOUSEMAN rolida CREATED ustunining maxsus UI si (category filter, onMoveToProgress) ko'rinmasin */
+  isWarehouseman?: boolean;
   /** Infinite scroll */
   hasMoreCreated?: boolean;
   loadMoreCreated?: () => void;
@@ -50,187 +56,212 @@ interface KanbanBoardProps {
   finishedTotal?: number | null;
 }
 
-export const KanbanBoard = memo(({
-  created,
-  inProgress,
-  finished,
-  archived = [],
-  categories,
-  createdLoading,
-  inProgressLoading,
-  finishedLoading,
-  archivedLoading,
-  isFetching,
-  onCardClick,
-  onMoveToProgress,
-  onStatusChange,
-  onAddNew,
-  selectedCategoryIds = [],
-  onCategoryFilterChange,
-  onDuplicate,
-  onArchive,
-  canArchive,
-  onDelete,
-  selectedIds,
-  onToggleSelect,
-  selectedStatus,
-  searchQuery,
-  showArchived = false,
-  onShowArchivedChange,
-  columnTitleOverrides,
-  hasMoreCreated = false,
-  loadMoreCreated,
-  loadingMoreCreated = false,
-  hasMoreActive = false,
-  loadMoreActive,
-  loadingMoreActive = false,
-  createdTotal,
-  inProgressTotal,
-  finishedTotal,
-}: KanbanBoardProps) => {
-  const observerTarget = useRef<HTMLDivElement>(null);
+export const KanbanBoard = memo(
+  ({
+    created,
+    inProgress,
+    finished,
+    archived = [],
+    categories,
+    createdLoading,
+    inProgressLoading,
+    finishedLoading,
+    archivedLoading,
+    isFetching,
+    onCardClick,
+    onMoveToProgress,
+    onStatusChange,
+    onAddNew,
+    selectedCategoryIds = [],
+    onCategoryFilterChange,
+    onDuplicate,
+    onArchive,
+    canArchive,
+    onDelete,
+    selectedIds,
+    onToggleSelect,
+    selectedStatus,
+    searchQuery,
+    showArchived = false,
+    onShowArchivedChange,
+    columnTitleOverrides,
+    isWarehouseman = false,
+    hasMoreCreated = false,
+    loadMoreCreated,
+    loadingMoreCreated = false,
+    hasMoreActive = false,
+    loadMoreActive,
+    loadingMoreActive = false,
+    createdTotal,
+    inProgressTotal,
+    finishedTotal,
+  }: KanbanBoardProps) => {
+    const observerTarget = useRef<HTMLDivElement>(null);
 
-  // Infinite scroll: pastga scroll qilganda keyingi sahifani yuklash
-  useEffect(() => {
-    if (!observerTarget.current || (!hasMoreCreated && !hasMoreActive) || loadingMoreCreated || loadingMoreActive) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (!entry?.isIntersecting) return;
-        if (hasMoreCreated && loadMoreCreated) loadMoreCreated();
-        if (hasMoreActive && loadMoreActive) loadMoreActive();
+    // Infinite scroll: pastga scroll qilganda keyingi sahifani yuklash
+    useEffect(() => {
+      if (
+        !observerTarget.current ||
+        (!hasMoreCreated && !hasMoreActive) ||
+        loadingMoreCreated ||
+        loadingMoreActive
+      )
+        return;
+      const observer = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (!entry?.isIntersecting) return;
+          if (hasMoreCreated && loadMoreCreated) loadMoreCreated();
+          if (hasMoreActive && loadMoreActive) loadMoreActive();
+        },
+        { rootMargin: "100px", threshold: 0 },
+      );
+      const target = observerTarget.current;
+      observer.observe(target);
+      return () => observer.disconnect();
+    }, [
+      hasMoreCreated,
+      hasMoreActive,
+      loadMoreCreated,
+      loadMoreActive,
+      loadingMoreCreated,
+      loadingMoreActive,
+    ]);
+
+    const handleCardClick = useCallback(
+      (work: BoardWorkItem) => {
+        if (work.status === "CREATED" && onMoveToProgress) {
+          onMoveToProgress(work);
+        } else {
+          onCardClick?.(work);
+        }
       },
-      { rootMargin: '100px', threshold: 0 }
-    );
-    const target = observerTarget.current;
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, [hasMoreCreated, hasMoreActive, loadMoreCreated, loadMoreActive, loadingMoreCreated, loadingMoreActive]);
-
-  const handleCardClick = useCallback((work: BoardWorkItem) => {
-    if (work.status === 'CREATED' && onMoveToProgress) {
-      onMoveToProgress(work);
-    } else {
-      onCardClick?.(work);
-    }
-  }, [onMoveToProgress, onCardClick]);
-
-  const handleDrop = useCallback((work: BoardWorkItem, newStatus: BoardStatus, insertIndex?: number) => {
-    if (onStatusChange) {
-      onStatusChange(work, newStatus, insertIndex);
-    }
-  }, [onStatusChange]);
-
-  // CREATED ustuni uchun lokal category filter (faqat frontend)
-  const filteredCreated = useMemo(() => {
-    // Agar hech qaysi kategoriya tanlanmagan bo'lsa - hech qanday ish ko'rsatilmaydi
-    if (!selectedCategoryIds || selectedCategoryIds.length === 0) {
-      return [];
-    }
-
-    const selectedNames = new Set(
-      categories
-        .filter((c) => selectedCategoryIds.includes(c.id))
-        .map((c) => c.name)
+      [onMoveToProgress, onCardClick],
     );
 
-    // BoardWorkItem dagi categoryName bilan solishtiramiz
-    return created.filter((w) => selectedNames.has(w.categoryName));
-  }, [created, categories, selectedCategoryIds]);
+    const handleDrop = useCallback(
+      (work: BoardWorkItem, newStatus: BoardStatus, insertIndex?: number) => {
+        if (onStatusChange) {
+          onStatusChange(work, newStatus, insertIndex);
+        }
+      },
+      [onStatusChange],
+    );
 
-  // Memoize column data mapping
-  const columnData = useMemo(
-    () => ({
-      CREATED: filteredCreated,
-      IN_PROGRESS: inProgress,
-      FINISHED: finished,
-      ARCHIVED: archived,
-    }),
-    [filteredCreated, inProgress, finished, archived]
-  );
+    // CREATED ustuni uchun lokal category filter (faqat frontend)
+    const filteredCreated = useMemo(() => {
+      // Agar hech qaysi kategoriya tanlanmagan bo'lsa - hech qanday ish ko'rsatilmaydi
+      if (!selectedCategoryIds || selectedCategoryIds.length === 0) {
+        return [];
+      }
 
-  // API metadata.total – ustun bo'yicha jami soni
-  const columnTotals = useMemo(
-    () => ({
-      CREATED: createdTotal ?? undefined,
-      IN_PROGRESS: inProgressTotal ?? undefined,
-      FINISHED: finishedTotal ?? undefined,
-      ARCHIVED: undefined,
-    }),
-    [createdTotal, inProgressTotal, finishedTotal]
-  );
+      const selectedNames = new Set(
+        categories
+          .filter((c) => selectedCategoryIds.includes(c.id))
+          .map((c) => c.name),
+      );
 
-  // Filter COLUMN_CONFIG to exclude ARCHIVED if not shown
-  const visibleColumns = useMemo(() => {
-    if (showArchived) {
-      return COLUMN_CONFIG;
-    }
-    return COLUMN_CONFIG.filter((col) => col.status !== 'ARCHIVED');
-  }, [showArchived]);
+      // BoardWorkItem dagi categoryName bilan solishtiramiz
+      return created.filter((w) => selectedNames.has(w.categoryName));
+    }, [created, categories, selectedCategoryIds]);
 
-  return (
-    <div className="flex flex-col gap-4 h-full">
-      <div className="flex gap-4 flex-1 overflow-x-auto pb-4">
-      {visibleColumns.map(({ status, title, color }) => {
-        const displayTitle =
-          columnTitleOverrides?.[status] ?? title;
-        const isCreated = status === 'CREATED';
-        const works = columnData[status] || [];
-        const total = columnTotals[status];
-        // Initial loading yoki background fetching
-        const isLoading =
-          status === 'CREATED'
-            ? createdLoading || isFetching
-            : status === 'IN_PROGRESS'
-              ? inProgressLoading || isFetching
-              : status === 'FINISHED'
-                ? finishedLoading || isFetching
-                : status === 'ARCHIVED'
-                  ? archivedLoading || isFetching
-                  : false;
-        
-        return (
-          <KanbanColumn
-            key={status}
-            color={color}
-            status={status}
-            title={displayTitle}
-            total={total}
-            works={works}
-            isLoading={!!isLoading}
-            categories={categories}
-            onCardClick={isCreated ? handleCardClick : onCardClick}
-            onDrop={handleDrop} // All columns can accept drops (including reordering within same column)
-            onAddNew={onAddNew ? () => onAddNew(status) : undefined}
-            canDrop={true} // All columns can accept drops for reordering
-            selectedCategoryIds={isCreated ? selectedCategoryIds : undefined}
-            onCategoryFilterChange={isCreated ? onCategoryFilterChange : undefined}
-            onDuplicate={onDuplicate}
-            onArchive={onArchive}
-            canArchive={canArchive}
-            onDelete={onDelete}
-            selectedIds={selectedIds}
-            onToggleSelect={onToggleSelect}
-            selectedStatus={selectedStatus}
-            searchQuery={searchQuery}
-            showArchived={showArchived}
-            onShowArchivedChange={onShowArchivedChange}
-          />
-        );
-      })}
+    // Memoize column data mapping
+    const columnData = useMemo(
+      () => ({
+        CREATED: filteredCreated,
+        IN_PROGRESS: inProgress,
+        FINISHED: finished,
+        ARCHIVED: archived,
+      }),
+      [filteredCreated, inProgress, finished, archived],
+    );
+
+    // API metadata.total – ustun bo'yicha jami soni
+    const columnTotals = useMemo(
+      () => ({
+        CREATED: createdTotal ?? undefined,
+        IN_PROGRESS: inProgressTotal ?? undefined,
+        FINISHED: finishedTotal ?? undefined,
+        ARCHIVED: undefined,
+      }),
+      [createdTotal, inProgressTotal, finishedTotal],
+    );
+
+    // Filter COLUMN_CONFIG to exclude ARCHIVED if not shown
+    const visibleColumns = useMemo(() => {
+      if (showArchived) {
+        return COLUMN_CONFIG;
+      }
+      return COLUMN_CONFIG.filter((col) => col.status !== "ARCHIVED");
+    }, [showArchived]);
+
+    return (
+      <div className="flex flex-col gap-4 h-full">
+        <div className="flex gap-4 flex-1 overflow-x-auto pb-4">
+          {visibleColumns.map(({ status, title, color }) => {
+            const displayTitle = columnTitleOverrides?.[status] ?? title;
+            const isCreated = status === "CREATED" && !isWarehouseman;
+            const works = columnData[status] || [];
+            const total = columnTotals[status];
+            // Initial loading yoki background fetching
+            const isLoading =
+              status === "CREATED"
+                ? createdLoading || isFetching
+                : status === "IN_PROGRESS"
+                  ? inProgressLoading || isFetching
+                  : status === "FINISHED"
+                    ? finishedLoading || isFetching
+                    : status === "ARCHIVED"
+                      ? archivedLoading || isFetching
+                      : false;
+
+            return (
+              <KanbanColumn
+                key={status}
+                color={color}
+                status={status}
+                title={displayTitle}
+                total={total}
+                works={works}
+                isLoading={!!isLoading}
+                categories={categories}
+                onCardClick={isCreated ? handleCardClick : onCardClick}
+                onDrop={handleDrop} // All columns can accept drops (including reordering within same column)
+                onAddNew={onAddNew ? () => onAddNew(status) : undefined}
+                canDrop={true} // All columns can accept drops for reordering
+                selectedCategoryIds={
+                  isCreated ? selectedCategoryIds : undefined
+                }
+                onCategoryFilterChange={
+                  isCreated ? onCategoryFilterChange : undefined
+                }
+                onDuplicate={onDuplicate}
+                onArchive={onArchive}
+                canArchive={canArchive}
+                onDelete={onDelete}
+                selectedIds={selectedIds}
+                onToggleSelect={onToggleSelect}
+                selectedStatus={selectedStatus}
+                searchQuery={searchQuery}
+                showArchived={showArchived}
+                onShowArchivedChange={onShowArchivedChange}
+                isWarehouseman={isWarehouseman}
+              />
+            );
+          })}
+        </div>
+        {/* Infinite scroll: pastga scroll qilganda keyingi sahifani yuklash */}
+        <div
+          ref={observerTarget}
+          className="flex items-center justify-center py-3 min-h-[48px]"
+        >
+          {(loadingMoreCreated || loadingMoreActive) && (
+            <span className="text-muted-foreground text-sm">Yuklanmoqda…</span>
+          )}
+        </div>
       </div>
-      {/* Infinite scroll: pastga scroll qilganda keyingi sahifani yuklash */}
-      <div
-        ref={observerTarget}
-        className="flex items-center justify-center py-3 min-h-[48px]"
-      >
-        {(loadingMoreCreated || loadingMoreActive) && (
-          <span className="text-muted-foreground text-sm">Yuklanmoqda…</span>
-        )}
-      </div>
-    </div>
-  );
-});
+    );
+  },
+);
 
-KanbanBoard.displayName = 'KanbanBoard';
-
+KanbanBoard.displayName = "KanbanBoard";

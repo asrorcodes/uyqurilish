@@ -47,7 +47,7 @@ export const ReturnResourceDialog = memo(function ReturnResourceDialog({
             <div>
               <p className="text-sm text-gray-600 mb-1">Жами миқдор:</p>
               <p className="font-medium text-gray-900">
-                {formatNumber(selectedItem.amount)} {selectedItem.unit}
+                {formatNumber(selectedItem.usedAmount)} {selectedItem.unit}
               </p>
             </div>
             <div>
@@ -59,8 +59,8 @@ export const ReturnResourceDialog = memo(function ReturnResourceDialog({
                 onChange={(value) => {
                   const numValue = value ?? 0;
                   onReturnAmountChange(
-                    numValue > selectedItem.amount
-                      ? selectedItem.amount
+                    numValue > selectedItem.usedAmount
+                      ? selectedItem.usedAmount
                       : numValue,
                   );
                 }}
@@ -69,7 +69,7 @@ export const ReturnResourceDialog = memo(function ReturnResourceDialog({
                 allowDecimals={true}
               />
               <p className="text-xs text-gray-500 mt-1">
-                Максимум: {formatNumber(selectedItem.amount)}{" "}
+                Максимум: {formatNumber(selectedItem.usedAmount)}{" "}
                 {selectedItem.unit}
               </p>
             </div>

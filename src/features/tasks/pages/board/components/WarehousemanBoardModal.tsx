@@ -64,12 +64,14 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
   }, [permissionsList]);
 
   const [buildingId, setBuildingId] = useState<number | null>(null);
-  const [buildingSectionId, setBuildingSectionId] = useState<number | null>(null);
-  const [workOrderDetail, setWorkOrderDetail] = useState<WorkOrderDetail | null>(null);
+  const [buildingSectionId, setBuildingSectionId] = useState<number | null>(
+    null,
+  );
+  const [workOrderDetail, setWorkOrderDetail] =
+    useState<WorkOrderDetail | null>(null);
   const [fetching, setFetching] = useState(false);
-  const [requiredWorkId, setRequiredWorkId] = useState<number | null>(null);
   const [currentStatus, setCurrentStatus] = useState<
-    "IN_PROGRESS" | "FINISHED" | "ARCHIVED" | null
+    "IN_PROGRESS" | "PENDING" | "FINISHED" | "ARCHIVED" | null
   >(null);
   const [statusChanging, setStatusChanging] = useState(false);
 
@@ -89,34 +91,51 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
   const [filesOpen, setFilesOpen] = useState(false);
   const [addResourcePopoverOpen, setAddResourcePopoverOpen] = useState(false);
   const [addResourceSearch, setAddResourceSearch] = useState("");
-  const [addResourceList, setAddResourceList] = useState<ResourceSelectionItem[]>([]);
+  const [addResourceList, setAddResourceList] = useState<
+    ResourceSelectionItem[]
+  >([]);
   const [addResourceListLoading, setAddResourceListLoading] = useState(false);
-  const [addResourceListError, setAddResourceListError] = useState<string | null>(null);
-  const [addResourceQuantities, setAddResourceQuantities] = useState<Record<number, number>>({});
-  const [addResourceUnitPrices, setAddResourceUnitPrices] = useState<Record<number, number>>({});
-  const [addResourceSubmitLoading, setAddResourceSubmitLoading] = useState(false);
-  const [newResourceForm, setNewResourceForm] = useState<CreateResourceTypeRequest>({
-    name: "",
-    code: "",
-    category: "",
-    unit: "",
-    type: "WORK",
-  });
+  const [addResourceListError, setAddResourceListError] = useState<
+    string | null
+  >(null);
+  const [addResourceQuantities, setAddResourceQuantities] = useState<
+    Record<number, number>
+  >({});
+  const [addResourceUnitPrices, setAddResourceUnitPrices] = useState<
+    Record<number, number>
+  >({});
+  const [addResourceSubmitLoading, setAddResourceSubmitLoading] =
+    useState(false);
+  const [newResourceForm, setNewResourceForm] =
+    useState<CreateResourceTypeRequest>({
+      name: "",
+      code: "",
+      category: "",
+      unit: "",
+      type: "WORK",
+    });
   const [newResourceCreating, setNewResourceCreating] = useState(false);
-  const [newResourceIdsForPlan, setNewResourceIdsForPlan] = useState<number[]>([]);
+  const [newResourceIdsForPlan, setNewResourceIdsForPlan] = useState<number[]>(
+    [],
+  );
 
   const [files, setFiles] = useState<Files[]>([]);
   const [imageUploading, setImageUploading] = useState(false);
   const [imageModalOpen, setImageModalOpen] = useState(false);
   const [imagePreviewUrl, setImagePreviewUrl] = useState("");
 
-  const [historyTab, setHistoryTab] = useState<"all" | "material" | "instrument" | "technique">("all");
-  const [historyItems, setHistoryItems] = useState<WorkOrderResourceHistoryItem[]>([]);
+  const [historyTab, setHistoryTab] = useState<
+    "all" | "material" | "instrument" | "technique"
+  >("all");
+  const [historyItems, setHistoryItems] = useState<
+    WorkOrderResourceHistoryItem[]
+  >([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState<string | null>(null);
 
   const [returnModalOpen, setReturnModalOpen] = useState(false);
-  const [selectedReturnItem, setSelectedReturnItem] = useState<WorkOrderResourceHistoryItem | null>(null);
+  const [selectedReturnItem, setSelectedReturnItem] =
+    useState<WorkOrderResourceHistoryItem | null>(null);
   const [returnAmount, setReturnAmount] = useState(0);
   const [returning, setReturning] = useState(false);
 
@@ -125,7 +144,9 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
   const [requestQty, setRequestQty] = useState<Record<number, number>>({});
   const [requestSource, setRequestSource] = useState("");
   const [requestNote, setRequestNote] = useState("");
-  const [requestDate, setRequestDate] = useState(() => new Date().toISOString().split("T")[0]);
+  const [requestDate, setRequestDate] = useState(
+    () => new Date().toISOString().split("T")[0],
+  );
   const [requestError, setRequestError] = useState<string | null>(null);
   const [requestSubmitLoading, setRequestSubmitLoading] = useState(false);
   const [requestItemsLoading, setRequestItemsLoading] = useState(false);
@@ -156,14 +177,17 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
     clearSelection,
   } = useEstimateResources({
     open: open && !!work && resourcesOpen,
-    requiredWorkId: requiredWorkId ?? work?.requiredWorkId ?? work?.id ?? undefined,
+    // WarehousemanBoardModal har doim non-CREATED status uchun ochiladi
+    workOrderId: work?.id,
     workAmount: amount || 0,
     restrictQuantityToWarehouse: true,
   });
 
   const summaryItems = useMemo(
     () =>
-      getAllSelectedItems().filter((item) => (quantities[item.resourceTypeId] ?? 0) > 0),
+      getAllSelectedItems().filter(
+        (item) => (quantities[item.resourceTypeId] ?? 0) > 0,
+      ),
     [quantities, getAllSelectedItems],
   );
 
@@ -197,7 +221,9 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
         setWorkOrderDetail(detail);
         setFiles(detail.files || []);
         if (buildings.length > 0) {
-          const building = buildings.find((b: { name: string }) => b.name === detail.buildingName);
+          const building = buildings.find(
+            (b: { name: string }) => b.name === detail.buildingName,
+          );
           if (building) setBuildingId(building.id);
         }
         setCategoryName(detail.workCategory || "");
@@ -210,16 +236,22 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
         setStartDate(detail.start || "");
         setEndDate(detail.end || "");
         setComment(detail.comment || "");
-        setRequiredWorkId(detail.requiredWorkId || work.requiredWorkId || work.id || null);
+        const origStatus = (work.originalStatus ?? work.status) as string;
         if (
-          work.status === "IN_PROGRESS" ||
-          work.status === "FINISHED" ||
-          (work.status as string) === "ARCHIVED"
+          origStatus === "IN_PROGRESS" ||
+          origStatus === "PENDING" ||
+          origStatus === "FINISHED" ||
+          origStatus === "ARCHIVED"
         ) {
-          setCurrentStatus(work.status as "IN_PROGRESS" | "FINISHED" | "ARCHIVED");
+          setCurrentStatus(
+            origStatus as "IN_PROGRESS" | "PENDING" | "FINISHED" | "ARCHIVED",
+          );
         }
       } catch (error: any) {
-        toast.error("Xatolik", error?.response?.data?.message || "Ma'lumot yuklashda xatolik");
+        toast.error(
+          "Xatolik",
+          error?.response?.data?.message || "Ma'lumot yuklashda xatolik",
+        );
       } finally {
         setFetching(false);
       }
@@ -267,7 +299,6 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
       setEndDate("");
       setComment("");
       setFiles([]);
-      setRequiredWorkId(null);
       setCurrentStatus(null);
       setResourcesOpen(false);
       setHistoryOpen(false);
@@ -287,7 +318,9 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
       } catch (error: any) {
         setHistoryItems([]);
         setHistoryError(
-          error?.response?.data?.message || error?.message || "Ресурслар тарихи юклашда хатолик",
+          error?.response?.data?.message ||
+            error?.message ||
+            "Ресурслар тарихи юклашда хатолик",
         );
       } finally {
         setHistoryLoading(false);
@@ -337,7 +370,11 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
       setStatusChanging(true);
       try {
         await updateWorkStatus(work.id, value);
-        setCurrentStatus(value === "COMPLETED" ? "FINISHED" : value);
+        setCurrentStatus(
+          value === "COMPLETED"
+            ? "FINISHED"
+            : (value as "IN_PROGRESS" | "ARCHIVED"),
+        );
         onSuccess?.();
       } catch (error: any) {
         toast.error(
@@ -432,7 +469,15 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
     } finally {
       setRequestSubmitLoading(false);
     }
-  }, [requestItems, requestQty, requestSource, requestDate, requestNote, toast, clearSelection]);
+  }, [
+    requestItems,
+    requestQty,
+    requestSource,
+    requestDate,
+    requestNote,
+    toast,
+    clearSelection,
+  ]);
 
   const handleRequestDialogClose = useCallback((isOpen: boolean) => {
     setRequestOpen(isOpen);
@@ -457,7 +502,7 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
       const payload = selectedResources.map((item) => {
         const isTechnique = item.tab === "TECHNIQUE";
         const unitPriceValue = isTechnique
-          ? unitPrices[item.resourceTypeId] ?? item.price ?? 0
+          ? (unitPrices[item.resourceTypeId] ?? item.price ?? 0)
           : 0;
         return {
           resourceTypeId: item.resourceTypeId,
@@ -474,6 +519,11 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
         removeItemFromSummary(item.resourceTypeId);
       });
       if (refetchResources) await refetchResources();
+      // historyItems ni ham yangilash — qaytarish tugmasi darhol ko'rinsin
+      if (work?.id) {
+        const data = await getWorkOrderResources(work.id);
+        setHistoryItems(data || []);
+      }
       setResourcesOpen(true);
       onSuccess?.();
     } catch (error: any) {
@@ -501,7 +551,9 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
     const idsFromQuantities = Object.entries(addResourceQuantities)
       .filter(([, qty]) => typeof qty === "number" && qty > 0)
       .map(([idStr]) => Number(idStr));
-    const allIds = [...new Set([...idsFromQuantities, ...newResourceIdsForPlan])];
+    const allIds = [
+      ...new Set([...idsFromQuantities, ...newResourceIdsForPlan]),
+    ];
     if (!work?.id || allIds.length === 0) {
       toast.error("Xatolik", "Кам та битта ресурс танланги");
       return;
@@ -513,7 +565,13 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
       setAddResourceQuantities({});
       setAddResourceUnitPrices({});
       setNewResourceIdsForPlan([]);
-      setNewResourceForm({ name: "", code: "", category: "", unit: "", type: "WORK" });
+      setNewResourceForm({
+        name: "",
+        code: "",
+        category: "",
+        unit: "",
+        type: "WORK",
+      });
       setAddResourcePopoverOpen(false);
       setAddResourceSearch("");
       if (refetchResources) await refetchResources();
@@ -525,7 +583,13 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
     } finally {
       setAddResourceSubmitLoading(false);
     }
-  }, [addResourceQuantities, newResourceIdsForPlan, work?.id, toast, refetchResources]);
+  }, [
+    addResourceQuantities,
+    newResourceIdsForPlan,
+    work?.id,
+    toast,
+    refetchResources,
+  ]);
 
   const handleAddNewResource = useCallback(
     async (data: CreateResourceTypeRequest) => {
@@ -540,11 +604,19 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
           code: data.code.trim(),
           category: data.category?.trim() ?? "",
           unit: data.unit.trim(),
-          type: (data.type as "WORK" | "MATERIAL" | "INSTRUMENT" | "TECHNIQUE") || "WORK",
+          type:
+            (data.type as "WORK" | "MATERIAL" | "INSTRUMENT" | "TECHNIQUE") ||
+            "WORK",
         });
         setNewResourceIdsForPlan((prev) => [...prev, res.id]);
         toast.success("Muvaffaqiyatli", "Янги ресурс яратилди");
-        setNewResourceForm({ name: "", code: "", category: "", unit: "", type: "WORK" });
+        setNewResourceForm({
+          name: "",
+          code: "",
+          category: "",
+          unit: "",
+          type: "WORK",
+        });
       } catch (e: any) {
         toast.error(
           "Xatolik",
@@ -557,18 +629,21 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
     [toast],
   );
 
-  const handleOpenReturnModal = useCallback((item: WorkOrderResourceHistoryItem) => {
-    setSelectedReturnItem(item);
-    setReturnAmount(0);
-    setReturnModalOpen(true);
-  }, []);
+  const handleOpenReturnModal = useCallback(
+    (item: WorkOrderResourceHistoryItem) => {
+      setSelectedReturnItem(item);
+      setReturnAmount(item.usedAmount);
+      setReturnModalOpen(true);
+    },
+    [],
+  );
 
   const handleReturnResource = useCallback(async () => {
     if (!selectedReturnItem || returnAmount <= 0) {
       toast.error("Xatolik", "Миқдор киритилмади");
       return;
     }
-    if (returnAmount > selectedReturnItem.amount) {
+    if (returnAmount > selectedReturnItem.usedAmount) {
       toast.error("Xatolik", "Қайтариш миқдори жами миқдордан ошмаслиги керак");
       return;
     }
@@ -577,7 +652,7 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
       const requestData: ReturnResourceRequest[] = [
         { id: selectedReturnItem.id, amount: returnAmount },
       ];
-      await returnResources(requestData);
+      await returnResources(selectedReturnItem.resourceTypeId, requestData);
       toast.success("Muvaffaqiyatli", "Ресурс қайтарилди");
       setReturnModalOpen(false);
       setSelectedReturnItem(null);
@@ -618,7 +693,10 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
           setFiles((prev) => [...prev, res.data.data]);
         }
       } catch (error: any) {
-        toast.error("Xatolik", error?.response?.data?.message || "Rasm yuklashda xatolik");
+        toast.error(
+          "Xatolik",
+          error?.response?.data?.message || "Rasm yuklashda xatolik",
+        );
       } finally {
         setImageUploading(false);
       }
@@ -634,25 +712,15 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
         setFiles((prev) => prev.filter((f) => f.filePath !== path));
         return true;
       } catch (error: any) {
-        toast.error("Хатолик", error?.response?.data?.message || "Расм ўчиришда хатолик");
+        toast.error(
+          "Хатолик",
+          error?.response?.data?.message || "Расм ўчиришда хатолик",
+        );
         return false;
       }
     },
     [toast],
   );
-
-  const workRequestPermissions = useMemo(() => {
-    const item = permissionsList.find((p) => p?.name === "workrequest");
-    const perm = item?.permission;
-    return {
-      isRequestMoney: false,
-      isCreate: Boolean(perm?.isCreate),
-      isUpdateStatus: Boolean(perm?.isUpdateStatus),
-      isUpdateChildStatus: Boolean(perm?.isUpdateChildStatus),
-      isUpdate: Boolean(perm?.isUpdate),
-      isDelete: Boolean(perm?.isDelete),
-    };
-  }, [permissionsList]);
 
   const status = currentStatus || work?.status;
   const isFinishedOrArchived = status === "FINISHED" || status === "ARCHIVED";
@@ -664,35 +732,33 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
           <DialogHeader>
-            <DialogTitle className="text-xl flex items-center justify-between gap-4">
+            <DialogTitle className="text-xl flex items-center justify-start gap-4">
               <div className="flex items-center gap-2">
                 {workCode && (
                   <span className="text-gray-500 font-medium">{workCode}</span>
                 )}
                 {workTypeName && (
-                  <span className="text-gray-900 font-semibold truncate" title={workTypeName}>
-                    {workTypeName.length > 50 ? `${workTypeName.slice(0, 50)}...` : workTypeName}
+                  <span
+                    className="text-gray-900 font-semibold truncate"
+                    title={workTypeName}
+                  >
+                    {workTypeName.length > 50
+                      ? `${workTypeName.slice(0, 50)}...`
+                      : workTypeName}
                   </span>
                 )}
                 {unit && <span className="text-gray-500">({unit})</span>}
               </div>
-              {workRequestPermissions.isUpdateChildStatus &&
-                status &&
-                status !== "ARCHIVED" && (
-                  <select
-                    value={status === "FINISHED" ? "COMPLETED" : (status as string) || ""}
-                    onChange={(e) => {
-                      const v = e.target.value as "IN_PROGRESS" | "COMPLETED" | "ARCHIVED";
-                      if (v) handleStatusChange(v);
-                    }}
-                    disabled={statusChanging}
-                    className="h-8 px-3 text-sm font-medium rounded-md border bg-blue-50 text-blue-700 border-blue-200"
-                  >
-                    <option value="IN_PROGRESS">Жараёнда</option>
-                    <option value="COMPLETED">Якунланди</option>
-                    <option value="ARCHIVED">Архив</option>
-                  </select>
-                )}
+              {status === "PENDING" && (
+                <button
+                  type="button"
+                  onClick={() => handleStatusChange("COMPLETED")}
+                  disabled={statusChanging}
+                  className="h-8 px-3 text-sm font-medium rounded-md border bg-green-100 text-green-700 hover:bg-green-200 border-green-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {statusChanging ? "..." : "Якунлаш"}
+                </button>
+              )}
             </DialogTitle>
           </DialogHeader>
 
@@ -755,7 +821,9 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
                 quantityExceededId={quantityExceededId ?? undefined}
                 onClearQuantityExceeded={clearQuantityExceeded}
                 historyItems={historyItems}
-                onOpenReturnModal={isFinishedOrArchived ? undefined : handleOpenReturnModal}
+                onOpenReturnModal={
+                  isFinishedOrArchived ? undefined : handleOpenReturnModal
+                }
               />
 
               <HistorySection
@@ -875,7 +943,9 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
           buildingOptions={buildingOptionsForRequest}
           hideSourceSelect={true}
           sourceLabel={
-            buildings.find((b: { id: number; name: string }) => b.id === buildingId)?.name ??
+            buildings.find(
+              (b: { id: number; name: string }) => b.id === buildingId,
+            )?.name ??
             work?.buildingName ??
             ""
           }
