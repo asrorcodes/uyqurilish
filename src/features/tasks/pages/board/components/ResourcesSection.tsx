@@ -33,7 +33,7 @@ import type {
 import type { BoardWorkItem } from "../types";
 
 type ResourceTab = "MATERIAL" | "INSTRUMENT" | "TECHNIQUE";
-type WorkStatus = "IN_PROGRESS" | "FINISHED" | "ARCHIVED" | null;
+type WorkStatus = "IN_PROGRESS" | "PENDING" | "FINISHED" | "ARCHIVED" | null;
 
 export interface ResourcesSectionProps {
   open: boolean;
@@ -730,7 +730,10 @@ export const ResourcesSection = memo(function ResourcesSection({
                                     </span>
                                   );
                                 }
-                                const first = rowHistory[0];
+                                const first = {
+                                  ...rowHistory[0],
+                                  usedAmount: item.usedAmount || 0,
+                                };
                                 const returnDisabled = isFinished;
                                 return (
                                   <button

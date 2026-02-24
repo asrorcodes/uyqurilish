@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { api } from "@/shared/lib/axios";
+import {
+  getSelectionsResources,
+  type SelectionsResourceItem,
+} from "../api/boardApi";
 
 // API'dan keladigan estimate resource item tipi
 export type EstimateResourceItem = {
@@ -42,6 +46,8 @@ export type ResourceItem = {
 type UseEstimateResourcesProps = {
   open: boolean;
   requiredWorkId?: number;
+  /** workOrderId berilsa getSelectionsResources API ishlatiladi (CREATED bo'lmagan ustunlar uchun) */
+  workOrderId?: number;
   workAmount?: number;
   initialTab?: "MATERIAL" | "INSTRUMENT" | "TECHNIQUE";
   restrictQuantityToWarehouse?: boolean;
@@ -50,13 +56,16 @@ type UseEstimateResourcesProps = {
 export const useEstimateResources = ({
   open,
   requiredWorkId,
+  workOrderId,
   workAmount = 0,
   initialTab = "MATERIAL",
   restrictQuantityToWarehouse = false,
 }: UseEstimateResourcesProps) => {
   const DEFAULT_PAGE_SIZE = 10;
 
-  const [tab, setTab] = useState<"MATERIAL" | "INSTRUMENT" | "TECHNIQUE">(initialTab);
+  const [tab, setTab] = useState<"MATERIAL" | "INSTRUMENT" | "TECHNIQUE">(
+    initialTab,
+  );
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(DEFAULT_PAGE_SIZE);
@@ -69,14 +78,19 @@ export const useEstimateResources = ({
   const [unitPrices, setUnitPrices] = useState<Record<number, number>>({});
   // Store all selected items across tabs: { resourceTypeId: { item, tab } }
   const [allSelectedItems, setAllSelectedItems] = useState<
-    Record<number, { item: ResourceItem; tab: "MATERIAL" | "INSTRUMENT" | "TECHNIQUE" }>
+    Record<
+      number,
+      { item: ResourceItem; tab: "MATERIAL" | "INSTRUMENT" | "TECHNIQUE" }
+    >
   >({});
   /** WAREHOUSEMAN: Миқдор Омбордадан ошганда qizil border uchun (ogohlantirish) */
-  const [quantityExceededId, setQuantityExceededId] = useState<number | null>(null);
+  const [quantityExceededId, setQuantityExceededId] = useState<number | null>(
+    null,
+  );
   const exceededTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  
+
   // Track if we've already fetched for this combination of open + requiredWorkId
-  const hasFetchedRef = useRef<string>('');
+  const hasFetchedRef = useRef<string>("");
 
   // Transform EstimateResourceItem to ResourceItem
   const transformItem = (item: EstimateResourceItem): ResourceItem => {
@@ -120,88 +134,173 @@ export const useEstimateResources = ({
       setQuantities({});
       setUnitPrices({});
       setAllSelectedItems({});
-      hasFetchedRef.current = ''; // Reset fetch tracking
+      hasFetchedRef.current = ""; // Reset fetch tracking
     }
   }, [open]);
 
+  // Transform SelectionsResourceItem to ResourceItem (getSelectionsResources uchun)
+  const transformSelectionItem = (
+    item: SelectionsResourceItem,
+  ): ResourceItem => ({
+    materialType: item.materialType,
+    code: item.code,
+    amount: item.amount,
+    price: 0,
+    moneyType: "",
+    moneyTypeId: 0,
+    resourceTypeId: item.resourceTypeId,
+    unit: item.unit,
+    unitId: 0,
+    sourceName: "",
+    categoryName: "",
+    categoryId: 0,
+    sourceId: 0,
+    comment: null,
+    url: item.url || "",
+    createdAt: "",
+    favorite: false,
+    planAmount: item.planAmount,
+    usedAmount: item.usedAmount,
+    estimateAmount: null,
+  });
+
   // Fetch function with AbortSignal support
-  const fetchData = useCallback(async (customWorkAmount?: number, signal?: AbortSignal) => {
-    if (!open || !requiredWorkId) return;
+  const fetchData = useCallback(
+    async (customWorkAmount?: number, signal?: AbortSignal) => {
+      if (!open) return;
 
-    try {
-      setLoading(true);
-      setError(null);
-
-      // Use customWorkAmount if provided, otherwise use workAmount from props
-      const amountToUse = customWorkAmount !== undefined ? customWorkAmount : workAmount;
-
-      // Build params manually to handle multiple sort parameters correctly
-      const params = new URLSearchParams();
-      // workAmount ni har doim yuboramiz (0 bo'lsa ham)
-      // amountToUse undefined/null bo'lmasa va NaN bo'lmasa
-      const finalWorkAmount = (amountToUse !== undefined && amountToUse !== null && !isNaN(amountToUse))
-        ? amountToUse
-        : ((workAmount !== undefined && workAmount !== null && !isNaN(workAmount)) ? workAmount : 0);
-      params.append('workAmount', String(finalWorkAmount));
-      if (tab) params.append('type', tab);
-      params.append('page', String(page));
-      params.append('size', String(size));
-      if (search.trim()) params.append('search', search.trim());
-      // Add multiple sort parameters
-      params.append('sort', 'planAmount,desc');
-      params.append('sort', 'amount,desc');
-      params.append('sort', 'estimateAmount,desc');
-
-      const res = await api.get<{
-        data: EstimateResourceItem[];
-        statusCode: number;
-        message: string | null;
-        metadata?: { page: number; size: number; total: number };
-      }>(`/works/boards/requires/${requiredWorkId}/estimate-resources?${params.toString()}`, {
-        signal, // AbortSignal for cancellation
-      });
-
-      const data = (res.data?.data || []) as EstimateResourceItem[];
-      const meta = res.data?.metadata || { total: 0 };
-
-      // Transform items
-      const transformedItems = data.map(transformItem);
-
-      setItems(transformedItems);
-      setTotal(meta.total || transformedItems.length);
-      
-      // Update hasFetchedRef to reflect the current fetch
-      const fetchKey = `${open}-${requiredWorkId}-${tab}-${page}-${size}-${search}-${finalWorkAmount}`;
-      hasFetchedRef.current = fetchKey;
-    } catch (e: any) {
-      // Ignore AbortError - request was cancelled intentionally
-      if (e.name === 'CanceledError' || e.name === 'AbortError') {
+      // --- getSelectionsResources API rejimi (workOrderId berilgan holat) ---
+      if (workOrderId) {
+        try {
+          setLoading(true);
+          setError(null);
+          const res = await getSelectionsResources([workOrderId]);
+          if (signal?.aborted) return;
+          const transformedItems = (res.data || []).map(transformSelectionItem);
+          setItems(transformedItems);
+          setTotal(transformedItems.length);
+          const fetchKey = `${open}-sel-${workOrderId}`;
+          hasFetchedRef.current = fetchKey;
+        } catch (e: any) {
+          if (e.name === "CanceledError" || e.name === "AbortError") return;
+          setError(
+            e?.response?.data?.message || e.message || "Yuklashda xatolik",
+          );
+        } finally {
+          setLoading(false);
+        }
         return;
       }
-      setError(e?.response?.data?.message || e.message || "Yuklashda xatolik");
-    } finally {
-      setLoading(false);
-    }
-  }, [open, requiredWorkId, tab, page, size, search, workAmount]);
 
-  // Fetch resources from estimate-resources endpoint
-  // open, requiredWorkId, workAmount (modal ochilganda workAmount keyinroq o'rnatiladi) va boshqa filterlar o'zgarganda fetch
+      // --- Eski estimate-resources rejimi (requiredWorkId bilan) ---
+      if (!requiredWorkId) return;
+
+      try {
+        setLoading(true);
+        setError(null);
+
+        // Use customWorkAmount if provided, otherwise use workAmount from props
+        const amountToUse =
+          customWorkAmount !== undefined ? customWorkAmount : workAmount;
+
+        // Build params manually to handle multiple sort parameters correctly
+        const params = new URLSearchParams();
+        // workAmount ni har doim yuboramiz (0 bo'lsa ham)
+        // amountToUse undefined/null bo'lmasa va NaN bo'lmasa
+        const finalWorkAmount =
+          amountToUse !== undefined &&
+          amountToUse !== null &&
+          !isNaN(amountToUse)
+            ? amountToUse
+            : workAmount !== undefined &&
+                workAmount !== null &&
+                !isNaN(workAmount)
+              ? workAmount
+              : 0;
+        params.append("workAmount", String(finalWorkAmount));
+        if (tab) params.append("type", tab);
+        params.append("page", String(page));
+        params.append("size", String(size));
+        if (search.trim()) params.append("search", search.trim());
+        // Add multiple sort parameters
+        params.append("sort", "planAmount,desc");
+        params.append("sort", "amount,desc");
+        params.append("sort", "estimateAmount,desc");
+
+        const res = await api.get<{
+          data: EstimateResourceItem[];
+          statusCode: number;
+          message: string | null;
+          metadata?: { page: number; size: number; total: number };
+        }>(
+          `/works/boards/requires/${requiredWorkId}/estimate-resources?${params.toString()}`,
+          {
+            signal, // AbortSignal for cancellation
+          },
+        );
+
+        const data = (res.data?.data || []) as EstimateResourceItem[];
+        const meta = res.data?.metadata || { total: 0 };
+
+        // Transform items
+        const transformedItems = data.map(transformItem);
+
+        setItems(transformedItems);
+        setTotal(meta.total || transformedItems.length);
+
+        // Update hasFetchedRef to reflect the current fetch
+        const fetchKey = `${open}-${requiredWorkId}-${tab}-${page}-${size}-${search}-${finalWorkAmount}`;
+        hasFetchedRef.current = fetchKey;
+      } catch (e: any) {
+        // Ignore AbortError - request was cancelled intentionally
+        if (e.name === "CanceledError" || e.name === "AbortError") {
+          return;
+        }
+        setError(
+          e?.response?.data?.message || e.message || "Yuklashda xatolik",
+        );
+      } finally {
+        setLoading(false);
+      }
+    },
+    [open, workOrderId, requiredWorkId, tab, page, size, search, workAmount],
+  );
+
+  // Fetch resources when open, or params change
   useEffect(() => {
-    // workAmount 0 bo'lsa fetch qilmaymiz (hali to'g'ri qiymat o'rnatilmagan)
-    if (open && requiredWorkId && workAmount !== undefined && workAmount !== null && workAmount > 0) {
+    // workOrderId rejimi: resourcesOpen bo'lganda darhol fetch
+    if (workOrderId) {
+      if (open) {
+        const fetchKey = `${open}-sel-${workOrderId}`;
+        if (hasFetchedRef.current !== fetchKey) {
+          hasFetchedRef.current = fetchKey;
+          fetchData();
+        }
+      }
+      return;
+    }
+    // requiredWorkId rejimi: workAmount > 0 bo'lganda fetch
+    if (
+      open &&
+      requiredWorkId &&
+      workAmount !== undefined &&
+      workAmount !== null &&
+      workAmount > 0
+    ) {
       const fetchKey = `${open}-${requiredWorkId}-${tab}-${page}-${size}-${search}-${workAmount}`;
       if (hasFetchedRef.current !== fetchKey) {
         hasFetchedRef.current = fetchKey;
         fetchData();
       }
     }
-    // workAmount dependency: Yaratildi -> Jarayonda move qilinganda modal ochiladi, workAmount useEffect da keyin o'rnatiladi — shu payt API chaqirilishi kerak
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, requiredWorkId, workAmount, tab, page, size, search]);
+  }, [open, workOrderId, requiredWorkId, workAmount, tab, page, size, search]);
 
   const allSelected = useMemo(
-    () => items.length > 0 && items.every((i) => selectedIds.includes(i.resourceTypeId)),
-    [items, selectedIds]
+    () =>
+      items.length > 0 &&
+      items.every((i) => selectedIds.includes(i.resourceTypeId)),
+    [items, selectedIds],
   );
 
   const toggleSelect = (id: number, item: ResourceItem) => {
@@ -241,7 +340,9 @@ export const useEstimateResources = ({
     if (allSelected) {
       // Deselect all on current page
       const currentPageIds = items.map((i) => i.resourceTypeId);
-      setSelectedIds((prev) => prev.filter((id) => !currentPageIds.includes(id)));
+      setSelectedIds((prev) =>
+        prev.filter((id) => !currentPageIds.includes(id)),
+      );
       setAllSelectedItems((prev) => {
         const newState = { ...prev };
         currentPageIds.forEach((id) => {
@@ -257,7 +358,9 @@ export const useEstimateResources = ({
         currentPageIds.forEach((id) => {
           if (!newIds.includes(id)) {
             newIds.push(id);
-            setQuantities((prev) => (prev[id] !== undefined ? prev : { ...prev, [id]: 0 }));
+            setQuantities((prev) =>
+              prev[id] !== undefined ? prev : { ...prev, [id]: 0 },
+            );
             setAllSelectedItems((prev) => ({
               ...prev,
               [id]: { item: items.find((i) => i.resourceTypeId === id)!, tab },
@@ -278,8 +381,7 @@ export const useEstimateResources = ({
       typeof item.amount === "number"
         ? item.amount
         : undefined;
-    const clamped =
-      maxAmount != null && value > maxAmount ? maxAmount : value;
+    const clamped = maxAmount != null && value > maxAmount ? maxAmount : value;
     if (maxAmount != null && value > maxAmount) {
       if (exceededTimeoutRef.current) clearTimeout(exceededTimeoutRef.current);
       setQuantityExceededId(id);
@@ -303,7 +405,9 @@ export const useEstimateResources = ({
     setUnitPrices((prev) => ({ ...prev, [id]: value }));
   };
 
-  const getAllSelectedItems = (): Array<ResourceItem & { tab: "MATERIAL" | "INSTRUMENT" | "TECHNIQUE" }> => {
+  const getAllSelectedItems = (): Array<
+    ResourceItem & { tab: "MATERIAL" | "INSTRUMENT" | "TECHNIQUE" }
+  > => {
     return Object.entries(allSelectedItems).map(([_, { item, tab }]) => ({
       ...item,
       tab,
@@ -311,7 +415,11 @@ export const useEstimateResources = ({
   };
 
   /** Миқдор > 0 kiritilganda "Танланган ресурслар"ga qo'shish uchun — faqat allSelectedItems, selectedIds (checkbox) yangilanmaydi */
-  const ensureItemInSummary = (id: number, item: ResourceItem, itemTab: "MATERIAL" | "INSTRUMENT" | "TECHNIQUE") => {
+  const ensureItemInSummary = (
+    id: number,
+    item: ResourceItem,
+    itemTab: "MATERIAL" | "INSTRUMENT" | "TECHNIQUE",
+  ) => {
     setAllSelectedItems((prev) => {
       if (prev[id]) return prev;
       return { ...prev, [id]: { item, tab: itemTab } };
@@ -368,4 +476,3 @@ export const useEstimateResources = ({
     clearSelection,
   };
 };
-

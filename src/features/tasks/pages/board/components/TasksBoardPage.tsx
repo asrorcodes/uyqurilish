@@ -344,6 +344,8 @@ const TasksBoardPage = () => {
   }, []);
 
   const handleEditSuccess = useCallback(() => {
+    setWarehousemanWork(null);
+    toast.success("Муваффақиятли", "Иш статуси муваффақиятли якунланди");
     refetch();
   }, [refetch]);
 
@@ -709,6 +711,7 @@ const TasksBoardPage = () => {
             showArchived={showArchived}
             onShowArchivedChange={setShowArchived}
             columnTitleOverrides={columnTitleOverrides}
+            isWarehouseman={!!isWarehouseman}
             hasMoreCreated={hasMoreCreated}
             loadMoreCreated={loadMoreCreated}
             loadingMoreCreated={loadingMoreCreated}
