@@ -1,28 +1,26 @@
 import { useState, useEffect } from 'react';
-import { History } from 'lucide-react';
+import { History, Loader2 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import type { RequisitionPaymentItem } from '../api/contractorsApi';
+import {
+  getRequisitionPaymentHistories,
+  type RequisitionPaymentItem,
+} from '../api/contractorsApi';
 
-function formatUzs(value: number | null | undefined) {
+function formatAmount(value: number | null | undefined, moneyType?: string | null) {
   const n = value ?? 0;
-  return `${Number(n).toLocaleString('en-US')} UZS`;
+  const type = moneyType?.trim() || 'UZS';
+  return `${Number(n).toLocaleString('en-US')} ${type}`;
 }
-
-// Statik ma'lumotlar — API tayyor bo'lgunga qadar
-const STATIC_PAYMENTS: RequisitionPaymentItem[] = [
-  { date: '2026-02-10', amount: 280_000, comment: "Qoldiq to'lov" },
-  { date: '2026-02-07', amount: 300_000, comment: "Minvata uchun birinchi to'lov" },
-  { date: '2026-01-21', amount: 420_000, comment: "Fanera uchun to'liq to'lov" },
-];
 
 export interface PaymentHistoryModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  counterpartyId: number;
   requisitionId: number | null;
   /** Ixtiyoriy: requisition qisqacha (sana, manba) — sarlavhada ko'rsatish uchun */
   requisitionLabel?: string;
@@ -31,18 +29,40 @@ export interface PaymentHistoryModalProps {
 export const PaymentHistoryModal = ({
   open,
   onOpenChange,
+  counterpartyId,
   requisitionId,
   requisitionLabel,
 }: PaymentHistoryModalProps) => {
   const [payments, setPayments] = useState<RequisitionPaymentItem[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!open || requisitionId == null) {
+    if (!open || requisitionId == null || counterpartyId <= 0) {
       setPayments([]);
+      setError(null);
       return;
     }
-    setPayments(STATIC_PAYMENTS);
-  }, [open, requisitionId]);
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    getRequisitionPaymentHistories(counterpartyId, requisitionId)
+      .then((data) => {
+        if (!cancelled) setPayments(data ?? []);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setPayments([]);
+          setError('Маълумотларни юклашда хатолик');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, counterpartyId, requisitionId]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -76,14 +96,32 @@ export const PaymentHistoryModal = ({
                     Miqdor
                   </th>
                   <th className="px-4 py-3.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                    Izoh
+                    Пул тури
+                  </th>
+                  <th className="px-4 py-3.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                    Изоҳ
                   </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 bg-white">
-                {payments.length === 0 ? (
+                {loading ? (
                   <tr>
-                    <td colSpan={3} className="px-4 py-8 text-center text-gray-500">
+                    <td colSpan={4} className="px-4 py-12 text-center">
+                      <div className="flex flex-col items-center gap-2 text-gray-500">
+                        <Loader2 className="size-8 animate-spin text-blue-500" />
+                        <span className="text-sm">Юкланмоқда...</span>
+                      </div>
+                    </td>
+                  </tr>
+                ) : error ? (
+                  <tr>
+                    <td colSpan={4} className="px-4 py-8 text-center text-red-600 text-sm">
+                      {error}
+                    </td>
+                  </tr>
+                ) : payments.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="px-4 py-8 text-center text-gray-500">
                       To&apos;lovlar topilmadi
                     </td>
                   </tr>
@@ -91,13 +129,16 @@ export const PaymentHistoryModal = ({
                   payments.map((p, index) => (
                     <tr key={index} className="hover:bg-gray-50/80">
                       <td className="px-4 py-3.5 text-sm text-gray-900">
-                        {p.date || '-'}
+                        {p.date || '—'}
                       </td>
                       <td className="px-4 py-3.5 text-sm text-right text-gray-900 tabular-nums">
-                        {formatUzs(p.amount)}
+                        {formatAmount(p.amount, p.moneyType)}
                       </td>
                       <td className="px-4 py-3.5 text-sm text-gray-700">
-                        {p.comment || '-'}
+                        {p.moneyType || '—'}
+                      </td>
+                      <td className="px-4 py-3.5 text-sm text-gray-700">
+                        {p.comment || '—'}
                       </td>
                     </tr>
                   ))

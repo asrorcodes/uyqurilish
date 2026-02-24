@@ -7,6 +7,7 @@ export interface ResourceRequisition {
   count: number;
   status: ResourceRequisitionStatus;
   buildingName: string;
+  createdAt?: string | null;
 }
 
 export interface ResourceRequisitionListMetadataOther {
@@ -85,6 +86,7 @@ export interface ResourceRequisitionItemDetailResponse {
   message: string | null;
   statusCode: number;
   metadata: null;
+  time?: string;
 }
 
 export type ResourceRequisitionWithUI = ResourceRequisition & {

@@ -8,7 +8,7 @@
  * - Infinite scroll: pastga scroll qilganda yangi sahifa yuklanadi
  * - Modallar: Move to Pending, Edit, View, Archive tasdiqlash
  */
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { useAppToast } from '@/components/common/Toast';
 import { useResourceBoard } from './hooks/useResourceBoard';
 import { useDebounce } from './hooks/useDebounce';
@@ -63,6 +63,13 @@ const ResourceBoardPage = () => {
   } | null>(null);
   const [dragOverColumn, setDragOverColumn] = useState<ColumnStatus | null>(null);
 
+  // ========== Archived column visibility ==========
+  const [showArchived, setShowArchived] = useState(false);
+  const [archivedRequisitions, setArchivedRequisitions] = useState<
+    ResourceRequisitionWithUI[]
+  >([]);
+  const [totalArchivedCount, setTotalArchivedCount] = useState(0);
+
   // ========== Image Preview Modal ==========
   const [imageModalOpen, setImageModalOpen] = useState(false);
   const [imagePreviewUrl, setImagePreviewUrl] = useState('');
@@ -70,33 +77,44 @@ const ResourceBoardPage = () => {
   // ========== Permissions ==========
   const { canMoveToPending, canUpdateChildStatus } = useResourceBoardPermissions();
 
-  // ========== Vendors (Kontragentlar) — WAREHOUSEMAN da supplier/counterparties so'rov yuborilmasin ==========
-  const {
-    contractors: vendors,
-    loading: vendorsLoading,
-    refetch: refetchVendors,
-  } = useContractors({ page: 0, size: 100 }, { enabled: !isWarehouseman });
-
   // ========== Resource Board Data ==========
   const {
     fetchRequisitions,
     loadItems,
     isLoadingRequisitions,
     isLoadingItems,
+    fetchArchivedRequisitions,
+    isLoadingArchived,
   } = useResourceBoard(
     page,
     pageSize,
     debouncedSearch,
     setRequisitions,
     setTotalCount,
-    setSummaryCounts
+    setSummaryCounts,
+    setArchivedRequisitions,
+    setTotalArchivedCount
   );
 
   // ========== Modals (Move, Edit, View, Archive) ==========
   const modals = useResourceBoardModals(
     loadItems,
     fetchRequisitions,
-    canMoveToPending
+    canMoveToPending,
+    useCallback(() => {
+      if (showArchived) void fetchArchivedRequisitions(true);
+    }, [showArchived, fetchArchivedRequisitions])
+  );
+
+  // ========== Vendors (Kontragentlar) — faqat Move/Edit modal ochiq bo'lganda so'rov yuboriladi ==========
+  const vendorsModalOpen = modals.moveState.open || modals.editState.open;
+  const {
+    contractors: vendors,
+    loading: vendorsLoading,
+    refetch: refetchVendors,
+  } = useContractors(
+    { page: 0, size: 100 },
+    { enabled: vendorsModalOpen && !isWarehouseman }
   );
 
   // ========== Infinite Scroll ==========
@@ -108,9 +126,14 @@ const ResourceBoardPage = () => {
 
   // ========== Effects ==========
 
-  /** Birinchi yuklanish va page/search o'zgarganda so'rovlarni yuklash */
+  /** Birinchi yuklanish va page/search o'zgarganda so'rovlarni yuklash (dublikat so'rovlarning oldini olish) */
+  const fetchInProgressRef = useRef(false);
   useEffect(() => {
-    fetchRequisitions();
+    if (fetchInProgressRef.current) return;
+    fetchInProgressRef.current = true;
+    fetchRequisitions().finally(() => {
+      fetchInProgressRef.current = false;
+    });
   }, [fetchRequisitions]);
 
   /** Qidiruv o'zgarganda ochiq accordionlarning itemslarini qayta yuklash */
@@ -120,23 +143,44 @@ const ResourceBoardPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedSearch]);
 
+  /** Arxiv ochilganda arxivlangan so'rovlarni yuklash */
+  useEffect(() => {
+    if (showArchived) void fetchArchivedRequisitions();
+  }, [showArchived, fetchArchivedRequisitions]);
+
   // ========== Handlers ==========
 
   const handleToggle = useCallback(
     (id: number) => {
-      setRequisitions((prev) => {
-        const before = prev.find((r) => r.id === id);
-        const willExpand = before ? !before.isExpanded : true;
+      if (showArchived) {
+        // Arxiv rejimi: archivedRequisitions ustida ishlaymiz
+        setArchivedRequisitions((prev) => {
+          const before = prev.find((r) => r.id === id);
+          const willExpand = before ? !before.isExpanded : true;
 
-        const next = prev.map((req) =>
-          req.id === id ? { ...req, isExpanded: !req.isExpanded } : req
-        );
+          const next = prev.map((req) =>
+            req.id === id ? { ...req, isExpanded: !req.isExpanded } : req
+          );
 
-        if (willExpand && !before?.groups) void loadItems(id);
-        return next;
-      });
+          if (willExpand && !before?.groups) void loadItems(id);
+          return next;
+        });
+      } else {
+        // Oddiy rejim: asosiy requisitions ustida ishlaymiz
+        setRequisitions((prev) => {
+          const before = prev.find((r) => r.id === id);
+          const willExpand = before ? !before.isExpanded : true;
+
+          const next = prev.map((req) =>
+            req.id === id ? { ...req, isExpanded: !req.isExpanded } : req
+          );
+
+          if (willExpand && !before?.groups) void loadItems(id);
+          return next;
+        });
+      }
     },
-    [loadItems]
+    [showArchived, setArchivedRequisitions, setRequisitions, loadItems]
   );
 
   const handleLoadItems = useCallback(
@@ -160,8 +204,8 @@ const ResourceBoardPage = () => {
           toast.success('Муваффақиятли', 'Ресурс якунланди');
         } else return;
 
-        await loadItems(requisitionId);
-        await fetchRequisitions();
+        await loadItems(requisitionId, true);
+        await fetchRequisitions(true);
       } catch (error: unknown) {
         const err = error as { response?: { data?: { message?: string } } };
         const msg = err?.response?.data?.message || 'Ресурс кўчиришда хатолик';
@@ -177,8 +221,8 @@ const ResourceBoardPage = () => {
       try {
         await acceptPendingItem(item.id);
         toast.success('Муваффақиятли', 'Ресурс тасдиқланди');
-        await loadItems(requisitionId);
-        await fetchRequisitions();
+        await loadItems(requisitionId, true);
+        await fetchRequisitions(true);
       } catch (error: unknown) {
         const err = error as { response?: { data?: { message?: string } } };
         const msg = err?.response?.data?.message || 'Ресурс тасдиқлашда хатолик';
@@ -194,8 +238,8 @@ const ResourceBoardPage = () => {
       try {
         await rejectPendingItem(item.id);
         toast.success('Муваффақиятли', 'Ресурс рад этилди');
-        await loadItems(requisitionId);
-        await fetchRequisitions();
+        await loadItems(requisitionId, true);
+        await fetchRequisitions(true);
       } catch (error: unknown) {
         const err = error as { response?: { data?: { message?: string } } };
         const msg = err?.response?.data?.message || 'Ресурс рад этишда хатолик';
@@ -229,6 +273,8 @@ const ResourceBoardPage = () => {
         onSearchChange={setSearch}
         onPageChange={setPage}
         onPageSizeChange={setPageSize}
+        showArchived={showArchived}
+        onShowArchivedChange={setShowArchived}
       />
 
       <div className="sticky top-[73px] z-10 bg-white/95 backdrop-blur-sm border-b border-gray-200 shadow-sm px-6 py-2">
@@ -256,7 +302,7 @@ const ResourceBoardPage = () => {
             onRejectPending={handleRejectPending}
             onEditInProgress={modals.openEditModal}
             onArchive={handleArchive}
-            onViewItem={modals.openViewModal}
+            onViewItem={isWarehouseman ? () => {} : modals.openViewModal}
             onImageClick={handleImageClick}
             canMoveToPending={canMoveToPending}
             canUpdateChildStatus={canUpdateChildStatus}
@@ -264,6 +310,10 @@ const ResourceBoardPage = () => {
             dragOverColumn={dragOverColumn}
             onDragItemChange={setDraggedItem}
             onDragOverColumnChange={setDragOverColumn}
+            showArchived={showArchived}
+            archivedRequisitions={archivedRequisitions}
+            totalArchivedCount={totalArchivedCount}
+            isLoadingArchived={isLoadingArchived}
           />
         </div>
       </div>
