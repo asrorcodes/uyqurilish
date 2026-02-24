@@ -52,19 +52,17 @@ export interface ResourcesSectionProps {
   filteredAddResources: ResourceSelectionItem[];
   addResourceQuantities: Record<number, number>;
   onAddResourceQuantitiesChange: (
-    updater: (prev: Record<number, number>) => Record<number, number>
+    updater: (prev: Record<number, number>) => Record<number, number>,
   ) => void;
   addResourceUnitPrices?: Record<number, number>;
   onAddResourceUnitPricesChange?: (
-    updater: (prev: Record<number, number>) => Record<number, number>
+    updater: (prev: Record<number, number>) => Record<number, number>,
   ) => void;
   onAddResourcesFromPopover: () => void | Promise<void>;
   addResourceSubmitLoading?: boolean;
   newResourceForm?: CreateResourceTypeRequest;
   onNewResourceFormChange?: (v: Partial<CreateResourceTypeRequest>) => void;
-  onAddNewResource?: (
-    data: CreateResourceTypeRequest
-  ) => void | Promise<void>;
+  onAddNewResource?: (data: CreateResourceTypeRequest) => void | Promise<void>;
   newResourceCreating?: boolean;
   newResourceIdsForPlan?: number[];
   resourcesLoading: boolean;
@@ -75,7 +73,11 @@ export interface ResourcesSectionProps {
   toggleSelect: (id: number, item: ResourceItem) => void;
   quantities: Record<number, number>;
   updateQuantity: (id: number, value: number) => void;
-  ensureItemInSummary?: (id: number, item: ResourceItem, itemTab: ResourceTab) => void;
+  ensureItemInSummary?: (
+    id: number,
+    item: ResourceItem,
+    itemTab: ResourceTab,
+  ) => void;
   removeItemFromSummary?: (id: number) => void;
   unitPrices: Record<number, number>;
   updateUnitPrice: (id: number, value: number) => void;
@@ -91,7 +93,7 @@ export interface ResourcesSectionProps {
   onAddResourceFromTypes?: (
     resourceType: { id: number; name: string; code: string; unit: string },
     quantity: number,
-    unitPrice?: number
+    unitPrice?: number,
   ) => void;
   quantityExceededId?: number;
   onClearQuantityExceeded?: () => void;
@@ -149,6 +151,7 @@ export const ResourcesSection = memo(function ResourcesSection({
   onClearQuantityExceeded,
   historyItems = [],
   onOpenReturnModal,
+  work,
 }: ResourcesSectionProps) {
   const { categoriesAll } = useCategories();
   const { unit: unitsList } = useUnits();
@@ -187,10 +190,11 @@ export const ResourcesSection = memo(function ResourcesSection({
       if (d) (d as HTMLElement).style.overflow = "";
     };
   }, [addResourcePopoverOpen]);
-  const canEditResources =
-    isForeman || (!isArchived && !isFinished);
+  const canEditResources = isForeman || (!isArchived && !isFinished);
   const canEditQuantity = !isForeman && !isArchived && !isFinished;
-  const inputFinishedClass = isFinished ? "text-black placeholder:text-black" : "";
+  const inputFinishedClass = isFinished
+    ? "text-black placeholder:text-black"
+    : "";
 
   return (
     <div className="border rounded-lg overflow-hidden">
@@ -270,7 +274,9 @@ export const ResourcesSection = memo(function ResourcesSection({
                 <Popover
                   open={addResourcePopoverOpen}
                   onOpenChange={(open) =>
-                    isWarehouseman && isFinished ? undefined : onAddResourcePopoverOpenChange(open)
+                    isWarehouseman && isFinished
+                      ? undefined
+                      : onAddResourcePopoverOpenChange(open)
                   }
                 >
                   <PopoverTrigger asChild>
@@ -295,7 +301,9 @@ export const ResourcesSection = memo(function ResourcesSection({
                         <Input
                           placeholder="Ресурсларни қидиринг..."
                           value={addResourceSearch}
-                          onChange={(e) => onAddResourceSearchChange(e.target.value)}
+                          onChange={(e) =>
+                            onAddResourceSearchChange(e.target.value)
+                          }
                           className={`h-9 ${inputFinishedClass}`}
                         />
                       </div>
@@ -308,169 +316,177 @@ export const ResourcesSection = memo(function ResourcesSection({
                         }}
                       >
                         <div className="p-2">
-                        {addResourceListLoading && (
-                          <div className="py-4 text-center text-sm text-gray-500">
-                            Юкланмоқда...
-                          </div>
-                        )}
-                        {addResourceListError && !addResourceListLoading && (
-                          <div className="py-4 text-center text-sm text-red-600">
-                            {addResourceListError}
-                          </div>
-                        )}
-                        {!addResourceListLoading &&
-                          !addResourceListError &&
-                          filteredAddResources.length === 0 && (
+                          {addResourceListLoading && (
                             <div className="py-4 text-center text-sm text-gray-500">
-                              Топилмади
+                              Юкланмоқда...
                             </div>
                           )}
-                        {!addResourceListLoading &&
-                          filteredAddResources.length > 0 &&
-
-                          
-                          filteredAddResources.map((item) => {
-                            const checked =
-                              (addResourceQuantities[item.resourceTypeId] ?? 0) >
-                              0;
-                            return (
-                              <label
-                                key={item.resourceTypeId}
-                                className="flex  items-center gap-3 py-2 px-2 rounded-md hover:bg-gray-100 cursor-pointer transition-colors"
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={checked}
-                                  onChange={(e) =>
-                                    onAddResourceQuantitiesChange((prev) => ({
-                                      ...prev,
-                                      [item.resourceTypeId]: e.target.checked
-                                        ? 1
-                                        : 0,
-                                    }))
-                                  }
-                                  className="size-4 rounded border-gray-300 text-[#635bff] focus:ring-[#635bff] cursor-pointer shrink-0"
-                                />
-                                <div className="flex-1 min-w-0">
-                                  <div className="text-sm font-medium truncate">
-                                    {item.materialType || "—"}
-                                  </div>
-                                  <div className="text-xs text-gray-500">
-                                    {item.code} · Омборда:{" "}
-                                    {formatNumber(item.amount)}
-                                  </div>
-                                </div>
-                              </label>
-                            );
-                          })}
-
-
-                        {onAddNewResource && newResourceForm && onNewResourceFormChange && (
-                          <div className="p-3 border-t mt-2 space-y-2 bg-gray-50/80 rounded-md">
-                          {!showNewResourceForm ? (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              className="w-full"
-                              onClick={() => setShowNewResourceForm(true)}
-                            >
-                              Янги ресурс qo'shish
-                            </Button>
-                          ) : (
-                            <>
-                              <div className="flex items-center justify-between">
-                                <span className="text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                                  Янги ресурс (мавжуд эмас)
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => setShowNewResourceForm(false)}
-                                  className="text-gray-500 hover:text-gray-700 text-sm"
-                                  aria-label="Yopish"
-                                >
-                                  Yopish
-                                </button>
-                              </div>
-                              <div className="grid grid-cols-2 gap-2">
-                                <Input
-                                  placeholder="Номи"
-                                  value={newResourceForm.name}
-                                  onChange={(e) =>
-                                    onNewResourceFormChange({
-                                      name: e.target.value,
-                                    })
-                                  }
-                                  className="h-8 text-sm"
-                                />
-                                <Input
-                                  placeholder="Код"
-                                  value={newResourceForm.code}
-                                  onChange={(e) =>
-                                    onNewResourceFormChange({
-                                      code: e.target.value,
-                                    })
-                                  }
-                                  className="h-8 text-sm"
-                                />
-                                <EditableCombobox
-                                  value={newResourceForm.category}
-                                  options={categoryOptions}
-                                  onChange={(val) =>
-                                    onNewResourceFormChange({ category: val })
-                                  }
-                                  placeholder="Категория танланг"
-                                  searchPlaceholder="Категория қидириш..."
-                                  emptyMessage="Категория топилмади"
-                                  allowCustomValue={true}
-                                />
-                                <EditableCombobox
-                                  value={newResourceForm.unit}
-                                  options={unitOptions}
-                                  onChange={(val) =>
-                                    onNewResourceFormChange({ unit: val })
-                                  }
-                                  placeholder="Бирлик танланг"
-                                  searchPlaceholder="Бирлик қидириш..."
-                                  emptyMessage="Бирлик топилмади"
-                                  allowCustomValue={true}
-                                />
-                              </div>
-                              <div className="flex gap-2">
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => setShowNewResourceForm(false)}
-                                >
-                                  Бекор қилиш
-                                </Button>
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="sm"
-                                  disabled={
-                                    newResourceCreating ||
-                                    !newResourceForm.name?.trim() ||
-                                    !newResourceForm.code?.trim() ||
-                                    !newResourceForm.unit?.trim()
-                                  }
-                                  onClick={() => onAddNewResource(newResourceForm)}
-                                >
-                                  {newResourceCreating
-                                    ? "Юкланмоқда..."
-                                    : "Янги ресурсни қўшиш"}
-                                </Button>
-                              </div>
-                              {newResourceIdsForPlan.length > 0 && (
-                                <p className="text-xs text-gray-500">
-                                  Режага қўшилди: {newResourceIdsForPlan.length} та
-                                </p>
-                              )}
-                            </>
+                          {addResourceListError && !addResourceListLoading && (
+                            <div className="py-4 text-center text-sm text-red-600">
+                              {addResourceListError}
+                            </div>
                           )}
-                        </div>
-                      )}
+                          {!addResourceListLoading &&
+                            !addResourceListError &&
+                            filteredAddResources.length === 0 && (
+                              <div className="py-4 text-center text-sm text-gray-500">
+                                Топилмади
+                              </div>
+                            )}
+                          {!addResourceListLoading &&
+                            filteredAddResources.length > 0 &&
+                            filteredAddResources.map((item) => {
+                              const checked =
+                                (addResourceQuantities[item.resourceTypeId] ??
+                                  0) > 0;
+                              return (
+                                <label
+                                  key={item.resourceTypeId}
+                                  className="flex  items-center gap-3 py-2 px-2 rounded-md hover:bg-gray-100 cursor-pointer transition-colors"
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={checked}
+                                    onChange={(e) =>
+                                      onAddResourceQuantitiesChange((prev) => ({
+                                        ...prev,
+                                        [item.resourceTypeId]: e.target.checked
+                                          ? 1
+                                          : 0,
+                                      }))
+                                    }
+                                    className="size-4 rounded border-gray-300 text-[#635bff] focus:ring-[#635bff] cursor-pointer shrink-0"
+                                  />
+                                  <div className="flex-1 min-w-0">
+                                    <div className="text-sm font-medium truncate">
+                                      {item.materialType || "—"}
+                                    </div>
+                                    <div className="text-xs text-gray-500">
+                                      {item.code} · Омборда:{" "}
+                                      {formatNumber(item.amount)}
+                                    </div>
+                                  </div>
+                                </label>
+                              );
+                            })}
+
+                          {onAddNewResource &&
+                            newResourceForm &&
+                            onNewResourceFormChange && (
+                              <div className="p-3 border-t mt-2 space-y-2 bg-gray-50/80 rounded-md">
+                                {!showNewResourceForm ? (
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    className="w-full"
+                                    onClick={() => setShowNewResourceForm(true)}
+                                  >
+                                    Янги ресурс qo'shish
+                                  </Button>
+                                ) : (
+                                  <>
+                                    <div className="flex items-center justify-between">
+                                      <span className="text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                        Янги ресурс (мавжуд эмас)
+                                      </span>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setShowNewResourceForm(false)
+                                        }
+                                        className="text-gray-500 hover:text-gray-700 text-sm"
+                                        aria-label="Yopish"
+                                      >
+                                        Yopish
+                                      </button>
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-2">
+                                      <Input
+                                        placeholder="Номи"
+                                        value={newResourceForm.name}
+                                        onChange={(e) =>
+                                          onNewResourceFormChange({
+                                            name: e.target.value,
+                                          })
+                                        }
+                                        className="h-8 text-sm"
+                                      />
+                                      <Input
+                                        placeholder="Код"
+                                        value={newResourceForm.code}
+                                        onChange={(e) =>
+                                          onNewResourceFormChange({
+                                            code: e.target.value,
+                                          })
+                                        }
+                                        className="h-8 text-sm"
+                                      />
+                                      <EditableCombobox
+                                        value={newResourceForm.category}
+                                        options={categoryOptions}
+                                        onChange={(val) =>
+                                          onNewResourceFormChange({
+                                            category: val,
+                                          })
+                                        }
+                                        placeholder="Категория танланг"
+                                        searchPlaceholder="Категория қидириш..."
+                                        emptyMessage="Категория топилмади"
+                                        allowCustomValue={true}
+                                      />
+                                      <EditableCombobox
+                                        value={newResourceForm.unit}
+                                        options={unitOptions}
+                                        onChange={(val) =>
+                                          onNewResourceFormChange({ unit: val })
+                                        }
+                                        placeholder="Бирлик танланг"
+                                        searchPlaceholder="Бирлик қидириш..."
+                                        emptyMessage="Бирлик топилмади"
+                                        allowCustomValue={true}
+                                      />
+                                    </div>
+                                    <div className="flex gap-2">
+                                      <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() =>
+                                          setShowNewResourceForm(false)
+                                        }
+                                      >
+                                        Бекор қилиш
+                                      </Button>
+                                      <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        disabled={
+                                          newResourceCreating ||
+                                          !newResourceForm.name?.trim() ||
+                                          !newResourceForm.code?.trim() ||
+                                          !newResourceForm.unit?.trim()
+                                        }
+                                        onClick={() =>
+                                          onAddNewResource(newResourceForm)
+                                        }
+                                      >
+                                        {newResourceCreating
+                                          ? "Юкланмоқда..."
+                                          : "Янги ресурсни қўшиш"}
+                                      </Button>
+                                    </div>
+                                    {newResourceIdsForPlan.length > 0 && (
+                                      <p className="text-xs text-gray-500">
+                                        Режага қўшилди:{" "}
+                                        {newResourceIdsForPlan.length} та
+                                      </p>
+                                    )}
+                                  </>
+                                )}
+                              </div>
+                            )}
                         </div>
                       </div>
                       <div className="flex-none p-2 border-t flex justify-end gap-2 bg-white">
@@ -490,7 +506,7 @@ export const ResourcesSection = memo(function ResourcesSection({
                           disabled={
                             addResourceSubmitLoading ||
                             (Object.values(addResourceQuantities).every(
-                              (q) => !q || q <= 0
+                              (q) => !q || q <= 0,
                             ) &&
                               newResourceIdsForPlan.length === 0)
                           }
@@ -556,11 +572,12 @@ export const ResourcesSection = memo(function ResourcesSection({
                         Бирлик нарх (база)
                       </th>
                     )}
-                    {(canEditResources || isForeman) && (
-                      <th className="text-right py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap min-w-[90px]">
-                        Миқдор
-                      </th>
-                    )}
+                    {(canEditResources || isForeman) &&
+                      work?.status !== "FINISHED" && (
+                        <th className="text-right py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap min-w-[90px]">
+                          Миқдор
+                        </th>
+                      )}
                     {tab === "TECHNIQUE" && (canEditResources || isForeman) && (
                       <th className="text-right py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap min-w-[90px]">
                         Бирлик нарх (киритиш)
@@ -589,17 +606,21 @@ export const ResourcesSection = memo(function ResourcesSection({
                       </td>
                     </tr>
                   )}
-                  {!resourcesLoading && !resourcesError && items.length === 0 && (
-                    <tr>
-                      <td
-                        colSpan={15}
-                        className="px-4 py-8 text-center text-gray-500 text-sm"
-                      >
-                        Маълумот топилмади
-                      </td>
-                    </tr>
-                  )}
-                  {!resourcesLoading && !resourcesError && items.length > 0 &&
+                  {!resourcesLoading &&
+                    !resourcesError &&
+                    items.length === 0 && (
+                      <tr>
+                        <td
+                          colSpan={15}
+                          className="px-4 py-8 text-center text-gray-500 text-sm"
+                        >
+                          Маълумот топилмади
+                        </td>
+                      </tr>
+                    )}
+                  {!resourcesLoading &&
+                    !resourcesError &&
+                    items.length > 0 &&
                     items.map((item) => {
                       const checked = selectedIds.includes(item.resourceTypeId);
                       const qtyRaw = quantities[item.resourceTypeId] ?? 0;
@@ -628,14 +649,21 @@ export const ResourcesSection = memo(function ResourcesSection({
                           const formattedValue =
                             typeof value === "number"
                               ? Number(value.toFixed(2))
-                              : value ?? 0;
+                              : (value ?? 0);
                           updateQuantity(item.resourceTypeId, formattedValue);
                           const effectiveQty =
-                            isWarehouseman && tab !== "TECHNIQUE" && warehouseAmount >= 0 && formattedValue > warehouseAmount
+                            isWarehouseman &&
+                            tab !== "TECHNIQUE" &&
+                            warehouseAmount >= 0 &&
+                            formattedValue > warehouseAmount
                               ? warehouseAmount
                               : formattedValue;
                           if (effectiveQty > 0) {
-                            ensureItemInSummary?.(item.resourceTypeId, item, tab);
+                            ensureItemInSummary?.(
+                              item.resourceTypeId,
+                              item,
+                              tab,
+                            );
                           } else {
                             removeItemFromSummary?.(item.resourceTypeId);
                           }
@@ -692,7 +720,8 @@ export const ResourcesSection = memo(function ResourcesSection({
                             <td className="py-1.5 px-2 text-gray-600 whitespace-nowrap align-middle text-center">
                               {(() => {
                                 const rowHistory = (historyItems ?? []).filter(
-                                  (h) => h.resourceTypeId === item.resourceTypeId,
+                                  (h) =>
+                                    h.resourceTypeId === item.resourceTypeId,
                                 );
                                 if (rowHistory.length === 0) {
                                   return (
@@ -708,7 +737,8 @@ export const ResourcesSection = memo(function ResourcesSection({
                                     type="button"
                                     disabled={returnDisabled}
                                     onClick={() =>
-                                      !returnDisabled && onOpenReturnModal(first)
+                                      !returnDisabled &&
+                                      onOpenReturnModal(first)
                                     }
                                     className={`flex items-center justify-center w-full text-xs ${
                                       returnDisabled
@@ -755,70 +785,80 @@ export const ResourcesSection = memo(function ResourcesSection({
                               {formatNumber(item?.price)}
                             </td>
                           )}
-                          {(canEditResources || isForeman) && (
-                            <td className="py-1 px-2">
-                              {canEditQuantity ? (
-                                <>
+                          {(canEditResources || isForeman) &&
+                            work?.status !== "ARCHIVED" && (
+                              <td className="py-1 px-2">
+                                {canEditQuantity ? (
+                                  <>
+                                    <FormattedNumberInput
+                                      value={
+                                        typeof qty === "number"
+                                          ? Number(qty.toFixed(2))
+                                          : qty
+                                      }
+                                      onChange={handleQtyChange}
+                                      disabled={isDisabled}
+                                      className={`h-8 text-right w-full min-w-[70px] ${inputFinishedClass} ${
+                                        isQuantityExceeded
+                                          ? "border-2 border-red-500 focus-visible:ring-red-500"
+                                          : ""
+                                      }`}
+                                      allowDecimals
+                                      emptyWhenZero
+                                      inputProps={{
+                                        onBlur: () =>
+                                          onClearQuantityExceeded?.(),
+                                      }}
+                                    />
+                                    {isQuantityExceeded && (
+                                      <p className="text-xs text-red-600 mt-0.5">
+                                        Омбордадан ошмаслиги керак (макс:{" "}
+                                        {formatNumber(warehouseAmount)})
+                                      </p>
+                                    )}
+                                  </>
+                                ) : (
+                                  <span className="text-sm text-gray-700">
+                                    {formatNumber(qty)}
+                                  </span>
+                                )}
+                              </td>
+                            )}
+                          {tab === "TECHNIQUE" &&
+                            (canEditResources || isForeman) && (
+                              <td className="py-1 px-2">
+                                {canEditQuantity ? (
                                   <FormattedNumberInput
                                     value={
-                                      typeof qty === "number"
-                                        ? Number(qty.toFixed(2))
-                                        : qty
+                                      unitPrices?.[item.resourceTypeId] ??
+                                      item.price ??
+                                      0
                                     }
-                                    onChange={handleQtyChange}
+                                    onChange={(value) => {
+                                      if (!isDisabled) {
+                                        updateUnitPrice(
+                                          item.resourceTypeId,
+                                          value,
+                                        );
+                                      }
+                                    }}
                                     disabled={isDisabled}
-                                    className={`h-8 text-right w-full min-w-[70px] ${inputFinishedClass} ${
-                                      isQuantityExceeded
-                                        ? "border-2 border-red-500 focus-visible:ring-red-500"
-                                        : ""
-                                    }`}
+                                    className={`h-8 text-right w-full min-w-[70px] ${inputFinishedClass}`}
                                     allowDecimals
                                     emptyWhenZero
-                                    inputProps={{
-                                      onBlur: () => onClearQuantityExceeded?.(),
-                                    }}
+                                    placeholder="0"
                                   />
-                                  {isQuantityExceeded && (
-                                    <p className="text-xs text-red-600 mt-0.5">
-                                      Омбордадан ошмаслиги керак (макс:{" "}
-                                      {formatNumber(warehouseAmount)})
-                                    </p>
-                                  )}
-                                </>
-                              ) : (
-                                <span className="text-sm text-gray-700">
-                                  {formatNumber(qty)}
-                                </span>
-                              )}
-                            </td>
-                          )}
-                          {tab === "TECHNIQUE" && (canEditResources || isForeman) && (
-                            <td className="py-1 px-2">
-                              {canEditQuantity ? (
-                                <FormattedNumberInput
-                                  value={
-                                    unitPrices?.[item.resourceTypeId] ??
-                                    item.price ??
-                                    0
-                                  }
-                                  onChange={(value) => {
-                                    if (!isDisabled) {
-                                      updateUnitPrice(item.resourceTypeId, value);
-                                    }
-                                  }}
-                                  disabled={isDisabled}
-                                  className={`h-8 text-right w-full min-w-[70px] ${inputFinishedClass}`}
-                                  allowDecimals
-                                  emptyWhenZero
-                                  placeholder="0"
-                                />
-                              ) : (
-                                <span className="text-sm text-gray-700">
-                                  {formatNumber(unitPrices?.[item.resourceTypeId] ?? item.price ?? 0)}
-                                </span>
-                              )}
-                            </td>
-                          )}
+                                ) : (
+                                  <span className="text-sm text-gray-700">
+                                    {formatNumber(
+                                      unitPrices?.[item.resourceTypeId] ??
+                                        item.price ??
+                                        0,
+                                    )}
+                                  </span>
+                                )}
+                              </td>
+                            )}
                         </tr>
                       );
                     })}
@@ -827,51 +867,52 @@ export const ResourcesSection = memo(function ResourcesSection({
             </div>
           </div>
 
-          {!isForeman && (() => {
-            const displaySummaryItems = summaryItems.filter(
-              (item) => (quantities[item.resourceTypeId] ?? 0) > 0,
-            );
-            return displaySummaryItems.length > 0 ? (
-              <div className="border rounded-xl bg-gray-50 p-4 mt-4">
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-sm font-semibold text-gray-700">
-                    Танланган ресурслар
-                  </span>
-                  <span className="text-xs text-gray-500">
-                    {displaySummaryItems.length} та
-                  </span>
+          {!isForeman &&
+            (() => {
+              const displaySummaryItems = summaryItems.filter(
+                (item) => (quantities[item.resourceTypeId] ?? 0) > 0,
+              );
+              return displaySummaryItems.length > 0 ? (
+                <div className="border rounded-xl bg-gray-50 p-4 mt-4">
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-sm font-semibold text-gray-700">
+                      Танланган ресурслар
+                    </span>
+                    <span className="text-xs text-gray-500">
+                      {displaySummaryItems.length} та
+                    </span>
+                  </div>
+                  <div className="space-y-2 max-h-[120px] overflow-y-auto">
+                    {displaySummaryItems.map((item) => {
+                      const qty = quantities[item.resourceTypeId] ?? 0;
+                      return (
+                        <div
+                          key={item.resourceTypeId}
+                          className="flex items-center justify-between text-sm bg-white px-3 py-2 rounded border"
+                        >
+                          <span className="font-medium truncate max-w-[200px]">
+                            {getDisplayName(item.materialType) || "—"}
+                          </span>
+                          <span className="text-gray-600">
+                            {formatNumberWithDecimals(qty)} {item.unit || ""}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="mt-4 flex justify-end">
+                    <Button
+                      type="button"
+                      onClick={onSpendResources}
+                      disabled={submitLoading}
+                      className="bg-[#635bff] hover:bg-[#5548d9] text-white"
+                    >
+                      {submitLoading ? "Юкланмоқда..." : "Ресурсни сарфлаш"}
+                    </Button>
+                  </div>
                 </div>
-                <div className="space-y-2 max-h-[120px] overflow-y-auto">
-                  {displaySummaryItems.map((item) => {
-                    const qty = quantities[item.resourceTypeId] ?? 0;
-                    return (
-                      <div
-                        key={item.resourceTypeId}
-                        className="flex items-center justify-between text-sm bg-white px-3 py-2 rounded border"
-                      >
-                        <span className="font-medium truncate max-w-[200px]">
-                          {getDisplayName(item.materialType) || "—"}
-                        </span>
-                        <span className="text-gray-600">
-                          {formatNumberWithDecimals(qty)} {item.unit || ""}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-                <div className="mt-4 flex justify-end">
-                  <Button
-                    type="button"
-                    onClick={onSpendResources}
-                    disabled={submitLoading}
-                    className="bg-[#635bff] hover:bg-[#5548d9] text-white"
-                  >
-                    {submitLoading ? "Юкланмоқда..." : "Ресурсни сарфлаш"}
-                  </Button>
-                </div>
-              </div>
-            ) : null;
-          })()}
+              ) : null;
+            })()}
         </div>
       )}
     </div>

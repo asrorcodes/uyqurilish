@@ -1,7 +1,6 @@
-import { Save, X, Trash2, History, PencilLine } from 'lucide-react';
-import type { DataTableConfig } from '@/components/common/DataTable/types';
-import type { ChiefDisplayItem, ChiefItem } from '../types/index';
-import { FullNameCell, PhoneCell } from '../components/ChiefCellRenderers';
+import type { DataTableConfig } from "@/components/common/DataTable/types";
+import type { ChiefDisplayItem, ChiefItem } from "../types/index";
+import { FullNameCell, PhoneCell } from "../components/ChiefCellRenderers";
 
 interface TableConfigProps {
   editingRowId: number | null;
@@ -19,7 +18,7 @@ interface TableConfigProps {
   onDeleteClick: (id: number) => void;
   onRowClick: (row: ChiefDisplayItem) => void;
   onSortChange?: (
-    sorts: Array<{ field: string; direction: 'asc' | 'desc' }>
+    sorts: Array<{ field: string; direction: "asc" | "desc" }>,
   ) => void;
   onHistoryClick: (row: ChiefDisplayItem) => void;
 }
@@ -30,19 +29,15 @@ export const createChiefsTableConfig = ({
   copiedPhone,
   onCellEdit,
   onCopyPhone,
-  onSaveEdit,
-  onCancelEdit,
-  onDeleteClick,
   onRowClick,
   onSortChange,
-  onHistoryClick,
 }: TableConfigProps): DataTableConfig<ChiefDisplayItem> => {
   return {
     columns: [
       {
-        id: 'fullName',
-        label: 'Ф.И.Ш',
-        accessor: 'fullName',
+        id: "fullName",
+        label: "Ф.И.Ш",
+        accessor: "fullName",
         width: 20,
         editable: false,
         sortable: true,
@@ -57,9 +52,9 @@ export const createChiefsTableConfig = ({
         ),
       },
       {
-        id: 'phoneNumber',
-        label: 'Телефон',
-        accessor: 'phoneNumber',
+        id: "phoneNumber",
+        label: "Телефон",
+        accessor: "phoneNumber",
         width: 15,
         editable: false,
         sortable: true,
@@ -76,24 +71,24 @@ export const createChiefsTableConfig = ({
         ),
       },
       {
-        id: 'jobTitle',
-        label: 'Касби',
-        accessor: 'job',
+        id: "jobTitle",
+        label: "Касби",
+        accessor: "job",
         width: 15,
         editable: false,
         sortable: true,
       },
       {
-        id: 'total',
-        label: 'Жами сумма',
-        accessor: 'total',
+        id: "total",
+        label: "Жами сумма",
+        accessor: "total",
         width: 15,
         editable: false,
         sortable: false,
         render: (value) => (
           <span>
             {value
-              ? value.toLocaleString('en-US', {
+              ? value.toLocaleString("en-US", {
                   minimumFractionDigits: 0,
                   maximumFractionDigits: 3,
                 })
@@ -102,16 +97,16 @@ export const createChiefsTableConfig = ({
         ),
       },
       {
-        id: 'made',
-        label: 'Олган сумма',
-        accessor: 'made',
+        id: "made",
+        label: "Олган сумма",
+        accessor: "made",
         width: 10,
         editable: false,
         sortable: true,
         render: (value) => (
           <span>
             {value
-              ? value.toLocaleString('en-US', {
+              ? value.toLocaleString("en-US", {
                   minimumFractionDigits: 0,
                   maximumFractionDigits: 3,
                 })
@@ -120,16 +115,16 @@ export const createChiefsTableConfig = ({
         ),
       },
       {
-        id: 'rest',
-        label: 'Қолган сумма',
-        accessor: 'rest',
+        id: "rest",
+        label: "Қолган сумма",
+        accessor: "rest",
         width: 15,
         editable: false,
         sortable: true,
         render: (value) => (
           <span>
             {value
-              ? value.toLocaleString('en-US', {
+              ? value.toLocaleString("en-US", {
                   minimumFractionDigits: 0,
                   maximumFractionDigits: 3,
                 })
@@ -138,8 +133,17 @@ export const createChiefsTableConfig = ({
         ),
       },
     ],
-    actions: [
-      {
+    actions: [],
+    onRowClick,
+    enableSelection: false,
+    enablePagination: true,
+    itemsPerPage: 20,
+    onSortChange,
+  };
+};
+
+/*
+{
         label: 'Сақлаш',
         icon: <Save size={16} className="text-green-600" />,
         variant: 'ghost',
@@ -174,11 +178,4 @@ export const createChiefsTableConfig = ({
         onClick: (row) => onDeleteClick(row.id),
         show: (row) => editingRowId !== row.id,
       },
-    ],
-    onRowClick,
-    enableSelection: false,
-    enablePagination: true,
-    itemsPerPage: 20,
-    onSortChange,
-  };
-};
+*/

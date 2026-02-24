@@ -48,8 +48,6 @@ export interface MoneyTypeItem {
 }
 
 export interface HistoryItem {
-  fullName: string;
-  job: string;
   prePayments: PrePayments[];
   instruments: Instruments[];
 }

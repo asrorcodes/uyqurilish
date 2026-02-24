@@ -63,6 +63,10 @@ export const KanbanCard = memo(
         (user?.roles ?? []).some((r) => String(r).toUpperCase() === "FOREMAN"),
       [user?.roles],
     );
+
+    // COMPLETED statusli kartalar uchun yashil background
+    const isCompleted = work.originalStatus === "COMPLETED";
+
     // Memoize computed values
     const progress = useMemo(() => work.progress || 0, [work.progress]);
     const completedAmount = useMemo(
@@ -83,10 +87,6 @@ export const KanbanCard = memo(
       () => formatDate(work.end || work.createdAt || ""),
       [work.end, work.createdAt],
     );
-    // const categoryColor = useMemo(
-    //   () => getCategoryColor(work.categoryName),
-    //   [work.categoryName],
-    // );
     const userInitial = useMemo(
       () => getUserInitial(work.bossName),
       [work.bossName],
@@ -99,9 +99,7 @@ export const KanbanCard = memo(
           return "0";
         }
         const num = Number(value);
-        // Kasr qismini 3 xonaga yaxlitlash
         const rounded = Math.round(num * 1000) / 1000;
-        // 3 xonali formatda ko'rsatish
         return rounded.toLocaleString("en-US", {
           minimumFractionDigits: 0,
           maximumFractionDigits: 3,
@@ -119,15 +117,6 @@ export const KanbanCard = memo(
       e.stopPropagation();
       setMenuOpen(true);
     }, []);
-
-    // const handleDuplicate = useCallback(
-    //   (e: React.MouseEvent) => {
-    //     e.stopPropagation();
-    //     setMenuOpen(false);
-    //     onDuplicate?.(work);
-    //   },
-    //   [onDuplicate, work],
-    // );
 
     const handleArchive = useCallback(
       (e: React.MouseEvent) => {
@@ -147,15 +136,15 @@ export const KanbanCard = memo(
       [onDelete, work],
     );
 
-    // Kartochka balandligi: CREATED biroz баландроқ, қолганлари контентга қараб
-    // const cardHeight = useMemo(() => {
-    //   if (work.status === "CREATED") return "150px";
-    //   return undefined; // IN_PROGRESS va FINISHED uchun автомatik
-    // }, [work.status]);
-
     return (
       <div
-        className="group relative bg-white rounded-xl border border-transparent border-b-2 border-b-gray-300 shadow-sm p-3 cursor-pointer transition-all hover:shadow-md hover:border-blue-300 hover:-translate-y-0.5 data-[dragging=true]:opacity-100 data-[dragging=true]:shadow-lg data-[dragging=true]:-translate-y-0.5 flex flex-col"
+        className={`group relative rounded-xl border border-transparent border-b-2 shadow-sm p-3 cursor-pointer transition-all hover:shadow-md hover:-translate-y-0.5 data-[dragging=true]:opacity-100 data-[dragging=true]:shadow-lg data-[dragging=true]:-translate-y-0.5 flex flex-col
+          ${
+            isCompleted
+              ? "bg-green-50 border-b-green-300 hover:border-green-300"
+              : "bg-white border-b-gray-300 hover:border-blue-300"
+          }
+        `}
         onClick={handleCardClick}
         data-dragging={false}
       >
@@ -167,7 +156,7 @@ export const KanbanCard = memo(
                 <div className="w-full flex gap-2 items-center justify-between">
                   {(work.buildingSectionName || work.categoryName) && (
                     <div className="flex items-center justify-start gap-1 text-gray-500">
-                      {!isForeman && onToggleSelect && ( // ← faqat prorab uchun yashirish; checkbox faqat onToggleSelect berilganda
+                      {!isForeman && onToggleSelect && (
                         <span
                           onClick={(e) => {
                             e.stopPropagation();
@@ -237,9 +226,6 @@ export const KanbanCard = memo(
                           >
                             {userInitial}
                           </div>
-                          {/* <span className="truncate text-xs ">
-                  {highlightText(work.bossName, searchQuery)}
-                </span> */}
                         </div>
                       )}
                     </div>
@@ -258,7 +244,6 @@ export const KanbanCard = memo(
                         work.buildingColor ? undefined : "text-blue-600"
                       }
                     />
-                    {/* {highlightText(work.buildingSectionName || "", searchQuery)} */}
                   </span>
                   <span
                     className="min-w-0 flex-1 truncate"
@@ -288,7 +273,7 @@ export const KanbanCard = memo(
                     <Archive className="size-4" />
                   </button>
                 )
-              ) : work.status !== "IN_PROGRESS" && !isForeman ? ( // ← isForeman tekshiruvi
+              ) : work.status !== "IN_PROGRESS" && !isForeman ? (
                 <Popover open={menuOpen} onOpenChange={setMenuOpen}>
                   <PopoverTrigger asChild>
                     <button
@@ -365,9 +350,6 @@ export const KanbanCard = memo(
                         >
                           {userInitial}
                         </div>
-                        {/* <span className="truncate text-xs ">
-                  {highlightText(work.bossName, searchQuery)}
-                </span> */}
                       </div>
                     )}
                   </div>
@@ -448,19 +430,11 @@ export const KanbanCard = memo(
             </div>
           </div>
         )}
-        {/* 
-        <span
-                className={`inline-block px-2 py-1 rounded-full font-medium text-xs ${categoryColor}`}
-              >
-                {highlightText(work.categoryName, searchQuery)}
-              </span>
-        */}
 
         {/* Info modal: boshqa ustunlarda tanlash mumkin emasligi haqida */}
         <Dialog
           open={infoOpen}
           onOpenChange={(open) => {
-            // Faqat yopish icon bosilganda yopiladi
             if (!open) {
               setInfoOpen(false);
             }
@@ -469,19 +443,15 @@ export const KanbanCard = memo(
           <DialogContent
             className="sm:max-w-md"
             onClick={(e) => {
-              // Ichkarida bosilganda kartochka onClick'i ishga tushmasin
               e.stopPropagation();
             }}
             onPointerDown={(e) => {
-              // Pointer bosilganda ham kartochka eventlarini bloklaymiz
               e.stopPropagation();
             }}
             onInteractOutside={(e) => {
-              // Modal tashqarisiga bosganda yopilmasligi uchun
               e.preventDefault();
             }}
             onEscapeKeyDown={(e) => {
-              // Escape bosganda yopilmasligi uchun
               e.preventDefault();
             }}
           >
