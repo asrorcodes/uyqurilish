@@ -15,14 +15,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useStoredPermissions } from "@/shared/common/usePermissions";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMoneyTypesQuery } from "@/features/employees/hooks/useEmployees";
-import { MoneyReqCreateModal } from "@/features/requests/pages/requestMoney/components/MoneyReqCreateModal";
-import { RequestMoneyDetailModal } from "@/features/requests/pages/requestMoney/components/RequestMoneyDetailModal";
+import { MoneyReqCreateModal } from "./MoneyReqCreateModal";
+import { RequestMoneyDetailModal } from "./RequestMoneyDetailModal";
 import {
   createMoneyRequest,
   payRequisition,
   type PayRequestPayload,
-} from "@/features/requests/pages/requestMoney/api/requestMoneyApi";
-import type { MoneyRequestCreateRequest } from "@/features/requests/pages/requestMoney/types";
+} from "../api/requestMoneyApi";
+import type { MoneyRequestCreateRequest } from "../api/requestMoneyApi";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
 
 const STORAGE_KEY_FILTERS = "request-money-board-filters";

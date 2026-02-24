@@ -1,7 +1,6 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { api } from '@/shared/lib/axios';
 
-// Response item type from the new API endpoint
 export interface WorkOrderResourceSelectionItem {
   materialType: string;
   code: string;
@@ -14,7 +13,6 @@ export interface WorkOrderResourceSelectionItem {
   usedAmount: number;
 }
 
-// Extended type with additional fields for internal use
 export interface WorkOrderResourceItemForRequest
   extends WorkOrderResourceSelectionItem {
   name?: string;
@@ -65,8 +63,7 @@ export const useWorkOrderResourcePoolingForRequest = ({
   const [items, setItems] = useState<WorkOrderResourceItemForRequest[]>([]);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [quantities, setQuantities] = useState<Record<number, number>>({});
-  const [unitPrices, setUnitPrices] = useState<Record<number, number>>({}); // For TECHNIQUE tab
-  // Store all selected items across tabs: { resourceTypeId: { item, tab } }
+  const [unitPrices, setUnitPrices] = useState<Record<number, number>>({});
   const [allSelectedItems, setAllSelectedItems] = useState<
     Record<
       number,
@@ -74,22 +71,16 @@ export const useWorkOrderResourcePoolingForRequest = ({
     >
   >({});
 
-  // Reset pagination when switching tab (but preserve selections)
   useEffect(() => {
     if (!open) return;
     setPage(0);
-    setMetadata((prev) => ({
-      ...prev,
-      page: 0,
-    }));
-    // Restore selectedIds for current tab from allSelectedItems
+    setMetadata((prev) => ({ ...prev, page: 0 }));
     const currentTabSelectedIds = Object.entries(allSelectedItems)
       .filter(([_, { tab: itemTab }]) => itemTab === tab)
       .map(([id]) => Number(id));
     setSelectedIds(currentTabSelectedIds);
   }, [tab, open, allSelectedItems]);
 
-  // Clear all selections when modal closes
   useEffect(() => {
     if (!open) {
       setPage(0);
@@ -108,9 +99,7 @@ export const useWorkOrderResourcePoolingForRequest = ({
   }, [open]);
 
   const fetchResources = useCallback(async () => {
-    if (!open || !buildingId) {
-      return;
-    }
+    if (!open || !buildingId) return;
 
     setLoading(true);
     setError(null);
@@ -132,13 +121,12 @@ export const useWorkOrderResourcePoolingForRequest = ({
         metadata: { page: number; size: number; total: number };
       }>(`/foreman/works/orders/resources/selections?${query.toString()}`);
 
-      // Transform response items to include required fields
       const transformedItems: WorkOrderResourceItemForRequest[] = (
         res.data?.data || []
       ).map((item) => ({
         ...item,
         name: item.materialType,
-        price: 0, // Default price, will be set for TECHNIQUE tab
+        price: 0,
         moneyType: 'UZS',
         moneyTypeId: 1,
         favorite: item.isFavorite,
@@ -152,24 +140,21 @@ export const useWorkOrderResourcePoolingForRequest = ({
           total: transformedItems.length,
         }
       );
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
       console.error('Resource Pooling Error:', err);
       setError(
-        err?.response?.data?.message ||
-          err?.message ||
+        e?.response?.data?.message ||
+          e?.message ||
           "Ma'lumot yuklashda xatolik yuz berdi"
       );
       setItems([]);
-      setMetadata((prev) => ({
-        ...prev,
-        total: 0,
-      }));
+      setMetadata((prev) => ({ ...prev, total: 0 }));
     } finally {
       setLoading(false);
     }
   }, [open, buildingId, tab, page, size, search]);
 
-  // Fetch resources
   useEffect(() => {
     if (!open) return;
     fetchResources();
@@ -184,9 +169,7 @@ export const useWorkOrderResourcePoolingForRequest = ({
 
   const toggleSelect = (id: number, item: WorkOrderResourceItemForRequest) => {
     const isSelected = selectedIds.includes(id);
-
     if (isSelected) {
-      // Remove from selection
       setSelectedIds((prev) => prev.filter((x) => x !== id));
       setAllSelectedItems((prev) => {
         const newState = { ...prev };
@@ -194,7 +177,6 @@ export const useWorkOrderResourcePoolingForRequest = ({
         return newState;
       });
     } else {
-      // Add to selection
       setSelectedIds((prev) => [...prev, id]);
       setQuantities((prev) =>
         prev[id] !== undefined ? prev : { ...prev, [id]: 0 }
@@ -208,7 +190,6 @@ export const useWorkOrderResourcePoolingForRequest = ({
 
   const toggleSelectAll = () => {
     if (allSelected) {
-      // Deselect all current tab items
       const idsToRemove = items.map((i) => i.resourceTypeId);
       setSelectedIds((prev) => prev.filter((id) => !idsToRemove.includes(id)));
       setAllSelectedItems((prev) => {
@@ -217,7 +198,6 @@ export const useWorkOrderResourcePoolingForRequest = ({
         return newState;
       });
     } else {
-      // Select all current tab items
       const idsToAdd = items
         .map((i) => i.resourceTypeId)
         .filter((id) => !selectedIds.includes(id));
@@ -237,13 +217,8 @@ export const useWorkOrderResourcePoolingForRequest = ({
     }
   };
 
-  //   const updateQuantity = (id: number, quantity: number) => {
-  //     setQuantities((prev) => ({ ...prev, [id]: quantity }));
-  //   };
-
   const updateQuantity = (id: number, quantity: number) => {
     setQuantities((prev) => ({ ...prev, [id]: quantity }));
-
     if (quantity > 0) {
       const item = items.find((i) => i.resourceTypeId === id);
       if (item) {
@@ -265,17 +240,6 @@ export const useWorkOrderResourcePoolingForRequest = ({
     setUnitPrices((prev) => ({ ...prev, [id]: price }));
   };
 
-  // Get all selected items across both tabs
-  //   const getAllSelectedItems = () => {
-  //     return Object.values(allSelectedItems).map(({ item, tab }) => ({
-  //       ...item,
-  //       amount: quantities[item.resourceTypeId] ?? 0,
-  //       price: tab === "TECHNIQUE" ? (unitPrices[item.resourceTypeId] ?? item.price ?? 0) : (item.price ?? 0),
-  //       tab,
-  //     }));
-  //   };
-  // Get all selected items across all tabs (only with quantity > 0)
-  // Get all selected items across all tabs (only with quantity > 0)
   const getAllSelectedItems = () => {
     return Object.values(allSelectedItems)
       .map(({ item, tab }) => ({
@@ -287,10 +251,9 @@ export const useWorkOrderResourcePoolingForRequest = ({
             : item.price ?? 0,
         tab,
       }))
-      .filter((item) => item.amount > 0); // ✅ Faqat miqdori 0 dan katta
+      .filter((item) => item.amount > 0);
   };
 
-  // Get selected items for current tab only
   const getSelectedItems = () => {
     return items
       .filter((i) => selectedIds.includes(i.resourceTypeId))
@@ -313,7 +276,6 @@ export const useWorkOrderResourcePoolingForRequest = ({
   };
 
   return {
-    // State
     tab,
     search,
     page,
@@ -327,8 +289,6 @@ export const useWorkOrderResourcePoolingForRequest = ({
     unitPrices,
     allSelected,
     allSelectedItems,
-
-    // Actions
     setTab,
     setSearch,
     setPage,

@@ -123,10 +123,10 @@ export const RequestMoneyModal = ({
             </div>
             <div>
               <DialogTitle className="text-xl font-semibold text-gray-900">
-                Pul so&apos;rash
+                Пул сўраш
               </DialogTitle>
               <p className="text-sm text-gray-500 mt-0.5">
-                Tanlangan kontragentlar uchun pul so&apos;rovini yuboring
+                Танланган контрагентлар учун пул сўровини юборинг
               </p>
             </div>
           </div>
@@ -136,7 +136,7 @@ export const RequestMoneyModal = ({
           <div className="flex flex-1 items-center justify-center py-16 px-6">
             <div className="flex flex-col items-center gap-4 rounded-xl border border-gray-200 bg-gray-50/80 px-8 py-10">
               <Loader2 className="h-8 w-8 animate-spin text-[#635bff]" />
-              <span className="text-gray-600 font-medium">Ma&apos;lumotlar yuklanmoqda...</span>
+              <span className="text-gray-600 font-medium">Маълумотлар юкланмоқда...</span>
             </div>
           </div>
         ) : (
@@ -147,22 +147,22 @@ export const RequestMoneyModal = ({
                   <thead className="sticky top-0 z-10 bg-[#635bff]/5">
                     <tr>
                       <th className="px-4 py-3.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                        Kontragent
+                        Контрагент
                       </th>
                       <th className="px-4 py-3.5 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                        Jami
+                        Жами
                       </th>
                       <th className="px-4 py-3.5 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                        Berilgan
+                        Берилган
                       </th>
                       <th className="px-4 py-3.5 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                        Balans
+                        Баланс
                       </th>
                       <th className="px-4 py-3.5 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                        Qarz
+                        Қарз
                       </th>
                       <th className="px-4 py-3.5 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider min-w-[140px]">
-                        So&apos;ralayotgan
+                        Сўралаётган
                       </th>
                     </tr>
                   </thead>
@@ -218,11 +218,11 @@ export const RequestMoneyModal = ({
             </div>
 
             <div className="mt-5 rounded-xl border border-gray-200 bg-gray-50/50 p-4">
-              <Label className="text-sm font-medium text-gray-700">Izoh (ixtiyoriy)</Label>
+              <Label className="text-sm font-medium text-gray-700">Изоҳ (ихтиёрий)</Label>
               <Textarea
                 value={requestComment}
                 onChange={(e) => setRequestComment(e.target.value)}
-                placeholder="Qo'shimcha izoh yozing..."
+                placeholder="Қўшимча изоҳ ёзинг..."
                 className="mt-2 min-h-[88px] text-sm rounded-lg border-gray-200 bg-white resize-none focus:border-[#635bff] focus:ring-2 focus:ring-[#635bff]/20"
               />
             </div>
@@ -233,7 +233,7 @@ export const RequestMoneyModal = ({
           <div className="text-sm text-gray-600">
             {!selectionLoading && selectionDetails.length > 0 && (
               <>
-                Jami so&apos;ralmoqda:{' '}
+                Жами сўралмоқда:{' '}
                 <span className="font-semibold text-gray-900 tabular-nums">
                   {totalRequested.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}{' '}
                   UZS
@@ -248,7 +248,7 @@ export const RequestMoneyModal = ({
               disabled={requestSubmitting || selectionLoading}
               className="min-w-[100px]"
             >
-              Bekor qilish
+              Бекор қилиш
             </Button>
             <Button
               onClick={handleSubmit}
@@ -262,10 +262,10 @@ export const RequestMoneyModal = ({
               {requestSubmitting ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  Yuborilmoqda...
+                  Юборилмоқда...
                 </>
               ) : (
-                'Yuborish'
+                'Юбориш'
               )}
             </Button>
           </div>

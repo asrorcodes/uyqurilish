@@ -205,6 +205,25 @@ export const getCounterParties = async (
   return res.data;
 };
 
+// GET - Pul turlari (modal dropdown uchun)
+export interface MoneyTypeItem {
+  id: number;
+  name: string;
+  code: string;
+}
+
+export interface MoneyTypesResponse {
+  data: MoneyTypeItem[];
+  message: string | null;
+  statusCode: number;
+  metadata: null;
+}
+
+export const getMoneyTypes = async (): Promise<MoneyTypesResponse> => {
+  const res = await api.get<MoneyTypesResponse>("/moneys/types");
+  return res.data;
+};
+
 // POST - Yangi counterparty qo'shish
 export const createCounterParty = async (
   data: CounterPartyCreateRequest
@@ -255,6 +274,23 @@ export const getRequisitionResources = async (
   return res.data;
 };
 
+// GET - Tanlangan requisition lar (Pul berish modal uchun)
+// GET /supplier/counterparties/:id/requisitions/selections?ids=...&page=0&size=100
+export const getCounterPartyRequisitionsSelections = async (
+  counterpartyId: number,
+  requisitionIds: number[],
+  params: { page?: number; size?: number } = {}
+): Promise<CounterPartyRequisitionsResponse> => {
+  const query = new URLSearchParams();
+  requisitionIds.forEach((id) => query.append("ids", String(id)));
+  if (params.page !== undefined) query.append("page", String(params.page));
+  if (params.size !== undefined) query.append("size", String(params.size));
+  const res = await api.get<CounterPartyRequisitionsResponse>(
+    `/supplier/counterparties/${counterpartyId}/requisitions/selections?${query.toString()}`
+  );
+  return res.data;
+};
+
 // GET - Tanlangan kontragentlar ma'lumotlari (Pul so'rash modal uchun)
 export const getCounterPartiesSelections = async (
   ids: number[]
@@ -285,6 +321,50 @@ export const postCounterPartiesRequest = async (
   const res = await api.post<unknown>(
     "/supplier/counterparties/requests",
     body
+  );
+  return res.data;
+};
+
+// POST - Pul berish (requisition larga to'lov)
+export interface RequisitionPayItem {
+  id: number;
+  madeAmount: number;
+}
+
+export interface RequisitionPayRequestBody {
+  counterPartyId: number;
+  items: RequisitionPayItem[];
+}
+
+export const postCounterPartyRequisitionsPay = async (
+  body: RequisitionPayRequestBody
+): Promise<unknown> => {
+  const res = await api.post<unknown>(
+    "/supplier/counterparties/requisitions/pay",
+    body
+  );
+  return res.data;
+};
+
+// GET - To'lovlar tarixi (requisition bo'yicha)
+export interface RequisitionPaymentItem {
+  date: string;
+  amount: number;
+  comment: string | null;
+}
+
+export interface RequisitionPaymentsResponse {
+  data: RequisitionPaymentItem[];
+  message: string | null;
+  statusCode: number;
+  metadata?: unknown;
+}
+
+export const getRequisitionPayments = async (
+  requisitionId: number
+): Promise<RequisitionPaymentsResponse> => {
+  const res = await api.get<RequisitionPaymentsResponse>(
+    `/supplier/counterparties/requisitions/${requisitionId}/payments`
   );
   return res.data;
 };
