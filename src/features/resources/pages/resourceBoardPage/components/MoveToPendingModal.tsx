@@ -22,8 +22,10 @@ import type {
   CounterPartyCreateRequest,
 } from "@/features/contractors/api/contractorsApi";
 import { createCounterParty } from "@/features/contractors/api/contractorsApi";
-import { Input } from "@/components/ui/input";
-import { PhoneNumberInput } from "@/components/common/inputs/PhoneNumberInput";
+import {
+  CreateContractorModal,
+  type CreateContractorFormData,
+} from "@/features/contractors/components/CreateContractorModal";
 import { useAppToast } from "@/components/common/Toast";
 
 interface MoveToPendingModalProps {
@@ -70,15 +72,11 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
 }: MoveToPendingModalProps) {
   const toast = useAppToast();
   const [createVendorOpen, setCreateVendorOpen] = useState(false);
-  const [creatingVendor, setCreatingVendor] = useState(false);
-  const [newVendorData, setNewVendorData] = useState<{
-    name: string;
-    responsiblePerson: string;
-    phone: string;
-  }>({
+  const [newVendorData, setNewVendorData] = useState<CreateContractorFormData>({
     name: "",
     responsiblePerson: "",
     phone: "",
+    moneyTypeId: null,
   });
 
   const imageUrl = selectedMoveItem?.item.imageUrl;
@@ -128,13 +126,13 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
       name: "",
       responsiblePerson: "",
       phone: "",
+      moneyTypeId: null,
     });
     setCreateVendorOpen(true);
   }, [isViewMode]);
 
-  const handleCreateVendor = useCallback(
-    async (e: React.FormEvent) => {
-      e.preventDefault();
+  const handleSaveNewVendor = useCallback(
+    async () => {
       if (
         !newVendorData.name.trim() ||
         !newVendorData.responsiblePerson.trim() ||
@@ -143,38 +141,36 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
         toast.error("Хатолик", "Барча майдонларни тўлдиринг");
         return;
       }
+      if (newVendorData.moneyTypeId == null) {
+        toast.error("Хатолик", "Пул тури танланиши керак");
+        return;
+      }
 
-      const payload: CounterPartyCreateRequest = {
+      const payload = {
         name: newVendorData.name.trim(),
         responsiblePerson: newVendorData.responsiblePerson.trim(),
         phone: newVendorData.phone.trim(),
-        address: null,
-        email: null,
-        debit: null,
-        moneyTypeId: null,
-        credit: null,
-        tin: null,
-        oked: null,
-        mfi: null,
-        accountNumber: null,
-      };
+        moneyTypeId: newVendorData.moneyTypeId,
+      } as CounterPartyCreateRequest;
 
-      setCreatingVendor(true);
       try {
         const created = await createCounterParty(payload);
         toast.success("Муваффақиятли", "Контрагент яратилди");
-        onVendorChange(created.id);
+        const newId =
+          (created as { data?: { id: number } })?.data?.id ?? created?.id;
         if (onRefreshVendors) {
           await onRefreshVendors();
         }
+        if (newId != null) {
+          onVendorChange(newId);
+        }
         setCreateVendorOpen(false);
-      } catch (error: any) {
+      } catch (error: unknown) {
+        const err = error as { response?: { data?: { message?: string } } };
         console.error("Error creating contractor:", error);
         const message =
-          error?.response?.data?.message || "Контрагент яратишда хатолик";
+          err?.response?.data?.message || "Контрагент яратишда хатолик";
         toast.error("Хатолик", message);
-      } finally {
-        setCreatingVendor(false);
       }
     },
     [newVendorData, toast, onVendorChange, onRefreshVendors],
@@ -241,7 +237,7 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
             {/* Vendor Selection */}
             <div>
               <label className="block text-sm font-semibold text-gray-700 mb-2.5">
-                Контрагент
+                Контрагент 
               </label>
               <div className="flex items-center gap-2">
                 <Select
@@ -369,86 +365,13 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
         </DialogContent>
       </Dialog>
 
-      {/* Kontragent yaratish modali o'zgarishsiz qoladi, faqat viewMode da ochilmaydi */}
-      <Dialog open={createVendorOpen} onOpenChange={setCreateVendorOpen}>
-        {/* ... (bu qism o'zgarishsiz) ... */}
-        <DialogContent className="max-w-sm rounded-2xl shadow-xl">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-bold text-gray-900">
-              Янги контрагент
-            </DialogTitle>
-          </DialogHeader>
-          <form onSubmit={handleCreateVendor} className="space-y-4 pt-2">
-            {/* ... form content ... */}
-            <div className="space-y-2">
-              <label className="block text-sm font-semibold text-gray-700">
-                Компания номи
-              </label>
-              <Input
-                value={newVendorData.name}
-                onChange={(e) =>
-                  setNewVendorData((prev) => ({
-                    ...prev,
-                    name: e.target.value,
-                  }))
-                }
-                placeholder="Компания номи"
-                className="h-9 text-sm"
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="block text-sm font-semibold text-gray-700">
-                Жавобгар шахс
-              </label>
-              <Input
-                value={newVendorData.responsiblePerson}
-                onChange={(e) =>
-                  setNewVendorData((prev) => ({
-                    ...prev,
-                    responsiblePerson: e.target.value,
-                  }))
-                }
-                placeholder="Жавобгар шахс"
-                className="h-9 text-sm"
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="block text-sm font-semibold text-gray-700">
-                Телефон
-              </label>
-              <PhoneNumberInput
-                value={newVendorData.phone}
-                onChange={(value) =>
-                  setNewVendorData((prev) => ({
-                    ...prev,
-                    phone: value,
-                  }))
-                }
-                className="h-9 text-sm"
-                inputProps={{ placeholder: "+998 XX XXX XX XX" }}
-              />
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                className="px-4"
-                onClick={() => setCreateVendorOpen(false)}
-                disabled={creatingVendor}
-              >
-                Бекор қилиш
-              </Button>
-              <Button
-                type="submit"
-                className="px-4 bg-[#635bff] hover:bg-[#5548e6] text-white"
-                disabled={creatingVendor}
-              >
-                {creatingVendor ? "Сақланмоқда..." : "Сақлаш"}
-              </Button>
-            </div>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <CreateContractorModal
+        open={createVendorOpen}
+        onOpenChange={setCreateVendorOpen}
+        formData={newVendorData}
+        onFormDataChange={setNewVendorData}
+        onSave={handleSaveNewVendor}
+      />
     </>
   );
 });

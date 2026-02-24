@@ -1,20 +1,14 @@
-import { ArrowLeft, Edit, Trash2, ChevronRight, Eye } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, ChevronRight, Eye, Loader2 } from 'lucide-react';
 import { useState, useEffect, useRef, useCallback, Fragment } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
-import { PhoneNumberInput } from '@/components/common/inputs/PhoneNumberInput';
 import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
-import { getCounterPartyRequisitions, getRequisitionResources } from '../api/contractorsApi';
+import {
+  getCounterPartyRequisitions,
+  getRequisitionResources,
+  getCounterPartyById,
+} from '../api/contractorsApi';
 import type {
   CounterPartyItem,
   CounterPartyRequisitionItem,
@@ -25,10 +19,12 @@ import { useContractors } from '../hooks/useContractors';
 import { RequestMoneyModal } from './RequestMoneyModal';
 import { GiveMoneyModal } from './GiveMoneyModal';
 import { PaymentHistoryModal } from './PaymentHistoryModal';
+import { EditContractorModal } from './EditContractorModal';
+import type { CreateContractorFormData } from './CreateContractorModal';
 
 function formatUzs(value: number | null | undefined) {
   const n = value ?? 0;
-  return `${Number(n).toLocaleString('en-US')} UZS`;
+  return `${Number(n).toLocaleString('en-US')} `;
 }
 
 const ContractorDetailPage = () => {
@@ -57,10 +53,11 @@ const ContractorDetailPage = () => {
   const fetchingIdRef = useRef<number | null>(null);
 
   const [editModalOpen, setEditModalOpen] = useState(false);
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<CreateContractorFormData>({
     name: '',
     responsiblePerson: '',
     phone: '',
+    moneyTypeId: null,
   });
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
@@ -150,14 +147,30 @@ const ContractorDetailPage = () => {
   const paid = other?.totalMade != null ? Number(other.totalMade) : (contractor.made ?? contractor.credit ?? 0);
   const pending = other?.pending != null ? Number(other.pending) : Math.max(0, total - paid);
 
-  const handleEditContractor = () => {
-    setFormData({
-      name: contractor.name || '',
-      responsiblePerson: contractor.responsiblePerson || '',
-      phone: contractor.phone || '',
-    });
-    setEditModalOpen(true);
-  };
+  const [editLoading, setEditLoading] = useState(false);
+
+  const handleEditContractor = useCallback(async () => {
+    if (!contractor) return;
+    setEditLoading(true);
+    try {
+      const data = await getCounterPartyById(contractor.id);
+      setFormData({
+        name: data.name || '',
+        responsiblePerson: data.responsiblePerson || data.contact || '',
+        phone: data.phone || '',
+        moneyTypeId: data.moneyTypeId ?? null,
+      });
+      setEditModalOpen(true);
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } } };
+      toast.error(
+        'Хатолик',
+        e?.response?.data?.message || 'Контрагент маълумотларини юклашда хатолик'
+      );
+    } finally {
+      setEditLoading(false);
+    }
+  }, [contractor, toast]);
 
   const handleDeleteContractor = () => {
     setDeleteDialogOpen(true);
@@ -197,16 +210,23 @@ const ContractorDetailPage = () => {
       toast.error('Хатолик', 'Телефон киритилиши керак');
       return;
     }
+    if (formData.moneyTypeId == null) {
+      toast.error('Хатолик', 'Пул тури танланиши керак');
+      return;
+    }
     const data = {
       name: formData.name.trim(),
       responsiblePerson: formData.responsiblePerson.trim(),
       phone: formData.phone.trim(),
+      moneyTypeId: formData.moneyTypeId,
     };
+
+    setEditModalOpen(false);
+    setFormData({ name: '', responsiblePerson: '', phone: '', moneyTypeId: null });
+
     const result = await updateContractor(contractor.id, data);
     if (result.success) {
       toast.success('Муваффақиятли', 'Контрагент янгиланди');
-      setEditModalOpen(false);
-      setFormData({ name: '', responsiblePerson: '', phone: '' });
       navigate(`/contractors/${contractor.id}`, {
         replace: true,
         state: { contractor: { ...contractor, ...data } },
@@ -249,9 +269,14 @@ const ContractorDetailPage = () => {
                   e.stopPropagation();
                   handleEditContractor();
                 }}
+                disabled={editLoading}
                 className="flex items-center gap-1"
               >
-                <Edit size={14} />
+                {editLoading ? (
+                  <Loader2 size={14} className="animate-spin" />
+                ) : (
+                  <Edit size={14} />
+                )}
                 Таҳрирлаш
               </Button>
               <Button
@@ -347,7 +372,7 @@ const ContractorDetailPage = () => {
                   <th className="text-left py-4 px-4 font-semibold text-sm text-gray-700">
                     Таъминловчи
                   </th>
-                  <th className="text-right py-4 px-4 font-semibold text-sm text-gray-700">Жами</th>
+                  <th className="text-right py-4 px-4 font-semibold text-sm text-gray-700">Жами (UZS)</th>
                   <th className="text-right py-4 px-4 font-semibold text-sm text-gray-700">
                     Тўланган
                   </th>
@@ -487,81 +512,13 @@ const ContractorDetailPage = () => {
         </div>
       </div>
 
-      {/* Edit Contractor Modal */}
-      <Dialog
+      <EditContractorModal
         open={editModalOpen}
-        onOpenChange={(open) => {
-          if (!open) {
-            setEditModalOpen(false);
-            setFormData({ name: '', responsiblePerson: '', phone: '' });
-          }
-        }}
-      >
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-xl font-semibold">
-              Контрагентни таҳрирлаш
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div>
-              <Label htmlFor="edit-name">Номи *</Label>
-              <Input
-                id="edit-name"
-                value={formData.name}
-                onChange={(e) =>
-                  setFormData({ ...formData, name: e.target.value })
-                }
-                placeholder="Контрагент номи"
-                className="mt-1"
-              />
-            </div>
-            <div>
-              <Label htmlFor="edit-responsiblePerson">Kontakt shaxs</Label>
-              <Input
-                id="edit-responsiblePerson"
-                value={formData.responsiblePerson}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    responsiblePerson: e.target.value,
-                  })
-                }
-                placeholder="Ism familiya"
-                className="mt-1"
-              />
-            </div>
-            <div>
-              <Label htmlFor="edit-phone">Telefon</Label>
-              <PhoneNumberInput
-                value={formData.phone}
-                onChange={(value) =>
-                  setFormData({ ...formData, phone: value })
-                }
-                className="mt-1"
-                inputProps={{ placeholder: '+998 ...' }}
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setEditModalOpen(false);
-                setFormData({ name: '', responsiblePerson: '', phone: '' });
-              }}
-            >
-              Бекор қилиш
-            </Button>
-            <Button
-              onClick={handleSaveContractor}
-              className="bg-[#635bff] hover:bg-[#7200e0] text-white"
-            >
-              Сақлаш
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        onOpenChange={setEditModalOpen}
+        formData={formData}
+        onFormDataChange={setFormData}
+        onSave={handleSaveContractor}
+      />
 
       {/* Delete Confirmation Dialog */}
       <ConfirmDialog
@@ -601,6 +558,7 @@ const ContractorDetailPage = () => {
       <PaymentHistoryModal
         open={paymentHistoryModalOpen}
         onOpenChange={setPaymentHistoryModalOpen}
+        counterpartyId={contractor?.id ?? 0}
         requisitionId={paymentHistoryRequisitionId}
         requisitionLabel={paymentHistoryRequisitionLabel}
       />

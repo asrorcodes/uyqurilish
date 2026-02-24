@@ -2,7 +2,7 @@
  * Materiallar sahifasi: filtrlash, infinite scroll, inline qo‘shish/tahrirlash, o‘chirish,
  * rasm, favorit, resurs so‘rov dialogi. Ma’lumot useMaterialsData, jadval useMaterialTableConfig.
  */
-import { useState, useMemo, useCallback, useRef, useEffect } from "react";
+import { useState, useMemo, useCallback, useRef, useEffect, memo } from "react";
 import { Loader2 } from "lucide-react";
 import { updateFavorite } from "@/features/resources/api/favoritesApi";
 import { useCategories } from "@/hooks/common/useCategories";
@@ -23,6 +23,8 @@ import { MaterialsLoadingState } from "./MaterialsLoadingState";
 import { DataTable } from "@/components/common/DataTable";
 import { api } from "@/shared/lib/axios";
 import { useAppToast } from "@/components/common/Toast";
+import { RequisitionSuccessToastContent } from "@/components/common/RequisitionSuccessToastContent";
+import { useToast } from "@/hooks/use-toast";
 import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
 import { useMaterialColumns } from "../hooks/useMaterialColumns";
 import { useMaterialTableConfig } from "../hooks/useMaterialTableConfig";
@@ -49,8 +51,9 @@ function getTodayDate() {
   return `${year}-${month}-${day}`;
 }
 
-const Materials = () => {
+const Materials = memo(function Materials() {
   const toast = useAppToast();
+  const { toast: toastWithNode } = useToast();
   const { user } = useAuthStore();
 
   // ========== Data (filters + infinite list) ==========
@@ -188,44 +191,6 @@ const Materials = () => {
     setCanCreate(Boolean(item?.permission?.isCreate));
   }, [permissionsList]);
 
-  const handleSubmit = async (values: MaterialFormValues) => {
-    if (formMode === "create") {
-      const data: MaterialCreateRequest = {
-        name: values.name,
-        code: values.code,
-        category: values.category,
-        unit: values.unit,
-        type: "MATERIAL",
-      };
-      const res = await createMaterial(data);
-      if (res.success) {
-        toast.success("Муваффақиятли", " Техника яратилди");
-      } else {
-        toast.error(
-          "Хатолик",
-          res.error ?? "Техника яратишда хатолик юз берди",
-        );
-      }
-    } else {
-      const data: MaterialUpdateRequest = {
-        name: values.name,
-        code: values.code,
-        category: values.category,
-        unit: values.unit,
-        type: "MATERIAL",
-      };
-      const res = await updateMaterial(selectedMaterial?.id!, data);
-      if (res.success) {
-        toast.success("Муваффақиятли", "Техника янгиланди");
-      } else {
-        toast.error(
-          "Хатолик",
-          res.error ?? "Техника янгилашда хатолик юз берди",
-        );
-      }
-    }
-  };
-
   const createMaterial = useCallback(async (data: MaterialCreateRequest) => {
     try {
       await materialCreate(data);
@@ -235,7 +200,7 @@ const Materials = () => {
       console.error("Create Error:", err);
       return { success: false, error: err.message };
     }
-  }, []);
+  }, [refetch]);
 
   const updateMaterial = useCallback(
     async (id: number, data: MaterialUpdateRequest) => {
@@ -248,7 +213,7 @@ const Materials = () => {
         return { success: false, error: err.message };
       }
     },
-    [],
+    [refetch],
   );
 
   const deleteMaterial = useCallback(async (id: number) => {
@@ -260,6 +225,47 @@ const Materials = () => {
       return { success: false, error: err.message };
     }
   }, []);
+
+  const handleSubmit = useCallback(
+    async (values: MaterialFormValues) => {
+      if (formMode === "create") {
+        const data: MaterialCreateRequest = {
+          name: values.name,
+          code: values.code,
+          category: values.category,
+          unit: values.unit,
+          type: "MATERIAL",
+        };
+        const res = await createMaterial(data);
+        if (res.success) {
+          toast.success("Муваффақиятли", "Техника яратилди");
+        } else {
+          toast.error(
+            "Хатолик",
+            res.error ?? "Техника яратишда хатолик юз берди",
+          );
+        }
+      } else {
+        const data: MaterialUpdateRequest = {
+          name: values.name,
+          code: values.code,
+          category: values.category,
+          unit: values.unit,
+          type: "MATERIAL",
+        };
+        const res = await updateMaterial(selectedMaterial?.id!, data);
+        if (res.success) {
+          toast.success("Муваффақиятли", "Техника янгиланди");
+        } else {
+          toast.error(
+            "Хатолик",
+            res.error ?? "Техника янгилашда хатолик юз берди",
+          );
+        }
+      }
+    },
+    [formMode, selectedMaterial?.id, toast, createMaterial, updateMaterial],
+  );
 
   // ========== Table data (new row + list) ==========
   const tableData = useMemo<MaterialItem[]>(() => {
@@ -340,9 +346,38 @@ const Materials = () => {
     return Object.keys(newErrors).length === 0;
   }, []);
 
+  const handleOpenCreate = useCallback(() => {
+    setFormMode("create");
+    setFormInitialValues(undefined);
+    setFormDialogOpen(true);
+  }, []);
+
+  const handleOpenEdit = useCallback(
+    async (material: MaterialItem) => {
+      setSelectedMaterial(material);
+      setFormMode("edit");
+      try {
+        const data = await getResourceTypeById(material.id);
+        const categoryName =
+          categoriesAll?.find((c: any) => c.id === data.category_id)?.name ?? "";
+
+        setFormInitialValues({
+          name: data.name,
+          code: data.code,
+          category: categoryName,
+          unit: material.unit,
+        });
+      } catch (e) {
+        toast.error("Хатолик", "Маълумот юклашда хатолик юз берди");
+        return;
+      }
+      setFormDialogOpen(true);
+    },
+    [categoriesAll, toast],
+  );
+
   // Yangi qator qo'shishni boshlash
   const handleStartAddNew = useCallback(() => {
-    // setIsAddingNew(true);
     setEditingId(null);
     setNewMaterial({
       name: "",
@@ -353,7 +388,7 @@ const Materials = () => {
     });
     setErrors({});
     handleOpenCreate();
-  }, []);
+  }, [handleOpenCreate]);
 
   // Yangi materialni saqlash
   const handleSaveNew = useCallback(async () => {
@@ -442,27 +477,6 @@ const Materials = () => {
   //   [handleStartEdit],
   // );
 
-  const handleOpenEdit = async (material: MaterialItem) => {
-    setSelectedMaterial(material);
-    setFormMode("edit");
-    try {
-      const data = await getResourceTypeById(material.id);
-      const categoryName =
-        categoriesAll?.find((c: any) => c.id === data.category_id)?.name ?? "";
-
-      setFormInitialValues({
-        name: data.name,
-        code: data.code,
-        category: categoryName,
-        unit: material.unit,
-      });
-    } catch (e) {
-      toast.error("Хатолик", "Маълумот юклашда хатолик юз берди");
-      return;
-    }
-    setFormDialogOpen(true);
-  };
-
   const config = useMaterialTableConfig({
     user,
     editingId,
@@ -521,17 +535,34 @@ const Materials = () => {
     onColumnOrderChange,
   } = useMaterialColumns(config.columns);
 
-  const handleDeleteConfirm = async () => {
+  const handleDeleteConfirm = useCallback(async () => {
     if (!selectedMaterial) return { success: false };
     const result = await deleteMaterial(selectedMaterial.resourceTypeId);
     if (result.success) refetch();
     return result;
-  };
+  }, [selectedMaterial, deleteMaterial, refetch]);
 
-  const handleCloseDeleteDialog = () => {
+  const handleCloseDeleteDialog = useCallback(() => {
     setIsDeleteDialogOpen(false);
     setSelectedMaterial(null);
-  };
+  }, []);
+
+  const modifiedRows = useMemo<number[]>(
+    () => (editingId !== null ? [editingId] : []),
+    [editingId],
+  );
+
+  const handleRequestQtyChange = useCallback((key: number, value: number) => {
+    setRequestQty((prev) => ({ ...prev, [key]: value }));
+  }, []);
+
+  const handleImageUploadDialogOpenChange = useCallback((open: boolean) => {
+    setImageUploadDialogOpen(open);
+    if (!open) {
+      setImageFile(null);
+      setSelectedImageRow(null);
+    }
+  }, []);
 
   // Handle request button click
   const handleRequestButtonClick = useCallback(() => {
@@ -600,9 +631,15 @@ const Materials = () => {
         },
       };
 
-      await api.post("/requisitions", payload);
-      toast.success("Муваффақиятли", "Заявка юборилди");
+      const res = await api.post<{ data: number }>("/requisitions", payload);
+      const requisitionId = res.data?.data ?? res.data;
       setRequestOpen(false);
+      toastWithNode({
+        title: "Заявка юборилди",
+        description: <RequisitionSuccessToastContent requisitionId={requisitionId} />,
+        variant: "success",
+        duration: 6000,
+      });
       setRequestItems([]);
       setRequestQty({});
       setRequestNote("");
@@ -626,6 +663,7 @@ const Materials = () => {
     requestNote,
     allData,
     selectedIds,
+    toastWithNode,
   ]);
 
   // Handle request dialog close
@@ -689,13 +727,11 @@ const Materials = () => {
     [toast],
   );
 
-  const handleOpenCreate = () => {
-    setFormMode("create");
-    setFormInitialValues(undefined);
-    setFormDialogOpen(true);
-  };
+  const isForeman = useMemo(
+    () => user?.roles?.includes("FOREMAN") ?? false,
+    [user?.roles],
+  );
 
-  const isForeman = user?.roles?.includes("FOREMAN") ?? false;
   return (
     <div className="w-full flex flex-col">
       {/* Filters */}
@@ -773,7 +809,7 @@ const Materials = () => {
               onSelectRow={handleSelectRow}
               onSelectAll={handleSelectAll}
               selectAll={selectAll}
-              modifiedRows={editingId !== null ? [editingId] : []}
+              modifiedRows={modifiedRows}
               storageKey="materials-table-widths"
               visibleColumns={
                 visibleColumns.length > 0 ? visibleColumns : undefined
@@ -850,9 +886,7 @@ const Materials = () => {
         buildingOptions={buildingOptions}
         requestItems={requestItems}
         requestQty={requestQty}
-        onQtyChange={(key, value) => {
-          setRequestQty((prev) => ({ ...prev, [key]: value }));
-        }}
+        onQtyChange={handleRequestQtyChange}
         requestLoading={requestLoading}
         requestError={requestError}
         requestNote={requestNote}
@@ -883,13 +917,7 @@ const Materials = () => {
       {/* Image Upload Dialog */}
       <ImageUploadDialog
         open={imageUploadDialogOpen}
-        onOpenChange={(open) => {
-          setImageUploadDialogOpen(open);
-          if (!open) {
-            setImageFile(null);
-            setSelectedImageRow(null);
-          }
-        }}
+        onOpenChange={handleImageUploadDialogOpenChange}
         imageFile={imageFile}
         onFileSelect={handleImageFileSelect}
         onUpload={handleImageUpload}
@@ -908,6 +936,6 @@ const Materials = () => {
       />
     </div>
   );
-};
+});
 
 export default Materials;

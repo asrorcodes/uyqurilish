@@ -26,6 +26,26 @@ export const getResourceRequisitions = async (
   return res.data;
 };
 
+// GET archived resource requisitions (showArchived true bo'lganda)
+export const getArchivedResourceRequisitions = async (
+  page = 0,
+  size = 50,
+  search?: string
+): Promise<ResourceRequisitionListResponse> => {
+  const params = new URLSearchParams({
+    page: page.toString(),
+    size: size.toString(),
+    status: 'ARCHIVED',
+  });
+  if (search && search.trim()) {
+    params.append('search', search.trim());
+  }
+  const res = await api.get<ResourceRequisitionListResponse>(
+    `/resource-requisitions?${params.toString()}`
+  );
+  return res.data;
+};
+
 // GET items for a single requisition (dropdown inner values)
 export const getResourceRequisitionItems = async (
   id: number,
@@ -44,7 +64,11 @@ export const getResourceRequisitionItems = async (
   return res.data;
 };
 
-// GET single item detail by ID (for Jarayonda column click)
+/**
+ * GET single item detail by ID.
+ * Used by MoveToPendingModal (Edit/View): counterpartyId, unitPrice, madeAmount, requestAmount, etc.
+ * Response: { data: { id, name, requestAmount, unit, madeAmount, imageUrl, counterpartyName, counterpartyId, unitPrice }, message, statusCode, metadata?, time? }
+ */
 export const getResourceRequisitionItemDetail = async (
   itemId: number
 ): Promise<ResourceRequisitionItemDetailResponse> => {

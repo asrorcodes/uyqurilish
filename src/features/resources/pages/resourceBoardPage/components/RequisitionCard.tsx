@@ -73,25 +73,20 @@ export const RequisitionCard = memo(function RequisitionCard({
   isLoadingItems = false,
   onViewItem,
 }: RequisitionCardProps) {
-  const title = useMemo(
-    () =>
-      requisition.comment && requisition.comment.trim()
-        ? requisition.comment
-        : `Сўров #${requisition.id}`,
-    [requisition.comment, requisition.id],
-  );
-
-  const subtitle = useMemo(
-    () => `${requisition.date ?? ""} • ${requisition.count} та сўров`,
-    [requisition.date, requisition.count],
-  );
-
   const statusBadgeClass = useMemo(
     () => utils.getStatusBadgeClass(requisition.status),
     [requisition.status],
   );
 
-  const buildingName = useMemo(() => `${requisition.buildingName ?? ""}`, []);
+  const formatDate = useCallback((d: string | null | undefined) => {
+    if (!d) return "—";
+    try {
+      const [y, m, day] = d.split("-");
+      return day && m && y ? `${day}.${m}.${y}` : d;
+    } catch {
+      return d;
+    }
+  }, []);
 
   const handleArchive = useCallback(
     (e: React.MouseEvent) => {
@@ -125,34 +120,49 @@ export const RequisitionCard = memo(function RequisitionCard({
   };
 
   return (
-    <div className="bg-white border border-gray-200 overflow-hidden w-full shadow-sm hover:shadow-md transition-all duration-200">
-      {/* Header */}
-      <div
+    <>
+      {/* Asosiy qator */}
+      <tr
         onClick={handleToggle}
-        className="flex items-center justify-between px-5 hover:bg-gradient-to-r hover:from-gray-50 hover:to-white transition-all cursor-pointer"
+        className="border-b border-gray-100 hover:bg-gray-50/80 transition-colors cursor-pointer"
       >
-        <div className="flex items-center gap-4 flex-1">
-          <button className="text-gray-400 hover:text-gray-600 transition-all hover:scale-110">
+        <td className="py-2 px-2 align-middle w-10">
+          <span className="inline-flex text-gray-400 hover:text-gray-600">
             {isLoadingItems ? (
               <Loader2 className="size-5 animate-spin text-blue-500" />
             ) : requisition.isExpanded ? (
-              <ChevronDown className="size-5 transition-transform" />
+              <ChevronDown className="size-5" />
             ) : (
-              <ChevronRight className="size-5 transition-transform" />
+              <ChevronRight className="size-5" />
             )}
-          </button>
-          <div className="flex-1 min-w-0">
-            <div className="font-semibold text-gray-900 text-base">
-              {buildingName}
-              {" | "} {title}
-              <span className="text-gray-400 font-normal">|</span>{" "}
-              <span className="text-sm text-gray-500 font-normal">
-                {subtitle}
-              </span>
-            </div>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
+          </span>
+        </td>
+        <td className="py-2 px-3 align-middle text-sm font-medium text-gray-900">
+          {requisition.id}
+        </td>
+        <td className="py-2 px-3 align-middle text-sm text-gray-900 truncate max-w-[180px]" title={requisition.buildingName ?? undefined}>
+          {requisition.buildingName ?? "—"}
+        </td>
+        <td className="py-2 px-3 align-middle text-sm text-gray-700 truncate max-w-[200px]" title={requisition.comment ?? undefined}>
+          {requisition.comment?.trim() || "—"}
+        </td>
+        <td className="py-2 px-3 align-middle text-sm text-gray-700 whitespace-nowrap">
+          {formatDate(requisition.date)}
+        </td>
+        <td className="py-2 px-3 align-middle text-sm font-medium text-gray-900">
+          {requisition.count}
+        </td>
+        <td className="py-2 px-3 align-middle text-sm text-gray-700 whitespace-nowrap">
+          {requisition.createdAt != null ? formatDate(requisition.createdAt) : "—"}
+        </td>
+        <td className="py-2 px-3 align-middle text-center">
+          <span
+            className={`inline-block px-2 py-0.5 text-xs font-semibold rounded-full border ${statusBadgeClass}`}
+          >
+            {statusLabels[requisition.status]}
+          </span>
+        </td>
+        <td className="py-2 px-2 align-middle text-center w-24" onClick={(e) => e.stopPropagation()}>
           {requisition.status === "ACCEPTED" && onArchive && (
             <button
               onClick={handleArchive}
@@ -162,57 +172,45 @@ export const RequisitionCard = memo(function RequisitionCard({
               <Archive className="size-4 text-amber-600 group-hover:text-amber-700" />
             </button>
           )}
-          <span
-            className={`px-2 text-xs font-semibold rounded-full border-2 shadow-sm ${statusBadgeClass}`}
-          >
-            {statusLabels[requisition.status]}
-          </span>
-        </div>
-      </div>
+        </td>
+      </tr>
 
-      {/* Expanded items by status */}
+      {/* Accordion: tafsilotlar */}
       {requisition.isExpanded && (
-        <div className="border-t border-gray-200 bg-gradient-to-br from-gray-50/50 to-white">
-          {isLoadingItems ? (
-            // Loading state
-            <div className="p-8">
-              <div className="flex flex-col items-center justify-center gap-3">
+        <tr className="bg-gray-50/50">
+          <td colSpan={9} className="p-0 align-top border-b border-gray-200">
+            {isLoadingItems ? (
+              <div className="p-8 flex flex-col items-center justify-center gap-3">
                 <Loader2 className="size-8 animate-spin text-blue-500" />
-                <p className="text-sm text-gray-500">
-                  Маълумотлар юкланмоқда...
-                </p>
+                <p className="text-sm text-gray-500">Маълумотлар юкланмоқда...</p>
               </div>
-            </div>
-          ) : requisition.groups ? (
-            // Loaded state
-            <div className="p-3">
-              <RequisitionColumns
-                requisitionId={requisition.id}
-                groups={requisition.groups}
-                onMoveToPending={onMoveToPending}
-                onMoveToDone={onMoveToDone}
-                onAcceptPending={onAcceptPending}
-                onRejectPending={onRejectPending}
-                onEditInProgress={onEditInProgress}
-                canMoveToPending={canMoveToPending}
-                draggedItem={draggedItem}
-                dragOverColumn={dragOverColumn}
-                onDragItemChange={onDragItemChange}
-                onDragOverColumnChange={onDragOverColumnChange}
-                handleImageClick={handleImageClick}
-                onViewItem={onViewItem}
-              />
-            </div>
-          ) : (
-            // No data state
-            <div className="p-8">
-              <div className="flex flex-col items-center justify-center gap-2">
+            ) : requisition.groups ? (
+              <div className="p-3">
+                <RequisitionColumns
+                  requisitionId={requisition.id}
+                  groups={requisition.groups}
+                  onMoveToPending={onMoveToPending}
+                  onMoveToDone={onMoveToDone}
+                  onAcceptPending={onAcceptPending}
+                  onRejectPending={onRejectPending}
+                  onEditInProgress={onEditInProgress}
+                  canMoveToPending={canMoveToPending}
+                  draggedItem={draggedItem}
+                  dragOverColumn={dragOverColumn}
+                  onDragItemChange={onDragItemChange}
+                  onDragOverColumnChange={onDragOverColumnChange}
+                  handleImageClick={handleImageClick}
+                  onViewItem={onViewItem}
+                />
+              </div>
+            ) : (
+              <div className="p-8 flex flex-col items-center justify-center gap-2">
                 <p className="text-sm text-gray-500">Маълумот топилмади</p>
               </div>
-            </div>
-          )}
-        </div>
+            )}
+          </td>
+        </tr>
       )}
-    </div>
+    </>
   );
 });

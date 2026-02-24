@@ -47,6 +47,13 @@ export interface CounterPartyResponse {
   };
 }
 
+export interface CounterPartyDetailResponse {
+  data: CounterPartyItem;
+  message: string | null;
+  statusCode: number;
+  metadata: null;
+}
+
 export interface CounterPartyCreateRequest {
   name: string;
   phone: string;
@@ -205,6 +212,16 @@ export const getCounterParties = async (
   return res.data;
 };
 
+// GET - Bitta kontragent (tahrirlash modali uchun)
+export const getCounterPartyById = async (
+  id: number
+): Promise<CounterPartyItem> => {
+  const res = await api.get<CounterPartyDetailResponse>(
+    `/supplier/counterparties/${id}`
+  );
+  return res.data.data;
+};
+
 // GET - Pul turlari (modal dropdown uchun)
 export interface MoneyTypeItem {
   id: number;
@@ -225,11 +242,16 @@ export const getMoneyTypes = async (): Promise<MoneyTypesResponse> => {
 };
 
 // POST - Yangi counterparty qo'shish
+// Backend qaytaradi: { data: { id, name, ... }, message, statusCode }
 export const createCounterParty = async (
   data: CounterPartyCreateRequest
 ): Promise<CounterPartyItem> => {
-  const res = await api.post<CounterPartyItem>("/supplier/counterparties", data);
-  return res.data;
+  const res = await api.post<{ data: CounterPartyItem }>(
+    "/supplier/counterparties",
+    data
+  );
+  const body = res.data as { data?: CounterPartyItem };
+  return body.data ?? (res.data as unknown as CounterPartyItem);
 };
 
 // PUT - CounterParty ni tahrirlash
@@ -351,6 +373,7 @@ export interface RequisitionPaymentItem {
   date: string;
   amount: number;
   comment: string | null;
+  moneyType?: string | null;
 }
 
 export interface RequisitionPaymentsResponse {
@@ -367,5 +390,23 @@ export const getRequisitionPayments = async (
     `/supplier/counterparties/requisitions/${requisitionId}/payments`
   );
   return res.data;
+};
+
+// GET - To'lovlar tarixi: /supplier/counterparties/:counterpartyId/requisitions/:requisitionId/histories
+export interface RequisitionPaymentHistoriesResponse {
+  data: RequisitionPaymentItem[];
+  message: string | null;
+  statusCode: number;
+  metadata: null;
+}
+
+export const getRequisitionPaymentHistories = async (
+  counterpartyId: number,
+  requisitionId: number
+): Promise<RequisitionPaymentItem[]> => {
+  const res = await api.get<RequisitionPaymentHistoriesResponse>(
+    `/supplier/counterparties/${counterpartyId}/requisitions/${requisitionId}/histories`
+  );
+  return res.data.data;
 };
 

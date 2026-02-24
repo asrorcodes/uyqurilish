@@ -35,9 +35,10 @@ const initialModalState: ModalState = {
 };
 
 export const useResourceBoardModals = (
-  loadItems: (requisitionId: number) => Promise<void>,
-  fetchRequisitions: () => Promise<void>,
-  canMoveToPending: boolean
+  loadItems: (requisitionId: number, silent?: boolean) => Promise<void>,
+  fetchRequisitions: (silent?: boolean) => Promise<void>,
+  canMoveToPending: boolean,
+  onAfterArchive?: () => void | Promise<void>
 ) => {
   const toast = useAppToast();
 
@@ -60,7 +61,7 @@ export const useResourceBoardModals = (
 
   // --- Move to Pending ---
   const openMoveModal = useCallback(
-    (requisitionId: number, item: ResourceRequisitionItem) => {
+    async (requisitionId: number, item: ResourceRequisitionItem) => {
       if (!canMoveToPending) {
         toast.error('Хатолик', 'Сизда бу амални бажариш учун рухсат йўқ');
         return;
@@ -69,10 +70,35 @@ export const useResourceBoardModals = (
         open: true,
         selectedItem: { requisitionId, item },
         vendorId: null,
-        givenAmount: item.requestAmount,
-        unitPrice: item.planPrice || 0,
-        loading: false,
+        givenAmount: item.requestAmount ?? 0,
+        unitPrice: item.planPrice ?? 0,
+        loading: true,
       });
+      try {
+        const res = await getResourceRequisitionItemDetail(item.id);
+        const detail = res.data;
+        const enrichedItem: ResourceRequisitionItem = {
+          ...item,
+          name: detail.name,
+          unit: detail.unit,
+          imageUrl: detail.imageUrl ?? '',
+          requestAmount: detail.requestAmount,
+          madeAmount: detail.madeAmount,
+        };
+        setMoveState((s) => ({
+          ...s,
+          selectedItem: s.selectedItem ? { ...s.selectedItem, item: enrichedItem } : null,
+          vendorId: detail.counterpartyId ?? null,
+          givenAmount: detail.madeAmount ?? detail.requestAmount ?? 0,
+          unitPrice: detail.unitPrice ?? 0,
+          loading: false,
+        }));
+      } catch (error: unknown) {
+        const err = error as { response?: { data?: { message?: string } } };
+        const msg = err?.response?.data?.message || 'Маълумотларни юклашда хатолик';
+        toast.error('Хатолик', msg);
+        setMoveState((s) => ({ ...s, loading: false }));
+      }
     },
     [canMoveToPending, toast]
   );
@@ -98,8 +124,8 @@ export const useResourceBoardModals = (
         sourceId: vendorId,
       });
       toast.success('Муваффақиятли', 'Ресурс «Жараёнда» устунига кўчирилди');
-      await loadItems(selectedItem.requisitionId);
-      await fetchRequisitions();
+      await loadItems(selectedItem.requisitionId, true);
+      await fetchRequisitions(true);
       closeMoveModal();
     } catch (error: unknown) {
       const err = error as { response?: { data?: { message?: string } } };
@@ -162,8 +188,8 @@ export const useResourceBoardModals = (
         sourceId: vendorId,
       });
       toast.success('Муваффақиятли', 'Ресурс маълумотлари янгиланди');
-      await loadItems(selectedItem.requisitionId);
-      await fetchRequisitions();
+      await loadItems(selectedItem.requisitionId, true);
+      await fetchRequisitions(true);
       closeEditModal();
     } catch (error: unknown) {
       const err = error as { response?: { data?: { message?: string } } };
@@ -233,8 +259,9 @@ export const useResourceBoardModals = (
     try {
       await archiveRequisitionItem(itemToArchive.requisitionId);
       toast.success('Муваффақиятли', 'Ресурс архивга ўтказилди');
-      await loadItems(itemToArchive.requisitionId);
-      await fetchRequisitions();
+      await loadItems(itemToArchive.requisitionId, true);
+      await fetchRequisitions(true);
+      await onAfterArchive?.();
       closeArchiveDialog();
     } catch (error: unknown) {
       const err = error as { response?: { data?: { message?: string } } };
@@ -243,7 +270,7 @@ export const useResourceBoardModals = (
     } finally {
       setArchiving(false);
     }
-  }, [itemToArchive, loadItems, fetchRequisitions, closeArchiveDialog, toast]);
+  }, [itemToArchive, loadItems, fetchRequisitions, closeArchiveDialog, toast, onAfterArchive]);
 
   return {
     // Move
