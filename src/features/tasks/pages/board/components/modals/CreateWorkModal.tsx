@@ -9,18 +9,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { EditableCombobox } from "@/components/common/EditableCombobox";
-import { getWorkTypes, type WorkType } from "../api/workTypesApi";
+import { getWorkTypes, type WorkType } from "../../api/workTypesApi";
 import { getBuildingSectionsByBuildingId } from "@/shared/common/buildingSectionApi";
 import { workCategories } from "@/shared/common/work-categories";
-import { useUnitsQuery } from "../hooks/useBoardFilters";
+import { useUnitsQuery } from "../../hooks/useBoardFilters";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
-import { createWork, type CreateWorkRequest } from "../api/boardApi";
+import { createWork, type CreateWorkRequest } from "../../api/boardApi";
 import { useAppToast } from "@/components/common/Toast";
 import type { BuildingSection } from "@/types/buildSection";
 import {
   useWorkOrderResourcePoolingForRequest,
   type WorkOrderResourceItemForRequest,
-} from "../hooks/useWorkOrderResourcePoolingForRequest";
+} from "../../hooks/useWorkOrderResourcePoolingForRequest";
 import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
 import {
   Package,
@@ -501,7 +501,7 @@ export const CreateWorkModal = ({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
+        <DialogContent aria-describedby={undefined} className="max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
           <DialogHeader>
             <DialogTitle className="text-xl">Янги иш яратиш</DialogTitle>
           </DialogHeader>

@@ -6,11 +6,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { useBrigadirs } from "../../work-plan/hooks/useWorkPlan";
+import { useBrigadirs } from "../../../work-plan/hooks/useWorkPlan";
 import { chiefCreate } from "@/features/chiefs/api/chiefApi";
 import { useRoles } from "@/features/chiefs/hooks/useChiefs";
 import type { ChiefCreateRequest } from "@/features/chiefs/types";
-import { useEstimateResources } from "../hooks/useEstimateResources";
+import { useEstimateResources } from "../../hooks/useEstimateResources";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
 import { useBuildingSection } from "@/hooks/common/useBuildingSection";
 import {
@@ -35,21 +35,21 @@ import {
   putPlanResources,
   postResourceType,
   type CreateResourceTypeRequest,
-} from "../api/boardApi";
-import type { BoardWorkItem } from "../types";
+} from "../../api/boardApi";
+import type { BoardWorkItem } from "../../types";
 import { useAppToast } from "@/components/common/Toast";
-import { MoneyRequestDialog } from "../../works/components/MoneyRequestDialog";
+import { MoneyRequestDialog } from "../../../works/components/MoneyRequestDialog";
 import { api } from "@/shared/lib/axios";
 import { ImagePreviewDialog } from "@/features/resources/components/ImagePreviewDialog";
-import { WorkReportDialog } from "../../works/components/WorkReportDialog";
+import { WorkReportDialog } from "../../../works/components/WorkReportDialog";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { ReturnResourceDialog } from "./ReturnResourceDialog";
 import { EditWorkOrderModalHeader } from "./EditWorkOrderModalHeader";
-import { ResourcesSection } from "./ResourcesSection";
-import { PrePaymentsSection } from "./PrePaymentsSection";
-import { HistorySection } from "./HistorySection";
-import { FilesSection } from "./FilesSection";
-import { DetailsSidebar } from "./DetailsSidebar";
+import { ResourcesSection } from "../ResourcesSection";
+import { PrePaymentsSection } from "../PrePaymentsSection";
+import { HistorySection } from "../HistorySection";
+import { FilesSection } from "../FilesSection";
+import { DetailsSidebar } from "../DetailsSidebar";
 import { ResourceRequestDialog } from "@/features/resources/components/ResourceRequestDialog";
 import { usePermissions } from "@/shared/common/usePermissions";
 
@@ -1200,7 +1200,7 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
+        <DialogContent aria-describedby={undefined} className="max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
           <DialogHeader>
             <DialogTitle className="text-xl">
               <EditWorkOrderModalHeader

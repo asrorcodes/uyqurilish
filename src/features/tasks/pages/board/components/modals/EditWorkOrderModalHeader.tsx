@@ -9,8 +9,8 @@ import {
 } from "@/components/ui/select";
 import { Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { WorkOrderDetail } from "../api/boardApi";
-import type { BoardWorkItem } from "../types";
+import type { WorkOrderDetail } from "../../api/boardApi";
+import type { BoardWorkItem } from "../../types";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 
 export interface EditWorkOrderModalHeaderProps {

@@ -2,7 +2,7 @@ import { createContext, useContext, useState, useCallback } from "react";
 import type { ReactNode } from "react";
 import type { BoardStatus } from "../types";
 
-interface BoardHeaderContextType {
+export interface BoardHeaderContextType {
   selectedCount: number;
   setSelectedCount: (count: number) => void;
   selectedStatus: BoardStatus | null;

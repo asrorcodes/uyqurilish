@@ -36,11 +36,11 @@ import {
   type RequiredResourceItem,
   type WorkOrderResourceHistoryItem,
   type Files,
-} from "../api/boardApi";
-import type { BoardWorkItem } from "../types";
+} from "../../api/boardApi";
+import type { BoardWorkItem } from "../../types";
 import { useAppToast } from "@/components/common/Toast";
 import { ImagePreviewDialog } from "@/features/resources/components/ImagePreviewDialog";
-import { WorkReportDialog } from "../../works/components/WorkReportDialog";
+import { WorkReportDialog } from "../../../works/components/WorkReportDialog";
 import { api } from "@/shared/lib/axios";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
@@ -413,7 +413,7 @@ export const ViewCreatedWorkModal = ({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
+        <DialogContent aria-describedby={undefined} className="max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
           <DialogHeader>
             <DialogTitle className="text-xl">
               <div className="flex items-center gap-2 flex-wrap">
