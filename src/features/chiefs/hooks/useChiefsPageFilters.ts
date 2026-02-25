@@ -1,41 +1,42 @@
 /**
- * Brigadirlar sahifasi filterlari: qidiruv, status, bino, sana oralig'i.
- * hasActiveFilters va clearFilters ham qaytariladi.
+ * Brigadirlar sahifasi filterlari: qidiruv, bino, kasb, sana oralig'i.
  */
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback } from "react";
 
 export const useChiefsPageFilters = () => {
-  const [searchText, setSearchText] = useState('');
-  const [filterStatus, setFilterStatus] = useState<string | null>(null);
-  const [filterBuildingId, setFilterBuildingId] = useState<number[] | null>(null);
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
+  const [searchText, setSearchText] = useState("");
+  const [filterBuildingId, setFilterBuildingId] = useState<number[] | null>(
+    null,
+  );
+  const [filterJob, setFilterJob] = useState<string[]>([]);
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
 
   const hasActiveFilters = useMemo(
     () =>
       !!searchText.trim() ||
       (!!filterBuildingId && filterBuildingId.length > 0) ||
-      !!filterStatus ||
+      filterJob.length > 0 ||
       !!dateFrom ||
       !!dateTo,
-    [searchText, filterStatus, filterBuildingId, dateFrom, dateTo]
+    [searchText, filterBuildingId, filterJob, dateFrom, dateTo],
   );
 
   const clearFilters = useCallback(() => {
-    setSearchText('');
+    setSearchText("");
     setFilterBuildingId(null);
-    setFilterStatus(null);
-    setDateFrom('');
-    setDateTo('');
+    setFilterJob([]);
+    setDateFrom("");
+    setDateTo("");
   }, []);
 
   return {
     searchText,
     setSearchText,
-    filterStatus,
-    setFilterStatus,
     filterBuildingId,
     setFilterBuildingId,
+    filterJob,
+    setFilterJob,
     dateFrom,
     setDateFrom,
     dateTo,

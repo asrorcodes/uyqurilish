@@ -5,7 +5,7 @@
 export interface ChiefItem {
   id: number;
   fullName: string;
-  phoneNumber: string;
+  phone: string;
   password?: string;
   buildings: Array<{ id: number; name: string }>;
   buildingIds: number[];
@@ -17,17 +17,31 @@ export interface ChiefItem {
   createdAt: string;
   comment: string | null;
   files: any[];
-  status: 'ACTIVE' | 'INACTIVE';
+  status: "ACTIVE" | "INACTIVE";
 }
 
 export interface ChiefDisplayItem {
   id: number;
   fullName: string;
-  phoneNumber: string;
+  phone: string;
   job: string;
+  workCount: number | null;
   total: number | null;
-  made: number | null;
+  prePayment: number | null;
   rest: number | null;
+  comment: string | null;
+}
+
+export interface ChiefsHeader {
+  total: number;
+  prePayment: number;
+  rest: number;
+  instrumentsTotal: number;
+}
+
+export interface ChiefsListResponse {
+  items: ChiefDisplayItem[];
+  header: ChiefsHeader;
 }
 
 export interface RoleItem {
@@ -50,6 +64,54 @@ export interface MoneyTypeItem {
 export interface HistoryItem {
   prePayments: PrePayments[];
   instruments: Instruments[];
+}
+
+export interface ChiefWorkItem {
+  id: number;
+  building: string;
+  buildingSection: string;
+  workType: string;
+  total: number;
+  prePayment: number;
+  rest: number;
+  comment: string;
+}
+
+export interface ChiefWorksHeader {
+  total: number;
+  prePayment: number;
+  rest: number;
+  instrumentsTotal: number;
+}
+
+export interface ChiefWorksResponse {
+  items: ChiefWorkItem[];
+  header: ChiefWorksHeader;
+}
+
+export interface WorkTransaction {
+  id: number;
+  createdAt: string;
+  amount: number;
+  moneyType: string;
+  comment: string;
+}
+
+export interface ChiefInstrumentItem {
+  id: number;
+  building: string;
+  buildingSection: string;
+  workType: string;
+  createdAt: string;
+  name: string;
+  amount: number;
+  price: number;
+  total: number;
+}
+
+export interface ChiefInstrumentsResponse {
+  items: ChiefInstrumentItem[];
+  header: ChiefWorksHeader; // same shape as works header
 }
 
 export interface Instruments {
@@ -82,7 +144,7 @@ export interface ChiefCreateRequest {
   jobTitle: string;
   roles: RoleItem[];
   comment?: string | null;
-  status?: 'ACTIVE' | 'INACTIVE';
+  status?: "ACTIVE" | "INACTIVE";
 }
 
 export interface ChiefUpdateRequest {
@@ -95,7 +157,7 @@ export interface ChiefUpdateRequest {
   jobTitle: string;
   roles: RoleItem[];
   comment?: string | null;
-  status?: 'ACTIVE' | 'INACTIVE';
+  status?: "ACTIVE" | "INACTIVE";
 }
 
 // ======================================
