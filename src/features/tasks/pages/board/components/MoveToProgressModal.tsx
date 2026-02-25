@@ -36,7 +36,7 @@ import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumber
 import { PhoneNumberInput } from "@/components/common/inputs/PhoneNumberInput";
 import { useBrigadirs } from "../../work-plan/hooks/useWorkPlan";
 import { useEstimateResources } from "../hooks/useEstimateResources";
-import { useBuildings } from "../hooks/useBoardFilters";
+import { useUserBuildings } from "@/hooks/common/useBuildings";
 import { useBuildingSection } from "@/hooks/common/useBuildingSection";
 import {
   createWorkOrder,
@@ -94,9 +94,8 @@ export const MoveToProgressModal = ({
   const [createdWorkOrderId, setCreatedWorkOrderId] = useState<number | null>(
     null,
   );
-  const [effectivePermissions, setEffectivePermissions] = useState<
-    MoveToProgressModalProps["permissions"]
-  >(null);
+  const [effectivePermissions, setEffectivePermissions] =
+    useState<MoveToProgressModalProps["permissions"]>(null);
 
   useEffect(() => {
     setEffectivePermissions(permissions ?? null);
@@ -119,7 +118,12 @@ export const MoveToProgressModal = ({
         isDelete: Boolean(perm.isDelete),
       });
     }
-  }, [open, permissions?.isCreate, permissions?.isUpdateStatus, permissionsList]);
+  }, [
+    open,
+    permissions?.isCreate,
+    permissions?.isUpdateStatus,
+    permissionsList,
+  ]);
 
   const [brigadirOpen, setBrigadirOpen] = useState(false);
   const [brigadirSearch, setBrigadirSearch] = useState("");
@@ -143,7 +147,7 @@ export const MoveToProgressModal = ({
   const previousEstimateAmountsRef = useRef<Record<number, number | null>>({});
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  const { data: buildings = [] } = useBuildings();
+  const { buildings } = useUserBuildings();
   const { buildingSection } = useBuildingSection(buildingId);
 
   const [resourcesOpen, setResourcesOpen] = useState(true);
@@ -375,7 +379,10 @@ export const MoveToProgressModal = ({
   };
 
   const handleSubmit = async () => {
-    if (!effectivePermissions?.isCreate || !effectivePermissions?.isUpdateStatus) {
+    if (
+      !effectivePermissions?.isCreate ||
+      !effectivePermissions?.isUpdateStatus
+    ) {
       return;
     }
 
@@ -419,9 +426,7 @@ export const MoveToProgressModal = ({
       const res = await createWorkOrder(requestData);
       if (res.success) {
         const orderId =
-          (res as any).data?.data?.id ??
-          (res as any).data?.id ??
-          null;
+          (res as any).data?.data?.id ?? (res as any).data?.id ?? null;
         if (orderId != null) {
           setCreatedWorkOrderId(Number(orderId));
         }
@@ -434,7 +439,7 @@ export const MoveToProgressModal = ({
           comment: comment || null,
         });
         if (orderId == null) {
-        onOpenChange(false);
+          onOpenChange(false);
         }
       } else {
         toast.error("Хатолик", res.message);
@@ -706,13 +711,13 @@ export const MoveToProgressModal = ({
                             </tr>
                           </thead>
                           <tbody>
-                        {resourcesLoading && (
+                            {resourcesLoading && (
                               <tr>
                                 <td
                                   colSpan={12}
                                   className="px-4 py-8 text-center text-gray-500 text-sm"
                                 >
-                            Юкланмоқда...
+                                  Юкланмоқда...
                                 </td>
                               </tr>
                             )}
@@ -722,132 +727,128 @@ export const MoveToProgressModal = ({
                                   colSpan={12}
                                   className="px-4 py-8 text-center text-red-600 text-sm"
                                 >
-                            {resourcesError}
+                                  {resourcesError}
                                 </td>
                               </tr>
-                        )}
-                        {!resourcesLoading &&
-                          !resourcesError &&
-                          items.length === 0 && (
+                            )}
+                            {!resourcesLoading &&
+                              !resourcesError &&
+                              items.length === 0 && (
                                 <tr>
                                   <td
                                     colSpan={12}
                                     className="px-4 py-8 text-center text-gray-500 text-sm"
                                   >
-                              Маълумот топилмади
+                                    Маълумот топилмади
                                   </td>
                                 </tr>
-                          )}
-                        {!resourcesLoading &&
-                          !resourcesError &&
+                              )}
+                            {!resourcesLoading &&
+                              !resourcesError &&
                               items.length > 0 &&
-                          items.map((item) => {
-                            const checked = selectedIds.includes(
-                                    item.resourceTypeId,
-                            );
-                            const isDisabled =
-                                    tab === "TECHNIQUE"
-                                      ? false
-                                      : item.amount === 0;
-                                  const remaining =
-                                    (Number(item?.planAmount) ?? 0) -
-                                    (Number(item?.usedAmount) ?? 0);
+                              items.map((item) => {
+                                const checked = selectedIds.includes(
+                                  item.resourceTypeId,
+                                );
+                                const isDisabled =
+                                  tab === "TECHNIQUE"
+                                    ? false
+                                    : item.amount === 0;
+                                const remaining =
+                                  (Number(item?.planAmount) ?? 0) -
+                                  (Number(item?.usedAmount) ?? 0);
 
-                            return (
-                                    <tr
-                                key={`${item.resourceTypeId}-${item.code}`}
-                                      className={`border-b border-gray-100 ${
-                                  checked
-                                          ? "bg-blue-50/40"
-                                    : isDisabled
-                                            ? "bg-gray-50 opacity-60"
-                                            : "hover:bg-gray-50/50"
-                                      }`}
+                                return (
+                                  <tr
+                                    key={`${item.resourceTypeId}-${item.code}`}
+                                    className={`border-b border-gray-100 ${
+                                      checked
+                                        ? "bg-blue-50/40"
+                                        : isDisabled
+                                          ? "bg-gray-50 opacity-60"
+                                          : "hover:bg-gray-50/50"
+                                    }`}
+                                  >
+                                    <td
+                                      className="py-1.5 px-2 text-gray-900 whitespace-nowrap max-w-[180px] cursor-pointer"
+                                      title={
+                                        getDisplayName(item.materialType) || ""
+                                      }
                                     >
-                                      <td
-                                        className="py-1.5 px-2 text-gray-900 whitespace-nowrap max-w-[180px] cursor-pointer"
-                                        title={
-                                          getDisplayName(item.materialType) ||
-                                          ""
-                                        }
-                                      >
-                                        <div className="flex items-center gap-2">
-                                  {item.url ? (
-                                    <img
-                                      src={item.url}
-                                              alt=""
-                                              className="w-6 h-6 rounded object-cover border"
-                                            />
-                                          ) : null}
-                                          {(() => {
-                                            const name =
-                                              getDisplayName(
-                                                item.materialType,
-                                              ) || "—";
-                                            return name.length > 20
-                                              ? `${name.slice(0, 20)}…`
-                                              : name;
-                                          })()}
-                                    </div>
-                                      </td>
-                                      <td className="py-1.5 px-2 text-gray-600 whitespace-nowrap">
-                                        {item.code || "—"}
-                                      </td>
-                                      <td className="py-1.5 px-2 text-gray-600 whitespace-nowrap">
-                                        {item.unit || "—"}
-                                      </td>
-                                      {tab !== "TECHNIQUE" && (
-                                        <>
-                                          <td className="py-1.5 px-2 text-right whitespace-nowrap">
-                                            {formatNumber(item?.amount)}
-                                          </td>
-                                          <td className="py-1.5 px-2 text-right whitespace-nowrap">
-                                        {formatNumber(item?.planAmount)}
-                                          </td>
-                                          <td className="py-1.5 px-2 text-right whitespace-nowrap">
-                                        {formatNumber(item?.usedAmount)}
-                                          </td>
-                                          <td className="py-1.5 px-2 text-right whitespace-nowrap">
-                                            {formatNumber(remaining)}
-                                          </td>
-                                        </>
-                                      )}
-                                      {tab === "TECHNIQUE" && (
-                                        <td className="py-1 px-2">
+                                      <div className="flex items-center gap-2">
+                                        {item.url ? (
+                                          <img
+                                            src={item.url}
+                                            alt=""
+                                            className="w-6 h-6 rounded object-cover border"
+                                          />
+                                        ) : null}
+                                        {(() => {
+                                          const name =
+                                            getDisplayName(item.materialType) ||
+                                            "—";
+                                          return name.length > 20
+                                            ? `${name.slice(0, 20)}…`
+                                            : name;
+                                        })()}
+                                      </div>
+                                    </td>
+                                    <td className="py-1.5 px-2 text-gray-600 whitespace-nowrap">
+                                      {item.code || "—"}
+                                    </td>
+                                    <td className="py-1.5 px-2 text-gray-600 whitespace-nowrap">
+                                      {item.unit || "—"}
+                                    </td>
+                                    {tab !== "TECHNIQUE" && (
+                                      <>
+                                        <td className="py-1.5 px-2 text-right whitespace-nowrap">
+                                          {formatNumber(item?.amount)}
+                                        </td>
+                                        <td className="py-1.5 px-2 text-right whitespace-nowrap">
+                                          {formatNumber(item?.planAmount)}
+                                        </td>
+                                        <td className="py-1.5 px-2 text-right whitespace-nowrap">
+                                          {formatNumber(item?.usedAmount)}
+                                        </td>
+                                        <td className="py-1.5 px-2 text-right whitespace-nowrap">
+                                          {formatNumber(remaining)}
+                                        </td>
+                                      </>
+                                    )}
+                                    {tab === "TECHNIQUE" && (
+                                      <td className="py-1 px-2">
                                         <FormattedNumberInput
-                                            // @ts-ignore
+                                          // @ts-ignore
                                           value={
-                                              unitPrices?.[
-                                                  item.resourceTypeId
-                                              ] ??
+                                            unitPrices?.[item.resourceTypeId] ??
                                             item.price ??
                                             0
                                           }
                                           onChange={(value) => {
-                                              // @ts-ignore
-                                              updateUnitPrice(
-                                                item.resourceTypeId,
-                                                value,
-                                              );
+                                            // @ts-ignore
+                                            updateUnitPrice(
+                                              item.resourceTypeId,
+                                              value,
+                                            );
                                           }}
-                                            className="h-8 text-right w-full min-w-[70px]"
+                                          className="h-8 text-right w-full min-w-[70px]"
                                           allowDecimals={true}
                                           emptyWhenZero={true}
                                           placeholder="0"
                                         />
-                                        </td>
-                                      )}
-                                      {/* Quantity is READ-ONLY text as per request */}
-                                      <td className="py-1.5 px-2 text-right whitespace-nowrap font-medium text-gray-900">
-                                        {formatNumber(item.estimateAmount)}
                                       </td>
-                                    </tr>
-                            );
-                          })}
+                                    )}
+                                    {/* Quantity is READ-ONLY text as per request */}
+                                    <td className="py-1.5 px-2 text-right whitespace-nowrap font-medium text-gray-900">
+                                      {formatNumber(item.estimateAmount)}
+                                    </td>
+                                  </tr>
+                                );
+                              })}
                           </tbody>
                         </table>
                       </div>
-                        </div>
+                    </div>
                   </div>
                 )}
               </div>
@@ -1379,14 +1380,14 @@ export const MoveToProgressModal = ({
               Ёпиш
             </Button>
             {createdWorkOrderId != null && summaryConsumeItems.length > 0 && (
-                <Button
-                  onClick={handleConsumeResources}
-                  disabled={consumeLoading}
-                  className="bg-[#635bff] text-white hover:bg-[#5548e6]"
-                >
-                  {consumeLoading ? "Сарфланилмоқда..." : "Ресурсни сарфлаш"}
-                </Button>
-              )}
+              <Button
+                onClick={handleConsumeResources}
+                disabled={consumeLoading}
+                className="bg-[#635bff] text-white hover:bg-[#5548e6]"
+              >
+                {consumeLoading ? "Сарфланилмоқда..." : "Ресурсни сарфлаш"}
+              </Button>
+            )}
             <Button
               onClick={handleSubmit}
               disabled={

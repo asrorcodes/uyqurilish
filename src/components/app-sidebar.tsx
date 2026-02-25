@@ -196,6 +196,9 @@ export const AppSidebar = memo(function AppSidebar({
             {navMain.map((item) => {
               const isTasks = item.title === "Ишлар";
               const isResources = item.title === "Ресурслар";
+              const isSupplier = user?.roles?.some(
+                (r) => String(r).toUpperCase() === "SUPPLIER",
+              );
               const isResourceBoard = item.url === "/resource-board";
               const isSettings = item.title === "Созламалар";
               const Icon = item.icon;
@@ -344,23 +347,25 @@ export const AppSidebar = memo(function AppSidebar({
                             </NavLink>
                           </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
-                        <SidebarMenuSubItem>
-                          <SidebarMenuSubButton
-                            asChild
-                            isActive={
-                              location.pathname === "/resources" &&
-                              searchParams.get("tab") === "technique"
-                            }
-                          >
-                            <NavLink
-                              to="/resources?tab=technique"
-                              className="flex items-center gap-2"
+                        {!isSupplier && (
+                          <SidebarMenuSubItem>
+                            <SidebarMenuSubButton
+                              asChild
+                              isActive={
+                                location.pathname === "/resources" &&
+                                searchParams.get("tab") === "technique"
+                              }
                             >
-                              <Cpu className="size-4" />
-                              <span>Техникалар</span>
-                            </NavLink>
-                          </SidebarMenuSubButton>
-                        </SidebarMenuSubItem>
+                              <NavLink
+                                to="/resources?tab=technique"
+                                className="flex items-center gap-2"
+                              >
+                                <Cpu className="size-4" />
+                                <span>Техникалар</span>
+                              </NavLink>
+                            </SidebarMenuSubButton>
+                          </SidebarMenuSubItem>
+                        )}
                       </SidebarMenuSub>
                     )}
                   </SidebarMenuItem>

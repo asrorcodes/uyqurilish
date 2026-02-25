@@ -11,7 +11,7 @@ import { chiefCreate } from "@/features/chiefs/api/chiefApi";
 import { useRoles } from "@/features/chiefs/hooks/useChiefs";
 import type { ChiefCreateRequest } from "@/features/chiefs/types";
 import { useEstimateResources } from "../hooks/useEstimateResources";
-import { useBuildings } from "../hooks/useBoardFilters";
+import { useUserBuildings } from "@/hooks/common/useBuildings";
 import { useBuildingSection } from "@/hooks/common/useBuildingSection";
 import {
   getWorkOrder,
@@ -125,7 +125,7 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string>("");
   const toast = useAppToast();
 
-  const { data: buildings = [] } = useBuildings();
+  const { buildings } = useUserBuildings();
   const { buildingSection } = useBuildingSection(buildingId);
 
   const [resourcesOpen, setResourcesOpen] = useState(false);

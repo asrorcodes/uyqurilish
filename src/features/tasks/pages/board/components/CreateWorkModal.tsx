@@ -1,26 +1,27 @@
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { EditableCombobox } from '@/components/common/EditableCombobox';
-import { getWorkTypes, type WorkType } from '../api/workTypesApi';
-import { getBuildingSectionsByBuildingId } from '@/shared/common/buildingSectionApi';
-import { workCategories } from '@/shared/common/work-categories';
-import { useBuildings, useUnitsQuery } from '../hooks/useBoardFilters';
-import { createWork, type CreateWorkRequest } from '../api/boardApi';
-import { useAppToast } from '@/components/common/Toast';
-import type { BuildingSection } from '@/types/buildSection';
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { EditableCombobox } from "@/components/common/EditableCombobox";
+import { getWorkTypes, type WorkType } from "../api/workTypesApi";
+import { getBuildingSectionsByBuildingId } from "@/shared/common/buildingSectionApi";
+import { workCategories } from "@/shared/common/work-categories";
+import { useUnitsQuery } from "../hooks/useBoardFilters";
+import { useUserBuildings } from "@/hooks/common/useBuildings";
+import { createWork, type CreateWorkRequest } from "../api/boardApi";
+import { useAppToast } from "@/components/common/Toast";
+import type { BuildingSection } from "@/types/buildSection";
 import {
   useWorkOrderResourcePoolingForRequest,
   type WorkOrderResourceItemForRequest,
-} from '../hooks/useWorkOrderResourcePoolingForRequest';
-import { FormattedNumberInput } from '@/components/common/inputs/FormattedNumberInput';
+} from "../hooks/useWorkOrderResourcePoolingForRequest";
+import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
 import {
   Package,
   Wrench,
@@ -28,7 +29,7 @@ import {
   ChevronDown,
   ChevronUp,
   X,
-} from 'lucide-react';
+} from "lucide-react";
 
 interface CreateWorkModalProps {
   open: boolean;
@@ -43,19 +44,19 @@ export const CreateWorkModal = ({
 }: CreateWorkModalProps) => {
   const toast = useAppToast();
   const [submitting, setSubmitting] = useState(false);
-  const [buildingId, setBuildingId] = useState<string>('');
-  const [buildingSectionId, setBuildingSectionId] = useState<string>('');
-  const [categoryName, setCategoryName] = useState<string>('');
+  const [buildingId, setBuildingId] = useState<string>("");
+  const [buildingSectionId, setBuildingSectionId] = useState<string>("");
+  const [categoryName, setCategoryName] = useState<string>("");
   const [categoryId, setCategoryId] = useState<number>();
-  const [workTypeName, setWorkTypeName] = useState<string>('');
-  const [workCode, setWorkCode] = useState<string>('');
-  const [unit, setUnit] = useState<string>('');
+  const [workTypeName, setWorkTypeName] = useState<string>("");
+  const [workCode, setWorkCode] = useState<string>("");
+  const [unit, setUnit] = useState<string>("");
   const [amount, setAmount] = useState<number>(0);
   const [unitPrice, setUnitPrice] = useState<number>(0);
   const [moneyTypeId, setMoneyTypeId] = useState<number>(1);
-  const [start, setStart] = useState<string>('');
-  const [end, setEnd] = useState<string>('');
-  const [comment, setComment] = useState<string>('');
+  const [start, setStart] = useState<string>("");
+  const [end, setEnd] = useState<string>("");
+  const [comment, setComment] = useState<string>("");
   const [resourcesOpen, setResourcesOpen] = useState(false);
 
   // Refs for number inputs
@@ -64,7 +65,7 @@ export const CreateWorkModal = ({
 
   // Lookup data states
   const [buildingSections, setBuildingSections] = useState<BuildingSection[]>(
-    []
+    [],
   );
   const [categories, setCategories] = useState<
     Array<{ id: number; name: string }>
@@ -77,7 +78,7 @@ export const CreateWorkModal = ({
   // Get units from hook (board filters bilan bir xil cache – bitta so'rov)
   const { data: units = [] } = useUnitsQuery();
   // Get buildings from hook (board filters bilan bir xil cache)
-  const { data: buildings = [], isLoading: buildingsLoading } = useBuildings();
+  const { buildings, loading: buildingsLoading } = useUserBuildings();
 
   // Resource pooling hook
   const {
@@ -109,8 +110,8 @@ export const CreateWorkModal = ({
   const getTodayDate = useCallback(() => {
     const today = new Date();
     const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, '0');
-    const day = String(today.getDate()).padStart(2, '0');
+    const month = String(today.getMonth() + 1).padStart(2, "0");
+    const day = String(today.getDate()).padStart(2, "0");
     return `${year}-${month}-${day}`;
   }, []);
 
@@ -132,7 +133,7 @@ export const CreateWorkModal = ({
           // Set default date
           setStart(getTodayDate());
         } catch (err) {
-          console.error('Error fetching lookup data:', err);
+          console.error("Error fetching lookup data:", err);
         } finally {
           setLoading(false);
         }
@@ -146,7 +147,7 @@ export const CreateWorkModal = ({
     setTempWorkTypes(
       workTypes.filter((item) => {
         return item.category_id === categoryId;
-      })
+      }),
     );
   }, [categoryId, workTypes]);
 
@@ -158,11 +159,11 @@ export const CreateWorkModal = ({
           const sectionsRes = await getBuildingSectionsByBuildingId(
             Number(buildingId),
             0,
-            1000
+            1000,
           );
           setBuildingSections(sectionsRes.data || []);
         } catch (err) {
-          console.error('Error fetching building sections:', err);
+          console.error("Error fetching building sections:", err);
           setBuildingSections([]);
         }
       };
@@ -170,26 +171,26 @@ export const CreateWorkModal = ({
       fetchBuildingSections();
     } else {
       setBuildingSections([]);
-      setBuildingSectionId(''); // Reset building section when building changes
+      setBuildingSectionId(""); // Reset building section when building changes
     }
   }, [open, buildingId]);
 
   // Reset form when dialog closes
   useEffect(() => {
     if (!open) {
-      setBuildingId('');
-      setBuildingSectionId('');
-      setCategoryName('');
+      setBuildingId("");
+      setBuildingSectionId("");
+      setCategoryName("");
       setCategoryId(undefined);
-      setWorkTypeName('');
-      setWorkCode('');
-      setUnit('');
+      setWorkTypeName("");
+      setWorkCode("");
+      setUnit("");
       setAmount(0);
       setUnitPrice(0);
       setMoneyTypeId(1);
       setStart(getTodayDate());
-      setEnd('');
-      setComment('');
+      setEnd("");
+      setComment("");
       setResourcesOpen(false);
       setErrors({});
     }
@@ -202,7 +203,7 @@ export const CreateWorkModal = ({
         label: building.name,
         value: String(building.id),
       })),
-    [buildings]
+    [buildings],
   );
 
   const buildingSectionOptions = useMemo(
@@ -211,7 +212,7 @@ export const CreateWorkModal = ({
         label: section.name,
         value: String(section.id),
       })),
-    [buildingSections]
+    [buildingSections],
   );
 
   const categoryOptions = useMemo(
@@ -220,7 +221,7 @@ export const CreateWorkModal = ({
         label: cat.name,
         value: String(cat.id),
       })),
-    [categories]
+    [categories],
   );
 
   const workTypeOptions = useMemo(() => {
@@ -236,7 +237,7 @@ export const CreateWorkModal = ({
         label: u.code,
         value: u.code,
       })),
-    [units]
+    [units],
   );
 
   // Handle unit selection
@@ -246,18 +247,18 @@ export const CreateWorkModal = ({
 
   // Format number with thousands separator
   const formatNumberDisplay = (value: number): string => {
-    if (!value && value !== 0) return '';
+    if (!value && value !== 0) return "";
     const num = Number(value);
-    if (isNaN(num)) return '';
+    if (isNaN(num)) return "";
     // Format with comma as thousands separator
-    return num.toLocaleString('en-US');
+    return num.toLocaleString("en-US");
   };
 
   // Parse formatted number back to number
   const parseFormattedNumber = (value: string): number => {
     if (!value) return 0;
     // Remove all commas
-    const cleaned = value.replace(/,/g, '');
+    const cleaned = value.replace(/,/g, "");
     const num = Number(cleaned);
     return isNaN(num) ? 0 : num;
   };
@@ -266,7 +267,7 @@ export const CreateWorkModal = ({
   const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     // Allow only numbers, commas, and decimal points
-    const cleaned = value.replace(/[^\d.,]/g, '');
+    const cleaned = value.replace(/[^\d.,]/g, "");
     const num = parseFormattedNumber(cleaned);
     setAmount(num);
   };
@@ -275,7 +276,7 @@ export const CreateWorkModal = ({
   const handleUnitPriceChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     // Allow only numbers, commas, and decimal points
-    const cleaned = value.replace(/[^\d.,]/g, '');
+    const cleaned = value.replace(/[^\d.,]/g, "");
     const num = parseFormattedNumber(cleaned);
     setUnitPrice(num);
   };
@@ -292,7 +293,7 @@ export const CreateWorkModal = ({
         const amount = resourcesQuantities[item.resourceTypeId] ?? 0;
         const price =
           resourcesUnitPrices[item.resourceTypeId] ??
-          (tab === 'TECHNIQUE' ? item.price ?? 0 : 0);
+          (tab === "TECHNIQUE" ? (item.price ?? 0) : 0);
         return {
           resourceTypeId: item.resourceTypeId,
           unitPrice: price > 0 ? price : null,
@@ -312,35 +313,35 @@ export const CreateWorkModal = ({
     const newErrors: Record<string, string> = {};
 
     if (!buildingId) {
-      newErrors.buildingId = 'Объект номи мажбурий';
+      newErrors.buildingId = "Объект номи мажбурий";
     }
     if (!buildingSectionId) {
-      newErrors.buildingSectionId = 'Объект бўлими мажбурий';
+      newErrors.buildingSectionId = "Объект бўлими мажбурий";
     }
     if (!categoryName || !categoryName.trim()) {
-      newErrors.categoryName = 'Категория мажбурий';
+      newErrors.categoryName = "Категория мажбурий";
     }
     if (!workTypeName || !workTypeName.trim()) {
-      newErrors.workTypeName = 'Иш тури мажбурий';
+      newErrors.workTypeName = "Иш тури мажбурий";
     }
     if (!workCode || !workCode.trim()) {
-      newErrors.workCode = 'Иш коди мажбурий';
+      newErrors.workCode = "Иш коди мажбурий";
     }
     if (!unit || !unit.trim()) {
-      newErrors.unit = 'Бирлик мажбурий';
+      newErrors.unit = "Бирлик мажбурий";
     }
     if (!amount || amount <= 0) {
-      newErrors.amount = 'Миқдор мусбат сон бўлиши керак';
+      newErrors.amount = "Миқдор мусбат сон бўлиши керак";
     }
     if (!unitPrice || unitPrice <= 0) {
-      newErrors.unitPrice = 'Бирлик нархи мусбат сон бўлиши керак';
+      newErrors.unitPrice = "Бирлик нархи мусбат сон бўлиши керак";
     }
     if (!start) {
-      newErrors.start = 'Бошланиш санаси мажбурий';
+      newErrors.start = "Бошланиш санаси мажбурий";
     }
     // Тугаш сана optional - agar kiritilgan bo'lsa tekshirish
     if (end && start && new Date(start) > new Date(end)) {
-      newErrors.end = 'Тугаш санаси бошланиш санасидан кейин бўлиши керак';
+      newErrors.end = "Тугаш санаси бошланиш санасидан кейин бўлиши керак";
     }
 
     setErrors(newErrors);
@@ -370,13 +371,13 @@ export const CreateWorkModal = ({
       const resources = selectedResources
         .filter((r) => r.amount > 0)
         .map((r) => ({
-          type: (r.tab || 'MATERIAL') as
-            | 'MATERIAL'
-            | 'INSTRUMENT'
-            | 'TECHNIQUE',
-          resourceCode: r.code || '',
-          resourceName: r.name || '',
-          unit: r.unit || '',
+          type: (r.tab || "MATERIAL") as
+            | "MATERIAL"
+            | "INSTRUMENT"
+            | "TECHNIQUE",
+          resourceCode: r.code || "",
+          resourceName: r.name || "",
+          unit: r.unit || "",
           amount: r.amount,
           // Barcha turlar uchun unitPrice yuboriladi
           unitPrice: r.unitPrice || 0,
@@ -399,14 +400,14 @@ export const CreateWorkModal = ({
       };
 
       await createWork(requestData);
-      toast.success('Muvaffaqiyatli', 'Иш муваффақиятли яратилди');
+      toast.success("Muvaffaqiyatli", "Иш муваффақиятли яратилди");
       onOpenChange(false);
       onSuccess?.();
     } catch (error: any) {
-      console.error('Error creating work:', error);
+      console.error("Error creating work:", error);
       toast.error(
-        'Xatolik',
-        error?.response?.data?.message || 'Иш яратишда хатолик'
+        "Xatolik",
+        error?.response?.data?.message || "Иш яратишда хатолик",
       );
     } finally {
       setSubmitting(false);
@@ -465,25 +466,25 @@ export const CreateWorkModal = ({
   const formatNumber = useCallback(
     (value: number | null | undefined): string => {
       if (value === null || value === undefined || isNaN(value)) {
-        return '0';
+        return "0";
       }
       const num = Number(value);
       const rounded = Math.round(num * 1000) / 1000;
-      return rounded.toLocaleString('en-US', {
+      return rounded.toLocaleString("en-US", {
         minimumFractionDigits: 0,
         maximumFractionDigits: 3,
       });
     },
-    []
+    [],
   );
 
   // Format number with all decimal places
   const formatNumberWithDecimals = (value: number) => {
     const num = Number(value || 0);
-    const parts = num.toString().split('.');
+    const parts = num.toString().split(".");
     const integerPart = parts[0];
-    const decimalPart = parts[1] || '';
-    const formattedInteger = parseInt(integerPart, 10).toLocaleString('en-US', {
+    const decimalPart = parts[1] || "";
+    const formattedInteger = parseInt(integerPart, 10).toLocaleString("en-US", {
       minimumFractionDigits: 0,
       maximumFractionDigits: 3,
     });
@@ -493,8 +494,8 @@ export const CreateWorkModal = ({
   };
 
   const getDisplayName = (name: string, max = 28) => {
-    if (!name) return '-';
-    return name.length > max ? name.slice(0, max) + '…' : name;
+    if (!name) return "-";
+    return name.length > max ? name.slice(0, max) + "…" : name;
   };
 
   return (
@@ -519,7 +520,7 @@ export const CreateWorkModal = ({
                     onClick={() => setResourcesOpen(!resourcesOpen)}
                     disabled={!buildingId}
                     className={`w-full flex items-center justify-between px-4 py-3 bg-gray-50 hover:bg-gray-100 transition-colors ${
-                      !buildingId ? 'opacity-50 cursor-not-allowed' : ''
+                      !buildingId ? "opacity-50 cursor-not-allowed" : ""
                     }`}
                   >
                     <div className="flex items-center gap-2">
@@ -547,21 +548,21 @@ export const CreateWorkModal = ({
                         <div className="flex gap-2 bg-gray-100 rounded-full p-1">
                           <button
                             className={`flex items-center gap-2 px-4 py-2 rounded-full ${
-                              resourcesTab === 'MATERIAL'
-                                ? 'bg-white shadow border'
-                                : 'text-gray-600'
+                              resourcesTab === "MATERIAL"
+                                ? "bg-white shadow border"
+                                : "text-gray-600"
                             }`}
-                            onClick={() => setResourcesTab('MATERIAL')}
+                            onClick={() => setResourcesTab("MATERIAL")}
                           >
                             <Package size={16} /> Материал
                           </button>
                           <button
                             className={`flex items-center gap-2 px-4 py-2 rounded-full ${
-                              resourcesTab === 'INSTRUMENT'
-                                ? 'bg-white shadow border'
-                                : 'text-gray-600'
+                              resourcesTab === "INSTRUMENT"
+                                ? "bg-white shadow border"
+                                : "text-gray-600"
                             }`}
-                            onClick={() => setResourcesTab('INSTRUMENT')}
+                            onClick={() => setResourcesTab("INSTRUMENT")}
                           >
                             <Wrench size={16} /> Инструмент
                           </button>
@@ -625,10 +626,10 @@ export const CreateWorkModal = ({
                             resourcesItems.map(
                               (
                                 item: WorkOrderResourceItemForRequest,
-                                index: number
+                                index: number,
                               ) => {
                                 const checked = resourcesSelectedIds.includes(
-                                  item.resourceTypeId
+                                  item.resourceTypeId,
                                 );
                                 const qty =
                                   resourcesQuantities[item.resourceTypeId] ?? 0;
@@ -640,8 +641,8 @@ export const CreateWorkModal = ({
                                     key={`${item.resourceTypeId}-${item.code}-${index}`}
                                     className={`px-4 py-3 rounded-md transition ${
                                       checked
-                                        ? 'bg-blue-50/40'
-                                        : 'hover:bg-gray-50'
+                                        ? "bg-blue-50/40"
+                                        : "hover:bg-gray-50"
                                     }`}
                                   >
                                     <div className="flex items-center gap-3">
@@ -654,7 +655,7 @@ export const CreateWorkModal = ({
                                           onError={(e) => {
                                             // @ts-ignore
                                             e.currentTarget.style.display =
-                                              'none';
+                                              "none";
                                           }}
                                         />
                                       ) : (
@@ -662,10 +663,10 @@ export const CreateWorkModal = ({
                                           {(
                                             item.name ||
                                             item.materialType ||
-                                            '—'
+                                            "—"
                                           )
                                             .toString()
-                                            .charAt(0) || '—'}
+                                            .charAt(0) || "—"}
                                         </div>
                                       )}
 
@@ -679,10 +680,10 @@ export const CreateWorkModal = ({
                                           >
                                             {item.name ||
                                               item.materialType ||
-                                              '-'}
+                                              "-"}
                                           </div>
                                           <span className="text-xs bg-gray-100 border rounded px-2 py-0.5">
-                                            {item.unit || '-'}
+                                            {item.unit || "-"}
                                           </span>
                                           <span className="text-xs text-gray-500">
                                             {item.code}
@@ -690,27 +691,27 @@ export const CreateWorkModal = ({
                                         </div>
 
                                         <div className="flex flex-wrap items-center gap-3 text-sm mt-1">
-                                          {resourcesTab !== 'TECHNIQUE' && (
+                                          {resourcesTab !== "TECHNIQUE" && (
                                             <span className="text-blue-600 font-medium">
-                                              Омборда:{' '}
+                                              Омборда:{" "}
                                               {item?.amount.toLocaleString(
-                                                'en-US',
+                                                "en-US",
                                                 {
                                                   minimumFractionDigits: 0,
                                                   maximumFractionDigits: 3,
-                                                }
+                                                },
                                               ) || 0}
                                             </span>
                                           )}
-                                          {resourcesTab === 'TECHNIQUE' && (
+                                          {resourcesTab === "TECHNIQUE" && (
                                             <span className="text-blue-600 font-medium">
-                                              Бирлик нарх:{' '}
+                                              Бирлик нарх:{" "}
                                               {item?.price?.toLocaleString(
-                                                'en-US',
+                                                "en-US",
                                                 {
                                                   minimumFractionDigits: 0,
                                                   maximumFractionDigits: 3,
-                                                }
+                                                },
                                               ) || 0}
                                             </span>
                                           )}
@@ -718,7 +719,7 @@ export const CreateWorkModal = ({
                                       </div>
 
                                       {/* Input fields */}
-                                      {resourcesTab === 'TECHNIQUE' ? (
+                                      {resourcesTab === "TECHNIQUE" ? (
                                         <div className="flex items-end gap-3">
                                           <div className="w-[80px]">
                                             <div className="text-xs text-gray-500 mb-1">
@@ -729,13 +730,13 @@ export const CreateWorkModal = ({
                                               onChange={(value) => {
                                                 updateResourceQuantity(
                                                   item.resourceTypeId,
-                                                  value
+                                                  value,
                                                 );
                                                 // Auto-select if value > 0, auto-deselect if value === 0
                                                 if (value > 0 && !checked) {
                                                   toggleResourceSelect(
                                                     item.resourceTypeId,
-                                                    item
+                                                    item,
                                                   );
                                                 } else if (
                                                   value === 0 &&
@@ -743,7 +744,7 @@ export const CreateWorkModal = ({
                                                 ) {
                                                   toggleResourceSelect(
                                                     item.resourceTypeId,
-                                                    item
+                                                    item,
                                                   );
                                                 }
                                               }}
@@ -768,7 +769,7 @@ export const CreateWorkModal = ({
                                               onChange={(value) => {
                                                 updateResourceUnitPrice(
                                                   item.resourceTypeId,
-                                                  value
+                                                  value,
                                                 );
                                               }}
                                               disabled={isDisabled}
@@ -790,13 +791,13 @@ export const CreateWorkModal = ({
                                               onChange={(value) => {
                                                 updateResourceQuantity(
                                                   item.resourceTypeId,
-                                                  value
+                                                  value,
                                                 );
                                                 // Auto-select if value > 0, auto-deselect if value === 0
                                                 if (value > 0 && !checked) {
                                                   toggleResourceSelect(
                                                     item.resourceTypeId,
-                                                    item
+                                                    item,
                                                   );
                                                 } else if (
                                                   value === 0 &&
@@ -804,7 +805,7 @@ export const CreateWorkModal = ({
                                                 ) {
                                                   toggleResourceSelect(
                                                     item.resourceTypeId,
-                                                    item
+                                                    item,
                                                   );
                                                 }
                                               }}
@@ -827,7 +828,7 @@ export const CreateWorkModal = ({
                                               onChange={(value) => {
                                                 updateResourceUnitPrice(
                                                   item.resourceTypeId,
-                                                  value
+                                                  value,
                                                 );
                                               }}
                                               disabled={isDisabled}
@@ -842,7 +843,7 @@ export const CreateWorkModal = ({
                                     </div>
                                   </div>
                                 );
-                              }
+                              },
                             )}
                         </div>
 
@@ -853,8 +854,8 @@ export const CreateWorkModal = ({
                               {resourcesPage * resourcesSize + 1}-
                               {Math.min(
                                 (resourcesPage + 1) * resourcesSize,
-                                resourcesTotal
-                              )}{' '}
+                                resourcesTotal,
+                              )}{" "}
                               / {resourcesTotal}
                             </div>
                             <select
@@ -888,7 +889,7 @@ export const CreateWorkModal = ({
                               .map((_, i) => i)
                               .filter((i) => {
                                 const totalPages = Math.ceil(
-                                  resourcesTotal / resourcesSize
+                                  resourcesTotal / resourcesSize,
                                 );
                                 if (totalPages <= 7) return true;
                                 if (i === 0 || i === totalPages - 1)
@@ -915,15 +916,15 @@ export const CreateWorkModal = ({
                                     <Button
                                       variant={
                                         resourcesPage === i
-                                          ? 'default'
-                                          : 'outline'
+                                          ? "default"
+                                          : "outline"
                                       }
                                       size="sm"
                                       onClick={() => setResourcesPage(i)}
                                       className={
                                         resourcesPage === i
-                                          ? 'bg-blue-600 text-white'
-                                          : ''
+                                          ? "bg-blue-600 text-white"
+                                          : ""
                                       }
                                     >
                                       {i + 1}
@@ -938,7 +939,7 @@ export const CreateWorkModal = ({
                                 setResourcesPage((p) =>
                                   (p + 1) * resourcesSize < resourcesTotal
                                     ? p + 1
-                                    : p
+                                    : p,
                                 )
                               }
                               disabled={
@@ -970,14 +971,14 @@ export const CreateWorkModal = ({
                                 >
                                   <div className="flex items-center gap-2 flex-1">
                                     <span className="font-medium">
-                                      {getDisplayName(r.name || '-', 30)}
+                                      {getDisplayName(r.name || "-", 30)}
                                     </span>
                                     <span className="text-gray-500">
-                                      {qty.toLocaleString('en-US', {
+                                      {qty.toLocaleString("en-US", {
                                         minimumFractionDigits: 0,
                                         maximumFractionDigits: 3,
-                                      })}{' '}
-                                      {r.unit || 'дона'}
+                                      })}{" "}
+                                      {r.unit || "дона"}
                                     </span>
                                     {price > 0 && (
                                       <>
@@ -991,7 +992,10 @@ export const CreateWorkModal = ({
                                   <div className="flex items-center gap-3">
                                     {price > 0 && (
                                       <span className="font-semibold text-blue-600">
-                                        = {formatNumberWithDecimals(totalPrice)}{' '}
+                                        ={" "}
+                                        {formatNumberWithDecimals(
+                                          totalPrice,
+                                        )}{" "}
                                       </span>
                                     )}
                                     <button
@@ -999,12 +1003,12 @@ export const CreateWorkModal = ({
                                         const item = resourcesItems.find(
                                           (i) =>
                                             i.resourceTypeId ===
-                                            r.resourceTypeId
+                                            r.resourceTypeId,
                                         );
                                         if (item) {
                                           toggleResourceSelect(
                                             item.resourceTypeId,
-                                            item
+                                            item,
                                           );
                                         }
                                       }}
@@ -1069,14 +1073,14 @@ export const CreateWorkModal = ({
                         onChange={setBuildingSectionId}
                         placeholder={
                           buildingId
-                            ? 'Объект бўлимини танланг'
-                            : 'Аввал объект танланг'
+                            ? "Объект бўлимини танланг"
+                            : "Аввал объект танланг"
                         }
                         searchPlaceholder="Қидириш..."
                         emptyMessage={
                           buildingId
-                            ? 'Топилмади'
-                            : 'Аввал объект номини танланг'
+                            ? "Топилмади"
+                            : "Аввал объект номини танланг"
                         }
                         allowCustomValue={true}
                         disabled={!buildingId || buildingsLoading}
@@ -1103,7 +1107,7 @@ export const CreateWorkModal = ({
                         }))}
                         onChange={(val) => {
                           const category = categories.find(
-                            (item) => item.name === val
+                            (item) => item.name === val,
                           );
                           if (category) {
                             setCategoryId(category.id);
@@ -1139,7 +1143,7 @@ export const CreateWorkModal = ({
                         onChange={(value) => {
                           // Check if it's a work type from the list
                           const workType = workTypes.find(
-                            (wt) => wt.name === value
+                            (wt) => wt.name === value,
                           );
                           if (workType) {
                             setWorkTypeName(workType.name);
@@ -1212,7 +1216,7 @@ export const CreateWorkModal = ({
                       <Input
                         ref={amountInputRef}
                         type="text"
-                        value={amount === 0 ? '' : formatNumberDisplay(amount)}
+                        value={amount === 0 ? "" : formatNumberDisplay(amount)}
                         onChange={handleAmountChange}
                         onFocus={handleInputFocus}
                         placeholder="Миқдор"
@@ -1233,7 +1237,7 @@ export const CreateWorkModal = ({
                         ref={unitPriceInputRef}
                         type="text"
                         value={
-                          unitPrice === 0 ? '' : formatNumberDisplay(unitPrice)
+                          unitPrice === 0 ? "" : formatNumberDisplay(unitPrice)
                         }
                         onChange={handleUnitPriceChange}
                         onFocus={handleInputFocus}
@@ -1330,7 +1334,7 @@ export const CreateWorkModal = ({
               disabled={!isFormValid || submitting}
               className="bg-[#635bff] hover:bg-[#5548d9] text-white"
             >
-              {submitting ? 'Сакланилмоқда...' : 'Сақлаш'}
+              {submitting ? "Сакланилмоқда..." : "Сақлаш"}
             </Button>
           </div>
         </DialogContent>

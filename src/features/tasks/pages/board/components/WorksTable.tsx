@@ -8,7 +8,6 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import {
-  getWorksTableDetail,
   type WorksTableItem,
   type WorksTableDetail,
 } from '../api/boardApi';
@@ -294,12 +293,12 @@ export const WorksTable = memo(function WorksTable({
         setModalOpen(true);
 
         // 2. Load full details in background
-        const detailResponse = await getWorksTableDetail(item.id);
-        const detail = detailResponse.data;
+        // const detailResponse = await getWorksTableDetail(item.id);
+        // const detail = detailResponse.data;
 
-        // 3. Update with full data
-        const fullBoardWorkItem = transformDetailToBoardWorkItem(detail);
-        setSelectedWork(fullBoardWorkItem);
+        // // 3. Update with full data
+        // const fullBoardWorkItem = transformDetailToBoardWorkItem(detail);
+        // setSelectedWork(fullBoardWorkItem);
       } catch (error: any) {
         console.error('Error fetching work detail:', error);
         // Don't close modal, just show error

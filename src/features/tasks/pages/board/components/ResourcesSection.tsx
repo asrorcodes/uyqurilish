@@ -31,6 +31,7 @@ import type {
   CreateResourceTypeRequest,
 } from "../api/boardApi";
 import type { BoardWorkItem } from "../types";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
 
 type ResourceTab = "MATERIAL" | "INSTRUMENT" | "TECHNIQUE";
 type WorkStatus = "IN_PROGRESS" | "PENDING" | "FINISHED" | "ARCHIVED" | null;
@@ -155,6 +156,16 @@ export const ResourcesSection = memo(function ResourcesSection({
 }: ResourcesSectionProps) {
   const { categoriesAll } = useCategories();
   const { unit: unitsList } = useUnits();
+  const { user } = useAuthStore();
+  const isPTO = useMemo(
+    () => (user?.roles ?? []).some((r) => String(r).toUpperCase() === "PTO"),
+    [user?.roles],
+  );
+  const isACCOUNTANT = useMemo(
+    () =>
+      (user?.roles ?? []).some((r) => String(r).toUpperCase() === "ACCOUNTANT"),
+    [user?.roles],
+  );
   const categoryOptions = useMemo(
     () =>
       categoriesAll?.map((c: { name: string }) => ({
@@ -573,7 +584,11 @@ export const ResourcesSection = memo(function ResourcesSection({
                       </th>
                     )}
                     {(canEditResources || isForeman) &&
-                      work?.status !== "FINISHED" && (
+                      work?.status !== "FINISHED" &&
+                      work?.status !== "ARCHIVED" &&
+                      !isACCOUNTANT &&
+                      !isPTO &&
+                      work?.status !== "IN_PROGRESS" && (
                         <th className="text-right py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap min-w-[90px]">
                           Миқдор
                         </th>
@@ -789,7 +804,11 @@ export const ResourcesSection = memo(function ResourcesSection({
                             </td>
                           )}
                           {(canEditResources || isForeman) &&
-                            work?.status !== "ARCHIVED" && (
+                            work?.status !== "ARCHIVED" &&
+                            !isACCOUNTANT &&
+                            !isPTO &&
+                            work?.status !== "IN_PROGRESS" &&
+                            !(isForeman && work?.status === "FINISHED") && (
                               <td className="py-1 px-2">
                                 {canEditQuantity ? (
                                   <>
