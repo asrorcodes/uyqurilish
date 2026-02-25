@@ -1,36 +1,43 @@
-import { useCallback, useMemo } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useMemo } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   chiefsGet,
   chiefCreate,
   chiefUpdate,
   chiefDelete,
+  getChiefJobs,
   type ChiefsParams,
-} from '../api/chiefApi';
+} from "../api/chiefApi";
 import type {
   ChiefCreateRequest,
   ChiefUpdateRequest,
   RoleItem,
   ChiefDisplayItem,
-} from '../types/index';
-import type { ChiefResponse } from '../types/index';
-import { useRolesQuery } from '@/hooks/common/useRoles';
-import { useMoneyTypesQuery } from '@/features/employees/hooks/useEmployees';
+  ChiefsHeader,
+} from "../types/index";
+import { useRolesQuery } from "@/hooks/common/useRoles";
+import { useMoneyTypesQuery } from "@/features/employees/hooks/useEmployees";
 
 // Stabil query key
 const chiefsQueryKey = (params: ChiefsParams) =>
   [
-    'chiefs',
+    "chiefs",
     params.page ?? 0,
-    params.size ?? 10,
-    params.search ?? '',
-    params.status ?? '',
+    params.size ?? 100,
+    params.search ?? "",
     JSON.stringify(params.buildingId ?? []),
-    params.roleId ?? '',
+    JSON.stringify(params.job ?? []),
     JSON.stringify(params.sorts ?? []),
-    params.start ?? '',
-    params.end ?? '',
+    params.start ?? "",
+    params.end ?? "",
   ] as const;
+
+const DEFAULT_HEADER: ChiefsHeader = {
+  total: 0,
+  prePayment: 0,
+  rest: 0,
+  instrumentsTotal: 0,
+};
 
 // ======================================
 // CHIEFS HOOK (React Query – bitta so'rov, cache)
@@ -45,20 +52,20 @@ export const useChiefs = (params: ChiefsParams) => {
     isLoading: loading,
     error: queryError,
     refetch: queryRefetch,
-  } = useQuery<ChiefResponse<ChiefDisplayItem>>({
+  } = useQuery({
     queryKey,
     queryFn: () => chiefsGet(params),
     staleTime: 60 * 1000,
   });
 
-  const chiefs = data?.data ?? [];
-  const metadata = data?.metadata ?? { page: 0, size: 10, total: 0 };
+  const chiefs: ChiefDisplayItem[] = data?.data?.items ?? [];
+  const header: ChiefsHeader = data?.data?.header ?? DEFAULT_HEADER;
   const error = queryError
-    ? (queryError as Error)?.message ?? "Ma'lumot yuklashda xatolik yuz berdi"
+    ? ((queryError as Error)?.message ?? "Ma'lumot yuklashda xatolik yuz berdi")
     : null;
 
   const invalidate = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: ['chiefs'] });
+    queryClient.invalidateQueries({ queryKey: ["chiefs"] });
   }, [queryClient]);
 
   const createChief = useCallback(
@@ -76,7 +83,7 @@ export const useChiefs = (params: ChiefsParams) => {
         return { success: false, error: errorMessage };
       }
     },
-    [invalidate, queryRefetch]
+    [invalidate, queryRefetch],
   );
 
   const updateChief = useCallback(
@@ -90,11 +97,11 @@ export const useChiefs = (params: ChiefsParams) => {
         const errorMessage =
           err?.response?.data?.message ||
           err?.message ||
-          'Birgador yangilashda xatolik';
+          "Birgador yangilashda xatolik";
         return { success: false, error: errorMessage };
       }
     },
-    [invalidate, queryRefetch]
+    [invalidate, queryRefetch],
   );
 
   const deleteChief = useCallback(
@@ -112,16 +119,16 @@ export const useChiefs = (params: ChiefsParams) => {
         return { success: false, error: errorMessage };
       }
     },
-    [invalidate, queryRefetch]
+    [invalidate, queryRefetch],
   );
 
   const refetch = useCallback(() => queryRefetch(), [queryRefetch]);
 
   return {
     chiefs,
+    header,
     loading,
     error,
-    metadata,
     createChief,
     updateChief,
     deleteChief,
@@ -130,32 +137,57 @@ export const useChiefs = (params: ChiefsParams) => {
 };
 
 // ======================================
-// MONEY TYPES HOOK (legacy – boshqa sahifalarda useMoneyTypesQuery ishlatiladi)
+// MONEY TYPES HOOK
 // ======================================
 
 export const useMoneyTypes = () => {
-  const { data: moneyTypes = [], isLoading: loading, error: queryError } = useMoneyTypesQuery();
+  const {
+    data: moneyTypes = [],
+    isLoading: loading,
+    error: queryError,
+  } = useMoneyTypesQuery();
   return {
     moneyTypes,
     loading,
-    error: queryError ? (queryError as Error)?.message ?? 'Pul birliklari yuklashda xatolik' : null,
+    error: queryError
+      ? ((queryError as Error)?.message ?? "Pul birliklari yuklashda xatolik")
+      : null,
   };
 };
 
 // ======================================
-// ROLES HOOK – common useRolesQuery cache (/hr/staffs/roles bitta so'rov)
+// ROLES HOOK
 // ======================================
 
 export const useRoles = () => {
-  const { data: roles = [], isLoading: loading, error: queryError } = useRolesQuery();
+  const {
+    data: roles = [],
+    isLoading: loading,
+    error: queryError,
+  } = useRolesQuery();
   const chiefRole = useMemo(
-    () => roles.find((r) => r.name === 'app_chief') ?? null,
-    [roles]
+    () => roles.find((r) => r.name === "app_chief") ?? null,
+    [roles],
   ) as RoleItem | null;
   return {
     roles,
     chiefRole,
     loading,
-    error: queryError ? (queryError as Error)?.message ?? 'Rollarni yuklashda xatolik' : null,
+    error: queryError
+      ? ((queryError as Error)?.message ?? "Rollarni yuklashda xatolik")
+      : null,
   };
+};
+
+// ======================================
+// CHIEF JOBS HOOK – mavjud kasblar ro'yxati
+// ======================================
+
+export const useChiefJobs = () => {
+  const { data: jobs = [], isLoading } = useQuery<string[]>({
+    queryKey: ["chiefs", "jobs"],
+    queryFn: getChiefJobs,
+    staleTime: 5 * 60 * 1000, // 5 daqiqa
+  });
+  return { jobs, isLoading };
 };

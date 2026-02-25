@@ -28,11 +28,6 @@ export function useWorksTableModal({
     [createPartialBoardWorkItem],
   );
 
-  const closeModal = useCallback(() => {
-    setModalOpen(false);
-    setSelectedWork(null);
-  }, []);
-
   const handleRowClick = useCallback(
     async (item: WorksTableItem) => {
       try {

@@ -11,7 +11,6 @@
 import { useState, useMemo, useCallback, useRef } from 'react';
 import { DataTable } from '@/components/common/DataTable';
 import { useEmployees, useMoneyTypesQuery } from '../hooks/useEmployees';
-import { useBuildings } from '@/hooks/common/useBuildings';
 import { useRoles } from '@/hooks/common/useRoles';
 import { useEmployeeFilters } from '../hooks/useEmployeeFilters';
 import { useEmployeeColumns } from '../hooks/useEmployeeColumns';
@@ -27,6 +26,7 @@ import { EmployeeDeleteConfirmDialog } from './EmployeeDeleteConfirmDialog';
 import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
 import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 import type { EmployeeItem } from '../types/index';
+import { useUserBuildings } from '@/hooks/common/useBuildings';
 
 /** Rol dropdown da ko'rsatilmaydigan rollar */
 const EXCLUDED_ROLES = ['app_chief'];
@@ -74,7 +74,7 @@ const EmployeesPage = () => {
     sorts: sorts.length > 0 ? sorts : undefined,
   });
 
-  const { buildings } = useBuildings();
+  const { buildings } = useUserBuildings();
   const { data: moneyTypes = [] } = useMoneyTypesQuery();
   const { roles } = useRoles();
 

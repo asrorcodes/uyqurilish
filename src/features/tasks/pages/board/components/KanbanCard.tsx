@@ -72,6 +72,11 @@ export const KanbanCard = memo(
       [user?.roles],
     );
 
+    const isPto = useMemo(
+      () => (user?.roles ?? []).some((r) => String(r).toUpperCase() === "PTO"),
+      [user?.roles],
+    );
+
     // COMPLETED statusli kartalar uchun yashil background
     const isCompleted = work.originalStatus === "COMPLETED";
 
@@ -365,7 +370,8 @@ export const KanbanCard = memo(
                   </div>
                   {work.status !== "ARCHIVED" &&
                     onToggleSelect &&
-                    !(isWarehouseman && work.originalStatus === "PENDING") && (
+                    !(isWarehouseman && work.originalStatus === "PENDING") &&
+                    !isPto && (
                       <span
                         onClick={(e) => {
                           e.stopPropagation();

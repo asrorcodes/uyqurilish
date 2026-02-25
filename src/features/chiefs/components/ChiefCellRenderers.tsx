@@ -71,8 +71,8 @@ export const PhoneCell = ({
   if (isEditing) {
     return (
       <PhoneNumberInput
-        value={editingData.phoneNumber!}
-        onChange={(val) => onCellEdit('phoneNumber', val)}
+        value={editingData.phone!}
+        onChange={(val) => onCellEdit('phone', val)}
         placeholder="+998 (XX) XXX-XX-XX"
         className="w-full h-8 text-xs"
         inputProps={{ onClick: (e: any) => e.stopPropagation() }}
