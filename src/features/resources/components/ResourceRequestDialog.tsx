@@ -111,8 +111,9 @@ export const ResourceRequestDialog = memo(
             item.id ?? item.resourceTypeId ?? item.resourceId ?? 0
           );
 
-          if (requestQty[key] === undefined && item.planRestAmount) {
-            onQtyChange(key, item.planRestAmount);
+          if (requestQty[key] === undefined) {
+            const defaultQty = Math.max(0, item.planRestAmount ?? 0);
+            onQtyChange(key, defaultQty);
           }
         });
       }
@@ -120,7 +121,7 @@ export const ResourceRequestDialog = memo(
 
     const handleQtyChange = useCallback(
       (key: number) => (value: number) => {
-        onQtyChange(key, value);
+        onQtyChange(key, Math.max(0, value));
       },
       [onQtyChange]
     );
@@ -207,10 +208,11 @@ export const ResourceRequestDialog = memo(
         const code = item.code || item.resourceCode || '';
         const give = item.usedAmount || 0;
         const totalPlan = item.planAmount || 0;
-        const restPlan = item.planRestAmount || 0;
+        const restPlan = item.planRestAmount ?? 0;
         const available = item.available ?? item.amount ?? 0;
-        const currentQty =
+        const rawQty =
           requestQty[key] !== undefined ? requestQty[key] : item.planRestAmount;
+        const currentQty = Math.max(0, rawQty ?? 0);
 
         // Slice name if too long (max 40 characters)
         const displayName = name.length > 40 ? `${name.slice(0, 40)}...` : name;

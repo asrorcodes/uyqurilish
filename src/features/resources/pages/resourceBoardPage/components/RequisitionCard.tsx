@@ -9,6 +9,8 @@ import { RequisitionColumns } from "./RequisitionColumns";
 import { utils } from "../utils";
 
 interface RequisitionCardProps {
+  /** Jadvaldagi tartib raqami (1 dan boshlanadi) */
+  rowIndex?: number;
   requisition: ResourceRequisitionWithUI;
   onToggle: (id: number) => void;
   onLoadItems: (id: number) => void;
@@ -55,6 +57,7 @@ interface RequisitionCardProps {
 }
 
 export const RequisitionCard = memo(function RequisitionCard({
+  rowIndex,
   requisition,
   onToggle,
   onLoadItems,
@@ -137,6 +140,9 @@ export const RequisitionCard = memo(function RequisitionCard({
             )}
           </span>
         </td>
+        <td className="py-2 px-2 align-middle w-14 text-center text-sm text-gray-600 tabular-nums">
+          {rowIndex ?? "—"}
+        </td>
         <td className="py-2 px-3 align-middle text-sm font-medium text-gray-900">
           {requisition.id}
         </td>
@@ -178,7 +184,7 @@ export const RequisitionCard = memo(function RequisitionCard({
       {/* Accordion: tafsilotlar */}
       {requisition.isExpanded && (
         <tr className="bg-gray-50/50">
-          <td colSpan={9} className="p-0 align-top border-b border-gray-200">
+          <td colSpan={10} className="p-0 align-top border-b border-gray-200">
             {isLoadingItems ? (
               <div className="p-8 flex flex-col items-center justify-center gap-3">
                 <Loader2 className="size-8 animate-spin text-blue-500" />

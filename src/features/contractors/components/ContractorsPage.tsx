@@ -145,10 +145,11 @@ const ContractorsPage = () => {
     );
   };
 
-  // Устунлар: N#, Checkbox, Номи, Сўровлар, Контакт, Телефон, Жами, Берилган, Баланс, Қарз
+  // Устунлар: N#, Checkbox, Номи, Тўлов тури, Сўровлар, Контакт, Телефон, Жами, Берилган, Баланс, Қарз
   const tableColumns = useMemo(
     () => [
       { id: 'name', label: 'Номи', width: 180 },
+      { id: 'moneyType', label: 'Тўлов тури', width: 100 },
       { id: 'requestCount', label: 'Сўровлар', width: 90 },
       { id: 'contact', label: 'Контакт', width: 140 },
       { id: 'phone', label: 'Телефон', width: 140 },
@@ -369,8 +370,10 @@ const ContractorsPage = () => {
                     <td className="py-2 px-4">
                       <div className="flex items-center gap-2">
                         <span className="font-medium truncate">{contractor.name}</span>
-                       
                       </div>
+                    </td>
+                    <td className="py-2 px-4 text-gray-600">
+                      {contractor.moneyType ?? '—'}
                     </td>
                     <td className="py-2 px-4 text-gray-600">
                       {contractor.requestCount ?? 0}

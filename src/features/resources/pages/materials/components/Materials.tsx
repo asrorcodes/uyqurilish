@@ -41,7 +41,6 @@ import {
   type MaterialInitialValues,
 } from "./MaterialDialog";
 import { getResourceTypeById } from "@/features/resources/api/resourceBoardApi";
-import { usePermissions } from "@/shared/common/usePermissions";
 
 function getTodayDate() {
   const today = new Date();
@@ -57,7 +56,8 @@ const Materials = memo(function Materials() {
   const { user } = useAuthStore();
 
   // ========== Data (filters + infinite list) ==========
-  const data = useMaterialsData();
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const data = useMaterialsData({ scrollRootRef: scrollContainerRef });
   const {
     searchQuery,
     setSearchQuery,
@@ -122,6 +122,7 @@ const Materials = memo(function Materials() {
     null,
   );
   const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imageDeleteLoading, setImageDeleteLoading] = useState(false);
   const [formDialogOpen, setFormDialogOpen] = useState(false);
   const [formMode, setFormMode] = useState<"create" | "edit">("create");
   const [formInitialValues, setFormInitialValues] =
@@ -185,11 +186,16 @@ const Materials = memo(function Materials() {
     [categoriesAll],
   );
 
-  const { data: permissionsList } = usePermissions();
+  const canCreateByRole = useMemo(
+    () =>
+      user?.roles?.some((r) =>
+        ["ADMIN", "WAREHOUSEMAN", "PTO"].includes(r)
+      ) ?? false,
+    [user?.roles]
+  );
   useEffect(() => {
-    const item = permissionsList.find((p: { name?: string }) => p?.name === "resourcerequest");
-    setCanCreate(Boolean(item?.permission?.isCreate));
-  }, [permissionsList]);
+    setCanCreate(canCreateByRole);
+  }, [canCreateByRole]);
 
   const createMaterial = useCallback(async (data: MaterialCreateRequest) => {
     try {
@@ -235,6 +241,7 @@ const Materials = memo(function Materials() {
           category: values.category,
           unit: values.unit,
           type: "MATERIAL",
+          ...(values.comment != null && values.comment !== "" ? { comment: values.comment } : {}),
         };
         const res = await createMaterial(data);
         if (res.success) {
@@ -252,6 +259,7 @@ const Materials = memo(function Materials() {
           category: values.category,
           unit: values.unit,
           type: "MATERIAL",
+          ...(values.comment != null && values.comment !== "" ? { comment: values.comment } : {}),
         };
         const res = await updateMaterial(selectedMaterial?.id!, data);
         if (res.success) {
@@ -312,16 +320,41 @@ const Materials = memo(function Materials() {
   // ======================================
   // IMAGE HANDLERS
   // ======================================
-  const handleImageClick = useCallback((url: string) => {
-    if (!url || url.trim() === "") {
-      return;
-    }
+  const handleImageClick = useCallback((url: string, row: MaterialItem) => {
+    if (!url || url.trim() === "") return;
+    setSelectedImageRow(row);
     setImagePreviewUrl(url);
     setImageModalOpen(true);
   }, []);
 
   const handleImageUploadClick = useCallback((row: MaterialItem) => {
     setSelectedImageRow(row);
+    setImageUploadDialogOpen(true);
+  }, []);
+
+  const handleImageDelete = useCallback(async () => {
+    if (!selectedImageRow?.resourceTypeId) return;
+    setImageDeleteLoading(true);
+    try {
+      await api.delete(
+        `/images?type=ResourceTypeEntity&id=${selectedImageRow.resourceTypeId}`,
+      );
+      toast.success("Муваффақиятли", "Расм ўчирилди");
+      setImageModalOpen(false);
+      setSelectedImageRow(null);
+      refetch();
+    } catch (e: any) {
+      toast.error(
+        "Хатолик",
+        e?.response?.data?.message ?? "Расм ўчиришда хатолик",
+      );
+    } finally {
+      setImageDeleteLoading(false);
+    }
+  }, [selectedImageRow, toast, refetch]);
+
+  const handlePreviewChangeImage = useCallback(() => {
+    setImageModalOpen(false);
     setImageUploadDialogOpen(true);
   }, []);
 
@@ -366,6 +399,7 @@ const Materials = memo(function Materials() {
           code: data.code,
           category: categoryName,
           unit: material.unit,
+          comment: data.comment ?? "",
         });
       } catch (e) {
         toast.error("Хатолик", "Маълумот юклашда хатолик юз берди");
@@ -479,6 +513,7 @@ const Materials = memo(function Materials() {
 
   const config = useMaterialTableConfig({
     user,
+    canRequestResource: canCreate,
     editingId,
     editingData,
     setEditingData,
@@ -797,8 +832,9 @@ const Materials = memo(function Materials() {
               </div>
             </div>
           )}
-          {/* DataTable */}
+          {/* DataTable — scroll container ref observer uchun (infinite scroll) */}
           <div
+            ref={scrollContainerRef}
             className="overflow-y-auto overflow-x-auto flex-shrink-0"
             style={{ height: tableHeight }}
           >
@@ -911,7 +947,10 @@ const Materials = memo(function Materials() {
         open={imageModalOpen}
         onOpenChange={setImageModalOpen}
         imageUrl={imagePreviewUrl}
-        alt="Material"
+        alt="Материал расми"
+        onDelete={handleImageDelete}
+        onChangeImage={handlePreviewChangeImage}
+        deleteLoading={imageDeleteLoading}
       />
 
       {/* Image Upload Dialog */}
@@ -933,6 +972,15 @@ const Materials = memo(function Materials() {
         categoryOptions={categoryOptions}
         unitOptions={unitOptions}
         onSubmit={handleSubmit}
+        selectedMaterial={formMode === "edit" ? selectedMaterial : null}
+        onDelete={
+          formMode === "edit" && selectedMaterial
+            ? () => {
+                setFormDialogOpen(false);
+                setIsDeleteDialogOpen(true);
+              }
+            : undefined
+        }
       />
     </div>
   );

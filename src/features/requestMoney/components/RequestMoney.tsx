@@ -53,6 +53,7 @@ const RequestMoney = () => {
   const [detailRequestId, setDetailRequestId] = useState<number | null>(null);
   const [detailStatus, setDetailStatus] =
     useState<MoneyRequisitionStatus | null>(null);
+  const [tableRefreshTrigger, setTableRefreshTrigger] = useState(0);
   const storedPermissions = useStoredPermissions();
   const moneyRequestPerm = useMemo(
     () => storedPermissions.find((p) => p?.name === "moneyrequest"),
@@ -153,6 +154,7 @@ const RequestMoney = () => {
     setEditItem(null);
     setModalData(emptyModalData);
     invalidateAll();
+    setTableRefreshTrigger((t) => t + 1);
   }, [invalidateAll]);
 
   const handleCreateModalOpenChange = useCallback((open: boolean) => {
@@ -276,6 +278,7 @@ const RequestMoney = () => {
           <div className="flex flex-col gap-3 h-full">
             <MoneyRequisitionsTable
               filters={filters}
+              refreshTrigger={tableRefreshTrigger}
               onRowClick={handleEdit}
               action={
                 canCreate ? (
@@ -363,6 +366,10 @@ const RequestMoney = () => {
           !!editItem &&
           (editItem.status === "ARCHIVED" || editItem.status === "ACCEPTED")
         }
+        readOnlyComment={
+          !!editItem &&
+          (editItem.status === "ARCHIVED" || editItem.status === "ACCEPTED")
+        }
       />
 
       <RequestMoneyDetailModal
@@ -372,8 +379,12 @@ const RequestMoney = () => {
           if (!open) setDetailStatus(null);
         }}
         requestMoneyId={detailRequestId}
-        onSuccess={invalidateAll}
+        onSuccess={() => {
+          invalidateAll();
+          setTableRefreshTrigger((t) => t + 1);
+        }}
         disableSave={detailStatus === "ARCHIVED" || detailStatus === "ACCEPTED"}
+        readOnlyComment={detailStatus === "ARCHIVED" || detailStatus === "ACCEPTED"}
       />
     </div>
   );

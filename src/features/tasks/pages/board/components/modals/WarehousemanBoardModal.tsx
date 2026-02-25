@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
 import { useBuildingSection } from "@/hooks/common/useBuildingSection";
-import { useEstimateResources } from "../hooks/useEstimateResources";
+import { useEstimateResources } from "../../hooks/useEstimateResources";
 import {
   getWorkOrder,
   getWorkOrderResources,
@@ -29,16 +29,16 @@ import {
   type ReturnResourceRequest,
   type CreateResourceTypeRequest,
   type Files,
-} from "../api/boardApi";
-import type { BoardWorkItem } from "../types";
+} from "../../api/boardApi";
+import type { BoardWorkItem } from "../../types";
 import { useAppToast } from "@/components/common/Toast";
 import { api } from "@/shared/lib/axios";
 import { ImagePreviewDialog } from "@/features/resources/components/ImagePreviewDialog";
 import { usePermissions } from "@/shared/common/usePermissions";
-import { ResourcesSection } from "./ResourcesSection";
-import { HistorySection } from "./HistorySection";
-import { FilesSection } from "./FilesSection";
-import { DetailsSidebar } from "./DetailsSidebar";
+import { ResourcesSection } from "../ResourcesSection";
+import { HistorySection } from "../HistorySection";
+import { FilesSection } from "../FilesSection";
+import { DetailsSidebar } from "../DetailsSidebar";
 import { ReturnResourceDialog } from "./ReturnResourceDialog";
 import { ResourceRequestDialog } from "@/features/resources/components/ResourceRequestDialog";
 
@@ -730,7 +730,7 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
+        <DialogContent aria-describedby={undefined} className="max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
           <DialogHeader>
             <DialogTitle className="text-xl flex items-center justify-start gap-4">
               <div className="flex items-center gap-2">

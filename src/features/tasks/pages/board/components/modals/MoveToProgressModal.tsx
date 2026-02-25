@@ -34,8 +34,8 @@ import {
 import { cn } from "@/lib/utils";
 import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
 import { PhoneNumberInput } from "@/components/common/inputs/PhoneNumberInput";
-import { useBrigadirs } from "../../work-plan/hooks/useWorkPlan";
-import { useEstimateResources } from "../hooks/useEstimateResources";
+import { useBrigadirs } from "../../../work-plan/hooks/useWorkPlan";
+import { useEstimateResources } from "../../hooks/useEstimateResources";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
 import { useBuildingSection } from "@/hooks/common/useBuildingSection";
 import {
@@ -43,13 +43,13 @@ import {
   consumeResourcesToWorkOrder,
   type CreateWorkOrderRequest,
   type ConsumeResourceItem,
-} from "../api/boardApi";
+} from "../../api/boardApi";
 import { chiefCreate } from "@/features/chiefs/api/chiefApi";
 import { useRoles } from "@/features/chiefs/hooks/useChiefs";
 import type { ChiefCreateRequest } from "@/features/chiefs/types";
 import { useAppToast } from "@/components/common/Toast";
 import { usePermissions } from "@/shared/common/usePermissions";
-import type { BoardWorkItem, MoveToProgressRequest } from "../types";
+import type { BoardWorkItem, MoveToProgressRequest } from "../../types";
 
 interface MoveToProgressModalProps {
   open: boolean;
@@ -596,7 +596,7 @@ export const MoveToProgressModal = ({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
+        <DialogContent aria-describedby={undefined} className="max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
           <DialogHeader>
             <DialogTitle className="text-xl truncate">
               {work.workType} ({work.unit})

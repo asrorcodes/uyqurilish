@@ -24,6 +24,8 @@ const NUM_CELL = (v: unknown) => (
 
 export interface UseInstrumentTableConfigParams {
   user: { roles: string[] } | null;
+  /** Checkbox (танлаш) устунни кўрсатиш – фақат "Ресурс сўраш" рухсати бор роллар учун */
+  canRequestResource?: boolean;
   editingId: number | null;
   editingData: InstrumentCreateRequest | null;
   setEditingData: (d: InstrumentCreateRequest | null) => void;
@@ -32,7 +34,7 @@ export interface UseInstrumentTableConfigParams {
   errors: Record<string, string>;
   unitOptions: Array<{ label: string; value: string }>;
   handleFavoriteToggle: (item: InstrumentItem) => void;
-  handleImageClick: (url: string) => void;
+  handleImageClick: (url: string, row: InstrumentItem) => void;
   handleImageUploadClick: (row: InstrumentItem) => void;
   handleSaveNew: () => void;
   handleCancelNew: () => void;
@@ -50,6 +52,7 @@ export function useInstrumentTableConfig(
 ): DataTableConfig<InstrumentItem> {
   const {
     user,
+    canRequestResource = false,
     editingId,
     editingData,
     setEditingData,
@@ -106,44 +109,33 @@ export function useInstrumentTableConfig(
           id: "image",
           label: "Расм",
           accessor: "url" as keyof InstrumentItem,
-          width: 6,
+          width: 5,
           visible:
-            (user &&
-              !user.roles.some((role) =>
-                ["FOREMAN", "SUPPLIER"].includes(role),
-              )) ??
-            false,
+            user?.roles?.some((r) => ["ADMIN", "PTO"].includes(r)) ?? false,
           render: (url: string, row: InstrumentItem) => {
             const hasImage = url && url.trim() !== "";
+            const canUploadImage =
+              user?.roles?.some((r) => ["PTO", "ADMIN"].includes(r)) ?? false;
+            const showUpload = !hasImage && canUploadImage;
             return (
               <div className="flex items-center justify-center py-0.5">
                 <div
-                  className="w-[40px] h-[40px] border border-gray-300 rounded-md overflow-hidden cursor-pointer group relative bg-gray-50 flex items-center justify-center"
+                  className={`w-8 h-8 border border-gray-200 rounded flex items-center justify-center shrink-0 ${
+                    hasImage || showUpload
+                      ? "cursor-pointer bg-gray-100 hover:bg-gray-200 text-gray-600 hover:text-gray-800"
+                      : "bg-gray-50 text-gray-300"
+                  }`}
                   onClick={(e) => {
                     e.stopPropagation();
-                    if (hasImage) handleImageClick(url);
-                    else handleImageUploadClick(row);
+                    if (hasImage) handleImageClick(url, row);
+                    else if (showUpload) handleImageUploadClick(row);
                   }}
                 >
                   {hasImage ? (
-                    <>
-                      <img
-                        src={url}
-                        alt="Rasm"
-                        className="w-full h-full object-cover"
-                      />
-                      <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100">
-                        <Eye className="text-white" size={20} />
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <Upload className="text-gray-400" size={20} />
-                      <div className="absolute inset-0 bg-gray-200 bg-opacity-0 group-hover:bg-opacity-30 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100">
-                        <Upload className="text-gray-600" size={20} />
-                      </div>
-                    </>
-                  )}
+                    <Eye className="size-4" />
+                  ) : showUpload ? (
+                    <Upload className="size-3.5" />
+                  ) : null}
                 </div>
               </div>
             );
@@ -192,7 +184,7 @@ export function useInstrumentTableConfig(
         },
         {
           id: "unit",
-          label: "Birlik",
+          label: "Бирлик",
           accessor: "unit",
           width: 10,
           sortable: false,
@@ -235,6 +227,15 @@ export function useInstrumentTableConfig(
           render: NUM_CELL,
         },
         {
+          id: "unitPrice",
+          label: "Бирлик нарх",
+          accessor: "unitPrice" as keyof InstrumentItem,
+          width: 10,
+          sortable: true,
+          visible: user?.roles?.some((r) => ["PTO", "ADMIN", "SUPPLIER"].includes(r)) ?? false,
+          render: NUM_CELL,
+        },
+        {
           id: "usedAmount",
           label: "Ишлатилган",
           accessor: "usedAmount",
@@ -274,9 +275,21 @@ export function useInstrumentTableConfig(
           sortable: true,
           render: NUM_CELL,
         },
+        {
+          id: "comment",
+          label: "Изоҳ",
+          accessor: "comment" as keyof InstrumentItem,
+          width: 12,
+          sortable: false,
+          render: (v: unknown) => (
+            <div className="px-2 py-0.5 text-sm text-gray-700 max-w-[200px] truncate" title={v != null ? String(v) : undefined}>
+              {v != null && String(v).trim() !== "" ? String(v) : "—"}
+            </div>
+          ),
+        },
       ],
       actions: [],
-      enableSelection: true,
+      enableSelection: canRequestResource,
       enablePagination: false,
       emptyMessage: "Ҳеч қандай инструмент топилмади",
       onSortChange: handleSortChange,
@@ -284,6 +297,7 @@ export function useInstrumentTableConfig(
     }),
     [
       user,
+      canRequestResource,
       editingId,
       editingData,
       newInstrument,

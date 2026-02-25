@@ -10,7 +10,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { EditableCombobox } from "@/components/common/EditableCombobox";
-import { Loader2 } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import { Loader2, Trash2 } from "lucide-react";
+import type { MaterialItem } from "../types/material";
 
 type MaterialType =
   | "MATERIAL"
@@ -24,6 +26,7 @@ export interface MaterialFormValues {
   code: string;
   category: string;
   unit: string;
+  comment: string;
   type: MaterialType;
 }
 
@@ -41,6 +44,19 @@ export interface MaterialInitialValues {
   category_id?: number;
   unit?: string;
   unit_id?: number;
+  comment?: string;
+}
+
+/** Miqdorga tegishli майдонлар ҳаммаси 0 бўлсагина ўчириш актив */
+function canDeleteMaterial(m: MaterialItem): boolean {
+  return (
+    (m.planAmount ?? 0) === 0 &&
+    (m.usedAmount ?? 0) === 0 &&
+    (m.amount ?? 0) === 0 &&
+    (m.progressAmount ?? 0) === 0 &&
+    (m.pendingAmount ?? 0) === 0 &&
+    (m.planRestAmount ?? 0) === 0
+  );
 }
 
 export interface MaterialDialogProps {
@@ -52,6 +68,10 @@ export interface MaterialDialogProps {
   categoryOptions: Option[];
   unitOptions: Option[];
   onSubmit: (values: MaterialFormValues) => Promise<void>;
+  /** Edit режимида: картали материал (таҳрир / ўчириш иконкалари учун) */
+  selectedMaterial?: MaterialItem | null;
+  /** Учириш иконкаси босилганда (фақат selectedMaterial борда ва canDelete бўлса чақирилади) */
+  onDelete?: () => void;
 }
 
 const DEFAULT_VALUES: FormFields = {
@@ -59,6 +79,7 @@ const DEFAULT_VALUES: FormFields = {
   code: "",
   category: "",
   unit: "",
+  comment: "",
 };
 
 function validate(values: FormFields): Record<string, string> {
@@ -87,6 +108,8 @@ export function MaterialDialog({
   categoryOptions,
   unitOptions,
   onSubmit,
+  selectedMaterial = null,
+  onDelete,
 }: MaterialDialogProps) {
   const [values, setValues] = useState<FormFields>(DEFAULT_VALUES);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -108,6 +131,7 @@ export function MaterialDialog({
         code: initialValues?.code ?? "",
         category: categoryValue,
         unit: unitValue,
+        comment: initialValues?.comment ?? "",
       });
       setErrors({});
       setSubmitError(null);
@@ -153,11 +177,38 @@ export function MaterialDialog({
     DIALOG_TITLES[type]?.[mode] ??
     (mode === "create" ? "Янги элемент қўшиш" : "Таҳрирлаш");
 
+  const showActions =
+    mode === "edit" && selectedMaterial != null;
+  const deleteEnabled =
+    showActions && onDelete != null && canDeleteMaterial(selectedMaterial);
+
   return (
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-[480px]">
-        <DialogHeader>
+        <DialogHeader className="flex flex-row items-center justify-between gap-2 pr-8">
           <DialogTitle>{title}</DialogTitle>
+          {showActions && (
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={deleteEnabled ? onDelete : undefined}
+                disabled={!deleteEnabled}
+                className={`p-2 rounded-md transition-colors ${
+                  deleteEnabled
+                    ? "text-red-600 hover:bg-red-50 hover:text-red-700"
+                    : "text-gray-300 cursor-not-allowed"
+                }`}
+                title={
+                  deleteEnabled
+                    ? "Ўчириш"
+                    : "Миқдорга тегишли барча қийматлар 0 бўлгандагина ўчириш мумкин"
+                }
+                aria-label="Ўчириш"
+              >
+                <Trash2 className="size-4" />
+              </button>
+            </div>
+          )}
         </DialogHeader>
 
         <div className="grid gap-4 py-2">
@@ -204,6 +255,16 @@ export function MaterialDialog({
               searchPlaceholder="Бирлик қидириш..."
               emptyMessage="Бирлик топилмади"
               allowCustomValue={true}
+            />
+          </Field>
+
+          <Field label="Изоҳ">
+            <Textarea
+              placeholder="Қўшимча изоҳ (ихтиёрий)"
+              value={values.comment}
+              onChange={(e) => set("comment", e.target.value)}
+              className="resize-none min-h-[80px]"
+              rows={3}
             />
           </Field>
 

@@ -1,76 +1,57 @@
-import { useState, useMemo, useCallback, useEffect, useRef } from "react";
+/**
+ * TasksBoardPage — ишлар доскаси асосий саҳифаси.
+ *
+ * Вазифалари:
+ * - Канбан доска ёки жадвал кўринишида ишларни кўрсатиш
+ * - Фильтрлар, категория танлаш, статус ўзгартириш (drag&drop)
+ * - Иш картасига босилганда ролга қараб модал очиш (таҳрир / кўриш / омборчи)
+ * - Танланган ишлар учун якунлаш, архивлаш, пул сўраш
+ * - Фильтр ва категория танловларини localStorage да сақлаш
+ *
+ * Барча рухсатлар useBoardPermissions, танлов useBoardSelection, модал useWorkModal,
+ * фильтр useBoardFiltersState / useBoardCategoryFilter, амаллар useBoardWorkActions да.
+ */
+import { useState, useMemo, useCallback } from "react";
 import { BoardFilters, type ViewMode } from "./BoardFilters";
 import { KanbanBoard } from "./KanbanBoard";
 import { WorksTable } from "./WorksTable";
-import { MoveToProgressModal } from "./MoveToProgressModal";
-import { EditWorkOrderModal } from "./EditWorkOrderModal";
-import { WarehousemanBoardModal } from "./WarehousemanBoardModal";
-import { ViewCreatedWorkModal } from "./ViewCreatedWorkModal";
-import { CreateWorkModal } from "./CreateWorkModal";
-import { RequestMoneyModal } from "./RequestMoneyModal";
-import { useAppToast } from "@/components/common/Toast";
-import { updateWorkStatus, archiveCreatedWorks } from "../api/boardApi";
-import { usePermissions } from "@/shared/common/usePermissions";
-import type {
-  BoardFilters as BoardFiltersType,
-  BoardWorkItem,
-  MoveToProgressRequest,
-  BoardStatus,
-} from "../types";
+import {
+  WorkModal,
+  CreateWorkModal,
+  RequestMoneyModal,
+} from "./modals";
+import type { BoardWorkItem, BoardStatus, MoveToProgressRequest } from "../types";
 import { useBoardData } from "../hooks/useBoardData";
+import { useBoardPermissions } from "../hooks/useBoardPermissions";
+import { useBoardFiltersState } from "../hooks/useBoardFiltersState";
+import { useBoardCategoryFilter } from "../hooks/useBoardCategoryFilter";
+import { useWorkModal } from "../hooks/useWorkModal";
+import { useBoardSelection } from "../hooks/useBoardSelection";
+import { useBoardWorkActions } from "../hooks/useBoardWorkActions";
 import { boardWorkItemToTableItem } from "../utils/boardTableUtils";
-import { useAuthStore } from "@/features/auth/store/useAuthStore";
-import { Loader2 } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { useAppToast } from "@/components/common/Toast";
 import { useBoardHeader } from "../context/BoardHeaderContext";
+import { BoardLoadingState, BoardErrorState } from "./ui";
+
+const TABLE_SIZE = 20;
 
 const TasksBoardPage = () => {
   const toast = useAppToast();
   const boardHeader = useBoardHeader();
-  const { user } = useAuthStore();
-  const isWarehouseman = user?.roles?.includes("WAREHOUSEMAN");
-  const isForeman = user?.roles?.includes("FOREMAN");
-  const isAccountant = user?.roles?.includes("ACCOUNTANT");
+  const {
+    workRequestPermissions,
+    getWorkRequestPermissions,
+    isWarehouseman,
+    isForeman,
+    isAccountant,
+  } = useBoardPermissions();
 
-  const [filters, setFilters] = useState<BoardFiltersType>({});
-  const [selectedWork, setSelectedWork] = useState<BoardWorkItem | null>(null);
-  const [moveModalOpen, setMoveModalOpen] = useState(false);
-  const [editModalOpen, setEditModalOpen] = useState(false);
-  const [editWork, setEditWork] = useState<BoardWorkItem | null>(null);
-  const [viewCreatedModalOpen, setViewCreatedModalOpen] = useState(false);
-  const [viewCreatedWork, setViewCreatedWork] = useState<BoardWorkItem | null>(
-    null,
-  );
-  const [warehousemanWork, setWarehousemanWork] =
-    useState<BoardWorkItem | null>(null);
+  const { filters, handleFiltersChange } = useBoardFiltersState();
+  const [showArchived, setShowArchived] = useState(false);
+  const [viewMode, setViewMode] = useState<ViewMode>("board");
   const [createWorkModalOpen, setCreateWorkModalOpen] = useState(false);
   const [requestMoneyModalOpen, setRequestMoneyModalOpen] = useState(false);
-  const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>([]);
-  const [categoryFilterInitialized, setCategoryFilterInitialized] =
-    useState(false);
-  const [selectedWorkIds, setSelectedWorkIds] = useState<number[]>([]);
-  const [selectedStatus, setSelectedStatus] = useState<BoardStatus | null>(
-    null,
-  );
-
-  // View mode state
-  const [viewMode, setViewMode] = useState<ViewMode>("board");
-  const tableSize = 20;
-
-  // Archived column visibility state
-  const [showArchived, setShowArchived] = useState(false);
-
   const [isRefreshing, setIsRefreshing] = useState(false);
-
-  // Permissions state
-  const [workRequestPermissions, setWorkRequestPermissions] = useState<{
-    isRequestMoney: boolean;
-    isCreate: boolean;
-    isUpdateStatus: boolean;
-    isUpdateChildStatus: boolean;
-    isUpdate: boolean;
-    isDelete: boolean;
-  } | null>(null);
 
   const {
     created,
@@ -101,7 +82,42 @@ const TasksBoardPage = () => {
     finishedTotal,
   } = useBoardData(filters, showArchived);
 
-  // Jadval uchun ma'lumot
+  const {
+    selectedCategoryIds,
+    handleCategoryFilterChange,
+  } = useBoardCategoryFilter(categories);
+
+  const {
+    openWorkModal,
+    closeActiveWorkModal,
+    activeWork,
+    activeWorkMode,
+  } = useWorkModal();
+
+  const {
+    selectedWorkIds,
+    selectedStatus,
+    selectedWorks,
+    handleToggleSelectWork,
+    handleRequestMoneySuccess,
+  } = useBoardSelection({
+    boardHeader,
+    created,
+    inProgress,
+    finished,
+    refetch,
+    handleStatusChangeApi,
+    onOpenRequestMoneyModal: () => setRequestMoneyModalOpen(true),
+  });
+
+  const { canArchive, handleArchive, handleDelete } = useBoardWorkActions({
+    refetch,
+    handleDeleteCreatedWork,
+    handleDeleteWorkOrder,
+    isForeman,
+    isWarehouseman,
+  });
+
   const tableDataFromBoard = useMemo(() => {
     const combined: BoardWorkItem[] = [
       ...created,
@@ -112,173 +128,33 @@ const TasksBoardPage = () => {
     return combined.map(boardWorkItemToTableItem);
   }, [created, inProgress, finished, archived, showArchived]);
 
-  // Filters'larni localStorage'da saqlash / o'qish
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    try {
-      const stored = window.localStorage.getItem("board-filters");
-      if (stored) {
-        const parsed = JSON.parse(stored) as BoardFiltersType;
-        setFilters(parsed);
-      }
-    } catch (error) {
-      console.error("Error reading board filters from localStorage:", error);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    try {
-      const hasFilters = Object.keys(filters).length > 0;
-      if (hasFilters) {
-        window.localStorage.setItem("board-filters", JSON.stringify(filters));
-      } else {
-        window.localStorage.removeItem("board-filters");
-      }
-    } catch (error) {
-      console.error("Error saving board filters to localStorage:", error);
-    }
-  }, [filters]);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    try {
-      const stored = window.localStorage.getItem("board-selected-category-ids");
-      if (stored) {
-        const parsed = JSON.parse(stored) as number[];
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setSelectedCategoryIds(parsed);
-          setCategoryFilterInitialized(true);
-        }
-      }
-    } catch (error) {
-      console.error(
-        "Error reading selected category IDs from localStorage:",
-        error,
-      );
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (!categoryFilterInitialized) return;
-    try {
-      if (selectedCategoryIds.length > 0) {
-        window.localStorage.setItem(
-          "board-selected-category-ids",
-          JSON.stringify(selectedCategoryIds),
-        );
-      } else {
-        window.localStorage.removeItem("board-selected-category-ids");
-      }
-    } catch (error) {
-      console.error(
-        "Error saving selected category IDs to localStorage:",
-        error,
-      );
-    }
-  }, [selectedCategoryIds, categoryFilterInitialized]);
-
-  useEffect(() => {
-    if (!categoryFilterInitialized && categories && categories.length > 0) {
-      const stored = window.localStorage.getItem("board-selected-category-ids");
-      if (stored) {
-        try {
-          const parsed = JSON.parse(stored) as number[];
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            const validIds = parsed.filter((id) =>
-              categories.some((c) => c.id === id),
-            );
-            if (validIds.length > 0) {
-              setSelectedCategoryIds(validIds);
-              setCategoryFilterInitialized(true);
-              return;
-            }
-          }
-        } catch (error) {
-          console.error("Error parsing stored category IDs:", error);
-        }
-      }
-      setSelectedCategoryIds(categories.map((c) => c.id));
-      setCategoryFilterInitialized(true);
-    }
-  }, [categories, categoryFilterInitialized]);
-
-  const { data: permissionsList } = usePermissions();
-
-  useEffect(() => {
-    const workRequestItem = permissionsList.find(
-      (p) => p?.name === "workrequest",
-    );
-    if (workRequestItem?.permission) {
-      setWorkRequestPermissions({
-        isRequestMoney: Boolean(workRequestItem.permission.isRequestMoney),
-        isCreate: Boolean(workRequestItem.permission.isCreate),
-        isUpdateStatus: Boolean(workRequestItem.permission.isUpdateStatus),
-        isUpdateChildStatus: Boolean(
-          workRequestItem.permission.isUpdateChildStatus,
-        ),
-        isUpdate: Boolean(workRequestItem.permission.isUpdate),
-        isDelete: Boolean(workRequestItem.permission.isDelete),
-      });
-    } else {
-      setWorkRequestPermissions({
-        isRequestMoney: false,
-        isCreate: false,
-        isUpdateStatus: false,
-        isUpdateChildStatus: false,
-        isUpdate: false,
-        isDelete: false,
-      });
-    }
-  }, [permissionsList]);
-
-  const handleFiltersChange = useCallback((nextFilters: BoardFiltersType) => {
-    setFilters(nextFilters);
-  }, []);
-
   const handleCardClick = useCallback(
     (work: BoardWorkItem) => {
       if (isWarehouseman) {
-        setWarehousemanWork(work);
+        openWorkModal(work, "warehouseman");
         return;
       }
       if (work.status === "CREATED") {
-        setViewCreatedWork(work);
-        setViewCreatedModalOpen(true);
+        openWorkModal(work, "viewCreated");
       } else {
-        setEditWork(work);
-        setEditModalOpen(true);
+        openWorkModal(work, "edit");
       }
     },
-    [isWarehouseman],
+    [isWarehouseman, openWorkModal],
   );
 
   const handleMoveToProgress = useCallback(
     async (_data: MoveToProgressRequest) => {
       try {
-        setMoveModalOpen(false);
-        setSelectedWork(null);
+        closeActiveWorkModal();
         await refetch(false);
       } catch (error) {
         console.error("Error refreshing board after move to progress:", error);
         throw error;
       }
     },
-    [refetch],
+    [refetch, closeActiveWorkModal],
   );
-
-  const getWorkRequestPermissions = useCallback(() => {
-    const item = permissionsList.find((p) => p?.name === "workrequest");
-    const perm = item?.permission;
-    return {
-      isCreate: Boolean(perm?.isCreate),
-      isUpdateStatus: Boolean(perm?.isUpdateStatus),
-      isUpdateChildStatus: Boolean(perm?.isUpdateChildStatus),
-    };
-  }, [permissionsList]);
 
   const handleStatusChange = useCallback(
     (work: BoardWorkItem, newStatus: BoardStatus, insertIndex?: number) => {
@@ -291,8 +167,7 @@ const TasksBoardPage = () => {
           );
           return;
         }
-        setSelectedWork({ ...work, status: "IN_PROGRESS" });
-        setMoveModalOpen(true);
+        openWorkModal({ ...work, status: "IN_PROGRESS" }, "moveToProgress");
         return;
       }
 
@@ -326,32 +201,21 @@ const TasksBoardPage = () => {
       }
       handleStatusChangeApi(work, newStatus, insertIndex);
     },
-    [handleStatusChangeApi, getWorkRequestPermissions, toast, isWarehouseman],
+    [
+      handleStatusChangeApi,
+      handleReorderApi,
+      getWorkRequestPermissions,
+      isWarehouseman,
+      openWorkModal,
+      toast,
+    ],
   );
 
-  const handleModalOpenChange = useCallback((open: boolean) => {
-    setMoveModalOpen(open);
-    if (!open) {
-      setSelectedWork(null);
-    }
-  }, []);
-
-  const handleEditModalOpenChange = useCallback((open: boolean) => {
-    setEditModalOpen(open);
-    if (!open) {
-      setEditWork(null);
-    }
-  }, []);
-
   const handleEditSuccess = useCallback(() => {
-    setWarehousemanWork(null);
+    closeActiveWorkModal();
     toast.success("Муваффақиятли", "Иш статуси муваффақиятли якунланди");
     refetch();
-  }, [refetch]);
-
-  const handleCategoryFilterChange = useCallback((categoryIds: number[]) => {
-    setSelectedCategoryIds(categoryIds);
-  }, []);
+  }, [refetch, closeActiveWorkModal, toast]);
 
   const handleAddNew = useCallback(() => {
     setCreateWorkModalOpen(true);
@@ -362,250 +226,6 @@ const TasksBoardPage = () => {
   }, [refetch]);
 
   const handleDuplicate = useCallback((_work: BoardWorkItem) => {}, []);
-
-  const canArchive = useCallback(
-    (work: BoardWorkItem) => {
-      if (isForeman) return false;
-      if (isWarehouseman && work.status === "IN_PROGRESS") return false;
-      return true;
-    },
-    [isForeman, isWarehouseman],
-  );
-
-  const handleArchive = useCallback(
-    async (work: BoardWorkItem) => {
-      try {
-        if (work.status === "IN_PROGRESS" || work.status === "FINISHED") {
-          await updateWorkStatus(work.id, "ARCHIVED");
-          toast.success("Муваффақиятли", "Иш архивланди");
-          await refetch();
-        } else {
-          await archiveCreatedWorks([work.id]);
-          toast.success("Муваффақиятли", "Иш архивланди");
-          await refetch();
-        }
-      } catch (error: any) {
-        console.error("Error archiving work:", error);
-        toast.error(
-          "Хатолик",
-          error?.response?.data?.message || "Архивлашда хатолик",
-        );
-      }
-    },
-    [refetch, toast],
-  );
-
-  const handleDelete = useCallback(
-    async (work: BoardWorkItem) => {
-      if (work.status === "CREATED") {
-        await handleDeleteCreatedWork(work.id);
-      } else {
-        await handleDeleteWorkOrder(work.id);
-      }
-      refetch();
-    },
-    [toast],
-  );
-
-  const handleToggleSelectWork = useCallback(
-    (work: BoardWorkItem, selected: boolean) => {
-      setSelectedWorkIds((prev) => {
-        if (selected) {
-          if (selectedStatus && selectedStatus !== work.status) {
-            return prev;
-          }
-          if (prev.includes(work.id)) return prev;
-          return [...prev, work.id];
-        }
-        return prev.filter((id) => id !== work.id);
-      });
-      if (selected) {
-        if (!selectedStatus) {
-          setSelectedStatus(work.status);
-        }
-      }
-    },
-    [selectedStatus],
-  );
-
-  const handleCompleteSelected = useCallback(async () => {
-    if (selectedWorkIds.length === 0 || selectedStatus !== "IN_PROGRESS") {
-      return;
-    }
-    try {
-      await Promise.all(
-        selectedWorkIds.map((id) => {
-          const work = inProgress.find((w) => w.id === id);
-          if (work) {
-            return handleStatusChangeApi(work, "FINISHED");
-          }
-        }),
-      );
-      toast.success(
-        "Муваффақиятли",
-        `${selectedWorkIds.length} та иш якунланди`,
-      );
-      setSelectedWorkIds([]);
-      setSelectedStatus(null);
-      await refetch();
-    } catch (error: any) {
-      console.error("Error completing works:", error);
-      toast.error(
-        "Хатолик",
-        error?.response?.data?.message || "Якунлашда хатолик",
-      );
-    }
-  }, [
-    selectedWorkIds,
-    selectedStatus,
-    inProgress,
-    handleStatusChangeApi,
-    refetch,
-    toast,
-  ]);
-
-  const handleArchiveSelected = useCallback(async () => {
-    if (selectedWorkIds.length === 0) {
-      return;
-    }
-    try {
-      if (selectedStatus === "CREATED") {
-        await archiveCreatedWorks(selectedWorkIds);
-        toast.success(
-          "Муваффақиятли",
-          `${selectedWorkIds.length} та иш архивланди`,
-        );
-        setSelectedWorkIds([]);
-        setSelectedStatus(null);
-        await refetch();
-        return;
-      }
-
-      if (selectedStatus !== "IN_PROGRESS" && selectedStatus !== "FINISHED") {
-        toast.error(
-          "Хатолик",
-          'Фақат "Яратилди", "Жараёнда" ва "Якунланди" ишларни архивлаш мумкин',
-        );
-        return;
-      }
-
-      const worksToArchive =
-        selectedStatus === "IN_PROGRESS"
-          ? inProgress.filter((w) => selectedWorkIds.includes(w.id))
-          : finished.filter((w) => selectedWorkIds.includes(w.id));
-
-      await Promise.all(
-        worksToArchive.map((work) => updateWorkStatus(work.id, "ARCHIVED")),
-      );
-      toast.success(
-        "Муваффақиятли",
-        `${selectedWorkIds.length} та иш архивланди`,
-      );
-      setSelectedWorkIds([]);
-      setSelectedStatus(null);
-      await refetch();
-    } catch (error: any) {
-      console.error("Error archiving works:", error);
-      toast.error(
-        "Хатолик",
-        error?.response?.data?.message || "Архивлашда хатолик",
-      );
-    }
-  }, [selectedWorkIds, selectedStatus, inProgress, finished, refetch, toast]);
-
-  const boardHeaderRef = useRef(boardHeader);
-  boardHeaderRef.current = boardHeader;
-
-  const selectedWorks = useMemo(() => {
-    if (!selectedStatus || selectedWorkIds.length === 0) return [];
-    const allWorks = [
-      ...(selectedStatus === "CREATED" ? created : []),
-      ...(selectedStatus === "IN_PROGRESS" ? inProgress : []),
-      ...(selectedStatus === "FINISHED" ? finished : []),
-    ];
-    return allWorks.filter((work) => selectedWorkIds.includes(work.id));
-  }, [selectedWorkIds, selectedStatus, created, inProgress, finished]);
-
-  useEffect(() => {
-    const header = boardHeaderRef.current;
-    if (header) {
-      header.setSelectedCount(selectedWorkIds.length);
-      header.setSelectedStatus(selectedStatus);
-      if (selectedStatus === "CREATED" && selectedWorkIds.length > 0) {
-        header.setSelectedWorkIdsForResourceRequest(selectedWorkIds);
-      } else {
-        header.setSelectedWorkIdsForResourceRequest([]);
-      }
-      // FOREMAN uchun: FINISHED ustunidagi tanlangan ishlarning originalStatus larini uzat
-      if (selectedStatus === "FINISHED" && selectedWorks.length > 0) {
-        const originalStatuses = selectedWorks
-          .map((w) => w.originalStatus)
-          .filter(
-            (s): s is "PENDING" | "COMPLETED" =>
-              s === "PENDING" || s === "COMPLETED",
-          );
-        header.setSelectedFinishedOriginalStatuses(originalStatuses);
-      } else {
-        header.setSelectedFinishedOriginalStatuses([]);
-      }
-    }
-    if (selectedWorkIds.length === 0 && selectedStatus !== null) {
-      setSelectedStatus(null);
-    }
-  }, [selectedWorkIds, selectedStatus, selectedWorks]);
-
-  const handleRequestMoney = useCallback(() => {
-    if (selectedWorks.length === 0) {
-      toast.error("Хатолик", "Ишлар танланмаган");
-      return;
-    }
-    setRequestMoneyModalOpen(true);
-  }, [selectedWorks, toast]);
-
-  const handleRequestMoneySuccess = useCallback(() => {
-    setSelectedWorkIds([]);
-    setSelectedStatus(null);
-    refetch();
-  }, [refetch]);
-
-  useEffect(() => {
-    const header = boardHeaderRef.current;
-    if (!header) return;
-    if (selectedWorks.length === 0) {
-      header.setIsRequestMoneyDisabled(false);
-      return;
-    }
-    const allCompleted = selectedWorks.every((w) => w.progress === 100);
-    header.setIsRequestMoneyDisabled(allCompleted);
-  }, [selectedWorks]);
-
-  const handleCompleteSelectedRef = useRef(handleCompleteSelected);
-  const handleArchiveSelectedRef = useRef(handleArchiveSelected);
-  const handleRequestMoneyRef = useRef(handleRequestMoney);
-  const toastRef = useRef(toast);
-
-  useEffect(() => {
-    handleCompleteSelectedRef.current = handleCompleteSelected;
-    handleArchiveSelectedRef.current = handleArchiveSelected;
-    handleRequestMoneyRef.current = handleRequestMoney;
-    toastRef.current = toast;
-  }, [
-    handleCompleteSelected,
-    handleArchiveSelected,
-    handleRequestMoney,
-    toast,
-  ]);
-
-  useEffect(() => {
-    const header = boardHeaderRef.current;
-    if (header?.setActions) {
-      header.setActions({
-        onComplete: () => handleCompleteSelectedRef.current(),
-        onArchive: () => handleArchiveSelectedRef.current(),
-        onRequestMoney: () => handleRequestMoneyRef.current(),
-      });
-    }
-  }, []);
 
   const handleRefresh = useCallback(async () => {
     setIsRefreshing(true);
@@ -618,9 +238,7 @@ const TasksBoardPage = () => {
     }
   }, [refetch]);
 
-  // "Yakunlandi" ustuni nomi — bu rollarda "Яkunlandi" (o'zbek tilida ham shu)
-  // WAREHOUSEMAN: FINISHED => "Кутилмоқда", FOREMAN: FINISHED => "Кутилмоқда"
-  // Admin/Accountant/PTO/Foreman: FINISHED => "Яkunlandi"
+  /** Ролга қараб устун номларини ўзгартириш: омборчида CREATED/IN_PROGRESS номи бошқача, фореманда FINISHED "ЯКУНЛАНДИ" */
   const columnTitleOverrides = useMemo(() => {
     if (isWarehouseman) {
       return { CREATED: "Жараёнда", IN_PROGRESS: "Кутилмоқда" } as Partial<
@@ -655,46 +273,14 @@ const TasksBoardPage = () => {
       <div className="flex-1 overflow-hidden px-4 pb-4 pt-3 relative">
         {viewMode === "table" ? (
           <WorksTable
-            size={tableSize}
+            size={TABLE_SIZE}
             searchQuery={filters.search}
             dataFromBoard={tableDataFromBoard}
           />
         ) : loading ? (
-          <div className="h-full flex items-center justify-center">
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 px-8 py-6 flex flex-col items-center gap-4 max-w-md w-full">
-              <div className="flex items-center justify-center w-12 h-12 rounded-full bg-blue-50">
-                <Loader2 className="h-6 w-6 animate-spin text-[#635bff]" />
-              </div>
-              <div className="space-y-1 text-center">
-                <div className="text-sm font-medium text-gray-900">
-                  Маълумот юкланмоқда...
-                </div>
-                <div className="text-xs text-gray-500">
-                  Илтимос, бир оз кутинг. Доска маълумотлари тайёрланмоқда.
-                </div>
-              </div>
-              <div className="w-full pt-2 space-y-2">
-                <Skeleton className="h-2 w-full" />
-                <Skeleton className="h-2 w-5/6" />
-                <Skeleton className="h-2 w-4/6" />
-              </div>
-            </div>
-          </div>
+          <BoardLoadingState />
         ) : error ? (
-          <div className="h-full flex items-center justify-center">
-            <div className="text-center space-y-4">
-              <div className="text-red-600 text-lg font-semibold">
-                Хатолик юз берди
-              </div>
-              <div className="text-sm text-gray-600">{error}</div>
-              <button
-                onClick={() => refetch()}
-                className="px-4 py-2 bg-[#635bff] text-white rounded-lg hover:bg-[#5548d9] transition-colors text-sm font-medium"
-              >
-                Қайта юклаш
-              </button>
-            </div>
-          </div>
+          <BoardErrorState message={error} onRetry={() => refetch()} />
         ) : (
           <KanbanBoard
             categories={categories}
@@ -737,55 +323,17 @@ const TasksBoardPage = () => {
         )}
       </div>
 
-      {/* MoveToProgressModal */}
-      {selectedWork && (
-        <MoveToProgressModal
-          open={moveModalOpen}
-          onOpenChange={handleModalOpenChange}
-          work={selectedWork}
-          onConfirm={handleMoveToProgress}
-          permissions={workRequestPermissions}
-        />
-      )}
-
-      {/* WarehousemanBoardModal */}
-      {warehousemanWork && (
-        <WarehousemanBoardModal
-          open={!!warehousemanWork}
-          onOpenChange={(open) => {
-            if (!open) setWarehousemanWork(null);
-          }}
-          work={warehousemanWork}
-          onSuccess={handleEditSuccess}
-        />
-      )}
-
-      {/* EditWorkOrderModal */}
-      {editWork && !isWarehouseman && (
-        <EditWorkOrderModal
-          open={editModalOpen}
-          onOpenChange={handleEditModalOpenChange}
-          work={editWork}
-          onSuccess={handleEditSuccess}
-          permissions={workRequestPermissions}
-          isForeman={isForeman}
-          isWarehouseman={false}
-        />
-      )}
-
-      {/* ViewCreatedWorkModal */}
-      {viewCreatedWork && (
-        <ViewCreatedWorkModal
-          open={viewCreatedModalOpen}
-          onOpenChange={(open) => {
-            setViewCreatedModalOpen(open);
-            if (!open) {
-              setViewCreatedWork(null);
-            }
-          }}
-          work={viewCreatedWork}
-        />
-      )}
+      {/* Yakka ish modali: mode bo‘yicha MoveToProgress / Warehouseman / Edit / ViewCreated */}
+      <WorkModal
+        work={activeWork}
+        mode={activeWorkMode}
+        onClose={closeActiveWorkModal}
+        permissions={workRequestPermissions}
+        isForeman={!!isForeman}
+        isWarehouseman={!!isWarehouseman}
+        onMoveToProgressConfirm={handleMoveToProgress}
+        onEditSuccess={handleEditSuccess}
+      />
 
       {/* CreateWorkModal */}
       <CreateWorkModal

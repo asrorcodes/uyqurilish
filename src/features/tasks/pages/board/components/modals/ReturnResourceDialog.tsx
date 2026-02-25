@@ -8,8 +8,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
 import { X } from "lucide-react";
-import type { WorkOrderResourceHistoryItem } from "../api/boardApi";
-import { formatNumber } from "../utils/editWorkOrderModalUtils";
+import type { WorkOrderResourceHistoryItem } from "../../api/boardApi";
+import { formatNumber } from "../../utils/editWorkOrderModalUtils";
 
 interface ReturnResourceDialogProps {
   open: boolean;
@@ -32,7 +32,7 @@ export const ReturnResourceDialog = memo(function ReturnResourceDialog({
 }: ReturnResourceDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent aria-describedby={undefined} className="max-w-md">
         <DialogHeader>
           <DialogTitle>Қайтариш</DialogTitle>
         </DialogHeader>

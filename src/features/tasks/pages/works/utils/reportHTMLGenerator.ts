@@ -42,6 +42,12 @@ export const generateReportHTML = async (
     minute: '2-digit',
   });
 
+  if (!data) {
+    return `<!DOCTYPE html><html lang="uz"><head><meta charset="UTF-8"/></head><body><p>Hisobot ma'lumotlari topilmadi.</p></body></html>`;
+  }
+
+  const organizationName = data.organizationName ?? '';
+
   return `<!DOCTYPE html><html lang="uz"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
     <title>Masul Shaxs Hisoboti - ${bossName}</title>
     <style>
@@ -81,7 +87,7 @@ export const generateReportHTML = async (
       <div class="header-top">
         <div>${dateStr}, ${timeStr}</div>
       </div>
-      <div class="company-name">${data.organizationName}</div>
+      <div class="company-name">${organizationName}</div>
       <div class="header-title">
         <div class="subtitle">Masul Shaxs Hisoboti - ${bossName}</div>
       </div>
