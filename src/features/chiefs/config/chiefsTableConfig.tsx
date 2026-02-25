@@ -54,7 +54,7 @@ export const createChiefsTableConfig = ({
       {
         id: "phoneNumber",
         label: "Телефон",
-        accessor: "phoneNumber",
+        accessor: "phone",
         width: 15,
         editable: false,
         sortable: true,
@@ -85,24 +85,6 @@ export const createChiefsTableConfig = ({
         width: 15,
         editable: false,
         sortable: false,
-        render: (value) => (
-          <span>
-            {value
-              ? value.toLocaleString("en-US", {
-                  minimumFractionDigits: 0,
-                  maximumFractionDigits: 3,
-                })
-              : 0}
-          </span>
-        ),
-      },
-      {
-        id: "made",
-        label: "Олган сумма",
-        accessor: "made",
-        width: 10,
-        editable: false,
-        sortable: true,
         render: (value) => (
           <span>
             {value

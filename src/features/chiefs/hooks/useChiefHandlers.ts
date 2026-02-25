@@ -144,7 +144,7 @@ export const useChiefHandlers = ({
       return;
     }
 
-    if (!editingData.phoneNumber) {
+    if (!editingData.phone) {
       toast.error('Xatolik', 'Telefon raqam majburiy');
       return;
     }
@@ -160,7 +160,7 @@ export const useChiefHandlers = ({
 
     const updateData: ChiefUpdateRequest = {
       fullName: editingData.fullName,
-      phoneNumber: editingData.phoneNumber,
+      phoneNumber: editingData.phone,
       password: originalData.password,
       buildingIds,
       salary: originalData.salary,

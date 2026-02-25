@@ -59,7 +59,7 @@ export const useChiefsPageModal = ({
         const res = await getOneChief(row.id);
         setModalData({
           fullName: res.fullName,
-          phoneNumber: res.phoneNumber,
+          phoneNumber: res.phone,
           password: res.password || '',
           buildingIds: res.buildings?.map((b) => b.id) || [],
           salary: res.salary,
