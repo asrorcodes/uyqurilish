@@ -29,6 +29,8 @@ interface RequestMoneyDetailModalProps {
   requestMoneyId: number | null;
   onSuccess?: () => void;
   disableSave?: boolean;
+  /** Тасдиқланди/Архивланди: изоҳ майдони фақат кўриш */
+  readOnlyComment?: boolean;
 }
 
 const formatCurrency = (value: number) =>
@@ -40,6 +42,7 @@ export const RequestMoneyDetailModal = ({
   requestMoneyId,
   onSuccess,
   disableSave = false,
+  readOnlyComment = false,
 }: RequestMoneyDetailModalProps) => {
   const toast = useAppToast();
   const [loading, setLoading] = useState(false);
@@ -313,28 +316,39 @@ export const RequestMoneyDetailModal = ({
             >
               Тўлов изоҳи (ихтиёрий)
             </label>
-            <textarea
-              id="pay-comment"
-              value={payComment}
-              onChange={(e) => setPayComment(e.target.value)}
-              placeholder="Пул бериш бўйича изоҳ..."
-              rows={2}
-              className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 py-2 text-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#635bff] focus:border-transparent"
-            />
+            {readOnlyComment ? (
+              <div
+                id="pay-comment"
+                className="w-full rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-800/50 px-3 py-2 text-sm text-gray-700 dark:text-gray-300 min-h-[60px]"
+              >
+                {payComment?.trim() || '—'}
+              </div>
+            ) : (
+              <textarea
+                id="pay-comment"
+                value={payComment}
+                onChange={(e) => setPayComment(e.target.value)}
+                placeholder="Пул бериш бўйича изоҳ..."
+                rows={2}
+                className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 py-2 text-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#635bff] focus:border-transparent"
+              />
+            )}
           </div>
-          <div className="flex justify-between items-center">
-            <div className="text-xs text-gray-500 pl-1">
-              Бериладиган сумма киритилган қаторлар бўйича тўлов амалга оширилади.
+          {!readOnlyComment && (
+            <div className="flex justify-between items-center">
+              <div className="text-xs text-gray-500 pl-1">
+                Бериладиган сумма киритилган қаторлар бўйича тўлов амалга оширилади.
+              </div>
+              <Button
+                variant="default"
+                onClick={handleSavePayments}
+                disabled={saving || items.length === 0 || disableSave}
+                className="flex items-center text-white gap-2 bg-[#635bff] hover:bg-[#5548d9]"
+              >
+                Сақлаш
+              </Button>
             </div>
-            <Button
-              variant="default"
-              onClick={handleSavePayments}
-              disabled={saving || items.length === 0 || disableSave}
-              className="flex items-center text-white gap-2 bg-[#635bff] hover:bg-[#5548d9]"
-            >
-              Сақлаш
-            </Button>
-          </div>
+          )}
         </div>
       </DialogContent>
     </Dialog>

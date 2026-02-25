@@ -49,6 +49,8 @@ interface MoneyReqCreateModalProps {
   onCreate: () => void;
   onClose: () => void;
   disableSave?: boolean;
+  /** Тасдиқланди/Архивланди: изоҳ майдони фақат кўриш */
+  readOnlyComment?: boolean;
 }
 
 export const MoneyReqCreateModal = ({
@@ -63,6 +65,7 @@ export const MoneyReqCreateModal = ({
   permissions,
   isEditing,
   disableSave = false,
+  readOnlyComment = false,
 }: MoneyReqCreateModalProps) => {
   useEffect(() => {
     if (!modalData.buildingId && buildings.length > 0 && !isEditing) {
@@ -195,17 +198,26 @@ export const MoneyReqCreateModal = ({
 
           <div>
             <Label htmlFor="comment">Изоҳ</Label>
-            <Textarea
-              disabled={!permissions.isUpdate}
-              id="comment"
-              value={modalData.comment || ""}
-              onChange={(e) =>
-                onModalDataChange({ ...modalData, comment: e.target.value })
-              }
-              placeholder="Қўшимча маълумот"
-              className="mt-1 resize-none"
-              rows={4}
-            />
+            {readOnlyComment ? (
+              <div
+                id="comment"
+                className="mt-1 min-h-[80px] w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700 resize-none"
+              >
+                {modalData.comment?.trim() || "—"}
+              </div>
+            ) : (
+              <Textarea
+                disabled={!permissions.isUpdate}
+                id="comment"
+                value={modalData.comment || ""}
+                onChange={(e) =>
+                  onModalDataChange({ ...modalData, comment: e.target.value })
+                }
+                placeholder="Қўшимча маълумот"
+                className="mt-1 resize-none"
+                rows={4}
+              />
+            )}
           </div>
         </div>
 

@@ -115,6 +115,9 @@ export const ResourceBoardContent = memo(function ResourceBoardContent({
         <thead>
           <tr className="border-b border-gray-200 bg-gray-50/80">
             <th className="w-10 py-3 px-2 text-left" aria-label="Expand" />
+            <th className="w-14 py-3 px-2 text-center text-xs font-semibold text-gray-600 uppercase tracking-wider whitespace-nowrap">
+              N#
+            </th>
             <th className="py-3 px-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider whitespace-nowrap">
               Сўров №
             </th>
@@ -142,9 +145,10 @@ export const ResourceBoardContent = memo(function ResourceBoardContent({
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-200">
-          {displayList.map((req) => (
+          {displayList.map((req, index) => (
             <RequisitionCard
               key={req.id}
+              rowIndex={index + 1}
               requisition={req}
               onToggle={onToggle}
               onLoadItems={onLoadItems}

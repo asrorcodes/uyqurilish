@@ -254,11 +254,12 @@ const ContractorDetailPage = () => {
             </Button>
             <div>
               <h1 className="text-xl font-semibold text-gray-900">
-                {contractor.name} 
+                {contractor.name}
               </h1>
               <p className="text-sm text-gray-600 mt-0.5">
                 {contractor.contact}
                 {contractor.phone && ` • ${contractor.phone}`}
+                {contractor.moneyType && ` • Тўлов тури: ${contractor.moneyType}`}
               </p>
             </div>
             <div className="flex items-center gap-2">
