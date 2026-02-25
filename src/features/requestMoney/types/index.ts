@@ -23,10 +23,13 @@ export interface MoneyRequisitionItem {
   finance: MoneyRequisitionFinance;
   transactionId: number | null;
   comment: string | null;
+  madeComment: string | null;
   hasDetail: boolean;
   madeDate: string | null;
   buildingName: string;
-  buildingId: number
+  buildingId: number;
+  /** WORK_ORDER | COUNTER_PARTY – detail modal qaysi API/ko‘rinishda ochilishini belgilaydi */
+  detailType?: 'WORK_ORDER' | 'COUNTER_PARTY';
 }
 
 export interface MoneyRequisitionsResponse {
