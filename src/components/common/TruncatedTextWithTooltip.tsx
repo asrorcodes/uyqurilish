@@ -33,7 +33,7 @@ export function TruncatedTextWithTooltip({
   side = "top",
   contentClassName = "max-w-xs break-words",
   sideOffset = 0,
-  translateX = -210,
+  translateX = 0,
 }: TruncatedTextWithTooltipProps) {
   const truncated =
     text.length > maxLength ? `${text.slice(0, maxLength)}…` : text;

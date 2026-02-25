@@ -11,9 +11,17 @@ import {
   getRequestMoneyDetails,
   payRequestMoneyDetails,
   type RequestMoneyPayItem,
-  type RequestMoneyDetailWork,
+  type RequestMoneyDetailItem,
+  type RequestMoneyDetailType,
+  type RequestMoneyDetailItemWorkOrder,
 } from '../api/requestMoneyApi';
 import { formatPhoneDisplay } from '@/features/employees/utils/employeeUtils';
+
+function isWorkOrderItem(
+  item: RequestMoneyDetailItem
+): item is RequestMoneyDetailItemWorkOrder {
+  return 'username' in item;
+}
 
 interface RequestMoneyDetailModalProps {
   open: boolean;
@@ -35,8 +43,11 @@ export const RequestMoneyDetailModal = ({
 }: RequestMoneyDetailModalProps) => {
   const toast = useAppToast();
   const [loading, setLoading] = useState(false);
-  const [works, setWorks] = useState<RequestMoneyDetailWork[]>([]);
+  const [items, setItems] = useState<RequestMoneyDetailItem[]>([]);
+  const [detailType, setDetailType] = useState<RequestMoneyDetailType | null>(null);
+  const [requestComment, setRequestComment] = useState<string | null>(null);
   const [payments, setPayments] = useState<Record<number, number>>({});
+  const [payComment, setPayComment] = useState('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -45,66 +56,79 @@ export const RequestMoneyDetailModal = ({
         setLoading(true);
         try {
           const response = await getRequestMoneyDetails(requestMoneyId);
-          const loadedWorks = response.data?.works || [];
-          setWorks(loadedWorks);
+          const loadedItems = response.data?.items ?? [];
+          const type = response.data?.type ?? null;
+          setItems(loadedItems);
+          setDetailType(type);
+          setRequestComment(response.data?.requestComment ?? null);
           const initialPayments: Record<number, number> = {};
-          loadedWorks.forEach((work) => {
-            if (work.requestAmount && work.requestAmount > 0) {
-              initialPayments[work.id] = work.requestAmount;
+          loadedItems.forEach((item) => {
+            const req = item.requestAmount ?? 0;
+            if (req > 0) {
+              initialPayments[item.id] = req;
             }
           });
           setPayments(initialPayments);
         } catch (error: unknown) {
-          const err = error as { response?: { data?: { message?: string } }; message?: string };
+          const err = error as {
+            response?: { data?: { message?: string } };
+            message?: string;
+          };
           console.error('Error fetching request money details:', error);
           toast.error(
             'Xatolik',
             err?.response?.data?.message || 'Маълумот юклашда хатолик'
           );
-          setWorks([]);
+          setItems([]);
+          setDetailType(null);
         } finally {
           setLoading(false);
         }
       };
       fetchDetails();
     } else {
-      setWorks([]);
+      setItems([]);
+      setDetailType(null);
+      setRequestComment(null);
       setPayments({});
+      setPayComment('');
     }
   }, [open, requestMoneyId]);
 
-  const handlePaymentChange = (workId: number, value: string) => {
+  const handlePaymentChange = (itemId: number, value: string) => {
     const cleaned = value.replace(/\D/g, '');
     if (!cleaned) {
       setPayments((prev) => {
         const next = { ...prev };
-        delete next[workId];
+        delete next[itemId];
         return next;
       });
       return;
     }
     const numeric = Number(cleaned);
-    setPayments((prev) => ({ ...prev, [workId]: numeric }));
+    setPayments((prev) => ({ ...prev, [itemId]: numeric }));
   };
 
   const handleSavePayments = async () => {
     if (!requestMoneyId) return;
 
-    const items: RequestMoneyPayItem[] = works
-      .map((work) => ({
-        sourceId: work.id,
-        amount: payments[work.id] ?? 0,
+    const commentTrimmed = payComment.trim();
+    const payItems: RequestMoneyPayItem[] = items
+      .map((item) => ({
+        sourceId: item.id,
+        amount: payments[item.id] ?? 0,
+        ...(commentTrimmed ? { comment: commentTrimmed } : {}),
       }))
       .filter((item) => item.amount > 0);
 
-    if (items.length === 0) {
+    if (payItems.length === 0) {
       toast.error('Хатолик', 'Тўлов суммаларини киритинг');
       return;
     }
 
     try {
       setSaving(true);
-      await payRequestMoneyDetails(requestMoneyId, items);
+      await payRequestMoneyDetails(requestMoneyId, payItems);
       toast.success('Муваффақиятли', 'Тўловлар сақланди');
       if (onSuccess) {
         onSuccess();
@@ -139,83 +163,178 @@ export const RequestMoneyDetailModal = ({
                 <p className="text-gray-600">Юкланмоқда...</p>
               </div>
             </div>
-          ) : works.length === 0 ? (
+          ) : items.length === 0 ? (
             <div className="flex items-center justify-center py-20">
               <p className="text-gray-500">Маълумот топилмади</p>
             </div>
           ) : (
-            <div className="border rounded-lg overflow-hidden">
-              <table className="w-full">
-                <thead className="bg-[#635bff] text-white">
-                  <tr>
-                    <th className="px-4 py-3 text-left text-sm font-semibold">МАСЪУЛ ШАХС</th>
-                    <th className="px-4 py-3 text-left text-sm font-semibold">ИШ НОМИ</th>
-                    <th className="px-4 py-3 text-right text-sm font-semibold">УМУМИЙ СУММА</th>
-                    <th className="px-4 py-3 text-right text-sm font-semibold">БЕРИЛГАН ПУЛ</th>
-                    <th className="px-4 py-3 text-right text-sm font-semibold">ҚОЛГАН ПУЛ</th>
-                    <th className="px-4 py-3 text-right text-sm font-semibold">СЎРАЛАЁТГАН СУММА</th>
-                    <th className="px-4 py-3 text-right text-sm font-semibold">БЕРИЛАДИГАН СУММА</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y bg-gray-50">
-                  {works.map((work) => (
-                    <tr key={work.id} className="hover:bg-gray-100">
-                      <td className="px-4 py-3">
-                        <div>
-                          <div className="font-medium text-gray-900">{work.username}</div>
-                          <div className="text-sm text-gray-500 mt-1">
-                            {formatPhoneDisplay(work.phoneNumber)}
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 text-gray-900">{work.workType}</td>
-                      <td className="px-4 py-3 text-right text-gray-900">
-                        {formatCurrency(work.totalAmount)} {work.moneyType}
-                      </td>
-                      <td className="px-4 py-3 text-right text-gray-900">
-                        {formatCurrency(work.madeAmount)}
-                      </td>
-                      <td className="px-4 py-3 text-right text-red-600 font-semibold">
-                        {formatCurrency(work.restAmount)}
-                      </td>
-                      <td className="px-4 py-3 text-right text-gray-900">
-                        {formatCurrency(work.requestAmount)}
-                      </td>
-                      <td className="px-4 py-3 text-right text-gray-900">
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          className="w-32 border rounded px-2 py-1 text-sm text-right"
-                          value={
-                            payments[work.id] !== undefined
-                              ? formatCurrency(payments[work.id])
-                              : ''
-                          }
-                          onChange={(e) =>
-                            handlePaymentChange(work.id, e.target.value)
-                          }
-                        />
-                      </td>
+            <>
+              {requestComment ? (
+                <p className="text-sm text-gray-600 mb-3">
+                  Изоҳ: {requestComment}
+                </p>
+              ) : null}
+              <div className="border rounded-lg overflow-hidden">
+                <table className="w-full">
+                  <thead className="bg-[#635bff] text-white">
+                    <tr>
+                      {detailType === 'WORK_ORDER' ? (
+                        <>
+                          <th className="px-4 py-3 text-left text-sm font-semibold">
+                            МАСЪУЛ ШАХС
+                          </th>
+                          <th className="px-4 py-3 text-left text-sm font-semibold">
+                            ИШ НОМИ
+                          </th>
+                        </>
+                      ) : (
+                        <th className="px-4 py-3 text-left text-sm font-semibold">
+                          НОМИ
+                        </th>
+                      )}
+                      <th className="px-4 py-3 text-right text-sm font-semibold">
+                        УМУМИЙ СУММА
+                      </th>
+                      <th className="px-4 py-3 text-right text-sm font-semibold">
+                        БЕРИЛГАН ПУЛ
+                      </th>
+                      <th className="px-4 py-3 text-right text-sm font-semibold">
+                        ҚОЛГАН ПУЛ
+                      </th>
+                      <th className="px-4 py-3 text-right text-sm font-semibold">
+                        СЎРАЛАЁТГАН СУММА
+                      </th>
+                      <th className="px-4 py-3 text-right text-sm font-semibold">
+                        БЕРИЛАДИГАН СУММА
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y bg-gray-50">
+                    {items.map((item) => (
+                      <tr key={item.id} className="hover:bg-gray-100">
+                        {detailType === 'WORK_ORDER' && isWorkOrderItem(item) ? (
+                          <>
+                            <td className="px-4 py-3">
+                              <div>
+                                <div className="font-medium text-gray-900">
+                                  {item.username}
+                                </div>
+                                <div className="text-sm text-gray-500 mt-1">
+                                  {formatPhoneDisplay(item.phoneNumber)}
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-4 py-3 text-gray-900">
+                              {item.workType}
+                            </td>
+                          </>
+                        ) : (
+                          <td className="px-4 py-3 text-gray-900">
+                            {'name' in item ? item.name : '—'}
+                          </td>
+                        )}
+                        <td className="px-4 py-3 text-right text-gray-900">
+                          {formatCurrency(item.totalAmount)} {item.moneyType}
+                        </td>
+                        <td className="px-4 py-3 text-right text-gray-900">
+                          {formatCurrency(item.madeAmount ?? 0)}
+                        </td>
+                        <td className="px-4 py-3 text-right text-red-600 font-semibold">
+                          {formatCurrency(item.restAmount)}
+                        </td>
+                        <td className="px-4 py-3 text-right text-gray-900">
+                          {formatCurrency(item.requestAmount)}
+                        </td>
+                        <td className="px-4 py-3 text-right text-gray-900">
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            className="w-32 border rounded px-2 py-1 text-sm text-right"
+                            value={
+                              payments[item.id] !== undefined
+                                ? formatCurrency(payments[item.id])
+                                : ''
+                            }
+                            onChange={(e) =>
+                              handlePaymentChange(item.id, e.target.value)
+                            }
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </div>
 
-        <div className="flex justify-between items-center pt-4 border-t">
-          <div className="text-xs text-gray-500 pl-1">
-            Бериладиган сумма киритилган қаторлар бўйича тўлов амалга оширилади.
+        {!loading && items.length > 0 && (() => {
+          const withComment = items.filter(
+            (item) => item.madeComment != null && String(item.madeComment).trim() !== ''
+          );
+          if (withComment.length === 0) return null;
+          return (
+            <div className="w-full pt-4 border-t mt-2">
+              <div className="rounded-lg border border-amber-200 bg-amber-50/80 dark:border-amber-800 dark:bg-amber-950/30 p-4">
+                <div className="text-sm font-medium text-amber-800 dark:text-amber-200 mb-2">
+                  Берилган пул изоҳи
+                </div>
+                <div className="space-y-2 text-sm text-gray-700 dark:text-gray-300">
+                  {withComment.map((item) => {
+                    const label =
+                      detailType === 'WORK_ORDER' && isWorkOrderItem(item)
+                        ? `${item.username} — ${item.workType}`
+                        : 'name' in item
+                          ? item.name
+                          : `№${item.id}`;
+                    return (
+                      <div key={item.id} className="flex flex-col gap-0.5">
+                        <span className="font-medium text-gray-900 dark:text-gray-100">
+                          {label}
+                        </span>
+                        <p className="whitespace-pre-wrap break-words">
+                          {item.madeComment}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
+        <div className="pt-4 border-t space-y-3">
+          <div className="w-full">
+            <label
+              htmlFor="pay-comment"
+              className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+            >
+              Тўлов изоҳи (ихтиёрий)
+            </label>
+            <textarea
+              id="pay-comment"
+              value={payComment}
+              onChange={(e) => setPayComment(e.target.value)}
+              placeholder="Пул бериш бўйича изоҳ..."
+              rows={2}
+              className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 py-2 text-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#635bff] focus:border-transparent"
+            />
           </div>
-          <Button
-            variant="default"
-            onClick={handleSavePayments}
-            disabled={saving || works.length === 0 || disableSave}
-            className="flex items-center text-white gap-2 bg-[#635bff] hover:bg-[#5548d9]"
-          >
-            Сақлаш
-          </Button>
+          <div className="flex justify-between items-center">
+            <div className="text-xs text-gray-500 pl-1">
+              Бериладиган сумма киритилган қаторлар бўйича тўлов амалга оширилади.
+            </div>
+            <Button
+              variant="default"
+              onClick={handleSavePayments}
+              disabled={saving || items.length === 0 || disableSave}
+              className="flex items-center text-white gap-2 bg-[#635bff] hover:bg-[#5548d9]"
+            >
+              Сақлаш
+            </Button>
+          </div>
         </div>
       </DialogContent>
     </Dialog>

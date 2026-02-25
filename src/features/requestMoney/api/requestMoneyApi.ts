@@ -33,22 +33,42 @@ export const payRequisition = async (
   return res.data;
 };
 
-// GET - Request money details
-export interface RequestMoneyDetailWork {
+// GET - Request money details (bir xil endpoint, type bo‘yicha items tuzilishi farq qiladi)
+export interface RequestMoneyDetailItemCounterParty {
+  id: number;
+  name: string;
+  totalAmount: number;
+  madeAmount: number | null;
+  restAmount: number;
+  requestAmount: number;
+  moneyType: string;
+  madeComment: string | null;
+}
+
+export interface RequestMoneyDetailItemWorkOrder {
   id: number;
   username: string;
   phoneNumber: string;
   workType: string;
   totalAmount: number;
-  madeAmount: number;
+  madeAmount: number | null;
   restAmount: number;
   requestAmount: number;
   moneyType: string;
+  madeComment: string | null;
 }
+
+export type RequestMoneyDetailItem =
+  | RequestMoneyDetailItemCounterParty
+  | RequestMoneyDetailItemWorkOrder;
+
+export type RequestMoneyDetailType = 'WORK_ORDER' | 'COUNTER_PARTY';
 
 export interface RequestMoneyDetailResponse {
   data: {
-    works: RequestMoneyDetailWork[];
+    items: RequestMoneyDetailItem[];
+    type: RequestMoneyDetailType;
+    requestComment: string | null;
   };
   message: string | null;
   statusCode: number;
@@ -64,10 +84,11 @@ export const getRequestMoneyDetails = async (
   return res.data;
 };
 
-// POST - Accountant pay by works from details modal
+// POST - Accountant pay by works/details items
 export interface RequestMoneyPayItem {
   amount: number;
-  sourceId: number;
+  sourceId: number; // item id (work yoki counter-party qator)
+  comment?: string; // ixtiyoriy
 }
 
 export const payRequestMoneyDetails = async (

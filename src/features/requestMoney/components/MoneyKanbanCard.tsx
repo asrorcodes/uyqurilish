@@ -3,6 +3,7 @@ import { Calendar, Archive } from "lucide-react";
 import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 import type { MoneyRequisitionItem } from "../types";
 import { formatCurrencyMln } from "../utils/format";
+import { TruncatedTextWithTooltip } from "@/components/common/TruncatedTextWithTooltip";
 
 const formatDate = (iso: string | null | undefined) => {
   if (!iso) return "-";
@@ -86,10 +87,12 @@ export const MoneyKanbanCard = memo(function MoneyKanbanCard({
       {/* <div className="flex items-start gap-3 mb-3"> */}
 
       <div className="w-full flex items-center justify-between ">
-        <div className=" text-gray-900 text-[15px]" title={item.userName}>
-          {item.userName.length > 10
-            ? `${item.userName.slice(0, 10)}…`
-            : item.userName}
+        <div className=" text-gray-900 text-[15px]">
+              <TruncatedTextWithTooltip
+            text={item.userName}
+            maxLength={25}
+            className="font-semibold text-gray-900 text-sm leading-tight block"
+          />
         </div>
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-1.5 text-xs text-gray-600">

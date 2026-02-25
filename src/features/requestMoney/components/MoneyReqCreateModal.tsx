@@ -209,6 +209,17 @@ export const MoneyReqCreateModal = ({
           </div>
         </div>
 
+        {modalData.comment?.trim() ? (
+          <div className="rounded-lg border border-amber-200 bg-amber-50/80 dark:border-amber-800 dark:bg-amber-950/30 p-4 mb-2">
+            <div className="text-sm font-medium text-amber-800 dark:text-amber-200 mb-1">
+              Сўров изоҳи
+            </div>
+            <p className="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-wrap break-words">
+              {modalData.comment.trim()}
+            </p>
+          </div>
+        ) : null}
+
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
             Бекор қилиш
