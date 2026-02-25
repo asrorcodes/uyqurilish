@@ -516,6 +516,16 @@ const TasksBoardPage = () => {
   const boardHeaderRef = useRef(boardHeader);
   boardHeaderRef.current = boardHeader;
 
+  const selectedWorks = useMemo(() => {
+    if (!selectedStatus || selectedWorkIds.length === 0) return [];
+    const allWorks = [
+      ...(selectedStatus === "CREATED" ? created : []),
+      ...(selectedStatus === "IN_PROGRESS" ? inProgress : []),
+      ...(selectedStatus === "FINISHED" ? finished : []),
+    ];
+    return allWorks.filter((work) => selectedWorkIds.includes(work.id));
+  }, [selectedWorkIds, selectedStatus, created, inProgress, finished]);
+
   useEffect(() => {
     const header = boardHeaderRef.current;
     if (header) {
@@ -526,21 +536,23 @@ const TasksBoardPage = () => {
       } else {
         header.setSelectedWorkIdsForResourceRequest([]);
       }
+      // FOREMAN uchun: FINISHED ustunidagi tanlangan ishlarning originalStatus larini uzat
+      if (selectedStatus === "FINISHED" && selectedWorks.length > 0) {
+        const originalStatuses = selectedWorks
+          .map((w) => w.originalStatus)
+          .filter(
+            (s): s is "PENDING" | "COMPLETED" =>
+              s === "PENDING" || s === "COMPLETED",
+          );
+        header.setSelectedFinishedOriginalStatuses(originalStatuses);
+      } else {
+        header.setSelectedFinishedOriginalStatuses([]);
+      }
     }
     if (selectedWorkIds.length === 0 && selectedStatus !== null) {
       setSelectedStatus(null);
     }
-  }, [selectedWorkIds, selectedStatus]);
-
-  const selectedWorks = useMemo(() => {
-    if (!selectedStatus || selectedWorkIds.length === 0) return [];
-    const allWorks = [
-      ...(selectedStatus === "CREATED" ? created : []),
-      ...(selectedStatus === "IN_PROGRESS" ? inProgress : []),
-      ...(selectedStatus === "FINISHED" ? finished : []),
-    ];
-    return allWorks.filter((work) => selectedWorkIds.includes(work.id));
-  }, [selectedWorkIds, selectedStatus, created, inProgress, finished]);
+  }, [selectedWorkIds, selectedStatus, selectedWorks]);
 
   const handleRequestMoney = useCallback(() => {
     if (selectedWorks.length === 0) {

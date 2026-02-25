@@ -365,8 +365,7 @@ export const KanbanCard = memo(
                   </div>
                   {work.status !== "ARCHIVED" &&
                     onToggleSelect &&
-                    isWarehouseman &&
-                    work.originalStatus !== "PENDING" && (
+                    !(isWarehouseman && work.originalStatus === "PENDING") && (
                       <span
                         onClick={(e) => {
                           e.stopPropagation();

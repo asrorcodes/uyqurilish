@@ -26,7 +26,6 @@ import {
   X,
   Eye,
 } from "lucide-react";
-import { useBuildings } from "../hooks/useBoardFilters";
 import { useBuildingSection } from "@/hooks/common/useBuildingSection";
 import {
   getCreatedWorkDetail,
@@ -44,6 +43,7 @@ import { ImagePreviewDialog } from "@/features/resources/components/ImagePreview
 import { WorkReportDialog } from "../../works/components/WorkReportDialog";
 import { api } from "@/shared/lib/axios";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
+import { useUserBuildings } from "@/hooks/common/useBuildings";
 
 interface ViewCreatedWorkModalProps {
   open: boolean;
@@ -112,7 +112,7 @@ export const ViewCreatedWorkModal = ({
   const canManageResources = isWarehouseman || isAdmin;
 
   // Hooks for dropdowns
-  const { data: buildings = [] } = useBuildings();
+  const { buildings } = useUserBuildings();
   const { buildingSection } = useBuildingSection(buildingId);
 
   // Fetch work detail when modal opens

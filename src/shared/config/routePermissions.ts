@@ -32,7 +32,7 @@ export const routePermissions: Record<string, RoleType[]> = {
   '/employees': ['ADMIN', 'ACCOUNTANT'],
 
   // Бригадирлар
-  '/chiefs': ['ADMIN', 'FOREMAN'],
+  '/chiefs': ['ADMIN', 'FOREMAN', 'ACCOUNTANT'],
 
   // Объектлар
   '/objects': ['ADMIN', 'PTO'],
@@ -61,7 +61,7 @@ export const routePermissions: Record<string, RoleType[]> = {
   ],
 
   // Кирим-чиқим
-  '/finance': ['ADMIN', 'ACCOUNTANT', 'SUPPLIER'],
+  '/finance': ['ADMIN', 'ACCOUNTANT'],
 
   // Рухсатлар
   '/permissions': ['ADMIN'],

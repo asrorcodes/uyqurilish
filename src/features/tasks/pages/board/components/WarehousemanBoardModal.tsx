@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useBuildings } from "../hooks/useBoardFilters";
+import { useUserBuildings } from "@/hooks/common/useBuildings";
 import { useBuildingSection } from "@/hooks/common/useBuildingSection";
 import { useEstimateResources } from "../hooks/useEstimateResources";
 import {
@@ -152,7 +152,7 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
   const [requestItemsLoading, setRequestItemsLoading] = useState(false);
   const [spendResourcesLoading, setSpendResourcesLoading] = useState(false);
 
-  const { data: buildings = [] } = useBuildings();
+  const { buildings } = useUserBuildings();
   const { buildingSection } = useBuildingSection(buildingId);
 
   const {

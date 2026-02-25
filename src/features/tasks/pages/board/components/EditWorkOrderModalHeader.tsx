@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -11,6 +11,7 @@ import { Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { WorkOrderDetail } from "../api/boardApi";
 import type { BoardWorkItem } from "../types";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
 
 export interface EditWorkOrderModalHeaderProps {
   workCode: string;
@@ -21,10 +22,13 @@ export interface EditWorkOrderModalHeaderProps {
   currentStatus: "IN_PROGRESS" | "FINISHED" | "ARCHIVED" | null;
   statusChanging: boolean;
   isForeman: boolean;
-  permissions: {
-    isRequestMoney: boolean;
-    isUpdateChildStatus: boolean;
-  } | null | undefined;
+  permissions:
+    | {
+        isRequestMoney: boolean;
+        isUpdateChildStatus: boolean;
+      }
+    | null
+    | undefined;
   onStatusChange: (value: "IN_PROGRESS" | "COMPLETED" | "ARCHIVED") => void;
   onMoneyRequestOpen: () => void;
 }
@@ -43,7 +47,11 @@ export const EditWorkOrderModalHeader = memo(function EditWorkOrderModalHeader({
   onMoneyRequestOpen,
 }: EditWorkOrderModalHeaderProps) {
   const status = currentStatus || work.status;
-
+  const { user } = useAuthStore();
+  const isPTO = useMemo(
+    () => (user?.roles ?? []).some((r) => String(r).toUpperCase() === "PTO"),
+    [user?.roles],
+  );
   return (
     <div className="flex items-center gap-4">
       <div className="flex items-center gap-2">
@@ -51,8 +59,13 @@ export const EditWorkOrderModalHeader = memo(function EditWorkOrderModalHeader({
           <span className="text-gray-500 font-medium">{workCode}</span>
         )}
         {workTypeName && (
-          <span className="text-gray-900 font-semibold truncate" title={workTypeName}>
-            {workTypeName.length > 50 ? `${workTypeName.slice(0, 50)}...` : workTypeName}
+          <span
+            className="text-gray-900 font-semibold truncate"
+            title={workTypeName}
+          >
+            {workTypeName.length > 50
+              ? `${workTypeName.slice(0, 50)}...`
+              : workTypeName}
           </span>
         )}
         {unit && <span className="text-gray-500">({unit})</span>}
@@ -72,7 +85,8 @@ export const EditWorkOrderModalHeader = memo(function EditWorkOrderModalHeader({
             )
           : permissions?.isUpdateChildStatus &&
             status &&
-            status !== "ARCHIVED" && (
+            status !== "ARCHIVED" &&
+            !isPTO && (
               <Select
                 value={
                   status === "FINISHED" ? "COMPLETED" : (status as string) || ""

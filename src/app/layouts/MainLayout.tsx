@@ -72,6 +72,7 @@ export interface ChatMessage {
 const MainLayout = memo(function MainLayout() {
   const { user } = useAuthStore();
   const isWarehouseman = user?.roles?.includes("WAREHOUSEMAN");
+  const isForeman = user?.roles?.includes("FOREMAN");
   const location = useLocation();
   const { state, toggleSidebar } = useSidebar();
   const sidebarRef = useRef<HTMLDivElement>(null);
@@ -108,8 +109,8 @@ const MainLayout = memo(function MainLayout() {
   const [requestQty, setRequestQty] = useState<Record<number, number>>({});
   const [requestSource, setRequestSource] = useState<string>("");
   const [requestNote, setRequestNote] = useState("");
-  const [requestDate, setRequestDate] = useState(() =>
-    new Date().toISOString().split("T")[0],
+  const [requestDate, setRequestDate] = useState(
+    () => new Date().toISOString().split("T")[0],
   );
   const [requestError, setRequestError] = useState<string | null>(null);
   const [requestSubmitLoading, setRequestSubmitLoading] = useState(false);
@@ -327,7 +328,9 @@ const MainLayout = memo(function MainLayout() {
       .catch((e: any) => {
         if (!cancelled) {
           setRequestError(
-            e?.response?.data?.message || e?.message || "Ресурслар юклашда хатолик",
+            e?.response?.data?.message ||
+              e?.message ||
+              "Ресурслар юклашда хатолик",
           );
         }
       })
@@ -402,9 +405,12 @@ const MainLayout = memo(function MainLayout() {
     }
   }, []);
 
-  const handleResourceRequestQtyChange = useCallback((key: number, value: number) => {
-    setRequestQty((prev) => ({ ...prev, [key]: value }));
-  }, []);
+  const handleResourceRequestQtyChange = useCallback(
+    (key: number, value: number) => {
+      setRequestQty((prev) => ({ ...prev, [key]: value }));
+    },
+    [],
+  );
 
   const resourceRequestBuildingOptions = useMemo(
     () =>
@@ -464,8 +470,8 @@ const MainLayout = memo(function MainLayout() {
                     {boardHeader.selectedStatus === "CREATED" && (
                       <>
                         {isWarehouseman &&
-                          boardHeader.selectedWorkIdsForResourceRequest?.length >
-                            0 && (
+                          boardHeader.selectedWorkIdsForResourceRequest
+                            ?.length > 0 && (
                             <Button
                               size="sm"
                               className="bg-orange-500 hover:bg-orange-600 text-white"
@@ -473,9 +479,13 @@ const MainLayout = memo(function MainLayout() {
                             >
                               <Package className="w-4 h-4 mr-2" />
                               Resurs so'rash (
-                              {boardHeader.selectedWorkIdsForResourceRequest.length})
+                              {
+                                boardHeader.selectedWorkIdsForResourceRequest
+                                  .length
+                              }
+                              )
                             </Button>
-                            )}
+                          )}
                         {!isWarehouseman && boardHeader.onArchive && (
                           <Button
                             size="sm"
@@ -518,48 +528,73 @@ const MainLayout = memo(function MainLayout() {
                             ✓ Yakunlash
                           </Button>
                         )}
-                        {!isWarehouseman && boardHeader.onArchive && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="border-gray-300"
-                            onClick={boardHeader.onArchive}
-                          >
-                            📦 Arxivlash
-                          </Button>
-                        )}
+                        {!isWarehouseman &&
+                          boardHeader.onArchive &&
+                          !(
+                            isForeman &&
+                            boardHeader.selectedStatus === "IN_PROGRESS"
+                          ) && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="border-gray-300"
+                              onClick={boardHeader.onArchive}
+                            >
+                              📦 Arxivlash
+                            </Button>
+                          )}
                       </>
                     )}
 
-                    {/* FINISHED (Якунланди): WAREHOUSEMAN — faqat Arxivlash; boshqalar — Pul so'rash, Arxivlash */}
                     {boardHeader.selectedStatus === "FINISHED" && (
                       <>
-                        {!isWarehouseman && boardHeader.onRequestMoney && (
-                          <Button
-                            size="sm"
-                            variant="default"
-                            className="bg-[#635bff] hover:bg-[#5548d9] text-white"
-                            onClick={boardHeader.onRequestMoney}
-                            disabled={boardHeader.isRequestMoneyDisabled}
-                            title={
-                              boardHeader.isRequestMoneyDisabled
-                                ? "Барча танланган ишлар 100% якунланган"
-                                : undefined
-                            }
-                          >
-                            💸 Pul so'rash
-                          </Button>
-                        )}
-                        {boardHeader.onArchive && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="border-gray-300"
-                            onClick={boardHeader.onArchive}
-                          >
-                            📦 Arxivlash
-                          </Button>
-                        )}
+                        {(() => {
+                          const originalStatuses =
+                            boardHeader.selectedFinishedOriginalStatuses ?? [];
+                          const hasPending = originalStatuses.some(
+                            (s) => s === "PENDING",
+                          );
+
+                          const showRequestMoney = isForeman
+                            ? true
+                            : !isWarehouseman;
+
+                          const showArxiv = isForeman ? !hasPending : true;
+
+                          return (
+                            <>
+                              {showRequestMoney &&
+                                boardHeader.onRequestMoney && (
+                                  <Button
+                                    size="sm"
+                                    variant="default"
+                                    className="bg-[#635bff] hover:bg-[#5548d9] text-white"
+                                    onClick={boardHeader.onRequestMoney}
+                                    disabled={
+                                      boardHeader.isRequestMoneyDisabled
+                                    }
+                                    title={
+                                      boardHeader.isRequestMoneyDisabled
+                                        ? "Барча танланган ишлар 100% якунланган"
+                                        : undefined
+                                    }
+                                  >
+                                    💸 Pul so'rash
+                                  </Button>
+                                )}
+                              {showArxiv && boardHeader.onArchive && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="border-gray-300"
+                                  onClick={boardHeader.onArchive}
+                                >
+                                  📦 Arxivlash
+                                </Button>
+                              )}
+                            </>
+                          );
+                        })()}
                       </>
                     )}
                   </div>

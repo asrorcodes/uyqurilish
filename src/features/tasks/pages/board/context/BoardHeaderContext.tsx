@@ -12,6 +12,11 @@ interface BoardHeaderContextType {
   setSelectedWorkIdsForResourceRequest: (ids: number[]) => void;
   isRequestMoneyDisabled: boolean;
   setIsRequestMoneyDisabled: (v: boolean) => void;
+  /** FOREMAN uchun: FINISHED ustunida tanlangan ishlarning haqiqiy backend statuslari */
+  selectedFinishedOriginalStatuses: Array<"PENDING" | "COMPLETED">;
+  setSelectedFinishedOriginalStatuses: (
+    statuses: Array<"PENDING" | "COMPLETED">,
+  ) => void;
   onComplete?: () => void;
   onArchive?: () => void;
   onRequestMoney?: () => void;
@@ -31,9 +36,15 @@ export const BoardHeaderProvider = ({ children }: { children: ReactNode }) => {
   const [selectedStatus, setSelectedStatus] = useState<BoardStatus | null>(
     null,
   );
-  const [selectedWorkIdsForResourceRequest, setSelectedWorkIdsForResourceRequest] =
-    useState<number[]>([]);
+  const [
+    selectedWorkIdsForResourceRequest,
+    setSelectedWorkIdsForResourceRequest,
+  ] = useState<number[]>([]);
   const [isRequestMoneyDisabled, setIsRequestMoneyDisabled] = useState(false);
+  const [
+    selectedFinishedOriginalStatuses,
+    setSelectedFinishedOriginalStatuses,
+  ] = useState<Array<"PENDING" | "COMPLETED">>([]);
   const [actions, setActionsState] = useState<{
     onComplete?: () => void;
     onArchive?: () => void;
@@ -62,6 +73,8 @@ export const BoardHeaderProvider = ({ children }: { children: ReactNode }) => {
         setSelectedWorkIdsForResourceRequest,
         isRequestMoneyDisabled,
         setIsRequestMoneyDisabled,
+        selectedFinishedOriginalStatuses,
+        setSelectedFinishedOriginalStatuses,
         onComplete: actions.onComplete,
         onArchive: actions.onArchive,
         onRequestMoney: actions.onRequestMoney,
