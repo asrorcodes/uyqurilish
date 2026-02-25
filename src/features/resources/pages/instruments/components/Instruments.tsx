@@ -38,7 +38,6 @@ import {
   type MaterialFormValues,
   type MaterialInitialValues,
 } from "../../materials/components/MaterialDialog";
-import { usePermissions } from "@/shared/common/usePermissions";
 import { getResourceTypeById } from "@/features/resources/api/resourceBoardApi";
 
 function getTodayDate() {
@@ -53,7 +52,8 @@ const Instruments = () => {
   const toast = useAppToast();
   const { user } = useAuthStore();
 
-  const data = useInstrumentsData();
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const data = useInstrumentsData({ scrollRootRef: scrollContainerRef });
   const {
     searchQuery,
     setSearchQuery,
@@ -112,6 +112,7 @@ const Instruments = () => {
   const [imageUploadDialogOpen, setImageUploadDialogOpen] = useState(false);
   const [selectedImageRow, setSelectedImageRow] =
     useState<InstrumentItem | null>(null);
+  const [imageDeleteLoading, setImageDeleteLoading] = useState(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [formDialogOpen, setFormDialogOpen] = useState(false);
   const [formMode, setFormMode] = useState<"create" | "edit">("create");
@@ -169,13 +170,16 @@ const Instruments = () => {
     [unit],
   );
 
-  const { data: permissionsList } = usePermissions();
+  const canCreateByRole = useMemo(
+    () =>
+      user?.roles?.some((r) =>
+        ["ADMIN", "WAREHOUSEMAN", "PTO"].includes(r),
+      ) ?? false,
+    [user?.roles],
+  );
   useEffect(() => {
-    const item = permissionsList.find(
-      (p: { name?: string }) => p?.name === "resourcerequest",
-    );
-    setCanCreate(Boolean(item?.permission?.isCreate));
-  }, [permissionsList]);
+    setCanCreate(canCreateByRole);
+  }, [canCreateByRole]);
 
   const tableData = useMemo(
     () =>
@@ -260,16 +264,41 @@ const Instruments = () => {
   // ======================================
   // IMAGE HANDLERS
   // ======================================
-  const handleImageClick = useCallback((url: string) => {
-    if (!url || url.trim() === "") {
-      return;
-    }
+  const handleImageClick = useCallback((url: string, row: InstrumentItem) => {
+    if (!url || url.trim() === "") return;
+    setSelectedImageRow(row);
     setImagePreviewUrl(url);
     setImageModalOpen(true);
   }, []);
 
   const handleImageUploadClick = useCallback((row: InstrumentItem) => {
     setSelectedImageRow(row);
+    setImageUploadDialogOpen(true);
+  }, []);
+
+  const handleImageDelete = useCallback(async () => {
+    if (!selectedImageRow?.resourceTypeId) return;
+    setImageDeleteLoading(true);
+    try {
+      await api.delete(
+        `/images?type=ResourceTypeEntity&id=${selectedImageRow.resourceTypeId}`,
+      );
+      toast.success("Муваффақиятли", "Расм ўчирилди");
+      setImageModalOpen(false);
+      setSelectedImageRow(null);
+      refetch();
+    } catch (e: any) {
+      toast.error(
+        "Хатолик",
+        e?.response?.data?.message ?? "Расм ўчиришда хатолик",
+      );
+    } finally {
+      setImageDeleteLoading(false);
+    }
+  }, [selectedImageRow, toast, refetch]);
+
+  const handlePreviewChangeImage = useCallback(() => {
+    setImageModalOpen(false);
     setImageUploadDialogOpen(true);
   }, []);
 
@@ -411,6 +440,7 @@ const Instruments = () => {
         code: data.code,
         category: categoryName,
         unit: instrument.unit,
+        comment: data.comment ?? "",
       });
     } catch (e) {
       toast.error("Хатолик", "Маълумот юклашда хатолик юз берди");
@@ -427,6 +457,7 @@ const Instruments = () => {
 
   const config = useInstrumentTableConfig({
     user,
+    canRequestResource: canCreate,
     editingId,
     editingData,
     setEditingData,
@@ -623,6 +654,7 @@ const Instruments = () => {
         category: values.category,
         unit: values.unit,
         type: "INSTRUMENT",
+        ...(values.comment != null && values.comment !== "" ? { comment: values.comment } : {}),
       };
       const res = await createInstrument(data);
       if (res.success) {
@@ -640,6 +672,7 @@ const Instruments = () => {
         category: values.category,
         unit: values.unit,
         type: "INSTRUMENT",
+        ...(values.comment != null && values.comment !== "" ? { comment: values.comment } : {}),
       };
       const res = await updateInstrument(selectedMaterial?.id!, data);
       if (res.success) {
@@ -751,8 +784,9 @@ const Instruments = () => {
         <InstrumentsLoadingState />
       ) : (
         <>
-          {/* DataTable */}
+          {/* DataTable — scroll container ref infinite scroll uchun */}
           <div
+            ref={scrollContainerRef}
             className="overflow-y-auto overflow-x-auto flex-shrink-0"
             style={{ height: tableHeight }}
           >
@@ -870,7 +904,10 @@ const Instruments = () => {
         open={imageModalOpen}
         onOpenChange={setImageModalOpen}
         imageUrl={imagePreviewUrl}
-        alt="Instrument"
+        alt="Инструмент расми"
+        onDelete={handleImageDelete}
+        onChangeImage={handlePreviewChangeImage}
+        deleteLoading={imageDeleteLoading}
       />
 
       {/* Image Upload Dialog */}

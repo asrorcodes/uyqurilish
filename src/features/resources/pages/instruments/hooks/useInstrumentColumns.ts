@@ -45,49 +45,47 @@ export function useInstrumentColumns(columns: Array<{ id: string }>) {
   const [visibleColumns, setVisibleColumns] = useState<string[]>(initialState.visibleColumns);
   const [columnOrder, setColumnOrder] = useState<string[]>(initialState.columnOrder);
 
-  // Column IDs o'zgarganda state'ni yangilash
+  // Column IDs o'zgarganda yoki saqlangan tartibda yetishmayotgan ustunlar bo'lsa state'ni yangilash
   useEffect(() => {
-    if (columnIds !== columnIdsRef.current) {
-      columnIdsRef.current = columnIds;
-      
-      // Yangi column'lar qo'shilgan bo'lishi mumkin
-      const currentColumnIds = columns.map((col) => col.id);
-      const newVisibleColumns = visibleColumns.filter((id) =>
-        currentColumnIds.includes(id)
-      );
-      const newColumnOrder = columnOrder.filter((id) =>
-        currentColumnIds.includes(id)
-      );
+    const currentColumnIds = columns.map((col) => col.id);
+    const newVisibleColumns = visibleColumns.filter((id) =>
+      currentColumnIds.includes(id)
+    );
+    const newColumnOrder = columnOrder.filter((id) =>
+      currentColumnIds.includes(id)
+    );
+    const missingInVisible = currentColumnIds.filter(
+      (id) => !newVisibleColumns.includes(id)
+    );
+    const missingInOrder = currentColumnIds.filter(
+      (id) => !newColumnOrder.includes(id)
+    );
 
-      // Yangi column'lar qo'shish (agar bor bo'lsa)
-      const missingInVisible = currentColumnIds.filter(
-        (id) => !newVisibleColumns.includes(id)
-      );
-      const missingInOrder = currentColumnIds.filter(
-        (id) => !newColumnOrder.includes(id)
-      );
-
-      if (missingInVisible.length > 0 || missingInOrder.length > 0) {
-        const updatedVisibleColumns = [...newVisibleColumns, ...missingInVisible];
-        const updatedColumnOrder = [...newColumnOrder, ...missingInOrder];
-
-        setVisibleColumns(updatedVisibleColumns);
-        setColumnOrder(updatedColumnOrder);
-
-        // localStorage ga saqlash
-        try {
-          localStorage.setItem(
-            `${storageKey}-visibility`,
-            JSON.stringify(updatedVisibleColumns)
-          );
-          localStorage.setItem(
-            `${storageKey}-order`,
-            JSON.stringify(updatedColumnOrder)
-          );
-        } catch (error) {
-          console.error("Error saving column settings:", error);
-        }
+    if (missingInVisible.length > 0 || missingInOrder.length > 0) {
+      if (columnIds !== columnIdsRef.current) {
+        columnIdsRef.current = columnIds;
       }
+      const updatedVisibleColumns = [...newVisibleColumns, ...missingInVisible];
+      const updatedColumnOrder =
+        missingInOrder.length > 0 ? currentColumnIds : newColumnOrder;
+
+      setVisibleColumns(updatedVisibleColumns);
+      setColumnOrder(updatedColumnOrder);
+
+      try {
+        localStorage.setItem(
+          `${storageKey}-visibility`,
+          JSON.stringify(updatedVisibleColumns)
+        );
+        localStorage.setItem(
+          `${storageKey}-order`,
+          JSON.stringify(updatedColumnOrder)
+        );
+      } catch (error) {
+        console.error("Error saving column settings:", error);
+      }
+    } else if (columnIds !== columnIdsRef.current) {
+      columnIdsRef.current = columnIds;
     }
   }, [columnIds, columns, visibleColumns, columnOrder]);
 

@@ -44,7 +44,8 @@ const Technologies = () => {
   const { user } = useAuthStore();
 
   // ========== Data (filters + infinite list) ==========
-  const data = useTechnologiesData();
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const data = useTechnologiesData({ scrollRootRef: scrollContainerRef });
   const {
     searchQuery,
     setSearchQuery,
@@ -140,6 +141,7 @@ const Technologies = () => {
   const [imageUploadDialogOpen, setImageUploadDialogOpen] = useState(false);
   const [selectedImageRow, setSelectedImageRow] =
     useState<TechniqueItem | null>(null);
+  const [imageDeleteLoading, setImageDeleteLoading] = useState(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [selectedMaterial, setSelectedMaterial] =
@@ -305,16 +307,41 @@ const Technologies = () => {
   );
 
   // ========== Image handlers ==========
-  const handleImageClick = useCallback((url: string) => {
-    if (!url || url.trim() === "") {
-      return;
-    }
+  const handleImageClick = useCallback((url: string, row: TechniqueItem) => {
+    if (!url || url.trim() === "") return;
+    setSelectedImageRow(row);
     setImagePreviewUrl(url);
     setImageModalOpen(true);
   }, []);
 
   const handleImageUploadClick = useCallback((row: TechniqueItem) => {
     setSelectedImageRow(row);
+    setImageUploadDialogOpen(true);
+  }, []);
+
+  const handleImageDelete = useCallback(async () => {
+    if (!selectedImageRow?.resourceTypeId) return;
+    setImageDeleteLoading(true);
+    try {
+      await api.delete(
+        `/images?type=ResourceTypeEntity&id=${selectedImageRow.resourceTypeId}`,
+      );
+      toast.success("Муваффақиятли", "Расм ўчирилди");
+      setImageModalOpen(false);
+      setSelectedImageRow(null);
+      refetch();
+    } catch (e: any) {
+      toast.error(
+        "Хатолик",
+        e?.response?.data?.message ?? "Расм ўчиришда хатолик",
+      );
+    } finally {
+      setImageDeleteLoading(false);
+    }
+  }, [selectedImageRow, toast, refetch]);
+
+  const handlePreviewChangeImage = useCallback(() => {
+    setImageModalOpen(false);
     setImageUploadDialogOpen(true);
   }, []);
 
@@ -433,6 +460,7 @@ const Technologies = () => {
 
   const config = useTechniqueTableConfig({
     user,
+    canRequestResource: false,
     editingId,
     editingData,
     setEditingData,
@@ -574,8 +602,9 @@ const Technologies = () => {
         <TechnologiesLoadingState />
       ) : (
         <>
-          {/* DataTable + lazy loader */}
+          {/* DataTable — scroll container ref infinite scroll uchun */}
           <div
+            ref={scrollContainerRef}
             className="overflow-y-auto overflow-x-auto flex-shrink-0"
             style={{ height: tableHeight }}
           >
@@ -661,7 +690,10 @@ const Technologies = () => {
         open={imageModalOpen}
         onOpenChange={setImageModalOpen}
         imageUrl={imagePreviewUrl}
-        alt="Technique"
+        alt="Техника расми"
+        onDelete={handleImageDelete}
+        onChangeImage={handlePreviewChangeImage}
+        deleteLoading={imageDeleteLoading}
       />
 
       {/* Image Upload Dialog */}

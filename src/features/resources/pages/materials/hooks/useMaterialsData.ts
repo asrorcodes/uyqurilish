@@ -4,7 +4,13 @@ import type { MaterialItem } from "../types/material";
 
 const PAGE_SIZE = 20;
 
-export const useMaterialsData = () => {
+export interface UseMaterialsDataOptions {
+  /** Scroll qilinadigan konteyner (jadval wrapper). Berilmasa viewport ishlatiladi. */
+  scrollRootRef?: React.RefObject<HTMLDivElement | null>;
+}
+
+export const useMaterialsData = (options: UseMaterialsDataOptions = {}) => {
+  const { scrollRootRef } = options;
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("");
   const [selectedBuilding, setSelectedBuilding] = useState<string>("all");
@@ -135,7 +141,9 @@ export const useMaterialsData = () => {
 
   useEffect(() => {
     const el = observerRef.current;
+    const root = scrollRootRef?.current ?? null;
     if (!el || !hasMore || loading || loadingMore || error) return;
+    if (scrollRootRef && !root) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -149,12 +157,16 @@ export const useMaterialsData = () => {
           setPage((p) => p + 1);
         }
       },
-      { threshold: 0.1 },
+      {
+        root: root,
+        rootMargin: "100px",
+        threshold: 0,
+      },
     );
 
     observer.observe(el);
     return () => observer.unobserve(el);
-  }, [hasMore, loading, loadingMore, error, allData.length]);
+  }, [hasMore, loading, loadingMore, error, allData.length, scrollRootRef]);
 
   const refetch = useCallback(() => {
     setError(null);

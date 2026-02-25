@@ -8,7 +8,12 @@ import type { InstrumentItem } from "../types/instrumentTypes";
 
 const PAGE_SIZE = 20;
 
-export const useInstrumentsData = () => {
+export interface UseInstrumentsDataOptions {
+  scrollRootRef?: React.RefObject<HTMLDivElement | null>;
+}
+
+export const useInstrumentsData = (options: UseInstrumentsDataOptions = {}) => {
+  const { scrollRootRef } = options;
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("");
   const [selectedBuilding, setSelectedBuilding] = useState<string>("all");
@@ -108,18 +113,21 @@ export const useInstrumentsData = () => {
 
   useEffect(() => {
     const el = observerRef.current;
-    if (!el || !hasMore || loading) return;
+    const root = scrollRootRef?.current ?? null;
+    if (!el || !hasMore || loading || loadingMore) return;
+    if (scrollRootRef && !root) return;
+
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0]?.isIntersecting && hasMore && !loading && !loadingMore) {
           setPage((p) => p + 1);
         }
       },
-      { threshold: 0.1 },
+      { root, rootMargin: "100px", threshold: 0 },
     );
     observer.observe(el);
     return () => observer.unobserve(el);
-  }, [hasMore, loading, loadingMore, allData.length]);
+  }, [hasMore, loading, loadingMore, allData.length, scrollRootRef]);
 
   const refetch = useCallback(() => {
     setPage(0);

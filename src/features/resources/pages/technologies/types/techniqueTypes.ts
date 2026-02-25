@@ -8,6 +8,7 @@ export interface TechniqueItem {
   code: string;
   unit: string;
   planAmount: number;
+  unitPrice?: number | null;
   usedAmount: number;
   amount: number;
   progressAmount: number;
@@ -17,6 +18,7 @@ export interface TechniqueItem {
   unitId: number;
   url: string;
   favorite: boolean;
+  comment?: string | null;
 }
 
 // ======================================
