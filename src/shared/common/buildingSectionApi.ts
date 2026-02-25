@@ -42,7 +42,7 @@ export const buildingSectionApi = async (size: number = 10): Promise<BuildingSec
 export const getBuildingSectionsByBuildingId = async (
   buildingId: number,
   page: number = 0,
-  size: number = 10
+  size: number = 100
 ): Promise<BuildingSectionResponse> => {
   const res = await api.get<BuildingSectionResponse>(
     `/pto/buildings/sections?buildingId=${buildingId}&page=${page}&size=${size}`
