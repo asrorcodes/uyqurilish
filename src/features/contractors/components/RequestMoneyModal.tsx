@@ -177,28 +177,24 @@ export const RequestMoneyModal = ({
                             minimumFractionDigits: 0,
                             maximumFractionDigits: 0,
                           })}{' '}
-                          <span className="text-gray-500 text-xs">UZS</span>
                         </td>
                         <td className="px-4 py-3.5 text-sm text-right text-gray-700 tabular-nums">
                           {(c.made ?? 0).toLocaleString('en-US', {
                             minimumFractionDigits: 0,
                             maximumFractionDigits: 0,
                           })}{' '}
-                          <span className="text-gray-500 text-xs">UZS</span>
                         </td>
                         <td className="px-4 py-3.5 text-sm text-right text-gray-700 tabular-nums">
                           {(c.balance ?? 0).toLocaleString('en-US', {
                             minimumFractionDigits: 0,
                             maximumFractionDigits: 0,
                           })}{' '}
-                          <span className="text-gray-500 text-xs">UZS</span>
                         </td>
                         <td className="px-4 py-3.5 text-sm text-right text-gray-700 tabular-nums">
                           {(c.loan ?? 0).toLocaleString('en-US', {
                             minimumFractionDigits: 0,
                             maximumFractionDigits: 0,
                           })}{' '}
-                          <span className="text-gray-500 text-xs">UZS</span>
                         </td>
                         <td className="px-4 py-3 text-right">
                           <FormattedNumberInput
@@ -235,8 +231,7 @@ export const RequestMoneyModal = ({
               <>
                 Жами сўралмоқда:{' '}
                 <span className="font-semibold text-gray-900 tabular-nums">
-                  {totalRequested.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}{' '}
-                  UZS
+                  {totalRequested.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
                 </span>
               </>
             )}

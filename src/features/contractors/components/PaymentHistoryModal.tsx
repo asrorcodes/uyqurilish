@@ -1,20 +1,19 @@
-import { useState, useEffect } from 'react';
-import { History, Loader2 } from 'lucide-react';
+import { useState, useEffect } from "react";
+import { History, Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
+} from "@/components/ui/dialog";
 import {
   getRequisitionPaymentHistories,
   type RequisitionPaymentItem,
-} from '../api/contractorsApi';
+} from "../api/contractorsApi";
 
-function formatAmount(value: number | null | undefined, moneyType?: string | null) {
+function formatAmount(value: number | null | undefined) {
   const n = value ?? 0;
-  const type = moneyType?.trim() || 'UZS';
-  return `${Number(n).toLocaleString('en-US')} ${type}`;
+  return `${Number(n).toLocaleString("en-US")}`;
 }
 
 export interface PaymentHistoryModalProps {
@@ -53,7 +52,7 @@ export const PaymentHistoryModal = ({
       .catch(() => {
         if (!cancelled) {
           setPayments([]);
-          setError('Маълумотларни юклашда хатолик');
+          setError("Маълумотларни юклашда хатолик");
         }
       })
       .finally(() => {
@@ -75,7 +74,7 @@ export const PaymentHistoryModal = ({
             <div>
               <DialogTitle className="text-xl font-semibold text-gray-900">
                 To&apos;lovlar tarixi
-                {requisitionLabel ? ` — ${requisitionLabel}` : ''}
+                {requisitionLabel ? ` — ${requisitionLabel}` : ""}
               </DialogTitle>
               <p className="text-sm text-gray-500 mt-0.5">
                 Ushbu buyurtma bo&apos;yicha to&apos;lovlar ro&apos;yxati
@@ -92,11 +91,8 @@ export const PaymentHistoryModal = ({
                   <th className="px-4 py-3.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
                     Sana
                   </th>
-                  <th className="px-4 py-3.5 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                    Miqdor
-                  </th>
                   <th className="px-4 py-3.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                    Пул тури
+                    Miqdor
                   </th>
                   <th className="px-4 py-3.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
                     Изоҳ
@@ -115,13 +111,19 @@ export const PaymentHistoryModal = ({
                   </tr>
                 ) : error ? (
                   <tr>
-                    <td colSpan={4} className="px-4 py-8 text-center text-red-600 text-sm">
+                    <td
+                      colSpan={4}
+                      className="px-4 py-8 text-center text-red-600 text-sm"
+                    >
                       {error}
                     </td>
                   </tr>
                 ) : payments.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="px-4 py-8 text-center text-gray-500">
+                    <td
+                      colSpan={4}
+                      className="px-4 py-8 text-center text-gray-500"
+                    >
                       To&apos;lovlar topilmadi
                     </td>
                   </tr>
@@ -129,16 +131,13 @@ export const PaymentHistoryModal = ({
                   payments.map((p, index) => (
                     <tr key={index} className="hover:bg-gray-50/80">
                       <td className="px-4 py-3.5 text-sm text-gray-900">
-                        {p.date || '—'}
+                        {p.date || "—"}
                       </td>
-                      <td className="px-4 py-3.5 text-sm text-right text-gray-900 tabular-nums">
-                        {formatAmount(p.amount, p.moneyType)}
-                      </td>
-                      <td className="px-4 py-3.5 text-sm text-gray-700">
-                        {p.moneyType || '—'}
+                      <td className="px-4 py-3.5 text-sm text-left text-gray-900 tabular-nums">
+                        {formatAmount(p.amount)}
                       </td>
                       <td className="px-4 py-3.5 text-sm text-gray-700">
-                        {p.comment || '—'}
+                        {p.comment || "—"}
                       </td>
                     </tr>
                   ))

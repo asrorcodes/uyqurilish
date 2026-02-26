@@ -1,12 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { useAppToast } from '@/components/common/Toast';
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { useAppToast } from "@/components/common/Toast";
 import {
   getRequestMoneyDetails,
   payRequestMoneyDetails,
@@ -14,13 +14,13 @@ import {
   type RequestMoneyDetailItem,
   type RequestMoneyDetailType,
   type RequestMoneyDetailItemWorkOrder,
-} from '../api/requestMoneyApi';
-import { formatPhoneDisplay } from '@/features/employees/utils/employeeUtils';
+} from "../api/requestMoneyApi";
+import { formatPhoneDisplay } from "@/features/employees/utils/employeeUtils";
 
 function isWorkOrderItem(
-  item: RequestMoneyDetailItem
+  item: RequestMoneyDetailItem,
 ): item is RequestMoneyDetailItemWorkOrder {
-  return 'username' in item;
+  return "username" in item;
 }
 
 interface RequestMoneyDetailModalProps {
@@ -34,7 +34,7 @@ interface RequestMoneyDetailModalProps {
 }
 
 const formatCurrency = (value: number) =>
-  new Intl.NumberFormat('en-US').format(value);
+  new Intl.NumberFormat("en-US").format(value);
 
 export const RequestMoneyDetailModal = ({
   open,
@@ -47,10 +47,12 @@ export const RequestMoneyDetailModal = ({
   const toast = useAppToast();
   const [loading, setLoading] = useState(false);
   const [items, setItems] = useState<RequestMoneyDetailItem[]>([]);
-  const [detailType, setDetailType] = useState<RequestMoneyDetailType | null>(null);
+  const [detailType, setDetailType] = useState<RequestMoneyDetailType | null>(
+    null,
+  );
   const [requestComment, setRequestComment] = useState<string | null>(null);
   const [payments, setPayments] = useState<Record<number, number>>({});
-  const [payComment, setPayComment] = useState('');
+  const [payComment, setPayComment] = useState("");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -77,10 +79,10 @@ export const RequestMoneyDetailModal = ({
             response?: { data?: { message?: string } };
             message?: string;
           };
-          console.error('Error fetching request money details:', error);
+          console.error("Error fetching request money details:", error);
           toast.error(
-            'Xatolik',
-            err?.response?.data?.message || 'Маълумот юклашда хатолик'
+            "Xatolik",
+            err?.response?.data?.message || "Маълумот юклашда хатолик",
           );
           setItems([]);
           setDetailType(null);
@@ -94,12 +96,12 @@ export const RequestMoneyDetailModal = ({
       setDetailType(null);
       setRequestComment(null);
       setPayments({});
-      setPayComment('');
+      setPayComment("");
     }
   }, [open, requestMoneyId]);
 
   const handlePaymentChange = (itemId: number, value: string) => {
-    const cleaned = value.replace(/\D/g, '');
+    const cleaned = value.replace(/\D/g, "");
     if (!cleaned) {
       setPayments((prev) => {
         const next = { ...prev };
@@ -125,24 +127,24 @@ export const RequestMoneyDetailModal = ({
       .filter((item) => item.amount > 0);
 
     if (payItems.length === 0) {
-      toast.error('Хатолик', 'Тўлов суммаларини киритинг');
+      toast.error("Хатолик", "Тўлов суммаларини киритинг");
       return;
     }
 
     try {
       setSaving(true);
       await payRequestMoneyDetails(requestMoneyId, payItems);
-      toast.success('Муваффақиятли', 'Тўловлар сақланди');
+      toast.success("Муваффақиятли", "Тўловлар сақланди");
       if (onSuccess) {
         onSuccess();
       }
       onOpenChange(false);
     } catch (error: unknown) {
       const err = error as { response?: { data?: { message?: string } } };
-      console.error('Error paying request money details:', error);
+      console.error("Error paying request money details:", error);
       toast.error(
-        'Хатолик',
-        err?.response?.data?.message || 'Тўловларни сақлашда хатолик'
+        "Хатолик",
+        err?.response?.data?.message || "Тўловларни сақлашда хатолик",
       );
     } finally {
       setSaving(false);
@@ -181,7 +183,7 @@ export const RequestMoneyDetailModal = ({
                 <table className="w-full">
                   <thead className="bg-[#635bff] text-white">
                     <tr>
-                      {detailType === 'WORK_ORDER' ? (
+                      {detailType === "WORK_ORDER" ? (
                         <>
                           <th className="px-4 py-3 text-left text-sm font-semibold">
                             МАСЪУЛ ШАХС
@@ -215,7 +217,8 @@ export const RequestMoneyDetailModal = ({
                   <tbody className="divide-y bg-gray-50">
                     {items.map((item) => (
                       <tr key={item.id} className="hover:bg-gray-100">
-                        {detailType === 'WORK_ORDER' && isWorkOrderItem(item) ? (
+                        {detailType === "WORK_ORDER" &&
+                        isWorkOrderItem(item) ? (
                           <>
                             <td className="px-4 py-3">
                               <div>
@@ -233,7 +236,7 @@ export const RequestMoneyDetailModal = ({
                           </>
                         ) : (
                           <td className="px-4 py-3 text-gray-900">
-                            {'name' in item ? item.name : '—'}
+                            {"name" in item ? item.name : "—"}
                           </td>
                         )}
                         <td className="px-4 py-3 text-right text-gray-900">
@@ -252,11 +255,16 @@ export const RequestMoneyDetailModal = ({
                           <input
                             type="text"
                             inputMode="numeric"
-                            className="w-32 border rounded px-2 py-1 text-sm text-right"
+                            disabled={disableSave}
+                            className={`w-32 border rounded px-2 py-1 text-sm text-right ${
+                              disableSave
+                                ? "bg-gray-100 text-gray-500 cursor-not-allowed"
+                                : ""
+                            }`}
                             value={
                               payments[item.id] !== undefined
                                 ? formatCurrency(payments[item.id])
-                                : ''
+                                : ""
                             }
                             onChange={(e) =>
                               handlePaymentChange(item.id, e.target.value)
@@ -272,58 +280,55 @@ export const RequestMoneyDetailModal = ({
           )}
         </div>
 
-        {!loading && items.length > 0 && (() => {
-          const withComment = items.filter(
-            (item) => item.madeComment != null && String(item.madeComment).trim() !== ''
-          );
-          if (withComment.length === 0) return null;
-          return (
-            <div className="w-full pt-4 border-t mt-2">
-              <div className="rounded-lg border border-amber-200 bg-amber-50/80 dark:border-amber-800 dark:bg-amber-950/30 p-4">
-                <div className="text-sm font-medium text-amber-800 dark:text-amber-200 mb-2">
-                  Берилган пул изоҳи
-                </div>
-                <div className="space-y-2 text-sm text-gray-700 dark:text-gray-300">
-                  {withComment.map((item) => {
-                    const label =
-                      detailType === 'WORK_ORDER' && isWorkOrderItem(item)
-                        ? `${item.username} — ${item.workType}`
-                        : 'name' in item
-                          ? item.name
-                          : `№${item.id}`;
-                    return (
-                      <div key={item.id} className="flex flex-col gap-0.5">
-                        <span className="font-medium text-gray-900 dark:text-gray-100">
-                          {label}
-                        </span>
-                        <p className="whitespace-pre-wrap break-words">
-                          {item.madeComment}
-                        </p>
-                      </div>
-                    );
-                  })}
+        {!loading &&
+          items.length > 0 &&
+          (() => {
+            const withComment = items.filter(
+              (item) =>
+                item.madeComment != null &&
+                String(item.madeComment).trim() !== "",
+            );
+            if (withComment.length === 0) return null;
+            return (
+              <div className="w-full pt-4 border-t mt-2">
+                <div className="rounded-lg border border-amber-200 bg-amber-50/80 dark:border-amber-800 dark:bg-amber-950/30 p-4">
+                  <div className="text-sm font-medium text-amber-800 dark:text-amber-200 mb-2">
+                    Берилган пул изоҳи
+                  </div>
+                  <div className="space-y-2 text-sm text-gray-700 dark:text-gray-300">
+                    {withComment.map((item) => {
+                      const label =
+                        detailType === "WORK_ORDER" && isWorkOrderItem(item)
+                          ? `${item.username} — ${item.workType}`
+                          : "name" in item
+                            ? item.name
+                            : `№${item.id}`;
+                      return (
+                        <div key={item.id} className="flex flex-col gap-0.5">
+                          <span className="font-medium text-gray-900 dark:text-gray-100">
+                            {label}
+                          </span>
+                          <p className="whitespace-pre-wrap break-words">
+                            {item.madeComment}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
-            </div>
-          );
-        })()}
+            );
+          })()}
 
         <div className="pt-4 border-t space-y-3">
-          <div className="w-full">
-            <label
-              htmlFor="pay-comment"
-              className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
-            >
-              Тўлов изоҳи (ихтиёрий)
-            </label>
-            {readOnlyComment ? (
-              <div
-                id="pay-comment"
-                className="w-full rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-800/50 px-3 py-2 text-sm text-gray-700 dark:text-gray-300 min-h-[60px]"
+          {!readOnlyComment && (
+            <div className="w-full">
+              <label
+                htmlFor="pay-comment"
+                className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
               >
-                {payComment?.trim() || '—'}
-              </div>
-            ) : (
+                Тўлов изоҳи (ихтиёрий)
+              </label>
               <textarea
                 id="pay-comment"
                 value={payComment}
@@ -332,12 +337,13 @@ export const RequestMoneyDetailModal = ({
                 rows={2}
                 className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 py-2 text-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#635bff] focus:border-transparent"
               />
-            )}
-          </div>
+            </div>
+          )}
           {!readOnlyComment && (
             <div className="flex justify-between items-center">
               <div className="text-xs text-gray-500 pl-1">
-                Бериладиган сумма киритилган қаторлар бўйича тўлов амалга оширилади.
+                Бериладиган сумма киритилган қаторлар бўйича тўлов амалга
+                оширилади.
               </div>
               <Button
                 variant="default"
