@@ -188,25 +188,27 @@ const Materials = memo(function Materials() {
 
   const canCreateByRole = useMemo(
     () =>
-      user?.roles?.some((r) =>
-        ["ADMIN", "WAREHOUSEMAN", "PTO"].includes(r)
-      ) ?? false,
-    [user?.roles]
+      user?.roles?.some((r) => ["ADMIN", "WAREHOUSEMAN", "PTO"].includes(r)) ??
+      false,
+    [user?.roles],
   );
   useEffect(() => {
     setCanCreate(canCreateByRole);
   }, [canCreateByRole]);
 
-  const createMaterial = useCallback(async (data: MaterialCreateRequest) => {
-    try {
-      await materialCreate(data);
-      refetch();
-      return { success: true };
-    } catch (err: any) {
-      console.error("Create Error:", err);
-      return { success: false, error: err.message };
-    }
-  }, [refetch]);
+  const createMaterial = useCallback(
+    async (data: MaterialCreateRequest) => {
+      try {
+        await materialCreate(data);
+        refetch();
+        return { success: true };
+      } catch (err: any) {
+        console.error("Create Error:", err);
+        return { success: false, error: err.message };
+      }
+    },
+    [refetch],
+  );
 
   const updateMaterial = useCallback(
     async (id: number, data: MaterialUpdateRequest) => {
@@ -241,7 +243,9 @@ const Materials = memo(function Materials() {
           category: values.category,
           unit: values.unit,
           type: "MATERIAL",
-          ...(values.comment != null && values.comment !== "" ? { comment: values.comment } : {}),
+          ...(values.comment != null && values.comment !== ""
+            ? { comment: values.comment }
+            : {}),
         };
         const res = await createMaterial(data);
         if (res.success) {
@@ -259,7 +263,9 @@ const Materials = memo(function Materials() {
           category: values.category,
           unit: values.unit,
           type: "MATERIAL",
-          ...(values.comment != null && values.comment !== "" ? { comment: values.comment } : {}),
+          ...(values.comment != null && values.comment !== ""
+            ? { comment: values.comment }
+            : {}),
         };
         const res = await updateMaterial(selectedMaterial?.id!, data);
         if (res.success) {
@@ -392,7 +398,8 @@ const Materials = memo(function Materials() {
       try {
         const data = await getResourceTypeById(material.id);
         const categoryName =
-          categoriesAll?.find((c: any) => c.id === data.category_id)?.name ?? "";
+          categoriesAll?.find((c: any) => c.id === data.category_id)?.name ??
+          "";
 
         setFormInitialValues({
           name: data.name,
@@ -671,7 +678,9 @@ const Materials = memo(function Materials() {
       setRequestOpen(false);
       toastWithNode({
         title: "Заявка юборилди",
-        description: <RequisitionSuccessToastContent requisitionId={requisitionId} />,
+        description: (
+          <RequisitionSuccessToastContent requisitionId={requisitionId} />
+        ),
         variant: "success",
         duration: 6000,
       });
@@ -709,6 +718,7 @@ const Materials = memo(function Materials() {
       setRequestQty({});
       setRequestNote("");
       setRequestDate(getTodayDate());
+      setRequestSource("");
     }
   }, []);
 

@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo } from 'react';
+import { memo, useCallback, useEffect, useMemo } from "react";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -7,17 +7,17 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import { Button } from '@/components/ui/button';
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { Input } from '@/components/ui/input';
-import { FormattedNumberInput } from '@/components/common/inputs/FormattedNumberInput';
+} from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
 
 interface FilterOption {
   id: number;
@@ -108,7 +108,7 @@ export const ResourceRequestDialog = memo(
       if (open && requestItems.length > 0) {
         requestItems.forEach((item) => {
           const key = Number(
-            item.id ?? item.resourceTypeId ?? item.resourceId ?? 0
+            item.id ?? item.resourceTypeId ?? item.resourceId ?? 0,
           );
 
           if (requestQty[key] === undefined) {
@@ -123,7 +123,7 @@ export const ResourceRequestDialog = memo(
       (key: number) => (value: number) => {
         onQtyChange(key, Math.max(0, value));
       },
-      [onQtyChange]
+      [onQtyChange],
     );
 
     const handleSubmit = useCallback(async () => {
@@ -134,15 +134,15 @@ export const ResourceRequestDialog = memo(
       (open: boolean) => {
         onOpenChange(open);
       },
-      [onOpenChange]
+      [onOpenChange],
     );
 
     // Get today's date in YYYY-MM-DD format
     const getTodayDate = useCallback(() => {
       const today = new Date();
       const year = today.getFullYear();
-      const month = String(today.getMonth() + 1).padStart(2, '0');
-      const day = String(today.getDate()).padStart(2, '0');
+      const month = String(today.getMonth() + 1).padStart(2, "0");
+      const day = String(today.getDate()).padStart(2, "0");
       return `${year}-${month}-${day}`;
     }, []);
 
@@ -154,15 +154,15 @@ export const ResourceRequestDialog = memo(
       // Check if there are any items
       if (requestItems.length === 0) return false;
 
-      // Сўралаётган миқдор: barcha qatorlar uchun 0 dan katta son bo'lishi shart
-      const allItemsHaveQuantity = requestItems.every((item) => {
+      // Сўралаётган миқдор: kamida bitta qator uchun 0 dan katta son bo'lishi shart
+      const someItemHasQuantity = requestItems.some((item) => {
         const key = Number(
-          item.id ?? item.resourceTypeId ?? item.resourceId ?? 0
+          item.id ?? item.resourceTypeId ?? item.resourceId ?? 0,
         );
         const qty = requestQty[key] ?? 0;
-        return typeof qty === 'number' && qty > 0;
+        return typeof qty === "number" && qty > 0;
       });
-      if (!allItemsHaveQuantity) return false;
+      if (!someItemHasQuantity) return false;
 
       return true;
     }, [requestSource, requestItems, requestQty]);
@@ -200,12 +200,12 @@ export const ResourceRequestDialog = memo(
 
       return requestItems.map((item) => {
         const key = Number(
-          item.id ?? item.resourceTypeId ?? item.resourceId ?? 0
+          item.id ?? item.resourceTypeId ?? item.resourceId ?? 0,
         );
         const name =
-          item.materialType || item.name || item.resourceTypeName || '—';
-        const unit = item.unit || item.unitCode || '';
-        const code = item.code || item.resourceCode || '';
+          item.materialType || item.name || item.resourceTypeName || "—";
+        const unit = item.unit || item.unitCode || "";
+        const code = item.code || item.resourceCode || "";
         const give = item.usedAmount || 0;
         const totalPlan = item.planAmount || 0;
         const restPlan = item.planRestAmount ?? 0;
@@ -220,32 +220,35 @@ export const ResourceRequestDialog = memo(
         return (
           <tr key={`${key}-${code}`} className="border-t">
             <td className="px-1 py-1">
-              <div className="font-medium" title={name}>
+              <div
+                className={`font-medium ${currentQty == 0 && "text-red-500"}`}
+                title={name}
+              >
                 {displayName}
               </div>
               <div className="text-xs text-gray-500">{code}</div>
             </td>
             <td className="px-1 py-1 text-center">{unit}</td>
             <td className="px-1 py-1 text-center">
-              {totalPlan.toLocaleString('en-US', {
+              {totalPlan.toLocaleString("en-US", {
                 minimumFractionDigits: 0,
                 maximumFractionDigits: 3,
               })}
             </td>
             <td className="px-1 py-1 text-center">
-              {give.toLocaleString('en-US', {
+              {give.toLocaleString("en-US", {
                 minimumFractionDigits: 0,
                 maximumFractionDigits: 3,
               })}
             </td>
             <td className="px-1 py-1 text-center">
-              {restPlan.toLocaleString('en-US', {
+              {restPlan.toLocaleString("en-US", {
                 minimumFractionDigits: 0,
                 maximumFractionDigits: 3,
               })}
             </td>
             <td className="px-1 py-1 text-center tabular-nums">
-              {available.toLocaleString('en-US', {
+              {available.toLocaleString("en-US", {
                 minimumFractionDigits: 0,
                 maximumFractionDigits: 3,
               })}
@@ -258,7 +261,7 @@ export const ResourceRequestDialog = memo(
                 className="h-9 w-32 mx-auto text-right"
                 allowDecimals={true}
                 emptyWhenZero={true}
-                inputProps={{ 'aria-required': true }}
+                inputProps={{ "aria-required": true }}
               />
             </td>
           </tr>
@@ -287,7 +290,11 @@ export const ResourceRequestDialog = memo(
               <label className="text-sm font-medium">Манба</label>
               {hideSourceSelect ? (
                 <div className="w-60 h-10 px-3 flex items-center rounded-md border bg-gray-50 text-gray-700 text-sm">
-                  {sourceLabel || buildingOptions.find((b) => b.value === requestSource)?.name || requestSource || '—'}
+                  {sourceLabel ||
+                    buildingOptions.find((b) => b.value === requestSource)
+                      ?.name ||
+                    requestSource ||
+                    "—"}
                 </div>
               ) : (
                 <Select value={requestSource} onValueChange={onSourceChange}>
@@ -358,13 +365,13 @@ export const ResourceRequestDialog = memo(
               disabled={!isFormValid || submitLoading}
               className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white"
             >
-              {submitLoading ? 'Юкланмоқда...' : 'Юбориш'}
+              {submitLoading ? "Юкланмоқда..." : "Юбориш"}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
     );
-  }
+  },
 );
 
-ResourceRequestDialog.displayName = 'ResourceRequestDialog';
+ResourceRequestDialog.displayName = "ResourceRequestDialog";

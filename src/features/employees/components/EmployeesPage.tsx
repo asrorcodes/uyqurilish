@@ -8,28 +8,28 @@
  * - EmployeeCreateModal: yangi xodim yaratish
  * - EmployeeDeleteConfirmDialog: o'chirish tasdiqlash
  */
-import { useState, useMemo, useCallback, useRef } from 'react';
-import { DataTable } from '@/components/common/DataTable';
-import { useEmployees, useMoneyTypesQuery } from '../hooks/useEmployees';
-import { useRoles } from '@/hooks/common/useRoles';
-import { useEmployeeFilters } from '../hooks/useEmployeeFilters';
-import { useEmployeeColumns } from '../hooks/useEmployeeColumns';
-import { useEmployeeHandlers } from '../hooks/useEmployeeHandlers';
-import { useEmployeesPageCreateModal } from '../hooks/useEmployeesPageCreateModal';
-import { createEmployeesTableConfig } from '../config/employeesTableConfig';
-import { getRoleLabelByRoleName } from '../utils/employeeUtils';
-import { EmployeeFilters } from './EmployeeFilters';
-import { EmployeeCreateModal } from './EmployeeCreateModal';
-import { EmployeesPageLoadingState } from './EmployeesPageLoadingState';
-import { EmployeesPageErrorState } from './EmployeesPageErrorState';
-import { EmployeeDeleteConfirmDialog } from './EmployeeDeleteConfirmDialog';
-import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
-import { useDynamicHeight } from '@/hooks/useDynamicHeight';
-import type { EmployeeItem } from '../types/index';
-import { useUserBuildings } from '@/hooks/common/useBuildings';
+import { useState, useMemo, useCallback, useRef } from "react";
+import { DataTable } from "@/components/common/DataTable";
+import { useEmployees, useMoneyTypesQuery } from "../hooks/useEmployees";
+import { useRoles } from "@/hooks/common/useRoles";
+import { useEmployeeFilters } from "../hooks/useEmployeeFilters";
+import { useEmployeeColumns } from "../hooks/useEmployeeColumns";
+import { useEmployeeHandlers } from "../hooks/useEmployeeHandlers";
+import { useEmployeesPageCreateModal } from "../hooks/useEmployeesPageCreateModal";
+import { createEmployeesTableConfig } from "../config/employeesTableConfig";
+import { getRoleLabelByRoleName } from "../utils/employeeUtils";
+import { EmployeeFilters } from "./EmployeeFilters";
+import { EmployeeCreateModal } from "./EmployeeCreateModal";
+import { EmployeesPageLoadingState } from "./EmployeesPageLoadingState";
+import { EmployeesPageErrorState } from "./EmployeesPageErrorState";
+import { EmployeeDeleteConfirmDialog } from "./EmployeeDeleteConfirmDialog";
+import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
+import { useDynamicHeight } from "@/hooks/useDynamicHeight";
+import type { EmployeeItem } from "../types/index";
+import { useUserBuildings } from "@/hooks/common/useBuildings";
 
 /** Rol dropdown da ko'rsatilmaydigan rollar */
-const EXCLUDED_ROLES = ['app_chief'];
+const EXCLUDED_ROLES = ["app_chief"];
 
 const EmployeesPage = () => {
   // ========== Filterlar (localStorage bilan) ==========
@@ -38,21 +38,29 @@ const EmployeesPage = () => {
   // ========== Pagination & Sort ==========
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);
-  const [sorts, setSorts] = useState<Array<{ field: string; direction: 'asc' | 'desc' }>>([]);
+  const [sorts, setSorts] = useState<
+    Array<{ field: string; direction: "asc" | "desc" }>
+  >([]);
 
   // ========== Jadval tahrirlash state ==========
   const [modifiedRows, setModifiedRows] = useState<number[]>([]);
-  const [editingData, setEditingData] = useState<Record<number, Partial<EmployeeItem>>>({});
+  const [editingData, setEditingData] = useState<
+    Record<number, Partial<EmployeeItem>>
+  >({});
 
   // ========== Ustunlar dialog ==========
-  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] = useState(false);
+  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
+    useState(false);
 
   // ========== Layout ==========
   const filtersRef = useRef<HTMLDivElement>(null);
-  const tableHeight = useDynamicHeight(filtersRef as React.RefObject<HTMLElement>, {
-    minHeight: 400,
-    topOffset: 0,
-  });
+  const tableHeight = useDynamicHeight(
+    filtersRef as React.RefObject<HTMLElement>,
+    {
+      minHeight: 400,
+      topOffset: 0,
+    },
+  );
 
   // ========== Ma'lumotlar ==========
   const {
@@ -68,7 +76,7 @@ const EmployeesPage = () => {
     page,
     size,
     search: filters.searchText.trim() || undefined,
-    status: filters.filterStatus as 'ACTIVE' | 'DISABLED' | 'DELETED' | null,
+    status: filters.filterStatus as "ACTIVE" | "DISABLED" | "DELETED" | null,
     buildingId: filters.filterBuildingId,
     roleId: filters.filterRoleId,
     sorts: sorts.length > 0 ? sorts : undefined,
@@ -79,21 +87,29 @@ const EmployeesPage = () => {
   const { roles } = useRoles();
 
   // ========== Create modal ==========
-  const createModal = useEmployeesPageCreateModal({ createEmployee, refetch });
+  const createModal = useEmployeesPageCreateModal({
+    createEmployee,
+    updateEmployee,
+    refetch,
+  });
 
   // ========== Derived: chief rol, filtrlangan rollar va xodimlar ==========
   const chiefRole = useMemo(
-    () => roles.find((r) => r.name?.toLowerCase() === 'app_chief'),
-    [roles]
+    () => roles.find((r) => r.name?.toLowerCase() === "app_chief"),
+    [roles],
   );
 
   const filteredRoles = useMemo(
     () =>
       roles.filter((r) => {
         const name = r.name?.toLowerCase();
-        return name !== 'app_chief' && name !== 'offline_access' && name !== 'default-roles-prodrealm';
+        return (
+          name !== "app_chief" &&
+          name !== "offline_access" &&
+          name !== "default-roles-prodrealm"
+        );
       }),
-    [roles]
+    [roles],
   );
 
   const filteredEmployees = useMemo(
@@ -102,26 +118,29 @@ const EmployeesPage = () => {
         if (!chiefRole) return true;
         return !emp.roles?.some((r) => String(r.id) === String(chiefRole.id));
       }),
-    [employees, chiefRole]
+    [employees, chiefRole],
   );
 
   // ========== Dropdown options ==========
   const moneyTypeOptions = useMemo(
     () => moneyTypes.map((m) => ({ label: m.code, value: String(m.id) })),
-    [moneyTypes]
+    [moneyTypes],
   );
 
   const buildingOptions = useMemo(
     () => buildings.map((b) => ({ label: b.name, value: String(b.id) })),
-    [buildings]
+    [buildings],
   );
 
   const roleOptions = useMemo(
     () =>
       filteredRoles
         .filter((r) => !EXCLUDED_ROLES.includes(r.name))
-        .map((r) => ({ label: getRoleLabelByRoleName(r.name), value: String(r.id) })),
-    [filteredRoles]
+        .map((r) => ({
+          label: getRoleLabelByRoleName(r.name),
+          value: String(r.id),
+        })),
+    [filteredRoles],
   );
 
   // ========== Jadval handlerlar ==========
@@ -138,10 +157,13 @@ const EmployeesPage = () => {
     refetch,
   });
 
-  const handleSortChange = useCallback((newSorts: Array<{ field: string; direction: 'asc' | 'desc' }>) => {
-    setSorts(newSorts);
-    setPage(0);
-  }, []);
+  const handleSortChange = useCallback(
+    (newSorts: Array<{ field: string; direction: "asc" | "desc" }>) => {
+      setSorts(newSorts);
+      setPage(0);
+    },
+    [],
+  );
 
   // ========== Jadval konfiguratsiyasi ==========
   const tableConfig = useMemo(
@@ -159,10 +181,7 @@ const EmployeesPage = () => {
         onCopyPhone: handlers.handleCopyPhone,
         onTogglePasswordVisibility: handlers.togglePasswordVisibility,
         onRoleChange: handlers.handleRoleChange,
-        onSaveRow: handlers.handleSaveRow,
-        onCancelEdit: handlers.handleCancelEdit,
-        onDeleteClick: handlers.handleDeleteClick,
-        onRowClick: handlers.handleRowEdit,
+        onRowClick: createModal.openEditModal,
         onSortChange: handleSortChange,
       }),
     [
@@ -174,20 +193,21 @@ const EmployeesPage = () => {
       handlers.handleCopyPhone,
       handlers.togglePasswordVisibility,
       handlers.handleRoleChange,
-      handlers.handleSaveRow,
-      handlers.handleCancelEdit,
-      handlers.handleDeleteClick,
-      handlers.handleRowEdit,
+      createModal.openEditModal,
       moneyTypeOptions,
       moneyTypes,
       buildings,
       filteredRoles,
       handleSortChange,
-    ]
+    ],
   );
 
-  const { visibleColumns, columnOrder, onVisibleColumnsChange, onColumnOrderChange } =
-    useEmployeeColumns(tableConfig.columns);
+  const {
+    visibleColumns,
+    columnOrder,
+    onVisibleColumnsChange,
+    onColumnOrderChange,
+  } = useEmployeeColumns(tableConfig.columns);
 
   // ========== Jadvalga chiqadigan ma'lumot (tahrirlangan + yangi qatorlar) ==========
   const displayData = useMemo(
@@ -196,18 +216,21 @@ const EmployeesPage = () => {
         const edited = editingData[emp.id];
         return edited ? { ...emp, ...edited } : emp;
       }),
-    [filteredEmployees, editingData]
+    [filteredEmployees, editingData],
   );
 
   const newRows = useMemo(
     () =>
       Object.entries(editingData)
         .filter(([id]) => Number(id) < 0)
-        .map(([id, data]) => ({ id: Number(id), ...data } as EmployeeItem)),
-    [editingData]
+        .map(([id, data]) => ({ id: Number(id), ...data }) as EmployeeItem),
+    [editingData],
   );
 
-  const allDisplayData = useMemo(() => [...newRows, ...displayData], [newRows, displayData]);
+  const allDisplayData = useMemo(
+    () => [...newRows, ...displayData],
+    [newRows, displayData],
+  );
 
   // ========== Early return: loading / error ==========
   if (loading && employees.length === 0) {
@@ -258,7 +281,9 @@ const EmployeesPage = () => {
           onCellEdit={handlers.handleCellEdit}
           modifiedRows={modifiedRows}
           storageKey="employees-table-widths"
-          visibleColumns={visibleColumns.length > 0 ? visibleColumns : undefined}
+          visibleColumns={
+            visibleColumns.length > 0 ? visibleColumns : undefined
+          }
           columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
           onVisibleColumnsChange={onVisibleColumnsChange}
           onColumnOrderChange={onColumnOrderChange}
@@ -287,13 +312,24 @@ const EmployeesPage = () => {
         buildingOptions={buildingOptions}
         roleOptions={roleOptions}
         onCreate={createModal.submitCreate}
+        onEdit={createModal.submitEdit}
+        isEditMode={createModal.isEditMode}
         onClose={createModal.closeModal}
+        onDelete={() => {
+          if (createModal.editingEmployeeId !== null) {
+            createModal.closeModal();
+            handlers.handleDeleteClick(createModal.editingEmployeeId);
+          }
+        }}
       />
 
       <EmployeeDeleteConfirmDialog
         open={handlers.deleteDialog.open}
-        onOpenChange={(open) => handlers.setDeleteDialog({ ...handlers.deleteDialog, open })}
+        onOpenChange={(open) =>
+          handlers.setDeleteDialog({ ...handlers.deleteDialog, open })
+        }
         onConfirm={handlers.confirmDelete}
+        employeeName={handlers.deleteDialog.fullName}
       />
     </div>
   );
