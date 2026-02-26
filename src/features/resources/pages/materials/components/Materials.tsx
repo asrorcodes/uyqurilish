@@ -23,7 +23,9 @@ import { MaterialsLoadingState } from "./MaterialsLoadingState";
 import { DataTable } from "@/components/common/DataTable";
 import { api } from "@/shared/lib/axios";
 import { useAppToast } from "@/components/common/Toast";
-import { RequisitionSuccessToastContent } from "@/components/common/RequisitionSuccessToastContent";
+import {
+  showRequisitionSuccessToast,
+} from "@/components/common/RequisitionSuccessToastContent";
 import { useToast } from "@/hooks/use-toast";
 import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
 import { useMaterialColumns } from "../hooks/useMaterialColumns";
@@ -717,14 +719,7 @@ const Materials = memo(function Materials() {
       const res = await api.post<{ data: number }>("/requisitions", payload);
       const requisitionId = res.data?.data ?? res.data;
       setRequestOpen(false);
-      toastWithNode({
-        title: "Заявка юборилди",
-        description: (
-          <RequisitionSuccessToastContent requisitionId={requisitionId} />
-        ),
-        variant: "success",
-        duration: 6000,
-      });
+      showRequisitionSuccessToast(toastWithNode, requisitionId);
       setRequestItems([]);
       setRequestQty({});
       setRequestNote("");

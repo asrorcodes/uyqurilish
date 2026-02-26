@@ -100,7 +100,7 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
           {work && (
             <>
               {state.fetching ? (
-                <div className="flex-1 flex min-h-[280px]">
+                <div className="flex-1 flex min-h-[280px] w-full items-center justify-center">
                   <BoardLoadingState
                     title="Маълумот юкланмоқда..."
                     subtitle="Илтимос, кутинг."

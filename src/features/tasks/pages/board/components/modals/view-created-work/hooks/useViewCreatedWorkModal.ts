@@ -1,7 +1,7 @@
 /**
  * ViewCreatedWorkModal uchun barcha state, effect va handlerlar.
  */
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useBuildingSection } from "@/hooks/common/useBuildingSection";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
 import { useAppToast } from "@/components/common/Toast";
@@ -143,37 +143,46 @@ export function useViewCreatedWorkModal({
   const { buildings } = useUserBuildings();
   const { buildingSection } = useBuildingSection(buildingId);
 
+  const workDetailFetchedRef = useRef<string>("");
+
   useEffect(() => {
-    if (work && open && work.id) {
-      const fetchWorkDetail = async () => {
-        setFetching(true);
-        try {
-          const detail = await getCreatedWorkDetail(work.id);
-          setWorkDetail(detail);
-
-          if (buildings.length > 0 && detail.buildingName) {
-            const building = buildings.find(
-              (b) => b.name === detail.buildingName,
-            );
-            if (building) {
-              setBuildingId(building.id);
-            }
-          }
-        } catch (error: any) {
-          // eslint-disable-next-line no-console
-          console.error("Error fetching created work detail:", error);
-          toast.error(
-            "Xatolik",
-            error?.response?.data?.message || "Ma'lumot yuklashda xatolik",
-          );
-        } finally {
-          setFetching(false);
-        }
-      };
-
-      fetchWorkDetail();
+    if (!work || !open || !work.id) {
+      if (!open) workDetailFetchedRef.current = "";
+      return;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const fetchKey = `view-${open}-${work.id}`;
+    if (workDetailFetchedRef.current === fetchKey) return;
+    workDetailFetchedRef.current = fetchKey;
+
+    const fetchWorkDetail = async () => {
+      setFetching(true);
+      try {
+        const detail = await getCreatedWorkDetail(work.id);
+        if (workDetailFetchedRef.current !== fetchKey) return;
+        setWorkDetail(detail);
+
+        if (buildings.length > 0 && detail.buildingName) {
+          const building = buildings.find(
+            (b) => b.name === detail.buildingName,
+          );
+          if (building) {
+            setBuildingId(building.id);
+          }
+        }
+      } catch (error: any) {
+        if (workDetailFetchedRef.current !== fetchKey) return;
+        // eslint-disable-next-line no-console
+        console.error("Error fetching created work detail:", error);
+        toast.error(
+          "Xatolik",
+          error?.response?.data?.message || "Ma'lumot yuklashda xatolik",
+        );
+      } finally {
+        if (workDetailFetchedRef.current === fetchKey) setFetching(false);
+      }
+    };
+
+    fetchWorkDetail();
   }, [work?.id, open]);
 
   useEffect(() => {

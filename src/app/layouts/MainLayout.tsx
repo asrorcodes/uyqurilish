@@ -22,6 +22,8 @@ import {
 } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
 import { useAppToast } from "@/components/common/Toast";
+import { showRequisitionSuccessToast } from "@/components/common/RequisitionSuccessToastContent";
+import { useToast } from "@/hooks/use-toast";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { ResourceRequestDialog } from "@/features/resources/components/ResourceRequestDialog";
 import {
@@ -125,6 +127,7 @@ const MainLayout = memo(function MainLayout() {
   };
 
   const toast = useAppToast();
+  const { toast: toastWithNode } = useToast();
 
   useEffect(() => {
     scrollToBottom();
@@ -365,7 +368,7 @@ const MainLayout = memo(function MainLayout() {
         return;
       }
 
-      await api.post("/requisitions", {
+      const res = await api.post<{ data?: number }>("/requisitions", {
         type: "REQUEST_MATERIAL",
         sub: {
           sourceId: Number(requestSource) || 0,
@@ -374,7 +377,9 @@ const MainLayout = memo(function MainLayout() {
           items,
         },
       });
-      toast.success("Муваффақиятли", "Заявка юборилди");
+      const rawId = res.data?.data ?? (typeof res.data === "number" ? res.data : undefined);
+      const requisitionId = typeof rawId === "number" ? rawId : null;
+      showRequisitionSuccessToast(toastWithNode, requisitionId);
       setResourceRequestOpen(false);
       setRequestItems([]);
       setRequestQty({});
@@ -393,7 +398,7 @@ const MainLayout = memo(function MainLayout() {
     requestSource,
     requestDate,
     requestNote,
-    toast,
+    toastWithNode,
   ]);
 
   const handleResourceRequestClose = useCallback((open: boolean) => {

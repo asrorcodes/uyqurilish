@@ -1,7 +1,7 @@
 /**
  * WarehousemanBoardModal uchun barcha state, effect va handlerlar.
  */
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
 import { useBuildingSection } from "@/hooks/common/useBuildingSection";
 import { useEstimateResources, type ResourceItem } from "../hooks";
@@ -24,6 +24,8 @@ import {
 } from "../../../../api/boardApi";
 import type { BoardWorkItem } from "../types";
 import { useAppToast } from "@/components/common/Toast";
+import { showRequisitionSuccessToast } from "@/components/common/RequisitionSuccessToastContent";
+import { useToast } from "@/hooks/use-toast";
 import { api } from "../api";
 import { usePermissions } from "@/shared/common/usePermissions";
 
@@ -39,6 +41,12 @@ export function useWarehousemanBoardModal({
   onSuccess,
 }: UseWarehousemanBoardModalProps) {
   const toast = useAppToast();
+  const { toast: toastWithNode } = useToast();
+  const toastRef = useRef(toast);
+  toastRef.current = toast;
+  const onSuccessRef = useRef(onSuccess);
+  onSuccessRef.current = onSuccess;
+  const workOrderFetchedKeyRef = useRef<string | null>(null);
   const { data: permissionsList } = usePermissions();
   const [canRequestResource, setCanRequestResource] = useState(false);
   useEffect(() => {
@@ -197,13 +205,25 @@ export function useWarehousemanBoardModal({
     );
   }, [addResourceList, addResourceSearch]);
 
-  // Fetch work order when modal opens
+  // Fetch work order when modal opens (once per open+work.id; ref prevents infinite loop)
   useEffect(() => {
-    if (!work?.id || !open) return;
+    if (!open) {
+      workOrderFetchedKeyRef.current = null;
+      return;
+    }
+    const workId = work?.id;
+    if (!workId) return;
+    const fetchKey = `warehouseman-${workId}`;
+    if (workOrderFetchedKeyRef.current === fetchKey) return;
+    workOrderFetchedKeyRef.current = fetchKey;
+
+    const workCodeFromWork = work?.workCode;
+    const origStatusFromWork = (work?.originalStatus ?? work?.status) as string;
+
     const fetchWorkOrder = async () => {
       setFetching(true);
       try {
-        const detail = await getWorkOrder(work.id);
+        const detail = await getWorkOrder(workId);
         setWorkOrderDetail(detail);
         setFiles(detail.files || []);
         if (buildings.length > 0) {
@@ -214,7 +234,7 @@ export function useWarehousemanBoardModal({
         }
         setCategoryName(detail.workCategory || "");
         setWorkTypeName(detail.workType || "");
-        setWorkCode(detail.workCode || work.workCode || "");
+        setWorkCode(detail.workCode || workCodeFromWork || "");
         setUnit(detail.unit || "");
         setAmount(detail.amount || 0);
         setUnitPrice(detail.unitPrice || 0);
@@ -222,19 +242,22 @@ export function useWarehousemanBoardModal({
         setStartDate(detail.start || "");
         setEndDate(detail.end || "");
         setComment(detail.comment || "");
-        const origStatus = (work.originalStatus ?? work.status) as string;
         if (
-          origStatus === "IN_PROGRESS" ||
-          origStatus === "PENDING" ||
-          origStatus === "FINISHED" ||
-          origStatus === "ARCHIVED"
+          origStatusFromWork === "IN_PROGRESS" ||
+          origStatusFromWork === "PENDING" ||
+          origStatusFromWork === "FINISHED" ||
+          origStatusFromWork === "ARCHIVED"
         ) {
           setCurrentStatus(
-            origStatus as "IN_PROGRESS" | "PENDING" | "FINISHED" | "ARCHIVED",
+            origStatusFromWork as
+              | "IN_PROGRESS"
+              | "PENDING"
+              | "FINISHED"
+              | "ARCHIVED",
           );
         }
       } catch (error: any) {
-        toast.error(
+        toastRef.current.error(
           "Xatolik",
           error?.response?.data?.message || "Ma'lumot yuklashda xatolik",
         );
@@ -243,7 +266,7 @@ export function useWarehousemanBoardModal({
       }
     };
     fetchWorkOrder();
-  }, [work?.id, open, buildings.length, toast, work]);
+  }, [work?.id, open]);
 
   useEffect(() => {
     if (workOrderDetail && buildings.length > 0 && !buildingId) {
@@ -380,9 +403,9 @@ export function useWarehousemanBoardModal({
             ? "FINISHED"
             : (value as "IN_PROGRESS" | "ARCHIVED"),
         );
-        onSuccess?.();
+        onSuccessRef.current?.();
       } catch (error: any) {
-        toast.error(
+        toastRef.current.error(
           "Xatolik",
           error?.response?.data?.message || "Статусни ўзгартиришда хатолик",
         );
@@ -390,7 +413,7 @@ export function useWarehousemanBoardModal({
         setStatusChanging(false);
       }
     },
-    [work?.id, onSuccess, toast],
+    [work?.id],
   );
 
   const handleRequestResourcesClick = useCallback(async () => {
@@ -451,7 +474,7 @@ export function useWarehousemanBoardModal({
         return;
       }
 
-      await api.post("/requisitions", {
+      const res = await api.post<{ data?: number }>("/requisitions", {
         type: "REQUEST_MATERIAL",
         sub: {
           sourceId: Number(requestSource) || 0,
@@ -460,7 +483,11 @@ export function useWarehousemanBoardModal({
           items: itemsToSend,
         },
       });
-      toast.success("Муваффақиятли", "Заявка юборилди");
+      const rawId =
+        res.data?.data ?? (typeof res.data === "number" ? res.data : undefined);
+      const requisitionId =
+        typeof rawId === "number" ? rawId : null;
+      showRequisitionSuccessToast(toastWithNode, requisitionId);
       setRequestOpen(false);
       setRequestItems([]);
       setRequestQty({});
@@ -480,7 +507,7 @@ export function useWarehousemanBoardModal({
     requestSource,
     requestDate,
     requestNote,
-    toast,
+    toastWithNode,
     clearSelection,
   ]);
 
@@ -518,7 +545,7 @@ export function useWarehousemanBoardModal({
         };
       });
       await consumeResourcesToWorkOrder(payload);
-      toast.success("Muvaffaqiyatli", "Ресурслар сарфланди");
+      toastRef.current.success("Muvaffaqiyatli", "Ресурслар сарфланди");
       selectedResources.forEach((item: ResourceItemWithTab) => {
         updateQuantity(item.resourceTypeId, 0);
         removeItemFromSummary(item.resourceTypeId);
@@ -529,11 +556,11 @@ export function useWarehousemanBoardModal({
         setHistoryItems(data || []);
       }
       setResourcesOpen(true);
-      onSuccess?.();
+      onSuccessRef.current?.();
     } catch (error: any) {
       // eslint-disable-next-line no-console
       console.error("Error spending resources:", error);
-      toast.error(
+      toastRef.current.error(
         "Xatolik",
         error?.response?.data?.message || "Ресурсларни сарфлашда хатолик",
       );
@@ -548,8 +575,6 @@ export function useWarehousemanBoardModal({
     updateQuantity,
     removeItemFromSummary,
     refetchResources,
-    toast,
-    onSuccess,
   ]);
 
   const handleAddResourcesFromPopover = useCallback(async () => {
@@ -644,7 +669,7 @@ export function useWarehousemanBoardModal({
   );
 
   const handleReturnResource = useCallback(async () => {
-    if (!selectedReturnItem || returnAmount <= 0) {
+    if (!work?.id || !selectedReturnItem || returnAmount <= 0) {
       toast.error("Xatolik", "Миқдор киритилмади");
       return;
     }
@@ -655,9 +680,9 @@ export function useWarehousemanBoardModal({
     setReturning(true);
     try {
       const requestData: ReturnResourceRequest[] = [
-        { id: selectedReturnItem.id, amount: returnAmount },
+        { id: selectedReturnItem.resourceTypeId, amount: returnAmount },
       ];
-      await returnResources(selectedReturnItem.resourceTypeId, requestData);
+      await returnResources(work.id, requestData);
       toast.success("Muvaffaqiyatli", "Ресурс қайтарилди");
       setReturnModalOpen(false);
       setSelectedReturnItem(null);

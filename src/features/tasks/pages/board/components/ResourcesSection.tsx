@@ -583,12 +583,12 @@ export const ResourcesSection = memo(function ResourcesSection({
                         Бирлик нарх (база)
                       </th>
                     )}
-                    {(canEditResources || isForeman) &&
+                    {(canEditResources || isForeman || isWarehouseman) &&
                       work?.status !== "FINISHED" &&
                       work?.status !== "ARCHIVED" &&
                       !isACCOUNTANT &&
                       !isPTO &&
-                      work?.status !== "IN_PROGRESS" && (
+                      (isWarehouseman || work?.status !== "IN_PROGRESS") && (
                         <th className="text-right py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap min-w-[90px]">
                           Миқдор
                         </th>
@@ -803,14 +803,14 @@ export const ResourcesSection = memo(function ResourcesSection({
                               {formatNumber(item?.price)}
                             </td>
                           )}
-                          {(canEditResources || isForeman) &&
+                          {(canEditResources || isForeman || isWarehouseman) &&
                             work?.status !== "ARCHIVED" &&
                             !isACCOUNTANT &&
                             !isPTO &&
-                            work?.status !== "IN_PROGRESS" &&
+                            (isWarehouseman || work?.status !== "IN_PROGRESS") &&
                             !(isForeman && work?.status === "FINISHED") && (
                               <td className="py-1 px-2">
-                                {canEditQuantity ? (
+                                {(canEditQuantity || isWarehouseman) ? (
                                   <>
                                     <FormattedNumberInput
                                       value={

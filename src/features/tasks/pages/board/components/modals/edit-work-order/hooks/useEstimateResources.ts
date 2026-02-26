@@ -174,12 +174,12 @@ export const useEstimateResources = ({
         try {
           setLoading(true);
           setError(null);
-          const res = await getSelectionsResources([workOrderId]);
+          const res = await getSelectionsResources([workOrderId], tab);
           if (signal?.aborted) return;
           const transformedItems = (res.data || []).map(transformSelectionItem);
           setItems(transformedItems);
           setTotal(transformedItems.length);
-          const fetchKey = `${open}-sel-${workOrderId}`;
+          const fetchKey = `${open}-sel-${workOrderId}-${tab}`;
           hasFetchedRef.current = fetchKey;
         } catch (e: unknown) {
           const err = e as { name?: string; response?: { data?: { message?: string } }; message?: string };
@@ -258,7 +258,7 @@ export const useEstimateResources = ({
   useEffect(() => {
     if (workOrderId) {
       if (open) {
-        const fetchKey = `${open}-sel-${workOrderId}`;
+        const fetchKey = `${open}-sel-${workOrderId}-${tab}`;
         if (hasFetchedRef.current !== fetchKey) {
           hasFetchedRef.current = fetchKey;
           fetchData();

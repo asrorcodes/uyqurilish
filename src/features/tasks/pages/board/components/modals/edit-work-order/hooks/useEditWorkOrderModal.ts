@@ -1,7 +1,7 @@
 /**
  * EditWorkOrderModal uchun barcha state, effect va handlerlar.
  */
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useBrigadirs } from "../../../../../work-plan/hooks/useWorkPlan";
 import { useEstimateResources } from "./useEstimateResources";
 import { chiefCreate } from "@/features/chiefs/api/chiefApi";
@@ -64,6 +64,11 @@ export function useEditWorkOrderModal({
   isForeman = false,
   isWarehouseman = false,
 }: UseEditWorkOrderModalProps) {
+  const onSuccessRef = useRef(onSuccess);
+  const onOpenChangeRef = useRef(onOpenChange);
+  onSuccessRef.current = onSuccess;
+  onOpenChangeRef.current = onOpenChange;
+
   const { user } = useAuthStore();
   const isAdmin = (user?.roles ?? []).some(
     (r) => String(r).toUpperCase() === "ADMIN",
@@ -735,8 +740,8 @@ export function useEditWorkOrderModal({
 
       await updateWorkOrder(work.id, requestData);
       toast.success("Muvaffaqiyatli", "Иш янгиланди");
-      onSuccess?.();
-      onOpenChange(false);
+      onSuccessRef.current?.();
+      onOpenChangeRef.current(false);
     } catch (error: any) {
       console.error("Error updating work order:", error);
       toast.error(
@@ -767,8 +772,6 @@ export function useEditWorkOrderModal({
     unitPrices,
     quantities,
     toast,
-    onSuccess,
-    onOpenChange,
   ]);
 
   const handleOpenReturnModal = useCallback(
@@ -781,7 +784,7 @@ export function useEditWorkOrderModal({
   );
 
   const handleReturnResource = useCallback(async () => {
-    if (!selectedReturnItem || returnAmount <= 0) {
+    if (!work?.id || !selectedReturnItem || returnAmount <= 0) {
       toast.error("Xatolik", "Миқдор киритилмади");
       return;
     }
@@ -796,9 +799,9 @@ export function useEditWorkOrderModal({
     setReturning(true);
     try {
       const requestData: ReturnResourceRequest[] = [
-        { id: selectedReturnItem.id, amount: returnAmount },
+        { id: selectedReturnItem.resourceTypeId, amount: returnAmount },
       ];
-      await returnResources(selectedReturnItem.resourceTypeId, requestData);
+      await returnResources(work.id, requestData);
       toast.success("Muvaffaqiyatli", "Ресурс қайтарилди");
       setReturnModalOpen(false);
       setSelectedReturnItem(null);
@@ -1030,13 +1033,13 @@ export function useEditWorkOrderModal({
             console.error("Error refreshing pre-payments:", error);
           }
         }
-        onSuccess?.();
+        onSuccessRef.current?.();
       } catch (error: any) {
         console.error("Error paying work order:", error);
         throw error;
       }
     },
-    [permissions, work, toast, onSuccess],
+    [permissions, work, toast],
   );
 
   const handleSpendResources = useCallback(async () => {
@@ -1087,7 +1090,7 @@ export function useEditWorkOrderModal({
       });
 
       if (refetchResources) await refetchResources();
-      onSuccess?.();
+      onSuccessRef.current?.();
     } catch (error: any) {
       console.error("Error spending resources:", error);
       toast.error(
@@ -1116,7 +1119,6 @@ export function useEditWorkOrderModal({
     removeItemFromSummary,
     refetchResources,
     toast,
-    onSuccess,
   ]);
 
   const handleStatusChange = useCallback(
@@ -1135,7 +1137,7 @@ export function useEditWorkOrderModal({
               : "IN_PROGRESS";
         setCurrentStatus(mappedStatus);
         toast.success("Muvaffaqiyatli", "Статус ўзгартирилди");
-        onSuccess?.();
+        onSuccessRef.current?.();
       } catch (error: any) {
         toast.error(
           "Xatolik",
@@ -1145,7 +1147,7 @@ export function useEditWorkOrderModal({
         setStatusChanging(false);
       }
     },
-    [work?.id, statusChanging, isForeman, toast, onSuccess],
+    [work?.id, statusChanging, isForeman, toast],
   );
 
   const handleCreateBrigadir = useCallback(async () => {

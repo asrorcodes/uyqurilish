@@ -3,7 +3,7 @@
  * mode ва work га қараб битта иш модали (MoveToProgress / Warehouseman / Edit / ViewCreated) кўрсатади.
  * TasksBoardPage фақат activeWork ва activeWorkMode ни ўзгартиради; бошқарув шу жойда.
  */
-import { memo } from "react";
+import { memo, useCallback } from "react";
 import { MoveToProgressModal } from "./created-in-progress";
 import { WarehousemanBoardModal } from "./warehouseman";
 import { EditWorkOrderModal } from "./edit-work-order";
@@ -50,9 +50,12 @@ export const WorkModal = memo(function WorkModal({
 }: WorkModalProps) {
   if (!work || !mode) return null;
 
-  const handleOpenChange = (open: boolean) => {
-    if (!open) onClose();
-  };
+  const handleOpenChange = useCallback(
+    (open: boolean) => {
+      if (!open) onClose();
+    },
+    [onClose],
+  );
 
   if (mode === "moveToProgress") {
     return (

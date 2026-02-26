@@ -1531,12 +1531,14 @@ export interface SelectionsResourcesResponse {
 
 export const getSelectionsResources = async (
   workOrderIds: number[],
+  type?: "MATERIAL" | "INSTRUMENT" | "TECHNIQUE",
 ): Promise<SelectionsResourcesResponse> => {
   if (workOrderIds.length === 0) {
     return { data: [], message: null, statusCode: 200 };
   }
   const query = new URLSearchParams();
   workOrderIds.forEach((id) => query.append("workOrderIds", String(id)));
+  if (type) query.append("type", type);
   const res = await api.get<SelectionsResourcesResponse>(
     `/works/boards/orders/selections/resources?${query.toString()}`,
   );
