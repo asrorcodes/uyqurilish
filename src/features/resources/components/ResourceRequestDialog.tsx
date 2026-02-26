@@ -371,7 +371,7 @@ export const ResourceRequestDialog = memo(
                 value={requestDate}
                 onChange={(e) => onDateChange(e.target.value)}
                 min={getTodayDate()}
-                className="mt-2 w-60"
+                className="mt-2 w-60 disabled:opacity-100"
                 disabled={step === 2}
               />
             </div>
@@ -421,7 +421,7 @@ export const ResourceRequestDialog = memo(
               value={requestNote}
               onChange={(e) => onNoteChange(e.target.value)}
               placeholder="Сўров учун қўшимча маълумот киритинг..."
-              className="mt-2 w-full h-20 border rounded-md px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-gray-300 disabled:opacity-50 disabled:bg-gray-50"
+              className="mt-2 w-full h-20 border rounded-md px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-gray-300 "
               disabled={step === 2}
             />
           </div>
