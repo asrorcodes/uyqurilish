@@ -269,6 +269,8 @@ const MainLayout = memo(function MainLayout() {
   };
 
   const isObjectsPage = location.pathname.includes("/objects");
+  const isChiefsDetailPage = location.pathname.includes("/chiefs/");
+  const isContractorsPage = location.pathname.includes("/contractors/");
 
   // Barqaror dependency — array reference o‘rniga string (cheksiz loop oldini olish)
   const idsForResourceRequest =
@@ -437,7 +439,7 @@ const MainLayout = memo(function MainLayout() {
         style={{ width: `calc(100% - ${sidebarWidth}px)` }}
       >
         {/* Header */}
-        {!isObjectsPage && (
+        {!isObjectsPage && !isChiefsDetailPage && !isContractorsPage && (
           <header className="relative flex items-center gap-2 px-4 py-1 bg-white dark:bg-gray-950">
             {/* Sidebar toggle button */}
             <button

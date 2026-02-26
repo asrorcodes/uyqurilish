@@ -1,9 +1,9 @@
-import { useState, useEffect, useRef } from 'react';
-import { Check, ChevronsUpDown } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
-import { Input } from '@/components/ui/input';
+import { useState, useEffect, useRef } from "react";
+import { Check, ChevronsUpDown } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
+import { Input } from "@/components/ui/input";
 
 interface MultiSelectEditableComboboxProps {
   values: string[];
@@ -20,19 +20,19 @@ export function MultiSelectEditableCombobox({
   values = [],
   options,
   onChange,
-  placeholder = 'Танланг...',
-  searchPlaceholder = 'Қидириш...',
-  emptyMessage = 'Натижа топилмади',
+  placeholder = "Танланг...",
+  searchPlaceholder = "Қидириш...",
+  emptyMessage = "Натижа топилмади",
   allowCustomValue = true,
 }: MultiSelectEditableComboboxProps) {
   const [open, setOpen] = useState(false);
-  const [searchValue, setSearchValue] = useState('');
+  const [searchValue, setSearchValue] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   // Reset search when closing
   useEffect(() => {
     if (!open) {
-      setSearchValue('');
+      setSearchValue("");
     } else if (searchInputRef.current) {
       // Focus search input when opening
       setTimeout(() => searchInputRef.current?.focus(), 0);
@@ -54,7 +54,7 @@ export function MultiSelectEditableCombobox({
   const handleAddCustom = () => {
     if (searchValue.trim() && !values.includes(searchValue.trim())) {
       onChange([...values, searchValue.trim()]);
-      setSearchValue('');
+      setSearchValue("");
     }
   };
 
@@ -63,14 +63,16 @@ export function MultiSelectEditableCombobox({
     values.length === 0
       ? placeholder
       : values.length === 1
-      ? options.find((opt) => opt.value === values[0])?.label || values[0]
-      : values
-          .map((val) => options.find((opt) => opt.value === val)?.label || val)
-          .join(', ');
+        ? options.find((opt) => opt.value === values[0])?.label || values[0]
+        : values
+            .map(
+              (val) => options.find((opt) => opt.value === val)?.label || val,
+            )
+            .join(", ");
 
   // Filtered options (exclude already selected ones from suggestions, but keep them in list)
   const filteredOptions = options.filter((option) =>
-    option.label.toLowerCase().includes(searchValue.toLowerCase())
+    (option.label ?? "").toLowerCase().includes(searchValue.toLowerCase()),
   );
 
   return (
@@ -99,7 +101,7 @@ export function MultiSelectEditableCombobox({
                 className="h-8"
                 onKeyDown={(e) => {
                   if (
-                    e.key === 'Enter' &&
+                    e.key === "Enter" &&
                     allowCustomValue &&
                     searchValue.trim()
                   ) {
@@ -139,15 +141,15 @@ export function MultiSelectEditableCombobox({
                           handleToggle(option.value);
                         }}
                         className={cn(
-                          'flex items-center px-2 py-1.5 cursor-pointer rounded-sm text-sm',
-                          'hover:bg-gray-100 transition-colors',
-                          isSelected && 'bg-blue-50'
+                          "flex items-center px-2 py-1.5 cursor-pointer rounded-sm text-sm",
+                          "hover:bg-gray-100 transition-colors",
+                          isSelected && "bg-blue-50",
                         )}
                       >
                         <Check
                           className={cn(
-                            'mr-2 h-4 w-4 text-blue-600',
-                            isSelected ? 'opacity-100' : 'opacity-0'
+                            "mr-2 h-4 w-4 text-blue-600",
+                            isSelected ? "opacity-100" : "opacity-0",
                           )}
                         />
                         <span className="truncate">{option.label}</span>
@@ -157,7 +159,7 @@ export function MultiSelectEditableCombobox({
                   {allowCustomValue &&
                     searchValue.trim() &&
                     !filteredOptions.some(
-                      (opt) => opt.value === searchValue.trim()
+                      (opt) => opt.value === searchValue.trim(),
                     ) &&
                     !values.includes(searchValue.trim()) && (
                       <div className="p-1 border-t">

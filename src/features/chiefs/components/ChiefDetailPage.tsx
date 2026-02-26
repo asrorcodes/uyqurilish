@@ -245,7 +245,7 @@ const ChiefDetailPage = () => {
         phoneNumber: modalData.phoneNumber,
         password: chiefItem?.password ?? modalData.password,
         buildingIds: modalData.buildingIds,
-        salary: chiefItem?.salary ?? modalData.salary,
+        salary: null,
         moneyTypeId: chiefItem?.moneyTypeId ?? modalData.moneyTypeId,
         jobTitle: modalData.jobTitle,
         roles: chiefItem?.roles ?? modalData.roles ?? [],
@@ -480,17 +480,26 @@ const ChiefDetailPage = () => {
                         <td
                           className={`${tdCls} text-right font-medium text-gray-900`}
                         >
-                          {fmt(w.total)}
+                          {(w.total || 0).toLocaleString("en-US", {
+                            minimumFractionDigits: 0,
+                            maximumFractionDigits: 0,
+                          })}
                         </td>
                         <td
                           className={`${tdCls} text-right font-medium text-green-600`}
                         >
-                          {fmt(w.prePayment)}
+                          {(w.prePayment || 0).toLocaleString("en-US", {
+                            minimumFractionDigits: 0,
+                            maximumFractionDigits: 0,
+                          })}
                         </td>
                         <td
                           className={`${tdCls} text-right font-medium text-orange-500`}
                         >
-                          {fmt(w.rest)}
+                          {(w.rest || 0).toLocaleString("en-US", {
+                            minimumFractionDigits: 0,
+                            maximumFractionDigits: 0,
+                          })}
                         </td>
                         <td
                           className={`${tdCls} text-gray-500 text-xs max-w-[160px] truncate`}
@@ -565,12 +574,18 @@ const ChiefDetailPage = () => {
                           {ins.amount}
                         </td>
                         <td className={`${tdCls} text-right text-gray-900`}>
-                          {fmt(ins.price ?? 0)}
+                          {(ins.price ?? 0).toLocaleString("en-US", {
+                            minimumFractionDigits: 0,
+                            maximumFractionDigits: 0,
+                          })}
                         </td>
                         <td
                           className={`${tdCls} text-right font-semibold text-gray-900`}
                         >
-                          {fmt(ins.total ?? 0)}
+                          {(ins.total ?? 0).toLocaleString("en-US", {
+                            minimumFractionDigits: 0,
+                            maximumFractionDigits: 0,
+                          })}
                         </td>
                       </tr>
                     ))
@@ -648,7 +663,7 @@ const ChiefDetailPage = () => {
                     <th className="pb-2 text-left text-xs font-semibold text-gray-500 uppercase">
                       Sana
                     </th>
-                    <th className="pb-2 text-right text-xs font-semibold text-gray-500 uppercase">
+                    <th className="pb-2 text-left text-xs font-semibold text-gray-500 uppercase">
                       Pul miqdori
                     </th>
                     <th className="pb-2 text-left text-xs font-semibold text-gray-500 uppercase pl-6">
@@ -662,8 +677,11 @@ const ChiefDetailPage = () => {
                       <td className="py-2.5 text-gray-700">
                         {new Date(tx.createdAt).toLocaleDateString("uz-UZ")}
                       </td>
-                      <td className="py-2.5 text-right font-semibold text-gray-900">
-                        {fmt(tx.amount)}
+                      <td className="py-2.5 text-left font-semibold text-gray-900">
+                        {(tx.amount).toLocaleString("en-US", {
+                            minimumFractionDigits: 0,
+                            maximumFractionDigits: 0,
+                          })}
                       </td>
                       <td className="py-2.5 pl-6 text-gray-500">
                         {tx.comment || "—"}
