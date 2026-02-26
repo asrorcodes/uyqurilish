@@ -168,45 +168,34 @@ const ChiefFiltersComponent = forwardRef<HTMLDivElement, ChiefFiltersProps>(
                   className="w-auto p-4 bg-white shadow-lg rounded-md border z-50"
                   align="start"
                 >
-                  <div className="flex flex-col gap-3">
-                    <div className="flex items-center gap-2">
-                      <div className="flex flex-col gap-1">
-                        <label className="text-xs text-gray-500">Дан</label>
-                        <Input
-                          type="date"
-                          value={filterFrom}
-                          onChange={(e) => onFilterFromChange(e.target.value)}
-                          className="h-9 text-xs w-[150px]"
-                        />
-                      </div>
-                      <span className="text-gray-400 mt-6">-</span>
-                      <div className="flex flex-col gap-1">
-                        <label className="text-xs text-gray-500">Гача</label>
-                        <Input
-                          type="date"
-                          value={filterTo}
-                          onChange={(e) => onFilterToChange(e.target.value)}
-                          className="h-9 text-xs w-[150px]"
-                        />
-                      </div>
+                  <div className="flex items-end justify-center gap-2">
+                    <div className="flex flex-col gap-1">
+                      <label className="text-xs text-gray-500">Дан</label>
+                      <Input
+                        type="date"
+                        value={filterFrom}
+                        onChange={(e) => onFilterFromChange(e.target.value)}
+                        className="h-9 text-xs w-[150px]"
+                      />
                     </div>
-                    <div className="flex justify-end gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={handleClearDateRange}
-                        className="h-8 text-xs"
-                      >
-                        Тозалаш
-                      </Button>
-                      <Button
-                        size="sm"
-                        onClick={() => setDateRangeOpen(false)}
-                        className="h-8 text-xs bg-[#635bff] hover:bg-[#7200e0] text-white"
-                      >
-                        Тасдиқлаш
-                      </Button>
+                    <span className="text-gray-400 mb-2">-</span>
+                    <div className="flex flex-col gap-1">
+                      <label className="text-xs text-gray-500">Гача</label>
+                      <Input
+                        type="date"
+                        value={filterTo}
+                        onChange={(e) => onFilterToChange(e.target.value)}
+                        className="h-9 text-xs w-[150px]"
+                      />
                     </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleClearDateRange}
+                      className="h-9 text-xs"
+                    >
+                      <X />
+                    </Button>
                   </div>
                 </PopoverContent>
               </Popover>

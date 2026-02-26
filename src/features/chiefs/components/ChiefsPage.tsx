@@ -218,7 +218,7 @@ const ChiefsPage = () => {
         style={{ height: tableHeight }}
       >
         <table className="w-full border-collapse">
-          <thead className="sticky top-0 z-10">
+          <thead>
             <tr>
               <th className={`${thClass} w-10`}>#</th>
               <th
