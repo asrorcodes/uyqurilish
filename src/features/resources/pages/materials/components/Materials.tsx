@@ -598,6 +598,46 @@ const Materials = memo(function Materials() {
     setRequestQty((prev) => ({ ...prev, [key]: value }));
   }, []);
 
+  const handleSourceChange = useCallback(
+    (value: string) => {
+      setRequestSource(value?.toString() ?? "");
+      const ids = allData
+        .filter((m: any) => selectedIds.includes(Number(m.id)))
+        .map((m: any) => Number(m.resourceTypeId))
+        .filter((v: any) => !!v);
+
+      if (!ids.length) return;
+
+      (async () => {
+        try {
+          setRequestLoading(true);
+          setRequestError(null);
+          // Qayta yuklash boshlandi
+          const qs = ids.map((id: number) => `resourceTypeIds=${id}`).join("&");
+          const res = await api.get(`/resources/all?${qs}&sourceId=${value}`);
+          const list = res?.data?.data ?? res?.data ?? [];
+          list.map((item: any) => {
+            const key = Number(
+              item.id ?? item.resourceTypeId ?? item.resourceId ?? 0,
+            );
+            if (requestQty[key] === undefined) {
+              const defaultQty = Math.max(0, item.planRestAmount ?? 0);
+              handleRequestQtyChange(key, defaultQty);
+            }
+          });
+          setRequestItems(Array.isArray(list) ? list : []);
+        } catch (e: any) {
+          setRequestError(
+            e?.response?.data?.message || e.message || "Юклашда хатолик",
+          );
+        } finally {
+          setRequestLoading(false);
+        }
+      })();
+    },
+    [allData, selectedIds],
+  );
+
   const handleImageUploadDialogOpenChange = useCallback((open: boolean) => {
     setImageUploadDialogOpen(open);
     if (!open) {
@@ -626,7 +666,8 @@ const Materials = memo(function Materials() {
         setRequestError(null);
         setRequestItems([]);
         const qs = ids.map((id: number) => `resourceTypeIds=${id}`).join("&");
-        const res = await api.get(`/resources/all?${qs}`);
+        const sourceQuery = requestSource ? `&sourceId=${requestSource}` : "";
+        const res = await api.get(`/resources/all?${qs}${sourceQuery}`);
         const list = res?.data?.data ?? res?.data ?? [];
         setRequestItems(Array.isArray(list) ? list : []);
       } catch (e: any) {
@@ -928,7 +969,7 @@ const Materials = memo(function Materials() {
         description="Ҳар бир материал учун сўралган миқдорни киритинг."
         itemLabel="Материал"
         requestSource={requestSource}
-        onSourceChange={setRequestSource}
+        onSourceChange={handleSourceChange}
         buildingOptions={buildingOptions}
         requestItems={requestItems}
         requestQty={requestQty}
