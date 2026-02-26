@@ -16,6 +16,7 @@ export interface PayRequestPayload {
   sourceId: number;
   tagsRequest?: { name: string }[];
   requestMoneyId: number;
+  comment?: string;
 }
 
 // POST - Yangi money request yaratish
@@ -27,9 +28,12 @@ export const createMoneyRequest = async (data: MoneyRequestCreateRequest) => {
 // POST - Accountant pay requisition (Берилди)
 export const payRequisition = async (
   requisitionId: number,
-  payload: PayRequestPayload
+  payload: PayRequestPayload,
 ) => {
-  const res = await api.post(`/accountant/requisitions/${requisitionId}/pay`, payload);
+  const res = await api.post(
+    `/accountant/requisitions/${requisitionId}/pay`,
+    payload,
+  );
   return res.data;
 };
 
@@ -62,13 +66,14 @@ export type RequestMoneyDetailItem =
   | RequestMoneyDetailItemCounterParty
   | RequestMoneyDetailItemWorkOrder;
 
-export type RequestMoneyDetailType = 'WORK_ORDER' | 'COUNTER_PARTY';
+export type RequestMoneyDetailType = "WORK_ORDER" | "COUNTER_PARTY";
 
 export interface RequestMoneyDetailResponse {
   data: {
     items: RequestMoneyDetailItem[];
     type: RequestMoneyDetailType;
     requestComment: string | null;
+    madeComment: string | null;
   };
   message: string | null;
   statusCode: number;
@@ -76,10 +81,10 @@ export interface RequestMoneyDetailResponse {
 }
 
 export const getRequestMoneyDetails = async (
-  requestMoneyId: number
+  requestMoneyId: number,
 ): Promise<RequestMoneyDetailResponse> => {
   const res = await api.get<RequestMoneyDetailResponse>(
-    `/accountant/requisitions/request-moneys/${requestMoneyId}`
+    `/accountant/requisitions/request-moneys/${requestMoneyId}`,
   );
   return res.data;
 };
@@ -93,11 +98,11 @@ export interface RequestMoneyPayItem {
 
 export const payRequestMoneyDetails = async (
   requestMoneyId: number,
-  items: RequestMoneyPayItem[]
+  items: RequestMoneyPayItem[],
 ) => {
   const res = await api.post(
     `/accountant/requisitions/request-moneys/${requestMoneyId}/pay`,
-    items
+    items,
   );
   return res.data;
 };

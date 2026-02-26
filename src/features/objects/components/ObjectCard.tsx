@@ -2,11 +2,11 @@
  * Obyekt kartochkasi: nomi, bo'limlar soni, qolgan summa, completion progress.
  * Klik – detail sahifaga, Edit/Delete – stopPropagation bilan.
  */
-import { memo } from 'react';
-import { Folder, Edit, Trash2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { formatCurrency } from '../utils/formatCurrency';
-import type { BuildingItem } from '../types/building';
+import { memo } from "react";
+import { Folder, Edit, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { formatCurrency } from "../utils/formatCurrency";
+import type { BuildingItem } from "../types/building";
 
 interface ObjectCardProps {
   building: BuildingItem;
@@ -25,7 +25,7 @@ export const ObjectCard = memo(function ObjectCard({
 }: ObjectCardProps) {
   const remaining = building.difference ?? 0;
   const completionPercent = building.completionPercent ?? 0;
-  const moneyType = building.totalAmountMoney ?? 'UZS';
+  const moneyType = building.totalAmountMoney ?? "UZS";
 
   return (
     <div
@@ -59,19 +59,24 @@ export const ObjectCard = memo(function ObjectCard({
         </div>
         <div className="flex-1 min-w-0">
           <h3 className="font-semibold text-gray-900 text-base mb-1 leading-tight">
-            {building.name ?? '-'}
+            {building.name ?? "-"}
           </h3>
           <p className="text-sm text-gray-500">
-            {sectionsCount} бўлим • {formatCurrency(remaining, moneyType)} қолган
+            {sectionsCount} бўлим • {formatCurrency(remaining, moneyType)}{" "}
+            қолган
           </p>
         </div>
       </div>
 
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <span className="text-xs text-gray-600 font-medium">Completion</span>
+          <span className="text-xs text-gray-600 font-medium">Битганлиги</span>
           <span className="text-xs font-semibold text-orange-600">
-            {completionPercent}%
+            {completionPercent.toLocaleString("en-Us", {
+              minimumFractionDigits: 0,
+              maximumFractionDigits: 0,
+            })}
+            %
           </span>
         </div>
         <div className="w-full bg-gray-200 rounded-full h-2 overflow-hidden">

@@ -35,6 +35,7 @@ const emptyModalData = {
   amount: 0,
   madeAmount: 0,
   comment: "",
+  madeComment: "",
 };
 
 const RequestMoney = () => {
@@ -187,6 +188,7 @@ const RequestMoney = () => {
         sourceId: editItem.sourceId,
         requestMoneyId: editItem.id,
         tagsRequest: [],
+        comment: modalData.madeComment,
       };
       try {
         await payRequisition(editItem.requisitionId, payload);
@@ -239,6 +241,7 @@ const RequestMoney = () => {
       amount: row.finance?.total ?? 0,
       madeAmount: row.finance?.made ?? 0,
       comment: row.comment ?? "",
+      madeComment: row.madeComment ?? "",
     });
     setCreateModalOpen(true);
   }, []);
