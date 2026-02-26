@@ -94,7 +94,7 @@ export const BuildingDialog = ({
         contractNumber: building.contractNumber || "",
         startDate: building.startDate || "",
         endDate: building.endDate || "",
-        totalAmount: building.totalAmount || 0,
+        totalAmount: building.totalValue || 0,
         totalAmountMoney: building.totalAmountMoney || "UZS",
         status: building.status || "NOT_STARTED",
         comment: building.comment || "",

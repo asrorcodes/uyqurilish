@@ -161,7 +161,12 @@ const ChiefsPage = () => {
     }
   }, [modal, originalData, editingData, updateChief, handlers, toast]);
 
-  if (loading && chiefs.length === 0 && !debouncedSearch.trim())
+  if (
+    loading &&
+    chiefs.length === 0 &&
+    !debouncedSearch.trim() &&
+    !filters.hasActiveFilters
+  )
     return <ChiefsPageLoadingState />;
   if (error) return <ChiefsPageErrorState error={error} onRetry={refetch} />;
 
