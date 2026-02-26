@@ -1,27 +1,27 @@
-import { Eye, EyeOff, Upload } from 'lucide-react';
-import { useState, memo, useCallback, useMemo } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+import { Eye, EyeOff } from "lucide-react";
+import { useState, memo, useCallback, useMemo } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogFooter,
-} from '@/components/ui/dialog';
+} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { PhoneNumberInput } from '@/components/common/inputs/PhoneNumberInput';
-import { MultiSelectEditableCombobox } from '@/components/common/MultiSelectEditableCombobox';
-import type { EmployeeCreateRequest } from '../types';
-import FormattedNumberInput from '@/components/common/inputs/FormattedNumberInput';
+} from "@/components/ui/select";
+import { PhoneNumberInput } from "@/components/common/inputs/PhoneNumberInput";
+import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
+import type { EmployeeCreateRequest } from "../types";
+import FormattedNumberInput from "@/components/common/inputs/FormattedNumberInput";
 
 interface EmployeeCreateModalProps {
   open: boolean;
@@ -31,7 +31,10 @@ interface EmployeeCreateModalProps {
   buildingOptions: Array<{ label: string; value: string }>;
   roleOptions: Array<{ label: string; value: string }>;
   onCreate: () => void;
+  onEdit?: () => void;
+  onDelete?: () => void;
   onClose: () => void;
+  isEditMode?: boolean;
 }
 
 const EmployeeCreateModalComponent = ({
@@ -42,7 +45,10 @@ const EmployeeCreateModalComponent = ({
   buildingOptions,
   roleOptions,
   onCreate,
+  onEdit,
+  onDelete,
   onClose,
+  isEditMode = false,
 }: EmployeeCreateModalProps) => {
   const [showPassword, setShowPassword] = useState(false);
 
@@ -50,14 +56,14 @@ const EmployeeCreateModalComponent = ({
     (e: React.ChangeEvent<HTMLInputElement>) => {
       onModalDataChange({ ...modalData, fullName: e.target.value });
     },
-    [modalData, onModalDataChange]
+    [modalData, onModalDataChange],
   );
 
   const handlePhoneChange = useCallback(
     (val: string) => {
       onModalDataChange({ ...modalData, phoneNumber: val });
     },
-    [modalData, onModalDataChange]
+    [modalData, onModalDataChange],
   );
 
   const handlePasswordChange = useCallback(
@@ -67,17 +73,17 @@ const EmployeeCreateModalComponent = ({
         password: e.target.value,
       });
     },
-    [modalData, onModalDataChange]
+    [modalData, onModalDataChange],
   );
 
   const handleStatusChange = useCallback(
     (val: string) => {
       onModalDataChange({
         ...modalData,
-        status: val as 'ACTIVE' | 'DISABLED',
+        status: val as "ACTIVE" | "DISABLED",
       });
     },
-    [modalData, onModalDataChange]
+    [modalData, onModalDataChange],
   );
 
   const handleBuildingsChange = useCallback(
@@ -87,7 +93,7 @@ const EmployeeCreateModalComponent = ({
         buildingIds: vals.map((v) => Number(v)),
       });
     },
-    [modalData, onModalDataChange]
+    [modalData, onModalDataChange],
   );
 
   const handleRolesChange = useCallback(
@@ -96,12 +102,11 @@ const EmployeeCreateModalComponent = ({
         ...modalData,
         roles: vals.map((v) => ({
           id: v,
-          name:
-            roleOptions.find((role) => role.value === v)?.label || '',
+          name: roleOptions.find((role) => role.value === v)?.label || "",
         })),
       });
     },
-    [modalData, onModalDataChange, roleOptions]
+    [modalData, onModalDataChange, roleOptions],
   );
 
   const handleSalaryChange = useCallback(
@@ -111,14 +116,14 @@ const EmployeeCreateModalComponent = ({
         salary: num,
       });
     },
-    [modalData, onModalDataChange]
+    [modalData, onModalDataChange],
   );
 
   const handleCommentChange = useCallback(
     (e: React.ChangeEvent<HTMLTextAreaElement>) => {
       onModalDataChange({ ...modalData, comment: e.target.value });
     },
-    [modalData, onModalDataChange]
+    [modalData, onModalDataChange],
   );
 
   const togglePasswordVisibility = useCallback(() => {
@@ -127,41 +132,27 @@ const EmployeeCreateModalComponent = ({
 
   const roleValues = useMemo(
     () => modalData.roles.map((role) => String(role.id)),
-    [modalData.roles]
+    [modalData.roles],
   );
 
   const buildingValues = useMemo(
     () => modalData.buildingIds.map((id) => String(id)),
-    [modalData.buildingIds]
+    [modalData.buildingIds],
   );
+
+  const handleSubmit = isEditMode && onEdit ? onEdit : onCreate;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Янги ҳодим қўшиш</DialogTitle>
+          <DialogTitle>
+            {isEditMode ? "Ҳодимни таҳрирлаш" : "Янги ҳодим қўшиш"}
+          </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4 py-4">
-          {/* Rasm yuklash (Optional) */}
-          <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center opacity-50 pointer-events-none cursor-not-allowed">
-            <div className="flex items-center gap-4">
-              <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center">
-                <span className="text-3xl">👤</span>
-              </div>
-              <div className="flex-1">
-                <Button variant="outline" className="w-full">
-                  <Upload className="mr-2" size={16} />
-                  Расм юклаш
-                </Button>
-                <p className="text-xs text-gray-500 mt-1">Макс: 5МВ</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Row 1: Ф.И.Ш va Телефон рақами */}
           <div className="grid grid-cols-2 gap-4">
-            {/* Ф.И.Ш */}
             <div>
               <Label htmlFor="fullName">
                 Ф.И.Ш <span className="text-red-500">*</span>
@@ -175,7 +166,6 @@ const EmployeeCreateModalComponent = ({
               />
             </div>
 
-            {/* Роллар */}
             <div>
               <Label htmlFor="buildings">Роллар</Label>
               <div className="mt-1">
@@ -191,9 +181,7 @@ const EmployeeCreateModalComponent = ({
             </div>
           </div>
 
-          {/* Row 2: Касби va Парол */}
           <div className="grid grid-cols-2 gap-4">
-            {/* Телефон рақами */}
             <div>
               <Label htmlFor="phoneNumber">
                 Телефон рақами <span className="text-red-500">*</span>
@@ -206,18 +194,22 @@ const EmployeeCreateModalComponent = ({
               />
             </div>
 
-            {/* Парол */}
             <div>
               <Label htmlFor="password">
-                Парол <span className="text-red-500">*</span>
+                Парол {!isEditMode && <span className="text-red-500">*</span>}
+                {isEditMode && (
+                  <span className="text-xs text-gray-400 font-normal ml-1">
+                    (ўзгартирмаса бўш қолдиринг)
+                  </span>
+                )}
               </Label>
               <div className="relative mt-1">
                 <Input
                   id="password"
-                  type={showPassword ? 'text' : 'password'}
+                  type={showPassword ? "text" : "password"}
                   value={modalData.password}
                   onChange={handlePasswordChange}
-                  placeholder="Парол"
+                  placeholder={isEditMode ? "Янги парол (ихтиёрий)" : "Парол"}
                 />
                 <button
                   type="button"
@@ -230,9 +222,7 @@ const EmployeeCreateModalComponent = ({
             </div>
           </div>
 
-          {/* Row 3: Статус va Объектлар */}
           <div className="grid grid-cols-2 gap-4">
-            {/* Статус */}
             <div>
               <Label htmlFor="status">Статус</Label>
               <Select
@@ -249,7 +239,6 @@ const EmployeeCreateModalComponent = ({
               </Select>
             </div>
 
-            {/* Объектлар */}
             <div>
               <Label htmlFor="buildings">Объектлар</Label>
               <div className="mt-1">
@@ -265,9 +254,7 @@ const EmployeeCreateModalComponent = ({
             </div>
           </div>
 
-          {/* Row 4: Маош va Роллар */}
           <div className="grid grid-cols-2 gap-4">
-            {/* Маош */}
             <div>
               <Label htmlFor="status">Маош</Label>
               <FormattedNumberInput
@@ -280,12 +267,11 @@ const EmployeeCreateModalComponent = ({
             </div>
           </div>
 
-          {/* Изоҳ - full width */}
           <div>
             <Label htmlFor="comment">Изоҳ</Label>
             <Textarea
               id="comment"
-              value={modalData.comment || ''}
+              value={modalData.comment || ""}
               onChange={handleCommentChange}
               placeholder="Қўшимча маълумот"
               className="mt-1 resize-none"
@@ -294,16 +280,37 @@ const EmployeeCreateModalComponent = ({
           </div>
         </div>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            Бекор қилиш
-          </Button>
-          <Button
-            onClick={onCreate}
-            className="bg-[#635bff] hover:bg-[#7200e0] text-white"
-          >
-            Қўшиш
-          </Button>
+        <DialogFooter
+          className={
+            isEditMode && onDelete
+              ? "sm:justify-between items-center w-full"
+              : ""
+          }
+        >
+          {isEditMode && onDelete && (
+            <Button
+              variant="destructive"
+              onClick={onDelete}
+              className="w-full sm:w-auto mb-2 sm:mb-0"
+            >
+              Ўчириш
+            </Button>
+          )}
+          <div className="flex w-full sm:w-auto flex-col-reverse sm:flex-row gap-2">
+            <Button
+              variant="outline"
+              onClick={onClose}
+              className="w-full sm:w-auto"
+            >
+              Бекор қилиш
+            </Button>
+            <Button
+              onClick={handleSubmit}
+              className="bg-[#635bff] hover:bg-[#7200e0] text-white w-full sm:w-auto mb-2 sm:mb-0"
+            >
+              {isEditMode ? "Сақлаш" : "Қўшиш"}
+            </Button>
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -9,7 +9,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { TablePagination } from '@/components/common/TablePagination';
 import { getRoleNameCyrillic } from '../utils/employeeUtils';
 import type { RoleItem } from '../types';
 
@@ -46,11 +45,6 @@ const EmployeeFiltersComponent = forwardRef<HTMLDivElement, EmployeeFiltersProps
   onRoleChange,
   buildings,
   roles,
-  page,
-  size,
-  total,
-  onPageChange,
-  onSizeChange,
   onAddNew,
   onColumnSettingsClick,
   onClearFilters,
@@ -75,14 +69,6 @@ const EmployeeFiltersComponent = forwardRef<HTMLDivElement, EmployeeFiltersProps
       onStatusChange(value === 'all' ? null : value);
     },
     [onStatusChange]
-  );
-
-  const handleSizeChange = useCallback(
-    (newSize: number) => {
-      onSizeChange(newSize);
-      onPageChange(0);
-    },
-    [onSizeChange, onPageChange]
   );
 
   const roleOptions = useMemo(
@@ -189,15 +175,6 @@ const EmployeeFiltersComponent = forwardRef<HTMLDivElement, EmployeeFiltersProps
             <Settings2 size={16} />
             Устунлар
           </Button>
-
-          {/* Pagination */}
-          <TablePagination
-            page={page}
-            size={size}
-            total={total}
-            onPageChange={onPageChange}
-            onSizeChange={handleSizeChange}
-          />
 
           {/* Add New Button */}
           <Button

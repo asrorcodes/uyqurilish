@@ -1,6 +1,5 @@
-import { Save, X, Trash2 } from 'lucide-react';
-import type { DataTableConfig } from '@/components/common/DataTable/types';
-import type { EmployeeItem, RoleItem } from '../types/index';
+import type { DataTableConfig } from "@/components/common/DataTable/types";
+import type { EmployeeItem, RoleItem } from "../types/index";
 import {
   FullNameCell,
   PhoneCell,
@@ -11,7 +10,7 @@ import {
   StatusCell,
   CommentCell,
   CreatedAtCell,
-} from '../components/EmployeeCellRenderers';
+} from "../components/EmployeeCellRenderers";
 
 interface TableConfigProps {
   modifiedRows: number[];
@@ -26,12 +25,9 @@ interface TableConfigProps {
   onCopyPhone: (phone: string, id: number, password?: string) => void;
   onTogglePasswordVisibility: (id: number) => void;
   onRoleChange: (id: number, roleId: string | number) => void;
-  onSaveRow: (id: number) => void;
-  onCancelEdit: (id: number) => void;
-  onDeleteClick: (id: number) => void;
   onRowClick: (row: EmployeeItem) => void;
   onSortChange?: (
-    sorts: Array<{ field: string; direction: 'asc' | 'desc' }>
+    sorts: Array<{ field: string; direction: "asc" | "desc" }>,
   ) => void;
 }
 
@@ -46,18 +42,15 @@ export const createEmployeesTableConfig = ({
   onCopyPhone,
   onTogglePasswordVisibility,
   onRoleChange,
-  onSaveRow,
-  onCancelEdit,
-  onDeleteClick,
   onRowClick,
   onSortChange,
 }: TableConfigProps): DataTableConfig<EmployeeItem> => {
   return {
     columns: [
       {
-        id: 'fullName',
-        label: 'Ф.И.О',
-        accessor: 'fullName',
+        id: "fullName",
+        label: "Ф.И.О",
+        accessor: "fullName",
         width: 15,
         editable: true,
         maxLength: 100,
@@ -72,9 +65,9 @@ export const createEmployeesTableConfig = ({
         ),
       },
       {
-        id: 'phoneNumber',
-        label: 'Телефон',
-        accessor: 'phoneNumber',
+        id: "phoneNumber",
+        label: "Телефон",
+        accessor: "phoneNumber",
         width: 18,
         editable: true,
         sortable: true,
@@ -92,9 +85,9 @@ export const createEmployeesTableConfig = ({
         ),
       },
       {
-        id: 'password',
-        label: 'Парол',
-        accessor: 'password',
+        id: "password",
+        label: "Парол",
+        accessor: "password",
         width: 10,
         editable: true,
         sortable: true,
@@ -112,9 +105,9 @@ export const createEmployeesTableConfig = ({
         ),
       },
       {
-        id: 'salary',
-        label: 'Маош',
-        accessor: 'salary',
+        id: "salary",
+        label: "Маош",
+        accessor: "salary",
         width: 10,
         editable: true,
         sortable: true,
@@ -147,9 +140,9 @@ export const createEmployeesTableConfig = ({
       //     ),
       //   },
       {
-        id: 'buildingIds',
-        label: 'Объектлар',
-        accessor: 'buildingIds',
+        id: "buildingIds",
+        label: "Объектлар",
+        accessor: "buildingIds",
         width: 14,
         editable: true,
         sortable: false,
@@ -165,9 +158,9 @@ export const createEmployeesTableConfig = ({
         ),
       },
       {
-        id: 'roles',
-        label: 'Роллар',
-        accessor: 'roles',
+        id: "roles",
+        label: "Роллар",
+        accessor: "roles",
         width: 12,
         editable: true,
         sortable: false,
@@ -184,9 +177,9 @@ export const createEmployeesTableConfig = ({
         ),
       },
       {
-        id: 'status',
-        label: 'Статус',
-        accessor: 'status',
+        id: "status",
+        label: "Статус",
+        accessor: "status",
         width: 10,
         editable: true,
         sortable: true,
@@ -201,9 +194,9 @@ export const createEmployeesTableConfig = ({
         ),
       },
       {
-        id: 'comment',
-        label: 'Изоҳ',
-        accessor: 'comment',
+        id: "comment",
+        label: "Изоҳ",
+        accessor: "comment",
         width: 10,
         editable: true,
         maxLength: 500,
@@ -218,36 +211,13 @@ export const createEmployeesTableConfig = ({
         ),
       },
       {
-        id: 'createdAt',
-        label: 'Яратилган сана',
-        accessor: 'createdAt',
+        id: "createdAt",
+        label: "Яратилган сана",
+        accessor: "createdAt",
         width: 12,
         editable: false,
         sortable: true,
         render: (value) => <CreatedAtCell value={value} />,
-      },
-    ],
-    actions: [
-      {
-        label: 'Сақлаш',
-        icon: <Save size={16} className="text-green-600" />,
-        variant: 'default',
-        onClick: (row) => onSaveRow(row.id),
-        show: (row) => modifiedRows.includes(row.id),
-      },
-      {
-        label: 'Бекор қилиш',
-        icon: <X size={16} className="text-red-600" />,
-        variant: 'outline',
-        onClick: (row) => onCancelEdit(row.id),
-        show: (row) => modifiedRows.includes(row.id),
-      },
-      {
-        label: 'Ўчириш',
-        icon: <Trash2 size={16} className="text-red-600" />,
-        variant: 'destructive',
-        onClick: (row) => onDeleteClick(row.id),
-        show: (row) => !modifiedRows.includes(row.id),
       },
     ],
     enableSelection: false,

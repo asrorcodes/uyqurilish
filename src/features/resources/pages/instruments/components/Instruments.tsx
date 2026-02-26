@@ -172,9 +172,8 @@ const Instruments = () => {
 
   const canCreateByRole = useMemo(
     () =>
-      user?.roles?.some((r) =>
-        ["ADMIN", "WAREHOUSEMAN", "PTO"].includes(r),
-      ) ?? false,
+      user?.roles?.some((r) => ["ADMIN", "WAREHOUSEMAN", "PTO"].includes(r)) ??
+      false,
     [user?.roles],
   );
   useEffect(() => {
@@ -643,6 +642,7 @@ const Instruments = () => {
       setRequestNote("");
       setRequestLoading(false);
       setSubmitLoading(false);
+      setRequestSource("");
     }
   }, []);
 
@@ -654,7 +654,9 @@ const Instruments = () => {
         category: values.category,
         unit: values.unit,
         type: "INSTRUMENT",
-        ...(values.comment != null && values.comment !== "" ? { comment: values.comment } : {}),
+        ...(values.comment != null && values.comment !== ""
+          ? { comment: values.comment }
+          : {}),
       };
       const res = await createInstrument(data);
       if (res.success) {
@@ -672,7 +674,9 @@ const Instruments = () => {
         category: values.category,
         unit: values.unit,
         type: "INSTRUMENT",
-        ...(values.comment != null && values.comment !== "" ? { comment: values.comment } : {}),
+        ...(values.comment != null && values.comment !== ""
+          ? { comment: values.comment }
+          : {}),
       };
       const res = await updateInstrument(selectedMaterial?.id!, data);
       if (res.success) {
