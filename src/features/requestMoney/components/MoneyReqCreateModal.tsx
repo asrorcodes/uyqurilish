@@ -18,6 +18,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { useEffect } from "react";
 import type { UserBuilding } from "@/types/buildings";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
 
 interface MoneyReqCreateModalProps {
   open: boolean;
@@ -67,6 +68,9 @@ export const MoneyReqCreateModal = ({
   disableSave = false,
   readOnlyComment = false,
 }: MoneyReqCreateModalProps) => {
+  const user = useAuthStore((s) => s.user);
+  const isAccountant = user?.roles?.includes("ACCOUNTANT") ?? false;
+
   useEffect(() => {
     if (!modalData.buildingId && buildings.length > 0 && !isEditing) {
       onModalDataChange({
@@ -74,7 +78,32 @@ export const MoneyReqCreateModal = ({
         buildingId: buildings[0].id,
       });
     }
-  }, [buildings, modalData.buildingId]);
+  }, [
+    buildings,
+    modalData.buildingId,
+    isEditing,
+    onModalDataChange,
+    modalData,
+  ]);
+
+  useEffect(() => {
+    if (
+      !isAccountant &&
+      !modalData.moneyTypeId &&
+      moneysOptions.length > 0 &&
+      !isEditing
+    ) {
+      const uzs = moneysOptions.find((m) => m.value === "UZS");
+      if (uzs) {
+        onModalDataChange({
+          ...modalData,
+          moneyType: uzs.value,
+          moneyTypeId: uzs.id,
+        });
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAccountant, isEditing, modalData.moneyTypeId, moneysOptions]);
 
   const formatNumber = (num: number) => {
     return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
@@ -122,79 +151,130 @@ export const MoneyReqCreateModal = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4">
-            <div>
-              <Label htmlFor="amount">Сўралган сумма</Label>
-              <Input
-                disabled={isEditing}
-                type="text"
-                value={formatNumber(modalData.amount)}
-                onChange={(e) => {
-                  const num = parseNumber(e.target.value);
-                  onModalDataChange({
-                    ...modalData,
-                    amount: num,
-                  });
-                }}
-                placeholder="Сўралган сумма"
-                className="w-full mt-1 text-xs"
-                onClick={(e) => e.stopPropagation()}
-              />
+          {isAccountant ? (
+            <>
+              <div className="grid grid-cols-1 gap-4">
+                <div>
+                  <Label htmlFor="amount">Сўралган сумма</Label>
+                  <Input
+                    disabled={isEditing}
+                    type="text"
+                    value={formatNumber(modalData.amount)}
+                    onChange={(e) => {
+                      const num = parseNumber(e.target.value);
+                      onModalDataChange({
+                        ...modalData,
+                        amount: num,
+                      });
+                    }}
+                    placeholder="Сўралган сумма"
+                    className="w-full mt-1 text-xs"
+                    onClick={(e) => e.stopPropagation()}
+                  />
+                </div>
+              </div>
+              <div className="flex gap-4">
+                <div className="flex-1">
+                  <Label htmlFor="madeAmount">Берилган сумма</Label>
+                  <Input
+                    disabled={
+                      !isEditing ||
+                      (isEditing &&
+                        !permissions.isMadeMoney &&
+                        !permissions.isUpdateStatus)
+                    }
+                    type="text"
+                    value={formatNumber(modalData.madeAmount)}
+                    onChange={(e) => {
+                      const num = parseNumber(e.target.value);
+                      onModalDataChange({
+                        ...modalData,
+                        madeAmount: num,
+                      });
+                    }}
+                    placeholder="Берилган сумма"
+                    className="w-full mt-1 text-xs"
+                    onClick={(e) => e.stopPropagation()}
+                  />
+                </div>
+                <div className="w-[20%] min-w-[90px]">
+                  <Label htmlFor="moneyType">Валюта</Label>
+                  <Select
+                    value={modalData.moneyType}
+                    onValueChange={(code) => {
+                      const selected = moneysOptions.find(
+                        (m) => m.value === code,
+                      );
+                      onModalDataChange({
+                        ...modalData,
+                        moneyType: code,
+                        moneyTypeId: selected!.id,
+                      });
+                    }}
+                  >
+                    <SelectTrigger className="mt-1">
+                      <SelectValue placeholder="Валюта" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {moneysOptions.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="flex gap-4">
+              <div className="flex-[4]">
+                <Label htmlFor="amount">Сўралган сумма</Label>
+                <Input
+                  disabled={isEditing}
+                  type="text"
+                  value={formatNumber(modalData.amount)}
+                  onChange={(e) => {
+                    const num = parseNumber(e.target.value);
+                    onModalDataChange({
+                      ...modalData,
+                      amount: num,
+                    });
+                  }}
+                  placeholder="Сўралган сумма"
+                  className="w-full mt-1 text-xs"
+                  onClick={(e) => e.stopPropagation()}
+                />
+              </div>
+              <div className="flex-[1] min-w-[90px]">
+                <Label htmlFor="moneyType">Валюта</Label>
+                <Select
+                  value={modalData.moneyType}
+                  onValueChange={(code) => {
+                    const selected = moneysOptions.find(
+                      (m) => m.value === code,
+                    );
+                    onModalDataChange({
+                      ...modalData,
+                      moneyType: code,
+                      moneyTypeId: selected!.id,
+                    });
+                  }}
+                >
+                  <SelectTrigger className="mt-1">
+                    <SelectValue placeholder="Валюта" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {moneysOptions.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
-          </div>
-          <div className="grid grid-cols-1 gap-4">
-            <div>
-              <Label htmlFor="madeAmount">Берилган сумма</Label>
-              <Input
-                disabled={
-                  !isEditing ||
-                  (isEditing &&
-                    !permissions.isMadeMoney &&
-                    !permissions.isUpdateStatus)
-                }
-                type="text"
-                value={formatNumber(modalData.madeAmount)}
-                onChange={(e) => {
-                  const num = parseNumber(e.target.value);
-                  onModalDataChange({
-                    ...modalData,
-                    madeAmount: num,
-                  });
-                }}
-                placeholder="Берилган сумма"
-                className="w-full mt-1 text-xs"
-                onClick={(e) => e.stopPropagation()}
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4">
-            <div>
-              <Label htmlFor="moneyType">Валюта</Label>
-              <Select
-                value={modalData.moneyType}
-                onValueChange={(code) => {
-                  const selected = moneysOptions.find((m) => m.value === code);
-                  onModalDataChange({
-                    ...modalData,
-                    moneyType: code,
-                    moneyTypeId: selected!.id,
-                  });
-                }}
-              >
-                <SelectTrigger className="mt-1">
-                  <SelectValue placeholder="Валютани танланг" />
-                </SelectTrigger>
-                <SelectContent>
-                  {moneysOptions.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
+          )}
 
           <div>
             <Label htmlFor="comment">Изоҳ</Label>

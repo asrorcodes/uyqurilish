@@ -1,30 +1,38 @@
-import { ArrowLeft, Edit, Trash2, ChevronRight, Eye, Loader2 } from 'lucide-react';
-import { useState, useEffect, useRef, useCallback, Fragment } from 'react';
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
+import {
+  ArrowLeft,
+  Edit,
+  Trash2,
+  ChevronRight,
+  Eye,
+  Loader2,
+} from "lucide-react";
+import { useState, useEffect, useRef, useCallback, Fragment } from "react";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 import {
   getCounterPartyRequisitions,
   getRequisitionResources,
   getCounterPartyById,
-} from '../api/contractorsApi';
+} from "../api/contractorsApi";
 import type {
   CounterPartyItem,
   CounterPartyRequisitionItem,
   RequisitionResourceItem,
-} from '../api/contractorsApi';
-import { useAppToast } from '@/components/common/Toast';
-import { useContractors } from '../hooks/useContractors';
-import { RequestMoneyModal } from './RequestMoneyModal';
-import { GiveMoneyModal } from './GiveMoneyModal';
-import { PaymentHistoryModal } from './PaymentHistoryModal';
-import { EditContractorModal } from './EditContractorModal';
-import type { CreateContractorFormData } from './CreateContractorModal';
+} from "../api/contractorsApi";
+import { useAppToast } from "@/components/common/Toast";
+import { useContractors } from "../hooks/useContractors";
+import { RequestMoneyModal } from "./RequestMoneyModal";
+import { GiveMoneyModal } from "./GiveMoneyModal";
+import { PaymentHistoryModal } from "./PaymentHistoryModal";
+import { EditContractorModal } from "./EditContractorModal";
+import type { CreateContractorFormData } from "./CreateContractorModal";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
 
 function formatUzs(value: number | null | undefined) {
   const n = value ?? 0;
-  return `${Number(n).toLocaleString('en-US')} `;
+  return `${Number(n).toLocaleString("en-US")} `;
 }
 
 const ContractorDetailPage = () => {
@@ -34,8 +42,17 @@ const ContractorDetailPage = () => {
   const toast = useAppToast();
   const { updateContractor, deleteContractor } = useContractors(
     { page: 0, size: 1 },
-    { enabled: true }
+    { enabled: true },
   );
+
+  const { user } = useAuthStore();
+  const isAccountant = user?.roles?.includes("ACCOUNTANT");
+
+  useEffect(() => {
+    if (isAccountant) {
+      navigate("/contractors", { replace: true });
+    }
+  }, [isAccountant, navigate]);
 
   const contractor = location.state?.contractor as CounterPartyItem | undefined;
 
@@ -43,20 +60,22 @@ const ContractorDetailPage = () => {
   const [loading, setLoading] = useState(true);
   const [requisitionsMeta, setRequisitionsMeta] = useState<{
     total?: number;
-    other?: import('../api/contractorsApi').CounterPartyRequisitionsMetadataOther;
+    other?: import("../api/contractorsApi").CounterPartyRequisitionsMetadataOther;
   }>({});
   const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
   const [resourcesByRequisitionId, setResourcesByRequisitionId] = useState<
     Record<number, RequisitionResourceItem[]>
   >({});
-  const [loadingResourcesId, setLoadingResourcesId] = useState<number | null>(null);
+  const [loadingResourcesId, setLoadingResourcesId] = useState<number | null>(
+    null,
+  );
   const fetchingIdRef = useRef<number | null>(null);
 
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [formData, setFormData] = useState<CreateContractorFormData>({
-    name: '',
-    responsiblePerson: '',
-    phone: '',
+    name: "",
+    responsiblePerson: "",
+    phone: "",
     moneyTypeId: null,
   });
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -64,11 +83,15 @@ const ContractorDetailPage = () => {
   const [requestMoneyModalOpen, setRequestMoneyModalOpen] = useState(false);
   const [giveMoneyModalOpen, setGiveMoneyModalOpen] = useState(false);
   const [paymentHistoryModalOpen, setPaymentHistoryModalOpen] = useState(false);
-  const [paymentHistoryRequisitionId, setPaymentHistoryRequisitionId] = useState<number | null>(null);
-  const [paymentHistoryRequisitionLabel, setPaymentHistoryRequisitionLabel] = useState<string>('');
+  const [paymentHistoryRequisitionId, setPaymentHistoryRequisitionId] =
+    useState<number | null>(null);
+  const [paymentHistoryRequisitionLabel, setPaymentHistoryRequisitionLabel] =
+    useState<string>("");
 
   useEffect(() => {
-    const stateContractor = location.state?.contractor as CounterPartyItem | undefined;
+    const stateContractor = location.state?.contractor as
+      | CounterPartyItem
+      | undefined;
     if (!id || !stateContractor) return;
     const numId = Number(id);
     if (Number.isNaN(numId)) return;
@@ -87,7 +110,7 @@ const ContractorDetailPage = () => {
       })
       .catch((err) => {
         console.error(err);
-        toast.error('Хатолик', 'Маълумотларни юклашда хатолик');
+        toast.error("Хатолик", "Маълумотларни юклашда хатолик");
         setItems([]);
         setRequisitionsMeta({});
       })
@@ -117,11 +140,11 @@ const ContractorDetailPage = () => {
         })
         .catch((err) => {
           console.error(err);
-          toast.error('Хатолик', 'Ресурсларни юклашда хатолик');
+          toast.error("Хатолик", "Ресурсларни юклашда хатолик");
         })
         .finally(() => setLoadingResourcesId(null));
     },
-    [expandedIndex, toast]
+    [expandedIndex, toast],
   );
 
   if (!contractor) {
@@ -129,7 +152,7 @@ const ContractorDetailPage = () => {
       <div className="p-6">
         <Button
           variant="outline"
-          onClick={() => navigate('/contractors')}
+          onClick={() => navigate("/contractors")}
           className="mb-4 flex items-center gap-2"
         >
           <ArrowLeft size={18} />
@@ -141,11 +164,17 @@ const ContractorDetailPage = () => {
   }
 
   const other = requisitionsMeta.other;
-  const balance = other?.balance != null ? Number(other.balance) : (contractor.balance ?? 0);
-  const loan = other?.loan != null ? Number(other.loan) : (contractor.loan ?? 0);
+  const balance =
+    other?.balance != null ? Number(other.balance) : (contractor.balance ?? 0);
+  const loan =
+    other?.loan != null ? Number(other.loan) : (contractor.loan ?? 0);
   const total = (contractor.total ?? 0) || loan + balance;
-  const paid = other?.totalMade != null ? Number(other.totalMade) : (contractor.made ?? contractor.credit ?? 0);
-  const pending = other?.pending != null ? Number(other.pending) : Math.max(0, total - paid);
+  const paid =
+    other?.totalMade != null
+      ? Number(other.totalMade)
+      : (contractor.made ?? contractor.credit ?? 0);
+  const pending =
+    other?.pending != null ? Number(other.pending) : Math.max(0, total - paid);
 
   const [editLoading, setEditLoading] = useState(false);
 
@@ -155,17 +184,18 @@ const ContractorDetailPage = () => {
     try {
       const data = await getCounterPartyById(contractor.id);
       setFormData({
-        name: data.name || '',
-        responsiblePerson: data.responsiblePerson || data.contact || '',
-        phone: data.phone || '',
+        name: data.name || "",
+        responsiblePerson: data.responsiblePerson || data.contact || "",
+        phone: data.phone || "",
         moneyTypeId: data.moneyTypeId ?? null,
       });
       setEditModalOpen(true);
     } catch (err: unknown) {
       const e = err as { response?: { data?: { message?: string } } };
       toast.error(
-        'Хатолик',
-        e?.response?.data?.message || 'Контрагент маълумотларини юклашда хатолик'
+        "Хатолик",
+        e?.response?.data?.message ||
+          "Контрагент маълумотларини юклашда хатолик",
       );
     } finally {
       setEditLoading(false);
@@ -180,7 +210,7 @@ const ContractorDetailPage = () => {
     setSelectedIds((prev) =>
       prev.includes(requisitionId)
         ? prev.filter((id) => id !== requisitionId)
-        : [...prev, requisitionId]
+        : [...prev, requisitionId],
     );
   };
 
@@ -188,30 +218,30 @@ const ContractorDetailPage = () => {
     if (!contractor) return;
     const result = await deleteContractor(contractor.id);
     if (result.success) {
-      toast.success('Муваффақиятли', 'Контрагент ўчирилди');
+      toast.success("Муваффақиятли", "Контрагент ўчирилди");
       setDeleteDialogOpen(false);
-      navigate('/contractors');
+      navigate("/contractors");
     } else {
-      toast.error('Хатолик', result.error || 'Контрагент ўчиришда хатолик');
+      toast.error("Хатолик", result.error || "Контрагент ўчиришда хатолик");
     }
   };
 
   const handleSaveContractor = async () => {
     if (!contractor) return;
     if (!formData.name.trim()) {
-      toast.error('Хатолик', 'Номи киритилиши керак');
+      toast.error("Хатолик", "Номи киритилиши керак");
       return;
     }
     if (!formData.responsiblePerson.trim()) {
-      toast.error('Хатолик', 'Контакт шахс киритилиши керак');
+      toast.error("Хатолик", "Контакт шахс киритилиши керак");
       return;
     }
     if (!formData.phone.trim()) {
-      toast.error('Хатолик', 'Телефон киритилиши керак');
+      toast.error("Хатолик", "Телефон киритилиши керак");
       return;
     }
     if (formData.moneyTypeId == null) {
-      toast.error('Хатолик', 'Пул тури танланиши керак');
+      toast.error("Хатолик", "Пул тури танланиши керак");
       return;
     }
     const data = {
@@ -222,20 +252,22 @@ const ContractorDetailPage = () => {
     };
 
     setEditModalOpen(false);
-    setFormData({ name: '', responsiblePerson: '', phone: '', moneyTypeId: null });
+    setFormData({
+      name: "",
+      responsiblePerson: "",
+      phone: "",
+      moneyTypeId: null,
+    });
 
     const result = await updateContractor(contractor.id, data);
     if (result.success) {
-      toast.success('Муваффақиятли', 'Контрагент янгиланди');
+      toast.success("Муваффақиятли", "Контрагент янгиланди");
       navigate(`/contractors/${contractor.id}`, {
         replace: true,
         state: { contractor: { ...contractor, ...data } },
       });
     } else {
-      toast.error(
-        'Хатолик',
-        result.error || 'Контрагент янгилашда хатолик'
-      );
+      toast.error("Хатолик", result.error || "Контрагент янгилашда хатолик");
     }
   };
 
@@ -247,7 +279,7 @@ const ContractorDetailPage = () => {
             <Button
               variant="outline"
               size="icon"
-              onClick={() => navigate('/contractors')}
+              onClick={() => navigate("/contractors")}
               className="flex-shrink-0"
             >
               <ArrowLeft size={20} />
@@ -259,7 +291,8 @@ const ContractorDetailPage = () => {
               <p className="text-sm text-gray-600 mt-0.5">
                 {contractor.contact}
                 {contractor.phone && ` • ${contractor.phone}`}
-                {contractor.moneyType && ` • Тўлов тури: ${contractor.moneyType}`}
+                {contractor.moneyType &&
+                  ` • Тўлов тури: ${contractor.moneyType}`}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -300,7 +333,7 @@ const ContractorDetailPage = () => {
               className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-10 px-4 flex-shrink-0"
               onClick={() => setRequestMoneyModalOpen(true)}
             >
-                💸 Пул сўраш
+              💸 Пул сўраш
             </Button>
             <Button
               variant="default"
@@ -339,9 +372,7 @@ const ContractorDetailPage = () => {
       <div className="flex-1 overflow-y-auto p-4">
         <div className="bg-white border rounded-lg m-4 overflow-x-auto">
           {loading ? (
-            <div className="text-center py-12 text-gray-500">
-              Юкланмоқда...
-            </div>
+            <div className="text-center py-12 text-gray-500">Юкланмоқда...</div>
           ) : items.length === 0 ? (
             <div className="text-center py-12 text-gray-500">
               Маълумотлар топилмади
@@ -349,35 +380,45 @@ const ContractorDetailPage = () => {
           ) : (
             <table
               className="w-full"
-              style={{ tableLayout: 'fixed', minWidth: '100%' }}
+              style={{ tableLayout: "fixed", minWidth: "100%" }}
             >
               <colgroup>
-                <col style={{ width: '100px' }} />
-                <col style={{ width: '110px' }} />
-                <col style={{ width: '140px' }} />
-                <col style={{ width: '120px' }} />
-                <col style={{ width: '140px' }} />
-                <col style={{ width: '120px' }} />
-                <col style={{ width: '120px' }} />
-                <col style={{ width: '120px' }} />
-                <col style={{ width: '40px' }} />
+                <col style={{ width: "100px" }} />
+                <col style={{ width: "110px" }} />
+                <col style={{ width: "140px" }} />
+                <col style={{ width: "120px" }} />
+                <col style={{ width: "140px" }} />
+                <col style={{ width: "120px" }} />
+                <col style={{ width: "120px" }} />
+                <col style={{ width: "120px" }} />
+                <col style={{ width: "40px" }} />
               </colgroup>
               <thead>
                 <tr className="border-b bg-gray-50">
                   <th className="py-4 px-2 text-center font-semibold text-sm text-gray-700">
                     N#
                   </th>
-                  <th className="text-left py-4 px-4 font-semibold text-sm text-gray-700">Сана</th>
-                  <th className="text-left py-4 px-4 font-semibold text-sm text-gray-700">Манба</th>
-                  <th className="text-left py-4 px-4 font-semibold text-sm text-gray-700">Олувчи</th>
+                  <th className="text-left py-4 px-4 font-semibold text-sm text-gray-700">
+                    Сана
+                  </th>
+                  <th className="text-left py-4 px-4 font-semibold text-sm text-gray-700">
+                    Манба
+                  </th>
+                  <th className="text-left py-4 px-4 font-semibold text-sm text-gray-700">
+                    Олувчи
+                  </th>
                   <th className="text-left py-4 px-4 font-semibold text-sm text-gray-700">
                     Таъминловчи
                   </th>
-                  <th className="text-right py-4 px-4 font-semibold text-sm text-gray-700">Жами (UZS)</th>
+                  <th className="text-right py-4 px-4 font-semibold text-sm text-gray-700">
+                    Жами (UZS)
+                  </th>
                   <th className="text-right py-4 px-4 font-semibold text-sm text-gray-700">
                     Тўланган
                   </th>
-                  <th className="text-right py-4 px-4 font-semibold text-sm text-gray-700">Қолдиқ</th>
+                  <th className="text-right py-4 px-4 font-semibold text-sm text-gray-700">
+                    Қолдиқ
+                  </th>
                   <th className="py-4 px-2 w-10" aria-hidden />
                 </tr>
               </thead>
@@ -409,27 +450,41 @@ const ContractorDetailPage = () => {
                             <ChevronRight
                               size={16}
                               strokeWidth={2.5}
-                              className={`shrink-0 text-gray-600 ${isExpanded ? 'rotate-90' : ''}`}
+                              className={`shrink-0 text-gray-600 ${isExpanded ? "rotate-90" : ""}`}
                             />
                           </div>
                         </td>
-                        <td className="py-2 px-4 font-medium text-gray-900 truncate" title={item.deliveryDate}>
+                        <td
+                          className="py-2 px-4 font-medium text-gray-900 truncate"
+                          title={item.deliveryDate}
+                        >
                           {item.deliveryDate}
                         </td>
-                        <td className="py-2 px-4 font-medium text-gray-900 truncate" title={item.source}>
+                        <td
+                          className="py-2 px-4 font-medium text-gray-900 truncate"
+                          title={item.source}
+                        >
                           {item.source}
                         </td>
-                        <td className="py-2 px-4 font-medium text-gray-900 truncate" title={item.receiver}>
+                        <td
+                          className="py-2 px-4 font-medium text-gray-900 truncate"
+                          title={item.receiver}
+                        >
                           {item.receiver}
                         </td>
-                        <td className="py-2 px-4 font-medium text-gray-900 truncate" title={item.supplier}>
+                        <td
+                          className="py-2 px-4 font-medium text-gray-900 truncate"
+                          title={item.supplier}
+                        >
                           {item.supplier}
                         </td>
                         <td className="py-2 px-4 text-right font-medium text-gray-900 tabular-nums">
                           {formatUzs(item.total)}
                         </td>
                         <td className="py-2 px-4 text-right font-medium text-gray-900 tabular-nums">
-                          {item.madeTotal != null ? formatUzs(item.madeTotal) : '0'}
+                          {item.madeTotal != null
+                            ? formatUzs(item.madeTotal)
+                            : "0"}
                         </td>
                         <td className="py-2 px-4 text-right font-medium text-gray-900 tabular-nums">
                           {formatUzs(item.rest)}
@@ -439,16 +494,26 @@ const ContractorDetailPage = () => {
                           onClick={(e) => {
                             e.stopPropagation();
                             setPaymentHistoryRequisitionId(item.id);
-                            setPaymentHistoryRequisitionLabel(`${item.deliveryDate ?? ''} • ${item.source ?? ''}`.trim() || `#${item.id}`);
+                            setPaymentHistoryRequisitionLabel(
+                              `${item.deliveryDate ?? ""} • ${item.source ?? ""}`.trim() ||
+                                `#${item.id}`,
+                            );
                             setPaymentHistoryModalOpen(true);
                           }}
                         >
-                          <Eye size={18} strokeWidth={1.5} className="inline-block text-gray-600 opacity-80 hover:text-gray-900 cursor-pointer" />
+                          <Eye
+                            size={18}
+                            strokeWidth={1.5}
+                            className="inline-block text-gray-600 opacity-80 hover:text-gray-900 cursor-pointer"
+                          />
                         </td>
                       </tr>
                       {isExpanded && (
                         <tr key={`${item.id}-expanded`}>
-                          <td colSpan={9} className="p-0 border-b border-gray-100 bg-gray-50/90">
+                          <td
+                            colSpan={9}
+                            className="p-0 border-b border-gray-100 bg-gray-50/90"
+                          >
                             {resourcesLoading ? (
                               <div className="text-center py-6 text-gray-500 text-sm">
                                 Юкланмоқда...
@@ -463,37 +528,71 @@ const ContractorDetailPage = () => {
                                   <thead>
                                     <tr className="text-gray-500 text-xs font-normal">
                                       <th className="text-left py-2 pr-3">№</th>
-                                      <th className="text-left py-2 pr-3">Код</th>
-                                      <th className="text-left py-2 pr-3">Номи</th>
-                                      <th className="text-left py-2 pr-3">Бирлик</th>
-                                      <th className="text-right py-2 pr-3">Сўров миқдори</th>
-                                      <th className="text-right py-2 pr-3">Бэрилган</th>
-                                      <th className="text-right py-2 pr-3">Бирлик нарх</th>
-                                      <th className="text-right py-2">Умумий нарх</th>
+                                      <th className="text-left py-2 pr-3">
+                                        Код
+                                      </th>
+                                      <th className="text-left py-2 pr-3">
+                                        Номи
+                                      </th>
+                                      <th className="text-left py-2 pr-3">
+                                        Бирлик
+                                      </th>
+                                      <th className="text-right py-2 pr-3">
+                                        Сўров миқдори
+                                      </th>
+                                      <th className="text-right py-2 pr-3">
+                                        Бэрилган
+                                      </th>
+                                      <th className="text-right py-2 pr-3">
+                                        Бирлик нарх
+                                      </th>
+                                      <th className="text-right py-2">
+                                        Умумий нарх
+                                      </th>
                                     </tr>
                                   </thead>
                                   <tbody>
                                     {resources.map((resource, idx) => (
-                                      <tr key={resource.id} className="border-t border-gray-100">
-                                        <td className="py-2 pr-3 text-gray-900">{idx + 1}</td>
-                                        <td className="py-2 pr-3 text-gray-900">{resource.code || '-'}</td>
-                                        <td className="py-2 pr-3 text-gray-900" title={resource.name}>
+                                      <tr
+                                        key={resource.id}
+                                        className="border-t border-gray-100"
+                                      >
+                                        <td className="py-2 pr-3 text-gray-900">
+                                          {idx + 1}
+                                        </td>
+                                        <td className="py-2 pr-3 text-gray-900">
+                                          {resource.code || "-"}
+                                        </td>
+                                        <td
+                                          className="py-2 pr-3 text-gray-900"
+                                          title={resource.name}
+                                        >
                                           {resource.name.length > 15
                                             ? `${resource.name.slice(0, 15)}...`
                                             : resource.name}
                                         </td>
-                                        <td className="py-2 pr-3 text-gray-900">{resource.unit}</td>
-                                        <td className="py-2 pr-3 text-right text-gray-900 tabular-nums">
-                                          {resource.requestAmount.toLocaleString('en-US')}
+                                        <td className="py-2 pr-3 text-gray-900">
+                                          {resource.unit}
                                         </td>
                                         <td className="py-2 pr-3 text-right text-gray-900 tabular-nums">
-                                          {resource.madeAmount.toLocaleString('en-US')}
+                                          {resource.requestAmount.toLocaleString(
+                                            "en-US",
+                                          )}
                                         </td>
                                         <td className="py-2 pr-3 text-right text-gray-900 tabular-nums">
-                                          {resource.unitPrice.toLocaleString('en-US')}
+                                          {resource.madeAmount.toLocaleString(
+                                            "en-US",
+                                          )}
+                                        </td>
+                                        <td className="py-2 pr-3 text-right text-gray-900 tabular-nums">
+                                          {resource.unitPrice.toLocaleString(
+                                            "en-US",
+                                          )}
                                         </td>
                                         <td className="py-2 text-right text-gray-900 tabular-nums">
-                                          {resource.totalPrice.toLocaleString('en-US')}
+                                          {resource.totalPrice.toLocaleString(
+                                            "en-US",
+                                          )}
                                         </td>
                                       </tr>
                                     ))}
@@ -530,7 +629,7 @@ const ContractorDetailPage = () => {
         description={
           contractor
             ? `"${contractor.name}" контрагентни ўчиришни хохлайсизми? Бу амални қайтариб бўлмайди.`
-            : 'Бу амални қайтариб бўлмайди.'
+            : "Бу амални қайтариб бўлмайди."
         }
         confirmText="Ўчириш"
         cancelText="Бекор қилиш"
@@ -550,7 +649,7 @@ const ContractorDetailPage = () => {
         open={giveMoneyModalOpen}
         onOpenChange={setGiveMoneyModalOpen}
         contractorId={contractor?.id ?? 0}
-        contractorName={contractor?.name ?? ''}
+        contractorName={contractor?.name ?? ""}
         selectedRequisitionIds={selectedIds}
         onSuccess={() => setSelectedIds([])}
       />

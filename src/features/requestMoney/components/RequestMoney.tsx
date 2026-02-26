@@ -13,6 +13,7 @@ import { Loader2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useStoredPermissions } from "@/shared/common/usePermissions";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMoneyTypesQuery } from "@/features/employees/hooks/useEmployees";
 import { MoneyReqCreateModal } from "./MoneyReqCreateModal";
@@ -59,9 +60,15 @@ const RequestMoney = () => {
     () => storedPermissions.find((p) => p?.name === "moneyrequest"),
     [storedPermissions],
   );
-  const canCreate = Boolean(moneyRequestPerm?.permission?.isCreate);
-  const canMadeMoney = Boolean(moneyRequestPerm?.permission?.isMadeMoney);
-  const canUpdate = Boolean(moneyRequestPerm?.permission?.isUpdate);
+  const user = useAuthStore((s) => s.user);
+  const isSupplier = user?.roles?.includes("SUPPLIER") ?? false;
+
+  const canCreate =
+    Boolean(moneyRequestPerm?.permission?.isCreate) && !isSupplier;
+  const canMadeMoney =
+    Boolean(moneyRequestPerm?.permission?.isMadeMoney) && !isSupplier;
+  const canUpdate =
+    Boolean(moneyRequestPerm?.permission?.isUpdate) && !isSupplier;
 
   const {
     pending,
@@ -246,13 +253,14 @@ const RequestMoney = () => {
   /** Board: Кутилмоқда → Тасдиқланди ga tashlaganda hasDetail boʻyicha mos modal ochiladi */
   const handleBoardStatusChange = useCallback(
     (item: MoneyRequisitionItem, newStatus: MoneyRequisitionStatus) => {
+      if (isSupplier) return;
       if (newStatus === "ACCEPTED") {
         handleEdit(item);
         return;
       }
       handleStatusChange(item, newStatus);
     },
-    [handleEdit, handleStatusChange],
+    [handleEdit, handleStatusChange, isSupplier],
   );
 
   const moneysOptions = moneyTypes.map((m) => ({
@@ -363,12 +371,14 @@ const RequestMoney = () => {
         onCreate={handleCreateSubmit}
         onClose={handleCloseCreateModal}
         disableSave={
-          !!editItem &&
-          (editItem.status === "ARCHIVED" || editItem.status === "ACCEPTED")
+          isSupplier ||
+          (!!editItem &&
+            (editItem.status === "ARCHIVED" || editItem.status === "ACCEPTED"))
         }
         readOnlyComment={
-          !!editItem &&
-          (editItem.status === "ARCHIVED" || editItem.status === "ACCEPTED")
+          isSupplier ||
+          (!!editItem &&
+            (editItem.status === "ARCHIVED" || editItem.status === "ACCEPTED"))
         }
       />
 
@@ -383,8 +393,16 @@ const RequestMoney = () => {
           invalidateAll();
           setTableRefreshTrigger((t) => t + 1);
         }}
-        disableSave={detailStatus === "ARCHIVED" || detailStatus === "ACCEPTED"}
-        readOnlyComment={detailStatus === "ARCHIVED" || detailStatus === "ACCEPTED"}
+        disableSave={
+          isSupplier ||
+          detailStatus === "ARCHIVED" ||
+          detailStatus === "ACCEPTED"
+        }
+        readOnlyComment={
+          isSupplier ||
+          detailStatus === "ARCHIVED" ||
+          detailStatus === "ACCEPTED"
+        }
       />
     </div>
   );
