@@ -459,7 +459,9 @@ const BuildingDetailPage = () => {
             <div>
               <p className="text-sm text-gray-600 mb-1">Қолган</p>
               <p className="font-medium text-green-600">
-                {building.restMoneyAmount.toLocaleString("en-Us", {
+                {(
+                  Number(building.totalValue) - Number(building.usedMoneyAmount)
+                ).toLocaleString("en-US", {
                   minimumFractionDigits: 0,
                   maximumFractionDigits: 0,
                 })}
