@@ -11,8 +11,8 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useAppToast } from "@/components/common/Toast";
-import { requestMoneyForSelectedWorks } from "../../api/boardApi";
-import type { BoardWorkItem } from "../../types";
+import { requestMoneyForSelectedWorks } from "./api";
+import type { BoardWorkItem } from "./types";
 
 export interface RequestMoneyModalProps {
   open: boolean;

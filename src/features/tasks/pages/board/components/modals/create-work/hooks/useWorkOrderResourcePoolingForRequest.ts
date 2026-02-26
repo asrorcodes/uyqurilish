@@ -1,5 +1,5 @@
-import { useEffect, useState, useMemo, useCallback } from 'react';
-import { api } from '@/shared/lib/axios';
+import { useEffect, useState, useMemo, useCallback } from "react";
+import { api } from "@/shared/lib/axios";
 
 export interface WorkOrderResourceSelectionItem {
   materialType: string;
@@ -27,10 +27,13 @@ export interface WorkOrderResourceItemForRequest
   comment?: string | null;
   createdAt?: string;
   favorite?: boolean;
-  tab?: 'MATERIAL' | 'INSTRUMENT' | 'TECHNIQUE';
+  tab?: "MATERIAL" | "INSTRUMENT" | "TECHNIQUE";
 }
 
-export type WorkOrderResourceTab = 'MATERIAL' | 'INSTRUMENT' | 'TECHNIQUE';
+export type WorkOrderResourceTab =
+  | "MATERIAL"
+  | "INSTRUMENT"
+  | "TECHNIQUE";
 
 type UseWorkOrderResourcePoolingForRequestProps = {
   open: boolean;
@@ -41,12 +44,12 @@ type UseWorkOrderResourcePoolingForRequestProps = {
 export const useWorkOrderResourcePoolingForRequest = ({
   open,
   buildingId,
-  initialTab = 'MATERIAL',
+  initialTab = "MATERIAL",
 }: UseWorkOrderResourcePoolingForRequestProps) => {
   const DEFAULT_PAGE_SIZE = 10;
 
   const [tab, setTab] = useState<WorkOrderResourceTab>(initialTab);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(DEFAULT_PAGE_SIZE);
   const [metadata, setMetadata] = useState<{
@@ -76,7 +79,7 @@ export const useWorkOrderResourcePoolingForRequest = ({
     setPage(0);
     setMetadata((prev) => ({ ...prev, page: 0 }));
     const currentTabSelectedIds = Object.entries(allSelectedItems)
-      .filter(([_, { tab: itemTab }]) => itemTab === tab)
+      .filter(([, { tab: itemTab }]) => itemTab === tab)
       .map(([id]) => Number(id));
     setSelectedIds(currentTabSelectedIds);
   }, [tab, open, allSelectedItems]);
@@ -84,7 +87,7 @@ export const useWorkOrderResourcePoolingForRequest = ({
   useEffect(() => {
     if (!open) {
       setPage(0);
-      setSearch('');
+      setSearch("");
       setSize(DEFAULT_PAGE_SIZE);
       setSelectedIds([]);
       setQuantities({});
@@ -106,12 +109,12 @@ export const useWorkOrderResourcePoolingForRequest = ({
 
     try {
       const query = new URLSearchParams();
-      query.append('buildingId', String(buildingId));
-      query.append('type', tab);
-      query.append('page', String(page));
-      query.append('size', String(size));
+      query.append("buildingId", String(buildingId));
+      query.append("type", tab);
+      query.append("page", String(page));
+      query.append("size", String(size));
       if (search.trim()) {
-        query.append('search', search.trim());
+        query.append("search", search.trim());
       }
 
       const res = await api.get<{
@@ -127,7 +130,7 @@ export const useWorkOrderResourcePoolingForRequest = ({
         ...item,
         name: item.materialType,
         price: 0,
-        moneyType: 'UZS',
+        moneyType: "UZS",
         moneyTypeId: 1,
         favorite: item.isFavorite,
       }));
@@ -138,15 +141,18 @@ export const useWorkOrderResourcePoolingForRequest = ({
           page,
           size,
           total: transformedItems.length,
-        }
+        },
       );
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { message?: string } }; message?: string };
-      console.error('Resource Pooling Error:', err);
+      const e = err as {
+        response?: { data?: { message?: string } };
+        message?: string;
+      };
+      console.error("Resource Pooling Error:", err);
       setError(
         e?.response?.data?.message ||
           e?.message ||
-          "Ma'lumot yuklashda xatolik yuz berdi"
+          "Ma'lumot yuklashda xatolik yuz berdi",
       );
       setItems([]);
       setMetadata((prev) => ({ ...prev, total: 0 }));
@@ -164,7 +170,7 @@ export const useWorkOrderResourcePoolingForRequest = ({
     () =>
       items.length > 0 &&
       items.every((i) => selectedIds.includes(i.resourceTypeId)),
-    [items, selectedIds]
+    [items, selectedIds],
   );
 
   const toggleSelect = (id: number, item: WorkOrderResourceItemForRequest) => {
@@ -179,7 +185,7 @@ export const useWorkOrderResourcePoolingForRequest = ({
     } else {
       setSelectedIds((prev) => [...prev, id]);
       setQuantities((prev) =>
-        prev[id] !== undefined ? prev : { ...prev, [id]: 0 }
+        prev[id] !== undefined ? prev : { ...prev, [id]: 0 },
       );
       setAllSelectedItems((prev) => ({
         ...prev,
@@ -206,7 +212,7 @@ export const useWorkOrderResourcePoolingForRequest = ({
         const item = items.find((i) => i.resourceTypeId === id);
         if (item) {
           setQuantities((prev) =>
-            prev[id] !== undefined ? prev : { ...prev, [id]: 0 }
+            prev[id] !== undefined ? prev : { ...prev, [id]: 0 },
           );
           setAllSelectedItems((prev) => ({
             ...prev,
@@ -246,7 +252,7 @@ export const useWorkOrderResourcePoolingForRequest = ({
         ...item,
         amount: quantities[item.resourceTypeId] ?? 0,
         price:
-          tab === 'TECHNIQUE'
+          tab === "TECHNIQUE"
             ? unitPrices[item.resourceTypeId] ?? item.price ?? 0
             : item.price ?? 0,
         tab,
@@ -265,7 +271,7 @@ export const useWorkOrderResourcePoolingForRequest = ({
     setQuantities({});
     setUnitPrices({});
     setPage(0);
-    setSearch('');
+    setSearch("");
     setSize(DEFAULT_PAGE_SIZE);
     setAllSelectedItems({});
     setMetadata({

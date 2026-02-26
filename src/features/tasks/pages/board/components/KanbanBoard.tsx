@@ -150,9 +150,10 @@ export const KanbanBoard = memo(
 
     // CREATED ustuni uchun lokal category filter (faqat frontend)
     const filteredCreated = useMemo(() => {
-      // Agar hech qaysi kategoriya tanlanmagan bo'lsa - hech qanday ish ko'rsatilmaydi
+      // Agar hech qanday kategoriya tanlanmagan bo'lsa — BARCHA "Яратилди" ishlarni ko'rsatamiz
+      // (filter yo'q deb qabul qilamiz)
       if (!selectedCategoryIds || selectedCategoryIds.length === 0) {
-        return [];
+        return created;
       }
 
       const selectedNames = new Set(

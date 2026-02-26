@@ -65,9 +65,9 @@ const ObjectsPage = () => {
   }, []);
 
   const handleEdit = useCallback((building: BuildingItem, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setEditingBuilding(building);
-    setDialogOpen(true);
+      e.stopPropagation();
+      setEditingBuilding(building);
+      setDialogOpen(true);
   }, []);
 
   const handleDelete = useCallback((building: BuildingItem, e: React.MouseEvent) => {
@@ -168,7 +168,7 @@ const ObjectsPage = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {buildings.map((building) => (
             <ObjectCard
-              key={building.id}
+                key={building.id}
               building={building}
               sectionsCount={sectionsCounts[building.id] ?? 0}
               onCardClick={handleCardClick}

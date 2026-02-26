@@ -430,9 +430,9 @@ export const useBoardDataQuery = (
       createdInfiniteQuery.isFetching,
       activeInfiniteQuery.isFetching,
       showArchived,
-      hasFilters,
-      archivedBaseQuery.isFetching,
-      archivedQuery.isFetching,
+    hasFilters,
+    archivedBaseQuery.isFetching,
+    archivedQuery.isFetching,
     ],
   );
 
