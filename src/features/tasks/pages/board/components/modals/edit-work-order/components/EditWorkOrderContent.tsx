@@ -1,0 +1,389 @@
+/**
+ * EditWorkOrderModal — asosiy kontent: Resources, PrePayments, History, Files va DetailsSidebar.
+ */
+import { memo } from "react";
+import { ResourcesSection } from "../../../ResourcesSection";
+import { PrePaymentsSection } from "../../../PrePaymentsSection";
+import { HistorySection } from "../../../HistorySection";
+import { FilesSection } from "../../../FilesSection";
+import { DetailsSidebar } from "../../../DetailsSidebar";
+import type { BoardWorkItem } from "../types";
+import type { WorkOrderDetail, WorkOrderResourceHistoryItem } from "../api";
+import type { ResourceItem } from "../hooks";
+import type { ChiefCreateRequest } from "@/features/chiefs/types";
+
+export interface EditWorkOrderContentProps {
+  work: BoardWorkItem;
+  isWarehouseman: boolean;
+  isForeman: boolean;
+  fetching: boolean;
+  // Resources
+  resourcesOpen: boolean;
+  setResourcesOpen: (v: boolean) => void;
+  refetchResources: (() => Promise<void>) | undefined;
+  tab: "MATERIAL" | "INSTRUMENT" | "TECHNIQUE";
+  setTab: (t: "MATERIAL" | "INSTRUMENT" | "TECHNIQUE") => void;
+  canShowAddResource: boolean;
+  addResourcePopoverOpen: boolean;
+  handleAddResourcePopoverOpenChange: (open: boolean) => void;
+  addResourceSearch: string;
+  setAddResourceSearch: (v: string) => void;
+  addResourceListLoading: boolean;
+  addResourceListError: string | null;
+  buildingId: number | null;
+  filteredAddResources: any[];
+  addResourceQuantities: Record<number, number>;
+  setAddResourceQuantities: (v: Record<number, number> | ((prev: Record<number, number>) => Record<number, number>)) => void;
+  addResourceUnitPrices: Record<number, number>;
+  setAddResourceUnitPrices: (v: Record<number, number> | ((prev: Record<number, number>) => Record<number, number>)) => void;
+  handleAddResourcesFromPopover: () => Promise<void>;
+  addResourceSubmitLoading: boolean;
+  newResourceForm: any;
+  setNewResourceForm: (v: any) => void;
+  handleAddNewResource: (data: any) => Promise<void>;
+  newResourceCreating: boolean;
+  newResourceIdsForPlan: number[];
+  handleAddResourceFromTypes: (resourceType: { id: number; name: string; code: string; unit: string }, quantity: number, unitPrice?: number) => void;
+  resourcesLoading: boolean;
+  resourcesError: string | null;
+  items: ResourceItem[];
+  total: number;
+  selectedIds: number[];
+  toggleSelect: (id: number, item: ResourceItem) => void;
+  quantities: Record<number, number>;
+  updateQuantity: (id: number, value: number) => void;
+  ensureItemInSummary: (id: number, item: ResourceItem, itemTab: "MATERIAL" | "INSTRUMENT" | "TECHNIQUE") => void;
+  removeItemFromSummary: (id: number) => void;
+  unitPrices: Record<number, number>;
+  updateUnitPrice: (id: number, value: number) => void;
+  currentStatus: "IN_PROGRESS" | "FINISHED" | "ARCHIVED" | null;
+  canRequestResource: boolean;
+  summaryItems: any[];
+  handleSpendResources: () => Promise<void>;
+  handleRequestResourcesClick: (() => void) | undefined;
+  loading: boolean;
+  quantityExceededId: number | null | undefined;
+  clearQuantityExceeded: () => void;
+  historyItems: WorkOrderResourceHistoryItem[] | undefined;
+  handleOpenReturnModal: ((item: WorkOrderResourceHistoryItem) => void) | undefined;
+  // PrePayments
+  prePaymentsOpen: boolean;
+  setPrePaymentsOpen: (v: boolean) => void;
+  prePaymentsLoading: boolean;
+  prePaymentsError: string | null;
+  prePayments: any[];
+  prePaymentsSum: number;
+  prePaymentsRest: number;
+  refetchPrePayments: () => Promise<void>;
+  // History
+  historyOpen: boolean;
+  setHistoryOpen: (v: boolean) => void;
+  historyTab: "all" | "material" | "instrument" | "technique";
+  setHistoryTab: (t: "all" | "material" | "instrument" | "technique") => void;
+  historyItemsList: WorkOrderResourceHistoryItem[];
+  historyLoading: boolean;
+  historyError: string | null;
+  refetchHistory: () => Promise<void>;
+  // Files
+  filesOpen: boolean;
+  setFilesOpen: (v: boolean) => void;
+  files: any[];
+  imageUploading: boolean;
+  handleFileSelect: (e: React.ChangeEvent<HTMLInputElement>) => Promise<void>;
+  handleRemoveFile: (path: string) => Promise<boolean>;
+  setImagePreviewUrl: (v: string) => void;
+  setImageModalOpen: (v: boolean) => void;
+  reportData: any;
+  setReportOpen: (v: boolean) => void;
+  // Details sidebar
+  buildingSectionId: number | null;
+  setBuildingId: (id: number) => void;
+  setBuildingSectionId: (id: number | null) => void;
+  buildings: { id: number; name: string }[];
+  buildingSection: { id: number; name: string }[];
+  categoryName: string;
+  unit: string;
+  amount: number;
+  unitPrice: number;
+  workOrderDetail: WorkOrderDetail | null;
+  brigadirOpen: boolean;
+  setBrigadirOpen: (v: boolean) => void;
+  brigadirSearch: string;
+  setBrigadirSearch: (v: string) => void;
+  filteredBrigadirs: any[];
+  bossId: number | null;
+  setBossId: (v: number | null) => void;
+  selectedBrigadir: any;
+  setIsDetailsDirty: (v: boolean) => void;
+  showCreateBrigadir: boolean;
+  setShowCreateBrigadir: (v: boolean) => void;
+  newBrigadirData: ChiefCreateRequest;
+  setNewBrigadirData: (v: ChiefCreateRequest | ((prev: ChiefCreateRequest) => ChiefCreateRequest)) => void;
+  creatingBrigadir: boolean;
+  handleCreateBrigadir: () => Promise<void>;
+  startDate: string;
+  setStartDate: (v: string) => void;
+  endDate: string;
+  setEndDate: (v: string) => void;
+  comment: string;
+  setComment: (v: string) => void;
+}
+
+export const EditWorkOrderContent = memo(function EditWorkOrderContent(
+  props: EditWorkOrderContentProps,
+) {
+  const {
+    work,
+    isWarehouseman,
+    isForeman,
+    fetching,
+    resourcesOpen,
+    setResourcesOpen,
+    refetchResources,
+    tab,
+    setTab,
+    canShowAddResource,
+    addResourcePopoverOpen,
+    handleAddResourcePopoverOpenChange,
+    addResourceSearch,
+    setAddResourceSearch,
+    addResourceListLoading,
+    addResourceListError,
+    buildingId,
+    filteredAddResources,
+    addResourceQuantities,
+    setAddResourceQuantities,
+    addResourceUnitPrices,
+    setAddResourceUnitPrices,
+    handleAddResourcesFromPopover,
+    addResourceSubmitLoading,
+    newResourceForm,
+    setNewResourceForm,
+    handleAddNewResource,
+    newResourceCreating,
+    newResourceIdsForPlan,
+    handleAddResourceFromTypes,
+    resourcesLoading,
+    resourcesError,
+    items,
+    total,
+    selectedIds,
+    toggleSelect,
+    quantities,
+    updateQuantity,
+    ensureItemInSummary,
+    removeItemFromSummary,
+    unitPrices,
+    updateUnitPrice,
+    currentStatus,
+    canRequestResource,
+    summaryItems,
+    handleSpendResources,
+    handleRequestResourcesClick,
+    loading,
+    quantityExceededId,
+    clearQuantityExceeded,
+    historyItems,
+    handleOpenReturnModal,
+    prePaymentsOpen,
+    setPrePaymentsOpen,
+    prePaymentsLoading,
+    prePaymentsError,
+    prePayments,
+    prePaymentsSum,
+    prePaymentsRest,
+    refetchPrePayments,
+    historyOpen,
+    setHistoryOpen,
+    historyTab,
+    setHistoryTab,
+    historyItemsList,
+    historyLoading,
+    historyError,
+    refetchHistory,
+    filesOpen,
+    setFilesOpen,
+    files,
+    imageUploading,
+    handleFileSelect,
+    handleRemoveFile,
+    setImagePreviewUrl,
+    setImageModalOpen,
+    reportData,
+    setReportOpen,
+    buildingSectionId,
+    setBuildingId,
+    setBuildingSectionId,
+    buildings,
+    buildingSection,
+    categoryName,
+    unit,
+    amount,
+    unitPrice,
+    workOrderDetail,
+    brigadirOpen,
+    setBrigadirOpen,
+    brigadirSearch,
+    setBrigadirSearch,
+    filteredBrigadirs,
+    bossId,
+    setBossId,
+    selectedBrigadir,
+    setIsDetailsDirty,
+    showCreateBrigadir,
+    setShowCreateBrigadir,
+    newBrigadirData,
+    setNewBrigadirData,
+    creatingBrigadir,
+    handleCreateBrigadir,
+    startDate,
+    setStartDate,
+    endDate,
+    setEndDate,
+    comment,
+    setComment,
+  } = props;
+
+  return (
+    <div className="flex-1 overflow-y-auto flex gap-4 pr-5">
+      <div className="flex-1 space-y-4">
+        <ResourcesSection
+          open={resourcesOpen}
+          onOpenChange={setResourcesOpen}
+          onRefetch={refetchResources}
+          tab={tab}
+          onTabChange={setTab}
+          canShowAddResource={canShowAddResource}
+          addResourcePopoverOpen={addResourcePopoverOpen}
+          onAddResourcePopoverOpenChange={handleAddResourcePopoverOpenChange}
+          addResourceSearch={addResourceSearch}
+          onAddResourceSearchChange={setAddResourceSearch}
+          addResourceListLoading={addResourceListLoading}
+          addResourceListError={addResourceListError}
+          buildingId={buildingId}
+          filteredAddResources={filteredAddResources}
+          addResourceQuantities={addResourceQuantities}
+          onAddResourceQuantitiesChange={setAddResourceQuantities}
+          addResourceUnitPrices={addResourceUnitPrices}
+          onAddResourceUnitPricesChange={setAddResourceUnitPrices}
+          onAddResourcesFromPopover={handleAddResourcesFromPopover}
+          addResourceSubmitLoading={addResourceSubmitLoading}
+          newResourceForm={newResourceForm}
+          onNewResourceFormChange={(v) =>
+            setNewResourceForm((prev: any) => ({ ...prev, ...v }))
+          }
+          onAddNewResource={handleAddNewResource}
+          newResourceCreating={newResourceCreating}
+          newResourceIdsForPlan={newResourceIdsForPlan}
+          onAddResourceFromTypes={handleAddResourceFromTypes}
+          resourcesLoading={resourcesLoading}
+          resourcesError={resourcesError}
+          items={items}
+          total={total}
+          selectedIds={selectedIds}
+          toggleSelect={toggleSelect}
+          quantities={quantities}
+          updateQuantity={updateQuantity}
+          ensureItemInSummary={ensureItemInSummary}
+          removeItemFromSummary={removeItemFromSummary}
+          unitPrices={unitPrices}
+          updateUnitPrice={updateUnitPrice}
+          work={work}
+          currentStatus={currentStatus}
+          isForeman={isForeman}
+          isWarehouseman={isWarehouseman}
+          canRequestResource={canRequestResource}
+          summaryItems={summaryItems}
+          onSpendResources={handleSpendResources}
+          onRequestResourcesClick={handleRequestResourcesClick}
+          submitLoading={loading}
+          quantityExceededId={quantityExceededId ?? undefined}
+          onClearQuantityExceeded={clearQuantityExceeded}
+          historyItems={historyItems}
+          onOpenReturnModal={handleOpenReturnModal}
+        />
+
+        {!isWarehouseman && (
+          <PrePaymentsSection
+            open={prePaymentsOpen}
+            onOpenChange={setPrePaymentsOpen}
+            loading={prePaymentsLoading}
+            error={prePaymentsError}
+            payments={prePayments}
+            sum={prePaymentsSum}
+            rest={prePaymentsRest}
+            onRefetch={refetchPrePayments}
+          />
+        )}
+
+        <HistorySection
+          open={historyOpen}
+          onOpenChange={setHistoryOpen}
+          tab={historyTab}
+          onTabChange={setHistoryTab}
+          items={historyItemsList}
+          loading={historyLoading}
+          error={historyError}
+          onRefetch={refetchHistory}
+          isWarehouseman={isWarehouseman}
+          isForeman={isForeman}
+        />
+
+        <FilesSection
+          open={filesOpen}
+          onOpenChange={setFilesOpen}
+          files={files}
+          uploading={imageUploading}
+          onFileSelect={handleFileSelect}
+          onRemoveFile={handleRemoveFile}
+          onPreview={(url) => {
+            setImagePreviewUrl(url);
+            setImageModalOpen(true);
+          }}
+          reportData={reportData}
+          onReportClick={() => setReportOpen(true)}
+        />
+      </div>
+
+      <DetailsSidebar
+        fetching={fetching}
+        buildingId={buildingId}
+        buildingSectionId={buildingSectionId}
+        onBuildingIdChange={(id) => {
+          setBuildingId(id);
+          setBuildingSectionId(null);
+        }}
+        onBuildingSectionIdChange={setBuildingSectionId}
+        buildings={buildings}
+        buildingSection={buildingSection}
+        categoryName={categoryName}
+        unit={unit}
+        amount={amount}
+        unitPrice={unitPrice}
+        workOrderDetail={workOrderDetail}
+        work={work}
+        brigadirOpen={brigadirOpen}
+        onBrigadirOpenChange={setBrigadirOpen}
+        brigadirSearch={brigadirSearch}
+        onBrigadirSearchChange={setBrigadirSearch}
+        filteredBrigadirs={filteredBrigadirs}
+        bossId={bossId}
+        onBossIdChange={setBossId}
+        selectedBrigadir={selectedBrigadir ?? null}
+        onDetailsDirty={() => setIsDetailsDirty(true)}
+        showCreateBrigadir={showCreateBrigadir}
+        onShowCreateBrigadirChange={setShowCreateBrigadir}
+        newBrigadirData={newBrigadirData}
+        onNewBrigadirDataChange={setNewBrigadirData}
+        creatingBrigadir={creatingBrigadir}
+        onCreateBrigadir={handleCreateBrigadir}
+        startDate={startDate}
+        endDate={endDate}
+        comment={comment}
+        onStartDateChange={setStartDate}
+        onEndDateChange={setEndDate}
+        onCommentChange={setComment}
+      />
+    </div>
+  );
+});

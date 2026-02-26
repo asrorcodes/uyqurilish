@@ -1,16 +1,12 @@
-import { useState, useEffect, useMemo, useCallback, memo } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { useBrigadirs } from "../../../work-plan/hooks/useWorkPlan";
+/**
+ * EditWorkOrderModal uchun barcha state, effect va handlerlar.
+ */
+import { useState, useEffect, useMemo, useCallback } from "react";
+import { useBrigadirs } from "../../../../../work-plan/hooks/useWorkPlan";
+import { useEstimateResources } from "./useEstimateResources";
 import { chiefCreate } from "@/features/chiefs/api/chiefApi";
 import { useRoles } from "@/features/chiefs/hooks/useChiefs";
 import type { ChiefCreateRequest } from "@/features/chiefs/types";
-import { useEstimateResources } from "../../hooks/useEstimateResources";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
 import { useBuildingSection } from "@/hooks/common/useBuildingSection";
 import {
@@ -23,6 +19,9 @@ import {
   returnResources,
   consumeResourcesToWorkOrder,
   getResourceSelections,
+  getResourcesByTypeIds,
+  putPlanResources,
+  postResourceType,
   type UpdateWorkOrderRequest,
   type WorkOrderDetail,
   type WorkOrderResourceHistoryItem,
@@ -31,33 +30,19 @@ import {
   type PayWorkOrderRequest,
   type ReturnResourceRequest,
   type ResourceSelectionItem,
-  getResourcesByTypeIds,
-  putPlanResources,
-  postResourceType,
   type CreateResourceTypeRequest,
-} from "../../api/boardApi";
-import type { BoardWorkItem } from "../../types";
+} from "../api";
+import type { BoardWorkItem } from "../types";
+import { api } from "../api";
 import { useAppToast } from "@/components/common/Toast";
-import { MoneyRequestDialog } from "../../../works/components/MoneyRequestDialog";
-import { api } from "@/shared/lib/axios";
-import { ImagePreviewDialog } from "@/features/resources/components/ImagePreviewDialog";
-import { WorkReportDialog } from "../../../works/components/WorkReportDialog";
-import { useAuthStore } from "@/features/auth/store/useAuthStore";
-import { ReturnResourceDialog } from "./ReturnResourceDialog";
-import { EditWorkOrderModalHeader } from "./EditWorkOrderModalHeader";
-import { ResourcesSection } from "../ResourcesSection";
-import { PrePaymentsSection } from "../PrePaymentsSection";
-import { HistorySection } from "../HistorySection";
-import { FilesSection } from "../FilesSection";
-import { DetailsSidebar } from "../DetailsSidebar";
-import { ResourceRequestDialog } from "@/features/resources/components/ResourceRequestDialog";
 import { usePermissions } from "@/shared/common/usePermissions";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
 
-interface EditWorkOrderModalProps {
+export interface UseEditWorkOrderModalProps {
   open: boolean;
-  onOpenChange: (open: boolean) => void;
   work: BoardWorkItem | null;
   onSuccess?: () => void;
+  onOpenChange: (open: boolean) => void;
   permissions?: {
     isRequestMoney: boolean;
     isCreate: boolean;
@@ -70,19 +55,15 @@ interface EditWorkOrderModalProps {
   isWarehouseman?: boolean;
 }
 
-/**
- * Иш буюрмасини таҳрирлаш модали: деталлар, ресурслар, аванслар, тарих, файллар, биргадир.
- * Utils: ../utils/editWorkOrderModalUtils. Қайтариш диалоги: ReturnResourceDialog.
- */
-export const EditWorkOrderModal = memo(function EditWorkOrderModal({
+export function useEditWorkOrderModal({
   open,
-  onOpenChange,
   work,
   onSuccess,
+  onOpenChange,
   permissions,
   isForeman = false,
   isWarehouseman = false,
-}: EditWorkOrderModalProps) {
+}: UseEditWorkOrderModalProps) {
   const { user } = useAuthStore();
   const isAdmin = (user?.roles ?? []).some(
     (r) => String(r).toUpperCase() === "ADMIN",
@@ -97,9 +78,7 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
   }, [permissionsList]);
 
   const [buildingId, setBuildingId] = useState<number | null>(null);
-  const [buildingSectionId, setBuildingSectionId] = useState<number | null>(
-    null,
-  );
+  const [buildingSectionId, setBuildingSectionId] = useState<number | null>(null);
   const [imageUploading, setImageUploading] = useState(false);
   const [categoryName, setCategoryName] = useState<string>("");
   const [workTypeName, setWorkTypeName] = useState<string>("");
@@ -114,8 +93,7 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
   const [comment, setComment] = useState<string>("");
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(false);
-  const [workOrderDetail, setWorkOrderDetail] =
-    useState<WorkOrderDetail | null>(null);
+  const [workOrderDetail, setWorkOrderDetail] = useState<WorkOrderDetail | null>(null);
   const [requiredWorkId, setRequiredWorkId] = useState<number | null>(null);
   const [currentStatus, setCurrentStatus] = useState<
     "IN_PROGRESS" | "FINISHED" | "ARCHIVED" | null
@@ -136,32 +114,20 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
   const [brigadirSearch, setBrigadirSearch] = useState("");
   const [addResourcePopoverOpen, setAddResourcePopoverOpen] = useState(false);
   const [addResourceSearch, setAddResourceSearch] = useState("");
-  const [addResourceList, setAddResourceList] = useState<
-    ResourceSelectionItem[]
-  >([]);
+  const [addResourceList, setAddResourceList] = useState<ResourceSelectionItem[]>([]);
   const [addResourceListLoading, setAddResourceListLoading] = useState(false);
-  const [addResourceListError, setAddResourceListError] = useState<
-    string | null
-  >(null);
-  const [addResourceQuantities, setAddResourceQuantities] = useState<
-    Record<number, number>
-  >({});
-  const [addResourceUnitPrices, setAddResourceUnitPrices] = useState<
-    Record<number, number>
-  >({});
-  const [addResourceSubmitLoading, setAddResourceSubmitLoading] =
-    useState(false);
-  const [newResourceIdsForPlan, setNewResourceIdsForPlan] = useState<number[]>(
-    [],
-  );
-  const [newResourceForm, setNewResourceForm] =
-    useState<CreateResourceTypeRequest>({
-      name: "",
-      code: "",
-      category: "",
-      unit: "",
-      type: "WORK",
-    });
+  const [addResourceListError, setAddResourceListError] = useState<string | null>(null);
+  const [addResourceQuantities, setAddResourceQuantities] = useState<Record<number, number>>({});
+  const [addResourceUnitPrices, setAddResourceUnitPrices] = useState<Record<number, number>>({});
+  const [addResourceSubmitLoading, setAddResourceSubmitLoading] = useState(false);
+  const [newResourceIdsForPlan, setNewResourceIdsForPlan] = useState<number[]>([]);
+  const [newResourceForm, setNewResourceForm] = useState<CreateResourceTypeRequest>({
+    name: "",
+    code: "",
+    category: "",
+    unit: "",
+    type: "WORK",
+  });
   const [newResourceCreating, setNewResourceCreating] = useState(false);
   const [showCreateBrigadir, setShowCreateBrigadir] = useState(false);
   const [creatingBrigadir, setCreatingBrigadir] = useState(false);
@@ -178,21 +144,16 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
   });
 
   const [files, setFiles] = useState<Files[]>([]);
-
   const [reportOpen, setReportOpen] = useState(false);
   const [reportLoading, setReportLoading] = useState(false);
   const [reportData, setReportData] = useState<any | null>(null);
-  const [reportWorkOrderId, setReportWorkOrderId] = useState<number | null>(
-    null,
-  );
+  const [reportWorkOrderId, setReportWorkOrderId] = useState<number | null>(null);
   const [bossName, setReportBossName] = useState<string>("");
 
   const [historyTab, setHistoryTab] = useState<
     "all" | "material" | "instrument" | "technique"
   >("all");
-  const [historyItems, setHistoryItems] = useState<
-    WorkOrderResourceHistoryItem[]
-  >([]);
+  const [historyItems, setHistoryItems] = useState<WorkOrderResourceHistoryItem[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState<string | null>(null);
 
@@ -267,8 +228,6 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
     refetch: refetchResources,
   } = useEstimateResources({
     open: open && !!work && resourcesOpen,
-    // CREATED bo'lmagan ishlar uchun getSelectionsResources API ishlatiladi (workOrderId orqali)
-    // CREATED uchun eski estimate-resources endpoint (requiredWorkId orqali)
     workOrderId: work?.status !== "CREATED" ? work?.id : undefined,
     requiredWorkId:
       work?.status === "CREATED"
@@ -277,6 +236,30 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
     workAmount: amount || 0,
     restrictQuantityToWarehouse: isWarehouseman,
   });
+
+  const handleViewReport = useCallback(
+    async (id: number, boosId: number, bossNameStr: string) => {
+      try {
+        setReportLoading(true);
+        setReportWorkOrderId(id);
+        setReportBossName(bossNameStr);
+        const res = await api.get(`/reports/works/chiefs/${boosId}`, {
+          params: { workOrderId: id },
+        });
+        if (res.status < 400 && res.data?.data) {
+          setReportData(res.data.data);
+        } else {
+          toast.error("Xatolik", "Hisobot yuklashda xatolik");
+        }
+      } catch (e) {
+        setReportData(null);
+        toast.error("Xatolik", "Hisobot yuklashda xatolik");
+      } finally {
+        setReportLoading(false);
+      }
+    },
+    [toast],
+  );
 
   useEffect(() => {
     if (work && open && work.id) {
@@ -287,13 +270,10 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
           const detail = await getWorkOrder(work.id);
           setWorkOrderDetail(detail);
           setFiles(detail.files);
-
           handleViewReport(detail.id, detail.bossId, detail.bossName);
 
           if (buildings.length > 0) {
-            const building = buildings.find(
-              (b) => b.name === detail.buildingName,
-            );
+            const building = buildings.find((b) => b.name === detail.buildingName);
             if (building) setBuildingId(building.id);
           }
 
@@ -406,30 +386,6 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
     }
   }, [buildingId]);
 
-  const handleViewReport = useCallback(
-    async (id: number, boosId: number, bossName: string) => {
-      try {
-        setReportLoading(true);
-        setReportWorkOrderId(id);
-        setReportBossName(bossName);
-        const res = await api.get(`/reports/works/chiefs/${boosId}`, {
-          params: { workOrderId: id },
-        });
-        if (res.status < 400 && res.data?.data) {
-          setReportData(res.data.data);
-        } else {
-          toast.error("Xatolik", "Hisobot yuklashda xatolik");
-        }
-      } catch (e) {
-        setReportData(null);
-        toast.error("Xatolik", "Hisobot yuklashda xatolik");
-      } finally {
-        setReportLoading(false);
-      }
-    },
-    [toast],
-  );
-
   const summaryItems = useMemo(
     () =>
       getAllSelectedItems().filter(
@@ -458,7 +414,7 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
     try {
       const res = await getResourcesByTypeIds(selectedIds);
       const list = res.data ?? [];
-      const items = list.map((row) => ({
+      const itemsList = list.map((row) => ({
         id: row.resourceTypeId,
         resourceTypeId: row.resourceTypeId,
         materialType: row.materialType,
@@ -474,7 +430,7 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
         qty[row.resourceTypeId] =
           quantities[row.resourceTypeId] ?? row.planRestAmount ?? 0;
       });
-      setRequestItems(items);
+      setRequestItems(itemsList);
       setRequestQty(qty);
     } catch (e: any) {
       setRequestError(
@@ -489,18 +445,18 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
     try {
       setRequestSubmitLoading(true);
       setRequestError(null);
-      const items = requestItems
+      const itemsPayload = requestItems
         .map((item) => {
           const key = Number(item.id ?? item.resourceTypeId ?? 0);
-          const amount = Number(requestQty[key] ?? 0);
+          const amountVal = Number(requestQty[key] ?? 0);
           const resourceTypeId = Number(item.resourceTypeId ?? item.id ?? 0);
-          return amount > 0 && resourceTypeId
-            ? { resourceTypeId, amount }
+          return amountVal > 0 && resourceTypeId
+            ? { resourceTypeId, amount: amountVal }
             : null;
         })
         .filter(Boolean) as Array<{ resourceTypeId: number; amount: number }>;
 
-      if (items.length === 0) {
+      if (itemsPayload.length === 0) {
         setRequestError("Кам та 1 та ресурс учун миқдор киритинг");
         setRequestSubmitLoading(false);
         return;
@@ -512,7 +468,7 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
           sourceId: Number(requestSource) || 0,
           date: requestDate || undefined,
           comment: requestNote ?? "",
-          items,
+          items: itemsPayload,
         },
       });
       toast.success("Муваффақиятли", "Заявка юборилди");
@@ -528,18 +484,11 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
     } finally {
       setRequestSubmitLoading(false);
     }
-  }, [
-    requestItems,
-    requestQty,
-    requestSource,
-    requestDate,
-    requestNote,
-    toast,
-  ]);
+  }, [requestItems, requestQty, requestSource, requestDate, requestNote, toast]);
 
-  const handleRequestDialogClose = useCallback((open: boolean) => {
-    setRequestOpen(open);
-    if (!open) {
+  const handleRequestDialogClose = useCallback((openVal: boolean) => {
+    setRequestOpen(openVal);
+    if (!openVal) {
       setRequestItems([]);
       setRequestQty({});
       setRequestNote("");
@@ -596,14 +545,14 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
     (
       resourceType: { id: number; name: string; code: string; unit: string },
       quantity: number,
-      unitPrice?: number,
+      unitPriceVal?: number,
     ) => {
       const id = resourceType.id;
       const item = {
         materialType: resourceType.name,
         code: resourceType.code,
         amount: 0,
-        price: unitPrice ?? 0,
+        price: unitPriceVal ?? 0,
         moneyType: "",
         moneyTypeId: 0,
         resourceTypeId: id,
@@ -626,7 +575,7 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
       }
       updateQuantity(id, quantity);
       if (tab === "TECHNIQUE") {
-        updateUnitPrice(id, unitPrice ?? 0);
+        updateUnitPrice(id, unitPriceVal ?? 0);
       }
     },
     [tab, selectedIds, toggleSelect, updateQuantity, updateUnitPrice],
@@ -676,9 +625,9 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
     refetchResources,
   ]);
 
-  const handleAddResourcePopoverOpenChange = useCallback((open: boolean) => {
-    setAddResourcePopoverOpen(open);
-    if (!open) {
+  const handleAddResourcePopoverOpenChange = useCallback((openVal: boolean) => {
+    setAddResourcePopoverOpen(openVal);
+    if (!openVal) {
       setNewResourceIdsForPlan([]);
       setNewResourceForm({
         name: "",
@@ -726,7 +675,7 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
     [toast],
   );
 
-  const handleSubmit = async () => {
+  const handleSubmit = useCallback(async () => {
     if (!permissions || !permissions.isUpdate) return;
     if (
       !work ||
@@ -797,21 +746,50 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
     } finally {
       setLoading(false);
     }
-  };
+  }, [
+    permissions,
+    work,
+    buildingId,
+    buildingSectionId,
+    categoryName,
+    unit,
+    amount,
+    unitPrice,
+    moneyTypeId,
+    bossId,
+    startDate,
+    endDate,
+    workCode,
+    workOrderDetail,
+    requiredWorkId,
+    comment,
+    getAllSelectedItems,
+    unitPrices,
+    quantities,
+    toast,
+    onSuccess,
+    onOpenChange,
+  ]);
 
-  const handleOpenReturnModal = (item: WorkOrderResourceHistoryItem) => {
-    setSelectedReturnItem(item);
-    setReturnAmount(0);
-    setReturnModalOpen(true);
-  };
+  const handleOpenReturnModal = useCallback(
+    (item: WorkOrderResourceHistoryItem) => {
+      setSelectedReturnItem(item);
+      setReturnAmount(0);
+      setReturnModalOpen(true);
+    },
+    [],
+  );
 
-  const handleReturnResource = async () => {
+  const handleReturnResource = useCallback(async () => {
     if (!selectedReturnItem || returnAmount <= 0) {
       toast.error("Xatolik", "Миқдор киритилмади");
       return;
     }
     if (returnAmount > selectedReturnItem.amount) {
-      toast.error("Xatolik", "Қайтариш миқдори жами миқдордан ошмаслиги керак");
+      toast.error(
+        "Xatolik",
+        "Қайтариш миқдори жами миқдордан ошмаслиги керак",
+      );
       return;
     }
 
@@ -838,7 +816,7 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
     } finally {
       setReturning(false);
     }
-  };
+  }, [selectedReturnItem, returnAmount, work?.id, toast]);
 
   useEffect(() => {
     const shouldFetch =
@@ -902,62 +880,71 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
     }
   }, [prePaymentsOpen, work?.id, workOrderDetail]);
 
-  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFiles = Array.from(e.target.files || []);
-    await handleImageUpload(selectedFiles[0]);
-  };
-
-  const handleImageUpload = async (imageFile: File): Promise<Files | null> => {
-    if (!imageFile) {
-      toast.error("Xatolik", "Rasm tanlang");
-      return null;
-    }
-    if (imageFile.size > 1024 * 1024) {
-      toast.error("Xatolik", "Rasm hajmi 1MB dan katta bo'lmasligi kerak");
-      return null;
-    }
-
-    setImageUploading(true);
-    const formData = new FormData();
-    formData.append("image", imageFile);
-
-    try {
-      const res = await api.post<{
-        data: Files;
-        message: string | null;
-        statusCode: number;
-        metadata: any;
-      }>(`/files/${work?.id}/images?type=WORK_ORDER`, formData, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
-      if (res.status < 400) {
-        toast.success("Muvaffaqiyatli", "Rasm yuklandi");
-        setFiles((prev) => [...prev, res.data.data]);
-      } else {
-        toast.error("Xatolik", "Rasm yuklashda xatolik");
+  const handleImageUpload = useCallback(
+    async (imageFile: File): Promise<Files | null> => {
+      if (!imageFile) {
+        toast.error("Xatolik", "Rasm tanlang");
+        return null;
       }
-      return res.data.data;
-    } catch (error: any) {
-      toast.error(
-        "Xatolik",
-        error?.response?.data?.message || "Rasm yuklashda xatolik",
-      );
-      return null;
-    } finally {
-      setImageUploading(false);
-    }
-  };
+      if (imageFile.size > 1024 * 1024) {
+        toast.error(
+          "Xatolik",
+          "Rasm hajmi 1MB dan katta bo'lmasligi kerak",
+        );
+        return null;
+      }
 
-  const handleRemoveFile = async (path: string) => {
+      setImageUploading(true);
+      const formData = new FormData();
+      formData.append("image", imageFile);
+
+      try {
+        const res = await api.post<{
+          data: Files;
+          message: string | null;
+          statusCode: number;
+          metadata: any;
+        }>(`/files/${work?.id}/images?type=WORK_ORDER`, formData, {
+          headers: { "Content-Type": "multipart/form-data" },
+        });
+        if (res.status < 400) {
+          toast.success("Muvaffaqiyatli", "Rasm yuklandi");
+          setFiles((prev) => [...prev, res.data.data]);
+          return res.data.data;
+        }
+        toast.error("Xatolik", "Rasm yuklashda xatolik");
+        return null;
+      } catch (error: any) {
+        toast.error(
+          "Xatolik",
+          error?.response?.data?.message || "Rasm yuklashda xatolik",
+        );
+        return null;
+      } finally {
+        setImageUploading(false);
+      }
+    },
+    [work?.id, toast],
+  );
+
+  const handleFileSelect = useCallback(
+    async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const selectedFiles = Array.from(e.target.files || []);
+      await handleImageUpload(selectedFiles[0]);
+    },
+    [handleImageUpload],
+  );
+
+  const handleRemoveFile = useCallback(async (path: string) => {
     try {
       const result = await api.delete(`/files`, { params: { path } });
       if (result.status < 400) {
         toast.success("Муваффақиятли", "Расм ўчирилди");
         setFiles((prev) => prev.filter((f) => f.filePath !== path));
-      } else {
-        toast.error("Хатолик", "Расм ўчиришда хатолик");
+        return true;
       }
-      return true;
+      toast.error("Хатолик", "Расм ўчиришда хатолик");
+      return false;
     } catch (error: any) {
       toast.error(
         "Хатолик",
@@ -965,7 +952,7 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
       );
       return false;
     }
-  };
+  }, [toast]);
 
   const workItemForMoneyRequest = useMemo(() => {
     if (!work || !workOrderDetail) return null;
@@ -1004,52 +991,55 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
     };
   }, [work, workOrderDetail, workCode, moneyTypeId]);
 
-  const handleMoneyRequestSubmit = async (amount: number, comment: string) => {
-    if (!permissions || !permissions.isRequestMoney) {
-      toast.error("Xatolik", "Пул бериш учун рухсат йўқ");
-      return;
-    }
-    if (!work?.id) {
-      toast.error("Xatolik", "Иш ID топилмади");
-      return;
-    }
-
-    try {
-      const payRequest: PayWorkOrderRequest = {
-        id: work.id,
-        amount,
-        comment: comment || "",
-      };
-      await payWorkOrder(payRequest);
-
-      if (work?.id) {
-        const updatedDetail = await getWorkOrder(work.id);
-        setWorkOrderDetail(updatedDetail);
-        try {
-          const response = await getWorkOrderPrePayments(work.id);
-          const payments = response.data || [];
-          setPrePayments(payments);
-          const sum = payments.reduce(
-            (acc: number, item: PrePaymentItem) => acc + (item.amount || 0),
-            0,
-          );
-          setPrePaymentsSum(sum);
-          const totalPrice =
-            (updatedDetail.amount || 0) * (updatedDetail.unitPrice || 0);
-          const paidAmount = updatedDetail.prePaymentAmount || 0;
-          setPrePaymentsRest(totalPrice - paidAmount);
-        } catch (error) {
-          console.error("Error refreshing pre-payments:", error);
-        }
+  const handleMoneyRequestSubmit = useCallback(
+    async (amountVal: number, commentVal: string) => {
+      if (!permissions?.isRequestMoney) {
+        toast.error("Xatolik", "Пул бериш учун рухсат йўқ");
+        return;
       }
-      if (onSuccess) onSuccess();
-    } catch (error: any) {
-      console.error("Error paying work order:", error);
-      throw error;
-    }
-  };
+      if (!work?.id) {
+        toast.error("Xatolik", "Иш ID топилмади");
+        return;
+      }
 
-  const handleSpendResources = async () => {
+      try {
+        const payRequest: PayWorkOrderRequest = {
+          id: work.id,
+          amount: amountVal,
+          comment: commentVal || "",
+        };
+        await payWorkOrder(payRequest);
+
+        if (work?.id) {
+          const updatedDetail = await getWorkOrder(work.id);
+          setWorkOrderDetail(updatedDetail);
+          try {
+            const response = await getWorkOrderPrePayments(work.id);
+            const payments = response.data || [];
+            setPrePayments(payments);
+            const sum = payments.reduce(
+              (acc: number, item: PrePaymentItem) => acc + (item.amount || 0),
+              0,
+            );
+            setPrePaymentsSum(sum);
+            const totalPrice =
+              (updatedDetail.amount || 0) * (updatedDetail.unitPrice || 0);
+            const paidAmount = updatedDetail.prePaymentAmount || 0;
+            setPrePaymentsRest(totalPrice - paidAmount);
+          } catch (error) {
+            console.error("Error refreshing pre-payments:", error);
+          }
+        }
+        onSuccess?.();
+      } catch (error: any) {
+        console.error("Error paying work order:", error);
+        throw error;
+      }
+    },
+    [permissions, work, toast, onSuccess],
+  );
+
+  const handleSpendResources = useCallback(async () => {
     if (
       !work ||
       !work.id ||
@@ -1091,15 +1081,13 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
       await consumeResourcesToWorkOrder(payload);
       toast.success("Muvaffaqiyatli", "Ресурслар сарфланди");
 
-      // Miqdorni nolga tushirish va summarydan olib tashlash; checkbox faqat qo'lda bosilganda o'zgaradi
       selectedResources.forEach((item) => {
         updateQuantity(item.resourceTypeId, 0);
         removeItemFromSummary(item.resourceTypeId);
       });
 
       if (refetchResources) await refetchResources();
-
-      if (onSuccess) onSuccess();
+      onSuccess?.();
     } catch (error: any) {
       console.error("Error spending resources:", error);
       toast.error(
@@ -1109,35 +1097,56 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
     } finally {
       setLoading(false);
     }
-  };
+  }, [
+    work,
+    buildingId,
+    buildingSectionId,
+    categoryName,
+    unit,
+    amount,
+    unitPrice,
+    moneyTypeId,
+    bossId,
+    startDate,
+    endDate,
+    getAllSelectedItems,
+    unitPrices,
+    quantities,
+    updateQuantity,
+    removeItemFromSummary,
+    refetchResources,
+    toast,
+    onSuccess,
+  ]);
 
-  const handleStatusChange = async (
-    newStatus: "IN_PROGRESS" | "COMPLETED" | "ARCHIVED",
-  ) => {
-    if (!work?.id || statusChanging) return;
-    setStatusChanging(true);
-    try {
-      const apiStatus =
-        newStatus === "COMPLETED" && isForeman ? "PENDING" : newStatus;
-      await updateWorkStatus(work.id, apiStatus);
-      const mappedStatus =
-        newStatus === "COMPLETED"
-          ? "FINISHED"
-          : newStatus === "ARCHIVED"
-            ? "ARCHIVED"
-            : "IN_PROGRESS";
-      setCurrentStatus(mappedStatus);
-      toast.success("Muvaffaqiyatli", "Статус ўзгартирилди");
-      if (onSuccess) onSuccess();
-    } catch (error: any) {
-      toast.error(
-        "Xatolik",
-        error?.response?.data?.message || "Статусни ўзгартиришда хатолик",
-      );
-    } finally {
-      setStatusChanging(false);
-    }
-  };
+  const handleStatusChange = useCallback(
+    async (newStatus: "IN_PROGRESS" | "COMPLETED" | "ARCHIVED") => {
+      if (!work?.id || statusChanging) return;
+      setStatusChanging(true);
+      try {
+        const apiStatus =
+          newStatus === "COMPLETED" && isForeman ? "PENDING" : newStatus;
+        await updateWorkStatus(work.id, apiStatus);
+        const mappedStatus =
+          newStatus === "COMPLETED"
+            ? "FINISHED"
+            : newStatus === "ARCHIVED"
+              ? "ARCHIVED"
+              : "IN_PROGRESS";
+        setCurrentStatus(mappedStatus);
+        toast.success("Muvaffaqiyatli", "Статус ўзгартирилди");
+        onSuccess?.();
+      } catch (error: any) {
+        toast.error(
+          "Xatolik",
+          error?.response?.data?.message || "Статусни ўзгартиришда хатолик",
+        );
+      } finally {
+        setStatusChanging(false);
+      }
+    },
+    [work?.id, statusChanging, isForeman, toast, onSuccess],
+  );
 
   const handleCreateBrigadir = useCallback(async () => {
     if (!newBrigadirData.fullName?.trim()) {
@@ -1195,341 +1204,201 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
     }
   }, [newBrigadirData, chiefRole, buildingId, toast, refetchBrigadirs]);
 
-  if (!work) return null;
+  const refetchPrePayments = useCallback(async () => {
+    if (!work?.id) return;
+    setPrePaymentsLoading(true);
+    setPrePaymentsError(null);
+    try {
+      const response = await getWorkOrderPrePayments(work.id);
+      const payments = response.data || [];
+      setPrePayments(payments);
+      const sum = payments.reduce(
+        (acc: number, item: PrePaymentItem) => acc + (item.amount || 0),
+        0,
+      );
+      setPrePaymentsSum(sum);
+      const totalPrice =
+        (workOrderDetail?.amount || 0) * (workOrderDetail?.unitPrice || 0);
+      const paidAmount = workOrderDetail?.prePaymentAmount || 0;
+      setPrePaymentsRest(totalPrice - paidAmount);
+    } catch (error: any) {
+      setPrePaymentsError(
+        error?.response?.data?.message ||
+          error?.message ||
+          "Аванслар юклашда хатолик",
+      );
+    } finally {
+      setPrePaymentsLoading(false);
+    }
+  }, [work?.id, workOrderDetail]);
 
-  return (
-    <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent aria-describedby={undefined} className="max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
-          <DialogHeader>
-            <DialogTitle className="text-xl">
-              <EditWorkOrderModalHeader
-                workCode={workCode}
-                workTypeName={workTypeName}
-                unit={unit}
-                work={work}
-                workOrderDetail={workOrderDetail}
-                currentStatus={currentStatus}
-                statusChanging={statusChanging}
-                isForeman={isForeman}
-                permissions={permissions}
-                onStatusChange={handleStatusChange}
-                onMoneyRequestOpen={() => setMoneyRequestOpen(true)}
-              />
-            </DialogTitle>
-          </DialogHeader>
+  const refetchHistory = useCallback(async () => {
+    if (!work?.id) return;
+    setHistoryLoading(true);
+    setHistoryError(null);
+    try {
+      const data = await getWorkOrderResources(work.id);
+      setHistoryItems(data || []);
+    } catch (error: any) {
+      setHistoryError(
+        error?.response?.data?.message ||
+          error?.message ||
+          "Ресурслар тарихи юклашда хатолик",
+      );
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, [work?.id]);
 
-          {work && (
-            <>
-              <div className="flex-1 overflow-y-auto flex gap-4 pr-5">
-                {/* Main Content */}
-                <div className="flex-1 space-y-4">
-                  <ResourcesSection
-                    open={resourcesOpen}
-                    onOpenChange={setResourcesOpen}
-                    onRefetch={refetchResources}
-                    tab={tab}
-                    onTabChange={setTab}
-                    canShowAddResource={canShowAddResource}
-                    addResourcePopoverOpen={addResourcePopoverOpen}
-                    onAddResourcePopoverOpenChange={
-                      handleAddResourcePopoverOpenChange
-                    }
-                    addResourceSearch={addResourceSearch}
-                    onAddResourceSearchChange={setAddResourceSearch}
-                    addResourceListLoading={addResourceListLoading}
-                    addResourceListError={addResourceListError}
-                    buildingId={buildingId}
-                    filteredAddResources={filteredAddResources}
-                    addResourceQuantities={addResourceQuantities}
-                    onAddResourceQuantitiesChange={setAddResourceQuantities}
-                    addResourceUnitPrices={addResourceUnitPrices}
-                    onAddResourceUnitPricesChange={setAddResourceUnitPrices}
-                    onAddResourcesFromPopover={handleAddResourcesFromPopover}
-                    addResourceSubmitLoading={addResourceSubmitLoading}
-                    newResourceForm={newResourceForm}
-                    onNewResourceFormChange={(v) =>
-                      setNewResourceForm((prev) => ({ ...prev, ...v }))
-                    }
-                    onAddNewResource={handleAddNewResource}
-                    newResourceCreating={newResourceCreating}
-                    newResourceIdsForPlan={newResourceIdsForPlan}
-                    onAddResourceFromTypes={handleAddResourceFromTypes}
-                    resourcesLoading={resourcesLoading}
-                    resourcesError={resourcesError}
-                    items={items}
-                    total={total}
-                    selectedIds={selectedIds}
-                    toggleSelect={toggleSelect}
-                    quantities={quantities}
-                    updateQuantity={updateQuantity}
-                    ensureItemInSummary={ensureItemInSummary}
-                    removeItemFromSummary={removeItemFromSummary}
-                    unitPrices={unitPrices}
-                    updateUnitPrice={updateUnitPrice}
-                    work={work}
-                    currentStatus={currentStatus}
-                    isForeman={isForeman}
-                    isWarehouseman={isWarehouseman}
-                    canRequestResource={canRequestResource}
-                    summaryItems={summaryItems}
-                    onSpendResources={handleSpendResources}
-                    onRequestResourcesClick={
-                      isWarehouseman && canRequestResource
-                        ? handleRequestResourcesClick
-                        : undefined
-                    }
-                    submitLoading={loading}
-                    quantityExceededId={quantityExceededId ?? undefined}
-                    onClearQuantityExceeded={clearQuantityExceeded}
-                    historyItems={isWarehouseman ? historyItems : undefined}
-                    onOpenReturnModal={
-                      isWarehouseman ? handleOpenReturnModal : undefined
-                    }
-                  />
-
-                  {/* Pre-payments — WAREHOUSEMAN uchun yashiriladi */}
-                  {!isWarehouseman && (
-                    <PrePaymentsSection
-                      open={prePaymentsOpen}
-                      onOpenChange={setPrePaymentsOpen}
-                      loading={prePaymentsLoading}
-                      error={prePaymentsError}
-                      payments={prePayments}
-                      sum={prePaymentsSum}
-                      rest={prePaymentsRest}
-                      onRefetch={async () => {
-                        if (!work?.id) return;
-                        setPrePaymentsLoading(true);
-                        setPrePaymentsError(null);
-                        try {
-                          const response = await getWorkOrderPrePayments(
-                            work.id,
-                          );
-                          const payments = response.data || [];
-                          setPrePayments(payments);
-                          const sum = payments.reduce(
-                            (acc: number, item: PrePaymentItem) =>
-                              acc + (item.amount || 0),
-                            0,
-                          );
-                          setPrePaymentsSum(sum);
-                          const totalPrice =
-                            (workOrderDetail?.amount || 0) *
-                            (workOrderDetail?.unitPrice || 0);
-                          const paidAmount =
-                            workOrderDetail?.prePaymentAmount || 0;
-                          setPrePaymentsRest(totalPrice - paidAmount);
-                        } catch (error: any) {
-                          setPrePaymentsError(
-                            error?.response?.data?.message ||
-                              error?.message ||
-                              "Аванслар юклашда хатолик",
-                          );
-                        } finally {
-                          setPrePaymentsLoading(false);
-                        }
-                      }}
-                    />
-                  )}
-
-                  <HistorySection
-                    open={historyOpen}
-                    onOpenChange={setHistoryOpen}
-                    tab={historyTab}
-                    onTabChange={setHistoryTab}
-                    items={historyItems}
-                    loading={historyLoading}
-                    error={historyError}
-                    onRefetch={async () => {
-                      if (!work?.id) return;
-                      setHistoryLoading(true);
-                      setHistoryError(null);
-                      try {
-                        const data = await getWorkOrderResources(work.id);
-                        setHistoryItems(data || []);
-                      } catch (error: any) {
-                        setHistoryError(
-                          error?.response?.data?.message ||
-                            error?.message ||
-                            "Ресурслар тарихи юклашда хатолик",
-                        );
-                      } finally {
-                        setHistoryLoading(false);
-                      }
-                    }}
-                    isWarehouseman={isWarehouseman}
-                    isForeman={isForeman}
-                  />
-
-                  <FilesSection
-                    open={filesOpen}
-                    onOpenChange={setFilesOpen}
-                    files={files}
-                    uploading={imageUploading}
-                    onFileSelect={handleFileSelect}
-                    onRemoveFile={handleRemoveFile}
-                    onPreview={(url) => {
-                      setImagePreviewUrl(url);
-                      setImageModalOpen(true);
-                    }}
-                    reportData={reportData}
-                    onReportClick={() => setReportOpen(true)}
-                  />
-                </div>
-
-                {/* Details Sidebar */}
-                <DetailsSidebar
-                  fetching={fetching}
-                  buildingId={buildingId}
-                  buildingSectionId={buildingSectionId}
-                  onBuildingIdChange={(id) => {
-                    setBuildingId(id);
-                    setBuildingSectionId(null);
-                  }}
-                  onBuildingSectionIdChange={setBuildingSectionId}
-                  buildings={buildings}
-                  buildingSection={buildingSection}
-                  categoryName={categoryName}
-                  unit={unit}
-                  amount={amount}
-                  unitPrice={unitPrice}
-                  workOrderDetail={workOrderDetail}
-                  work={work}
-                  brigadirOpen={brigadirOpen}
-                  onBrigadirOpenChange={setBrigadirOpen}
-                  brigadirSearch={brigadirSearch}
-                  onBrigadirSearchChange={setBrigadirSearch}
-                  filteredBrigadirs={filteredBrigadirs}
-                  bossId={bossId}
-                  onBossIdChange={setBossId}
-                  selectedBrigadir={selectedBrigadir ?? null}
-                  onDetailsDirty={() => setIsDetailsDirty(true)}
-                  showCreateBrigadir={showCreateBrigadir}
-                  onShowCreateBrigadirChange={setShowCreateBrigadir}
-                  newBrigadirData={newBrigadirData}
-                  onNewBrigadirDataChange={setNewBrigadirData}
-                  creatingBrigadir={creatingBrigadir}
-                  onCreateBrigadir={handleCreateBrigadir}
-                  startDate={startDate}
-                  endDate={endDate}
-                  comment={comment}
-                  onStartDateChange={setStartDate}
-                  onEndDateChange={setEndDate}
-                  onCommentChange={setComment}
-                />
-              </div>
-
-              {/* Footer */}
-              <div className="flex justify-end items-center pt-4 border-t">
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    onClick={() => onOpenChange(false)}
-                    disabled={loading}
-                  >
-                    Ёпиш
-                  </Button>
-                  <Button
-                    onClick={handleSubmit}
-                    disabled={
-                      loading ||
-                      !permissions ||
-                      !permissions.isUpdate ||
-                      !isDetailsDirty ||
-                      !buildingId ||
-                      !buildingSectionId ||
-                      !categoryName ||
-                      !unit ||
-                      !amount ||
-                      !unitPrice ||
-                      !moneyTypeId ||
-                      !bossId ||
-                      !startDate ||
-                      !endDate
-                    }
-                    className="bg-[#635bff] text-white"
-                  >
-                    {loading ? "Сакланилмоқда..." : "Саклаш"}
-                  </Button>
-                </div>
-              </div>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      <MoneyRequestDialog
-        open={moneyRequestOpen}
-        onOpenChange={setMoneyRequestOpen}
-        work={workItemForMoneyRequest}
-        onSubmit={handleMoneyRequestSubmit}
-      />
-      <ImagePreviewDialog
-        open={imageModalOpen}
-        onOpenChange={setImageModalOpen}
-        imageUrl={imagePreviewUrl}
-        alt="Material"
-      />
-      <WorkReportDialog
-        open={reportOpen}
-        onOpenChange={setReportOpen}
-        workOrderId={reportWorkOrderId}
-        reportData={reportData}
-        reportLoading={reportLoading}
-        bossName={bossName}
-      />
-
-      <ReturnResourceDialog
-        open={returnModalOpen}
-        onOpenChange={(open) => {
-          setReturnModalOpen(open);
-          if (!open) {
-            setSelectedReturnItem(null);
-            setReturnAmount(0);
-          }
-        }}
-        selectedItem={selectedReturnItem}
-        returnAmount={returnAmount}
-        onReturnAmountChange={setReturnAmount}
-        onConfirm={handleReturnResource}
-        returning={returning}
-      />
-
-      {isWarehouseman && canRequestResource && (
-        <ResourceRequestDialog
-          open={requestOpen}
-          onOpenChange={handleRequestDialogClose}
-          title="Ресурс сўраш"
-          description="Ҳар бир ресурс учун сўралган миқдорни киритинг."
-          itemLabel="Ресурс"
-          requestSource={requestSource}
-          onSourceChange={setRequestSource}
-          buildingOptions={buildingOptionsForRequest}
-          hideSourceSelect={true}
-          sourceLabel={
-            buildings.find(
-              (b: { id: number; name: string }) => b.id === buildingId,
-            )?.name ??
-            work?.buildingName ??
-            ""
-          }
-          requestItems={requestItems}
-          requestQty={requestQty}
-          onQtyChange={(key, value) => {
-            setRequestQty((prev) => ({ ...prev, [key]: value }));
-          }}
-          requestLoading={requestItemsLoading}
-          requestError={requestError}
-          requestNote={requestNote}
-          onNoteChange={setRequestNote}
-          requestDate={requestDate}
-          onDateChange={setRequestDate}
-          onSubmit={handleRequestSubmit}
-          submitLoading={requestSubmitLoading}
-          selectedCount={requestItems.length}
-        />
-      )}
-    </>
-  );
-});
+  return {
+    canShowAddResource,
+    canRequestResource,
+    buildingId,
+    setBuildingId,
+    buildingSectionId,
+    setBuildingSectionId,
+    imageUploading,
+    categoryName,
+    workTypeName,
+    workCode,
+    unit,
+    amount,
+    unitPrice,
+    moneyTypeId,
+    bossId,
+    setBossId,
+    startDate,
+    setStartDate,
+    endDate,
+    setEndDate,
+    comment,
+    setComment,
+    loading,
+    fetching,
+    workOrderDetail,
+    requiredWorkId,
+    currentStatus,
+    statusChanging,
+    imageModalOpen,
+    setImageModalOpen,
+    imagePreviewUrl,
+    setImagePreviewUrl,
+    buildings,
+    buildingSection,
+    resourcesOpen,
+    setResourcesOpen,
+    historyOpen,
+    setHistoryOpen,
+    prePaymentsOpen,
+    setPrePaymentsOpen,
+    filesOpen,
+    setFilesOpen,
+    brigadirOpen,
+    setBrigadirOpen,
+    brigadirSearch,
+    setBrigadirSearch,
+    addResourcePopoverOpen,
+    addResourceSearch,
+    setAddResourceSearch,
+  addResourceListLoading,
+  addResourceListError,
+  filteredAddResources,
+  addResourceQuantities,
+    setAddResourceQuantities,
+    addResourceUnitPrices,
+    setAddResourceUnitPrices,
+    addResourceSubmitLoading,
+    newResourceForm,
+    setNewResourceForm,
+    newResourceCreating,
+    newResourceIdsForPlan,
+    handleAddResourceFromTypes,
+    refetchResources,
+    resourcesLoading,
+    resourcesError,
+    items,
+    total,
+    selectedIds,
+    toggleSelect,
+    quantities,
+    updateQuantity,
+    ensureItemInSummary,
+    removeItemFromSummary,
+    unitPrices,
+    updateUnitPrice,
+    summaryItems,
+    quantityExceededId,
+    clearQuantityExceeded,
+    showCreateBrigadir,
+    setShowCreateBrigadir,
+    newBrigadirData,
+    setNewBrigadirData,
+    creatingBrigadir,
+    filteredBrigadirs,
+    selectedBrigadir,
+    isDetailsDirty,
+    setIsDetailsDirty,
+    files,
+    reportOpen,
+    setReportOpen,
+    reportLoading,
+    reportData,
+    reportWorkOrderId,
+    bossName,
+    historyTab,
+    setHistoryTab,
+    historyItems,
+    historyLoading,
+    historyError,
+    prePayments,
+    prePaymentsLoading,
+    prePaymentsError,
+    prePaymentsSum,
+    prePaymentsRest,
+    moneyRequestOpen,
+    setMoneyRequestOpen,
+    returnModalOpen,
+    setReturnModalOpen,
+    selectedReturnItem,
+    setSelectedReturnItem,
+    returnAmount,
+    setReturnAmount,
+    returning,
+    requestOpen,
+    requestItems,
+    requestQty,
+    setRequestQty,
+    requestSource,
+    setRequestSource,
+    requestNote,
+    setRequestNote,
+    requestDate,
+    setRequestDate,
+    requestError,
+    requestSubmitLoading,
+    requestItemsLoading,
+    buildingOptionsForRequest,
+    handleViewReport,
+    handleAddResourcePopoverOpenChange,
+    handleAddResourcesFromPopover,
+    handleAddNewResource,
+    handleSubmit,
+    handleOpenReturnModal,
+    handleReturnResource,
+    handleFileSelect,
+    handleImageUpload,
+    handleRemoveFile,
+    workItemForMoneyRequest,
+    handleMoneyRequestSubmit,
+    handleSpendResources,
+    handleStatusChange,
+    handleCreateBrigadir,
+    handleRequestResourcesClick,
+    handleRequestSubmit,
+    handleRequestDialogClose,
+    refetchPrePayments,
+    refetchHistory,
+    tab,
+    setTab,
+  };
+}

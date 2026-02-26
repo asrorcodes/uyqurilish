@@ -193,7 +193,7 @@ const ContractorsPage = () => {
 
           <div className="flex items-center gap-6">
             {selectedIds.length > 0 && (
-              <Button
+            <Button
                 variant="default"
                 className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-10 px-4 flex-shrink-0"
                 onClick={() => setRequestMoneyModalOpen(true)}
@@ -202,7 +202,7 @@ const ContractorsPage = () => {
                 <span className="ml-1 rounded-full bg-white/20 px-2 py-0.5 text-xs font-medium">
                   {selectedIds.length}
                 </span>
-              </Button>
+            </Button>
             )}
             <div className="text-center">
               <div className="text-xs text-gray-500">Жами тўланган</div>

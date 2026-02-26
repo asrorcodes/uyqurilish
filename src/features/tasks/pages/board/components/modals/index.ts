@@ -7,18 +7,18 @@
 export { WorkModal } from "./WorkModal";
 export type { WorkModalMode, WorkModalPermissions, WorkModalProps } from "./WorkModal";
 
-export { CreateWorkModal } from "./CreateWorkModal";
+export { CreateWorkModal } from "./create-work";
 
-export { RequestMoneyModal } from "./RequestMoneyModal";
+export { RequestMoneyModal } from "./request-money";
+export type { RequestMoneyModalProps } from "./request-money";
 
-export { MoveToProgressModal } from "./MoveToProgressModal";
+export { MoveToProgressModal } from "./created-in-progress";
 
-export { WarehousemanBoardModal } from "./WarehousemanBoardModal";
+export { WarehousemanBoardModal } from "./warehouseman";
 
-export { EditWorkOrderModal } from "./EditWorkOrderModal";
+export { EditWorkOrderModal, EditWorkOrderModalHeader } from "./edit-work-order";
+export type { EditWorkOrderModalHeaderProps } from "./edit-work-order";
 
-export { ViewCreatedWorkModal } from "./ViewCreatedWorkModal";
+export { ViewCreatedWorkModal } from "./view-created-work";
 
 export { ReturnResourceDialog } from "./ReturnResourceDialog";
-
-export { EditWorkOrderModalHeader } from "./EditWorkOrderModalHeader";

@@ -230,7 +230,7 @@ const TasksBoardPage = () => {
   const handleRefresh = useCallback(async () => {
     setIsRefreshing(true);
     try {
-      await refetch();
+        await refetch();
     } catch (error) {
       console.error("Error refreshing data:", error);
     } finally {
@@ -328,7 +328,7 @@ const TasksBoardPage = () => {
         work={activeWork}
         mode={activeWorkMode}
         onClose={closeActiveWorkModal}
-        permissions={workRequestPermissions}
+          permissions={workRequestPermissions}
         isForeman={!!isForeman}
         isWarehouseman={!!isWarehouseman}
         onMoveToProgressConfirm={handleMoveToProgress}

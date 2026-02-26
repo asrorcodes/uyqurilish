@@ -237,7 +237,7 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
             {/* Vendor Selection */}
             <div>
               <label className="block text-sm font-semibold text-gray-700 mb-2.5">
-                Контрагент 
+                Контрагент
               </label>
               <div className="flex items-center gap-2">
                 <Select

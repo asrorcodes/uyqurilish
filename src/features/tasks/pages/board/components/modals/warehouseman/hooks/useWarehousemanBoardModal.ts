@@ -1,18 +1,10 @@
 /**
- * WAREHOUSEMAN role uchun board modal.
- * Barcha ustunlarda (Жараёнда, Кутилмоқда, Якунланди, Arxiv) kartaga click qilganda shu modal ochiladi.
- * Resurslar, tarix, fayllar, resurs soʻrash va qaytarish — EditWorkOrderModal dagi murakkab logikadan ajratilgan.
+ * WarehousemanBoardModal uchun barcha state, effect va handlerlar.
  */
-import { useState, useEffect, useMemo, useCallback, memo } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
 import { useBuildingSection } from "@/hooks/common/useBuildingSection";
-import { useEstimateResources } from "../../hooks/useEstimateResources";
+import { useEstimateResources, type ResourceItem } from "../hooks";
 import {
   getWorkOrder,
   getWorkOrderResources,
@@ -29,32 +21,23 @@ import {
   type ReturnResourceRequest,
   type CreateResourceTypeRequest,
   type Files,
-} from "../../api/boardApi";
-import type { BoardWorkItem } from "../../types";
+} from "../../../../api/boardApi";
+import type { BoardWorkItem } from "../types";
 import { useAppToast } from "@/components/common/Toast";
-import { api } from "@/shared/lib/axios";
-import { ImagePreviewDialog } from "@/features/resources/components/ImagePreviewDialog";
+import { api } from "../api";
 import { usePermissions } from "@/shared/common/usePermissions";
-import { ResourcesSection } from "../ResourcesSection";
-import { HistorySection } from "../HistorySection";
-import { FilesSection } from "../FilesSection";
-import { DetailsSidebar } from "../DetailsSidebar";
-import { ReturnResourceDialog } from "./ReturnResourceDialog";
-import { ResourceRequestDialog } from "@/features/resources/components/ResourceRequestDialog";
 
-export interface WarehousemanBoardModalProps {
+export interface UseWarehousemanBoardModalProps {
   open: boolean;
-  onOpenChange: (open: boolean) => void;
   work: BoardWorkItem | null;
   onSuccess?: () => void;
 }
 
-export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
+export function useWarehousemanBoardModal({
   open,
-  onOpenChange,
   work,
   onSuccess,
-}: WarehousemanBoardModalProps) {
+}: UseWarehousemanBoardModalProps) {
   const toast = useAppToast();
   const { data: permissionsList } = usePermissions();
   const [canRequestResource, setCanRequestResource] = useState(false);
@@ -177,16 +160,19 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
     clearSelection,
   } = useEstimateResources({
     open: open && !!work && resourcesOpen,
-    // WarehousemanBoardModal har doim non-CREATED status uchun ochiladi
     workOrderId: work?.id,
     workAmount: amount || 0,
     restrictQuantityToWarehouse: true,
   });
 
+  type ResourceItemWithTab = ResourceItem & {
+    tab: "MATERIAL" | "INSTRUMENT" | "TECHNIQUE";
+  };
   const summaryItems = useMemo(
     () =>
       getAllSelectedItems().filter(
-        (item) => (quantities[item.resourceTypeId] ?? 0) > 0,
+        (item: ResourceItemWithTab) =>
+          (quantities[item.resourceTypeId] ?? 0) > 0,
       ),
     [quantities, getAllSelectedItems],
   );
@@ -257,7 +243,7 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
       }
     };
     fetchWorkOrder();
-  }, [work?.id, open, buildings.length]);
+  }, [work?.id, open, buildings.length, toast, work]);
 
   useEffect(() => {
     if (workOrderDetail && buildings.length > 0 && !buildingId) {
@@ -329,6 +315,25 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
     fetchHistory();
   }, [historyOpen, resourcesOpen, work?.id]);
 
+  const refetchHistory = useCallback(async () => {
+    if (!work?.id) return;
+    setHistoryLoading(true);
+    setHistoryError(null);
+    try {
+      const data = await getWorkOrderResources(work.id);
+      setHistoryItems(data || []);
+    } catch (error: any) {
+      setHistoryItems([]);
+      setHistoryError(
+        error?.response?.data?.message ||
+          error?.message ||
+          "Ресурслар тарихи юклашда хатолик",
+      );
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, [work?.id]);
+
   // Add resource list (popover)
   useEffect(() => {
     if (!addResourcePopoverOpen || buildingId == null) {
@@ -347,7 +352,7 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
       size: 100,
       search: addResourceSearch.trim() || undefined,
     })
-      .then((res) => {
+      .then((res: { data?: ResourceSelectionItem[] }) => {
         if (!cancelled) setAddResourceList(res.data || []);
       })
       .catch((err: any) => {
@@ -499,7 +504,7 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
     }
     setSpendResourcesLoading(true);
     try {
-      const payload = selectedResources.map((item) => {
+      const payload = selectedResources.map((item: ResourceItemWithTab) => {
         const isTechnique = item.tab === "TECHNIQUE";
         const unitPriceValue = isTechnique
           ? (unitPrices[item.resourceTypeId] ?? item.price ?? 0)
@@ -514,12 +519,11 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
       });
       await consumeResourcesToWorkOrder(payload);
       toast.success("Muvaffaqiyatli", "Ресурслар сарфланди");
-      selectedResources.forEach((item) => {
+      selectedResources.forEach((item: ResourceItemWithTab) => {
         updateQuantity(item.resourceTypeId, 0);
         removeItemFromSummary(item.resourceTypeId);
       });
       if (refetchResources) await refetchResources();
-      // historyItems ni ham yangilash — qaytarish tugmasi darhol ko'rinsin
       if (work?.id) {
         const data = await getWorkOrderResources(work.id);
         setHistoryItems(data || []);
@@ -527,6 +531,7 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
       setResourcesOpen(true);
       onSuccess?.();
     } catch (error: any) {
+      // eslint-disable-next-line no-console
       console.error("Error spending resources:", error);
       toast.error(
         "Xatolik",
@@ -725,253 +730,140 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
   const status = currentStatus || work?.status;
   const isFinishedOrArchived = status === "FINISHED" || status === "ARCHIVED";
 
-  if (!work) return null;
+  return {
+    // flags
+    canRequestResource,
+    fetching,
+    status,
+    isFinishedOrArchived,
+    currentStatus,
+    statusChanging,
+    // core data
+    workOrderDetail,
+    buildingId,
+    buildingSectionId,
+    categoryName,
+    workTypeName,
+    workCode,
+    unit,
+    amount,
+    unitPrice,
+    bossId,
+    startDate,
+    endDate,
+    comment,
+    files,
+    buildings,
+    buildingSection,
+    // sections open
+    resourcesOpen,
+    setResourcesOpen,
+    historyOpen,
+    setHistoryOpen,
+    filesOpen,
+    setFilesOpen,
+    // resources hook
+    tab,
+    setTab,
+    resourcesLoading,
+    resourcesError,
+    items,
+    total,
+    selectedIds,
+    quantities,
+    unitPrices,
+    quantityExceededId,
+    clearQuantityExceeded,
+    toggleSelect,
+    updateQuantity,
+    updateUnitPrice,
+    ensureItemInSummary,
+    removeItemFromSummary,
+    getAllSelectedItems,
+    refetchResources,
+    summaryItems,
+    // add resources popover
+    addResourcePopoverOpen,
+    setAddResourcePopoverOpen,
+    addResourceSearch,
+    setAddResourceSearch,
+    addResourceListLoading,
+    addResourceListError,
+    filteredAddResources,
+    addResourceQuantities,
+    setAddResourceQuantities,
+    addResourceUnitPrices,
+    setAddResourceUnitPrices,
+    addResourceSubmitLoading,
+    newResourceForm,
+    setNewResourceForm,
+    newResourceCreating,
+    newResourceIdsForPlan,
+    // files state
+    imageUploading,
+    imageModalOpen,
+    setImageModalOpen,
+    imagePreviewUrl,
+    setImagePreviewUrl,
+    // history
+    historyTab,
+    setHistoryTab,
+    historyItems,
+    historyLoading,
+    historyError,
+    refetchHistory,
+    // return modal
+    returnModalOpen,
+    setReturnModalOpen,
+    selectedReturnItem,
+    setSelectedReturnItem,
+    returnAmount,
+    setReturnAmount,
+    returning,
+    // request modal
+    requestOpen,
+    buildingOptionsForRequest,
+    requestItems,
+    requestQty,
+    setRequestQty,
+    requestSource,
+    setRequestSource,
+    requestNote,
+    setRequestNote,
+    requestDate,
+    setRequestDate,
+    requestError,
+    requestSubmitLoading,
+    requestItemsLoading,
+    spendResourcesLoading,
+    // handlers
+    setBuildingId,
+    setBuildingSectionId,
+    setCategoryName,
+    setWorkTypeName,
+    setWorkCode,
+    setUnit,
+    setAmount,
+    setUnitPrice,
+    setBossId,
+    setStartDate,
+    setEndDate,
+    setComment,
+    handleStatusChange,
+    handleRequestResourcesClick,
+    handleRequestSubmit,
+    handleRequestDialogClose,
+    handleSpendResources,
+    handleAddResourcesFromPopover,
+    handleAddNewResource,
+    handleOpenReturnModal,
+    handleReturnResource,
+    handleFileSelect,
+    handleRemoveFile,
+  };
+}
 
-  return (
-    <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent aria-describedby={undefined} className="max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
-          <DialogHeader>
-            <DialogTitle className="text-xl flex items-center justify-start gap-4">
-              <div className="flex items-center gap-2">
-                {workCode && (
-                  <span className="text-gray-500 font-medium">{workCode}</span>
-                )}
-                {workTypeName && (
-                  <span
-                    className="text-gray-900 font-semibold truncate"
-                    title={workTypeName}
-                  >
-                    {workTypeName.length > 50
-                      ? `${workTypeName.slice(0, 50)}...`
-                      : workTypeName}
-                  </span>
-                )}
-                {unit && <span className="text-gray-500">({unit})</span>}
-              </div>
-              {status === "PENDING" && (
-                <button
-                  type="button"
-                  onClick={() => handleStatusChange("COMPLETED")}
-                  disabled={statusChanging}
-                  className="h-8 px-3 text-sm font-medium rounded-md border bg-green-100 text-green-700 hover:bg-green-200 border-green-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {statusChanging ? "..." : "Якунлаш"}
-                </button>
-              )}
-            </DialogTitle>
-          </DialogHeader>
+export type UseWarehousemanBoardModalReturn = ReturnType<
+  typeof useWarehousemanBoardModal
+>;
 
-          <div className="flex-1 overflow-y-auto flex gap-4 pr-5">
-            <div className="flex-1 space-y-4">
-              <ResourcesSection
-                open={resourcesOpen}
-                onOpenChange={setResourcesOpen}
-                onRefetch={refetchResources}
-                tab={tab}
-                onTabChange={setTab}
-                canShowAddResource={!isFinishedOrArchived}
-                addResourcePopoverOpen={addResourcePopoverOpen}
-                onAddResourcePopoverOpenChange={setAddResourcePopoverOpen}
-                addResourceSearch={addResourceSearch}
-                onAddResourceSearchChange={setAddResourceSearch}
-                addResourceListLoading={addResourceListLoading}
-                addResourceListError={addResourceListError}
-                buildingId={buildingId}
-                filteredAddResources={filteredAddResources}
-                addResourceQuantities={addResourceQuantities}
-                onAddResourceQuantitiesChange={setAddResourceQuantities}
-                addResourceUnitPrices={addResourceUnitPrices}
-                onAddResourceUnitPricesChange={setAddResourceUnitPrices}
-                onAddResourcesFromPopover={handleAddResourcesFromPopover}
-                addResourceSubmitLoading={addResourceSubmitLoading}
-                newResourceForm={newResourceForm}
-                onNewResourceFormChange={(v) =>
-                  setNewResourceForm((prev) => ({ ...prev, ...v }))
-                }
-                onAddNewResource={handleAddNewResource}
-                newResourceCreating={newResourceCreating}
-                newResourceIdsForPlan={newResourceIdsForPlan}
-                onAddResourceFromTypes={() => {}}
-                resourcesLoading={resourcesLoading}
-                resourcesError={resourcesError}
-                items={items}
-                total={total}
-                selectedIds={selectedIds}
-                toggleSelect={toggleSelect}
-                quantities={quantities}
-                updateQuantity={updateQuantity}
-                ensureItemInSummary={ensureItemInSummary}
-                removeItemFromSummary={removeItemFromSummary}
-                unitPrices={unitPrices}
-                updateUnitPrice={updateUnitPrice}
-                work={work}
-                currentStatus={currentStatus}
-                isForeman={false}
-                isWarehouseman={true}
-                canRequestResource={canRequestResource && !isFinishedOrArchived}
-                summaryItems={summaryItems}
-                onSpendResources={handleSpendResources}
-                onRequestResourcesClick={
-                  canRequestResource && !isFinishedOrArchived
-                    ? handleRequestResourcesClick
-                    : undefined
-                }
-                submitLoading={spendResourcesLoading}
-                quantityExceededId={quantityExceededId ?? undefined}
-                onClearQuantityExceeded={clearQuantityExceeded}
-                historyItems={historyItems}
-                onOpenReturnModal={
-                  isFinishedOrArchived ? undefined : handleOpenReturnModal
-                }
-              />
-
-              <HistorySection
-                open={historyOpen}
-                onOpenChange={setHistoryOpen}
-                tab={historyTab}
-                onTabChange={setHistoryTab}
-                items={historyItems}
-                loading={historyLoading}
-                error={historyError}
-                onRefetch={async () => {
-                  if (!work?.id) return;
-                  setHistoryLoading(true);
-                  setHistoryError(null);
-                  try {
-                    const data = await getWorkOrderResources(work.id);
-                    setHistoryItems(data || []);
-                  } catch (error: any) {
-                    setHistoryError(
-                      error?.response?.data?.message ||
-                        error?.message ||
-                        "Ресурслар тарихи юклашда хатолик",
-                    );
-                  } finally {
-                    setHistoryLoading(false);
-                  }
-                }}
-                isWarehouseman={true}
-                isForeman={false}
-              />
-
-              <FilesSection
-                open={filesOpen}
-                onOpenChange={setFilesOpen}
-                files={files}
-                uploading={imageUploading}
-                onFileSelect={handleFileSelect}
-                onRemoveFile={handleRemoveFile}
-                onPreview={(url) => {
-                  setImagePreviewUrl(url);
-                  setImageModalOpen(true);
-                }}
-                reportData={null}
-                onReportClick={() => {}}
-              />
-            </div>
-
-            <DetailsSidebar
-              fetching={fetching}
-              buildingId={buildingId}
-              buildingSectionId={buildingSectionId}
-              onBuildingIdChange={(id) => setBuildingId(id)}
-              onBuildingSectionIdChange={(id) => setBuildingSectionId(id)}
-              buildings={buildings}
-              buildingSection={buildingSection}
-              categoryName={categoryName}
-              unit={unit}
-              amount={amount}
-              unitPrice={unitPrice}
-              workOrderDetail={workOrderDetail}
-              work={work}
-              brigadirOpen={false}
-              onBrigadirOpenChange={() => {}}
-              brigadirSearch=""
-              onBrigadirSearchChange={() => {}}
-              filteredBrigadirs={[]}
-              bossId={bossId}
-              onBossIdChange={() => {}}
-              selectedBrigadir={null}
-              onDetailsDirty={() => {}}
-              showCreateBrigadir={false}
-              onShowCreateBrigadirChange={() => {}}
-              newBrigadirData={{
-                fullName: "",
-                phoneNumber: "",
-                password: "default123@",
-                buildingIds: [],
-                salary: null,
-                moneyTypeId: 1,
-                jobTitle: "",
-                roles: [],
-                comment: null,
-              }}
-              onNewBrigadirDataChange={() => {}}
-              creatingBrigadir={false}
-              onCreateBrigadir={() => {}}
-              startDate={startDate}
-              endDate={endDate}
-              comment={comment}
-              onStartDateChange={setStartDate}
-              onEndDateChange={setEndDate}
-              onCommentChange={setComment}
-            />
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      <ReturnResourceDialog
-        open={returnModalOpen}
-        onOpenChange={setReturnModalOpen}
-        selectedItem={selectedReturnItem}
-        returnAmount={returnAmount}
-        onReturnAmountChange={setReturnAmount}
-        onConfirm={handleReturnResource}
-        returning={returning}
-      />
-
-      {canRequestResource && (
-        <ResourceRequestDialog
-          open={requestOpen}
-          onOpenChange={handleRequestDialogClose}
-          title="Ресурс сўраш"
-          description="Ҳар бир ресурс учун сўралган миқдорни киритинг."
-          itemLabel="Ресурс"
-          requestSource={requestSource}
-          onSourceChange={setRequestSource}
-          buildingOptions={buildingOptionsForRequest}
-          hideSourceSelect={true}
-          sourceLabel={
-            buildings.find(
-              (b: { id: number; name: string }) => b.id === buildingId,
-            )?.name ??
-            work?.buildingName ??
-            ""
-          }
-          requestItems={requestItems}
-          requestQty={requestQty}
-          onQtyChange={(key, value) => {
-            setRequestQty((prev) => ({ ...prev, [key]: value }));
-          }}
-          requestLoading={requestItemsLoading}
-          requestError={requestError}
-          requestNote={requestNote}
-          onNoteChange={setRequestNote}
-          requestDate={requestDate}
-          onDateChange={setRequestDate}
-          onSubmit={handleRequestSubmit}
-          submitLoading={requestSubmitLoading}
-          selectedCount={requestItems.length}
-        />
-      )}
-
-      <ImagePreviewDialog
-        open={imageModalOpen}
-        onOpenChange={setImageModalOpen}
-        imageUrl={imagePreviewUrl}
-        alt="Material"
-      />
-    </>
-  );
-});

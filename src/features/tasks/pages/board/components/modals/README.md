@@ -4,6 +4,48 @@
 
 All board-related modals live here. No duplicate modal files in `components/` root — use this folder only.
 
+## Папка тузилиши (Folder structure)
+
+Ҳар бир модал ўз папкасида; кейинги таҳрирлаш учун тушунарли.
+
+```
+modals/
+├── index.ts                 # барча экспортлар
+├── WorkModal.tsx            # Shell — mode бўйича модал танлайди
+├── ReturnResourceDialog.tsx # умумлашган (edit-work-order, warehouseman)
+├── created-in-progress/     # CREATED → IN_PROGRESS
+│   ├── index.ts
+│   ├── MoveToProgressModal.tsx
+│   ├── api/       # createWorkOrder, consumeResourcesToWorkOrder
+│   ├── types/     # BoardWorkItem, MoveToProgressRequest, form state, permissions
+│   ├── hooks/     # useMoveToProgressForm, Permissions, Resources, Brigadir, Submit
+│   ├── ui/
+│   └── components/
+├── warehouseman/
+│   ├── index.ts
+│   ├── WarehousemanBoardModal.tsx
+│   ├── api/ types/ hooks/ ui/ components/
+├── edit-work-order/
+│   ├── index.ts
+│   ├── EditWorkOrderModal.tsx
+│   ├── EditWorkOrderModalHeader.tsx
+│   ├── api/ types/ hooks/ ui/ components/
+├── view-created-work/       # CREATED ишни кўриш
+│   ├── index.ts
+│   ├── ViewCreatedWorkModal.tsx
+│   ├── api/ types/ hooks/ ui/ components/
+├── create-work/
+│   ├── index.ts
+│   ├── CreateWorkModal.tsx
+│   ├── api/ types/ hooks/ ui/ components/
+└── request-money/
+    ├── index.ts
+    ├── RequestMoneyModal.tsx
+    ├── api/ types/ hooks/ ui/ components/
+```
+
+Ҳар бир модал папкасида: **api**, **types**, **hooks**, **ui**, **components** — ўша модалга тегишли маълумотлар (re-export ёки махсус код).
+
 ## Структура (Structure)
 
 | Модал | Изоҳ |

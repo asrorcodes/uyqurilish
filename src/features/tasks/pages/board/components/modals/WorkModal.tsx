@@ -4,10 +4,10 @@
  * TasksBoardPage фақат activeWork ва activeWorkMode ни ўзгартиради; бошқарув шу жойда.
  */
 import { memo } from "react";
-import { MoveToProgressModal } from "./MoveToProgressModal";
-import { WarehousemanBoardModal } from "./WarehousemanBoardModal";
-import { EditWorkOrderModal } from "./EditWorkOrderModal";
-import { ViewCreatedWorkModal } from "./ViewCreatedWorkModal";
+import { MoveToProgressModal } from "./created-in-progress";
+import { WarehousemanBoardModal } from "./warehouseman";
+import { EditWorkOrderModal } from "./edit-work-order";
+import { ViewCreatedWorkModal } from "./view-created-work";
 import type { BoardWorkItem } from "../../types";
 import type { MoveToProgressRequest } from "../../types";
 

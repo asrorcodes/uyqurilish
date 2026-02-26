@@ -1,0 +1,4 @@
+/**
+ * RequestMoneyModal kichik комонентлари.
+ */
+export {};
