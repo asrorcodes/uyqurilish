@@ -30,6 +30,7 @@ interface MoneyReqCreateModalProps {
     amount: number;
     madeAmount: number;
     comment: string;
+    madeComment: string;
   };
   onModalDataChange: (data: {
     buildingId: number | null;
@@ -38,6 +39,7 @@ interface MoneyReqCreateModalProps {
     amount: number;
     madeAmount: number;
     comment: string;
+    madeComment: string;
   }) => void;
   permissions: {
     isMadeMoney: boolean;
@@ -276,32 +278,7 @@ export const MoneyReqCreateModal = ({
             </div>
           )}
 
-          <div>
-            <Label htmlFor="comment">Изоҳ</Label>
-            {readOnlyComment ? (
-              <div
-                id="comment"
-                className="mt-1 min-h-[80px] w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700 resize-none"
-              >
-                {modalData.comment?.trim() || "—"}
-              </div>
-            ) : (
-              <Textarea
-                disabled={!permissions.isUpdate}
-                id="comment"
-                value={modalData.comment || ""}
-                onChange={(e) =>
-                  onModalDataChange({ ...modalData, comment: e.target.value })
-                }
-                placeholder="Қўшимча маълумот"
-                className="mt-1 resize-none"
-                rows={4}
-              />
-            )}
-          </div>
-        </div>
-
-        {modalData.comment?.trim() ? (
+          {modalData.comment?.trim() && isEditing ? (
           <div className="rounded-lg border border-amber-200 bg-amber-50/80 dark:border-amber-800 dark:bg-amber-950/30 p-4 mb-2">
             <div className="text-sm font-medium text-amber-800 dark:text-amber-200 mb-1">
               Сўров изоҳи
@@ -311,6 +288,60 @@ export const MoneyReqCreateModal = ({
             </p>
           </div>
         ) : null}
+
+          {isEditing ? (
+            <div>
+              <Label htmlFor="madeComment">Бухгалтер изоҳи</Label>
+              {readOnlyComment ? (
+                <div
+                  id="madeComment"
+                  className="mt-1 min-h-[80px] w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700 resize-none"
+                >
+                  {modalData.madeComment?.trim() || "—"}
+                </div>
+              ) : (
+                <Textarea
+                  disabled={!permissions.isMadeMoney}
+                  id="madeComment"
+                  value={modalData.madeComment || ""}
+                  onChange={(e) =>
+                    onModalDataChange({
+                      ...modalData,
+                      madeComment: e.target.value,
+                    })
+                  }
+                  placeholder="Бухгалтер изоҳини киритинг"
+                  className="mt-1 resize-none"
+                  rows={4}
+                />
+              )}
+            </div>
+          ) : (
+            <div>
+              <Label htmlFor="comment">Изоҳ</Label>
+              {readOnlyComment ? (
+                <div
+                  id="comment"
+                  className="mt-1 min-h-[80px] w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700 resize-none"
+                >
+                  {modalData.comment?.trim() || "—"}
+                </div>
+              ) : (
+                <Textarea
+                  disabled={!permissions.isUpdate}
+                  id="comment"
+                  value={modalData.comment || ""}
+                  onChange={(e) =>
+                    onModalDataChange({ ...modalData, comment: e.target.value })
+                  }
+                  placeholder="Қўшимча маълумот"
+                  className="mt-1 resize-none"
+                  rows={4}
+                />
+              )}
+            </div>
+          )}
+        </div>
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>

@@ -355,7 +355,6 @@ const BuildingDetailPage = () => {
   }
 
   const completionPercent = building.completionPercent || 0;
-  const remaining = building.difference || 0;
 
   return (
     <div className="w-full h-full flex flex-col bg-white overflow-y-auto">
@@ -410,7 +409,7 @@ const BuildingDetailPage = () => {
           </div>
 
           {/* Right: Financial Info */}
-          <div className="grid grid-cols-2 md:grid-cols-7 gap-6 lg:flex-shrink-0">
+          <div className="grid grid-cols-2 md:grid-cols-8 gap-6 lg:flex-shrink-0">
             {/* Shartnoma */}
             <div className="flex-shrink-0">
               <p className="text-sm text-gray-600 mb-1">Шартнома</p>
@@ -434,7 +433,7 @@ const BuildingDetailPage = () => {
               <p className="text-sm text-gray-600 mb-1">Жами</p>
               <p className="font-medium text-gray-900">
                 {formatCurrency(
-                  building.totalAmount || 0,
+                  building.totalValue || 0,
                   building.totalAmountMoney || "UZS",
                 )}
               </p>
@@ -442,23 +441,39 @@ const BuildingDetailPage = () => {
             <div>
               <p className="text-sm text-gray-600 mb-1">Ишлатилган</p>
               <p className="font-medium text-blue-600">
-                {formatCurrency(
-                  building.usedAmount || 0,
-                  building.usedAmountMoney || "UZS",
-                )}
+                {(building.usedMoneyAmount || 0).toLocaleString("en-Us", {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 0,
+                })}
+              </p>
+            </div>
+            <div>
+              <p className="text-sm text-gray-600 mb-1">Кутилмоқда</p>
+              <p className="font-medium text-blue-600">
+                {building.pendingMoneyAmount.toLocaleString("en-Us", {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 0,
+                })}
               </p>
             </div>
             <div>
               <p className="text-sm text-gray-600 mb-1">Қолган</p>
               <p className="font-medium text-green-600">
-                {formatCurrency(remaining, building.totalAmountMoney || "UZS")}
+                {building.restMoneyAmount.toLocaleString("en-Us", {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 0,
+                })}
               </p>
             </div>
             <div className="flex-1 max-w-md flex flex-col gap-3">
               <div className="flex items-center justify-between text-sm text-gray-600">
-                <span className="font-medium">Тугаганлиги</span>
+                <span className="font-medium">Битганлиги</span>
                 <span className="font-semibold text-orange-600">
-                  {completionPercent}%
+                  {completionPercent.toLocaleString("en-Us", {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 0,
+                  })}
+                  %
                 </span>
               </div>
               <div className="w-full bg-gray-200 rounded-full h-2">

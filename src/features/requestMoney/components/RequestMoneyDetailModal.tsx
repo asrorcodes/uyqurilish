@@ -53,6 +53,7 @@ export const RequestMoneyDetailModal = ({
   const [requestComment, setRequestComment] = useState<string | null>(null);
   const [payments, setPayments] = useState<Record<number, number>>({});
   const [payComment, setPayComment] = useState("");
+  const [madeComment, setMadeComment] = useState("");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -61,6 +62,7 @@ export const RequestMoneyDetailModal = ({
         setLoading(true);
         try {
           const response = await getRequestMoneyDetails(requestMoneyId);
+          setMadeComment(response.data.madeComment || "");
           const loadedItems = response.data?.items ?? [];
           const type = response.data?.type ?? null;
           setItems(loadedItems);
@@ -174,11 +176,6 @@ export const RequestMoneyDetailModal = ({
             </div>
           ) : (
             <>
-              {requestComment ? (
-                <p className="text-sm text-gray-600 mb-3">
-                  Изоҳ: {requestComment}
-                </p>
-              ) : null}
               <div className="border rounded-lg overflow-hidden">
                 <table className="w-full">
                   <thead className="bg-[#635bff] text-white">
@@ -280,6 +277,10 @@ export const RequestMoneyDetailModal = ({
           )}
         </div>
 
+        {requestComment ? (
+          <p className="text-sm text-gray-600">Изоҳ: {requestComment}</p>
+        ) : null}
+
         {!loading &&
           items.length > 0 &&
           (() => {
@@ -296,24 +297,11 @@ export const RequestMoneyDetailModal = ({
                     Берилган пул изоҳи
                   </div>
                   <div className="space-y-2 text-sm text-gray-700 dark:text-gray-300">
-                    {withComment.map((item) => {
-                      const label =
-                        detailType === "WORK_ORDER" && isWorkOrderItem(item)
-                          ? `${item.username} — ${item.workType}`
-                          : "name" in item
-                            ? item.name
-                            : `№${item.id}`;
-                      return (
-                        <div key={item.id} className="flex flex-col gap-0.5">
-                          <span className="font-medium text-gray-900 dark:text-gray-100">
-                            {label}
-                          </span>
-                          <p className="whitespace-pre-wrap break-words">
-                            {item.madeComment}
-                          </p>
-                        </div>
-                      );
-                    })}
+                    <div className="flex flex-col gap-0.5">
+                      <p className="whitespace-pre-wrap break-words">
+                        {madeComment}
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>

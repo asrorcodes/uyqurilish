@@ -152,10 +152,12 @@ const ContractorsPage = () => {
       { id: "phone", label: "Телефон", width: 140 },
       { id: "total", label: "Жами (UZS)", width: 120 },
       { id: "made", label: "Берилган", width: 120 },
-      { id: "balance", label: "Баланс", width: 120 },
+      ...(!isAccountant
+        ? [{ id: "balance", label: "Баланс", width: 120 }]
+        : []),
       { id: "loan", label: "Қарз", width: 120 },
     ],
-    [],
+    [isAccountant],
   );
 
   const filtersRef = useRef<HTMLDivElement>(null);
@@ -220,7 +222,7 @@ const ContractorsPage = () => {
                 })}
               </div>
             </div>
-            <div className="text-center">
+            {!isAccountant && (<div className="text-center">
               <div className="text-xs text-gray-500">Баланс</div>
               <div className="font-medium text-emerald-600">
                 {balance.toLocaleString("en-US", {
@@ -228,7 +230,7 @@ const ContractorsPage = () => {
                   maximumFractionDigits: 0,
                 })}
               </div>
-            </div>
+            </div>)}
             <div className="text-center">
               <div className="text-xs text-gray-500">Қарз</div>
               <div className="font-medium text-red-600">
@@ -387,24 +389,26 @@ const ContractorsPage = () => {
                     <td className="py-2 px-4 text-gray-600 truncate">
                       {formatPhoneDisplay(contractor.phone)}
                     </td>
-                    <td className="py-2 px-4  tabular-nums">
+                    <td className="py-2 px-4 tabular-nums">
                       {(contractor.total ?? 0).toLocaleString("en-US", {
                         minimumFractionDigits: 0,
                         maximumFractionDigits: 0,
                       })}
                     </td>
-                    <td className="py-2 px-4  tabular-nums">
+                    <td className="py-2 px-4 tabular-nums">
                       {(contractor.made ?? 0).toLocaleString("en-US", {
                         minimumFractionDigits: 0,
                         maximumFractionDigits: 0,
                       })}
                     </td>
-                    <td className="py-2 px-4  tabular-nums">
-                      {(contractor.balance ?? 0).toLocaleString("en-US", {
-                        minimumFractionDigits: 0,
-                        maximumFractionDigits: 0,
-                      })}
-                    </td>
+                    {!isAccountant && (
+                      <td className="py-2 px-4 tabular-nums">
+                        {(contractor.balance ?? 0).toLocaleString("en-US", {
+                          minimumFractionDigits: 0,
+                          maximumFractionDigits: 0,
+                        })}
+                      </td>
+                    )}
                     <td className="py-2 px-4 tabular-nums">
                       {(contractor.loan ?? 0).toLocaleString("en-US", {
                         minimumFractionDigits: 0,
