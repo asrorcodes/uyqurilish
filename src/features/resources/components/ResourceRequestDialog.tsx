@@ -248,28 +248,44 @@ export const ResourceRequestDialog = memo(
               >
                 {displayName}
               </div>
-              <div className="text-xs text-gray-500">{code}</div>
+              <div
+                className={`text-xs text-gray-500 ${currentQty == 0 && "text-red-500"}`}
+              >
+                {code}
+              </div>
             </td>
-            <td className="px-1 py-1 text-center">{unit}</td>
-            <td className="px-1 py-1 text-center">
+            <td
+              className={`px-1 py-1 text-center ${currentQty == 0 && "text-red-500"}`}
+            >
+              {unit}
+            </td>
+            <td
+              className={`px-1 py-1 text-center ${currentQty == 0 && "text-red-500"}`}
+            >
               {totalPlan.toLocaleString("en-US", {
                 minimumFractionDigits: 0,
                 maximumFractionDigits: 3,
               })}
             </td>
-            <td className="px-1 py-1 text-center">
+            <td
+              className={`px-1 py-1 text-center ${currentQty == 0 && "text-red-500"}`}
+            >
               {give.toLocaleString("en-US", {
                 minimumFractionDigits: 0,
                 maximumFractionDigits: 3,
               })}
             </td>
-            <td className="px-1 py-1 text-center">
+            <td
+              className={`px-1 py-1 text-center ${currentQty == 0 && "text-red-500"}`}
+            >
               {restPlan.toLocaleString("en-US", {
                 minimumFractionDigits: 0,
                 maximumFractionDigits: 3,
               })}
             </td>
-            <td className="px-1 py-1 text-center tabular-nums">
+            <td
+              className={`px-1 py-1 text-center tabular-nums ${currentQty == 0 && "text-red-500"}`}
+            >
               {available.toLocaleString("en-US", {
                 minimumFractionDigits: 0,
                 maximumFractionDigits: 3,
@@ -282,7 +298,7 @@ export const ResourceRequestDialog = memo(
                     type="button"
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 text-gray-400 hover:text-gray-900 shrink-0"
+                    className="h-4 w-4 text-gray-400 hover:text-red-600 hover:bg-yellow-500 hover:border-yellow-500 rounded-full border border-gray-400 shrink-0"
                     onClick={() => {
                       if (currentQty > 0) {
                         onQtyChange(key, 0);
@@ -293,7 +309,7 @@ export const ResourceRequestDialog = memo(
                     title={currentQty > 0 ? "0 га тушириш" : "Қайта тиклаш"}
                   >
                     {currentQty > 0 ? (
-                      <X className="h-4 w-4" />
+                      <X className="h-3 w-3" />
                     ) : (
                       <RotateCcw className="h-4 w-4" />
                     )}
@@ -301,7 +317,7 @@ export const ResourceRequestDialog = memo(
                   <FormattedNumberInput
                     value={currentQty}
                     onChange={handleQtyChange(key)}
-                    placeholder="0 дан катта"
+                    placeholder="0"
                     className="h-9 w-32 text-right"
                     allowDecimals={true}
                     emptyWhenZero={true}
@@ -399,7 +415,7 @@ export const ResourceRequestDialog = memo(
                           type="button"
                           variant="ghost"
                           size="icon"
-                          className="h-6 w-6 text-gray-400 hover:text-red-600 shrink-0"
+                          className="h-6 w-6 text-gray-400 hover:text-red-600 hover:bg-yellow-500 hover:border-yellow-500 shrink-0 rounded-full border border-gray-400"
                           onClick={handleClearAll}
                           title="Барчасини 0 га тушириш"
                         >
