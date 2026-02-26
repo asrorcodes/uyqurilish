@@ -623,7 +623,7 @@ const ChiefDetailPage = () => {
       {/* ── TRANSACTIONS DIALOG ───────────────────────────── */}
       {txDialog.open && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
           onClick={closeTxDialog}
         >
           {/* overlay */}
@@ -631,11 +631,11 @@ const ChiefDetailPage = () => {
 
           {/* panel */}
           <div
-            className="relative z-10 bg-white text-gray-900 rounded-xl shadow-2xl w-full max-w-lg p-6 border border-gray-200"
+            className="relative z-10 bg-white text-gray-900 rounded-xl shadow-2xl w-full max-w-lg border border-gray-200 flex flex-col max-h-[70vh]"
             onClick={(e) => e.stopPropagation()}
           >
             {/* header */}
-            <div className="flex items-center justify-between mb-5">
+            <div className="flex items-center justify-between p-6 border-b border-gray-100 flex-shrink-0">
               <h3 className="text-base font-semibold text-gray-900">
                 {txDialog.workType} — To'lovlar
               </h3>
@@ -648,49 +648,51 @@ const ChiefDetailPage = () => {
             </div>
 
             {/* content */}
-            {txDialog.loading ? (
-              <div className="py-10 flex justify-center">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-500" />
-              </div>
-            ) : txDialog.transactions.length === 0 ? (
-              <p className="text-center text-gray-400 py-10 text-sm">
-                To'lovlar mavjud emas
-              </p>
-            ) : (
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-gray-200">
-                    <th className="pb-2 text-left text-xs font-semibold text-gray-500 uppercase">
-                      Sana
-                    </th>
-                    <th className="pb-2 text-left text-xs font-semibold text-gray-500 uppercase">
-                      Pul miqdori
-                    </th>
-                    <th className="pb-2 text-left text-xs font-semibold text-gray-500 uppercase pl-6">
-                      Izoh
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {txDialog.transactions.map((tx) => (
-                    <tr key={tx.id} className="border-b border-gray-100">
-                      <td className="py-2.5 text-gray-700">
-                        {new Date(tx.createdAt).toLocaleDateString("uz-UZ")}
-                      </td>
-                      <td className="py-2.5 text-left font-semibold text-gray-900">
-                        {(tx.amount).toLocaleString("en-US", {
+            <div className="p-6 overflow-y-auto">
+              {txDialog.loading ? (
+                <div className="py-10 flex justify-center">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-500" />
+                </div>
+              ) : txDialog.transactions.length === 0 ? (
+                <p className="text-center text-gray-400 py-10 text-sm">
+                  To'lovlar mavjud emas
+                </p>
+              ) : (
+                <table className="w-full text-sm">
+                  <thead className="sticky top-0 bg-white shadow-[0_1px_0_0_#f3f4f6]">
+                    <tr>
+                      <th className="pb-2 pt-1 text-left text-xs font-semibold text-gray-500 uppercase">
+                        Sana
+                      </th>
+                      <th className="pb-2 pt-1 text-left text-xs font-semibold text-gray-500 uppercase">
+                        Pul miqdori
+                      </th>
+                      <th className="pb-2 pt-1 text-left text-xs font-semibold text-gray-500 uppercase pl-6">
+                        Izoh
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {txDialog.transactions.map((tx) => (
+                      <tr key={tx.id} className="border-b border-gray-100">
+                        <td className="py-2.5 text-gray-700">
+                          {new Date(tx.createdAt).toLocaleDateString("uz-UZ")}
+                        </td>
+                        <td className="py-2.5 text-left font-semibold text-gray-900">
+                          {tx.amount.toLocaleString("en-US", {
                             minimumFractionDigits: 0,
                             maximumFractionDigits: 0,
                           })}
-                      </td>
-                      <td className="py-2.5 pl-6 text-gray-500">
-                        {tx.comment || "—"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
+                        </td>
+                        <td className="py-2.5 pl-6 text-gray-500">
+                          {tx.comment || "—"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
           </div>
         </div>
       )}
