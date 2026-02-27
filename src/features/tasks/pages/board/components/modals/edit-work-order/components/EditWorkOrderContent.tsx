@@ -212,8 +212,6 @@ export const EditWorkOrderContent = memo(function EditWorkOrderContent(
     reportData,
     setReportOpen,
     buildingSectionId,
-    setBuildingId,
-    setBuildingSectionId,
     buildings,
     buildingSection,
     categoryName,
@@ -250,11 +248,6 @@ export const EditWorkOrderContent = memo(function EditWorkOrderContent(
         fetching={fetching}
         buildingId={buildingId}
         buildingSectionId={buildingSectionId}
-        onBuildingIdChange={(id) => {
-          setBuildingId(id);
-          setBuildingSectionId(null);
-        }}
-        onBuildingSectionIdChange={setBuildingSectionId}
         buildings={buildings}
         buildingSection={buildingSection}
         categoryName={categoryName}

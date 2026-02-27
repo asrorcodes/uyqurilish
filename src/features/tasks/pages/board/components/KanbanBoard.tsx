@@ -188,7 +188,7 @@ export const KanbanBoard = memo(
       [createdTotal, inProgressTotal, finishedTotal],
     );
 
-    // Filter COLUMN_CONFIG to exclude ARCHIVED if not shown
+    // ARCHIVED ustuni faqat showArchived=true bo'lganda ko'rsatiladi
     const visibleColumns = useMemo(() => {
       if (showArchived) {
         return COLUMN_CONFIG;
@@ -198,7 +198,8 @@ export const KanbanBoard = memo(
 
     return (
       <div className="flex flex-col gap-4 h-full">
-        <div className="flex gap-4 flex-1 overflow-x-auto pb-4">
+        {/* Barcha ko'rinadigan ustunlar bitta qatorda; ARCHIVED bo'lsa, o'ng tomonda scroll bilan ko'rinadi */}
+        <div className="flex gap-4 flex-1 pb-4">
           {visibleColumns.map(({ status, title, color }) => {
             const displayTitle = columnTitleOverrides?.[status] ?? title;
             const isCreated = status === "CREATED" && !isWarehouseman;
@@ -251,6 +252,7 @@ export const KanbanBoard = memo(
             );
           })}
         </div>
+
         {/* Infinite scroll: pastga scroll qilganda keyingi sahifani yuklash */}
         <div
           ref={observerTarget}

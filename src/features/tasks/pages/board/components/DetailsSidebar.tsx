@@ -1,17 +1,13 @@
 import { memo } from "react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
 import { cn } from "@/lib/utils";
 import { BrigadirSelectField } from "@/components/common/BrigadirSelectField";
-import { formatNumber, formatNumberWithDecimals, formatDate } from "../utils/editWorkOrderModalUtils";
+import {
+  formatNumber,
+  formatNumberWithDecimals,
+  formatDate,
+} from "../utils/editWorkOrderModalUtils";
 import type { WorkOrderDetail } from "../api/boardApi";
 import type { BoardWorkItem } from "../types";
 import type { ChiefCreateRequest } from "@/features/chiefs/types";
@@ -38,8 +34,6 @@ export interface DetailsSidebarProps {
   fetching: boolean;
   buildingId: number | null;
   buildingSectionId: number | null;
-  onBuildingIdChange: (id: number) => void;
-  onBuildingSectionIdChange: (id: number) => void;
   buildings: BuildingOption[];
   buildingSection: SectionOption[];
   categoryName: string;
@@ -76,8 +70,6 @@ export const DetailsSidebar = memo(function DetailsSidebar({
   fetching,
   buildingId,
   buildingSectionId,
-  onBuildingIdChange,
-  onBuildingSectionIdChange,
   buildings,
   buildingSection,
   categoryName,
@@ -120,129 +112,111 @@ export const DetailsSidebar = memo(function DetailsSidebar({
     work.amount ??
     0;
 
+  const buildingName =
+    workOrderDetail?.buildingName ||
+    work.buildingName ||
+    buildings.find((b) => b.id === buildingId)?.name ||
+    "Танланмаган";
+
+  const sectionName =
+    (workOrderDetail as any)?.buildingSectionName ||
+    work.buildingSectionName ||
+    buildingSection.find((s) => s.id === buildingSectionId)?.name ||
+    "Танланмаган";
+
+  const totalSum =
+    (amount || workOrderDetail?.amount || work.amount || 0) *
+    (unitPrice || workOrderDetail?.unitPrice || 0);
+
   return (
-    <div className={cn("w-80 border-l pl-4", className)}>
-      <h3 className="font-semibold text-gray-900 mb-4">
+    <div
+      className={cn(
+        "border rounded-xl bg-white p-4 shadow-sm space-y-4",
+        className,
+      )}
+    >
+      <h3 className="font-semibold text-gray-900">
         Детали
         {fetching && (
           <span className="ml-2 text-xs text-gray-500">(юкланмоқда...)</span>
         )}
       </h3>
 
-      <div className="space-y-4">
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="block text-xs text-gray-600 mb-1">
-              Объект номи <span className="text-red-500">*</span>
-            </label>
-            <Select
-              value={buildingId?.toString() || ""}
-              onValueChange={(value) => onBuildingIdChange(Number(value))}
-              disabled
-            >
-              <SelectTrigger className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed border-gray-200 opacity-100">
-                <SelectValue placeholder="Танланг" />
-              </SelectTrigger>
-              <SelectContent>
-                {buildings.map((building) => (
-                  <SelectItem key={building.id} value={String(building.id)}>
-                    {building.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <label className="block text-xs text-gray-600 mb-1">
-              Объект бўлими <span className="text-red-500">*</span>
-            </label>
-            <Select
-              value={buildingSectionId?.toString() || ""}
-              onValueChange={(value) => onBuildingSectionIdChange(Number(value))}
-              disabled
-            >
-              <SelectTrigger className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed border-gray-200 opacity-100">
-                <SelectValue placeholder="Танланг" />
-              </SelectTrigger>
-              <SelectContent>
-                {buildingSection.map((section) => (
-                  <SelectItem key={section.id} value={String(section.id)}>
-                    {section.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="block text-xs text-gray-600 mb-1">
-              Иш категорияси <span className="text-red-500">*</span>
-            </label>
-            <Input
-              value={categoryName}
-              readOnly
-              disabled
-              placeholder="Иш категорияси"
-              className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed border-gray-200 opacity-100"
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-gray-600 mb-1">
-              Иш бирлиги <span className="text-red-500">*</span>
-            </label>
-            <Input
-              value={unit}
-              readOnly
-              disabled
-              placeholder="Иш бирлиги"
-              className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed border-gray-200 opacity-100"
-            />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="block text-xs text-gray-600 mb-1">
-              Иш миқдори <span className="text-red-500">*</span>
-            </label>
-            <FormattedNumberInput
-              value={amount}
-              onChange={() => {}}
-              placeholder="0"
-              className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
-              allowDecimals={true}
-              disabled={true}
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-gray-600 mb-1">
-              Бирлик нархи <span className="text-red-500">*</span>
-            </label>
-            <FormattedNumberInput
-              value={unitPrice}
-              onChange={() => {}}
-              placeholder="0"
-              className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
-              allowDecimals={true}
-              disabled={true}
-            />
-          </div>
-        </div>
-
+      {/* Compact details rows */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
         <div>
-          <label className="block text-xs text-gray-600 mb-1">
-            Умумий сумма
-          </label>
-          <Input
-            value={`${formatNumberWithDecimals((amount || 0) * (unitPrice || 0))} UZS`}
-            readOnly
-            className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed font-semibold"
-          />
+          <div className="text-xs text-gray-600 mb-1">
+            Объект номи <span className="text-red-500">*</span>
+          </div>
+          <div className="text-sm font-medium text-gray-900 truncate">
+            {buildingName}
+          </div>
         </div>
+        <div>
+          <div className="text-xs text-gray-600 mb-1">
+            Объект бўлими <span className="text-red-500">*</span>
+          </div>
+          <div className="text-sm font-medium text-gray-900 truncate">
+            {sectionName}
+          </div>
+        </div>
+        <div>
+          <div className="text-xs text-gray-600 mb-1">
+            Иш категорияси <span className="text-red-500">*</span>
+          </div>
+          <div className="text-sm font-medium text-gray-900 truncate">
+            {categoryName || "—"}
+          </div>
+        </div>
+        <div>
+          <div className="text-xs text-gray-600 mb-1">Умумий сумма</div>
+          <div className="text-sm font-semibold text-gray-900">
+            {totalSum
+              ? `${formatNumberWithDecimals(totalSum)} UZS`
+              : fetching
+                ? "Юкланмоқда..."
+                : "—"}
+          </div>
+        </div>
+      </div>
 
-        <div className="space-y-3 border-2 border-gray-200 rounded-md p-2">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <div>
+          <div className="text-xs text-gray-600 mb-1">
+            Иш бирлиги <span className="text-red-500">*</span>
+          </div>
+          <div className="text-sm font-medium text-gray-900">
+            {unit || work.unit || "—"}
+          </div>
+        </div>
+        <div>
+          <div className="text-xs text-gray-600 mb-1">
+            Иш миқдори <span className="text-red-500">*</span>
+          </div>
+          <div className="text-sm font-medium text-gray-900">
+            {formatNumber(amount || work.amount || 0)}{" "}
+            {unit || work.unit || ""}
+          </div>
+        </div>
+        <div>
+          <div className="text-xs text-gray-600 mb-1">
+            Бошланиш сана <span className="text-red-500">*</span>
+          </div>
+          <div className="text-sm font-medium text-gray-900">
+            {startDate ? formatDate(startDate) : "—"}
+          </div>
+        </div>
+        <div>
+          <div className="text-xs text-gray-600 mb-1">
+            Тугаш сана <span className="text-red-500">*</span>
+          </div>
+          <div className="text-sm font-medium text-gray-900">
+            {endDate ? formatDate(endDate) : "—"}
+          </div>
+        </div>
+      </div>
+
+        <div className="space-y-3 border-2 border-gray-200 rounded-md p-3">
           <div>
             <label className="block text-sm font-bold text-gray-600 mb-2">
               Бажарилиш
@@ -357,6 +331,5 @@ export const DetailsSidebar = memo(function DetailsSidebar({
           />
         </div>
       </div>
-    </div>
   );
 });
