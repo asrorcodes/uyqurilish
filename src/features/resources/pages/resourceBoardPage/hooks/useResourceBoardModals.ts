@@ -4,17 +4,17 @@
  * - Edit in Progress (Jarayonda elementni tahrirlash)
  * - View (faqat ko'rish)
  */
-import { useState, useCallback } from 'react';
-import { useAppToast } from '@/components/common/Toast';
+import { useState, useCallback } from "react";
+import { useAppToast } from "@/components/common/Toast";
 import {
   moveItemToPending,
   getResourceRequisitionItemDetail,
   archiveRequisitionItem,
-} from '../api/resourceBoardApi';
+} from "../api/resourceBoardApi";
 import type {
   ResourceRequisitionItem,
   ResourceRequisitionWithUI,
-} from '../types';
+} from "../types";
 
 interface ModalState {
   open: boolean;
@@ -38,7 +38,7 @@ export const useResourceBoardModals = (
   loadItems: (requisitionId: number, silent?: boolean) => Promise<void>,
   fetchRequisitions: (silent?: boolean) => Promise<void>,
   canMoveToPending: boolean,
-  onAfterArchive?: () => void | Promise<void>
+  onAfterArchive?: () => void | Promise<void>,
 ) => {
   const toast = useAppToast();
 
@@ -63,7 +63,7 @@ export const useResourceBoardModals = (
   const openMoveModal = useCallback(
     async (requisitionId: number, item: ResourceRequisitionItem) => {
       if (!canMoveToPending) {
-        toast.error('Хатолик', 'Сизда бу амални бажариш учун рухсат йўқ');
+        toast.error("Хатолик", "Сизда бу амални бажариш учун рухсат йўқ");
         return;
       }
       setMoveState({
@@ -81,26 +81,29 @@ export const useResourceBoardModals = (
           ...item,
           name: detail.name,
           unit: detail.unit,
-          imageUrl: detail.imageUrl ?? '',
+          imageUrl: detail.imageUrl ?? "",
           requestAmount: detail.requestAmount,
           madeAmount: detail.madeAmount,
         };
         setMoveState((s) => ({
           ...s,
-          selectedItem: s.selectedItem ? { ...s.selectedItem, item: enrichedItem } : null,
+          selectedItem: s.selectedItem
+            ? { ...s.selectedItem, item: enrichedItem }
+            : null,
           vendorId: detail.counterpartyId ?? null,
-          givenAmount: detail.madeAmount ?? detail.requestAmount ?? 0,
-          unitPrice: detail.unitPrice ?? 0,
+          givenAmount: detail.requestAmount || item.requestAmount || 0,
+          unitPrice: detail.planPrice || item.planPrice || 0,
           loading: false,
         }));
       } catch (error: unknown) {
         const err = error as { response?: { data?: { message?: string } } };
-        const msg = err?.response?.data?.message || 'Маълумотларни юклашда хатолик';
-        toast.error('Хатолик', msg);
+        const msg =
+          err?.response?.data?.message || "Маълумотларни юклашда хатолик";
+        toast.error("Хатолик", msg);
         setMoveState((s) => ({ ...s, loading: false }));
       }
     },
-    [canMoveToPending, toast]
+    [canMoveToPending, toast],
   );
 
   const closeMoveModal = useCallback(() => {
@@ -110,7 +113,7 @@ export const useResourceBoardModals = (
   const confirmMove = useCallback(async () => {
     const { selectedItem, vendorId, givenAmount, unitPrice } = moveState;
     if (!selectedItem || !vendorId || !givenAmount || !unitPrice) {
-      toast.error('Хатолик', 'Барча майдонларни тўлдиринг');
+      toast.error("Хатолик", "Барча майдонларни тўлдиринг");
       return;
     }
 
@@ -123,14 +126,14 @@ export const useResourceBoardModals = (
         price: unitPrice,
         sourceId: vendorId,
       });
-      toast.success('Муваффақиятли', 'Ресурс «Жараёнда» устунига кўчирилди');
+      toast.success("Муваффақиятли", "Ресурс «Жараёнда» устунига кўчирилди");
       await loadItems(selectedItem.requisitionId, true);
       await fetchRequisitions(true);
       closeMoveModal();
     } catch (error: unknown) {
       const err = error as { response?: { data?: { message?: string } } };
-      const msg = err?.response?.data?.message || 'Ресурс кўчиришда хатолик';
-      toast.error('Хатолик', msg);
+      const msg = err?.response?.data?.message || "Ресурс кўчиришда хатолик";
+      toast.error("Хатолик", msg);
     } finally {
       setMoveState((s) => ({ ...s, loading: false }));
     }
@@ -160,11 +163,12 @@ export const useResourceBoardModals = (
         });
       } catch (error: unknown) {
         const err = error as { response?: { data?: { message?: string } } };
-        const msg = err?.response?.data?.message || 'Маълумотларни юклашда хатолик';
-        toast.error('Хатолик', msg);
+        const msg =
+          err?.response?.data?.message || "Маълумотларни юклашда хатолик";
+        toast.error("Хатолик", msg);
       }
     },
-    [toast]
+    [toast],
   );
 
   const closeEditModal = useCallback(() => {
@@ -174,7 +178,7 @@ export const useResourceBoardModals = (
   const confirmEdit = useCallback(async () => {
     const { selectedItem, vendorId, givenAmount, unitPrice } = editState;
     if (!selectedItem || !vendorId || !givenAmount || !unitPrice) {
-      toast.error('Хатолик', 'Барча майдонларни тўлдиринг');
+      toast.error("Хатолик", "Барча майдонларни тўлдиринг");
       return;
     }
 
@@ -187,14 +191,14 @@ export const useResourceBoardModals = (
         price: unitPrice,
         sourceId: vendorId,
       });
-      toast.success('Муваффақиятли', 'Ресурс маълумотлари янгиланди');
+      toast.success("Муваффақиятли", "Ресурс маълумотлари янгиланди");
       await loadItems(selectedItem.requisitionId, true);
       await fetchRequisitions(true);
       closeEditModal();
     } catch (error: unknown) {
       const err = error as { response?: { data?: { message?: string } } };
-      const msg = err?.response?.data?.message || 'Ресурс янгилашда хатолик';
-      toast.error('Хатолик', msg);
+      const msg = err?.response?.data?.message || "Ресурс янгилашда хатолик";
+      toast.error("Хатолик", msg);
     } finally {
       setEditState((s) => ({ ...s, loading: false }));
     }
@@ -224,11 +228,12 @@ export const useResourceBoardModals = (
         });
       } catch (error: unknown) {
         const err = error as { response?: { data?: { message?: string } } };
-        const msg = err?.response?.data?.message || 'Маълумотларни юклашда хатолик';
-        toast.error('Хатолик', msg);
+        const msg =
+          err?.response?.data?.message || "Маълумотларни юклашда хатолик";
+        toast.error("Хатолик", msg);
       }
     },
-    [toast]
+    [toast],
   );
 
   const closeViewModal = useCallback(() => {
@@ -241,11 +246,12 @@ export const useResourceBoardModals = (
       const req = requisitions.find((r) => r.id === requisitionId);
       if (!req) return;
       const item =
-        req.groups?.done?.items?.[0] ?? ({ name: `Сўров #${requisitionId}` } as ResourceRequisitionItem);
+        req.groups?.done?.items?.[0] ??
+        ({ name: `Сўров #${requisitionId}` } as ResourceRequisitionItem);
       setItemToArchive({ requisitionId, item });
       setArchiveDialogOpen(true);
     },
-    []
+    [],
   );
 
   const closeArchiveDialog = useCallback(() => {
@@ -258,19 +264,27 @@ export const useResourceBoardModals = (
     setArchiving(true);
     try {
       await archiveRequisitionItem(itemToArchive.requisitionId);
-      toast.success('Муваффақиятли', 'Ресурс архивга ўтказилди');
+      toast.success("Муваффақиятли", "Ресурс архивга ўтказилди");
       await loadItems(itemToArchive.requisitionId, true);
       await fetchRequisitions(true);
       await onAfterArchive?.();
       closeArchiveDialog();
     } catch (error: unknown) {
       const err = error as { response?: { data?: { message?: string } } };
-      const msg = err?.response?.data?.message || 'Ресурсни архивга ўтказишда хатолик';
-      toast.error('Хатолик', msg);
+      const msg =
+        err?.response?.data?.message || "Ресурсни архивга ўтказишда хатолик";
+      toast.error("Хатолик", msg);
     } finally {
       setArchiving(false);
     }
-  }, [itemToArchive, loadItems, fetchRequisitions, closeArchiveDialog, toast, onAfterArchive]);
+  }, [
+    itemToArchive,
+    loadItems,
+    fetchRequisitions,
+    closeArchiveDialog,
+    toast,
+    onAfterArchive,
+  ]);
 
   return {
     // Move
