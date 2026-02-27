@@ -1,6 +1,6 @@
-import { memo } from 'react';
-import { Search, Archive } from 'lucide-react';
-import { Input } from '@/components/ui/input';
+import { memo } from "react";
+import { Search, Archive } from "lucide-react";
+import { Input } from "@/components/ui/input";
 
 interface ResourceBoardHeaderProps {
   search: string;
@@ -21,7 +21,7 @@ export const ResourceBoardHeader = memo(function ResourceBoardHeader({
   onShowArchivedChange,
 }: ResourceBoardHeaderProps) {
   return (
-    <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-sm border-b border-gray-200 shadow-sm px-6 py-4">
+    <div className="z-10 bg-white/95 backdrop-blur-sm border-b border-gray-200 shadow-sm px-6 py-4 shrink-0">
       <div className="flex items-center justify-between gap-4">
         {/* Қидириш */}
         <div className="relative flex-1 max-w-md">
@@ -40,13 +40,15 @@ export const ResourceBoardHeader = memo(function ResourceBoardHeader({
             onClick={() => onShowArchivedChange(!showArchived)}
             className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors shrink-0 ${
               showArchived
-                ? 'bg-slate-600 text-white hover:bg-slate-700 shadow-sm'
-                : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-50'
+                ? "bg-slate-600 text-white hover:bg-slate-700 shadow-sm"
+                : "bg-white border border-slate-300 text-slate-700 hover:bg-slate-50"
             }`}
-            title={showArchived ? 'Архивни беркитиш' : 'Архивни кўрсатиш'}
+            title={showArchived ? "Архивни беркитиш" : "Архивни кўрсатиш"}
           >
             <Archive className="size-4" />
-            <span>{showArchived ? 'Архивни беркитиш' : 'Архивни кўрсатиш'}</span>
+            <span>
+              {showArchived ? "Архивни беркитиш" : "Архивни кўрсатиш"}
+            </span>
           </button>
         )}
       </div>
