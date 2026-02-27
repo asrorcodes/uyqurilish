@@ -190,7 +190,7 @@ const Materials = memo(function Materials() {
 
   const canCreateByRole = useMemo(
     () =>
-      user?.roles?.some((r) => ["ADMIN", "WAREHOUSEMAN", "PTO"].includes(r)) ??
+      user?.roles?.some((r) => ["ADMIN", "WAREHOUSEMAN"].includes(r)) ??
       false,
     [user?.roles],
   );
