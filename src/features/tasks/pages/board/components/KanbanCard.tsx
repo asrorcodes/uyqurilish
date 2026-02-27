@@ -164,88 +164,88 @@ export const KanbanCard = memo(
         {/* Top meta row: issue key */}
         <div className="flex items-start justify-between">
           <div className="w-full flex flex-col gap-1">
-            <div className="flex items-center justify-start w-full">
+            <div className="flex items-center justify-between w-full min-w-0">
               {work.status === "CREATED" && !isWarehouseman ? (
-                <div className="w-full flex gap-2 items-center justify-between">
-                  {(work.buildingSectionName || work.categoryName) && (
-                    <div className="flex items-center justify-start gap-1 text-gray-500">
-                      {!isForeman && onToggleSelect && (
-                        <span
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (isCheckboxDisabled) {
-                              setInfoOpen(true);
-                              return;
-                            }
-                            if (onToggleSelect) {
-                              onToggleSelect(work, !isSelected);
-                            }
-                          }}
-                          onMouseDown={(e) => {
-                            if (isCheckboxDisabled) {
+                <div className="flex-1 flex items-center justify-between gap-2 min-w-0 pr-1">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                    {(work.buildingSectionName || work.categoryName) && (
+                      <div className="flex items-center justify-start gap-1 text-gray-500 shrink-0">
+                        {!isForeman && onToggleSelect && (
+                          <span
+                            onClick={(e) => {
                               e.stopPropagation();
-                              e.preventDefault();
-                              setInfoOpen(true);
-                            }
-                          }}
-                          className={`flex items-center gap-1 ${
-                            isCheckboxDisabled
-                              ? "cursor-not-allowed opacity-50"
-                              : "cursor-pointer"
-                          }`}
-                        >
-                          <input
-                            type="checkbox"
-                            className={`size-4 ${isCheckboxDisabled ? "pointer-events-none" : "cursor-pointer"}`}
-                            checked={isSelected}
-                            disabled={isCheckboxDisabled}
-                            onChange={(e) => {
-                              e.stopPropagation();
-                              if (!isCheckboxDisabled) {
-                                onToggleSelect?.(work, e.target.checked);
+                              if (isCheckboxDisabled) {
+                                setInfoOpen(true);
+                                return;
+                              }
+                              if (onToggleSelect) {
+                                onToggleSelect(work, !isSelected);
                               }
                             }}
+                            onMouseDown={(e) => {
+                              if (isCheckboxDisabled) {
+                                e.stopPropagation();
+                                e.preventDefault();
+                                setInfoOpen(true);
+                              }
+                            }}
+                            className={`flex items-center gap-1 ${
+                              isCheckboxDisabled
+                                ? "cursor-not-allowed opacity-50"
+                                : "cursor-pointer"
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              className={`size-4 ${isCheckboxDisabled ? "pointer-events-none" : "cursor-pointer"}`}
+                              checked={isSelected}
+                              disabled={isCheckboxDisabled}
+                              onChange={(e) => {
+                                e.stopPropagation();
+                                if (!isCheckboxDisabled) {
+                                  onToggleSelect?.(work, e.target.checked);
+                                }
+                              }}
+                            />
+                          </span>
+                        )}
+                        <span
+                          className="flex items-center gap-1 truncate max-w-[140px] px-2 py-1 rounded-full font-medium text-xs bg-blue-100/40 text-blue-600"
+                          title={work.buildingSectionName}
+                        >
+                          <Building
+                            size={14}
+                            style={{ color: work.buildingColor ?? undefined }}
+                            className={
+                              work.buildingColor ? undefined : "text-blue-600"
+                            }
                           />
                         </span>
-                      )}
-                      <span
-                        className="flex items-center gap-1 truncate max-w-[140px] px-2 py-1 rounded-full font-medium text-xs bg-blue-100/40 text-blue-600"
-                        title={work.buildingSectionName}
-                      >
-                        <Building
-                          size={14}
-                          style={{ color: work.buildingColor ?? undefined }}
-                          className={
-                            work.buildingColor ? undefined : "text-blue-600"
-                          }
-                        />
+                      </div>
+                    )}
+                    <h3 className="font-semibold text-sm text-gray-900 leading-snug truncate flex-1 min-w-0">
+                      {highlightText(work.workType, searchQuery)}
+                    </h3>
+                  </div>
+                  <div className="flex items-center gap-3 text-gray-600 shrink-0">
+                    <div className="flex items-center shrink-0">
+                      <Calendar className="size-3.5 mr-1" />
+                      <span className="text-[11px] whitespace-nowrap">
+                        {formattedStartDate} ─ {formattedEndDate}
                       </span>
                     </div>
-                  )}
-                  <h3 className="font-semibold text-sm text-gray-900 leading-snug line-clamp-2 flex-1">
-                    {highlightText(work.workType, searchQuery)}
-                  </h3>
-                  <div className="flex items-center flex-shrink-0 text-gray-600">
-                    <Calendar className="size-4 mr-1" />
-                    <span className="text-xs mr-3">
-                      {formattedStartDate} ─ {formattedEndDate}
-                    </span>
-                    <div className="flex items-center gap-2 min-w-0">
-                      {work.bossName && work.bossName.trim() && (
-                        <div className="flex items-center gap-1 min-w-0">
-                          <div
-                            className="size-5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[10px] font-semibold shadow-sm flex-shrink-0"
-                            title={work.bossName}
-                          >
-                            {userInitial}
-                          </div>
-                        </div>
-                      )}
-                    </div>
+                    {work.bossName && work.bossName.trim() && (
+                      <div
+                        className="size-5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[10px] font-semibold shadow-sm shrink-0"
+                        title={work.bossName}
+                      >
+                        {userInitial}
+                      </div>
+                    )}
                   </div>
                 </div>
               ) : (
-                <div className="flex justify-between font-semibold text-sm text-gray-900 leading-snug flex-1 min-w-0 gap-2">
+                <div className="flex justify-between font-semibold text-sm text-gray-900 leading-snug flex-1 min-w-0 gap-2 items-center">
                   <span
                     className="flex items-center gap-1 truncate max-w-[140px] px-2 py-1 rounded-full font-medium text-xs bg-blue-100/40 text-blue-600"
                     title={work.buildingSectionName}
@@ -259,7 +259,7 @@ export const KanbanCard = memo(
                     />
                   </span>
                   <span
-                    className="min-w-0 flex-1 truncate"
+                    className="min-w-0 flex-1 line-clamp-2 break-words"
                     title={work.workType}
                   >
                     {highlightText(work.workType, searchQuery)}
@@ -280,7 +280,7 @@ export const KanbanCard = memo(
                       e.stopPropagation();
                       onArchive?.(work);
                     }}
-                    className="ml-2 rounded-full p-1 text-gray-400 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-gray-100 hover:text-gray-600 flex-shrink-0"
+                    className="ml-2 rounded-full p-1 text-gray-400 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-gray-100 hover:text-gray-600 shrink-0"
                     title="Архивлаш"
                   >
                     <Archive className="size-4" />
@@ -293,7 +293,7 @@ export const KanbanCard = memo(
                   <PopoverTrigger asChild>
                     <button
                       onClick={handleMenuClick}
-                      className="ml-2 rounded-full p-1 text-gray-400 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-gray-100 hover:text-gray-600 flex-shrink-0"
+                      className="ml-2 rounded-full p-1 text-gray-400 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-gray-100 hover:text-gray-600 shrink-0"
                     >
                       <MoreVertical className="size-4" />
                     </button>

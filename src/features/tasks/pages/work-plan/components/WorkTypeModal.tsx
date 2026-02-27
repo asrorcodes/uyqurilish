@@ -34,7 +34,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useBuildings } from "@/hooks/common/useBuildings";
+import { useUserBuildings } from "@/hooks/common/useBuildings";
 import { useRoles } from "@/features/chiefs/hooks/useChiefs";
 import { chiefCreate } from "@/features/chiefs/api/chiefApi";
 import type { ChiefCreateRequest } from "@/features/chiefs/types/index";
@@ -85,7 +85,7 @@ export const WorkTypeModal = ({
   const [showPassword, setShowPassword] = useState(false);
   
   // Hooks for brigadir creation
-  const { buildings } = useBuildings();
+  const { buildings } = useUserBuildings();
   const { chiefRole } = useRoles();
 
   // State: search and pagination
