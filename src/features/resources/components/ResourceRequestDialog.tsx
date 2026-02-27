@@ -110,8 +110,11 @@ export const ResourceRequestDialog = memo(
     useEffect(() => {
       if (open) {
         setStep(1);
+        if (!requestSource && buildingOptions.length > 0) {
+          onSourceChange(buildingOptions[0].value);
+        }
       }
-    }, [open]);
+    }, [open, requestSource, buildingOptions, onSourceChange]);
 
     useEffect(() => {
       if (open && requestItems.length > 0) {
@@ -135,14 +138,34 @@ export const ResourceRequestDialog = memo(
       [onQtyChange],
     );
 
-    const handleClearAll = useCallback(() => {
-      requestItems.forEach((item) => {
+    const isAllZero = useMemo(() => {
+      if (requestItems.length === 0) return false;
+      return requestItems.every((item) => {
         const key = Number(
           item.id ?? item.resourceTypeId ?? item.resourceId ?? 0,
         );
-        onQtyChange(key, 0);
+        return (requestQty[key] ?? 0) === 0;
       });
-    }, [requestItems, onQtyChange]);
+    }, [requestItems, requestQty]);
+
+    const handleToggleAll = useCallback(() => {
+      if (isAllZero) {
+        requestItems.forEach((item) => {
+          const key = Number(
+            item.id ?? item.resourceTypeId ?? item.resourceId ?? 0,
+          );
+          const defaultQty = Math.max(0, item.planRestAmount ?? 0);
+          onQtyChange(key, defaultQty);
+        });
+      } else {
+        requestItems.forEach((item) => {
+          const key = Number(
+            item.id ?? item.resourceTypeId ?? item.resourceId ?? 0,
+          );
+          onQtyChange(key, 0);
+        });
+      }
+    }, [isAllZero, requestItems, onQtyChange]);
 
     const handleSubmit = useCallback(async () => {
       await onSubmit();
@@ -343,7 +366,7 @@ export const ResourceRequestDialog = memo(
 
     return (
       <AlertDialog open={open} onOpenChange={handleClose}>
-        <AlertDialogContent className="max-w-4xl overflow-y-auto max-h-[80vh]">
+        <AlertDialogContent className="max-w-4xl p-4 overflow-y-auto max-h-[80vh] gap-2">
           <AlertDialogHeader>
             <AlertDialogTitle>{title}</AlertDialogTitle>
             <AlertDialogDescription>{description}</AlertDialogDescription>
@@ -351,10 +374,10 @@ export const ResourceRequestDialog = memo(
 
           <div className="flex items-center justify-between">
             {/* Source */}
-            <div className="space-y-2">
+            <div className="space-y-1">
               <label className="text-sm font-medium">Манба</label>
               {hideSourceSelect || step === 2 ? (
-                <div className="w-60 h-10 px-3 flex items-center rounded-md border bg-gray-50 text-gray-700 text-sm">
+                <div className="w-60 h-8 px-2 flex items-center rounded-md border bg-gray-50 text-gray-700 text-sm">
                   {sourceLabel ||
                     buildingOptions.find((b) => b.value === requestSource)
                       ?.name ||
@@ -363,7 +386,7 @@ export const ResourceRequestDialog = memo(
                 </div>
               ) : (
                 <Select value={requestSource} onValueChange={onSourceChange}>
-                  <SelectTrigger className="w-60">
+                  <SelectTrigger className="w-60 h-8">
                     <SelectValue placeholder="Манба танланг" />
                   </SelectTrigger>
                   <SelectContent>
@@ -378,7 +401,7 @@ export const ResourceRequestDialog = memo(
             </div>
 
             {/* Expected date */}
-            <div className="">
+            <div className="space-y-1">
               <label className="text-sm font-medium">
                 Кутилаётган етказиб бериш санаси
               </label>
@@ -387,16 +410,16 @@ export const ResourceRequestDialog = memo(
                 value={requestDate}
                 onChange={(e) => onDateChange(e.target.value)}
                 min={getTodayDate()}
-                className="mt-2 w-60 disabled:opacity-100"
+                className="w-60 h-8 disabled:opacity-100"
                 disabled={step === 2}
               />
             </div>
           </div>
 
           {/* Table */}
-          <div className="mt-4 rounded-lg border overflow-hidden">
-            <table className="min-w-full table-auto text-sm">
-              <thead className="bg-gray-50">
+          <div className=" rounded-lg border overflow-y-auto max-h-[50vh]">
+            <table className="min-w-full table-auto text-sm relative">
+              <thead className="bg-gray-50 sticky top-0 z-10 shadow-[0_1px_0_0_#e5e7eb]">
                 <tr>
                   <th className="px-1 py-1 text-left">{itemLabel}</th>
                   <th className="px-1 py-1 text-center">Бирлик</th>
@@ -416,10 +439,18 @@ export const ResourceRequestDialog = memo(
                           variant="ghost"
                           size="icon"
                           className="h-6 w-6 text-gray-400 hover:text-red-600 hover:bg-yellow-500 hover:border-yellow-500 shrink-0 rounded-full border border-gray-400"
-                          onClick={handleClearAll}
-                          title="Барчасини 0 га тушириш"
+                          onClick={handleToggleAll}
+                          title={
+                            isAllZero
+                              ? "Қайта тиклаш"
+                              : "Барчасини 0 га тушириш"
+                          }
                         >
-                          <X className="h-4 w-4" />
+                          {isAllZero ? (
+                            <RotateCcw className="h-4 w-4" />
+                          ) : (
+                            <X className="h-4 w-4" />
+                          )}
                         </Button>
                       )}
                     </div>
@@ -431,25 +462,27 @@ export const ResourceRequestDialog = memo(
           </div>
 
           {/* Note */}
-          <div className="mt-4">
+          <div>
             <label className="text-sm font-medium">Изоҳ</label>
             <textarea
               value={requestNote}
               onChange={(e) => onNoteChange(e.target.value)}
               placeholder="Сўров учун қўшимча маълумот киритинг..."
-              className="mt-2 w-full h-20 border rounded-md px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-gray-300 "
+              className="mt-1 w-full h-14 border rounded-md px-3 py-1.5 text-sm outline-none focus:ring-1 focus:ring-gray-300 resize-none"
               disabled={step === 2}
             />
           </div>
 
-          <AlertDialogFooter className="mt-4">
+          <AlertDialogFooter className="mt-2 text-sm">
             {step === 1 ? (
               <>
-                <AlertDialogCancel>Бекор қилиш</AlertDialogCancel>
+                <AlertDialogCancel className="h-8 px-3">
+                  Бекор қилиш
+                </AlertDialogCancel>
                 <Button
                   onClick={() => setStep(2)}
                   disabled={!isFormValid}
-                  className="bg-blue-600 hover:bg-blue-700 text-white"
+                  className="bg-blue-600 hover:bg-blue-700 text-white h-8 px-4"
                 >
                   Кейинги
                 </Button>
