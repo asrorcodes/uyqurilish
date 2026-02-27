@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import { Loader2 } from "lucide-react";
 import { DataTree } from "@/components/common/TreeTable";
-import { useBuildings } from "@/hooks/common/useBuildings";
+import { useUserBuildings } from "@/hooks/common/useBuildings";
 import { useBuildingSection } from "@/hooks/common/useBuildingSection";
 import { useCategories } from "@/hooks/common/useCategories";
 import { useWorksRequired, useWorkTypeUnits } from "../hooks/useWorkPlan";
@@ -97,7 +97,7 @@ const WorkPlan = () => {
 
   // Hooks
   const toast = useAppToast();
-  const { buildings } = useBuildings();
+  const { buildings } = useUserBuildings();
   const { buildingSection } = useBuildingSection(
     selectedBuilding ? Number(selectedBuilding) : null,
   );

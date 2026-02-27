@@ -45,6 +45,17 @@ export const createWorkPlanTableConfig = ({
         width: 150,
         editable: false,
         maxLength: 50,
+        render: (value: string, row: TableWorkItem) => {
+          if (row.isResource && value) {
+            const val = value.toUpperCase();
+            if (val === "MATERIAL") return "Материал";
+            if (val === "INSTRUMENT") return "Инструмент";
+            if (val === "TECHNIQUE" || val === "TEXNIKA") return "Техника";
+            if (val === "SALARY") return "Маош";
+            if (val === "OTHER") return "Бошқа";
+          }
+          return value || "";
+        },
       },
       {
         id: "workCode",

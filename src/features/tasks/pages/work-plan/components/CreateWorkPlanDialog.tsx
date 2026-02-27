@@ -4,6 +4,7 @@ import type { BuildingSection } from "@/types/buildSection";
 import type { SubResource, TaskPayload, WorkPlanData } from "../types/workPlan";
 import { EditableCombobox } from "@/components/common/EditableCombobox";
 import FormattedNumberInput from "@/components/common/inputs/FormattedNumberInput";
+import { getResourceTypes, type ResourceType } from "../api/workplanApi";
 
 interface CreateWorkPlanDialogProps {
   isOpen: boolean;
@@ -12,7 +13,7 @@ interface CreateWorkPlanDialogProps {
   buildingSections: BuildingSection[];
   categories: { label: string; value: string }[];
   units: { label: string; value: string }[];
-  resources: Array<{
+  resources?: Array<{
     id: number;
     name: string;
     code: string;
@@ -42,7 +43,6 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
   buildingSections,
   categories,
   units,
-  resources,
   initialData = null,
 }) => {
   const isEditMode = !!initialData;
@@ -61,6 +61,29 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
   const [comment, setComment] = useState<string>("");
   const [subResources, setSubResources] = useState<SubResource[]>([]);
   const [nextId, setNextId] = useState<number>(1);
+  const [resourcesCache, setResourcesCache] = useState<
+    Record<string, ResourceType[]>
+  >({});
+
+  const fetchResourcesForType = async (type: string) => {
+    if (resourcesCache[type]) return;
+    try {
+      const res = await getResourceTypes({
+        type: type as any,
+        page: 0,
+        size: 500,
+      });
+      setResourcesCache((prev) => ({ ...prev, [type]: res }));
+    } catch (error) {
+      console.error("Resources fetch error:", error);
+    }
+  };
+
+  useEffect(() => {
+    if (isOpen) {
+      fetchResourcesForType("MATERIAL");
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     if (initialData) {
@@ -74,16 +97,19 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
       setEndDate(initialData.end);
       setComment(initialData.comment);
 
-      const loadedResources: SubResource[] = initialData.items.map((item) => ({
-        id: item.id,
-        type: item.type,
-        resourceCode: item.resourceCode,
-        resourceName: item.resourceName,
-        unit: item.unit,
-        amount: item.amount,
-        unitPrice: item.unitPrice,
-        moneyTypeId: item.moneyTypeId,
-      }));
+      const loadedResources: SubResource[] = initialData.items.map((item) => {
+        fetchResourcesForType(item.type);
+        return {
+          id: item.id,
+          type: item.type,
+          resourceCode: item.resourceCode,
+          resourceName: item.resourceName,
+          unit: item.unit,
+          amount: item.amount,
+          unitPrice: item.unitPrice,
+          moneyTypeId: item.moneyTypeId,
+        };
+      });
 
       setSubResources(loadedResources);
       const maxId = Math.max(0, ...loadedResources.map((r) => r.id));
@@ -97,7 +123,7 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
       type: "MATERIAL",
       resourceCode: "",
       resourceName: "",
-      unit: "pcs",
+      unit: "",
       amount: 0,
       unitPrice: 0,
       moneyTypeId: 1,
@@ -115,6 +141,17 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
     field: keyof SubResource,
     value: any,
   ) => {
+    if (field === "type") {
+      fetchResourcesForType(value);
+      setSubResources(
+        subResources.map((resource) =>
+          resource.id === id
+            ? { ...resource, type: value, resourceName: "", resourceCode: "" }
+            : resource,
+        ),
+      );
+      return;
+    }
     setSubResources(
       subResources.map((resource) =>
         resource.id === id ? { ...resource, [field]: value } : resource,
@@ -122,8 +159,10 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
     );
   };
 
-  const handleResourceNameChange = (id: number, name: string) => {
-    const selectedResource = resources.find((r) => r.name === name);
+  const handleResourceNameChange = (id: number, name: string, type: string) => {
+    const selectedResource = (resourcesCache[type] || []).find(
+      (r) => r.name === name,
+    );
     setSubResources(
       subResources.map((resource) =>
         resource.id === id
@@ -133,6 +172,10 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
               resourceCode: selectedResource
                 ? selectedResource.code
                 : resource.resourceCode,
+              unit:
+                selectedResource && selectedResource.unit
+                  ? selectedResource.unit
+                  : resource.unit,
             }
           : resource,
       ),
@@ -209,11 +252,6 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
   };
 
   if (!isOpen) return null;
-
-  const resourceOptions = resources.map((r) => ({
-    label: r.name,
-    value: r.name,
-  }));
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
@@ -344,7 +382,7 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
                 <thead className="bg-gray-50 border-b border-gray-200">
                   <tr>
                     <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Категория
+                      Ресурс тури
                     </th>
                     <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                       Код
@@ -411,18 +449,27 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
                                 e.target.value,
                               )
                             }
-                            placeholder="Code"
+                            placeholder="Код"
                             className="w-full px-2 py-1.5 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                           />
                         </td>
                         <td className="px-3 py-2">
                           <EditableCombobox
                             value={resource.resourceName}
-                            options={resourceOptions}
+                            options={(resourcesCache[resource.type] || []).map(
+                              (r) => ({
+                                label: r.name,
+                                value: r.name,
+                              }),
+                            )}
                             onChange={(val) =>
-                              handleResourceNameChange(resource.id, val)
+                              handleResourceNameChange(
+                                resource.id,
+                                val,
+                                resource.type,
+                              )
                             }
-                            placeholder="Name"
+                            placeholder="Номи"
                             searchPlaceholder="Ресурс қидириш..."
                             emptyMessage="Ресурс топилмади"
                             allowCustomValue={true}
@@ -436,9 +483,9 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
                             onChange={(val) =>
                               handleResourceChange(resource.id, "unit", val)
                             }
-                            placeholder="Unit"
-                            searchPlaceholder="Search unit..."
-                            emptyMessage="No unit found"
+                            placeholder="Бирлик"
+                            searchPlaceholder="Бирлик қидириш..."
+                            emptyMessage="Бирлик топилмади"
                             allowCustomValue={true}
                           />
                         </td>
