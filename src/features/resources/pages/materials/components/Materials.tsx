@@ -23,9 +23,7 @@ import { MaterialsLoadingState } from "./MaterialsLoadingState";
 import { DataTable } from "@/components/common/DataTable";
 import { api } from "@/shared/lib/axios";
 import { useAppToast } from "@/components/common/Toast";
-import {
-  showRequisitionSuccessToast,
-} from "@/components/common/RequisitionSuccessToastContent";
+import { showRequisitionSuccessToast } from "@/components/common/RequisitionSuccessToastContent";
 import { useToast } from "@/hooks/use-toast";
 import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
 import { useMaterialColumns } from "../hooks/useMaterialColumns";
@@ -190,8 +188,7 @@ const Materials = memo(function Materials() {
 
   const canCreateByRole = useMemo(
     () =>
-      user?.roles?.some((r) => ["ADMIN", "WAREHOUSEMAN"].includes(r)) ??
-      false,
+      user?.roles?.some((r) => ["ADMIN", "WAREHOUSEMAN"].includes(r)) ?? false,
     [user?.roles],
   );
   useEffect(() => {
@@ -600,45 +597,9 @@ const Materials = memo(function Materials() {
     setRequestQty((prev) => ({ ...prev, [key]: value }));
   }, []);
 
-  const handleSourceChange = useCallback(
-    (value: string) => {
-      setRequestSource(value?.toString() ?? "");
-      const ids = allData
-        .filter((m: any) => selectedIds.includes(Number(m.id)))
-        .map((m: any) => Number(m.resourceTypeId))
-        .filter((v: any) => !!v);
-
-      if (!ids.length) return;
-
-      (async () => {
-        try {
-          setRequestLoading(true);
-          setRequestError(null);
-          // Qayta yuklash boshlandi
-          const qs = ids.map((id: number) => `resourceTypeIds=${id}`).join("&");
-          const res = await api.get(`/resources/all?${qs}&sourceId=${value}`);
-          const list = res?.data?.data ?? res?.data ?? [];
-          list.map((item: any) => {
-            const key = Number(
-              item.id ?? item.resourceTypeId ?? item.resourceId ?? 0,
-            );
-            if (requestQty[key] === undefined) {
-              const defaultQty = Math.max(0, item.planRestAmount ?? 0);
-              handleRequestQtyChange(key, defaultQty);
-            }
-          });
-          setRequestItems(Array.isArray(list) ? list : []);
-        } catch (e: any) {
-          setRequestError(
-            e?.response?.data?.message || e.message || "Юклашда хатолик",
-          );
-        } finally {
-          setRequestLoading(false);
-        }
-      })();
-    },
-    [allData, selectedIds],
-  );
+  const handleSourceChange = useCallback((value: string) => {
+    setRequestSource(value?.toString() ?? "");
+  }, []);
 
   const handleImageUploadDialogOpenChange = useCallback((open: boolean) => {
     setImageUploadDialogOpen(open);
