@@ -8,47 +8,49 @@
  * - Infinite scroll: pastga scroll qilganda yangi sahifa yuklanadi
  * - Modallar: Move to Pending, Edit, View, Archive tasdiqlash
  */
-import { useState, useCallback, useEffect, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { useAppToast } from '@/components/common/Toast';
-import { useResourceBoard } from './hooks/useResourceBoard';
-import { useDebounce } from './hooks/useDebounce';
-import { useResourceBoardPermissions } from './hooks/useResourceBoardPermissions';
-import { useResourceBoardModals } from './hooks/useResourceBoardModals';
-import { useInfiniteScroll } from './hooks/useInfiniteScroll';
+import { useState, useCallback, useEffect, useRef } from "react";
+import { useSearchParams } from "react-router-dom";
+import { useAppToast } from "@/components/common/Toast";
+import { useResourceBoard } from "./hooks/useResourceBoard";
+import { useDebounce } from "./hooks/useDebounce";
+import { useResourceBoardPermissions } from "./hooks/useResourceBoardPermissions";
+import { useResourceBoardModals } from "./hooks/useResourceBoardModals";
+import { useInfiniteScroll } from "./hooks/useInfiniteScroll";
 import {
   moveItemToDone,
   acceptPendingItem,
   rejectPendingItem,
-} from './api/resourceBoardApi';
-import { useAuthStore } from '@/features/auth/store/useAuthStore';
-import { useContractors } from '@/features/contractors/hooks/useContractors';
-import { ResourceBoardHeader } from './components/ResourceBoardHeader';
-import { SummaryCards } from './components/SummaryCards';
-import { ResourceBoardContent } from './components/ResourceBoardContent';
-import { MoveToPendingModal } from './components/MoveToPendingModal';
-import { ArchiveConfirmDialog } from './components/ArchiveConfirmDialog';
-import { ImagePreviewDialog } from '../../components/ImagePreviewDialog';
+} from "./api/resourceBoardApi";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
+import { useContractors } from "@/features/contractors/hooks/useContractors";
+import { ResourceBoardHeader } from "./components/ResourceBoardHeader";
+import { SummaryCards } from "./components/SummaryCards";
+import { ResourceBoardContent } from "./components/ResourceBoardContent";
+import { MoveToPendingModal } from "./components/MoveToPendingModal";
+import { ArchiveConfirmDialog } from "./components/ArchiveConfirmDialog";
+import { ImagePreviewDialog } from "../../components/ImagePreviewDialog";
 import type {
   ResourceRequisitionWithUI,
   ResourceRequisitionItem,
   ColumnStatus,
-} from './types';
+} from "./types";
 
 const ResourceBoardPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const toast = useAppToast();
   const { user } = useAuthStore();
-  const isWarehouseman = user?.roles?.includes('WAREHOUSEMAN');
+  const isWarehouseman = user?.roles?.includes("WAREHOUSEMAN");
 
   // ========== Pagination & Search ==========
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(20);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search, 500);
 
   // ========== Data State ==========
-  const [requisitions, setRequisitions] = useState<ResourceRequisitionWithUI[]>([]);
+  const [requisitions, setRequisitions] = useState<ResourceRequisitionWithUI[]>(
+    [],
+  );
   const [totalCount, setTotalCount] = useState(0);
   const [summaryCounts, setSummaryCounts] = useState({
     requests: 0,
@@ -63,7 +65,9 @@ const ResourceBoardPage = () => {
     requisitionId: number;
     fromStatus: ColumnStatus;
   } | null>(null);
-  const [dragOverColumn, setDragOverColumn] = useState<ColumnStatus | null>(null);
+  const [dragOverColumn, setDragOverColumn] = useState<ColumnStatus | null>(
+    null,
+  );
 
   // ========== Archived column visibility ==========
   const [showArchived, setShowArchived] = useState(false);
@@ -74,10 +78,11 @@ const ResourceBoardPage = () => {
 
   // ========== Image Preview Modal ==========
   const [imageModalOpen, setImageModalOpen] = useState(false);
-  const [imagePreviewUrl, setImagePreviewUrl] = useState('');
+  const [imagePreviewUrl, setImagePreviewUrl] = useState("");
 
   // ========== Permissions ==========
-  const { canMoveToPending, canUpdateChildStatus } = useResourceBoardPermissions();
+  const { canMoveToPending, canUpdateChildStatus } =
+    useResourceBoardPermissions();
 
   // ========== Resource Board Data ==========
   const {
@@ -95,7 +100,7 @@ const ResourceBoardPage = () => {
     setTotalCount,
     setSummaryCounts,
     setArchivedRequisitions,
-    setTotalArchivedCount
+    setTotalArchivedCount,
   );
 
   // ========== Modals (Move, Edit, View, Archive) ==========
@@ -105,7 +110,7 @@ const ResourceBoardPage = () => {
     canMoveToPending,
     useCallback(() => {
       if (showArchived) void fetchArchivedRequisitions(true);
-    }, [showArchived, fetchArchivedRequisitions])
+    }, [showArchived, fetchArchivedRequisitions]),
   );
 
   // ========== Vendors (Kontragentlar) — faqat Move/Edit modal ochiq bo'lganda so'rov yuboriladi ==========
@@ -116,7 +121,7 @@ const ResourceBoardPage = () => {
     refetch: refetchVendors,
   } = useContractors(
     { page: 0, size: 100 },
-    { enabled: vendorsModalOpen && !isWarehouseman }
+    { enabled: vendorsModalOpen && !isWarehouseman },
   );
 
   // ========== Infinite Scroll ==========
@@ -153,7 +158,7 @@ const ResourceBoardPage = () => {
   /** URL ?open=ID bo'lsa – shu so'rov accordionini ochish (Materiallar "Resurs so'rash" Toast linkidan kelganda) */
   const openedFromUrlRef = useRef<number | null>(null);
   useEffect(() => {
-    const openIdStr = searchParams.get('open');
+    const openIdStr = searchParams.get("open");
     if (!openIdStr || showArchived) return;
     const openId = Number(openIdStr);
     if (!Number.isFinite(openId)) return;
@@ -164,14 +169,17 @@ const ResourceBoardPage = () => {
     openedFromUrlRef.current = openId;
     setRequisitions((prev) =>
       prev.map((req) =>
-        req.id === openId ? { ...req, isExpanded: true } : req
-      )
+        req.id === openId ? { ...req, isExpanded: true } : req,
+      ),
     );
     void loadItems(openId);
-    setSearchParams((prev) => {
-      prev.delete('open');
-      return prev;
-    }, { replace: true });
+    setSearchParams(
+      (prev) => {
+        prev.delete("open");
+        return prev;
+      },
+      { replace: true },
+    );
   }, [
     searchParams,
     showArchived,
@@ -192,7 +200,7 @@ const ResourceBoardPage = () => {
           const willExpand = before ? !before.isExpanded : true;
 
           const next = prev.map((req) =>
-            req.id === id ? { ...req, isExpanded: !req.isExpanded } : req
+            req.id === id ? { ...req, isExpanded: !req.isExpanded } : req,
           );
 
           if (willExpand && !before?.groups) void loadItems(id);
@@ -205,7 +213,7 @@ const ResourceBoardPage = () => {
           const willExpand = before ? !before.isExpanded : true;
 
           const next = prev.map((req) =>
-            req.id === id ? { ...req, isExpanded: !req.isExpanded } : req
+            req.id === id ? { ...req, isExpanded: !req.isExpanded } : req,
           );
 
           if (willExpand && !before?.groups) void loadItems(id);
@@ -213,12 +221,12 @@ const ResourceBoardPage = () => {
         });
       }
     },
-    [showArchived, setArchivedRequisitions, setRequisitions, loadItems]
+    [showArchived, setArchivedRequisitions, setRequisitions, loadItems],
   );
 
   const handleLoadItems = useCallback(
     (id: number) => void loadItems(id),
-    [loadItems]
+    [loadItems],
   );
 
   /** Jarayonda/Send/Done ustunlarida keyingi statusga o'tkazish */
@@ -226,26 +234,26 @@ const ResourceBoardPage = () => {
     async (
       requisitionId: number,
       item: ResourceRequisitionItem,
-      targetStatus: ColumnStatus
+      targetStatus: ColumnStatus,
     ) => {
       try {
-        if (targetStatus === 'send') {
-          await moveItemToDone(item.id, 'SEND');
-          toast.success('Муваффақиятли', 'Ресурс юборилди');
-        } else if (targetStatus === 'done') {
-          await moveItemToDone(item.id, 'ACCEPTED');
-          toast.success('Муваффақиятли', 'Ресурс якунланди');
+        if (targetStatus === "send") {
+          await moveItemToDone(item.id, "SEND");
+          toast.success("Муваффақиятли", "Ресурс юборилди");
+        } else if (targetStatus === "done") {
+          await moveItemToDone(item.id, "ACCEPTED");
+          toast.success("Муваффақиятли", "Ресурс якунланди");
         } else return;
 
         await loadItems(requisitionId, true);
         await fetchRequisitions(true);
       } catch (error: unknown) {
         const err = error as { response?: { data?: { message?: string } } };
-        const msg = err?.response?.data?.message || 'Ресурс кўчиришда хатолик';
-        toast.error('Хатолик', msg);
+        const msg = err?.response?.data?.message || "Ресурс кўчиришда хатолик";
+        toast.error("Хатолик", msg);
       }
     },
-    [loadItems, fetchRequisitions, toast]
+    [loadItems, fetchRequisitions, toast],
   );
 
   /** Jarayonda elementni tasdiqlash */
@@ -253,16 +261,17 @@ const ResourceBoardPage = () => {
     async (requisitionId: number, item: ResourceRequisitionItem) => {
       try {
         await acceptPendingItem(item.id);
-        toast.success('Муваффақиятли', 'Ресурс тасдиқланди');
+        toast.success("Муваффақиятли", "Ресурс тасдиқланди");
         await loadItems(requisitionId, true);
         await fetchRequisitions(true);
       } catch (error: unknown) {
         const err = error as { response?: { data?: { message?: string } } };
-        const msg = err?.response?.data?.message || 'Ресурс тасдиқлашда хатолик';
-        toast.error('Хатолик', msg);
+        const msg =
+          err?.response?.data?.message || "Ресурс тасдиқлашда хатолик";
+        toast.error("Хатолик", msg);
       }
     },
-    [loadItems, fetchRequisitions, toast]
+    [loadItems, fetchRequisitions, toast],
   );
 
   /** Jarayonda elementni rad etish */
@@ -270,22 +279,23 @@ const ResourceBoardPage = () => {
     async (requisitionId: number, item: ResourceRequisitionItem) => {
       try {
         await rejectPendingItem(item.id);
-        toast.success('Муваффақиятли', 'Ресурс рад этилди');
+        toast.success("Муваффақиятли", "Ресурс рад этилди");
         await loadItems(requisitionId, true);
         await fetchRequisitions(true);
       } catch (error: unknown) {
         const err = error as { response?: { data?: { message?: string } } };
-        const msg = err?.response?.data?.message || 'Ресурс рад этишда хатолик';
-        toast.error('Хатолик', msg);
+        const msg = err?.response?.data?.message || "Ресурс рад этишда хатолик";
+        toast.error("Хатолик", msg);
       }
     },
-    [loadItems, fetchRequisitions, toast]
+    [loadItems, fetchRequisitions, toast],
   );
 
   /** Arxivga o'tkazish – modals hook dan */
   const handleArchive = useCallback(
-    (requisitionId: number) => modals.openArchiveDialog(requisitions, requisitionId),
-    [modals, requisitions]
+    (requisitionId: number) =>
+      modals.openArchiveDialog(requisitions, requisitionId),
+    [modals, requisitions],
   );
 
   /** Rasim preview – bitta handler */
@@ -297,7 +307,7 @@ const ResourceBoardPage = () => {
   // ========== Render ==========
 
   return (
-    <div className="h-full flex flex-col bg-gradient-to-br from-slate-50 to-slate-100">
+    <div className="absolute inset-0 flex flex-col bg-gradient-to-br from-slate-50 to-slate-100 overflow-hidden">
       <ResourceBoardHeader
         search={search}
         page={page}
@@ -310,7 +320,7 @@ const ResourceBoardPage = () => {
         onShowArchivedChange={setShowArchived}
       />
 
-      <div className="sticky top-[73px] z-10 bg-white/95 backdrop-blur-sm border-b border-gray-200 shadow-sm px-6 py-2">
+      <div className="z-10 bg-white/95 backdrop-blur-sm border-b border-gray-200 shadow-sm px-6 py-2 shrink-0">
         <SummaryCards
           requestsCount={summaryCounts.requests}
           inProgressCount={summaryCounts.inProgress}
@@ -319,8 +329,8 @@ const ResourceBoardPage = () => {
         />
       </div>
 
-      <div className="flex-1 overflow-y-auto">
-        <div>
+      <div className="flex-1 overflow-auto">
+        <div className="min-w-fit">
           <ResourceBoardContent
             isLoading={isLoadingRequisitions}
             requisitions={requisitions}
@@ -365,9 +375,15 @@ const ResourceBoardPage = () => {
         onRefreshVendors={refetchVendors}
         onClose={modals.closeMoveModal}
         onConfirm={modals.confirmMove}
-        onVendorChange={(id) => modals.setMoveState((s) => ({ ...s, vendorId: id }))}
-        onGivenAmountChange={(amt) => modals.setMoveState((s) => ({ ...s, givenAmount: amt }))}
-        onUnitPriceChange={(price) => modals.setMoveState((s) => ({ ...s, unitPrice: price }))}
+        onVendorChange={(id) =>
+          modals.setMoveState((s) => ({ ...s, vendorId: id }))
+        }
+        onGivenAmountChange={(amt) =>
+          modals.setMoveState((s) => ({ ...s, givenAmount: amt }))
+        }
+        onUnitPriceChange={(price) =>
+          modals.setMoveState((s) => ({ ...s, unitPrice: price }))
+        }
         onClickImage={handleImageClick}
       />
 
@@ -385,9 +401,15 @@ const ResourceBoardPage = () => {
         onRefreshVendors={refetchVendors}
         onClose={modals.closeEditModal}
         onConfirm={modals.confirmEdit}
-        onVendorChange={(id) => modals.setEditState((s) => ({ ...s, vendorId: id }))}
-        onGivenAmountChange={(amt) => modals.setEditState((s) => ({ ...s, givenAmount: amt }))}
-        onUnitPriceChange={(price) => modals.setEditState((s) => ({ ...s, unitPrice: price }))}
+        onVendorChange={(id) =>
+          modals.setEditState((s) => ({ ...s, vendorId: id }))
+        }
+        onGivenAmountChange={(amt) =>
+          modals.setEditState((s) => ({ ...s, givenAmount: amt }))
+        }
+        onUnitPriceChange={(price) =>
+          modals.setEditState((s) => ({ ...s, unitPrice: price }))
+        }
         onClickImage={handleImageClick}
       />
 

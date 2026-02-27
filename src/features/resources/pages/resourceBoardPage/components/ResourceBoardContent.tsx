@@ -4,13 +4,13 @@
  * - Bo'sh holat (ma'lumot yo'q)
  * - So'rovlar ro'yxati (RequisitionCard) + infinite scroll
  */
-import { memo } from 'react';
-import { RequisitionCard } from './RequisitionCard';
+import { memo } from "react";
+import { RequisitionCard } from "./RequisitionCard";
 import type {
   ResourceRequisitionWithUI,
   ResourceRequisitionItem,
   ColumnStatus,
-} from '../types';
+} from "../types";
 
 interface ResourceBoardContentProps {
   isLoading: boolean;
@@ -21,15 +21,27 @@ interface ResourceBoardContentProps {
   infiniteScrollRef: React.RefObject<HTMLDivElement | null>;
   onToggle: (id: number) => void;
   onLoadItems: (id: number) => void | Promise<void>;
-  onMoveToPending: (requisitionId: number, item: ResourceRequisitionItem) => void;
+  onMoveToPending: (
+    requisitionId: number,
+    item: ResourceRequisitionItem,
+  ) => void;
   onMoveToDone: (
     requisitionId: number,
     item: ResourceRequisitionItem,
-    targetStatus: ColumnStatus
+    targetStatus: ColumnStatus,
   ) => void;
-  onAcceptPending?: (requisitionId: number, item: ResourceRequisitionItem) => void;
-  onRejectPending?: (requisitionId: number, item: ResourceRequisitionItem) => void;
-  onEditInProgress: (requisitionId: number, item: ResourceRequisitionItem) => void;
+  onAcceptPending?: (
+    requisitionId: number,
+    item: ResourceRequisitionItem,
+  ) => void;
+  onRejectPending?: (
+    requisitionId: number,
+    item: ResourceRequisitionItem,
+  ) => void;
+  onEditInProgress: (
+    requisitionId: number,
+    item: ResourceRequisitionItem,
+  ) => void;
   onArchive: (requisitionId: number) => void;
   onViewItem: (requisitionId: number, item: ResourceRequisitionItem) => void;
   onImageClick: (imageUrl: string) => void;
@@ -41,11 +53,13 @@ interface ResourceBoardContentProps {
     fromStatus: ColumnStatus;
   } | null;
   dragOverColumn: ColumnStatus | null;
-  onDragItemChange: (v: {
-    item: ResourceRequisitionItem;
-    requisitionId: number;
-    fromStatus: ColumnStatus;
-  } | null) => void;
+  onDragItemChange: (
+    v: {
+      item: ResourceRequisitionItem;
+      requisitionId: number;
+      fromStatus: ColumnStatus;
+    } | null,
+  ) => void;
   onDragOverColumnChange: (v: ColumnStatus | null) => void;
   /** Arxiv ustuni: ko'rsatiladigan ro'yxat va yuklanish */
   showArchived?: boolean;
@@ -90,7 +104,7 @@ export const ResourceBoardContent = memo(function ResourceBoardContent({
         <div className="flex flex-col items-center gap-3">
           <div className="size-10 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin" />
           <p className="text-sm text-gray-500">
-            {showArchived ? 'Архив юкланмоқда...' : 'Юкланмоқда...'}
+            {showArchived ? "Архив юкланмоқда..." : "Юкланмоқда..."}
           </p>
         </div>
       </div>
@@ -102,7 +116,7 @@ export const ResourceBoardContent = memo(function ResourceBoardContent({
       <div className="flex items-center justify-center py-20">
         <div className="text-center">
           <p className="text-gray-500">
-            {showArchived ? 'Архивда сўровлар йўқ' : 'Маълумот топилмади'}
+            {showArchived ? "Архивда сўровлар йўқ" : "Маълумот топилмади"}
           </p>
         </div>
       </div>
@@ -110,10 +124,10 @@ export const ResourceBoardContent = memo(function ResourceBoardContent({
   }
 
   return (
-    <div className="w-full overflow-x-auto">
+    <div className="w-full">
       <table className="w-full border-collapse bg-white shadow-sm">
-        <thead>
-          <tr className="border-b border-gray-200 bg-gray-50/80">
+        <thead className="sticky top-0 z-10 shadow-sm">
+          <tr className="border-b border-gray-200 bg-gray-50 backdrop-blur-sm">
             <th className="w-10 py-3 px-2 text-left" aria-label="Expand" />
             <th className="w-14 py-3 px-2 text-center text-xs font-semibold text-gray-600 uppercase tracking-wider whitespace-nowrap">
               N#
@@ -155,10 +169,18 @@ export const ResourceBoardContent = memo(function ResourceBoardContent({
               onMoveToPending={showArchived ? () => {} : onMoveToPending}
               onMoveToDone={showArchived ? () => {} : onMoveToDone}
               onAcceptPending={
-                showArchived ? undefined : canUpdateChildStatus ? onAcceptPending : undefined
+                showArchived
+                  ? undefined
+                  : canUpdateChildStatus
+                    ? onAcceptPending
+                    : undefined
               }
               onRejectPending={
-                showArchived ? undefined : canUpdateChildStatus ? onRejectPending : undefined
+                showArchived
+                  ? undefined
+                  : canUpdateChildStatus
+                    ? onRejectPending
+                    : undefined
               }
               onEditInProgress={showArchived ? undefined : onEditInProgress}
               onArchive={showArchived ? undefined : onArchive}
@@ -167,7 +189,9 @@ export const ResourceBoardContent = memo(function ResourceBoardContent({
               draggedItem={showArchived ? null : draggedItem}
               dragOverColumn={showArchived ? null : dragOverColumn}
               onDragItemChange={showArchived ? () => {} : onDragItemChange}
-              onDragOverColumnChange={showArchived ? () => {} : onDragOverColumnChange}
+              onDragOverColumnChange={
+                showArchived ? () => {} : onDragOverColumnChange
+              }
               handleImageClick={onImageClick}
               isLoadingItems={isLoadingItems(req.id)}
             />
