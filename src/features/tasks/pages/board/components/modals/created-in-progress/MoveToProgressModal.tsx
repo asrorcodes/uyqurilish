@@ -9,7 +9,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -19,21 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Search,
-  X,
-  Check,
-  ChevronsUpDown,
-  Plus,
-} from "lucide-react";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { cn } from "@/lib/utils";
 import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
-import { PhoneNumberInput } from "@/components/common/inputs/PhoneNumberInput";
 import type { BoardWorkItem, MoveToProgressRequest } from "./types";
 import {
   useMoveToProgressPermissions,
@@ -52,6 +37,7 @@ import {
   getDisplayName,
   formatDate,
 } from "../../../utils/editWorkOrderModalUtils";
+import { BrigadirSelectField } from "@/components/common/BrigadirSelectField";
 
 interface MoveToProgressModalProps {
   open: boolean;
@@ -196,8 +182,8 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
             </DialogTitle>
           </DialogHeader>
 
-          <div className="flex-1 overflow-y-auto flex gap-4 pr-5">
-            <div className="flex-1 space-y-4">
+          <div className="flex-1 overflow-y-auto flex flex-col gap-4">
+            <div className="order-2 space-y-4">
               <MoveToProgressResourcesSection
                 resourcesOpen={resourcesOpen}
                 setResourcesOpen={setResourcesOpen}
@@ -216,7 +202,7 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
             </div>
 
             {/* Details Sidebar */}
-            <div className="w-80 border-l pl-4">
+            <div className="order-1 border rounded-xl bg-white p-4 shadow-sm">
               <h3 className="font-semibold text-gray-900 mb-4">Детали</h3>
 
               <div className="space-y-4">
@@ -463,229 +449,23 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
                 </div>
 
                 {/* Row 7: Биргадир */}
-                <div>
-                  <label className="block text-xs text-gray-600 mb-1">
-                    Биргадир <span className="text-red-500">*</span>
-                  </label>
-                  <Popover open={brigadirOpen} onOpenChange={setBrigadirOpen}>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        role="combobox"
-                        aria-expanded={brigadirOpen}
-                        className="w-full justify-between h-9 text-sm"
-                      >
-                        {selectedBrigadir ? (
-                          <span className="truncate">
-                            {(selectedBrigadir as any).fullName ||
-                              (selectedBrigadir as any).name}
-                          </span>
-                        ) : (
-                          <span className="text-gray-500">Танланг</span>
-                        )}
-                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent
-                      className="w-[400px] p-0 flex flex-col"
-                      style={{ maxHeight: "400px" }}
-                      align="start"
-                    >
-                      <div
-                        className="flex flex-col"
-                        style={{ height: "400px" }}
-                      >
-                        <div className="px-3 py-2 border-b flex-shrink-0">
-                          <h3 className="font-semibold text-gray-900 mb-2">
-                            Биргадирни танланг
-                          </h3>
-                          <div className="relative">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                            <Input
-                              placeholder="Қидириш..."
-                              value={brigadirSearch}
-                              onChange={(e) =>
-                                setBrigadirSearch(e.target.value)
-                              }
-                              className="pl-9 h-9"
-                            />
-                          </div>
-                        </div>
-                        <div className="overflow-y-auto flex-1 min-h-0">
-                          {!showCreateBrigadir ? (
-                            <>
-                              {filteredBrigadirs.length > 0 ? (
-                                filteredBrigadirs.map((chief: any) => {
-                                  const name =
-                                    chief.fullName || chief.name || "";
-                                  const jobTitle = chief.jobTitle || "";
-                                  const phone = chief.phoneNumber || "";
-                                  const firstLetter = name
-                                    .charAt(0)
-                                    .toUpperCase();
-                                  const isSelected = bossId === chief.id;
-
-                                  return (
-                                    <button
-                                      key={chief.id}
-                                      type="button"
-                                      onClick={() => {
-                                        setBossId(chief.id);
-                                        setBrigadirOpen(false);
-                                        setBrigadirSearch("");
-                                      }}
-                                      className={cn(
-                                        "w-full flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-gray-100 transition-colors text-left",
-                                        isSelected && "bg-blue-50",
-                                      )}
-                                    >
-                                      <div className="flex-shrink-0 w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white font-semibold">
-                                        {firstLetter}
-                                      </div>
-                                      <div className="flex-1 min-w-0">
-                                        <div className="flex items-center gap-2">
-                                          <span className="font-semibold text-gray-900 truncate">
-                                            {name}
-                                          </span>
-                                          {jobTitle && (
-                                            <span className="text-gray-500 text-sm whitespace-nowrap">
-                                              ({jobTitle})
-                                            </span>
-                                          )}
-                                        </div>
-                                        {phone && (
-                                          <div className="text-gray-500 text-sm mt-0.5">
-                                            {phone}
-                                          </div>
-                                        )}
-                                      </div>
-                                      {isSelected && (
-                                        <Check className="h-4 w-4 text-blue-600 flex-shrink-0" />
-                                      )}
-                                    </button>
-                                  );
-                                })
-                              ) : (
-                                <div className="p-4 text-center space-y-3">
-                                  <div className="text-sm text-gray-500">
-                                    Натижа топилмади
-                                  </div>
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => setShowCreateBrigadir(true)}
-                                    className="w-full"
-                                  >
-                                    <Plus className="h-4 w-4 mr-2" />
-                                    Янги биргадир қўшиш
-                                  </Button>
-                                </div>
-                              )}
-                            </>
-                          ) : (
-                            <div className="p-4 space-y-3">
-                              <div className="flex items-center justify-between mb-2">
-                                <h4 className="font-semibold text-sm text-gray-900">
-                                  Янги биргадир қўшиш
-                                </h4>
-                                <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  onClick={() => {
-                                    setShowCreateBrigadir(false);
-                                    setNewBrigadirData({
-                                      fullName: "",
-                                      phoneNumber: "",
-                                      password: "default123@",
-                                      buildingIds: buildingId
-                                        ? [buildingId]
-                                        : [],
-                                      salary: null,
-                                      moneyTypeId: 1,
-                                      jobTitle: "",
-                                      roles: [],
-                                      comment: null,
-                                    });
-                                  }}
-                                  className="h-6 w-6 p-0"
-                                >
-                                  <X className="h-4 w-4" />
-                                </Button>
-                              </div>
-
-                              <div className="space-y-2">
-                                <div>
-                                  <label className="block text-xs text-gray-600 mb-1">
-                                    Ф.И.Ш{" "}
-                                    <span className="text-red-500">*</span>
-                                  </label>
-                                  <Input
-                                    value={newBrigadirData.fullName}
-                                    onChange={(e) =>
-                                      setNewBrigadirData({
-                                        ...newBrigadirData,
-                                        fullName: e.target.value,
-                                      })
-                                    }
-                                    placeholder="Тўлиқ исм"
-                                    className="h-8 text-sm"
-                                  />
-                                </div>
-
-                                <div>
-                                  <label className="block text-xs text-gray-600 mb-1">
-                                    Телефон рақами{" "}
-                                    <span className="text-red-500">*</span>
-                                  </label>
-                                  <PhoneNumberInput
-                                    value={newBrigadirData.phoneNumber}
-                                    onChange={(val) =>
-                                      setNewBrigadirData({
-                                        ...newBrigadirData,
-                                        phoneNumber: val,
-                                      })
-                                    }
-                                    placeholder="+998 (XX) XXX-XX-XX"
-                                    className="h-8 text-sm"
-                                  />
-                                </div>
-
-                                <div>
-                                  <label className="block text-xs text-gray-600 mb-1">
-                                    Касби{" "}
-                                    <span className="text-red-500">*</span>
-                                  </label>
-                                  <Input
-                                    value={newBrigadirData.jobTitle}
-                                    onChange={(e) =>
-                                      setNewBrigadirData({
-                                        ...newBrigadirData,
-                                        jobTitle: e.target.value,
-                                      })
-                                    }
-                                    placeholder="Касби"
-                                    className="h-8 text-sm"
-                                  />
-                                </div>
-                              </div>
-
-                              <Button
-                                size="sm"
-                                onClick={handleCreateBrigadir}
-                                disabled={creatingBrigadir}
-                                className="w-full bg-[#635bff] hover:bg-[#5548e6] text-white"
-                              >
-                                {creatingBrigadir
-                                  ? "Сакланилмоқда..."
-                                  : "Қўшиш"}
-                              </Button>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </PopoverContent>
-                  </Popover>
-                </div>
+                <BrigadirSelectField
+                  open={brigadirOpen}
+                  onOpenChange={setBrigadirOpen}
+                  search={brigadirSearch}
+                  onSearchChange={setBrigadirSearch}
+                  filteredBrigadirs={filteredBrigadirs}
+                  bossId={bossId}
+                  onBossIdChange={setBossId}
+                  selectedBrigadir={selectedBrigadir}
+                  showCreateBrigadir={showCreateBrigadir}
+                  onShowCreateBrigadirChange={setShowCreateBrigadir}
+                  newBrigadirData={newBrigadirData}
+                  onNewBrigadirDataChange={setNewBrigadirData}
+                  creatingBrigadir={creatingBrigadir}
+                  onCreateBrigadir={handleCreateBrigadir}
+                  buildingId={buildingId}
+                />
 
                 {/* Row 8: Саналар */}
                 <div className="grid grid-cols-2 gap-3">

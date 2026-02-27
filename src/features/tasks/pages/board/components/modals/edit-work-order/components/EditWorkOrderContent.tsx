@@ -245,8 +245,49 @@ export const EditWorkOrderContent = memo(function EditWorkOrderContent(
   } = props;
 
   return (
-    <div className="flex-1 overflow-y-auto flex gap-4 pr-5">
-      <div className="flex-1 space-y-4">
+    <div className="flex-1 overflow-y-auto flex flex-col gap-4 pr-5">
+      <DetailsSidebar
+        fetching={fetching}
+        buildingId={buildingId}
+        buildingSectionId={buildingSectionId}
+        onBuildingIdChange={(id) => {
+          setBuildingId(id);
+          setBuildingSectionId(null);
+        }}
+        onBuildingSectionIdChange={setBuildingSectionId}
+        buildings={buildings}
+        buildingSection={buildingSection}
+        categoryName={categoryName}
+        unit={unit}
+        amount={amount}
+        unitPrice={unitPrice}
+        workOrderDetail={workOrderDetail}
+        work={work}
+        brigadirOpen={brigadirOpen}
+        onBrigadirOpenChange={setBrigadirOpen}
+        brigadirSearch={brigadirSearch}
+        onBrigadirSearchChange={setBrigadirSearch}
+        filteredBrigadirs={filteredBrigadirs}
+        bossId={bossId}
+        onBossIdChange={setBossId}
+        selectedBrigadir={selectedBrigadir ?? null}
+        onDetailsDirty={() => setIsDetailsDirty(true)}
+        showCreateBrigadir={showCreateBrigadir}
+        onShowCreateBrigadirChange={setShowCreateBrigadir}
+        newBrigadirData={newBrigadirData}
+        onNewBrigadirDataChange={setNewBrigadirData}
+        creatingBrigadir={creatingBrigadir}
+        onCreateBrigadir={handleCreateBrigadir}
+        startDate={startDate}
+        endDate={endDate}
+        comment={comment}
+        onStartDateChange={setStartDate}
+        onEndDateChange={setEndDate}
+        onCommentChange={setComment}
+        className="w-full border rounded-xl p-4 shadow-sm border-gray-200 pl-4"
+      />
+
+      <div className="space-y-4">
         <ResourcesSection
           open={resourcesOpen}
           onOpenChange={setResourcesOpen}
@@ -344,46 +385,6 @@ export const EditWorkOrderContent = memo(function EditWorkOrderContent(
           onReportClick={() => setReportOpen(true)}
         />
       </div>
-
-      <DetailsSidebar
-        fetching={fetching}
-        buildingId={buildingId}
-        buildingSectionId={buildingSectionId}
-        onBuildingIdChange={(id) => {
-          setBuildingId(id);
-          setBuildingSectionId(null);
-        }}
-        onBuildingSectionIdChange={setBuildingSectionId}
-        buildings={buildings}
-        buildingSection={buildingSection}
-        categoryName={categoryName}
-        unit={unit}
-        amount={amount}
-        unitPrice={unitPrice}
-        workOrderDetail={workOrderDetail}
-        work={work}
-        brigadirOpen={brigadirOpen}
-        onBrigadirOpenChange={setBrigadirOpen}
-        brigadirSearch={brigadirSearch}
-        onBrigadirSearchChange={setBrigadirSearch}
-        filteredBrigadirs={filteredBrigadirs}
-        bossId={bossId}
-        onBossIdChange={setBossId}
-        selectedBrigadir={selectedBrigadir ?? null}
-        onDetailsDirty={() => setIsDetailsDirty(true)}
-        showCreateBrigadir={showCreateBrigadir}
-        onShowCreateBrigadirChange={setShowCreateBrigadir}
-        newBrigadirData={newBrigadirData}
-        onNewBrigadirDataChange={setNewBrigadirData}
-        creatingBrigadir={creatingBrigadir}
-        onCreateBrigadir={handleCreateBrigadir}
-        startDate={startDate}
-        endDate={endDate}
-        comment={comment}
-        onStartDateChange={setStartDate}
-        onEndDateChange={setEndDate}
-        onCommentChange={setComment}
-      />
     </div>
   );
 });
