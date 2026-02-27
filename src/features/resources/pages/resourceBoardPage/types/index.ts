@@ -1,4 +1,4 @@
-export type ResourceRequisitionStatus = 'ACCEPTED' | string;
+export type ResourceRequisitionStatus = "ACCEPTED" | string;
 
 export interface ResourceRequisition {
   id: number;
@@ -11,7 +11,7 @@ export interface ResourceRequisition {
 }
 
 export interface ResourceRequisitionListMetadataOther {
-  type: 'REQUESTS' | 'IN_PROGRESS' | 'SEND' | 'DONE';
+  type: "REQUESTS" | "IN_PROGRESS" | "SEND" | "DONE";
   count: number;
 }
 
@@ -29,7 +29,11 @@ export interface ResourceRequisitionListResponse {
   metadata: ResourceRequisitionListMetadata;
 }
 
-export type ResourceRequisitionItemStatus = 'PENDING' | 'ASSIGNED' | 'DONE' | string;
+export type ResourceRequisitionItemStatus =
+  | "PENDING"
+  | "ASSIGNED"
+  | "DONE"
+  | string;
 
 export interface ResourceRequisitionItem {
   id: number;
@@ -79,6 +83,7 @@ export interface ResourceRequisitionItemDetail {
   counterpartyName?: string | null;
   counterpartyId?: number | null;
   unitPrice?: number | null;
+  planPrice?: number | null;
 }
 
 export interface ResourceRequisitionItemDetailResponse {
@@ -94,7 +99,7 @@ export type ResourceRequisitionWithUI = ResourceRequisition & {
   groups?: ResourceRequisitionItemsGroups;
 };
 
-export type ColumnStatus = 'request' | 'inProgress' | 'send' | 'done';
+export type ColumnStatus = "request" | "inProgress" | "send" | "done";
 
 export interface ResourceRequestPermission {
   isMadeResources?: boolean;
