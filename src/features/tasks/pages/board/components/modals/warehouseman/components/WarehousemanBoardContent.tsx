@@ -96,8 +96,58 @@ export const WarehousemanBoardContent = ({
 
   return (
     <>
-      <div className="flex-1 overflow-y-auto flex gap-4 pr-5">
-        <div className="flex-1 space-y-4">
+      <div className="flex-1 overflow-y-auto flex flex-col gap-4 pr-5">
+        {/* Details + progress (reusable sidebar in card) */}
+        <DetailsSidebar
+          fetching={fetching}
+          buildingId={buildingId}
+          buildingSectionId={buildingSectionId}
+          onBuildingIdChange={setBuildingId}
+          onBuildingSectionIdChange={setBuildingSectionId}
+          buildings={buildings}
+          buildingSection={buildingSection}
+          categoryName={categoryName}
+          unit={unit}
+          amount={amount}
+          unitPrice={unitPrice}
+          workOrderDetail={workOrderDetail}
+          work={work}
+          brigadirOpen={false}
+          onBrigadirOpenChange={() => {}}
+          brigadirSearch=""
+          onBrigadirSearchChange={() => {}}
+          filteredBrigadirs={[]}
+          bossId={bossId}
+          onBossIdChange={() => {}}
+          selectedBrigadir={null}
+          onDetailsDirty={() => {}}
+          showCreateBrigadir={false}
+          onShowCreateBrigadirChange={() => {}}
+          newBrigadirData={{
+            fullName: "",
+            phoneNumber: "",
+            password: "default123@",
+            buildingIds: [],
+            salary: null,
+            moneyTypeId: 1,
+            jobTitle: "",
+            roles: [],
+            comment: null,
+          }}
+          onNewBrigadirDataChange={() => {}}
+          creatingBrigadir={false}
+          onCreateBrigadir={() => {}}
+          startDate={startDate}
+          endDate={endDate}
+          comment={comment}
+          onStartDateChange={setStartDate}
+          onEndDateChange={setEndDate}
+          onCommentChange={setComment}
+          className="w-full border rounded-xl p-4 shadow-sm border-gray-200 pl-4"
+        />
+
+        {/* Resources, History, Files — stacked like ViewCreatedWork */}
+        <div className="space-y-4">
           <ResourcesSection
             open={resourcesOpen}
             onOpenChange={setResourcesOpen}
@@ -188,55 +238,8 @@ export const WarehousemanBoardContent = ({
             onReportClick={() => {}}
           />
         </div>
-
-        <DetailsSidebar
-          fetching={fetching}
-          buildingId={buildingId}
-          buildingSectionId={buildingSectionId}
-          onBuildingIdChange={setBuildingId}
-          onBuildingSectionIdChange={setBuildingSectionId}
-          buildings={buildings}
-          buildingSection={buildingSection}
-          categoryName={categoryName}
-          unit={unit}
-          amount={amount}
-          unitPrice={unitPrice}
-          workOrderDetail={workOrderDetail}
-          work={work}
-          brigadirOpen={false}
-          onBrigadirOpenChange={() => {}}
-          brigadirSearch=""
-          onBrigadirSearchChange={() => {}}
-          filteredBrigadirs={[]}
-          bossId={bossId}
-          onBossIdChange={() => {}}
-          selectedBrigadir={null}
-          onDetailsDirty={() => {}}
-          showCreateBrigadir={false}
-          onShowCreateBrigadirChange={() => {}}
-          newBrigadirData={{
-            fullName: "",
-            phoneNumber: "",
-            password: "default123@",
-            buildingIds: [],
-            salary: null,
-            moneyTypeId: 1,
-            jobTitle: "",
-            roles: [],
-            comment: null,
-          }}
-          onNewBrigadirDataChange={() => {}}
-          creatingBrigadir={false}
-          onCreateBrigadir={() => {}}
-          startDate={startDate}
-          endDate={endDate}
-          comment={comment}
-          onStartDateChange={setStartDate}
-          onEndDateChange={setEndDate}
-          onCommentChange={setComment}
-        />
       </div>
     </>
   );
-};
+}
 
