@@ -44,6 +44,9 @@ export const useEmployeesPageCreateModal = ({
   const [editingEmployeeId, setEditingEmployeeId] = useState<number | null>(
     null,
   );
+  const [editingEmployee, setEditingEmployee] = useState<EmployeeItem | null>(
+    null,
+  );
 
   const openModal = useCallback(() => {
     setModalData(INITIAL_MODAL_DATA);
@@ -54,6 +57,7 @@ export const useEmployeesPageCreateModal = ({
 
   /** Row bosilganda tahrirlash modali ochiladi */
   const openEditModal = useCallback((employee: EmployeeItem) => {
+    setEditingEmployee(employee);
     setModalData({
       fullName: employee.fullName,
       phoneNumber: employee.phoneNumber,
@@ -146,7 +150,9 @@ export const useEmployeesPageCreateModal = ({
       roles: modalData.roles,
       comment: modalData.comment ?? null,
       status: modalData.status,
-      ...(modalData.password?.trim() ? { password: modalData.password } : {}),
+      ...(modalData.password?.trim()
+        ? { password: modalData.password }
+        : { password: editingEmployee?.password }),
     };
 
     const result = await updateEmployee(editingEmployeeId, updateData);
