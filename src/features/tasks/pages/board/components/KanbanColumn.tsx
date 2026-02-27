@@ -308,12 +308,12 @@ export const KanbanColumn = memo(
                     : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"
                 }`}
                 title={
-                  showArchived ? "Arxivni yashirish" : "Arxivni ko'rsatish"
+                  showArchived ? "Архивни яшириш" : "Архивни кўрсатиш"
                 }
               >
                 <Archive className="h-3.5 w-3.5" />
                 <span className="whitespace-nowrap">
-                  {showArchived ? "Arxivni berkitish" : "Arxivni ko'rish"}
+                  {showArchived ? "Архивни беркитиш" : "Архивни кўриш"}
                 </span>
               </button>
             )}

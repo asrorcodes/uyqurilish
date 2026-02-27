@@ -1,13 +1,4 @@
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Package,
   ChevronDown,
@@ -40,10 +31,6 @@ export const ViewCreatedWorkContent = ({
     canManageResources,
     // core data
     workDetail,
-    buildingId,
-    buildingSectionId,
-    buildings,
-    buildingSection,
     // dropdowns
     resourcesOpen,
     setResourcesOpen,
@@ -93,169 +80,98 @@ export const ViewCreatedWorkContent = ({
     (planAmount > 0 ? (completedAmount / planAmount) * 100 : 0);
   const progress = Math.min(100, Math.max(0, rawProgress));
 
+  const totalSum =
+    (workDetail?.amount ?? work.amount ?? 0) *
+    (workDetail?.unitPrice ?? 0);
+
   return (
     <>
       <div className="flex-1 overflow-y-auto flex flex-col gap-4">
-        {/* Details (top card) */}
-        <div className="border rounded-xl bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between mb-4 gap-4">
-            <h3 className="font-semibold text-gray-900 text-base">
+        {/* Details (top card) — compact, text-based like Warehouseman */}
+        <div className="border rounded-xl bg-white p-4 shadow-sm space-y-4">
+          <div className="flex items-center justify-between gap-4">
+            <h3 className="font-semibold text-gray-900 text-base flex items-center gap-2">
               Детали
               {fetching && (
-                <span className="ml-2 text-xs text-gray-500">
+                <span className="text-xs text-gray-500">
                   (юкланмоқда...)
                 </span>
               )}
             </h3>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
             <div>
-              <label className="block text-xs text-gray-600 mb-1">
-                Объект номи
-              </label>
-              <Select value={buildingId?.toString() || ""} disabled>
-                <SelectTrigger className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed">
-                  <SelectValue>
-                    {workDetail?.buildingName ||
-                      work.buildingName ||
-                      "Танланмаган"}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {buildings.map((building) => (
-                    <SelectItem key={building.id} value={String(building.id)}>
-                      {building.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div className="text-xs text-gray-600 mb-1">Объект номи</div>
+              <div className="text-sm font-medium text-gray-900 truncate">
+                {workDetail?.buildingName ||
+                  work.buildingName ||
+                  "Танланмаган"}
+              </div>
             </div>
-
             <div>
-              <label className="block text-xs text-gray-600 mb-1">
-                Объект бўлими
-              </label>
-              <Select value={buildingSectionId?.toString() || ""} disabled>
-                <SelectTrigger className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed">
-                  <SelectValue>
-                    {workDetail?.buildingSectionName ||
-                      work.buildingSectionName ||
-                      "Танланмаган"}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {buildingSection.map((section: any) => (
-                    <SelectItem key={section.id} value={String(section.id)}>
-                      {section.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div className="text-xs text-gray-600 mb-1">Объект бўлими</div>
+              <div className="text-sm font-medium text-gray-900 truncate">
+                {workDetail?.buildingSectionName ||
+                  work.buildingSectionName ||
+                  "Танланмаган"}
+              </div>
             </div>
-
             <div>
-              <label className="block text-xs text-gray-600 mb-1">
-                Иш категорияси
-              </label>
-              <Input
-                value={workDetail?.workCategory || work.categoryName || ""}
-                readOnly
-                className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
-              />
+              <div className="text-xs text-gray-600 mb-1">Иш категорияси</div>
+              <div className="text-sm font-medium text-gray-900 truncate">
+                {workDetail?.workCategory || work.categoryName || "—"}
+              </div>
             </div>
-
             <div>
-              <label className="block text-xs text-gray-600 mb-1">
-                Иш бирлиги
-              </label>
-              <Input
-                value={workDetail?.unit || work.unit || ""}
-                readOnly
-                className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs text-gray-600 mb-1">
-                Иш миқдори
-              </label>
-              <Input
-                value={formatNumber(workDetail?.amount || work.amount)}
-                readOnly
-                className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs text-gray-600 mb-1">
-                Бирлик нархи
-              </label>
-              <Input
-                value={
-                  workDetail
-                    ? formatNumber(workDetail.unitPrice)
-                    : fetching
-                      ? "Юкланмоқда..."
-                      : "—"
-                }
-                readOnly
-                className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs text-gray-600 mb-1">
-                Бошланиш сана
-              </label>
-              <Input
-                type="date"
-                value={formatDate(workDetail?.startDate)}
-                readOnly
-                className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs text-gray-600 mb-1">
-                Тугаш сана
-              </label>
-              <Input
-                type="date"
-                value={formatDate(workDetail?.endDate)}
-                readOnly
-                className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs text-gray-600 mb-1">
-                Умумий сумма
-              </label>
-              <Input
-                value={
-                  workDetail
-                    ? `${formatNumber(
-                        (workDetail.amount || 0) * (workDetail.unitPrice || 0),
-                      )} UZS`
-                    : fetching
-                      ? "Юкланмоқда..."
-                      : "—"
-                }
-                readOnly
-                className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed font-semibold"
-              />
+              <div className="text-xs text-gray-600 mb-1">Умумий сумма</div>
+              <div className="text-sm font-semibold text-gray-900">
+                {workDetail
+                  ? `${formatNumberWithDecimals(totalSum)} UZS`
+                  : fetching
+                    ? "Юкланмоқда..."
+                    : "—"}
+              </div>
             </div>
           </div>
 
-          <div className="mt-4">
-            <label className="block text-xs text-gray-600 mb-1">Изоҳ</label>
-            <Textarea
-              value={workDetail?.comment || ""}
-              readOnly
-              placeholder={fetching ? "Юкланмоқда..." : "Изоҳ мавжуд эмас"}
-              className="min-h-[60px] text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
-            />
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+            <div>
+              <div className="text-xs text-gray-600 mb-1">Иш бирлиги</div>
+              <div className="text-sm font-medium text-gray-900">
+                {workDetail?.unit || work.unit || "—"}
+              </div>
+            </div>
+            <div>
+              <div className="text-xs text-gray-600 mb-1">Иш миқдори</div>
+              <div className="text-sm font-medium text-gray-900">
+                {formatNumber(workDetail?.amount || work.amount)}{" "}
+                {workDetail?.unit || work.unit || ""}
+              </div>
+            </div>
+            <div>
+              <div className="text-xs text-gray-600 mb-1">Бошланиш сана</div>
+              <div className="text-sm font-medium text-gray-900">
+                {formatDate(workDetail?.startDate)}
+              </div>
+            </div>
+            <div>
+              <div className="text-xs text-gray-600 mb-1">Тугаш сана</div>
+              <div className="text-sm font-medium text-gray-900">
+                {formatDate(workDetail?.endDate)}
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div className="text-xs text-gray-600 mb-1">Изоҳ</div>
+            <div className="text-sm text-gray-900 bg-gray-50 rounded-lg px-3 py-2 min-h-[44px]">
+              {workDetail?.comment
+                ? workDetail.comment
+                : fetching
+                  ? "Юкланмоқда..."
+                  : "Изоҳ мавжуд эмас"}
+            </div>
           </div>
         </div>
 

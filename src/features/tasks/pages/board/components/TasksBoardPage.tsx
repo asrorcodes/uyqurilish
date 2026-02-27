@@ -241,17 +241,28 @@ const TasksBoardPage = () => {
   /** Ролга қараб устун номларини ўзгартириш: омборчида CREATED/IN_PROGRESS номи бошқача, фореманда FINISHED "ЯКУНЛАНДИ" */
   const columnTitleOverrides = useMemo(() => {
     if (isWarehouseman) {
-      return { CREATED: "Жараёнда", IN_PROGRESS: "Кутилмоқда" } as Partial<
+      return {
+        CREATED: "Жараёнда",
+        IN_PROGRESS: "Кутилмоқда",
+        ARCHIVED: "Архив",
+      } as Partial<
         Record<"CREATED" | "IN_PROGRESS" | "FINISHED" | "ARCHIVED", string>
       >;
     }
     if (isForeman) {
       // FOREMAN uchun: FINISHED ustunini "Яkunlandi" deb ataymiz (endi "Кутилмоқда" emas)
-      return { FINISHED: "ЯКУНЛАНДИ" } as Partial<
+      return {
+        FINISHED: "ЯКУНЛАНДИ",
+        ARCHIVED: "Архив",
+      } as Partial<
         Record<"CREATED" | "IN_PROGRESS" | "FINISHED" | "ARCHIVED", string>
       >;
     }
-    return undefined;
+    return {
+      ARCHIVED: "Архив",
+    } as Partial<
+      Record<"CREATED" | "IN_PROGRESS" | "FINISHED" | "ARCHIVED", string>
+    >;
   }, [isWarehouseman, isForeman]);
 
   return (
