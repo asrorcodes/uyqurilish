@@ -7,6 +7,7 @@ import { Toaster } from "@/components/ui/toaster";
 import {
   ArrowLeft,
   ArrowRight,
+  LogOut,
   MessageCircle,
   Package,
   Paperclip,
@@ -31,6 +32,7 @@ import {
   type SelectionsResourceItem,
 } from "@/features/tasks/pages/board/api/boardApi";
 import { api } from "@/shared/lib/axios";
+import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 
 // Sahifa nomlarini URL bilan bog'lab olamiz
 const pageTitles: Record<string, string> = {
@@ -72,11 +74,12 @@ export interface ChatMessage {
 }
 
 const MainLayout = memo(function MainLayout() {
-  const { user } = useAuthStore();
+  const { user, logout } = useAuthStore();
   const isWarehouseman = user?.roles?.includes("WAREHOUSEMAN");
   const isForeman = user?.roles?.includes("FOREMAN");
   const isPTO = user?.roles?.includes("PTO");
   const location = useLocation();
+  const [showPtoLogoutDialog, setShowPtoLogoutDialog] = useState(false);
   const { state, toggleSidebar } = useSidebar();
   const sidebarRef = useRef<HTMLDivElement>(null);
   const [sidebarWidth, setSidebarWidth] = useState(0);
@@ -470,6 +473,19 @@ const MainLayout = memo(function MainLayout() {
             <div className="flex items-center gap-4 flex-1">
               <h1 className="text-xl font-semibold">{pageTitle}</h1>
 
+              {/* PTO: sidebar yo'q — headerda chiqish tugmasi */}
+              {isPTO && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="ml-auto gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
+                  onClick={() => setShowPtoLogoutDialog(true)}
+                >
+                  <LogOut className="size-4" />
+                  Чиқиш
+                </Button>
+              )}
+
               {/* Board page selection actions */}
               {isBoardPage && boardHeader && boardHeader.selectedCount > 0 && (
                 <div className="flex items-center gap-3 ml-auto">
@@ -618,6 +634,22 @@ const MainLayout = memo(function MainLayout() {
           </header>
         )}
 
+        {/* PTO: header ko'rinmasa (objects/chiefs/contractors) — fixed chiqish tugmasi (chap pastda) */}
+        {isPTO &&
+          (isObjectsPage || isChiefsDetailPage || isContractorsPage) && (
+            <div className="fixed bottom-5 left-5 z-[100]">
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300 bg-white shadow"
+                onClick={() => setShowPtoLogoutDialog(true)}
+              >
+                <LogOut className="size-4" />
+                Чиқиш
+              </Button>
+            </div>
+          )}
+
         {/* Sahifalar chiqadigan joy */}
         <main className="relative flex-1 bg-gray-50 dark:bg-gray-900">
           <Outlet />
@@ -651,6 +683,21 @@ const MainLayout = memo(function MainLayout() {
             selectedCount={requestItems.length}
           />
         )}
+
+        {/* PTO: chiqish tasdiqlash dialogi */}
+        <ConfirmDialog
+          open={showPtoLogoutDialog}
+          onOpenChange={setShowPtoLogoutDialog}
+          onConfirm={() => {
+            logout();
+            setShowPtoLogoutDialog(false);
+          }}
+          title="Ростан чиқишни хоҳлайсизми?"
+          description="Тизимдан чиқишни тасдиқлайсизми?"
+          confirmText="Тасдиқлаш"
+          cancelText="Бекор қилиш"
+          variant="destructive"
+        />
 
         <div className="fixed bottom-5 right-5 z-50">
           <Popover open={chatVisibility} onOpenChange={setChatVisibility}>

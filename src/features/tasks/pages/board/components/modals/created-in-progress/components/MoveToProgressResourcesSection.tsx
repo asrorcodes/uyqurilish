@@ -142,7 +142,7 @@ export const MoveToProgressResourcesSection = memo(
                     {resourcesLoading && (
                       <tr>
                         <td colSpan={12} className="p-0">
-                          <div className="min-h-[140px] flex">
+                          <div className="min-h-[140px] flex w-full justify-center">
                             <BoardLoadingState title="Юкланмоқда..." subtitle="" />
                           </div>
                         </td>
