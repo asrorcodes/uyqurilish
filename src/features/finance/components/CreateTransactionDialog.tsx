@@ -47,6 +47,11 @@ interface TransactionDialogProps {
   onSuccess?: () => void;
   onSubmit?: (payload: any, isEdit: boolean) => Promise<void>;
   initialData?: TransactionItem | null;
+  onConvert?: (
+    buildingId: number | null,
+    moneyTypeId: number | null,
+    amount: string,
+  ) => void;
 }
 
 export const TransactionDialog = ({
@@ -59,6 +64,7 @@ export const TransactionDialog = ({
   onSuccess,
   onSubmit,
   initialData,
+  onConvert,
 }: TransactionDialogProps) => {
   const [transactionType, setTransactionType] = useState<"INCOME" | "EXPENSE">(
     "EXPENSE",
@@ -128,14 +134,37 @@ export const TransactionDialog = ({
         setIsConfirmed(false);
         setSelectedFiles([]);
       }
+    } else {
+      // Dialog yopilganda statelarni tozalash
+      setTransactionType("EXPENSE");
+      setAmount("");
+      setBuildingId(null);
+      setResponsiblePersonId(null);
+      setSelectedTags([]);
+      setNotes("");
+      setIsConfirmed(false);
+      setSelectedFiles([]);
+      setMoneyTypeId(null);
     }
   }, [open, initialData, moneyTypes]);
 
   // Format amount with thousand separators
   const formatAmount = (value: string) => {
-    const numbers = value.replace(/[^\d]/g, "");
-    if (!numbers) return "";
-    return numbers.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    if (!value) return "";
+    const stringValue = String(value);
+
+    // Raqamlar va bitta nuqtani qoldirish
+    const cleaned = stringValue.replace(/[^\d.]/g, "");
+    if (!cleaned) return "";
+
+    const parts = cleaned.split(".");
+    const integerPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+
+    // Kasr qismi mavjud bo'lsa uni ham qo'shamiz
+    if (parts.length > 1) {
+      return `${integerPart}.${parts[1]}`;
+    }
+    return integerPart;
   };
 
   const handleAmountChange = (value: string) => {
@@ -217,10 +246,24 @@ export const TransactionDialog = ({
   return (
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-[450px] max-h-[85vh] overflow-y-auto p-0">
-        <DialogHeader className="px-5 py-3.5 border-b">
-          <DialogTitle className="text-base font-semibold">
+        <DialogHeader className="px-5 py-3.5 border-b flex flex-row items-center justify-start gap-2 space-y-0">
+          <DialogTitle className="text-base font-semibold m-0 leading-none">
             {isEditMode ? "Operatsiyani tahrirlash" : "Operatsiya qo'shish"}
           </DialogTitle>
+          {initialData?.type === "INCOME" && onConvert && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                onConvert(buildingId, moneyTypeId, amount.replace(/,/g, ""));
+                onOpenChange(false);
+              }}
+              className="h-8 text-xs font-medium text-orange-600 border-orange-200 hover:bg-orange-50 ml-auto mr-8"
+            >
+              Konvertatsiya qilish
+            </Button>
+          )}
         </DialogHeader>
 
         <div className="px-5 py-4 space-y-3.5">

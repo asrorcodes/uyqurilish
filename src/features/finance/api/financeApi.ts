@@ -141,6 +141,29 @@ export const uploadDocument = async (id: number, file: File): Promise<void> => {
 };
 
 // ======================================
+// BALANCES API
+// ======================================
+
+export interface BuildingBalanceItem {
+  id: number;
+  code: string;
+  amount: number;
+}
+
+export interface BuildingBalance {
+  id: number;
+  name: string;
+  balanceItems: BuildingBalanceItem[];
+}
+
+export const getBuildingBalances = async (
+  id: number,
+): Promise<BuildingBalance> => {
+  const res = await api.get(`/accountants/buildings/${id}/balances`);
+  return res.data.data;
+};
+
+// ======================================
 // CURRENCY EXCHANGE API
 // ======================================
 

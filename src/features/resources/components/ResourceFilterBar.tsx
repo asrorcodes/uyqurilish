@@ -9,7 +9,6 @@ import {
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Search, Plus, Package, Settings2 } from 'lucide-react';
-import { TablePagination } from '@/components/common/TablePagination';
 
 interface FilterOption {
   id: number;
@@ -79,11 +78,6 @@ export const ResourceFilterBar = memo(
     selectedCount,
     onRequestClick,
     onSettingsClick,
-    page,
-    size,
-    total,
-    onPageChange,
-    onSizeChange,
     isForeman,
   }: ResourceFilterBarProps) => {
     const handleSearchInputChange = useCallback(
@@ -95,7 +89,7 @@ export const ResourceFilterBar = memo(
 
     return (
       <div className="flex-shrink-0 bg-white border-b shadow-sm">
-        <div className="grid grid-cols-9 items-center gap-2 p-2 bg-white">
+        <div className={`grid grid-cols-7 ${!canCreate && 'grid-cols-6'} items-center gap-2 p-2`}>
           {/* Search */}
           <div className="relative flex-1">
             <Search
@@ -192,21 +186,6 @@ export const ResourceFilterBar = memo(
             <Settings2 size={16} />
             Устунлар
           </Button>
-
-          {/* Pagination - only show if pagination props are provided */}
-          {total !== undefined && total > 0 && page !== undefined && size !== undefined && onPageChange && onSizeChange && (
-            <TablePagination
-              className="col-span-2"
-              page={page}
-              size={size}
-              total={total}
-              onPageChange={onPageChange}
-              onSizeChange={(newSize) => {
-                onSizeChange(newSize);
-                onPageChange(0);
-              }}
-            />
-          )}
         </div>
       </div>
     );

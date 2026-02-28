@@ -74,6 +74,11 @@ const FinancePage = () => {
     useState(false);
   const [currencyConversionDialogOpen, setCurrencyConversionDialogOpen] =
     useState(false);
+  const [conversionInitialData, setConversionInitialData] = useState<{
+    buildingId?: number | null;
+    moneyTypeId?: number | null;
+    amount?: string;
+  } | null>(null);
 
   // ========== Filters & transactions ==========
   const filters = useFinanceFilters();
@@ -665,20 +670,35 @@ const FinancePage = () => {
       {/* Currency Conversion Dialog */}
       <CurrencyConversionDialog
         open={currencyConversionDialogOpen}
-        onOpenChange={setCurrencyConversionDialogOpen}
+        onOpenChange={(open) => {
+          setCurrencyConversionDialogOpen(open);
+          if (!open) {
+            setConversionInitialData(null);
+          }
+        }}
         moneyTypes={moneyTypes}
         buildings={buildings}
         onSuccess={refetch}
+        initialData={conversionInitialData}
       />
 
       <TransactionDialog
         open={dialogOpen}
-        onOpenChange={setDialogOpen}
+        onOpenChange={(open) => {
+          setDialogOpen(open);
+          if (!open) {
+            setSelectedTransaction(null);
+          }
+        }}
         buildings={buildings}
         responsiblePersons={employees}
         moneyTypes={moneyTypes}
         tagOptions={tagOptions}
         initialData={selectedTransaction}
+        onConvert={(buildingId, moneyTypeId, amount) => {
+          setConversionInitialData({ buildingId, moneyTypeId, amount });
+          setCurrencyConversionDialogOpen(true);
+        }}
         onSubmit={async (payload, isEdit) => {
           if (isEdit) {
             const result = await updateTransaction(
