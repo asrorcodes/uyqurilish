@@ -6,6 +6,7 @@ export interface UseMoveToProgressResourcesParams {
   open: boolean;
   work: { requiredWorkId?: number; id: number } | null;
   amount: number;
+  unitPrice?: number;
 }
 
 /**
@@ -15,11 +16,13 @@ export function useMoveToProgressResources({
   open,
   work,
   amount,
+  unitPrice,
 }: UseMoveToProgressResourcesParams) {
   const [workAmount, setWorkAmountState] = useState(amount);
   const hasAutoSelectedRef = useRef(false);
   const previousEstimateAmountsRef = useRef<Record<number, number | null>>({});
   const abortControllerRef = useRef<AbortController | null>(null);
+  const unitPriceRef = useRef<number | undefined>(unitPrice);
 
   const {
     tab,
@@ -41,11 +44,12 @@ export function useMoveToProgressResources({
     workAmount,
   });
 
+  // Faqat modal ochilganda workAmount ni amount dan olamiz; Иш миқдори keyin o'zgarsa API chaqirilmaydi
   useEffect(() => {
     if (work && open) {
       setWorkAmountState(amount);
     }
-  }, [work, open, amount]);
+  }, [work, open]); // amount ni dependency dan chiqardik — o'zgarganda API so'rov yuborilmasin
 
   useEffect(() => {
     if (
@@ -119,9 +123,12 @@ export function useMoveToProgressResources({
     }
   }, [open]);
 
+  // Иш миқдори o'zgarganda API so'rov yuborilmaydi (talab bo'yicha)
+
+  // unitPrice o'zgarganda API so'rovini qayta yuborish
   useEffect(() => {
     if (!open || !work) return;
-    if (amount === workAmount) return;
+    if (unitPrice === undefined || unitPrice === unitPriceRef.current) return;
 
     const timeoutId = setTimeout(async () => {
       if (abortControllerRef.current) {
@@ -130,13 +137,13 @@ export function useMoveToProgressResources({
       const newAbortController = new AbortController();
       abortControllerRef.current = newAbortController;
       try {
-        setWorkAmountState(amount);
+        unitPriceRef.current = unitPrice;
         hasAutoSelectedRef.current = false;
-        await refetchResources(amount, newAbortController.signal);
+        await refetchResources(workAmount, newAbortController.signal);
       } catch (error: unknown) {
         const err = error as { name?: string };
         if (err.name !== "CanceledError" && err.name !== "AbortError") {
-          console.error("Error refetching resources:", error);
+          console.error("Error refetching resources on unitPrice change:", error);
         }
       } finally {
         if (abortControllerRef.current === newAbortController) {
@@ -146,7 +153,7 @@ export function useMoveToProgressResources({
     }, 500);
 
     return () => clearTimeout(timeoutId);
-  }, [amount, open, work]);
+  }, [unitPrice, open, work, workAmount, refetchResources]);
 
   const summaryConsumeItems = useMemo(
     () =>

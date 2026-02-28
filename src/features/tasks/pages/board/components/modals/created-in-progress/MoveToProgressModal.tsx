@@ -9,9 +9,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
 import type { BoardWorkItem, MoveToProgressRequest } from "./types";
 import {
   useMoveToProgressPermissions,
@@ -32,6 +32,8 @@ import {
   formatDate,
 } from "../../../utils/editWorkOrderModalUtils";
 import { BrigadirSelectField } from "@/components/common/BrigadirSelectField";
+import { ChevronDown, ChevronUp, FileText } from "lucide-react";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
 
 interface MoveToProgressModalProps {
   open: boolean;
@@ -56,6 +58,12 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
   permissions,
 }: MoveToProgressModalProps) {
   const [resourcesOpen, setResourcesOpen] = useState(true);
+  const [detailsOpen, setDetailsOpen] = useState(true);
+
+  const { user } = useAuthStore();
+  const canEditDetails = (user?.roles ?? []).some(
+    (r) => String(r).toUpperCase() === "ADMIN" || String(r).toUpperCase() === "FOREMAN",
+  );
 
   const form = useMoveToProgressForm({ work, open });
   const { effectivePermissions } = useMoveToProgressPermissions({
@@ -66,6 +74,7 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
     open,
     work,
     amount: form.amount,
+    unitPrice: form.unitPrice,
   });
   const brigadir = useMoveToProgressBrigadir({
     work,
@@ -178,16 +187,34 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
         >
           <DialogHeader>
             <DialogTitle className="text-xl truncate">
-              {work.workType} ({work.unit})
+            <button className="text-blue-500 border border-blue-500 rounded-md px-2 py-1 text-sm mr-2"> {work.categoryName}</button> {work.workType} ({work.unit})
             </DialogTitle>
           </DialogHeader>
 
           <div className="flex-1 overflow-y-auto flex flex-col gap-4">
             <div className="space-y-4">
-              {/* Details card: rows 1–3 + editable fields */}
-              <div className="border rounded-xl bg-white p-4 shadow-sm space-y-4">
-                <h3 className="font-semibold text-gray-900">Детали</h3>
+              {/* Асосий маълумотлар — dropdown */}
+              <div className="border rounded-lg overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setDetailsOpen(!detailsOpen)}
+                  className="w-full flex items-center justify-between px-4 py-3 bg-gray-50 hover:bg-gray-100 transition-colors"
+                >
+                  <div className="flex items-center gap-2">
+                    <FileText size={18} className="text-gray-600" />
+                    <span className="font-medium text-gray-900">
+                      Асосий маълумотлар
+                    </span>
+                  </div>
+                  {detailsOpen ? (
+                    <ChevronUp size={20} className="text-gray-500" />
+                  ) : (
+                    <ChevronDown size={20} className="text-gray-500" />
+                  )}
+                </button>
 
+                {detailsOpen && (
+                  <div className="p-4 bg-white space-y-4">
                 {/* Row 1 */}
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                   <div>
@@ -200,21 +227,48 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
                   </div>
                   <div>
                     <div className="text-xs text-gray-600 mb-1">
-                      Объект бўлими <span className="text-red-500">*</span>
+                      Иш миқдори
                     </div>
-                    <div className="text-sm font-medium text-gray-900 truncate">
-                      {sectionName}
-                    </div>
+                    {canEditDetails ? (
+                      <>
+                        <FormattedNumberInput
+                          value={amount}
+                          onChange={(value) => setAmount(value ?? 0)}
+                          placeholder="0"
+                          className="h-9 text-sm"
+                          allowDecimals={true}
+                        />
+                        {unit || work.unit ? (
+                          <span className="text-xs text-gray-500 mt-1 block">
+                            {unit || work.unit || ""}
+                          </span>
+                        ) : null}
+                      </>
+                    ) : (
+                      <div className="text-sm font-medium text-gray-900">
+                        {formatNumber(amount)} {unit || work.unit || ""}
+                      </div>
+                    )}
                   </div>
                   <div>
                     <div className="text-xs text-gray-600 mb-1">
                       Бирлик нархи
                     </div>
-                    <div className="text-sm font-medium text-gray-900">
-                      {unitPrice
-                        ? `${formatNumber(unitPrice)} UZS`
-                        : "—"}
-                    </div>
+                    {canEditDetails ? (
+                      <FormattedNumberInput
+                        value={unitPrice}
+                        onChange={(value) => setUnitPrice(value)}
+                        placeholder="0"
+                        className="h-9 text-sm"
+                        allowDecimals={true}
+                      />
+                    ) : (
+                      <div className="text-sm font-medium text-gray-900">
+                        {unitPrice
+                          ? `${formatNumber(unitPrice)} UZS`
+                          : "—"}
+                      </div>
+                    )}
                   </div>
                   <div>
                     <div className="text-xs text-gray-600 mb-1">Умумий сумма</div>
@@ -228,152 +282,153 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
 
                 {/* Row 2 */}
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-                  <div>
+                <div>
                     <div className="text-xs text-gray-600 mb-1">
-                      Иш миқдори
+                      Объект бўлими <span className="text-red-500">*</span>
                     </div>
-                    <div className="text-sm font-medium text-gray-900">
-                      {formatNumber(plannedAmount)} {work.unit || ""}
+                    <div className="text-sm font-medium text-gray-900 truncate">
+                      {sectionName}
                     </div>
                   </div>
+                
                   <div>
-                    <BrigadirSelectField
-                      open={brigadirOpen}
-                      onOpenChange={setBrigadirOpen}
-                      search={brigadirSearch}
-                      onSearchChange={setBrigadirSearch}
-                      filteredBrigadirs={filteredBrigadirs}
-                      bossId={bossId}
-                      onBossIdChange={setBossId}
-                      selectedBrigadir={selectedBrigadir}
-                      showCreateBrigadir={showCreateBrigadir}
-                      onShowCreateBrigadirChange={setShowCreateBrigadir}
-                      newBrigadirData={newBrigadirData}
-                      onNewBrigadirDataChange={setNewBrigadirData}
-                      creatingBrigadir={creatingBrigadir}
-                      onCreateBrigadir={handleCreateBrigadir}
-                      buildingId={buildingId}
-                    />
+                    {/* <div className="text-xs text-gray-600 mb-1">Бригадир</div> */}
+                    {canEditDetails ? (
+                      <BrigadirSelectField
+                        open={brigadirOpen}
+                        onOpenChange={setBrigadirOpen}
+                        search={brigadirSearch}
+                        onSearchChange={setBrigadirSearch}
+                        filteredBrigadirs={filteredBrigadirs}
+                        bossId={bossId}
+                        onBossIdChange={setBossId}
+                        selectedBrigadir={selectedBrigadir}
+                        showCreateBrigadir={showCreateBrigadir}
+                        onShowCreateBrigadirChange={setShowCreateBrigadir}
+                        newBrigadirData={newBrigadirData}
+                        onNewBrigadirDataChange={setNewBrigadirData}
+                        creatingBrigadir={creatingBrigadir}
+                        onCreateBrigadir={handleCreateBrigadir}
+                        buildingId={buildingId}
+                      />
+                    ) : (
+                      <div className="text-sm font-medium text-gray-900">
+                        {selectedBrigadir?.name ?? "—"}
+                      </div>
+                    )}
                   </div>
                   <div>
                     <div className="text-xs text-gray-600 mb-1">
                       Бошланиш сана <span className="text-red-500">*</span>
                     </div>
-                    <Input
-                      type="date"
-                      value={startDate ? formatDate(startDate) : ""}
-                      onChange={(e) => setStartDate(e.target.value)}
-                      className="h-9 text-sm"
-                    />
+                    {canEditDetails ? (
+                      <Input
+                        type="date"
+                        value={startDate ? formatDate(startDate) : ""}
+                        onChange={(e) => setStartDate(e.target.value)}
+                        className="h-9 text-sm"
+                      />
+                    ) : (
+                      <div className="text-sm font-medium text-gray-900">
+                        {startDate ? formatDate(startDate) : "—"}
+                      </div>
+                    )}
                   </div>
                   <div>
                     <div className="text-xs text-gray-600 mb-1">
                       Тугаш сана <span className="text-red-500">*</span>
                     </div>
-                    <Input
-                      type="date"
-                      value={endDate ? formatDate(endDate) : ""}
-                      onChange={(e) => setEndDate(e.target.value)}
-                      min={new Date().toISOString().split("T")[0]}
-                      className="h-9 text-sm"
-                    />
+                    {canEditDetails ? (
+                      <Input
+                        type="date"
+                        value={endDate ? formatDate(endDate) : ""}
+                        onChange={(e) => setEndDate(e.target.value)}
+                        min={new Date().toISOString().split("T")[0]}
+                        className="h-9 text-sm"
+                      />
+                    ) : (
+                      <div className="text-sm font-medium text-gray-900">
+                        {endDate ? formatDate(endDate) : "—"}
+                      </div>
+                    )}
                   </div>
                 </div>
 
-                {/* Row 3: Progress (same style as EditWorkOrder) */}
-                <div className="space-y-3 border-2 border-gray-200 rounded-md p-3">
-                  <div>
-                    <label className="block text-sm font-bold text-gray-600 mb-2">
-                      Бажарилиш
-                    </label>
-                    <div className="mb-3">
-                      <div
-                        className={cn(
-                          "h-2 bg-gray-100 rounded-full overflow-hidden border-2 transition-all",
-                          progress >= 100 && "border-green-500",
-                          progress >= 20 && progress < 100 && "border-yellow-500",
-                          progress < 20 && "border-red-500",
-                        )}
-                      >
+                {/* Row 3: Progress va Изоҳ бир қаторда (flex) */}
+                <div className="flex flex-col md:flex-row gap-3">
+                  <div className="flex-1 min-w-0 space-y-3 border-2 border-gray-200 rounded-md p-3">
+                    <div>
+                      <div className="flex items-center justify-between">
+                      <label className="block text-sm font-bold text-gray-600 mb-2">
+                        Бажарилиш
+                      </label>
+                       <span className="flex items-center gap-2">
+                       <span className="text-gray-500 text-xs">Бажарилган фоиз:</span>
+                        <span className="font-semibold text-gray-900 text-xs">
+                          {formatNumber(progress)}%
+                        </span>
+                       </span>
+                      </div>
+                     
+                      <div className="mb-3">
                         <div
                           className={cn(
-                            "h-full transition-all",
-                            progress >= 100 && "bg-green-500",
-                            progress >= 20 && progress < 100 && "bg-yellow-500",
-                            progress < 20 && "bg-red-500",
+                            "h-2 bg-gray-100 rounded-full overflow-hidden border-2 transition-all",
+                            progress >= 100 && "border-green-500",
+                            progress >= 20 && progress < 100 && "border-yellow-500",
+                            progress < 20 && "border-red-500",
                           )}
-                          style={{
-                            width: `${Math.min(100, Math.max(0, progress))}%`,
-                          }}
-                        />
-                      </div>
-                    </div>
-                    <div className="mt-2 pt-2 border-t border-gray-100">
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                        <div className="flex items-center justify-between">
-                          <span className="text-gray-500">Бажарилган фоиз:</span>
-                          <span className="font-semibold text-gray-900">
-                            {formatNumber(progress)}%
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-gray-500">Бажарилган миқдор:</span>
-                          <span className="font-semibold text-gray-900">
-                            {formatNumber(completedAmount)} {unit || work.unit || ""}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-gray-500">Режа бўйича миқдор:</span>
-                          <span className="font-semibold text-gray-900">
-                            {formatNumber(plannedAmount)} {unit || work.unit || ""}
-                          </span>
+                        >
+                          <div
+                            className={cn(
+                              "h-full transition-all",
+                              progress >= 100 && "bg-green-500",
+                              progress >= 20 && progress < 100 && "bg-yellow-500",
+                              progress < 20 && "bg-red-500",
+                            )}
+                            style={{
+                              width: `${Math.min(100, Math.max(0, progress))}%`,
+                            }}
+                          />
                         </div>
                       </div>
+                      <div className="mt-2 pt-2 border-t border-gray-100">
+                        <div className="flex justify-between text-xs">
+                        
+                          <div className="flex items-center gap-2">
+                            <span className="text-gray-500">Бажарилган миқдор:</span>
+                            <span className="font-semibold text-gray-900">
+                              {formatNumber(completedAmount)} {unit || work.unit || ""}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-gray-500">Режа бўйича миқдор:</span>
+                            <span className="font-semibold text-gray-900">
+                              {formatNumber(plannedAmount)} {unit || work.unit || ""}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   </div>
-                </div>
-
-                {/* Editable fields: amount, unit price, brigadir, dates, comment */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs text-gray-600 mb-1">
-                      Жараёнга олинаётган миқдор
-                    </label>
-                    <FormattedNumberInput
-                      value={amount}
-                      onChange={(value) => {
-                        setAmount(value);
-                      }}
-                      placeholder="0"
-                      className="h-9 text-sm"
-                      allowDecimals={true}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs text-gray-600 mb-1">
-                      Бирлик нархи (жараён)
-                    </label>
-                    <FormattedNumberInput
-                      value={unitPrice}
-                      onChange={(value) => setUnitPrice(value)}
-                      placeholder="0"
-                      className="h-9 text-sm"
-                      allowDecimals={true}
-                    />
+                  <div className="flex-1 min-w-0">
+                    <div className="text-xs text-gray-600 mb-1">Изоҳ</div>
+                    {canEditDetails ? (
+                      <Textarea
+                        value={comment}
+                        onChange={(e) => setComment(e.target.value)}
+                        placeholder="Изоҳ қолдиринг..."
+                        className="min-h-[100px] text-sm w-full"
+                      />
+                    ) : (
+                      <div className="text-sm font-medium text-gray-900 min-h-[100px] p-3 rounded-md border border-gray-200 bg-gray-50 whitespace-pre-wrap">
+                        {comment || "—"}
+                      </div>
+                    )}
                   </div>
                 </div>
-
-                <div>
-                  <label className="block text-xs text-gray-600 mb-1">
-                    Изоҳ
-                  </label>
-                  <Textarea
-                    value={comment}
-                    onChange={(e) => setComment(e.target.value)}
-                    placeholder="1-2 қаторли маълумот..."
-                    className="min-h-[80px] text-sm"
-                  />
-                </div>
+                  </div>
+                )}
               </div>
 
               {/* Row 4: Resources dropdown section */}
@@ -409,6 +464,7 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
               createdWorkOrderId != null && summaryConsumeItems.length > 0
             }
             submitDisabled={
+              !canEditDetails ||
               loading ||
               consumeLoading ||
               !effectivePermissions?.isCreate ||
