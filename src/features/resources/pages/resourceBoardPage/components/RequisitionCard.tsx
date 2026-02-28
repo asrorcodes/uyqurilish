@@ -146,11 +146,22 @@ export const RequisitionCard = memo(function RequisitionCard({
         <td className="py-2 px-3 align-middle text-sm font-medium text-gray-900">
           {requisition.id}
         </td>
-        <td className="py-2 px-3 align-middle text-sm text-gray-900 truncate max-w-[180px]" title={requisition.buildingName ?? undefined}>
+        <td
+          className="py-2 px-3 align-middle text-sm text-gray-900 truncate max-w-[180px]"
+          title={requisition.buildingName ?? undefined}
+        >
           {requisition.buildingName ?? "—"}
         </td>
-        <td className="py-2 px-3 align-middle text-sm text-gray-700 truncate max-w-[200px]" title={requisition.comment ?? undefined}>
+        <td
+          className="py-2 px-3 align-middle text-sm text-gray-700 truncate max-w-[200px]"
+          title={requisition.comment ?? undefined}
+        >
           {requisition.comment?.trim() || "—"}
+        </td>
+        <td className="py-2 px-3 align-middle text-sm text-gray-700 whitespace-nowrap">
+          {requisition.createdAt != null
+            ? formatDate(requisition.createdAt)
+            : "—"}
         </td>
         <td className="py-2 px-3 align-middle text-sm text-gray-700 whitespace-nowrap">
           {formatDate(requisition.date)}
@@ -158,9 +169,7 @@ export const RequisitionCard = memo(function RequisitionCard({
         <td className="py-2 px-3 align-middle text-sm font-medium text-gray-900">
           {requisition.count}
         </td>
-        <td className="py-2 px-3 align-middle text-sm text-gray-700 whitespace-nowrap">
-          {requisition.createdAt != null ? formatDate(requisition.createdAt) : "—"}
-        </td>
+
         <td className="py-2 px-3 align-middle text-center">
           <span
             className={`inline-block px-2 py-0.5 text-xs font-semibold rounded-full border ${statusBadgeClass}`}
@@ -168,7 +177,10 @@ export const RequisitionCard = memo(function RequisitionCard({
             {statusLabels[requisition.status]}
           </span>
         </td>
-        <td className="py-2 px-2 align-middle text-center w-24" onClick={(e) => e.stopPropagation()}>
+        <td
+          className="py-2 px-2 align-middle text-center w-24"
+          onClick={(e) => e.stopPropagation()}
+        >
           {requisition.status === "ACCEPTED" && onArchive && (
             <button
               onClick={handleArchive}
@@ -188,7 +200,9 @@ export const RequisitionCard = memo(function RequisitionCard({
             {isLoadingItems ? (
               <div className="p-8 flex flex-col items-center justify-center gap-3">
                 <Loader2 className="size-8 animate-spin text-blue-500" />
-                <p className="text-sm text-gray-500">Маълумотлар юкланмоқда...</p>
+                <p className="text-sm text-gray-500">
+                  Маълумотлар юкланмоқда...
+                </p>
               </div>
             ) : requisition.groups ? (
               <div className="p-3">

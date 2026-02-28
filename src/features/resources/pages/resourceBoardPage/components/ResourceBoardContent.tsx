@@ -142,13 +142,13 @@ export const ResourceBoardContent = memo(function ResourceBoardContent({
               Изоҳ
             </th>
             <th className="py-3 px-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider whitespace-nowrap">
-              Етказиб бериш санаси
-            </th>
-            <th className="py-3 px-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider whitespace-nowrap">
-              Сўровлар сони
-            </th>
-            <th className="py-3 px-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider whitespace-nowrap">
               Яратилган
+            </th>
+            <th className="py-3 px-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider whitespace-nowrap">
+              Етказиш сана
+            </th>
+            <th className="py-3 px-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider whitespace-nowrap">
+              Сони
             </th>
             <th className="py-3 px-3 text-center text-xs font-semibold text-gray-600 uppercase tracking-wider whitespace-nowrap">
               Статус
