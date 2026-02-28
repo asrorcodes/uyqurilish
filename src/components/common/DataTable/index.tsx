@@ -532,12 +532,12 @@ export function DataTable<
         className="space-y-4 w-full"
         style={{ maxWidth: windowWidth >= 1600 ? calculateMaxWidth() : '100%' }}
       >
-        <div className="w-full rounded-md">
-          <div className="inline-block align-middle min-w-full">
+        <div className="w-full rounded-md overflow-hidden">
+          <div className="w-full align-middle">
             <Table
               ref={tableRef}
-              className="border-collapse"
-              style={{ tableLayout: 'fixed' }}
+              className="border-collapse w-full"
+              style={{ tableLayout: 'fixed', width: '100%' }}
             >
               <colgroup>
                 <col style={{ width: '20px' }} />

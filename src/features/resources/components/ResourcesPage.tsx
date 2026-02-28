@@ -60,7 +60,7 @@ const ResourcesPage = () => {
   }, [tab]);
 
   return (
-    <div>
+    <div className="flex flex-col flex-1 min-h-0">
       {isPTO && (
         <div className="flex-shrink-0 px-4 py-2 border-b border-gray-200 bg-white">
           <div className="flex flex-wrap items-center gap-2">

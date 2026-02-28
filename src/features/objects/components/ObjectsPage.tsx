@@ -8,12 +8,14 @@
  * - BuildingDialog: yaratish/tahrirlash
  * - BuildingDeleteConfirmDialog: o'chirish tasdiqlash
  */
-import { Plus, Folder } from 'lucide-react';
+import { Plus, Folder, LogOut } from 'lucide-react';
 import { useState, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAppToast } from '@/components/common/Toast';
 import { useNavigate } from 'react-router-dom';
+import { useAuthStore } from '@/features/auth/store/useAuthStore';
+import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
 import { useBuildings } from '../hooks/useBuildings';
 import { useBuildingSectionsCounts } from '../hooks/useBuildingSectionsCounts';
 import { BuildingDialog } from './BuildingDialog';
@@ -36,6 +38,9 @@ import type {
 const ObjectsPage = () => {
   const toast = useAppToast();
   const navigate = useNavigate();
+  const { user, logout } = useAuthStore();
+  const isPTO = user?.roles?.includes('PTO');
+  const [showPtoLogoutDialog, setShowPtoLogoutDialog] = useState(false);
 
   // ========== Qidiruv ==========
   const [searchText, setSearchText] = useState('');
@@ -145,15 +150,44 @@ const ObjectsPage = () => {
               </p>
             </div>
           </div>
-          <Button
-            onClick={handleAddNew}
-            className="flex items-center gap-2 bg-[#635bff] hover:bg-[#5548e6] text-white h-9"
-          >
-            <Plus size={16} />
-            Янги объект
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              onClick={handleAddNew}
+              className="flex items-center gap-2 bg-[#635bff] hover:bg-[#5548e6] text-white h-9"
+            >
+              <Plus size={16} />
+              Янги объект
+            </Button>
+            {isPTO && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300 h-9"
+                onClick={() => setShowPtoLogoutDialog(true)}
+              >
+                <LogOut size={16} />
+                Чиқиш
+              </Button>
+            )}
+          </div>
         </div>
       </div>
+
+      {isPTO && (
+        <ConfirmDialog
+          open={showPtoLogoutDialog}
+          onOpenChange={setShowPtoLogoutDialog}
+          onConfirm={() => {
+            logout();
+            setShowPtoLogoutDialog(false);
+          }}
+          title="Ростан чиқишни хоҳлайсизми?"
+          description="Тизимдан чиқишни тасдиқлайсизми?"
+          confirmText="Тасдиқлаш"
+          cancelText="Бекор қилиш"
+          variant="destructive"
+        />
+      )}
 
       <div className="flex-1 overflow-y-auto p-6">
         <div className="mb-6">

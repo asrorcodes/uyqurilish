@@ -19,23 +19,21 @@ export const EditWorkOrderModalFooter = memo(
     disabled,
   }: EditWorkOrderModalFooterProps) {
     return (
-      <div className="flex justify-end items-center pt-4 border-t">
-        <div className="flex gap-2">
-          <Button
-            variant="outline"
-            onClick={onClose}
-            disabled={loading}
-          >
-            Ёпиш
-          </Button>
-          <Button
-            onClick={onSubmit}
-            disabled={disabled}
-            className="bg-[#635bff] text-white"
-          >
-            {loading ? "Сакланилмоқда..." : "Саклаш"}
-          </Button>
-        </div>
+      <div className="flex justify-end gap-2 pt-4 border-t">
+        <Button
+          variant="outline"
+          onClick={onClose}
+          disabled={loading}
+        >
+          Ёпиш
+        </Button>
+        <Button
+          onClick={onSubmit}
+          disabled={disabled}
+          className="bg-[#635bff] text-white hover:bg-[#5548e6]"
+        >
+          {loading ? "Сакланилмоқда..." : "Саклаш"}
+        </Button>
       </div>
     );
   },

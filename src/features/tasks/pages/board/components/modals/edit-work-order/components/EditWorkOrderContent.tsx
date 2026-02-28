@@ -1,7 +1,9 @@
 /**
- * EditWorkOrderModal — asosiy kontent: Resources, PrePayments, History, Files va DetailsSidebar.
+ * EditWorkOrderModal — asosiy kontent: Асосий маълумотлар (collapsible), Resources, PrePayments, History, Files.
+ * UI — MoveToProgressModal га мос: collapsible "Асосий маълумотлар", border rounded-lg, ChevronUp/Down.
  */
 import { memo } from "react";
+import { ChevronDown, ChevronUp, FileText } from "lucide-react";
 import { ResourcesSection } from "../../../ResourcesSection";
 import { PrePaymentsSection } from "../../../PrePaymentsSection";
 import { HistorySection } from "../../../HistorySection";
@@ -17,6 +19,8 @@ export interface EditWorkOrderContentProps {
   isWarehouseman: boolean;
   isForeman: boolean;
   fetching: boolean;
+  detailsOpen: boolean;
+  setDetailsOpen: (v: boolean) => void;
   // Resources
   resourcesOpen: boolean;
   setResourcesOpen: (v: boolean) => void;
@@ -137,6 +141,8 @@ export const EditWorkOrderContent = memo(function EditWorkOrderContent(
     isWarehouseman,
     isForeman,
     fetching,
+    detailsOpen,
+    setDetailsOpen,
     resourcesOpen,
     setResourcesOpen,
     refetchResources,
@@ -243,44 +249,70 @@ export const EditWorkOrderContent = memo(function EditWorkOrderContent(
   } = props;
 
   return (
-    <div className="flex-1 overflow-y-auto flex flex-col gap-4 pr-5">
-      <DetailsSidebar
-        fetching={fetching}
-        buildingId={buildingId}
-        buildingSectionId={buildingSectionId}
-        buildings={buildings}
-        buildingSection={buildingSection}
-        categoryName={categoryName}
-        unit={unit}
-        amount={amount}
-        unitPrice={unitPrice}
-        workOrderDetail={workOrderDetail}
-        work={work}
-        brigadirOpen={brigadirOpen}
-        onBrigadirOpenChange={setBrigadirOpen}
-        brigadirSearch={brigadirSearch}
-        onBrigadirSearchChange={setBrigadirSearch}
-        filteredBrigadirs={filteredBrigadirs}
-        bossId={bossId}
-        onBossIdChange={setBossId}
-        selectedBrigadir={selectedBrigadir ?? null}
-        onDetailsDirty={() => setIsDetailsDirty(true)}
-        showCreateBrigadir={showCreateBrigadir}
-        onShowCreateBrigadirChange={setShowCreateBrigadir}
-        newBrigadirData={newBrigadirData}
-        onNewBrigadirDataChange={setNewBrigadirData}
-        creatingBrigadir={creatingBrigadir}
-        onCreateBrigadir={handleCreateBrigadir}
-        startDate={startDate}
-        endDate={endDate}
-        comment={comment}
-        onStartDateChange={setStartDate}
-        onEndDateChange={setEndDate}
-        onCommentChange={setComment}
-        className="w-full border rounded-xl p-4 shadow-sm border-gray-200 pl-4"
-      />
-
+    <div className="flex-1 overflow-y-auto flex flex-col gap-4">
       <div className="space-y-4">
+        {/* Асосий маълумотлар — collapsible (MoveToProgressModal га мос) */}
+        <div className="border rounded-lg overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setDetailsOpen(!detailsOpen)}
+            className="w-full flex items-center justify-between px-4 py-3 bg-gray-50 hover:bg-gray-100 transition-colors"
+          >
+            <div className="flex items-center gap-2">
+              <FileText size={18} className="text-gray-600" />
+              <span className="font-medium text-gray-900">
+                Асосий маълумотлар
+              </span>
+            </div>
+            {detailsOpen ? (
+              <ChevronUp size={20} className="text-gray-500" />
+            ) : (
+              <ChevronDown size={20} className="text-gray-500" />
+            )}
+          </button>
+
+          {detailsOpen && (
+            <div className="p-4 bg-white">
+              <DetailsSidebar
+                fetching={fetching}
+                buildingId={buildingId}
+                buildingSectionId={buildingSectionId}
+                buildings={buildings}
+                buildingSection={buildingSection}
+                categoryName={categoryName}
+                unit={unit}
+                amount={amount}
+                unitPrice={unitPrice}
+                workOrderDetail={workOrderDetail}
+                work={work}
+                brigadirOpen={brigadirOpen}
+                onBrigadirOpenChange={setBrigadirOpen}
+                brigadirSearch={brigadirSearch}
+                onBrigadirSearchChange={setBrigadirSearch}
+                filteredBrigadirs={filteredBrigadirs}
+                bossId={bossId}
+                onBossIdChange={setBossId}
+                selectedBrigadir={selectedBrigadir ?? null}
+                onDetailsDirty={() => setIsDetailsDirty(true)}
+                showCreateBrigadir={showCreateBrigadir}
+                onShowCreateBrigadirChange={setShowCreateBrigadir}
+                newBrigadirData={newBrigadirData}
+                onNewBrigadirDataChange={setNewBrigadirData}
+                creatingBrigadir={creatingBrigadir}
+                onCreateBrigadir={handleCreateBrigadir}
+                startDate={startDate}
+                endDate={endDate}
+                comment={comment}
+                onStartDateChange={setStartDate}
+                onEndDateChange={setEndDate}
+                onCommentChange={setComment}
+                hideTitle
+              />
+            </div>
+          )}
+        </div>
+
+        <div className="space-y-4">
         <ResourcesSection
           open={resourcesOpen}
           onOpenChange={setResourcesOpen}
@@ -377,6 +409,7 @@ export const EditWorkOrderContent = memo(function EditWorkOrderContent(
           reportData={reportData}
           onReportClick={() => setReportOpen(true)}
         />
+        </div>
       </div>
     </div>
   );

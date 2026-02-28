@@ -80,8 +80,9 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
           className="max-w-6xl max-h-[90vh] overflow-hidden flex flex-col"
         >
           <DialogHeader>
-            <DialogTitle className="text-xl">
+            <DialogTitle className="text-xl truncate">
               <EditWorkOrderModalHeader
+                categoryName={state.categoryName}
                 workCode={state.workCode}
                 workTypeName={state.workTypeName}
                 unit={state.unit}
@@ -113,6 +114,8 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
                     isWarehouseman={isWarehouseman}
                     isForeman={isForeman}
                     fetching={state.fetching}
+                    detailsOpen={state.detailsOpen}
+                    setDetailsOpen={state.setDetailsOpen}
                     resourcesOpen={state.resourcesOpen}
                     setResourcesOpen={state.setResourcesOpen}
                     refetchResources={state.refetchResources}

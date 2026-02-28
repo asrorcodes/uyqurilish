@@ -556,7 +556,7 @@ export function useWarehousemanBoardModal({
         setHistoryItems(data || []);
       }
       setResourcesOpen(true);
-      onSuccessRef.current?.();
+      setHistoryOpen(true);
     } catch (error: any) {
       // eslint-disable-next-line no-console
       console.error("Error spending resources:", error);
@@ -687,6 +687,9 @@ export function useWarehousemanBoardModal({
       setReturnModalOpen(false);
       setSelectedReturnItem(null);
       setReturnAmount(0);
+      setResourcesOpen(true);
+      setHistoryOpen(true);
+      if (refetchResources) await refetchResources();
       if (work?.id) {
         const data = await getWorkOrderResources(work.id);
         setHistoryItems(data || []);
@@ -699,7 +702,13 @@ export function useWarehousemanBoardModal({
     } finally {
       setReturning(false);
     }
-  }, [selectedReturnItem, returnAmount, work?.id, toast]);
+  }, [
+    selectedReturnItem,
+    returnAmount,
+    work?.id,
+    toast,
+    refetchResources,
+  ]);
 
   const handleFileSelect = useCallback(
     async (e: React.ChangeEvent<HTMLInputElement>) => {

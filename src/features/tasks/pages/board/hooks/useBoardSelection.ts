@@ -6,7 +6,10 @@ import {
   useRef,
 } from "react";
 import { useAppToast } from "@/components/common/Toast";
-import { updateWorkStatus, archiveCreatedWorks } from "../api/boardApi";
+import {
+  archiveCreatedWorks,
+  updateOrdersStatusBulk,
+} from "../api/boardApi";
 import type { BoardWorkItem, BoardStatus } from "../types";
 import type { BoardHeaderContextType } from "../context/BoardHeaderContext";
 
@@ -23,6 +26,8 @@ export interface UseBoardSelectionParams {
   ) => Promise<void>;
   /** "Пул сўраш" босилганда модални очиш учун (танлов бўлса) */
   onOpenRequestMoneyModal: () => void;
+  /** FOREMAN: Жараёнда устунда Yakunlash → PENDING статусига ўзгартириш */
+  isForeman?: boolean;
 }
 
 /**
@@ -34,12 +39,18 @@ export function useBoardSelection({
   inProgress,
   finished,
   refetch,
-  handleStatusChangeApi,
+  handleStatusChangeApi: _handleStatusChangeApi,
   onOpenRequestMoneyModal,
+  isForeman = false,
 }: UseBoardSelectionParams) {
   const toast = useAppToast();
   const [selectedWorkIds, setSelectedWorkIds] = useState<number[]>([]);
   const [selectedStatus, setSelectedStatus] = useState<BoardStatus | null>(null);
+
+  const selectedWorkIdsRef = useRef<number[]>([]);
+  const selectedStatusRef = useRef<BoardStatus | null>(null);
+  selectedWorkIdsRef.current = selectedWorkIds;
+  selectedStatusRef.current = selectedStatus;
 
   const selectedWorks = useMemo(() => {
     if (!selectedStatus || selectedWorkIds.length === 0) return [];
@@ -69,21 +80,28 @@ export function useBoardSelection({
   );
 
   const handleCompleteSelected = useCallback(async () => {
-    if (selectedWorkIds.length === 0 || selectedStatus !== "IN_PROGRESS") return;
+    const ids = selectedWorkIdsRef.current;
+    const status = selectedStatusRef.current;
+    if (!ids?.length || status !== "IN_PROGRESS") return;
+    const items = ids.map((id) => ({ id: Number(id) })).filter((o) => o.id > 0);
+    if (items.length === 0) return;
+    // FOREMAN: Жараёнда → Yakunlash = PENDING (кутилмоқда), бошқа роллар = COMPLETED
+    const bulkStatus = isForeman ? "PENDING" : "COMPLETED";
     try {
-      await Promise.all(
-        selectedWorkIds.map((id) => {
-          const work = inProgress.find((w) => w.id === id);
-          return work ? handleStatusChangeApi(work, "FINISHED") : Promise.resolve();
-        }),
-      );
-      toast.success(
-        "Муваффақиятли",
-        `${selectedWorkIds.length} та иш якунланди`,
-      );
+      await updateOrdersStatusBulk(items, bulkStatus);
       setSelectedWorkIds([]);
       setSelectedStatus(null);
-      await refetch();
+      toast.success(
+        "Муваффақиятли",
+        isForeman
+          ? `${items.length} та иш кутилмоқдага ўтказилди`
+          : `${items.length} та иш якунланди`,
+      );
+      try {
+        await refetch();
+      } catch (refetchErr) {
+        console.error("Refetch after complete:", refetchErr);
+      }
     } catch (error: unknown) {
       const err = error as { response?: { data?: { message?: string } } };
       console.error("Error completing works:", error);
@@ -92,50 +110,49 @@ export function useBoardSelection({
         err?.response?.data?.message || "Якунлашда хатолик",
       );
     }
-  }, [
-    selectedWorkIds,
-    selectedStatus,
-    inProgress,
-    handleStatusChangeApi,
-    refetch,
-    toast,
-  ]);
+  }, [refetch, toast, isForeman]);
 
   const handleArchiveSelected = useCallback(async () => {
-    if (selectedWorkIds.length === 0) return;
+    const ids = selectedWorkIdsRef.current ?? [];
+    const status = selectedStatusRef.current;
+    if (ids.length === 0) {
+      toast.error("Хатолик", "Ишлар танланмаган");
+      return;
+    }
+    const items = ids.map((id) => ({ id: Number(id) })).filter((o) => o.id > 0);
+    if (items.length === 0) {
+      toast.error("Хатолик", "Танланган ишлар учун ид топилмади");
+      return;
+    }
     try {
-      if (selectedStatus === "CREATED") {
-        await archiveCreatedWorks(selectedWorkIds);
-        toast.success(
-          "Муваффақиятли",
-          `${selectedWorkIds.length} та иш архивланди`,
-        );
+      if (status === "CREATED") {
+        await archiveCreatedWorks(items.map((o) => o.id));
         setSelectedWorkIds([]);
         setSelectedStatus(null);
-        await refetch();
+        toast.success("Муваффақиятли", `${items.length} та иш архивланди`);
+        try {
+          await refetch();
+        } catch (refetchErr) {
+          console.error("Refetch after archive (CREATED):", refetchErr);
+        }
         return;
       }
-      if (selectedStatus !== "IN_PROGRESS" && selectedStatus !== "FINISHED") {
+      if (status !== "IN_PROGRESS" && status !== "FINISHED") {
         toast.error(
           "Хатолик",
           'Фақат "Яратилди", "Жараёнда" ва "Якунланди" ишларни архивлаш мумкин',
         );
         return;
       }
-      const worksToArchive =
-        selectedStatus === "IN_PROGRESS"
-          ? inProgress.filter((w) => selectedWorkIds.includes(w.id))
-          : finished.filter((w) => selectedWorkIds.includes(w.id));
-      await Promise.all(
-        worksToArchive.map((work) => updateWorkStatus(work.id, "ARCHIVED")),
-      );
-      toast.success(
-        "Муваффақиятли",
-        `${selectedWorkIds.length} та иш архивланди`,
-      );
+      await updateOrdersStatusBulk(items, "ARCHIVED");
       setSelectedWorkIds([]);
       setSelectedStatus(null);
-      await refetch();
+      toast.success("Муваффақиятли", `${items.length} та иш архивланди`);
+      try {
+        await refetch();
+      } catch (refetchErr) {
+        console.error("Refetch after archive:", refetchErr);
+      }
     } catch (error: unknown) {
       const err = error as { response?: { data?: { message?: string } } };
       console.error("Error archiving works:", error);
@@ -144,14 +161,7 @@ export function useBoardSelection({
         err?.response?.data?.message || "Архивлашда хатолик",
       );
     }
-  }, [
-    selectedWorkIds,
-    selectedStatus,
-    inProgress,
-    finished,
-    refetch,
-    toast,
-  ]);
+  }, [refetch, toast]);
 
   const handleRequestMoney = useCallback(() => {
     if (selectedWorks.length === 0) {

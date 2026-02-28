@@ -12,6 +12,7 @@ import {
   Eye,
   LayoutGrid,
   Package,
+  LogOut,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAppToast } from "@/components/common/Toast";
@@ -42,9 +43,10 @@ const BuildingDetailPage = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const toast = useAppToast();
-  const { user } = useAuthStore();
+  const { user, logout } = useAuthStore();
   const { moneyTypes } = useMoneyTypes();
   const isPTO = user?.roles?.includes("PTO");
+  const [showPtoLogoutDialog, setShowPtoLogoutDialog] = useState(false);
 
   const buildingId = id ? parseInt(id) : null;
 
@@ -399,9 +401,36 @@ const BuildingDetailPage = () => {
               <Trash2 size={16} />
               Ўчириш
             </Button>
+            {isPTO && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
+                onClick={() => setShowPtoLogoutDialog(true)}
+              >
+                <LogOut size={16} />
+                Чиқиш
+              </Button>
+            )}
           </div>
         </div>
       </div>
+
+      {isPTO && (
+        <ConfirmDialog
+          open={showPtoLogoutDialog}
+          onOpenChange={setShowPtoLogoutDialog}
+          onConfirm={() => {
+            logout();
+            setShowPtoLogoutDialog(false);
+          }}
+          title="Ростан чиқишни хоҳлайсизми?"
+          description="Тизимдан чиқишни тасдиқлайсизми?"
+          confirmText="Тасдиқлаш"
+          cancelText="Бекор қилиш"
+          variant="destructive"
+        />
+      )}
 
       {/* Content */}
       <div className="flex-1 py-2 px-6 space-y-6">
@@ -499,52 +528,53 @@ const BuildingDetailPage = () => {
           <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
             <div className="flex flex-wrap items-center gap-2">
               {isPTO && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
-                  onClick={() => navigate("/objects")}
-                >
-                  <ArrowLeft className="size-4" />
-                  Орқага
-                </Button>
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
+                    onClick={() => navigate("/objects")}
+                  >
+                    <ArrowLeft className="size-4" />
+                    Орқага
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
+                    asChild
+                  >
+                    <Link to="/tasks/work-plan">
+                      <FileText className="size-4" />
+                      Смета
+                    </Link>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
+                    asChild
+                  >
+                    <Link to="/tasks/board">
+                      <LayoutGrid className="size-4" />
+                      Ишлар доскаси
+                    </Link>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
+                    asChild
+                  >
+                    <Link
+                      to={`/resources?tab=material${id ? `&buildingId=${id}` : ""}`}
+                    >
+                      <Package className="size-4" />
+                      Ресурслар
+                    </Link>
+                  </Button>
+                </>
               )}
-              <Button
-                variant="outline"
-                size="sm"
-                className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
-                asChild
-              >
-                <Link to="/tasks/work-plan">
-                  <FileText className="size-4" />
-                  Смета
-                </Link>
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
-                asChild
-              >
-                <Link to="/tasks/board">
-                  <LayoutGrid className="size-4" />
-                  Ишлар доскаси
-                </Link>
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
-                asChild
-              >
-                <Link
-                  to={`/resources?tab=material${id ? `&buildingId=${id}` : ""}`}
-                >
-                  <Package className="size-4" />
-                  Ресурслар
-                </Link>
-              </Button>
-             
             </div>
             <Button
               onClick={handleAddSection}

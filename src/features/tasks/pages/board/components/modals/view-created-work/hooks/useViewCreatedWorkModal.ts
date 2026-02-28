@@ -32,6 +32,8 @@ export interface UseViewCreatedWorkModalReturn {
   buildingSectionId: number | null;
   setBuildingSectionId: (id: number | null) => void;
 
+  detailsOpen: boolean;
+  setDetailsOpen: (open: boolean) => void;
   resourcesOpen: boolean;
   setResourcesOpen: (open: boolean) => void;
   historyOpen: boolean;
@@ -96,6 +98,7 @@ export function useViewCreatedWorkModal({
     null,
   );
 
+  const [detailsOpen, setDetailsOpen] = useState(true);
   const [resourcesOpen, setResourcesOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [filesOpen, setFilesOpen] = useState(false);
@@ -460,6 +463,8 @@ export function useViewCreatedWorkModal({
     setBuildingId,
     buildingSectionId,
     setBuildingSectionId,
+    detailsOpen,
+    setDetailsOpen,
     resourcesOpen,
     setResourcesOpen,
     historyOpen,

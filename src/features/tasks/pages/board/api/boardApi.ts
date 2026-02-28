@@ -1268,6 +1268,26 @@ export const archiveCreatedWorks = async (
 };
 
 // ==========================================
+// BULK UPDATE ORDERS STATUS (PATCH /works/boards/orders/status/all?status=ARCHIVED|COMPLETED|PENDING)
+// Body: [{ id: number }, ...]
+// FOREMAN: Жараёнда → Yakunlash = PENDING (кутилмоқда), бошқа роллар = COMPLETED
+// ==========================================
+
+export type OrdersStatusBulkStatus = "ARCHIVED" | "COMPLETED" | "PENDING";
+
+export const updateOrdersStatusBulk = async (
+  items: Array<{ id: number }>,
+  status: OrdersStatusBulkStatus,
+): Promise<{ data?: unknown; message: string | null; statusCode: number }> => {
+  const res = await api.patch<{ data?: unknown; message: string | null; statusCode: number }>(
+    "/works/boards/orders/status/all",
+    items,
+    { params: { status } },
+  );
+  return res.data;
+};
+
+// ==========================================
 // PAY WORK ORDER (POST /foreman/works/orders/pay)
 // ==========================================
 

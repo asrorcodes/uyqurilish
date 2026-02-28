@@ -111,6 +111,7 @@ export function useEditWorkOrderModal({
   const { buildings } = useUserBuildings();
   const { buildingSection } = useBuildingSection(buildingId);
 
+  const [detailsOpen, setDetailsOpen] = useState(true);
   const [resourcesOpen, setResourcesOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [prePaymentsOpen, setPrePaymentsOpen] = useState(false);
@@ -1287,6 +1288,8 @@ export function useEditWorkOrderModal({
     setImagePreviewUrl,
     buildings,
     buildingSection,
+    detailsOpen,
+    setDetailsOpen,
     resourcesOpen,
     setResourcesOpen,
     historyOpen,

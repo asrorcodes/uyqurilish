@@ -7,13 +7,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Wallet } from "lucide-react";
+// import { Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { WorkOrderDetail } from "../api";
 import type { BoardWorkItem } from "../types";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 
 export interface EditWorkOrderModalHeaderProps {
+  categoryName?: string;
   workCode: string;
   workTypeName: string;
   unit: string;
@@ -34,17 +35,18 @@ export interface EditWorkOrderModalHeaderProps {
 }
 
 export const EditWorkOrderModalHeader = memo(function EditWorkOrderModalHeader({
+  categoryName,
   workCode,
   workTypeName,
   unit,
   work,
-  workOrderDetail,
+  // workOrderDetail,
   currentStatus,
   statusChanging,
   isForeman,
   permissions,
   onStatusChange,
-  onMoneyRequestOpen,
+  // onMoneyRequestOpen,
 }: EditWorkOrderModalHeaderProps) {
   const status = currentStatus || work.status;
   const { user } = useAuthStore();
@@ -53,8 +55,13 @@ export const EditWorkOrderModalHeader = memo(function EditWorkOrderModalHeader({
     [user?.roles],
   );
   return (
-    <div className="flex items-center gap-4">
+    <div className="flex items-center gap-4 flex-wrap">
       <div className="flex items-center gap-2">
+        {categoryName && (
+          <span className="text-blue-500 border border-blue-500 rounded-md px-2 py-1 text-sm font-medium shrink-0">
+            {categoryName}
+          </span>
+        )}
         {workCode && (
           <span className="text-gray-500 font-medium">{workCode}</span>
         )}
@@ -123,7 +130,7 @@ export const EditWorkOrderModalHeader = memo(function EditWorkOrderModalHeader({
                 </SelectContent>
               </Select>
             )}
-        {permissions?.isRequestMoney &&
+        {/* {permissions?.isRequestMoney &&
           workOrderDetail &&
           workOrderDetail.remainAmount > 0 && (
             <Button
@@ -135,7 +142,7 @@ export const EditWorkOrderModalHeader = memo(function EditWorkOrderModalHeader({
               <Wallet className="w-4 h-4" />
               Пул бериш
             </Button>
-          )}
+          )} */}
       </div>
     </div>
   );

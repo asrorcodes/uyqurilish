@@ -480,7 +480,10 @@ export const ResourcesSection = memo(function ResourcesSection({
                                           !newResourceForm.unit?.trim()
                                         }
                                         onClick={() =>
-                                          onAddNewResource(newResourceForm)
+                                          onAddNewResource({
+                                            ...newResourceForm,
+                                            type: tab,
+                                          })
                                         }
                                       >
                                         {newResourceCreating
@@ -749,7 +752,10 @@ export const ResourcesSection = memo(function ResourcesSection({
                                   ...rowHistory[0],
                                   usedAmount: item.usedAmount || 0,
                                 };
-                                const returnDisabled = isFinished;
+                                const usedAmountZero =
+                                  (item.usedAmount ?? 0) <= 0;
+                                const returnDisabled =
+                                  isFinished || usedAmountZero;
                                 return (
                                   <button
                                     type="button"
@@ -765,7 +771,9 @@ export const ResourcesSection = memo(function ResourcesSection({
                                     }`}
                                     title={
                                       returnDisabled
-                                        ? undefined
+                                        ? usedAmountZero
+                                          ? "Ишлатилган миқдор 0"
+                                          : undefined
                                         : `Қайтариб олиш ${formatNumber(first.amount)} ${first.unit}`
                                     }
                                   >

@@ -8,7 +8,7 @@ export const ViewCreatedWorkFooter = ({
   onClose,
 }: ViewCreatedWorkFooterProps) => {
   return (
-    <div className="flex justify-end items-center pt-4 border-t">
+    <div className="flex justify-end gap-2 pt-4 border-t">
       <Button variant="outline" onClick={onClose}>
         Ёпиш
       </Button>

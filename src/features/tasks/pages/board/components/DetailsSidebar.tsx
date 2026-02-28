@@ -64,6 +64,8 @@ export interface DetailsSidebarProps {
   onEndDateChange: (v: string) => void;
   onCommentChange: (v: string) => void;
   className?: string;
+  /** Collapsible section da ishlatilganda sarlavha кўрсатилмасин */
+  hideTitle?: boolean;
 }
 
 export const DetailsSidebar = memo(function DetailsSidebar({
@@ -72,7 +74,7 @@ export const DetailsSidebar = memo(function DetailsSidebar({
   buildingSectionId,
   buildings,
   buildingSection,
-  categoryName,
+  categoryName: _categoryName,
   unit,
   amount,
   unitPrice,
@@ -100,6 +102,7 @@ export const DetailsSidebar = memo(function DetailsSidebar({
   onEndDateChange,
   onCommentChange,
   className,
+  hideTitle = false,
 }: DetailsSidebarProps) {
   const progress =
     workOrderDetail?.completedPercent ?? work.progress ?? 0;
@@ -131,18 +134,22 @@ export const DetailsSidebar = memo(function DetailsSidebar({
   return (
     <div
       className={cn(
-        "border rounded-xl bg-white p-4 shadow-sm space-y-4",
+        "space-y-4",
+        !hideTitle && "border rounded-xl bg-white p-4 shadow-sm",
+        hideTitle && "bg-white",
         className,
       )}
     >
-      <h3 className="font-semibold text-gray-900">
-        Детали
-        {fetching && (
-          <span className="ml-2 text-xs text-gray-500">(юкланмоқда...)</span>
-        )}
-      </h3>
+      {!hideTitle && (
+        <h3 className="font-semibold text-gray-900">
+          Детали
+          {fetching && (
+            <span className="ml-2 text-xs text-gray-500">(юкланмоқда...)</span>
+          )}
+        </h3>
+      )}
 
-      {/* Compact details rows */}
+      {/* Row 1 — Объект номи | Иш миқдори | Бирлик нархи | Умумий сумма */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
         <div>
           <div className="text-xs text-gray-600 mb-1">
@@ -154,18 +161,21 @@ export const DetailsSidebar = memo(function DetailsSidebar({
         </div>
         <div>
           <div className="text-xs text-gray-600 mb-1">
-            Объект бўлими <span className="text-red-500">*</span>
+            Иш миқдори <span className="text-red-500">*</span>
           </div>
-          <div className="text-sm font-medium text-gray-900 truncate">
-            {sectionName}
+          <div className="text-sm font-medium text-gray-900">
+            {formatNumber(amount || work.amount || 0)}{" "}
+            {unit || work.unit || ""}
           </div>
         </div>
         <div>
-          <div className="text-xs text-gray-600 mb-1">
-            Иш категорияси <span className="text-red-500">*</span>
-          </div>
-          <div className="text-sm font-medium text-gray-900 truncate">
-            {categoryName || "—"}
+          <div className="text-xs text-gray-600 mb-1">Бирлик нархи</div>
+          <div className="text-sm font-medium text-gray-900">
+            {unitPrice
+              ? `${formatNumber(unitPrice)} UZS`
+              : fetching
+                ? "Юкланмоқда..."
+                : "—"}
           </div>
         </div>
         <div>
@@ -180,47 +190,81 @@ export const DetailsSidebar = memo(function DetailsSidebar({
         </div>
       </div>
 
+      {/* Row 2 — Объект бўлими | Бригадир | Бошланиш сана | Тугаш сана */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
         <div>
           <div className="text-xs text-gray-600 mb-1">
-            Иш бирлиги <span className="text-red-500">*</span>
+            Объект бўлими <span className="text-red-500">*</span>
           </div>
-          <div className="text-sm font-medium text-gray-900">
-            {unit || work.unit || "—"}
+          <div className="text-sm font-medium text-gray-900 truncate">
+            {sectionName}
           </div>
         </div>
         <div>
-          <div className="text-xs text-gray-600 mb-1">
-            Иш миқдори <span className="text-red-500">*</span>
-          </div>
-          <div className="text-sm font-medium text-gray-900">
-            {formatNumber(amount || work.amount || 0)}{" "}
-            {unit || work.unit || ""}
-          </div>
+          <BrigadirSelectField
+            open={brigadirOpen}
+            onOpenChange={onBrigadirOpenChange}
+            search={brigadirSearch}
+            onSearchChange={onBrigadirSearchChange}
+            filteredBrigadirs={filteredBrigadirs}
+            bossId={bossId}
+            onBossIdChange={onBossIdChange}
+            selectedBrigadir={selectedBrigadir}
+            showCreateBrigadir={showCreateBrigadir}
+            onShowCreateBrigadirChange={onShowCreateBrigadirChange}
+            newBrigadirData={newBrigadirData}
+            onNewBrigadirDataChange={onNewBrigadirDataChange}
+            creatingBrigadir={creatingBrigadir}
+            onCreateBrigadir={onCreateBrigadir}
+            buildingId={buildingId}
+            onAfterSelect={onDetailsDirty}
+          />
         </div>
         <div>
           <div className="text-xs text-gray-600 mb-1">
             Бошланиш сана <span className="text-red-500">*</span>
           </div>
-          <div className="text-sm font-medium text-gray-900">
-            {startDate ? formatDate(startDate) : "—"}
-          </div>
+          <Input
+            type="date"
+            value={startDate ? formatDate(startDate) : ""}
+            onChange={(e) => {
+              onStartDateChange(e.target.value);
+              onDetailsDirty();
+            }}
+            className="h-9 text-sm"
+          />
         </div>
         <div>
           <div className="text-xs text-gray-600 mb-1">
             Тугаш сана <span className="text-red-500">*</span>
           </div>
-          <div className="text-sm font-medium text-gray-900">
-            {endDate ? formatDate(endDate) : "—"}
-          </div>
+          <Input
+            type="date"
+            value={endDate ? formatDate(endDate) : ""}
+            onChange={(e) => {
+              onEndDateChange(e.target.value);
+              onDetailsDirty();
+            }}
+            className="h-9 text-sm"
+          />
         </div>
       </div>
 
-        <div className="space-y-3 border-2 border-gray-200 rounded-md p-3">
+      {/* Row 3 — Progress va Изоҳ бир қаторда (flex, MoveToProgressModal га мос) */}
+      <div className="flex flex-col md:flex-row gap-3">
+        <div className="flex-1 min-w-0 space-y-3 border-2 border-gray-200 rounded-md p-3">
           <div>
-            <label className="block text-sm font-bold text-gray-600 mb-2">
-              Бажарилиш
-            </label>
+            <div className="flex items-center justify-between">
+              <label className="block text-sm font-bold text-gray-600 mb-2">
+                Бажарилиш
+              </label>
+              <span className="flex items-center gap-2">
+                <span className="text-gray-500 text-xs">Бажарилган фоиз:</span>
+                <span className="font-semibold text-gray-900 text-xs">
+                  {formatNumber(progress)}%
+                </span>
+              </span>
+            </div>
             <div className="mb-3">
               <div
                 className={cn(
@@ -244,20 +288,14 @@ export const DetailsSidebar = memo(function DetailsSidebar({
               </div>
             </div>
             <div className="mt-2 pt-2 border-t border-gray-100">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="text-gray-500">Бажарилган фоиз:</span>
-                  <span className="font-semibold text-gray-900">
-                    {formatNumber(progress)}%
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
+              <div className="flex justify-between text-xs flex-wrap gap-2">
+                <div className="flex items-center gap-2">
                   <span className="text-gray-500">Бажарилган миқдор:</span>
                   <span className="font-semibold text-gray-900">
                     {formatNumber(completedAmount)} {unit || work.unit || ""}
                   </span>
                 </div>
-                <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
                   <span className="text-gray-500">Режа бўйича миқдор:</span>
                   <span className="font-semibold text-gray-900">
                     {formatNumber(planAmount)} {unit || work.unit || ""}
@@ -267,69 +305,19 @@ export const DetailsSidebar = memo(function DetailsSidebar({
             </div>
           </div>
         </div>
-
-        <BrigadirSelectField
-          open={brigadirOpen}
-          onOpenChange={onBrigadirOpenChange}
-          search={brigadirSearch}
-          onSearchChange={onBrigadirSearchChange}
-          filteredBrigadirs={filteredBrigadirs}
-          bossId={bossId}
-          onBossIdChange={onBossIdChange}
-          selectedBrigadir={selectedBrigadir}
-          showCreateBrigadir={showCreateBrigadir}
-          onShowCreateBrigadirChange={onShowCreateBrigadirChange}
-          newBrigadirData={newBrigadirData}
-          onNewBrigadirDataChange={onNewBrigadirDataChange}
-          creatingBrigadir={creatingBrigadir}
-          onCreateBrigadir={onCreateBrigadir}
-          buildingId={buildingId}
-          onAfterSelect={onDetailsDirty}
-        />
-
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="block text-xs text-gray-600 mb-1">
-              Бошланиш сана <span className="text-red-500">*</span>
-            </label>
-            <Input
-              type="date"
-              value={startDate ? formatDate(startDate) : ""}
-              onChange={(e) => {
-                onStartDateChange(e.target.value);
-                onDetailsDirty();
-              }}
-              className="h-9 text-sm"
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-gray-600 mb-1">
-              Тугаш сана <span className="text-red-500">*</span>
-            </label>
-            <Input
-              type="date"
-              value={endDate ? formatDate(endDate) : ""}
-              onChange={(e) => {
-                onEndDateChange(e.target.value);
-                onDetailsDirty();
-              }}
-              className="h-9 text-sm"
-            />
-          </div>
-        </div>
-
-        <div>
-          <label className="block text-xs text-gray-600 mb-1">Изоҳ</label>
+        <div className="flex-1 min-w-0">
+          <div className="text-xs text-gray-600 mb-1">Изоҳ</div>
           <Textarea
             value={comment}
             onChange={(e) => {
               onCommentChange(e.target.value);
               onDetailsDirty();
             }}
-            placeholder="1-2 қаторли маълумот..."
-            className="min-h-[80px] text-sm"
+            placeholder="Изоҳ қолдиринг..."
+            className="min-h-[100px] text-sm w-full"
           />
         </div>
       </div>
+    </div>
   );
 });

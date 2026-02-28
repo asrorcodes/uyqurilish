@@ -39,19 +39,26 @@ export const ViewCreatedWorkModal = memo(function ViewCreatedWorkModal({
           className="max-w-6xl max-h-[90vh] overflow-hidden flex flex-col"
         >
           <DialogHeader>
-            <DialogTitle className="text-xl">
-              <div className="flex items-center gap-2 flex-wrap">
+            <DialogTitle className="text-xl truncate">
+              <div className="flex items-center gap-4 flex-wrap">
+                {state.workDetail?.workCategory && (
+                  <span className="text-blue-500 border border-blue-500 rounded-md px-2 py-1 text-sm font-medium shrink-0">
+                    {state.workDetail.workCategory}
+                  </span>
+                )}
                 {state.workDetail?.workCode && (
-                  <span className="font-semibold text-gray-900">
+                  <span className="text-gray-500 font-medium">
                     {state.workDetail.workCode}
                   </span>
                 )}
                 {state.workDetail?.workType && (
                   <span
-                    className="text-gray-700 truncate"
+                    className="text-gray-900 font-semibold truncate"
                     title={state.workDetail.workType}
                   >
-                    {state.workDetail.workType}
+                    {state.workDetail.workType.length > 50
+                      ? `${state.workDetail.workType.slice(0, 50)}...`
+                      : state.workDetail.workType}
                   </span>
                 )}
                 {state.workDetail?.unit && (
@@ -60,7 +67,7 @@ export const ViewCreatedWorkModal = memo(function ViewCreatedWorkModal({
                   </span>
                 )}
                 {state.workDetail?.status && (
-                  <span className="px-2 py-1 rounded text-xs font-medium bg-gray-100 text-gray-700">
+                  <span className="px-2 py-1 rounded text-xs font-medium bg-gray-100 text-gray-700 shrink-0">
                     Яратилди
                   </span>
                 )}

@@ -775,7 +775,7 @@ const Materials = memo(function Materials() {
   );
 
   return (
-    <div className="w-full flex flex-col">
+    <div className="w-full flex flex-col flex-1 min-h-0">
       {/* Filters */}
       <div ref={filtersRef} className="sticky top-0 z-10 bg-white">
         <ResourceFilterBar
@@ -817,7 +817,7 @@ const Materials = memo(function Materials() {
       {loading && allData.length === 0 ? (
         <MaterialsLoadingState />
       ) : (
-        <>
+        <div className="flex flex-col flex-1 min-h-0">
           {error && (
             <div className="flex items-center justify-between bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded mb-2">
               <span className="text-sm">{error}</span>
@@ -880,7 +880,7 @@ const Materials = memo(function Materials() {
 
           {/* Footer with total count */}
           {totalCount > 0 && (
-            <div className="border-t border-gray-200 bg-white/80 backdrop-blur-sm px-6 py-4">
+            <div className="flex-shrink-0 border-t border-gray-200 bg-white/80 backdrop-blur-sm px-6 py-4">
               <div className="flex items-center justify-between">
                 <div className="text-sm text-gray-600">
                   Кўрсатилмоқда:{" "}
@@ -914,7 +914,7 @@ const Materials = memo(function Materials() {
               storageKey="materials-table-columns"
             />
           )}
-        </>
+        </div>
       )}
 
       {/* Request Dialog */}

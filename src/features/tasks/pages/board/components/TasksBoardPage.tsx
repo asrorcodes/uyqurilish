@@ -115,6 +115,7 @@ const TasksBoardPage = () => {
     refetch,
     handleStatusChangeApi,
     onOpenRequestMoneyModal: () => setRequestMoneyModalOpen(true),
+    isForeman,
   });
 
   const { canArchive, handleArchive, handleDelete } = useBoardWorkActions({

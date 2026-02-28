@@ -7,9 +7,11 @@ import {
   Trash2,
   Edit,
   Eye,
+  LogOut,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAppToast } from "@/components/common/Toast";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { buildingsGet } from "../api/buildingApi";
 import type { BuildingItem } from "../types/building";
 import {
@@ -33,7 +35,10 @@ const BuildingSectionDetailPage = () => {
   const { id, sectionId } = useParams<{ id: string; sectionId: string }>();
   const navigate = useNavigate();
   const toast = useAppToast();
+  const { user, logout } = useAuthStore();
   const { moneyTypes } = useMoneyTypes();
+  const isPTO = user?.roles?.includes("PTO");
+  const [showPtoLogoutDialog, setShowPtoLogoutDialog] = useState(false);
 
   const buildingId = id ? parseInt(id) : null;
   const sectionIdNum = sectionId ? parseInt(sectionId) : null;
@@ -399,9 +404,36 @@ const BuildingSectionDetailPage = () => {
               <Trash2 size={16} />
               Ўчириш
             </Button>
+            {isPTO && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
+                onClick={() => setShowPtoLogoutDialog(true)}
+              >
+                <LogOut size={16} />
+                Чиқиш
+              </Button>
+            )}
           </div>
         </div>
       </div>
+
+      {isPTO && (
+        <ConfirmDialog
+          open={showPtoLogoutDialog}
+          onOpenChange={setShowPtoLogoutDialog}
+          onConfirm={() => {
+            logout();
+            setShowPtoLogoutDialog(false);
+          }}
+          title="Ростан чиқишни хоҳлайсизми?"
+          description="Тизимдан чиқишни тасдиқлайсизми?"
+          confirmText="Тасдиқлаш"
+          cancelText="Бекор қилиш"
+          variant="destructive"
+        />
+      )}
 
       {/* Content */}
       <div className="flex-1 p-6 space-y-6">

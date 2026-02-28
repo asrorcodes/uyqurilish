@@ -5,6 +5,7 @@ import {
   ChevronUp,
   Calendar,
   Paperclip,
+  FileText,
   Wrench,
   Truck,
   X,
@@ -32,6 +33,8 @@ export const ViewCreatedWorkContent = ({
     // core data
     workDetail,
     // dropdowns
+    detailsOpen,
+    setDetailsOpen,
     resourcesOpen,
     setResourcesOpen,
     historyOpen,
@@ -87,129 +90,179 @@ export const ViewCreatedWorkContent = ({
   return (
     <>
       <div className="flex-1 overflow-y-auto flex flex-col gap-4">
-        {/* Details (top card) — compact, text-based like Warehouseman */}
-        <div className="border rounded-xl bg-white p-4 shadow-sm space-y-4">
-          <div className="flex items-center justify-between gap-4">
-            <h3 className="font-semibold text-gray-900 text-base flex items-center gap-2">
-              Детали
-              {fetching && (
-                <span className="text-xs text-gray-500">
-                  (юкланмоқда...)
-                </span>
-              )}
-            </h3>
-          </div>
+        {/* Асосий маълумотлар — collapsible (EditWorkOrderModal / MoveToProgressModal га мос) */}
+        <div className="border rounded-lg overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setDetailsOpen(!detailsOpen)}
+            className="w-full flex items-center justify-between px-4 py-3 bg-gray-50 hover:bg-gray-100 transition-colors"
+          >
+            <div className="flex items-center gap-2">
+              <FileText size={18} className="text-gray-600" />
+              <span className="font-medium text-gray-900">
+                Асосий маълумотлар
+              </span>
+            </div>
+            {detailsOpen ? (
+              <ChevronUp size={20} className="text-gray-500" />
+            ) : (
+              <ChevronDown size={20} className="text-gray-500" />
+            )}
+          </button>
 
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-            <div>
-              <div className="text-xs text-gray-600 mb-1">Объект номи</div>
-              <div className="text-sm font-medium text-gray-900 truncate">
-                {workDetail?.buildingName ||
-                  work.buildingName ||
-                  "Танланмаган"}
+          {detailsOpen && (
+            <div className="p-4 bg-white space-y-4">
+              {/* Row 1 — Объект номи | Иш миқдори | Бирлик нархи | Умумий сумма */}
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                <div>
+                  <div className="text-xs text-gray-600 mb-1">Объект номи</div>
+                  <div className="text-sm font-medium text-gray-900 truncate">
+                    {workDetail?.buildingName ||
+                      work.buildingName ||
+                      "Танланмаган"}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-gray-600 mb-1">Иш миқдори</div>
+                  <div className="text-sm font-medium text-gray-900">
+                    {formatNumber(workDetail?.amount ?? work.amount ?? 0)}{" "}
+                    {workDetail?.unit || work.unit || ""}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-gray-600 mb-1">Бирлик нархи</div>
+                  <div className="text-sm font-medium text-gray-900">
+                    {workDetail?.unitPrice
+                      ? `${formatNumber(workDetail.unitPrice)} UZS`
+                      : fetching
+                        ? "Юкланмоқда..."
+                        : "—"}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-gray-600 mb-1">Умумий сумма</div>
+                  <div className="text-sm font-semibold text-gray-900">
+                    {workDetail
+                      ? `${formatNumberWithDecimals(totalSum)} UZS`
+                      : fetching
+                        ? "Юкланмоқда..."
+                        : "—"}
+                  </div>
+                </div>
               </div>
-            </div>
-            <div>
-              <div className="text-xs text-gray-600 mb-1">Объект бўлими</div>
-              <div className="text-sm font-medium text-gray-900 truncate">
-                {workDetail?.buildingSectionName ||
-                  work.buildingSectionName ||
-                  "Танланмаган"}
-              </div>
-            </div>
-            <div>
-              <div className="text-xs text-gray-600 mb-1">Иш категорияси</div>
-              <div className="text-sm font-medium text-gray-900 truncate">
-                {workDetail?.workCategory || work.categoryName || "—"}
-              </div>
-            </div>
-            <div>
-              <div className="text-xs text-gray-600 mb-1">Умумий сумма</div>
-              <div className="text-sm font-semibold text-gray-900">
-                {workDetail
-                  ? `${formatNumberWithDecimals(totalSum)} UZS`
-                  : fetching
-                    ? "Юкланмоқда..."
-                    : "—"}
-              </div>
-            </div>
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-            <div>
-              <div className="text-xs text-gray-600 mb-1">Иш бирлиги</div>
-              <div className="text-sm font-medium text-gray-900">
-                {workDetail?.unit || work.unit || "—"}
+              {/* Row 2 — Объект бўлими | Бригадир | Бошланиш сана | Тугаш сана */}
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                <div>
+                  <div className="text-xs text-gray-600 mb-1">
+                    Объект бўлими
+                  </div>
+                  <div className="text-sm font-medium text-gray-900 truncate">
+                    {workDetail?.buildingSectionName ||
+                      work.buildingSectionName ||
+                      "Танланмаган"}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-gray-600 mb-1">Бригадир</div>
+                  <div className="text-sm font-medium text-gray-900 truncate">
+                    {workDetail?.username ?? "—"}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-gray-600 mb-1">
+                    Бошланиш сана
+                  </div>
+                  <div className="text-sm font-medium text-gray-900">
+                    {formatDate(workDetail?.startDate ?? undefined)}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-gray-600 mb-1">Тугаш сана</div>
+                  <div className="text-sm font-medium text-gray-900">
+                    {formatDate(workDetail?.endDate ?? undefined)}
+                  </div>
+                </div>
               </div>
-            </div>
-            <div>
-              <div className="text-xs text-gray-600 mb-1">Иш миқдори</div>
-              <div className="text-sm font-medium text-gray-900">
-                {formatNumber(workDetail?.amount || work.amount)}{" "}
-                {workDetail?.unit || work.unit || ""}
-              </div>
-            </div>
-            <div>
-              <div className="text-xs text-gray-600 mb-1">Бошланиш сана</div>
-              <div className="text-sm font-medium text-gray-900">
-                {formatDate(workDetail?.startDate)}
-              </div>
-            </div>
-            <div>
-              <div className="text-xs text-gray-600 mb-1">Тугаш сана</div>
-              <div className="text-sm font-medium text-gray-900">
-                {formatDate(workDetail?.endDate)}
-              </div>
-            </div>
-          </div>
 
-          <div>
-            <div className="text-xs text-gray-600 mb-1">Изоҳ</div>
-            <div className="text-sm text-gray-900 bg-gray-50 rounded-lg px-3 py-2 min-h-[44px]">
-              {workDetail?.comment
-                ? workDetail.comment
-                : fetching
-                  ? "Юкланмоқда..."
-                  : "Изоҳ мавжуд эмас"}
-            </div>
-          </div>
-        </div>
-
-        {/* Progress (under details) */}
-        <div className="border rounded-xl bg-white p-4 shadow-sm">
-          <h3 className="text-sm font-semibold text-gray-900 mb-3">
-            Бажарилиш
-          </h3>
-          <div className="mb-3">
-            <div className="h-2 bg-gray-100 rounded-full overflow-hidden border-2 border-gray-200">
-              <div
-                className="h-full bg-[#635bff] transition-all"
-                style={{ width: `${progress}%` }}
-              />
-            </div>
-          </div>
-          <div className="mt-2 pt-2 border-t border-gray-100">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-gray-500">Бажарилган фоиз:</span>
-                <span className="font-semibold text-gray-900">
-                  {formatNumber(progress)}%
-                </span>
+              {/* Row 3 — Progress va Изоҳ бир қаторда (flex) */}
+              <div className="flex flex-col md:flex-row gap-3">
+                <div className="flex-1 min-w-0 space-y-3 border-2 border-gray-200 rounded-md p-3">
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <label className="block text-sm font-bold text-gray-600 mb-2">
+                        Бажарилиш
+                      </label>
+                      <span className="flex items-center gap-2">
+                        <span className="text-gray-500 text-xs">
+                          Бажарилган фоиз:
+                        </span>
+                        <span className="font-semibold text-gray-900 text-xs">
+                          {formatNumber(progress)}%
+                        </span>
+                      </span>
+                    </div>
+                    <div className="mb-3">
+                      <div
+                        className={`h-2 bg-gray-100 rounded-full overflow-hidden border-2 transition-all ${
+                          progress >= 100
+                            ? "border-green-500"
+                            : progress >= 20
+                              ? "border-yellow-500"
+                              : "border-red-500"
+                        }`}
+                      >
+                        <div
+                          className={`h-full transition-all ${
+                            progress >= 100
+                              ? "bg-green-500"
+                              : progress >= 20
+                                ? "bg-yellow-500"
+                                : "bg-red-500"
+                          }`}
+                          style={{
+                            width: `${Math.min(100, Math.max(0, progress))}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                    <div className="mt-2 pt-2 border-t border-gray-100">
+                      <div className="flex justify-between text-xs flex-wrap gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="text-gray-500">
+                            Бажарилган миқдор:
+                          </span>
+                          <span className="font-semibold text-gray-900">
+                            {formatNumber(completedAmount)}{" "}
+                            {work.unit || workDetail?.unit || ""}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-gray-500">
+                            Режа бўйича миқдор:
+                          </span>
+                          <span className="font-semibold text-gray-900">
+                            {formatNumber(planAmount)}{" "}
+                            {work.unit || workDetail?.unit || ""}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-xs text-gray-600 mb-1">Изоҳ</div>
+                  <div className="text-sm text-gray-900 bg-gray-50 rounded-lg px-3 py-2 min-h-[100px] border">
+                    {workDetail?.comment
+                      ? workDetail.comment
+                      : fetching
+                        ? "Юкланмоқда..."
+                        : "Изоҳ мавжуд эмас"}
+                  </div>
+                </div>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-gray-500">Бажарилган миқдор:</span>
-                <span className="font-semibold text-gray-900">
-                  {formatNumber(completedAmount)} {work.unit}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-gray-500">Режа бўйича миқдор:</span>
-                <span className="font-semibold text-gray-900">
-                  {formatNumber(planAmount)} {work.unit}
-                </span>
-              </div>
             </div>
-          </div>
+          )}
         </div>
 
         {/* Dropdowns (below) */}
@@ -912,8 +965,8 @@ export const ViewCreatedWorkContent = ({
 
       </div>
 
-      {/* Footer */}
-      <div className="flex justify-end items-center pt-4 border-t">
+      {/* Footer — EditWorkOrderModal га мос */}
+      <div className="flex justify-end gap-2 pt-4 border-t">
         <Button variant="outline" onClick={onClose}>
           Ёпиш
         </Button>
