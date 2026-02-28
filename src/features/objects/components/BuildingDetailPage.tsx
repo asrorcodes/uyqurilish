@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import {
+  ArrowLeft,
   Home,
   Folder,
   Plus,
@@ -9,9 +10,12 @@ import {
   FileText,
   Image as ImageIcon,
   Eye,
+  LayoutGrid,
+  Package,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAppToast } from "@/components/common/Toast";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import {
   buildingsGet,
   buildingDelete,
@@ -38,7 +42,9 @@ const BuildingDetailPage = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const toast = useAppToast();
+  const { user } = useAuthStore();
   const { moneyTypes } = useMoneyTypes();
+  const isPTO = user?.roles?.includes("PTO");
 
   const buildingId = id ? parseInt(id) : null;
 
@@ -400,7 +406,7 @@ const BuildingDetailPage = () => {
       {/* Content */}
       <div className="flex-1 py-2 px-6 space-y-6">
         {/* Header and Financial Info Row */}
-        <div className="flex flex-col lg:flex-row items-center gap-6 border-b border-gray-200">
+        <div className="flex flex-col lg:flex-row items-center gap-6 border-b border-gray-200 ">
           {/* Left: Header */}
           <div className="flex-1">
             <h1 className="text-3xl font-bold text-gray-900 mb-4">
@@ -490,8 +496,56 @@ const BuildingDetailPage = () => {
 
         {/* Sections */}
         <div>
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-semibold text-gray-900">Бўлимлар</h2>
+          <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
+            <div className="flex flex-wrap items-center gap-2">
+              {isPTO && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
+                  onClick={() => navigate("/objects")}
+                >
+                  <ArrowLeft className="size-4" />
+                  Орқага
+                </Button>
+              )}
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
+                asChild
+              >
+                <Link to="/tasks/work-plan">
+                  <FileText className="size-4" />
+                  Смета
+                </Link>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
+                asChild
+              >
+                <Link to="/tasks/board">
+                  <LayoutGrid className="size-4" />
+                  Ишлар доскаси
+                </Link>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
+                asChild
+              >
+                <Link
+                  to={`/resources?tab=material${id ? `&buildingId=${id}` : ""}`}
+                >
+                  <Package className="size-4" />
+                  Ресурслар
+                </Link>
+              </Button>
+             
+            </div>
             <Button
               onClick={handleAddSection}
               className="flex items-center gap-2 bg-[#635bff] hover:bg-[#5548e6] text-white"

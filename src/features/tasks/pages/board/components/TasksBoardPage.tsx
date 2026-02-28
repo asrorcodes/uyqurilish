@@ -12,6 +12,10 @@
  * фильтр useBoardFiltersState / useBoardCategoryFilter, амаллар useBoardWorkActions да.
  */
 import { useState, useMemo, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { BoardFilters, type ViewMode } from "./BoardFilters";
 import { KanbanBoard } from "./KanbanBoard";
 import { WorksTable } from "./WorksTable";
@@ -37,6 +41,9 @@ const TABLE_SIZE = 20;
 
 const TasksBoardPage = () => {
   const toast = useAppToast();
+  const navigate = useNavigate();
+  const { user } = useAuthStore();
+  const isPTO = user?.roles?.includes("PTO");
   const boardHeader = useBoardHeader();
   const {
     workRequestPermissions,
@@ -282,6 +289,19 @@ const TasksBoardPage = () => {
 
   return (
     <div className="h-full flex flex-col bg-slate-50">
+      {isPTO && (
+        <div className="flex-shrink-0 px-4 py-2 border-b border-gray-200 bg-white">
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
+            onClick={() => navigate(-1)}
+          >
+            <ArrowLeft className="size-4" />
+            Орқага
+          </Button>
+        </div>
+      )}
       {/* Filters – sticky navbar */}
       <div className="sticky top-0 z-20 bg-slate-50">
         <BoardFilters

@@ -254,7 +254,7 @@ export const AppSidebar = memo(function AppSidebar({
                               <SidebarMenuSubButton asChild isActive={isActive}>
                                 <span className="flex items-center gap-2">
                                   <CalendarCheck className="size-4" />
-                                  <span>Ишлар режаси</span>
+                                  <span>Смета</span>
                                 </span>
                               </SidebarMenuSubButton>
                             )}

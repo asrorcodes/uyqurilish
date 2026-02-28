@@ -141,7 +141,7 @@ export const getFirstAllowedRoute = (
   }
 
   if (userRoles.includes("PTO")) {
-    return "/tasks/board";
+    return "/objects";
   }
 
   if (userRoles.includes("ACCOUNTANT")) {
