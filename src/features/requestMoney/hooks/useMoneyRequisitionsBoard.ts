@@ -74,24 +74,24 @@ export function useMoneyRequisitionsBoard(
     queryKey: [...QUERY_KEY, "PENDING", filters, 0, size],
     queryFn: () =>
       getMoneyRequisitions(buildParams("PENDING", filters, 0, size)),
-    staleTime: 60 * 1000,
     enabled: fetchPending,
+    staleTime: 0,
   });
 
   const acceptedQuery = useQuery({
     queryKey: [...QUERY_KEY, "ACCEPTED", filters, 0, size],
     queryFn: () =>
       getMoneyRequisitions(buildParams("ACCEPTED", filters, 0, size)),
-    staleTime: 60 * 1000,
     enabled: fetchAccepted,
+    staleTime: 0,
   });
 
   const archivedQuery = useQuery({
     queryKey: [...QUERY_KEY, "ARCHIVED", filters, 0, size],
     queryFn: () =>
       getMoneyRequisitions(buildParams("ARCHIVED", filters, 0, size)),
-    staleTime: 60 * 1000,
     enabled: fetchArchived,
+    staleTime: 0,
   });
 
   const pending = pendingQuery.data?.data ?? [];
