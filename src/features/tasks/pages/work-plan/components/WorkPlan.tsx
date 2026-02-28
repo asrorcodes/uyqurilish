@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, useRef } from "react";
-import { Loader2 } from "lucide-react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { ArrowLeft, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { DataTree } from "@/components/common/TreeTable";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
 import { useBuildingSection } from "@/hooks/common/useBuildingSection";
@@ -33,6 +36,15 @@ import {
 } from "../api/workplanApi";
 
 const WorkPlan = () => {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const { user } = useAuthStore();
+  const isPTO = user?.roles?.includes("PTO");
+
+  const urlBuildingId = searchParams.get("buildingId");
+  const urlSectionId = searchParams.get("buildingSectionId");
+  const fromObjectSection = Boolean(urlBuildingId && urlSectionId);
+
   // Basic state
   const [file, setFile] = useState<File | null>(null);
   const [dialogKey, setDialogKey] = useState<string>(Date.now().toString());
@@ -46,6 +58,14 @@ const WorkPlan = () => {
   const [selectedBuilding, setSelectedBuilding] = useState<string[]>([]);
   const observerTarget = useRef<HTMLDivElement>(null);
   const [selectedSection, setSelectedSection] = useState<string[]>([]);
+
+  // Obyekt bo‘limi sahifasidan kelganda URL dagi filterni qo‘llash
+  useEffect(() => {
+    if (urlBuildingId && urlSectionId) {
+      setSelectedBuilding([urlBuildingId]);
+      setSelectedSection([urlSectionId]);
+    }
+  }, [urlBuildingId, urlSectionId]);
   const filtersRef = useRef<HTMLDivElement>(null);
   const tableHeight = useDynamicHeight(
     filtersRef as React.RefObject<HTMLElement>,
@@ -418,6 +438,25 @@ const WorkPlan = () => {
 
   return (
     <div className="w-full flex flex-col">
+      {(isPTO || fromObjectSection) && (
+        <div className="flex-shrink-0 px-2 py-2 border-b border-gray-200 bg-white">
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
+            onClick={() => {
+              if (fromObjectSection && urlBuildingId && urlSectionId) {
+                navigate(`/objects/${urlBuildingId}/sections/${urlSectionId}`);
+              } else {
+                navigate(-1);
+              }
+            }}
+          >
+            <ArrowLeft className="size-4" />
+            Орқага
+          </Button>
+        </div>
+      )}
       <div
         ref={filtersRef}
         className="flex-shrink-0 flex items-center w-full gap-2 py-2 sticky top-0 z-10 bg-white border-b-2 border-gray-400"

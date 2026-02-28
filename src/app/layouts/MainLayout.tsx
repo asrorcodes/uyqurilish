@@ -45,7 +45,7 @@ const pageTitles: Record<string, string> = {
   "/tasks/board": "Ишлар доскаси",
   "/resource-board": "Ресурс борд",
   "/request-money": "Пул сўровлари",
-  "/tasks/work-plan": "Ишлар режаси",
+  "/tasks/work-plan": "Смета",
   "/tasks/work-types": "Иш турлари рўйхати",
   "/tasks/works": "Ишлар",
   "/tasks/work-categories": "Иш бўлимлари",
@@ -75,6 +75,7 @@ const MainLayout = memo(function MainLayout() {
   const { user } = useAuthStore();
   const isWarehouseman = user?.roles?.includes("WAREHOUSEMAN");
   const isForeman = user?.roles?.includes("FOREMAN");
+  const isPTO = user?.roles?.includes("PTO");
   const location = useLocation();
   const { state, toggleSidebar } = useSidebar();
   const sidebarRef = useRef<HTMLDivElement>(null);
@@ -439,30 +440,32 @@ const MainLayout = memo(function MainLayout() {
 
   return (
     <div className="w-full min-h-screen flex">
-      {/* Sidebar */}
-      <AppSidebar ref={sidebarRef} />
+      {/* Sidebar — PTO roli uchun yashirin */}
+      {!isPTO && <AppSidebar ref={sidebarRef} />}
 
       {/* Asosiy kontent qismi */}
       <div
         className="flex flex-1 flex-col"
-        style={{ width: `calc(100% - ${sidebarWidth}px)` }}
+        style={{ width: isPTO ? "100%" : `calc(100% - ${sidebarWidth}px)` }}
       >
         {/* Header */}
         {!isObjectsPage && !isChiefsDetailPage && !isContractorsPage && (
           <header className="relative flex items-center gap-2 px-4 py-1 bg-white dark:bg-gray-950">
-            {/* Sidebar toggle button */}
-            <button
-              onClick={toggleSidebar}
-              className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-1/2 
+            {/* Sidebar toggle — faqat sidebar ko‘rinadigan rollar uchun */}
+            {!isPTO && (
+              <button
+                onClick={toggleSidebar}
+                className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-1/2 
              w-5 h-5 flex items-center justify-center bg-white dark:bg-gray-800 
              rounded-full shadow border z-50"
-            >
-              {state === "expanded" ? (
-                <ArrowLeft className="size-4" />
-              ) : (
-                <ArrowRight className="size-4" />
-              )}
-            </button>
+              >
+                {state === "expanded" ? (
+                  <ArrowLeft className="size-4" />
+                ) : (
+                  <ArrowRight className="size-4" />
+                )}
+              </button>
+            )}
 
             <div className="flex items-center gap-4 flex-1">
               <h1 className="text-xl font-semibold">{pageTitle}</h1>
