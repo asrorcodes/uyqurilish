@@ -145,7 +145,7 @@ export const getFirstAllowedRoute = (
   }
 
   if (userRoles.includes("ACCOUNTANT")) {
-    return "/request-money";
+    return "/request-money?type=WORK_ORDER";
   }
 
   if (userRoles.includes("FOREMAN")) {

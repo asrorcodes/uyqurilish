@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import { MoneyBoardFilters, type ViewMode } from "./MoneyBoardFilters";
 import { MoneyKanbanBoard } from "./MoneyKanbanBoard";
 import { MoneyRequisitionsTable } from "./MoneyRequisitionsTable";
@@ -56,13 +57,33 @@ const RequestMoney = () => {
   const [detailStatus, setDetailStatus] =
     useState<MoneyRequisitionStatus | null>(null);
   const [tableRefreshTrigger, setTableRefreshTrigger] = useState(0);
+  const [searchParams] = useSearchParams();
+  const rawType = searchParams.get("type");
+  const requestType =
+    rawType === "WORK_ORDER" || rawType === "COUNTER_PARTY"
+      ? rawType
+      : undefined;
   const storedPermissions = useStoredPermissions();
   const moneyRequestPerm = useMemo(
     () => storedPermissions.find((p) => p?.name === "moneyrequest"),
     [storedPermissions],
   );
   const user = useAuthStore((s) => s.user);
-  const isSupplier = user?.roles?.includes("SUPPLIER") ?? false;
+  const isSupplier =
+    user?.roles?.some((r) => String(r).toUpperCase() === "SUPPLIER") ?? false;
+  const isAccountant =
+    user?.roles?.some((r) => String(r).toUpperCase() === "ACCOUNTANT") ?? false;
+  const isForeman =
+    user?.roles?.some((r) => String(r).toUpperCase() === "FOREMAN") ?? false;
+
+  let computedType: "WORK_ORDER" | "COUNTER_PARTY" | undefined = undefined;
+  if (isAccountant) {
+    computedType = requestType;
+  } else if (isSupplier) {
+    computedType = "COUNTER_PARTY";
+  } else if (isForeman) {
+    computedType = "WORK_ORDER";
+  }
 
   const canCreate =
     Boolean(moneyRequestPerm?.permission?.isCreate) && !isSupplier;
@@ -83,7 +104,10 @@ const RequestMoney = () => {
     error,
     refetch,
     handleStatusChange,
-  } = useMoneyRequisitionsBoard(filters, showArchived);
+  } = useMoneyRequisitionsBoard(
+    { ...filters, type: computedType },
+    showArchived,
+  );
 
   // const { data: buildings = [] } = useRequestMoneyBuildings();
   const { buildings } = useUserBuildings();
@@ -276,7 +300,7 @@ const RequestMoney = () => {
     <div className="h-full flex flex-col bg-slate-50">
       <div className="sticky top-0 z-20 bg-slate-50">
         <MoneyBoardFilters
-          filters={filters}
+          filters={{ ...filters, type: computedType }}
           onFiltersChange={handleFiltersChange}
           viewMode={viewMode}
           onViewModeChange={setViewMode}
@@ -288,7 +312,7 @@ const RequestMoney = () => {
         {viewMode === "table" ? (
           <div className="flex flex-col gap-3 h-full">
             <MoneyRequisitionsTable
-              filters={filters}
+              filters={{ ...filters, type: computedType }}
               refreshTrigger={tableRefreshTrigger}
               onRowClick={handleEdit}
               action={

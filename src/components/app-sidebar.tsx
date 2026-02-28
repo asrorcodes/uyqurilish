@@ -106,6 +106,8 @@ export const AppSidebar = memo(function AppSidebar({
   const [isTasksDropdownOpen, setIsTasksDropdownOpen] = useState(true);
   const [isResourcesDropdownOpen, setIsResourcesDropdownOpen] = useState(true);
   const [isSettingsDropdownOpen, setIsSettingsDropdownOpen] = useState(true);
+  const [isRequestMoneyDropdownOpen, setIsRequestMoneyDropdownOpen] =
+    useState(true);
 
   // Tasks dropdown'ni avtomatik ochish agar tasks sahifasida bo'lsa
   useEffect(() => {
@@ -117,6 +119,9 @@ export const AppSidebar = memo(function AppSidebar({
     }
     if (location.pathname === "/settings") {
       setIsSettingsDropdownOpen(true);
+    }
+    if (location.pathname === "/request-money") {
+      setIsRequestMoneyDropdownOpen(true);
     }
   }, [location.pathname]);
 
@@ -401,8 +406,83 @@ export const AppSidebar = memo(function AppSidebar({
                 );
               }
 
-              // Pul so'rovlari - oddiy menu item (request-money sahifasi)
-              if (item.url === "/request-money") {
+              // Pul so'rovlari
+              const isRequestMoney = item.url === "/request-money";
+              if (isRequestMoney) {
+                const isAccountant = user?.roles?.some(
+                  (r) => String(r).toUpperCase() === "ACCOUNTANT",
+                );
+
+                if (isAccountant) {
+                  return (
+                    <SidebarMenuItem key={item.title}>
+                      <SidebarMenuButton
+                        onClick={() => {
+                          if (state === "collapsed") {
+                            navigate("/request-money?type=WORK_ORDER");
+                          } else {
+                            setIsRequestMoneyDropdownOpen(
+                              !isRequestMoneyDropdownOpen,
+                            );
+                          }
+                        }}
+                        tooltip={item.title}
+                        className="w-full flex items-center gap-2 rounded-md px-3 py-3 text-base font-medium transition-colors hover:text-foreground hover:bg-accent"
+                      >
+                        <DollarSign className="size-5" />
+                        <span className="flex-1 text-left text-lg font-medium">
+                          {item.title}
+                        </span>
+                        {isRequestMoneyDropdownOpen ? (
+                          <ChevronDown className="size-4" />
+                        ) : (
+                          <ChevronRight className="size-4" />
+                        )}
+                      </SidebarMenuButton>
+
+                      {isRequestMoneyDropdownOpen && (
+                        <SidebarMenuSub>
+                          <SidebarMenuSubItem>
+                            <SidebarMenuSubButton
+                              asChild
+                              isActive={
+                                location.pathname === "/request-money" &&
+                                searchParams.get("type") === "WORK_ORDER"
+                              }
+                            >
+                              <NavLink
+                                to="/request-money?type=WORK_ORDER"
+                                className="flex items-center gap-2"
+                              >
+                                <ClipboardList className="size-4" />
+                                <span>Ишлар</span>
+                              </NavLink>
+                            </SidebarMenuSubButton>
+                          </SidebarMenuSubItem>
+                          <SidebarMenuSubItem>
+                            <SidebarMenuSubButton
+                              asChild
+                              isActive={
+                                location.pathname === "/request-money" &&
+                                searchParams.get("type") === "COUNTER_PARTY"
+                              }
+                            >
+                              <NavLink
+                                to="/request-money?type=COUNTER_PARTY"
+                                className="flex items-center gap-2"
+                              >
+                                <Handshake className="size-4" />
+                                <span>Контрагентлар</span>
+                              </NavLink>
+                            </SidebarMenuSubButton>
+                          </SidebarMenuSubItem>
+                        </SidebarMenuSub>
+                      )}
+                    </SidebarMenuItem>
+                  );
+                }
+
+                // Agar ACCOUNTANT bo'lmasa eski odatiy knopka render bo'ladi
                 return (
                   <SidebarMenuItem key={item.title}>
                     <SidebarMenuButton

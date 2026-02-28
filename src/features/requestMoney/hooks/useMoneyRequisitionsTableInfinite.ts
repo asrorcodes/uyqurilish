@@ -1,10 +1,10 @@
-import { useState, useCallback, useRef, useEffect } from 'react';
-import { getMoneyRequisitions } from '../api/moneyRequisitionsApi';
+import { useState, useCallback, useRef, useEffect } from "react";
+import { getMoneyRequisitions } from "../api/moneyRequisitionsApi";
 import type {
   MoneyRequisitionItem,
   MoneyRequisitionStatus,
   MoneyBoardFiltersType,
-} from '../types';
+} from "../types";
 
 const PAGE_SIZE = 20;
 
@@ -15,12 +15,12 @@ export interface UseMoneyRequisitionsTableInfiniteOptions {
 
 export function useMoneyRequisitionsTableInfinite(
   filters: MoneyBoardFiltersType,
-  statusFilter: MoneyRequisitionStatus | 'all' | null,
-  options: UseMoneyRequisitionsTableInfiniteOptions = {}
+  statusFilter: MoneyRequisitionStatus | "all" | null,
+  options: UseMoneyRequisitionsTableInfiniteOptions = {},
 ) {
   const { scrollRootRef } = options;
   const status =
-    statusFilter && statusFilter !== 'all' ? statusFilter : undefined;
+    statusFilter && statusFilter !== "all" ? statusFilter : undefined;
 
   const [allData, setAllData] = useState<MoneyRequisitionItem[]>([]);
   const [page, setPage] = useState(0);
@@ -33,7 +33,15 @@ export function useMoneyRequisitionsTableInfinite(
 
   useEffect(() => {
     setPage(0);
-  }, [filters.from, filters.to, filters.buildingId, filters.userId, filters.search, statusFilter]);
+  }, [
+    filters.from,
+    filters.to,
+    filters.buildingId,
+    filters.userId,
+    filters.search,
+    filters.type,
+    statusFilter,
+  ]);
 
   const fetchPage = useCallback(
     async (pageNum: number) => {
@@ -43,6 +51,7 @@ export function useMoneyRequisitionsTableInfinite(
         buildingId: filters.buildingId ?? undefined,
         userId: filters.userId ?? undefined,
         search: filters.search ?? undefined,
+        type: filters.type ?? undefined,
         status,
         page: pageNum,
         size: PAGE_SIZE,
@@ -57,8 +66,9 @@ export function useMoneyRequisitionsTableInfinite(
       filters.buildingId,
       filters.userId,
       filters.search,
+      filters.type,
       status,
-    ]
+    ],
   );
 
   useEffect(() => {
@@ -93,8 +103,11 @@ export function useMoneyRequisitionsTableInfinite(
         }
       } catch (e: unknown) {
         if (cancelled) return;
-        const err = e as { response?: { data?: { message?: string } }; message?: string };
-        setError(err?.response?.data?.message ?? err?.message ?? 'Хатолик');
+        const err = e as {
+          response?: { data?: { message?: string } };
+          message?: string;
+        };
+        setError(err?.response?.data?.message ?? err?.message ?? "Хатолик");
         if (page === 0) {
           setAllData([]);
           setHasMore(false);
@@ -129,7 +142,7 @@ export function useMoneyRequisitionsTableInfinite(
           setPage((p) => p + 1);
         }
       },
-      { root, rootMargin: '100px', threshold: 0 }
+      { root, rootMargin: "100px", threshold: 0 },
     );
 
     observer.observe(el);

@@ -135,67 +135,73 @@ export const MoneyBoardFilters = memo(function MoneyBoardFilters({
           </div>
         </div>
 
-        <div className="flex flex-col w-[180px] min-w-[180px]">
-          <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-            Барча объектлар
-          </label>
-          <Select
-            value={
-              filters.buildingId != null
-                ? String(filters.buildingId)
-                : "__ALL__"
-            }
-            onValueChange={(v) => {
-              if (v === "__ALL__") {
-                // Filterni butunlay олиб ташлайmiz (undefined) – backend барча объектларни қайтаради
-                const { buildingId, ...rest } = filters;
-                onFiltersChange(rest);
-              } else {
-                updateFilter("buildingId", Number(v));
+        {filters.type !== "COUNTER_PARTY" && (
+          <div className="flex flex-col w-[180px] min-w-[180px]">
+            <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+              Барча объектлар
+            </label>
+            <Select
+              value={
+                filters.buildingId != null
+                  ? String(filters.buildingId)
+                  : "__ALL__"
               }
-            }}
-          >
-            <SelectTrigger className="h-9 text-sm">
-              <SelectValue placeholder={"Барча объектлар"} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="__ALL__">Барча объектлар</SelectItem>
-              {buildings.map((b) => (
-                <SelectItem key={b.id} value={String(b.id)}>
-                  {b.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="flex flex-col w-[200px] min-w-[200px]">
-          <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-            Фойдаланувчилар
-          </label>
-          <Select
-            value={filters.userId != null ? String(filters.userId) : "__ALL__"}
-            onValueChange={(v) =>
-              updateFilter("userId", v === "__ALL__" ? null : Number(v))
-            }
-          >
-            <SelectTrigger className="h-9 text-sm">
-              <SelectValue
-                placeholder={
-                  employeesLoading ? "Юкланмоқда..." : "Барча фойдаланувчилар"
+              onValueChange={(v) => {
+                if (v === "__ALL__") {
+                  // Filterni butunlay олиб ташлайmiz (undefined) – backend барча объектларни қайтаради
+                  const { buildingId, ...rest } = filters;
+                  onFiltersChange(rest);
+                } else {
+                  updateFilter("buildingId", Number(v));
                 }
-              />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="__ALL__">Барча фойдаланувчилар</SelectItem>
-              {employees.map((emp) => (
-                <SelectItem key={emp.id} value={String(emp.id)}>
-                  {emp.fullName}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+              }}
+            >
+              <SelectTrigger className="h-9 text-sm">
+                <SelectValue placeholder={"Барча объектлар"} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__ALL__">Барча объектлар</SelectItem>
+                {buildings.map((b) => (
+                  <SelectItem key={b.id} value={String(b.id)}>
+                    {b.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+
+        {filters.type !== "COUNTER_PARTY" && (
+          <div className="flex flex-col w-[200px] min-w-[200px]">
+            <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+              Фойдаланувчилар
+            </label>
+            <Select
+              value={
+                filters.userId != null ? String(filters.userId) : "__ALL__"
+              }
+              onValueChange={(v) =>
+                updateFilter("userId", v === "__ALL__" ? null : Number(v))
+              }
+            >
+              <SelectTrigger className="h-9 text-sm">
+                <SelectValue
+                  placeholder={
+                    employeesLoading ? "Юкланмоқда..." : "Барча фойдаланувчилар"
+                  }
+                />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__ALL__">Барча фойдаланувчилар</SelectItem>
+                {employees.map((emp) => (
+                  <SelectItem key={emp.id} value={String(emp.id)}>
+                    {emp.fullName}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
 
         {/* Board: 7, 15, 30 kun */}
         {isBoard && (
