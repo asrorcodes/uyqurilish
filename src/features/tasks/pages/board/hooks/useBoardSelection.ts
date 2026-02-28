@@ -170,6 +170,15 @@ export function useBoardSelection({
   const boardHeaderRef = useRef(boardHeader);
   boardHeaderRef.current = boardHeader;
 
+  // Tashqi signal (MainLayout) orqali tanlovni тозалаш
+  useEffect(() => {
+    if (!boardHeader) return;
+    if (boardHeader.clearSelectionToken) {
+      setSelectedWorkIds([]);
+      setSelectedStatus(null);
+    }
+  }, [boardHeader?.clearSelectionToken]);
+
   useEffect(() => {
     const header = boardHeaderRef.current;
     if (!header) return;

@@ -381,6 +381,10 @@ const MainLayout = memo(function MainLayout() {
       const requisitionId = typeof rawId === "number" ? rawId : null;
       showRequisitionSuccessToast(toastWithNode, requisitionId);
       setResourceRequestOpen(false);
+      // WAREHOUSEMAN: Resurs so'rashдан кейин чекбокс танловларини тозалаш
+      if (isWarehouseman && boardHeader?.setClearSelectionToken) {
+        boardHeader.setClearSelectionToken(Date.now());
+      }
       setRequestItems([]);
       setRequestQty({});
       setRequestNote("");

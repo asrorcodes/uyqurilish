@@ -158,6 +158,23 @@ const TasksBoardPage = () => {
 
   const handleStatusChange = useCallback(
     (work: BoardWorkItem, newStatus: BoardStatus, insertIndex?: number) => {
+      // WAREHOUSEMAN: Жараёнда -> Кутилмоқда va Кутилмоқда -> Якунланди o'tkazish taqiqlanади
+      if (
+        isWarehouseman &&
+        work.status === "CREATED" &&
+        newStatus === "IN_PROGRESS"
+      ) {
+        return;
+      }
+
+      if (
+        isWarehouseman &&
+        work.status === "IN_PROGRESS" &&
+        newStatus === "FINISHED"
+      ) {
+        return;
+      }
+
       if (work.status === "CREATED" && newStatus === "IN_PROGRESS") {
         const perm = getWorkRequestPermissions();
         if (!perm.isCreate || !perm.isUpdateStatus) {
@@ -189,9 +206,8 @@ const TasksBoardPage = () => {
       const isMoveToInProgress =
         work.status === "FINISHED" && newStatus === "IN_PROGRESS";
       if (isMoveToFinished || isMoveToInProgress) {
-        const allowedForWarehouseman = isWarehouseman && isMoveToFinished;
         const perm = getWorkRequestPermissions();
-        if (!allowedForWarehouseman && !perm.isUpdateChildStatus) {
+        if (!perm.isUpdateChildStatus) {
           toast.error(
             "Хатолик",
             "Жараёнда <-> Якунланди ўзгартиришлар учун рухсат йўқ",
@@ -205,7 +221,6 @@ const TasksBoardPage = () => {
       handleStatusChangeApi,
       handleReorderApi,
       getWorkRequestPermissions,
-      isWarehouseman,
       openWorkModal,
       toast,
     ],

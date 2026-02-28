@@ -17,6 +17,9 @@ export interface BoardHeaderContextType {
   setSelectedFinishedOriginalStatuses: (
     statuses: Array<"PENDING" | "COMPLETED">,
   ) => void;
+  /** Tanlangan ishlarni tashqaridan (MainLayout) tozalash uchun signal */
+  clearSelectionToken: number;
+  setClearSelectionToken: (token: number) => void;
   onComplete?: () => void;
   onArchive?: () => void;
   onRequestMoney?: () => void;
@@ -45,6 +48,7 @@ export const BoardHeaderProvider = ({ children }: { children: ReactNode }) => {
     selectedFinishedOriginalStatuses,
     setSelectedFinishedOriginalStatuses,
   ] = useState<Array<"PENDING" | "COMPLETED">>([]);
+  const [clearSelectionToken, setClearSelectionToken] = useState(0);
   const [actions, setActionsState] = useState<{
     onComplete?: () => void;
     onArchive?: () => void;
@@ -75,6 +79,8 @@ export const BoardHeaderProvider = ({ children }: { children: ReactNode }) => {
         setIsRequestMoneyDisabled,
         selectedFinishedOriginalStatuses,
         setSelectedFinishedOriginalStatuses,
+        clearSelectionToken,
+        setClearSelectionToken,
         onComplete: actions.onComplete,
         onArchive: actions.onArchive,
         onRequestMoney: actions.onRequestMoney,
