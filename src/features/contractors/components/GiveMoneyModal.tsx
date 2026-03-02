@@ -17,7 +17,7 @@ import type { CounterPartyRequisitionItem } from '../api/contractorsApi';
 
 function formatUzs(value: number | null | undefined) {
   const n = value ?? 0;
-  return `${Number(n).toLocaleString('en-US')} UZS`;
+  return `${Number(n).toLocaleString('en-US')}`;
 }
 
 export interface GiveMoneyModalProps {
@@ -235,8 +235,7 @@ export const GiveMoneyModal = ({
           <div className="text-sm text-gray-600">
             Jami berilayotgan:{' '}
             <span className="font-semibold text-gray-900 tabular-nums">
-              {totalAmount.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}{' '}
-              UZS
+              {totalAmount.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
             </span>
           </div>
           <div className="flex items-center gap-3">
