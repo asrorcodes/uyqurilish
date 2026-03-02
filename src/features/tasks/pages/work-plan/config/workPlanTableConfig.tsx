@@ -40,9 +40,9 @@ export const createWorkPlanTableConfig = ({
     columns: [
       {
         id: "categoryName",
-        label: "Категория номи",
+        label: "Категория",
         accessor: "categoryName" as keyof TableWorkItem,
-        width: 150,
+        width: 80,
         editable: false,
         maxLength: 50,
         render: (value: string, row: TableWorkItem) => {

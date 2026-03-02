@@ -42,6 +42,7 @@ type DataTableProps<
   onVisibleColumnsChange?: (visible: string[]) => void;
   onColumnOrderChange?: (order: string[]) => void;
   currentSorts?: Array<{ field: string; direction: "asc" | "desc" }>;
+  fullWidth?: boolean;
 };
 function findRowById<T extends { id: number | string; children?: T[] }>(
   data: T[],
@@ -78,6 +79,7 @@ export function DataTree<
   onVisibleColumnsChange: _onVisibleColumnsChange,
   onColumnOrderChange: _onColumnOrderChange,
   currentSorts = [],
+  fullWidth = false,
 }: DataTableProps<T>) {
   // Sidebar holatini aniqlash (agar SidebarProvider ichida bo'lsa)
   let sidebarState: "expanded" | "collapsed" = "expanded";
@@ -625,6 +627,8 @@ export function DataTree<
 
   // Sidebar holatiga qarab table kengligini aniqlash - joriy ekran o'lchamiga moslashtirish
   const calculateMaxWidth = () => {
+    if (fullWidth) return "100%";
+
     // Sidebar kengligini hisoblaymiz (taxminiy)
     const sidebarWidth = sidebarState === "collapsed" ? 12 : 256;
     // Joriy ekran kengligidan sidebar va padding ni ayiramiz
@@ -641,7 +645,10 @@ export function DataTree<
   return (
     <div
       className="space-y-4 w-full"
-      style={{ maxWidth: windowWidth >= 1024 ? calculateMaxWidth() : "100%" }}
+      style={{
+        maxWidth:
+          windowWidth >= 1024 && !fullWidth ? calculateMaxWidth() : "100%",
+      }}
     >
       <div className="border border-gray-200 rounded-md w-full overflow-x-auto ">
         <div className="min-w-full inline-block align-middle overflow-x-auto">
