@@ -88,16 +88,10 @@ const ContractorDetailPage = () => {
   const [paymentHistoryRequisitionLabel, setPaymentHistoryRequisitionLabel] =
     useState<string>("");
 
-  useEffect(() => {
-    const stateContractor = location.state?.contractor as
-      | CounterPartyItem
-      | undefined;
-    if (!id || !stateContractor) return;
+  const fetchData = useCallback(() => {
+    if (!id) return;
     const numId = Number(id);
     if (Number.isNaN(numId)) return;
-
-    if (fetchingIdRef.current === numId) return;
-    fetchingIdRef.current = numId;
 
     setLoading(true);
     getCounterPartyRequisitions(numId, { page: 0, size: 100 })
@@ -118,7 +112,22 @@ const ContractorDetailPage = () => {
         if (fetchingIdRef.current === numId) fetchingIdRef.current = null;
         setLoading(false);
       });
+  }, [id, toast]);
+
+  useEffect(() => {
+    const stateContractor = location.state?.contractor as
+      | CounterPartyItem
+      | undefined;
+    if (!id || !stateContractor) return;
+    const numId = Number(id);
+    if (Number.isNaN(numId)) return;
+
+    if (fetchingIdRef.current === numId) return;
+    fetchingIdRef.current = numId;
+
+    fetchData();
     // Faqat id o'zgarganda fetch qilamiz; contractor/toast dependency qo'shilmasa infinite loop bo'ladi
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
   const handleExpandRow = useCallback(
@@ -651,7 +660,10 @@ const ContractorDetailPage = () => {
         contractorId={contractor?.id ?? 0}
         contractorName={contractor?.name ?? ""}
         selectedRequisitionIds={selectedIds}
-        onSuccess={() => setSelectedIds([])}
+        onSuccess={() => {
+          setSelectedIds([]);
+          fetchData();
+        }}
       />
 
       {/* To'lovlar tarixi modal — Eye icon bosilganda */}

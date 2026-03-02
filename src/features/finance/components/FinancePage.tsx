@@ -504,13 +504,7 @@ const FinancePage = () => {
     [tableConfig, actions, handleEdit],
   );
 
-  // ========== Loading / error early return ==========
-  if (loading && transactions.length === 0) {
-    return <FinancePageLoadingState />;
-  }
-  if (error) {
-    return <FinancePageErrorState error={error} onRetry={refetch} />;
-  }
+  // ========== Loading / error are now handled within the container ==========
 
   return (
     <div className="w-full flex flex-col bg-gray-50">
@@ -576,8 +570,12 @@ const FinancePage = () => {
       </div>
 
       {/* Table Container */}
-      <div className="flex-1 overflow-y-auto bg-white">
-        {allDisplayData.length === 0 && !loading ? (
+      <div className="flex-1 overflow-y-auto bg-white relative">
+        {error ? (
+          <FinancePageErrorState error={error} onRetry={refetch} />
+        ) : loading && allDisplayData.length === 0 ? (
+          <FinancePageLoadingState />
+        ) : allDisplayData.length === 0 && !loading ? (
           <FinanceEmptyState onAddNew={handleAddNew} />
         ) : (
           <>

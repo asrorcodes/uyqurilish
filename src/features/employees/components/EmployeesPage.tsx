@@ -232,14 +232,7 @@ const EmployeesPage = () => {
     [newRows, displayData],
   );
 
-  // ========== Early return: loading / error ==========
-  if (loading && employees.length === 0) {
-    return <EmployeesPageLoadingState />;
-  }
-
-  if (error) {
-    return <EmployeesPageErrorState error={error} onRetry={refetch} />;
-  }
+  // ========== Loading / error are now handled within the container ==========
 
   // ========== Asosiy render ==========
   return (
@@ -272,23 +265,29 @@ const EmployeesPage = () => {
       </div>
 
       <div
-        className="overflow-y-auto overflow-x-auto flex-shrink-0"
+        className="overflow-y-auto overflow-x-auto flex-shrink-0 relative"
         style={{ height: tableHeight }}
       >
-        <DataTable
-          data={allDisplayData}
-          config={tableConfig}
-          onCellEdit={handlers.handleCellEdit}
-          modifiedRows={modifiedRows}
-          storageKey="employees-table-widths"
-          visibleColumns={
-            visibleColumns.length > 0 ? visibleColumns : undefined
-          }
-          columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
-          onVisibleColumnsChange={onVisibleColumnsChange}
-          onColumnOrderChange={onColumnOrderChange}
-          currentSorts={sorts}
-        />
+        {error ? (
+          <EmployeesPageErrorState error={error} onRetry={refetch} />
+        ) : loading && allDisplayData.length === 0 ? (
+          <EmployeesPageLoadingState />
+        ) : (
+          <DataTable
+            data={allDisplayData}
+            config={tableConfig}
+            onCellEdit={handlers.handleCellEdit}
+            modifiedRows={modifiedRows}
+            storageKey="employees-table-widths"
+            visibleColumns={
+              visibleColumns.length > 0 ? visibleColumns : undefined
+            }
+            columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
+            onVisibleColumnsChange={onVisibleColumnsChange}
+            onColumnOrderChange={onColumnOrderChange}
+            currentSorts={sorts}
+          />
+        )}
       </div>
 
       {visibleColumns.length > 0 && columnOrder.length > 0 && (

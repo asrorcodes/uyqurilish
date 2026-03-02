@@ -12,7 +12,6 @@ import type {
 } from "../types/index";
 import { ChiefFilters } from "./ChiefFilters";
 import { ChiefCreateModal } from "./ChiefCreateModal";
-import { ChiefsPageLoadingState } from "./ChiefsPageLoadingState";
 import { ChiefsPageErrorState } from "./ChiefsPageErrorState";
 import { ChiefDeleteConfirmDialog } from "./ChiefDeleteConfirmDialog";
 import { FullNameCell, PhoneCell } from "./ChiefCellRenderers";
@@ -161,14 +160,7 @@ const ChiefsPage = () => {
     }
   }, [modal, originalData, editingData, updateChief, handlers, toast]);
 
-  if (
-    loading &&
-    chiefs.length === 0 &&
-    !debouncedSearch.trim() &&
-    !filters.hasActiveFilters
-  )
-    return <ChiefsPageLoadingState />;
-  if (error) return <ChiefsPageErrorState error={error} onRetry={refetch} />;
+  // Loading and error states are handled within the content area to prevent full page jump
 
   const getSortIndicator = (field: string) => {
     const s = sorts.find((s) => s.field === field);
@@ -214,125 +206,117 @@ const ChiefsPage = () => {
       </div>
 
       <div
-        className="overflow-auto flex-shrink-0"
+        className="overflow-auto flex-shrink-0 relative"
         style={{ height: tableHeight }}
       >
-        <table className="w-full border-collapse">
-          <thead>
-            <tr>
-              <th className={`${thClass} w-10`}>#</th>
-              <th
-                className={`${thClass} cursor-pointer hover:bg-gray-100`}
-                onClick={() => handleSortChange("fullName")}
-              >
-                Бригадир {getSortIndicator("fullName")}
-              </th>
-              <th
-                className={`${thClass} cursor-pointer hover:bg-gray-100`}
-                onClick={() => handleSortChange("phoneNumber")}
-              >
-                Телефон {getSortIndicator("phoneNumber")}
-              </th>
-              <th
-                className={`${thClass} cursor-pointer hover:bg-gray-100`}
-                onClick={() => handleSortChange("job")}
-              >
-                Касб {getSortIndicator("job")}
-              </th>
-              <th
-                className={`${thClass} cursor-pointer hover:bg-gray-100`}
-                onClick={() => handleSortChange("workCount")}
-              >
-                Ишлар сони {getSortIndicator("workCount")}
-              </th>
-              <th
-                className={`${thClass} cursor-pointer hover:bg-gray-100`}
-                onClick={() => handleSortChange("total")}
-              >
-                Жами иш {getSortIndicator("total")}
-              </th>
-              <th
-                className={`${thClass} cursor-pointer hover:bg-gray-100`}
-                onClick={() => handleSortChange("prePayment")}
-              >
-                Олинган аванслар {getSortIndicator("prePayment")}
-              </th>
-              <th
-                className={`${thClass} cursor-pointer hover:bg-gray-100`}
-                onClick={() => handleSortChange("rest")}
-              >
-                Қолган пул {getSortIndicator("rest")}
-              </th>
-              <th className={thClass}>Изоҳ</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
+        {error ? (
+          <ChiefsPageErrorState error={error} onRetry={refetch} />
+        ) : (
+          <table className="w-full border-collapse">
+            <thead>
               <tr>
-                <td colSpan={9} className="py-16 text-center">
-                  <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-500" />
-                </td>
-              </tr>
-            ) : chiefs.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={9}
-                  className="px-4 py-12 text-center text-gray-400 text-sm"
+                <th className={`${thClass} w-10`}>#</th>
+                <th
+                  className={`${thClass} cursor-pointer hover:bg-gray-100`}
+                  onClick={() => handleSortChange("fullName")}
                 >
-                  Маълумот топилмади
-                </td>
-              </tr>
-            ) : (
-              chiefs.map((row: ChiefDisplayItem, index: number) => (
-                <tr
-                  key={row.id}
-                  onClick={() => handleRowClick(row)}
-                  className="hover:bg-gray-100 bg-white cursor-pointer transition-colors"
+                  Бригадир {getSortIndicator("fullName")}
+                </th>
+                <th
+                  className={`${thClass} cursor-pointer hover:bg-gray-100`}
+                  onClick={() => handleSortChange("phoneNumber")}
                 >
-                  <td className={`${tdClass} text-gray-400 text-center`}>
-                    {page * size + index + 1}
-                  </td>
-                  <td className={tdClass}>
-                    <FullNameCell
-                      value={row.fullName}
-                      row={row}
-                      isEditing={editingRowId === row.id}
-                      editingData={editingData}
-                      onCellEdit={handlers.handleCellEdit}
-                    />
-                  </td>
-                  <td className={tdClass}>
-                    <PhoneCell
-                      value={row.phone}
-                      row={row}
-                      isEditing={editingRowId === row.id}
-                      editingData={editingData}
-                      onCellEdit={handlers.handleCellEdit}
-                      copiedPhone={handlers.copiedPhone}
-                      onCopyPhone={handlers.handleCopyPhone}
-                    />
-                  </td>
-                  <td className={tdClass}>{row.job}</td>
-                  <td className={`${tdClass} text-center`}>
-                    {row.workCount ?? 0}
-                  </td>
-                  <td className={tdClass}>{fmt(row.total)}</td>
-                  <td className={`${tdClass} text-green-600 font-medium`}>
-                    {fmt(row.prePayment)}
-                  </td>
-                  <td className={`${tdClass} text-orange-500 font-medium`}>
-                    {fmt(row.rest)}
-                  </td>
-                  <td
-                    className={`${tdClass} text-gray-500 text-xs max-w-[150px] truncate`}
-                  >
-                    {row.comment ?? "—"}
+                  Телефон {getSortIndicator("phoneNumber")}
+                </th>
+                <th
+                  className={`${thClass} cursor-pointer hover:bg-gray-100`}
+                  onClick={() => handleSortChange("jobTitle")}
+                >
+                  Касб {getSortIndicator("job")}
+                </th>
+                <th className={`${thClass} hover:bg-gray-100`}>
+                  Ишлар сони
+                </th>
+                <th className={`${thClass} hover:bg-gray-100`}>
+                  Жами иш
+                </th>
+                <th className={`${thClass} hover:bg-gray-100`}>
+                  Олинган аванслар
+                </th>
+                <th className={`${thClass} hover:bg-gray-100`}>
+                  Қолган пул
+                </th>
+                <th className={thClass}>Изоҳ</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr>
+                  <td colSpan={9} className="py-16 text-center">
+                    <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-500" />
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ) : chiefs.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={9}
+                    className="px-4 py-12 text-center text-gray-400 text-sm"
+                  >
+                    Маълумот топилмади
+                  </td>
+                </tr>
+              ) : (
+                chiefs.map((row: ChiefDisplayItem, index: number) => (
+                  <tr
+                    key={row.id}
+                    onClick={() => handleRowClick(row)}
+                    className="hover:bg-gray-100 bg-white cursor-pointer transition-colors"
+                  >
+                    <td className={`${tdClass} text-gray-400 text-center`}>
+                      {page * size + index + 1}
+                    </td>
+                    <td className={tdClass}>
+                      <FullNameCell
+                        value={row.fullName}
+                        row={row}
+                        isEditing={editingRowId === row.id}
+                        editingData={editingData}
+                        onCellEdit={handlers.handleCellEdit}
+                      />
+                    </td>
+                    <td className={tdClass}>
+                      <PhoneCell
+                        value={row.phone}
+                        row={row}
+                        isEditing={editingRowId === row.id}
+                        editingData={editingData}
+                        onCellEdit={handlers.handleCellEdit}
+                        copiedPhone={handlers.copiedPhone}
+                        onCopyPhone={handlers.handleCopyPhone}
+                      />
+                    </td>
+                    <td className={tdClass}>{row.job}</td>
+                    <td className={`${tdClass} text-center`}>
+                      {row.workCount ?? 0}
+                    </td>
+                    <td className={tdClass}>{fmt(row.total)}</td>
+                    <td className={`${tdClass} text-green-600 font-medium`}>
+                      {fmt(row.prePayment)}
+                    </td>
+                    <td className={`${tdClass} text-orange-500 font-medium`}>
+                      {fmt(row.rest)}
+                    </td>
+                    <td
+                      className={`${tdClass} text-gray-500 text-xs max-w-[150px] truncate`}
+                    >
+                      {row.comment ?? "—"}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        )}
       </div>
 
       <ChiefCreateModal

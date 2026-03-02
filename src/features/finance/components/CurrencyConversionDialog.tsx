@@ -574,10 +574,43 @@ export const CurrencyConversionDialog = ({
               <Select
                 value={toMoneyTypeId?.toString() || ""}
                 onValueChange={(value) => {
-                  setToMoneyTypeId(Number(value));
-                  setFromAmount(null);
-                  setToAmount(null);
+                  const newToMoneyTypeId = Number(value);
+                  setToMoneyTypeId(newToMoneyTypeId);
                   setHasToAmountError(false);
+
+                  if (fromAmount !== null) {
+                    const fromCode = moneyTypes
+                      .find((m) => m.id === fromMoneyTypeId)
+                      ?.code.toUpperCase();
+                    const toCode = moneyTypes
+                      .find((m) => m.id === newToMoneyTypeId)
+                      ?.code.toUpperCase();
+
+                    const isToUzs =
+                      toCode === "UZS" ||
+                      toCode === "SO'M" ||
+                      toCode === "SUM" ||
+                      toCode === "BANK";
+                    const isFromUzs =
+                      fromCode === "UZS" ||
+                      fromCode === "SO'M" ||
+                      fromCode === "SUM" ||
+                      fromCode === "BANK";
+
+                    let calculatedAmount = fromAmount;
+
+                    if (fromCode === "USD" && isToUzs) {
+                      calculatedAmount = fromAmount * currentRate;
+                    } else if (isFromUzs && toCode === "USD") {
+                      if (currentRate > 0)
+                        calculatedAmount = fromAmount / currentRate;
+                      else calculatedAmount = 0;
+                    }
+
+                    setToAmount(calculatedAmount);
+                  } else {
+                    setToAmount(null);
+                  }
                 }}
               >
                 <SelectTrigger id="toMoneyType" className="w-[200px]">
