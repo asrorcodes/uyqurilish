@@ -94,9 +94,9 @@ const WorkPlan = () => {
     () =>
       Boolean(
         storedPermissions.find((p: any) => p?.name === "workrequest")
-          ?.permission?.isCreate
+          ?.permission?.isCreate,
       ),
-    [storedPermissions]
+    [storedPermissions],
   );
 
   // Dialog uchun alohida state'lar (sahifadagi filterlarga ta'sir qilmasligi uchun)
@@ -525,6 +525,7 @@ const WorkPlan = () => {
               columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
               onVisibleColumnsChange={onVisibleColumnsChange}
               onColumnOrderChange={onColumnOrderChange}
+              fullWidth={isPTO}
             />
             {hasMore && !loading && works.length > 0 && (
               <div
