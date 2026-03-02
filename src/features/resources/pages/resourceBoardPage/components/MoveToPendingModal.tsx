@@ -1,5 +1,5 @@
-import { memo, useMemo, useCallback, useState } from "react";
-import { Eye, Plus } from "lucide-react";
+import { memo, useMemo, useCallback, useState, useEffect } from "react";
+import { Eye, Plus, ArrowLeftRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -27,6 +27,7 @@ import {
   type CreateContractorFormData,
 } from "@/features/contractors/components/CreateContractorModal";
 import { useAppToast } from "@/components/common/Toast";
+import { useUnits } from "@/hooks/common/useUnits";
 
 interface MoveToPendingModalProps {
   open: boolean;
@@ -43,12 +44,17 @@ interface MoveToPendingModalProps {
   vendorsLoading: boolean;
   onRefreshVendors?: () => void | Promise<void>;
   onClose: () => void;
-  onConfirm: () => void;
+  onConfirm: (conversionData?: {
+    convertUnitId: number;
+    convertType: "PLAN_TO_SUPPLIER" | "SUPPLIER_TO_PLAN";
+    convertAmount: number;
+  }) => void;
   onVendorChange: (id: number | null) => void;
   onGivenAmountChange: (amount: number) => void;
   onUnitPriceChange: (price: number) => void;
   onClickImage: (imageUrl: string) => void;
   isViewMode?: boolean;
+  showConversion?: boolean;
 }
 
 export const MoveToPendingModal = memo(function MoveToPendingModal({
@@ -69,6 +75,7 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
   onUnitPriceChange,
   onClickImage,
   isViewMode = false,
+  showConversion = false,
 }: MoveToPendingModalProps) {
   const toast = useAppToast();
   const [createVendorOpen, setCreateVendorOpen] = useState(false);
@@ -79,7 +86,52 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
     moneyTypeId: null,
   });
 
+  const [isConversionEnabled, setIsConversionEnabled] = useState(false);
+  const [convertUnitId, setConvertUnitId] = useState<number | null>(null);
+  const [convertType, setConvertType] = useState<
+    "PLAN_TO_SUPPLIER" | "SUPPLIER_TO_PLAN"
+  >("PLAN_TO_SUPPLIER");
+  const [convertAmount, setConvertAmount] = useState<number | "">("");
+
+  // Modal har safar yopilgan yoki ochilganda (open o'zgarganda) qiymatlarni tozalash
+  useEffect(() => {
+    if (!open) {
+      setIsConversionEnabled(false);
+      setConvertUnitId(null);
+      setConvertType("PLAN_TO_SUPPLIER");
+      setConvertAmount("");
+    }
+  }, [open]);
+
+  const handleClose = useCallback(() => {
+    setIsConversionEnabled(false);
+    setConvertUnitId(null);
+    setConvertType("PLAN_TO_SUPPLIER");
+    setConvertAmount("");
+    onClose();
+  }, [onClose]);
+
+  const handleConfirm = useCallback(() => {
+    if (isConversionEnabled) {
+      if (!convertUnitId || !convertAmount) return;
+      onConfirm({
+        convertUnitId,
+        convertType,
+        convertAmount: Number(convertAmount),
+      });
+    } else {
+      onConfirm();
+    }
+  }, [
+    isConversionEnabled,
+    convertUnitId,
+    convertType,
+    convertAmount,
+    onConfirm,
+  ]);
+
   const imageUrl = selectedMoveItem?.item.imageUrl;
+  const { unit } = useUnits();
 
   const totalPrice = useMemo(() => {
     if (!givenAmount || !unitPrice) return 0;
@@ -131,50 +183,47 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
     setCreateVendorOpen(true);
   }, [isViewMode]);
 
-  const handleSaveNewVendor = useCallback(
-    async () => {
-      if (
-        !newVendorData.name.trim() ||
-        !newVendorData.responsiblePerson.trim() ||
-        !newVendorData.phone.trim()
-      ) {
-        toast.error("Хатолик", "Барча майдонларни тўлдиринг");
-        return;
-      }
-      if (newVendorData.moneyTypeId == null) {
-        toast.error("Хатолик", "Пул тури танланиши керак");
-        return;
-      }
+  const handleSaveNewVendor = useCallback(async () => {
+    if (
+      !newVendorData.name.trim() ||
+      !newVendorData.responsiblePerson.trim() ||
+      !newVendorData.phone.trim()
+    ) {
+      toast.error("Хатолик", "Барча майдонларни тўлдиринг");
+      return;
+    }
+    if (newVendorData.moneyTypeId == null) {
+      toast.error("Хатолик", "Пул тури танланиши керак");
+      return;
+    }
 
-      const payload = {
-        name: newVendorData.name.trim(),
-        responsiblePerson: newVendorData.responsiblePerson.trim(),
-        phone: newVendorData.phone.trim(),
-        moneyTypeId: newVendorData.moneyTypeId,
-      } as CounterPartyCreateRequest;
+    const payload = {
+      name: newVendorData.name.trim(),
+      responsiblePerson: newVendorData.responsiblePerson.trim(),
+      phone: newVendorData.phone.trim(),
+      moneyTypeId: newVendorData.moneyTypeId,
+    } as CounterPartyCreateRequest;
 
-      try {
-        const created = await createCounterParty(payload);
-        toast.success("Муваффақиятли", "Контрагент яратилди");
-        const newId =
-          (created as { data?: { id: number } })?.data?.id ?? created?.id;
-        if (onRefreshVendors) {
-          await onRefreshVendors();
-        }
-        if (newId != null) {
-          onVendorChange(newId);
-        }
-        setCreateVendorOpen(false);
-      } catch (error: unknown) {
-        const err = error as { response?: { data?: { message?: string } } };
-        console.error("Error creating contractor:", error);
-        const message =
-          err?.response?.data?.message || "Контрагент яратишда хатолик";
-        toast.error("Хатолик", message);
+    try {
+      const created = await createCounterParty(payload);
+      toast.success("Муваффақиятли", "Контрагент яратилди");
+      const newId =
+        (created as { data?: { id: number } })?.data?.id ?? created?.id;
+      if (onRefreshVendors) {
+        await onRefreshVendors();
       }
-    },
-    [newVendorData, toast, onVendorChange, onRefreshVendors],
-  );
+      if (newId != null) {
+        onVendorChange(newId);
+      }
+      setCreateVendorOpen(false);
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { message?: string } } };
+      console.error("Error creating contractor:", error);
+      const message =
+        err?.response?.data?.message || "Контрагент яратишда хатолик";
+      toast.error("Хатолик", message);
+    }
+  }, [newVendorData, toast, onVendorChange, onRefreshVendors]);
 
   const handleImageClick = () => {
     if (onClickImage && imageUrl) {
@@ -188,7 +237,7 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
 
   return (
     <>
-      <Dialog open={open} onOpenChange={onClose}>
+      <Dialog open={open} onOpenChange={handleClose}>
         <DialogContent className="max-w-md rounded-2xl shadow-xl">
           <DialogHeader className="pb-4 border-b border-gray-200">
             <DialogTitle className="text-xl font-bold text-gray-900">
@@ -288,11 +337,104 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
               </div>
             </div>
 
+            {/* Unit Conversion Toggle — faqat ta'minotchi uchun */}
+            {!isViewMode && showConversion && (
+              <div className="flex items-center justify-between p-4 bg-gray-50 border border-gray-200 rounded-xl">
+                <div className="flex items-center gap-2">
+                  <ArrowLeftRight className="size-5 text-gray-500" />
+                  <span className="font-semibold text-gray-700">
+                    Бирлик конвертацияси
+                  </span>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    className="sr-only peer"
+                    checked={isConversionEnabled}
+                    onChange={(e) => setIsConversionEnabled(e.target.checked)}
+                  />
+                  <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                </label>
+              </div>
+            )}
+
+            {/* Unit Conversion Box */}
+            {isConversionEnabled && !isViewMode && showConversion && (
+              <div className="p-4 border border-dashed border-blue-300 bg-blue-50/50 rounded-xl mt-3 space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2.5">
+                      Таъминотчи бирлиги
+                    </label>
+                    <Select
+                      value={convertUnitId?.toString() || ""}
+                      onValueChange={(val) => setConvertUnitId(Number(val))}
+                    >
+                      <SelectTrigger className="w-full h-10 bg-white border-gray-300 focus:border-blue-400 focus:ring-blue-400">
+                        <SelectValue placeholder="Танланг" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {unit.map((u) => (
+                          <SelectItem key={u.id} value={u.id.toString()}>
+                            {u.code}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2.5">
+                      Конвертация ставкаси
+                    </label>
+                    <FormattedNumberInput
+                      value={convertAmount === "" ? null : convertAmount}
+                      onChange={(val) => setConvertAmount(val || "")}
+                      placeholder="0"
+                      className="w-full h-10 bg-white border-gray-300 focus:border-blue-400 focus:ring-blue-400"
+                      allowDecimals={true}
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between p-3 bg-white border border-gray-200 rounded-lg">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setConvertType((prev) =>
+                        prev === "PLAN_TO_SUPPLIER"
+                          ? "SUPPLIER_TO_PLAN"
+                          : "PLAN_TO_SUPPLIER",
+                      )
+                    }
+                    className="p-2 bg-gray-50 border border-gray-200 rounded-full hover:bg-gray-100 transition-colors"
+                  >
+                    <ArrowLeftRight className="size-4 text-gray-600" />
+                  </button>
+                  <div className="text-right flex flex-col items-end">
+                    <div className="text-sm font-medium text-gray-600">
+                      {convertType === "PLAN_TO_SUPPLIER"
+                        ? `1 ${selectedMoveItem.item.unit} = ${convertAmount || 0} ${unit.find((u) => u.id === convertUnitId)?.code || "?"}`
+                        : `1 ${unit.find((u) => u.id === convertUnitId)?.code || "?"} = ${convertAmount || 0} ${selectedMoveItem.item.unit}`}
+                    </div>
+                    <div className="text-sm font-bold text-blue-700 mt-1">
+                      {convertType === "PLAN_TO_SUPPLIER"
+                        ? `${selectedMoveItem.item.requestAmount} ${selectedMoveItem.item.unit} = ${(selectedMoveItem.item.requestAmount * (Number(convertAmount) || 0)).toLocaleString("ru-RU", { maximumFractionDigits: 3 })} ${unit.find((u) => u.id === convertUnitId)?.code || "?"}`
+                        : `${selectedMoveItem.item.requestAmount} ${selectedMoveItem.item.unit} = ${(selectedMoveItem.item.requestAmount / (Number(convertAmount) || 1)).toLocaleString("ru-RU", { maximumFractionDigits: 3 })} ${unit.find((u) => u.id === convertUnitId)?.code || "?"}`}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Quantity and Price */}
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-2.5">
-                  Берилган миқдор
+                  Миқдори (
+                  {isConversionEnabled && convertUnitId
+                    ? unit.find((u) => u.id === convertUnitId)?.code
+                    : selectedMoveItem.item.unit}
+                  )
                 </label>
                 <FormattedNumberInput
                   value={givenAmount}
@@ -320,6 +462,19 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
                   disabled={isViewMode} // ViewMode da o'chirilgan
                 />
               </div>
+
+              {isConversionEnabled && !isViewMode && (
+                <div className="col-span-2 p-3 bg-gray-50 rounded-lg text-sm text-gray-600 flex justify-between">
+                  <span>Сўралган миқдор тенг:</span>
+                  <span className="font-medium text-gray-900">
+                    {convertType === "PLAN_TO_SUPPLIER"
+                      ? `${(givenAmount / (Number(convertAmount) || 1)).toLocaleString("ru-RU", { maximumFractionDigits: 3 })} ${selectedMoveItem.item.unit}`
+                      : `${(givenAmount * (Number(convertAmount) || 0)).toLocaleString("ru-RU", { maximumFractionDigits: 3 })} ${selectedMoveItem.item.unit}`}{" "}
+                    / {selectedMoveItem.item.requestAmount}{" "}
+                    {selectedMoveItem.item.unit} сўралган
+                  </span>
+                </div>
+              )}
             </div>
 
             {/* Total Price */}
@@ -335,7 +490,7 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
               {isViewMode ? (
                 // ViewMode bo'lsa faqat Yopish tugmasi
                 <Button
-                  onClick={onClose}
+                  onClick={handleClose}
                   className="px-6 bg-gray-100 hover:bg-gray-200 text-gray-900 border border-gray-300"
                 >
                   Ёпиш
@@ -345,14 +500,14 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
                 <>
                   <Button
                     variant="outline"
-                    onClick={onClose}
+                    onClick={handleClose}
                     disabled={moving}
                     className="px-6 border-gray-300 hover:bg-gray-50"
                   >
                     Бекор қилиш
                   </Button>
                   <Button
-                    onClick={onConfirm}
+                    onClick={handleConfirm}
                     disabled={isConfirmDisabled}
                     className="px-6 bg-[#635bff] hover:bg-[#5548e6] text-white shadow-md hover:shadow-lg transition-all"
                   >

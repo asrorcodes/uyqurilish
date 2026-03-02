@@ -41,6 +41,7 @@ import {
   type MaterialInitialValues,
 } from "./MaterialDialog";
 import { getResourceTypeById } from "@/features/resources/api/resourceBoardApi";
+import { useSearchParams } from "react-router-dom";
 
 function getTodayDate() {
   const today = new Date();
@@ -54,6 +55,9 @@ const Materials = memo(function Materials() {
   const toast = useAppToast();
   const { toast: toastWithNode } = useToast();
   const { user } = useAuthStore();
+  const [searchParams] = useSearchParams();
+  const buildingId = searchParams.get("buildingId");
+  const isPTO = user?.roles?.includes("PTO");
 
   // ========== Data (filters + infinite list) ==========
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
@@ -79,6 +83,13 @@ const Materials = memo(function Materials() {
     error,
     retryLoadMore,
   } = data;
+
+  // Obyekt/объект detail sahifasidan kelganda URL dagi filterni qo'llash
+  useEffect(() => {
+    if (isPTO && buildingId) {
+      handleBuildingChange(buildingId);
+    }
+  }, [isPTO, buildingId, handleBuildingChange]);
 
   const { categoriesAll } = useCategories();
   const { buildings } = useUserBuildings();
