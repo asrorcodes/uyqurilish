@@ -110,34 +110,55 @@ export const useResourceBoardModals = (
     setMoveState(initialModalState);
   }, []);
 
-  const confirmMove = useCallback(async () => {
-    const { selectedItem, vendorId, givenAmount, unitPrice } = moveState;
-    if (!selectedItem || !vendorId || !givenAmount || !unitPrice) {
-      toast.error("Хатолик", "Барча майдонларни тўлдиринг");
-      return;
-    }
+  const confirmMove = useCallback(
+    async (conversionData?: {
+      convertUnitId: number;
+      convertType: "PLAN_TO_SUPPLIER" | "SUPPLIER_TO_PLAN";
+      convertAmount: number;
+    }) => {
+      const { selectedItem, vendorId, givenAmount, unitPrice } = moveState;
+      if (!selectedItem || !vendorId || !givenAmount || !unitPrice) {
+        toast.error("Хатолик", "Барча майдонларни тўлдиринг");
+        return;
+      }
 
-    setMoveState((s) => ({ ...s, loading: true }));
-    try {
-      await moveItemToPending({
-        id: selectedItem.item.id,
-        amount: givenAmount,
-        moneyTypeId: 1,
-        price: unitPrice,
-        sourceId: vendorId,
-      });
-      toast.success("Муваффақиятли", "Ресурс «Жараёнда» устунига кўчирилди");
-      await loadItems(selectedItem.requisitionId, true);
-      await fetchRequisitions(true);
-      closeMoveModal();
-    } catch (error: unknown) {
-      const err = error as { response?: { data?: { message?: string } } };
-      const msg = err?.response?.data?.message || "Ресурс кўчиришда хатолик";
-      toast.error("Хатолик", msg);
-    } finally {
-      setMoveState((s) => ({ ...s, loading: false }));
-    }
-  }, [moveState, loadItems, fetchRequisitions, closeMoveModal, toast]);
+      if (
+        conversionData &&
+        (!conversionData.convertUnitId || conversionData.convertAmount <= 0)
+      ) {
+        toast.error(
+          "Хатолик",
+          "Конвертация ойнаси майдонларини тўлиқ тўлдиринг",
+        );
+        return;
+      }
+
+      setMoveState((s) => ({ ...s, loading: true }));
+      try {
+        await moveItemToPending({
+          id: selectedItem.item.id,
+          amount: givenAmount,
+          moneyTypeId: 1,
+          price: unitPrice,
+          sourceId: vendorId,
+          convertUnitId: conversionData?.convertUnitId ?? null,
+          convertType: conversionData?.convertType ?? null,
+          convertAmount: conversionData?.convertAmount ?? null,
+        });
+        toast.success("Муваффақиятли", "Ресурс «Жараёнда» устунига кўчирилди");
+        await loadItems(selectedItem.requisitionId, true);
+        await fetchRequisitions(true);
+        closeMoveModal();
+      } catch (error: unknown) {
+        const err = error as { response?: { data?: { message?: string } } };
+        const msg = err?.response?.data?.message || "Ресурс кўчиришда хатолик";
+        toast.error("Хатолик", msg);
+      } finally {
+        setMoveState((s) => ({ ...s, loading: false }));
+      }
+    },
+    [moveState, loadItems, fetchRequisitions, closeMoveModal, toast],
+  );
 
   // --- Edit in Progress ---
   const openEditModal = useCallback(

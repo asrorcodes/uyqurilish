@@ -385,6 +385,7 @@ const ResourceBoardPage = () => {
           modals.setMoveState((s) => ({ ...s, unitPrice: price }))
         }
         onClickImage={handleImageClick}
+        showConversion={canMoveToPending}
       />
 
       {/* Edit in Progress modal */}
