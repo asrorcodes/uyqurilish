@@ -21,6 +21,7 @@ interface AuthState {
   login: (username: string, password: string) => Promise<void>;
   refresh: () => Promise<boolean>;
   logout: () => Promise<void>;
+  clearError: () => void;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -100,9 +101,17 @@ export const useAuthStore = create<AuthState>()(
           error: null,
         });
       },
+
+      clearError: () => set({ error: null }),
     }),
     {
       name: "auth-storage",
+      // error va loading ni saqlamaslik — login sahifasiga kirganda eski "Login failed" ko‘rinmasin
+      partialize: (state) => ({
+        user: state.user,
+        accessToken: state.accessToken,
+        refreshToken: state.refreshToken,
+      }),
     },
   ),
 );
