@@ -24,3 +24,17 @@ export interface AuthResponse {
   statusCode: number;
   metadata: any;
 }
+
+/** POST /auth/tokens (refresh) javobi — faqat tokenlar qaytadi */
+export interface RefreshTokenData {
+  accessToken: string;
+  refreshToken: string;
+  permission?: PermissionItem[];
+}
+
+export interface RefreshAuthResponse {
+  data: RefreshTokenData;
+  message: string | null;
+  statusCode: number;
+  metadata: any;
+}

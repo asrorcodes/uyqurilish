@@ -59,11 +59,14 @@ const WorkPlan = () => {
   const observerTarget = useRef<HTMLDivElement>(null);
   const [selectedSection, setSelectedSection] = useState<string[]>([]);
 
-  // Obyekt bo‘limi sahifasidan kelganda URL dagi filterni qo‘llash
+  // Obyekt/объект detail sahifasidan yoki bo‘lim sahifasidan kelganda URL dagi filterni qo‘llash
   useEffect(() => {
     if (urlBuildingId && urlSectionId) {
       setSelectedBuilding([urlBuildingId]);
       setSelectedSection([urlSectionId]);
+    } else if (urlBuildingId) {
+      setSelectedBuilding([urlBuildingId]);
+      setSelectedSection([]);
     }
   }, [urlBuildingId, urlSectionId]);
   const filtersRef = useRef<HTMLDivElement>(null);
