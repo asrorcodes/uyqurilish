@@ -14,7 +14,7 @@ type FormattedNumberInputProps = {
   inputProps?: React.InputHTMLAttributes<HTMLInputElement>;
 };
 
-const groupInt = (s: string) => s.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+const groupInt = (s: string) => s.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 
 const formatDisplay = (raw: string, allowDecimals: boolean, maxDigits?: number) => {
   // Faqat raqamlar, minus, nuqta, vergul va bo'shliqlarni qoldirish

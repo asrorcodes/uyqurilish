@@ -45,6 +45,7 @@ export interface ResourceRequisitionItem {
   planPrice: number;
   unitPrice: number;
   status: ResourceRequisitionItemStatus;
+  comment: string;
 }
 
 export interface ResourceRequisitionColumnPermissions {

@@ -21,6 +21,7 @@ import {
   buildingsGet,
   buildingDelete,
   buildingUpdate,
+  buildingGet,
 } from "../api/buildingApi";
 import type { BuildingItem, BuildingUpdateRequest } from "../types/building";
 import {
@@ -94,15 +95,10 @@ const BuildingDetailPage = () => {
       setBuildingError(null);
       try {
         // Get all buildings and find the one with matching ID
-        const response = await buildingsGet({
-          page: 0,
-          size: 1000, // Get enough to find the building
-        });
+        const response = await buildingGet(id || "");
 
-        const foundBuilding = response.data?.find((b) => b.id === buildingId);
-
-        if (foundBuilding) {
-          setBuilding(foundBuilding);
+        if (response) {
+          setBuilding(response);
         } else {
           setBuildingError("Obyekt topilmadi");
         }
