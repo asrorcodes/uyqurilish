@@ -85,7 +85,7 @@ export interface MoveToPendingRequest {
   moneyTypeId: number;
   price: number;
   sourceId: number;
-  convertUnitId?: number | null;
+  convertUnit?: string | null;
   convertType?: "PLAN_TO_SUPPLIER" | "SUPPLIER_TO_PLAN" | null;
   convertAmount?: number | null;
 }

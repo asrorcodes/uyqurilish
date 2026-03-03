@@ -498,7 +498,7 @@ const FinancePage = () => {
   const finalTableConfig = useMemo(
     () => ({
       ...tableConfig,
-      actions,
+      actions: [],
       onRowClick: handleEdit,
     }),
     [tableConfig, actions, handleEdit],
@@ -687,6 +687,10 @@ const FinancePage = () => {
           if (!open) {
             setSelectedTransaction(null);
           }
+        }}
+        onDelete={async (id) => {
+          await deleteTransaction(id);
+          refetch();
         }}
         buildings={buildings}
         responsiblePersons={employees}

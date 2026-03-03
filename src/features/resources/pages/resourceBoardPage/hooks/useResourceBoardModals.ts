@@ -112,7 +112,7 @@ export const useResourceBoardModals = (
 
   const confirmMove = useCallback(
     async (conversionData?: {
-      convertUnitId: number;
+      convertUnit: string;
       convertType: "PLAN_TO_SUPPLIER" | "SUPPLIER_TO_PLAN";
       convertAmount: number;
     }) => {
@@ -124,7 +124,7 @@ export const useResourceBoardModals = (
 
       if (
         conversionData &&
-        (!conversionData.convertUnitId || conversionData.convertAmount <= 0)
+        (!conversionData.convertUnit || conversionData.convertAmount <= 0)
       ) {
         toast.error(
           "Хатолик",
@@ -141,7 +141,7 @@ export const useResourceBoardModals = (
           moneyTypeId: 1,
           price: unitPrice,
           sourceId: vendorId,
-          convertUnitId: conversionData?.convertUnitId ?? null,
+          convertUnit: conversionData?.convertUnit ?? null,
           convertType: conversionData?.convertType ?? null,
           convertAmount: conversionData?.convertAmount ?? null,
         });
