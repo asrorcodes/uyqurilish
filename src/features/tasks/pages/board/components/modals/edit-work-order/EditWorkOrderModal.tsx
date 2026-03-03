@@ -60,6 +60,8 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
   const footerDisabled =
     state.loading ||
     !permissions?.isUpdate ||
+    // Backend status COMPLETED bo'lsa — hech narsa o'zgartirib bo'lmayди
+    state.workOrderDetail?.status === "COMPLETED" ||
     !state.isDetailsDirty ||
     !state.buildingId ||
     !state.buildingSectionId ||
@@ -195,9 +197,11 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
                     filesOpen={state.filesOpen}
                     setFilesOpen={state.setFilesOpen}
                     files={state.files}
+                    images={state.images}
                     imageUploading={state.imageUploading}
                     handleFileSelect={state.handleFileSelect}
                     handleRemoveFile={state.handleRemoveFile}
+                    handleFileDownload={state.handleFileDownload}
                     setImagePreviewUrl={state.setImagePreviewUrl}
                     setImageModalOpen={state.setImageModalOpen}
                     reportData={state.reportData}

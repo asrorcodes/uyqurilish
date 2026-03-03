@@ -17,6 +17,8 @@ interface AuthState {
   refreshToken: string | null;
   loading: boolean;
   error: string | null;
+  /** Persist localStorage dan yuklangan bo‘lsa true — redirect dan oldin kutish uchun */
+  _hasHydrated: boolean;
 
   login: (username: string, password: string) => Promise<void>;
   refresh: () => Promise<boolean>;
@@ -32,6 +34,7 @@ export const useAuthStore = create<AuthState>()(
       refreshToken: null,
       loading: false,
       error: null,
+      _hasHydrated: false,
 
       login: async (username, password) => {
         set({ loading: true, error: null });
@@ -69,10 +72,16 @@ export const useAuthStore = create<AuthState>()(
 
         try {
           const res = await authApi.refreshToken({ token: state.refreshToken });
+          // Backend { data: { accessToken, refreshToken } } formatida javob qaytaradi
           const data = res.data;
+          if (!data?.accessToken || !data?.refreshToken) {
+            console.error("Refresh token response: accessToken/refreshToken yo‘q", res);
+            useAuthStore.getState().logout();
+            return false;
+          }
 
           localStorage.setItem("token", data.accessToken);
-          if (data.permission && data.permission.length > 0) {
+          if (data.permission && Array.isArray(data.permission) && data.permission.length > 0) {
             savePermissionsToStorage(data.permission);
           }
 
@@ -82,14 +91,27 @@ export const useAuthStore = create<AuthState>()(
           });
           return true;
         } catch (err: any) {
-          console.error("Refresh token error:", err);
-          // Refresh token ham ishlamasa, logout qilish
-          useAuthStore.getState().logout();
+          const status = err?.response?.status;
+          console.error("Refresh token error:", err?.response?.data ?? err.message, "status:", status);
+          // Faqat refresh token invalid/expired (401/403) bo‘lsa logout — tarmoq yoki 5xx da foydalanuvchi qoladi
+          if (status === 401 || status === 403) {
+            useAuthStore.getState().logout();
+          }
           return false;
         }
       },
 
       logout: async () => {
+        const currentRefreshToken = useAuthStore.getState().refreshToken;
+        // Backenddagi barcha tokenlarni yaroqsiz qilish uchun logout endpoint'iga refreshToken yuboramiz
+        try {
+          await authApi.logout(currentRefreshToken);
+        } catch (e) {
+          // Agar bu yerda xato bo‘lsa ham, local tarafdan logout davom etadi
+          // eslint-disable-next-line no-console
+          console.error("Backend logout error:", e);
+        }
+
         clearPermissions();
         await queryClient.clear();
         localStorage.clear();
@@ -99,6 +121,7 @@ export const useAuthStore = create<AuthState>()(
           accessToken: null,
           refreshToken: null,
           error: null,
+          _hasHydrated: true,
         });
       },
 
@@ -106,12 +129,16 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: "auth-storage",
-      // error va loading ni saqlamaslik — login sahifasiga kirganda eski "Login failed" ko‘rinmasin
+      // error, loading, _hasHydrated ni saqlamaslik
       partialize: (state) => ({
         user: state.user,
         accessToken: state.accessToken,
         refreshToken: state.refreshToken,
       }),
+      onRehydrateStorage: () => (_state, err) => {
+        if (err) return;
+        useAuthStore.setState({ _hasHydrated: true });
+      },
     },
   ),
 );

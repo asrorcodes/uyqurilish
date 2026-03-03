@@ -13,11 +13,6 @@ export const api = axios.create({
 });
 
 api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
-  // Refresh token so'rovida Bearer kerak emas — faqat body da token yuboriladi
-  if (config.url?.includes("/auth/tokens") && config.method === "post") {
-    return config;
-  }
-
   const token = useAuthStore.getState().accessToken;
   if (token && config.headers) {
     config.headers.Authorization = `Bearer ${token}`;

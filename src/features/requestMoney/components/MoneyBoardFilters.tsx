@@ -19,6 +19,22 @@ import type { MoneyBoardFiltersType } from "../types";
 import type { MoneyRequisitionStatus } from "../types";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
 
+/**
+ * MoneyBoardFilters – пул сўровлари борди/жадвали учун фильтрлар панели.
+ *
+ * Борд режими:
+ * - объект;
+ * - фойдаланувчи;
+ * - охирги 7 / 15 / 30 кун пресетлари.
+ *
+ * Жадвал режими:
+ * - статус (барча / PENDING / ACCEPTED / ARCHIVED);
+ * - сана оралиғи.
+ *
+ * Компонент controlled: барча қийматлар юқоридаги контейнердан келади ва
+ * `onFiltersChange` орқали қайtariladi.
+ */
+
 export type ViewMode = "board" | "table";
 
 const STATUS_OPTIONS: {
@@ -64,6 +80,7 @@ export const MoneyBoardFilters = memo(function MoneyBoardFilters({
   isFetching = false,
   action,
 }: MoneyBoardFiltersProps) {
+  // input'даги қидириш қиймати – debounced тарзда filters.search'га ёзилади
   const [localSearch, setLocalSearch] = useState(filters.search || "");
   const [dateRangeOpen, setDateRangeOpen] = useState(false);
   const isPending = localSearch !== (filters.search || "");
@@ -73,10 +90,12 @@ export const MoneyBoardFilters = memo(function MoneyBoardFilters({
   const { data: employees = [], isLoading: employeesLoading } =
     useRequestMoneyStaffs();
 
+  // Ташқаридан filters.search ўзгарганда – localSearch'ни синхронлаш
   useEffect(() => {
     setLocalSearch(filters.search || "");
   }, [filters.search]);
 
+  // 500ms debounce: қидириш сўровини бекендга жуда тез-тез юбормаслик учун
   useEffect(() => {
     const timer = setTimeout(() => {
       if (localSearch !== (filters.search || "")) {
@@ -86,6 +105,7 @@ export const MoneyBoardFilters = memo(function MoneyBoardFilters({
     return () => clearTimeout(timer);
   }, [localSearch]);
 
+  // Куни билан фильтрларни янгилаш учун ёрдамчи функция
   const updateFilter = useCallback(
     <K extends keyof MoneyBoardFiltersType>(
       key: K,

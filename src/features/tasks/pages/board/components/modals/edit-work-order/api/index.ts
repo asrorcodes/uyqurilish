@@ -16,6 +16,7 @@ export {
   getSelectionsResources,
   putPlanResources,
   postResourceType,
+  uploadWorkOrderDocument,
   type UpdateWorkOrderRequest,
   type WorkOrderDetail,
   type WorkOrderResourceHistoryItem,

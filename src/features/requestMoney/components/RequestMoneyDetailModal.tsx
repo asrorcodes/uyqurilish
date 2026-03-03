@@ -16,6 +16,19 @@ import {
   type RequestMoneyDetailItemWorkOrder,
 } from "../api/requestMoneyApi";
 import { formatPhoneDisplay } from "@/features/employees/utils/employeeUtils";
+import { TruncatedTextWithTooltip } from "@/components/common/TruncatedTextWithTooltip";
+
+/**
+ * RequestMoneyDetailModal
+ *
+ * Бирта пул сўрови ичидаги барча позициялар (иш буйруқлари ёки контрагентлар)
+ * бўйича деталлашган маълумотларни ва тўланадиган суммаларни бошқаради.
+ *
+ * Асосий вазифалар:
+ * - бекенддан деталларини олиш (`getRequestMoneyDetails`);
+ * - ҳар бир item учун "бериладиган сумма"ни киритиш;
+ * - киритилган тўловларни бекендга сақлаш (`payRequestMoneyDetails`).
+ */
 
 function isWorkOrderItem(
   item: RequestMoneyDetailItem,
@@ -31,6 +44,8 @@ interface RequestMoneyDetailModalProps {
   disableSave?: boolean;
   /** Тасдиқланди/Архивланди: изоҳ майдони фақат кўриш */
   readOnlyComment?: boolean;
+  /** FOREMAN: PENDING колонкасидан очилганда тўлов maydonlarini butunlay yashirish */
+  hidePayments?: boolean;
 }
 
 const formatCurrency = (value: number) =>
@@ -43,6 +58,7 @@ export const RequestMoneyDetailModal = ({
   onSuccess,
   disableSave = false,
   readOnlyComment = false,
+  hidePayments = false,
 }: RequestMoneyDetailModalProps) => {
   const toast = useAppToast();
   const [loading, setLoading] = useState(false);
@@ -56,6 +72,8 @@ export const RequestMoneyDetailModal = ({
   const [madeComment, setMadeComment] = useState("");
   const [saving, setSaving] = useState(false);
 
+  // Модал очилганда – деталларини API орқали юклаб оламиз,
+  // ёпилганда эса локал ҳолатни тозалаймиз.
   useEffect(() => {
     if (open && requestMoneyId) {
       const fetchDetails = async () => {
@@ -102,6 +120,7 @@ export const RequestMoneyDetailModal = ({
     }
   }, [open, requestMoneyId]);
 
+  // Input'dan келган қийматни фақат рақамларга тозалаш ва state'га ёзиш
   const handlePaymentChange = (itemId: number, value: string) => {
     const cleaned = value.replace(/\D/g, "");
     if (!cleaned) {
@@ -116,6 +135,7 @@ export const RequestMoneyDetailModal = ({
     setPayments((prev) => ({ ...prev, [itemId]: numeric }));
   };
 
+  // "Сақлаш" тугмаси: тўланадиган позицияларни тайёрлаб, API'га юборади
   const handleSavePayments = async () => {
     if (!requestMoneyId) return;
 
@@ -182,33 +202,35 @@ export const RequestMoneyDetailModal = ({
                     <tr>
                       {detailType === "WORK_ORDER" ? (
                         <>
-                          <th className="px-4 py-3 text-left text-sm font-semibold">
+                          <th className="px-4 py-3 text-center text-sm font-semibold">
                             МАСЪУЛ ШАХС
                           </th>
-                          <th className="px-4 py-3 text-left text-sm font-semibold">
+                          <th className="px-4 py-3 text-center text-sm font-semibold">
                             ИШ НОМИ
                           </th>
                         </>
                       ) : (
-                        <th className="px-4 py-3 text-left text-sm font-semibold">
+                        <th className="px-4 py-3 text-center text-sm font-semibold">
                           НОМИ
                         </th>
                       )}
-                      <th className="px-4 py-3 text-right text-sm font-semibold">
+                      <th className="px-4 py-3 text-center text-sm font-semibold">
                         УМУМИЙ СУММА
                       </th>
-                      <th className="px-4 py-3 text-right text-sm font-semibold">
+                      <th className="px-4 py-3 text-center text-sm font-semibold">
                         БЕРИЛГАН ПУЛ
                       </th>
-                      <th className="px-4 py-3 text-right text-sm font-semibold">
+                      <th className="px-4 py-3 text-center text-sm font-semibold">
                         ҚОЛГАН ПУЛ
                       </th>
-                      <th className="px-4 py-3 text-right text-sm font-semibold">
+                      <th className="px-4 py-3 text-center text-sm font-semibold">
                         СЎРАЛАЁТГАН СУММА
                       </th>
-                      <th className="px-4 py-3 text-right text-sm font-semibold">
-                        БЕРИЛАДИГАН СУММА
-                      </th>
+                      {!hidePayments && (
+                        <th className="px-4 py-3 text-center text-sm font-semibold">
+                          БЕРИЛАДИГАН СУММА
+                        </th>
+                      )}
                     </tr>
                   </thead>
                   <tbody className="divide-y bg-gray-50">
@@ -228,7 +250,16 @@ export const RequestMoneyDetailModal = ({
                               </div>
                             </td>
                             <td className="px-4 py-3 text-gray-900">
-                              {item.workType}
+                              {item.workType ? (
+                                <TruncatedTextWithTooltip
+                                  text={item.workType}
+                                  maxLength={20}
+                                  className="block max-w-xs"
+                                  side="top"
+                                />
+                              ) : (
+                                "—"
+                              )}
                             </td>
                           </>
                         ) : (
@@ -248,26 +279,28 @@ export const RequestMoneyDetailModal = ({
                         <td className="px-4 py-3 text-right text-gray-900">
                           {formatCurrency(item.requestAmount)}
                         </td>
-                        <td className="px-4 py-3 text-right text-gray-900">
-                          <input
-                            type="text"
-                            inputMode="numeric"
-                            disabled={disableSave}
-                            className={`w-32 border rounded px-2 py-1 text-sm text-right ${
-                              disableSave
-                                ? "bg-gray-100 text-gray-500 cursor-not-allowed"
-                                : ""
-                            }`}
-                            value={
-                              payments[item.id] !== undefined
-                                ? formatCurrency(payments[item.id])
-                                : ""
-                            }
-                            onChange={(e) =>
-                              handlePaymentChange(item.id, e.target.value)
-                            }
-                          />
-                        </td>
+                        {!hidePayments && (
+                          <td className="px-4 py-3 text-right text-gray-900">
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              disabled={disableSave}
+                              className={`w-32 border rounded px-2 py-1 text-sm text-right ${
+                                disableSave
+                                  ? "bg-gray-100 text-gray-500 cursor-not-allowed"
+                                  : ""
+                              }`}
+                              value={
+                                payments[item.id] !== undefined
+                                  ? formatCurrency(payments[item.id])
+                                  : ""
+                              }
+                              onChange={(e) =>
+                                handlePaymentChange(item.id, e.target.value)
+                              }
+                            />
+                          </td>
+                        )}
                       </tr>
                     ))}
                   </tbody>
@@ -309,7 +342,7 @@ export const RequestMoneyDetailModal = ({
           })()}
 
         <div className="pt-4 border-t space-y-3">
-          {!readOnlyComment && (
+          {!readOnlyComment && !hidePayments && (
             <div className="w-full">
               <label
                 htmlFor="pay-comment"
@@ -327,7 +360,7 @@ export const RequestMoneyDetailModal = ({
               />
             </div>
           )}
-          {!readOnlyComment && (
+          {!readOnlyComment && !hidePayments && (
             <div className="flex justify-between items-center">
               <div className="text-xs text-gray-500 pl-1">
                 Бериладиган сумма киритилган қаторлар бўйича тўлов амалга

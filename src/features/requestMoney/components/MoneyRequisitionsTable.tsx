@@ -10,6 +10,19 @@ import {
 import { useMoneyRequisitionsTableInfinite } from '../hooks/useMoneyRequisitionsTableInfinite';
 import type { MoneyRequisitionItem, MoneyRequisitionStatus, MoneyBoardFiltersType } from '../types';
 import { formatCurrencyMln } from '../utils/format';
+
+/**
+ * MoneyRequisitionsTable – пул сўровларининг жуфтланган (инфинит скролл) жадвали.
+ *
+ * Маълумотларни `useMoneyRequisitionsTableInfinite` hook'и орқали олади:
+ * - фильтрлар (status, user, date range, search) ни қабул қилади;
+ * - скролл охирига келганда навбатдаги саҳифани юклайди.
+ *
+ * Бу ерда асосий эътибор:
+ * - жадвал структураси;
+ * - infinite scroll учун `observerRef` ва `scrollRootRef`;
+ * - статус badge'лари ва суммани форматлаш.
+ */
 import { Loader2 } from 'lucide-react';
 
 const formatDate = (iso: string | null | undefined) => {
@@ -65,6 +78,7 @@ export const MoneyRequisitionsTable = memo(function MoneyRequisitionsTable({
     scrollRootRef: scrollContainerRef,
   });
 
+  // Ташқаридан келган refreshTrigger ўзгарганда – hook'ни қайта refetch қилиш
   useEffect(() => {
     if (refreshTrigger !== undefined && refreshTrigger > 0) {
       refetch();

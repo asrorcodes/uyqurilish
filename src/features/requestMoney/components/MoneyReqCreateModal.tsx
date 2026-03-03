@@ -20,6 +20,17 @@ import { useEffect } from "react";
 import type { UserBuilding } from "@/types/buildings";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 
+/**
+ * Пул сўрови яратиш / тўлаш модали.
+ *
+ * Иккита асосий сценарий:
+ * - `isEditing = false`: фойдаланувчи янги пул сўраяпти;
+ * - `isEditing = true`: бухгалтер мавжуд сўров бўйича пул беряпти.
+ *
+ * Маълумотни сақлаш логикаси ташқи компонент (`RequestMoney`)да,
+ * бу ерда фақат форма UI ва `modalData`ни ўзгартириш бор.
+ */
+
 interface MoneyReqCreateModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -73,6 +84,8 @@ export const MoneyReqCreateModal = ({
   const user = useAuthStore((s) => s.user);
   const isAccountant = user?.roles?.includes("ACCOUNTANT") ?? false;
 
+  // Янги сўров яратилганда: агар объект танланмаган ва рўйхатда камида битта объект бўлса –
+  // биринчи объектни автоматик танлаймиз (UXни енгиллаштириш учун).
   useEffect(() => {
     if (!modalData.buildingId && buildings.length > 0 && !isEditing) {
       onModalDataChange({
@@ -88,6 +101,7 @@ export const MoneyReqCreateModal = ({
     modalData,
   ]);
 
+  // Бухгалтер эмас ва валюта танланмаган бўлса – default UZS қилиб юборамиз.
   useEffect(() => {
     if (
       !isAccountant &&
@@ -153,6 +167,7 @@ export const MoneyReqCreateModal = ({
             </div>
           </div>
 
+          {/* Бухгалтер режими: сўралган ва берилган суммалар, ҳамда валюта */}
           {isAccountant ? (
             <>
               <div className="grid grid-cols-1 gap-4">
@@ -229,6 +244,7 @@ export const MoneyReqCreateModal = ({
               </div>
             </>
           ) : (
+            // Оддий фойдаланувчи: сўралган сумма + валюта
             <div className="flex gap-4">
               <div className="flex-[4]">
                 <Label htmlFor="amount">Сўралган сумма</Label>
@@ -278,6 +294,7 @@ export const MoneyReqCreateModal = ({
             </div>
           )}
 
+          {/* Таҳрир режимида сўров изоҳини алоҳида блокда кўрсатамиз */}
           {modalData.comment?.trim() && isEditing ? (
           <div className="rounded-lg border border-amber-200 bg-amber-50/80 dark:border-amber-800 dark:bg-amber-950/30 p-4 mb-2">
             <div className="text-sm font-medium text-amber-800 dark:text-amber-200 mb-1">
@@ -289,6 +306,7 @@ export const MoneyReqCreateModal = ({
           </div>
         ) : null}
 
+          {/* isEditing: бухгалтер изоҳи, aks holda: сўров изоҳи */}
           {isEditing ? (
             <div>
               <Label htmlFor="madeComment">Бухгалтер изоҳи</Label>
