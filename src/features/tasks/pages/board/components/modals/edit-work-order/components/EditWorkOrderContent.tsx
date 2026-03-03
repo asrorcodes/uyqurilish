@@ -10,7 +10,7 @@ import { HistorySection } from "../../../HistorySection";
 import { FilesSection } from "../../../FilesSection";
 import { DetailsSidebar } from "../../../DetailsSidebar";
 import type { BoardWorkItem } from "../types";
-import type { WorkOrderDetail, WorkOrderResourceHistoryItem } from "../api";
+import type { WorkOrderDetail, WorkOrderResourceHistoryItem, Files } from "../api";
 import type { ResourceItem } from "../hooks";
 import type { ChiefCreateRequest } from "@/features/chiefs/types";
 
@@ -95,6 +95,8 @@ export interface EditWorkOrderContentProps {
   imageUploading: boolean;
   handleFileSelect: (e: React.ChangeEvent<HTMLInputElement>) => Promise<void>;
   handleRemoveFile: (path: string) => Promise<boolean>;
+  handleFileDownload?: (url: string, name: string) => void | Promise<void>;
+  images?: Files[];
   setImagePreviewUrl: (v: string) => void;
   setImageModalOpen: (v: boolean) => void;
   reportData: any;
@@ -210,9 +212,11 @@ export const EditWorkOrderContent = memo(function EditWorkOrderContent(
     filesOpen,
     setFilesOpen,
     files,
+    images,
     imageUploading,
     handleFileSelect,
     handleRemoveFile,
+    handleFileDownload,
     setImagePreviewUrl,
     setImageModalOpen,
     reportData,
@@ -272,7 +276,7 @@ export const EditWorkOrderContent = memo(function EditWorkOrderContent(
           </button>
 
           {detailsOpen && (
-            <div className="p-4 bg-white">
+            <div className="p-4 bg-white ">
               <DetailsSidebar
                 fetching={fetching}
                 buildingId={buildingId}
@@ -399,9 +403,11 @@ export const EditWorkOrderContent = memo(function EditWorkOrderContent(
           open={filesOpen}
           onOpenChange={setFilesOpen}
           files={files}
+          images={images}
           uploading={imageUploading}
           onFileSelect={handleFileSelect}
           onRemoveFile={handleRemoveFile}
+          onDownload={handleFileDownload}
           onPreview={(url) => {
             setImagePreviewUrl(url);
             setImageModalOpen(true);

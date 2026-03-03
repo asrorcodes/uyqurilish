@@ -2,6 +2,14 @@ import { memo, useCallback, useMemo } from 'react';
 import { MoneyKanbanColumn } from './MoneyKanbanColumn';
 import type { MoneyRequisitionItem, MoneyRequisitionStatus } from '../types';
 
+/**
+ * MoneyKanbanBoard – пул сўровлари учун оддий канбан борд.
+ *
+ * Ўзи маълумот юкламайди, фақат:
+ * - колонкаларни конфигуратсия қилади (PENDING / ACCEPTED / ARCHIVED);
+ * - ҳар бир колонкага тегишли item'ларни ва event handler'ларни узатади.
+ */
+
 const COLUMNS: { status: MoneyRequisitionStatus; title: string; color: string }[] = [
   { status: 'PENDING', title: 'Кутилмоқда', color: 'bg-[#FFFBE6]' },
   { status: 'ACCEPTED', title: 'Тасдиқланди', color: 'bg-[#F0FFF4]' },
@@ -35,10 +43,12 @@ export const MoneyKanbanBoard = memo(function MoneyKanbanBoard({
   showArchived = false,
   onShowArchivedChange,
 }: MoneyKanbanBoardProps) {
+  // Ҳозирча faqat drag event'ни ушлаб туриш; керак бўлса visual feedback қўшиш мумкин
   const handleDragStart = useCallback((_e: React.DragEvent, _item: MoneyRequisitionItem) => {
     // Optional: visual feedback
   }, []);
 
+  // Архив устуни фақат `showArchived=true` бўлганда кўринади
   const visibleColumns = useMemo(() => {
     if (showArchived) return COLUMNS;
     return COLUMNS.filter((col) => col.status !== 'ARCHIVED');

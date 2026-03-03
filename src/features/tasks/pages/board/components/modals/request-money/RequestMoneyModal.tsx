@@ -18,6 +18,7 @@ import {
   type WorkOrderDetail,
 } from "./api";
 import type { BoardWorkItem } from "./types";
+import { TruncatedTextWithTooltip } from "@/components/common/TruncatedTextWithTooltip";
 
 export interface RequestMoneyModalProps {
   open: boolean;
@@ -40,6 +41,9 @@ export const RequestMoneyModal = ({
   const [submitting, setSubmitting] = useState(false);
   const [details, setDetails] = useState<WorkOrderDetail[]>([]);
   const [loading, setLoading] = useState(false);
+  const [requestAmounts, setRequestAmounts] = useState<Record<number, number>>(
+    {},
+  );
 
   // Modal ochilganda har bir tanlangan ish uchun GET /works/boards/orders/:id
   const idsKey =
@@ -55,9 +59,18 @@ export const RequestMoneyModal = ({
     const ids = idsKey.split(",").map(Number).filter(Boolean);
     setLoading(true);
     setDetails([]);
+    setRequestAmounts({});
     Promise.all(ids.map((id) => getWorkOrder(id)))
       .then((list) => {
-        if (!cancelled) setDetails(list);
+        if (cancelled) return;
+        setDetails(list);
+        const amounts: Record<number, number> = {};
+        list.forEach((detail) => {
+          if (detail.id != null) {
+            amounts[detail.id] = detail.remainAmount ?? 0;
+          }
+        });
+        setRequestAmounts(amounts);
       })
       .catch((err: unknown) => {
         if (!cancelled) {
@@ -80,18 +93,30 @@ export const RequestMoneyModal = ({
 
   const handleSubmit = useCallback(async () => {
     if (details.length === 0) return;
+
+    const payload = details
+      .map((d) => {
+        const amount = requestAmounts[d.id] ?? 0;
+        return {
+          id: d.id,
+          amount,
+          comment: comment.trim() || undefined,
+        };
+      })
+      .filter((item) => item.amount > 0);
+
+    if (payload.length === 0) {
+      toast.error("Хатолик", "Камida бирта иш учун сумма киритинг");
+      return;
+    }
+
     setSubmitting(true);
     try {
-      await requestMoneyForSelectedWorks(
-        details.map((d) => ({
-          id: d.id,
-          amount: d.remainAmount ?? 0,
-          comment: comment.trim() || undefined,
-        })),
-      );
+      await requestMoneyForSelectedWorks(payload);
       toast.success("Муваффақиятли", "Пул сўрови юборилди");
       onOpenChange(false);
       setComment("");
+      setRequestAmounts({});
       onSuccess?.();
     } catch (err: unknown) {
       const e = err as { response?: { data?: { message?: string } } };
@@ -102,7 +127,7 @@ export const RequestMoneyModal = ({
     } finally {
       setSubmitting(false);
     }
-  }, [details, comment, toast, onOpenChange, onSuccess]);
+  }, [details, requestAmounts, comment, toast, onOpenChange, onSuccess]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -135,16 +160,19 @@ export const RequestMoneyModal = ({
                   <thead className="bg-[#635bff] text-white">
                     <tr>
                       <th className="px-4 py-3 text-left text-sm font-semibold">
-                        ОБЪЕКТ
+                        МАСУЛ ШАХС
                       </th>
                       <th className="px-4 py-3 text-left text-sm font-semibold">
                         ИШ НОМИ
                       </th>
                       <th className="px-4 py-3 text-right text-sm font-semibold">
-                        УМУМИЙ СУММА
+                        БЕРИЛГАН ПУЛ
                       </th>
                       <th className="px-4 py-3 text-right text-sm font-semibold">
-                        ҚОЛГАН СУММА
+                        ҚОЛГАН СУММА(сўм)
+                      </th>
+                      <th className="px-4 py-3 text-right text-sm font-semibold">
+                        СЎРАЛАЁТГАН СУММА(сўм)
                       </th>
                     </tr>
                   </thead>
@@ -152,16 +180,61 @@ export const RequestMoneyModal = ({
                     {details.map((d) => (
                       <tr key={d.id} className="hover:bg-gray-100">
                         <td className="px-4 py-3 font-medium text-gray-900">
-                          {d.buildingName || "—"}
+                          {d.bossName || "—"}
                         </td>
                         <td className="px-4 py-3 text-gray-900">
-                          {d.workType || "—"}
+                          {d.workType ? (
+                            <TruncatedTextWithTooltip
+                              text={d.workType}
+                              maxLength={20}
+                              className="block max-w-xs"
+                              side="top"
+                            />
+                          ) : (
+                            "—"
+                          )}
                         </td>
                         <td className="px-4 py-3 text-right text-gray-900">
-                          {formatCurrency(d.amount * d.unitPrice)} UZS
+                          {formatCurrency(d.prePaymentAmount ?? 0)} 
                         </td>
                         <td className="px-4 py-3 text-right text-red-600 font-semibold">
-                          {formatCurrency(d.remainAmount)} UZS
+                          {formatCurrency(d.remainAmount ?? 0)} 
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            className="w-full max-w-[160px] rounded-md border border-gray-300 px-2 py-1 text-sm text-right focus:outline-none focus:ring-2 focus:ring-[#635bff]"
+                            value={
+                              requestAmounts[d.id] != null &&
+                              requestAmounts[d.id] !== 0
+                                ? formatCurrency(requestAmounts[d.id])
+                                : ""
+                            }
+                            onChange={(e) => {
+                              const digitsOnly = e.target.value.replace(
+                                /\D/g,
+                                "",
+                              );
+                              if (!digitsOnly) {
+                                setRequestAmounts((prev) => ({
+                                  ...prev,
+                                  [d.id]: 0,
+                                }));
+                                return;
+                              }
+                              const parsed = Number(digitsOnly);
+                              if (Number.isNaN(parsed)) return;
+                              const max = d.remainAmount ?? undefined;
+                              const nextValue =
+                                max != null ? Math.min(parsed, max) : parsed;
+                              setRequestAmounts((prev) => ({
+                                ...prev,
+                                [d.id]: nextValue,
+                              }));
+                            }}
+                            placeholder="0"
+                          />
                         </td>
                       </tr>
                     ))}
@@ -170,14 +243,14 @@ export const RequestMoneyModal = ({
               </div>
               <div className="mt-4">
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Изоҳ (истақа қараб)
+                  Изоҳ
                 </label>
                 <textarea
                   className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm min-h-[80px]"
                   rows={3}
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
-                  placeholder="Қўшимча изоҳ..."
+                  placeholder="Изоҳ ёзинг..."
                 />
               </div>
             </>

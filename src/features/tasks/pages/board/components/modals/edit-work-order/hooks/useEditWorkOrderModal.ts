@@ -22,6 +22,7 @@ import {
   getResourcesByTypeIds,
   putPlanResources,
   postResourceType,
+  uploadWorkOrderDocument,
   type UpdateWorkOrderRequest,
   type WorkOrderDetail,
   type WorkOrderResourceHistoryItem,
@@ -150,6 +151,7 @@ export function useEditWorkOrderModal({
   });
 
   const [files, setFiles] = useState<Files[]>([]);
+  const [images, setImages] = useState<Files[]>([]);
   const [reportOpen, setReportOpen] = useState(false);
   const [reportLoading, setReportLoading] = useState(false);
   const [reportData, setReportData] = useState<any | null>(null);
@@ -275,8 +277,17 @@ export function useEditWorkOrderModal({
         try {
           const detail = await getWorkOrder(work.id);
           setWorkOrderDetail(detail);
-          setFiles(detail.files);
-          handleViewReport(detail.id, detail.bossId, detail.bossName);
+          setFiles(detail.files ?? []);
+          setImages(detail.images ?? []);
+
+          // FOREMAN: Жараёнда (IN_PROGRESS) ва ЯКУНЛАНДИ (FINISHED) устунларида ochilganda
+          // hisobot API га so'rov yubormaymiz
+          const isForemanActiveOrFinished =
+            isForeman &&
+            (work.status === "IN_PROGRESS" || work.status === "FINISHED");
+          if (!isForemanActiveOrFinished) {
+            handleViewReport(detail.id, detail.bossId, detail.bossName);
+          }
 
           if (buildings.length > 0) {
             const building = buildings.find((b) => b.name === detail.buildingName);
@@ -297,7 +308,6 @@ export function useEditWorkOrderModal({
           setRequiredWorkId(
             detail.requiredWorkId || work.requiredWorkId || work.id || null,
           );
-          setFiles(detail.files);
 
           if (
             work.status === "IN_PROGRESS" ||
@@ -363,6 +373,7 @@ export function useEditWorkOrderModal({
       setEndDate("");
       setComment("");
       setFiles([]);
+      setImages([]);
       setRequiredWorkId(null);
       setCurrentStatus(null);
       setIsDetailsDirty(false);
@@ -715,12 +726,18 @@ export function useEditWorkOrderModal({
         };
       });
 
-      const status =
-        work.status === "FINISHED"
-          ? "COMPLETED"
-          : work.status === "IN_PROGRESS"
-            ? "IN_PROGRESS"
-            : "CREATED";
+      // Status ni aniqlash:
+      // - Agar FOREMAN va backenddagi workOrderDetail.status === "PENDING" bo'lsa,
+      //   PUT so'roviga ham "PENDING" yuboramiz (tasdiqlash jarayonida).
+      // - Aks holda board'dagi ustun bo'yicha mapping (FINISHED -> COMPLETED va h.k.).
+      const status: "CREATED" | "IN_PROGRESS" | "COMPLETED" | "PENDING" =
+        isForeman && workOrderDetail?.status === "PENDING"
+          ? "PENDING"
+          : work.status === "FINISHED"
+            ? "COMPLETED"
+            : work.status === "IN_PROGRESS"
+              ? "IN_PROGRESS"
+              : "CREATED";
 
       const requestData: UpdateWorkOrderRequest = {
         categoryName,
@@ -734,7 +751,7 @@ export function useEditWorkOrderModal({
         start: startDate,
         end: endDate,
         requiredWorkId: requiredWorkId || work.requiredWorkId || work.id,
-        status: status as "CREATED" | "IN_PROGRESS" | "COMPLETED",
+        status,
         comment: comment || null,
         resources,
       };
@@ -772,6 +789,7 @@ export function useEditWorkOrderModal({
     getAllSelectedItems,
     unitPrices,
     quantities,
+    isForeman,
     toast,
   ]);
 
@@ -900,25 +918,11 @@ export function useEditWorkOrderModal({
       }
 
       setImageUploading(true);
-      const formData = new FormData();
-      formData.append("documents", file);
-
       try {
-        const res = await api.post<{
-          data: Files;
-          message: string | null;
-          statusCode: number;
-          metadata: any;
-        }>(`/files/${work?.id}/documents?type=WORK_ORDER`, formData, {
-          headers: { "Content-Type": "multipart/form-data" },
-        });
-        if (res.status < 400) {
-          toast.success("Muvaffaqiyatli", "Файл юкланди");
-          setFiles((prev) => [...prev, res.data.data]);
-          return res.data.data;
-        }
-        toast.error("Xatolik", "Файл юклашда хатолик");
-        return null;
+        const uploaded = await uploadWorkOrderDocument(work!.id, file);
+        toast.success("Muvaffaqiyatli", "Файл юкланди");
+        setFiles((prev) => [...prev, uploaded]);
+        return uploaded;
       } catch (error: any) {
         toast.error(
           "Xatolik",
@@ -944,20 +948,45 @@ export function useEditWorkOrderModal({
     try {
       const result = await api.delete(`/files`, { params: { path } });
       if (result.status < 400) {
-        toast.success("Муваффақиятли", "Расм ўчирилди");
+        toast.success("Муваффақиятли", "Файл ўчирилди");
         setFiles((prev) => prev.filter((f) => f.filePath !== path));
+        setImages((prev) => prev.filter((f) => f.filePath !== path));
         return true;
       }
-      toast.error("Хатолик", "Расм ўчиришда хатолик");
+      toast.error("Хатолик", "Файл ўчиришда хатолик");
       return false;
     } catch (error: any) {
       toast.error(
         "Хатолик",
-        error?.response?.data?.message || "Расм ўчиришда хатолик",
+        error?.response?.data?.message || "Файл ўчиришда хатолик",
       );
       return false;
     }
   }, [toast]);
+
+  const handleFileDownload = useCallback(
+    async (url: string, name: string) => {
+      try {
+        const res = await api.get<Blob>(url, { responseType: "blob" });
+        const blob = res.data instanceof Blob ? res.data : new Blob([res.data]);
+        const objectUrl = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = objectUrl;
+        a.download = name || "file";
+        a.style.display = "none";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(objectUrl);
+      } catch (err: any) {
+        toast.error(
+          "Хатолик",
+          err?.response?.data?.message || "Файлни юклаб олишда хатолик",
+        );
+      }
+    },
+    [toast],
+  );
 
   const workItemForMoneyRequest = useMemo(() => {
     if (!work || !workOrderDetail) return null;
@@ -1345,6 +1374,7 @@ export function useEditWorkOrderModal({
     isDetailsDirty,
     setIsDetailsDirty,
     files,
+    images,
     reportOpen,
     setReportOpen,
     reportLoading,
@@ -1394,6 +1424,7 @@ export function useEditWorkOrderModal({
     handleFileSelect,
     handleImageUpload,
     handleRemoveFile,
+    handleFileDownload,
     workItemForMoneyRequest,
     handleMoneyRequestSubmit,
     handleSpendResources,

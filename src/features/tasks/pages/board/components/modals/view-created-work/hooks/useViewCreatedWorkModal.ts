@@ -73,6 +73,8 @@ export interface UseViewCreatedWorkModalReturn {
   fileUploading: boolean;
   handleFileSelect: (e: React.ChangeEvent<HTMLInputElement>) => Promise<void>;
   handleRemoveFile: (path: string) => Promise<boolean>;
+  /** Faylni shu brauzer oynasida yuklab olish (yangi tab ochilmaydi) */
+  handleFileDownload: (url: string, name: string) => void | Promise<void>;
   imageModalOpen: boolean;
   setImageModalOpen: (open: boolean) => void;
   imagePreviewUrl: string;
@@ -508,6 +510,31 @@ export function useViewCreatedWorkModal({
     [toast],
   );
 
+  const handleFileDownload = useCallback(
+    async (url: string, name: string) => {
+      if (!url) return;
+      try {
+        const res = await api.get<Blob>(url, { responseType: "blob" });
+        const blob = res.data instanceof Blob ? res.data : new Blob([res.data]);
+        const objectUrl = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = objectUrl;
+        a.download = name || "file";
+        a.style.display = "none";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(objectUrl);
+      } catch (err: any) {
+        toast.error(
+          "Хатолик",
+          err?.response?.data?.message || "Файлни юклаб олишда хатолик",
+        );
+      }
+    },
+    [toast],
+  );
+
   return {
     fetching,
     workDetail,
@@ -550,6 +577,7 @@ export function useViewCreatedWorkModal({
     fileUploading,
     handleFileSelect,
     handleRemoveFile,
+    handleFileDownload,
     imageModalOpen,
     setImageModalOpen,
     imagePreviewUrl,

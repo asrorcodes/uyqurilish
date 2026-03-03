@@ -33,10 +33,14 @@ export const ImagePreviewDialog = memo(
 
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-4xl">
+        <DialogContent className="max-w-[95vw] sm:max-w-6xl max-h-[95vh] flex flex-col">
           <DialogTitle className="sr-only">{alt}</DialogTitle>
-          <div className="flex justify-center">
-            <img src={imageUrl} alt={alt} className="max-h-[70vh] rounded-lg object-contain" />
+          <div className="flex justify-center items-center min-h-[60vh] flex-1 overflow-auto">
+            <img
+              src={imageUrl}
+              alt={alt}
+              className="max-h-[85vh] max-w-full w-auto rounded-lg object-contain"
+            />
           </div>
           {(onDelete || onChangeImage) && (
             <DialogFooter className="flex gap-2 sm:gap-0">

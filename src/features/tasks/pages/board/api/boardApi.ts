@@ -701,7 +701,8 @@ export interface UpdateWorkOrderRequest {
   start: string;
   end: string;
   requiredWorkId: number;
-  status: "CREATED" | "IN_PROGRESS" | "COMPLETED";
+  // Backend dagi statuslar: CREATED, IN_PROGRESS, COMPLETED, PENDING
+  status: "CREATED" | "IN_PROGRESS" | "COMPLETED" | "PENDING";
   comment?: string | null;
   resources: Array<{
     resourceTypeId: number;
@@ -735,7 +736,10 @@ export interface WorkOrderDetail {
   completedAmount?: number;
   completedPercent?: number;
   comment?: string | null;
+  // Backend /works/boards/orders/{id} javobidagi status (masalan: PENDING)
+  status?: "CREATED" | "IN_PROGRESS" | "COMPLETED" | "PENDING" | "ARCHIVED";
   files: Files[];
+  images?: Files[];
 }
 
 export interface Files {
@@ -1046,18 +1050,20 @@ export const getWorkReportByRequiredWorkId = async (
   return res.data;
 };
 
-// Upload document for work order (POST /files/{id}/documents?type=WORK_ORDER)
+// Upload document for work order (POST /files?type=WORK_ORDER&id={workOrderId}, form key: files)
 export const uploadWorkOrderDocument = async (
   workOrderId: number,
   file: File,
 ): Promise<Files> => {
   const formData = new FormData();
-  formData.append("documents", file);
+  formData.append("files", file);
   const res = await api.post<{
     data: Files;
     message: string | null;
     statusCode: number;
-  }>(`/files/${workOrderId}/documents?type=WORK_ORDER`, formData, {
+    metadata?: unknown;
+  }>(`/files`, formData, {
+    params: { type: "WORK_ORDER", id: workOrderId },
     headers: { "Content-Type": "multipart/form-data" },
   });
   return res.data.data;

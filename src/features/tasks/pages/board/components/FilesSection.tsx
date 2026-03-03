@@ -1,15 +1,21 @@
 import { memo } from "react";
-import { Paperclip, ChevronDown, ChevronUp, Upload, Trash2, Eye, Loader2 } from "lucide-react";
+import { Paperclip, ChevronDown, ChevronUp, Upload, Trash2, Eye, Loader2, FileDown } from "lucide-react";
 import { formatFileSize } from "../utils/editWorkOrderModalUtils";
 import type { Files } from "../api/boardApi";
 
 export interface FilesSectionProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Hujjatlar — bosilganda url orqali yuklab olish */
   files: Files[];
+  /** Rasmlar — bosilganda preview (ko‘rish) */
+  images?: Files[];
   uploading: boolean;
   onFileSelect: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onRemoveFile: (filePath: string) => void;
+  /** Faqat files uchun: shu brauzer oynasida yuklab olish (yangi tab ochilmasin) */
+  onDownload?: (url: string, name: string) => void | Promise<void>;
+  /** Faqat images uchun: rasm preview modal */
   onPreview: (url: string) => void;
   reportData: unknown;
   onReportClick: () => void;
@@ -19,13 +25,16 @@ export const FilesSection = memo(function FilesSection({
   open,
   onOpenChange,
   files,
+  images = [],
   uploading,
   onFileSelect,
   onRemoveFile,
+  onDownload,
   onPreview,
   reportData,
   onReportClick,
 }: FilesSectionProps) {
+  const totalCount = files.length + images.length;
   return (
     <div className="border rounded-lg overflow-hidden">
       <button
@@ -34,7 +43,7 @@ export const FilesSection = memo(function FilesSection({
       >
         <div className="flex items-center gap-2">
           <Paperclip size={18} className="text-gray-600" />
-          <span className="font-medium text-gray-900">Файллар ({files.length})</span>
+          <span className="font-medium text-gray-900">Файллар ({totalCount})</span>
         </div>
         {open ? (
           <ChevronUp size={20} className="text-gray-500" />
@@ -75,15 +84,16 @@ export const FilesSection = memo(function FilesSection({
               )}
             </label>
             <span className="text-xs text-gray-400">
-              Excel, PDF, JPG ва бошқа файллар — максимум 10MB
+              Excel, PDF, JPG ва бошқа файллар — максимум 1MB
             </span>
           </div>
 
-          {files.length > 0 && (
+          {(files.length > 0 || images.length > 0) && (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {files.map((item) => (
+              {/* Rasmlar — preview (ko‘rish) */}
+              {images.map((item) => (
                 <div
-                  key={item.filePath || item.name}
+                  key={`img-${item.filePath || item.name}`}
                   className="relative bg-white rounded-xl overflow-hidden border shadow-sm"
                 >
                   <button
@@ -117,6 +127,34 @@ export const FilesSection = memo(function FilesSection({
                       {formatFileSize(item.size)}
                     </p>
                   </div>
+                </div>
+              ))}
+              {/* Hujjatlar (files) — shu oynada yuklab olish (yangi tab ochilmaydi) */}
+              {files.map((item) => (
+                <div
+                  key={`file-${item.filePath || item.name}`}
+                  className="relative bg-white rounded-xl overflow-hidden border shadow-sm"
+                >
+                  <button
+                    onClick={() => onRemoveFile(item.filePath)}
+                    className="absolute top-2 right-2 z-20 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 transition"
+                    title="Ўчириш"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onDownload?.(item.url, item.name)}
+                    className="w-full min-h-[140px] border border-gray-300 rounded-md overflow-hidden cursor-pointer group relative bg-gray-50 flex flex-col items-center justify-center gap-2 p-4 hover:bg-gray-100 transition-colors text-gray-700"
+                  >
+                    <FileDown size={40} className="text-gray-400 group-hover:text-[#635bff]" />
+                    <span className="text-sm font-medium px-2 text-center truncate max-w-full">
+                      {item.name}
+                    </span>
+                    <span className="text-xs text-gray-500">
+                      {formatFileSize(item.size)} — юклаб олиш
+                    </span>
+                  </button>
                 </div>
               ))}
             </div>

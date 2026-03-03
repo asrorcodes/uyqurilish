@@ -6,6 +6,7 @@ import {
   Calendar,
   Paperclip,
   FileText,
+  FileDown,
   Wrench,
   Truck,
   X,
@@ -71,6 +72,7 @@ export const ViewCreatedWorkContent = ({
     fileUploading,
     handleFileSelect,
     handleRemoveFile,
+    handleFileDownload,
     setImagePreviewUrl,
     setImageModalOpen,
     reportData,
@@ -951,7 +953,6 @@ export const ViewCreatedWorkContent = ({
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {files.map((item: { filePath?: string; name?: string; url?: string; size?: number; mimeType?: string }) => {
                       const isImage = item.mimeType?.startsWith("image/");
-                      const downloadUrl = item.url?.replace("forceDownload=false", "forceDownload=true") ?? item.url;
                       return (
                         <div
                           key={item.filePath || item.name}
@@ -987,18 +988,22 @@ export const ViewCreatedWorkContent = ({
                               </div>
                             </div>
                           ) : (
-                            <a
-                              href={downloadUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="w-full h-60 border border-gray-300 rounded-md overflow-hidden flex items-center justify-center gap-2 bg-gray-50 hover:bg-gray-100 p-4"
-                              onClick={(e) => e.stopPropagation()}
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleFileDownload?.(item.url ?? "", item.name ?? "file");
+                              }}
+                              className="w-full h-60 border border-gray-300 rounded-md overflow-hidden flex flex-col items-center justify-center gap-2 bg-gray-50 hover:bg-gray-100 p-4 text-gray-700"
                             >
-                              <FileText className="size-10 text-gray-400" />
-                              <span className="text-sm text-gray-700 truncate max-w-[180px]">
+                              <FileDown className="size-10 text-gray-400" />
+                              <span className="text-sm truncate max-w-[180px]">
                                 {item.name}
                               </span>
-                            </a>
+                              <span className="text-xs text-gray-500">
+                                {formatFileSize(item.size ?? 0)} — юклаб олиш
+                              </span>
+                            </button>
                           )}
                           <div className="p-2 text-center">
                             <p className="text-sm font-medium text-gray-900 truncate">
