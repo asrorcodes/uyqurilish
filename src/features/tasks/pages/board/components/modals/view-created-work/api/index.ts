@@ -6,6 +6,8 @@ export {
   getRequiredResourcesForCreatedWork,
   getWorkOrderResourcesByRequiredWorkId,
   consumeResourcesToWorkOrder,
+  getWorkReportByRequiredWorkId,
+  uploadWorkOrderDocument,
   type CreatedWorkDetail,
   type RequiredResourceItem,
   type WorkOrderResourceHistoryItem,

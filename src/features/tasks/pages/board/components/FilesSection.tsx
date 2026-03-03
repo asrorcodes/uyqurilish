@@ -50,7 +50,7 @@ export const FilesSection = memo(function FilesSection({
               type="file"
               id="file-upload"
               className="hidden"
-              accept="image/*"
+              accept="*/*"
               onChange={onFileSelect}
               disabled={uploading}
             />
@@ -70,11 +70,13 @@ export const FilesSection = memo(function FilesSection({
               ) : (
                 <>
                   <Upload size={16} />
-                  <span>Расм юклаш</span>
+                  <span>Файл юклаш</span>
                 </>
               )}
             </label>
-            <span className="text-xs text-gray-400">JPG, PNG — максимум 1MB</span>
+            <span className="text-xs text-gray-400">
+              Excel, PDF, JPG ва бошқа файллар — максимум 10MB
+            </span>
           </div>
 
           {files.length > 0 && (

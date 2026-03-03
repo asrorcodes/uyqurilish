@@ -1046,6 +1046,36 @@ export const getWorkReportByRequiredWorkId = async (
   return res.data;
 };
 
+// Upload document for work order (POST /files/{id}/documents?type=WORK_ORDER)
+export const uploadWorkOrderDocument = async (
+  workOrderId: number,
+  file: File,
+): Promise<Files> => {
+  const formData = new FormData();
+  formData.append("documents", file);
+  const res = await api.post<{
+    data: Files;
+    message: string | null;
+    statusCode: number;
+  }>(`/files/${workOrderId}/documents?type=WORK_ORDER`, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return res.data.data;
+};
+
+// Get files for a board card: CREATED uses report API, IN_PROGRESS/FINISHED use work order detail
+export const getFilesForBoardWork = async (
+  workId: number,
+  status: BoardStatus,
+): Promise<Files[]> => {
+  if (status === "CREATED") {
+    const res = await getWorkReportByRequiredWorkId(workId);
+    return res.data?.files ?? [];
+  }
+  const detail = await getWorkOrder(workId);
+  return detail.files ?? [];
+};
+
 // ==========================================
 // CREATE WORK (POST /works/boards/requires)
 // ==========================================

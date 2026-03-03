@@ -175,7 +175,7 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
     "Танланмаган";
 
   const totalSum =
-    (work.amount || 0) *
+    (amount || 0) *
     (unitPrice || 0);
 
   return (
