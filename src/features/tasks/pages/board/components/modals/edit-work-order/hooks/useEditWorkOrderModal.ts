@@ -885,22 +885,23 @@ export function useEditWorkOrderModal({
   }, [prePaymentsOpen, work?.id, workOrderDetail]);
 
   const handleImageUpload = useCallback(
-    async (imageFile: File): Promise<Files | null> => {
-      if (!imageFile) {
-        toast.error("Xatolik", "Rasm tanlang");
+    async (file: File): Promise<Files | null> => {
+      if (!file) {
+        toast.error("Xatolik", "Файл танланмаган");
         return null;
       }
-      if (imageFile.size > 1024 * 1024) {
+      // 10MB limit
+      if (file.size > 10 * 1024 * 1024) {
         toast.error(
           "Xatolik",
-          "Rasm hajmi 1MB dan katta bo'lmasligi kerak",
+          "Файл ҳажми 10MB дан катта бўлмаслиги керак",
         );
         return null;
       }
 
       setImageUploading(true);
       const formData = new FormData();
-      formData.append("image", imageFile);
+      formData.append("documents", file);
 
       try {
         const res = await api.post<{
@@ -908,20 +909,20 @@ export function useEditWorkOrderModal({
           message: string | null;
           statusCode: number;
           metadata: any;
-        }>(`/files/${work?.id}/images?type=WORK_ORDER`, formData, {
+        }>(`/files/${work?.id}/documents?type=WORK_ORDER`, formData, {
           headers: { "Content-Type": "multipart/form-data" },
         });
         if (res.status < 400) {
-          toast.success("Muvaffaqiyatli", "Rasm yuklandi");
+          toast.success("Muvaffaqiyatli", "Файл юкланди");
           setFiles((prev) => [...prev, res.data.data]);
           return res.data.data;
         }
-        toast.error("Xatolik", "Rasm yuklashda xatolik");
+        toast.error("Xatolik", "Файл юклашда хатолик");
         return null;
       } catch (error: any) {
         toast.error(
           "Xatolik",
-          error?.response?.data?.message || "Rasm yuklashda xatolik",
+          error?.response?.data?.message || "Файл юклашда хатолик",
         );
         return null;
       } finally {

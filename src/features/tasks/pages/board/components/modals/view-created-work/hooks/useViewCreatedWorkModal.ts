@@ -12,6 +12,8 @@ import {
   getRequiredResourcesForCreatedWork,
   getWorkOrderResourcesByRequiredWorkId,
   consumeResourcesToWorkOrder,
+  getWorkReportByRequiredWorkId,
+  uploadWorkOrderDocument,
   type CreatedWorkDetail,
   type RequiredResourceItem,
   type WorkOrderResourceHistoryItem,
@@ -68,6 +70,9 @@ export interface UseViewCreatedWorkModalReturn {
   files: Files[];
   filesLoading: boolean;
   filesError: string | null;
+  fileUploading: boolean;
+  handleFileSelect: (e: React.ChangeEvent<HTMLInputElement>) => Promise<void>;
+  handleRemoveFile: (path: string) => Promise<boolean>;
   imageModalOpen: boolean;
   setImageModalOpen: (open: boolean) => void;
   imagePreviewUrl: string;
@@ -129,6 +134,7 @@ export function useViewCreatedWorkModal({
   const [files, setFiles] = useState<Files[]>([]);
   const [filesLoading, setFilesLoading] = useState(false);
   const [filesError, setFilesError] = useState<string | null>(null);
+  const [fileUploading, setFileUploading] = useState(false);
   const [imageModalOpen, setImageModalOpen] = useState(false);
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string>("");
   const [reportOpen, setReportOpen] = useState(false);
@@ -282,21 +288,20 @@ export function useViewCreatedWorkModal({
   useEffect(() => {
     if (!filesOpen || !work?.id) return;
 
+    const requiredWorkId = work.requiredWorkId ?? work.id;
+
     const fetchReport = async () => {
       try {
         setFilesLoading(true);
         setFilesError(null);
         setReportLoading(true);
 
-        const res = await api.get(`/reports/works`, {
-          params: { requiredWorkId: work.requiredWorkId },
-        });
-
-        if (res.status < 400) {
-          setReportData(res.data.data);
-          if (work?.bossName) {
-            setReportBossName(work.bossName);
-          }
+        const res = await getWorkReportByRequiredWorkId(requiredWorkId);
+        const data = res.data;
+        setFiles(data?.files ?? []);
+        setReportData(data?.report ?? data ?? null);
+        if (work?.bossName) {
+          setReportBossName(work.bossName);
         }
       } catch (error: any) {
         // eslint-disable-next-line no-console
@@ -314,7 +319,7 @@ export function useViewCreatedWorkModal({
     };
 
     fetchReport();
-  }, [filesOpen, work?.id, work?.bossName]);
+  }, [filesOpen, work?.id, work?.requiredWorkId, work?.bossName]);
 
   useEffect(() => {
     if (!open) {
@@ -456,6 +461,53 @@ export function useViewCreatedWorkModal({
     );
   };
 
+  const handleFileSelect = useCallback(
+    async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      e.target.value = "";
+      if (!file || !work?.id) return;
+      if (file.size > 10 * 1024 * 1024) {
+        toast.error(
+          "Xatolik",
+          "Файл ҳажми 10MB дан катта бўлмаслиги керак",
+        );
+        return;
+      }
+      setFileUploading(true);
+      try {
+        const uploaded = await uploadWorkOrderDocument(work.id, file);
+        setFiles((prev) => [...prev, uploaded]);
+        toast.success("Muvaffaqiyatli", "Файл юкланди");
+      } catch (error: any) {
+        toast.error(
+          "Xatolik",
+          error?.response?.data?.message || "Файл юклашда хатолик",
+        );
+      } finally {
+        setFileUploading(false);
+      }
+    },
+    [work?.id, toast],
+  );
+
+  const handleRemoveFile = useCallback(
+    async (path: string): Promise<boolean> => {
+      try {
+        await api.delete(`/files`, { params: { path } });
+        setFiles((prev) => prev.filter((f) => f.filePath !== path));
+        toast.success("Муваффақиятли", "Файл ўчирилди");
+        return true;
+      } catch (error: any) {
+        toast.error(
+          "Хатолик",
+          error?.response?.data?.message || "Файл ўчиришда хатолик",
+        );
+        return false;
+      }
+    },
+    [toast],
+  );
+
   return {
     fetching,
     workDetail,
@@ -495,6 +547,9 @@ export function useViewCreatedWorkModal({
     files,
     filesLoading,
     filesError,
+    fileUploading,
+    handleFileSelect,
+    handleRemoveFile,
     imageModalOpen,
     setImageModalOpen,
     imagePreviewUrl,

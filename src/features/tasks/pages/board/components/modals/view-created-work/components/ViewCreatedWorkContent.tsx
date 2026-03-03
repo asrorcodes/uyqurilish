@@ -10,6 +10,9 @@ import {
   Truck,
   X,
   Eye,
+  Upload,
+  Loader2,
+  Trash2,
 } from "lucide-react";
 import type { BoardWorkItem } from "../types";
 import type { UseViewCreatedWorkModalReturn } from "../hooks/useViewCreatedWorkModal";
@@ -65,6 +68,9 @@ export const ViewCreatedWorkContent = ({
     files,
     filesLoading,
     filesError,
+    fileUploading,
+    handleFileSelect,
+    handleRemoveFile,
     setImagePreviewUrl,
     setImageModalOpen,
     reportData,
@@ -888,8 +894,42 @@ export const ViewCreatedWorkContent = ({
 
             {filesOpen && (
               <div className="p-4 space-y-4">
+                <div className="flex items-center gap-3">
+                  <input
+                    type="file"
+                    id="view-created-work-file-upload"
+                    className="hidden"
+                    accept="*/*"
+                    onChange={handleFileSelect}
+                    disabled={fileUploading}
+                  />
+                  <label
+                    htmlFor="view-created-work-file-upload"
+                    className={`flex items-center gap-2 px-4 py-2 rounded-lg border text-sm font-medium transition-all select-none ${
+                      fileUploading
+                        ? "bg-blue-50 border-[#635bff] text-[#635bff] cursor-not-allowed pointer-events-none"
+                        : "bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-[#635bff] hover:text-[#635bff] cursor-pointer"
+                    }`}
+                  >
+                    {fileUploading ? (
+                      <>
+                        <Loader2 size={16} className="animate-spin text-[#635bff]" />
+                        <span>Юкланмоқда...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Upload size={16} />
+                        <span>Файл юклаш</span>
+                      </>
+                    )}
+                  </label>
+                  <span className="text-xs text-gray-400">
+                    Excel, PDF, JPG ва бошқа — максимум 10MB
+                  </span>
+                </div>
+
                 {filesLoading && (
-                  <div className="min-h-[120px] flex">
+                  <div className="min-h-[120px] w-full flex justify-center">
                     <BoardLoadingState
                       title="Маълумот юкланмоқда..."
                       subtitle=""
@@ -909,35 +949,63 @@ export const ViewCreatedWorkContent = ({
 
                 {!filesLoading && !filesError && files.length > 0 && (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                            {files.map((item: any) => {
+                    {files.map((item: { filePath?: string; name?: string; url?: string; size?: number; mimeType?: string }) => {
+                      const isImage = item.mimeType?.startsWith("image/");
+                      const downloadUrl = item.url?.replace("forceDownload=false", "forceDownload=true") ?? item.url;
                       return (
                         <div
                           key={item.filePath || item.name}
                           className="relative bg-white rounded-xl overflow-hidden border shadow-sm"
                         >
-                          <div
-                            className="w-full h-60 border border-gray-300 rounded-md overflow-hidden cursor-pointer group relative bg-gray-50 flex items-center justify-center"
+                          <button
+                            type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              setImagePreviewUrl(item.url);
-                              setImageModalOpen(true);
+                              handleRemoveFile(item.filePath!);
                             }}
+                            className="absolute top-2 right-2 z-20 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 transition"
+                            title="Ўчириш"
                           >
-                            <img
-                              src={item.url}
-                              alt={item.name}
-                              className="w-full h-60 object-cover rounded-xl"
-                            />
-                            <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100 z-10">
-                              <Eye className="text-white" size={26} />
+                            <Trash2 size={16} />
+                          </button>
+                          {isImage ? (
+                            <div
+                              className="w-full h-60 border border-gray-300 rounded-md overflow-hidden cursor-pointer group relative bg-gray-50 flex items-center justify-center"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setImagePreviewUrl(item.url ?? "");
+                                setImageModalOpen(true);
+                              }}
+                            >
+                              <img
+                                src={item.url}
+                                alt={item.name ?? ""}
+                                className="w-full h-60 object-cover rounded-xl"
+                              />
+                              <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100 z-10">
+                                <Eye className="text-white" size={26} />
+                              </div>
                             </div>
-                          </div>
+                          ) : (
+                            <a
+                              href={downloadUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="w-full h-60 border border-gray-300 rounded-md overflow-hidden flex items-center justify-center gap-2 bg-gray-50 hover:bg-gray-100 p-4"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <FileText className="size-10 text-gray-400" />
+                              <span className="text-sm text-gray-700 truncate max-w-[180px]">
+                                {item.name}
+                              </span>
+                            </a>
+                          )}
                           <div className="p-2 text-center">
                             <p className="text-sm font-medium text-gray-900 truncate">
                               {item.name}
                             </p>
                             <p className="text-xs text-gray-500">
-                              {formatFileSize(item.size)}
+                              {formatFileSize(item.size ?? 0)}
                             </p>
                           </div>
                         </div>
