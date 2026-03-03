@@ -177,13 +177,12 @@ const ContractorDetailPage = () => {
     other?.balance != null ? Number(other.balance) : (contractor.balance ?? 0);
   const loan =
     other?.loan != null ? Number(other.loan) : (contractor.loan ?? 0);
-  const total = (contractor.total ?? 0) || loan + balance;
   const paid =
     other?.totalMade != null
       ? Number(other.totalMade)
       : (contractor.made ?? contractor.credit ?? 0);
   const pending =
-    other?.pending != null ? Number(other.pending) : Math.max(0, total - paid);
+    other?.pending != null ? Number(other.pending) : 0;
 
   const [editLoading, setEditLoading] = useState(false);
 
@@ -594,12 +593,12 @@ const ContractorDetailPage = () => {
                                           )}
                                         </td>
                                         <td className="py-2 pr-3 text-right text-gray-900 tabular-nums">
-                                          {resource.unitPrice.toLocaleString(
+                                          {(resource.unitPrice || 0).toLocaleString(
                                             "en-US",
                                           )}
                                         </td>
                                         <td className="py-2 text-right text-gray-900 tabular-nums">
-                                          {resource.totalPrice.toLocaleString(
+                                          {(resource.totalPrice || 0).toLocaleString(
                                             "en-US",
                                           )}
                                         </td>

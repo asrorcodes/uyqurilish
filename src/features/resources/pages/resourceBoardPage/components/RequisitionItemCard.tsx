@@ -63,6 +63,7 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
   onClickImage,
 }: RequisitionItemCardProps) {
   const { user } = useAuthStore();
+  console.log("item status and name", item.status, item.name);
 
   const isDragging = useMemo(
     () => draggedItem?.item.id === item.id,
@@ -344,6 +345,9 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
           </div>
         </div>
       </div>
+      {item.comment && (
+        <div className="border-t border-gray-100 text-xs text-gray-400 mt-1">{item.comment}</div>
+      )}
     </div>
   );
 });

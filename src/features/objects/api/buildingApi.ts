@@ -18,6 +18,14 @@ export interface BuildingsParams {
   sorts?: Array<{ field: string; direction: "asc" | "desc" }>; // Sort parameters
 }
 
+export interface ApiResponse<T> {
+  data: T;
+  message: string;
+  statusCode: number;
+  metadata: unknown;
+  time: string;
+}
+
 // GET - Barcha obyektlarni olish
 export const buildingsGet = async (
   params: BuildingsParams,
@@ -42,6 +50,13 @@ export const buildingsGet = async (
     `/pto/buildings?${query.toString()}`,
   );
   return res.data;
+};
+
+// GET - Barcha obyektlarni olish
+export const buildingGet = async (id: string): Promise<BuildingItem> => {
+  const res = await api.get<ApiResponse<BuildingItem>>(`/pto/buildings/${id}`);
+
+  return res.data.data;
 };
 
 // POST - Yangi obyekt qo'shish
