@@ -43,6 +43,7 @@ type DataTableProps<
   onColumnOrderChange?: (order: string[]) => void;
   currentSorts?: Array<{ field: string; direction: "asc" | "desc" }>;
   fullWidth?: boolean;
+  onRowClick?: (row: T) => void;
 };
 function findRowById<T extends { id: number | string; children?: T[] }>(
   data: T[],
@@ -80,6 +81,7 @@ export function DataTree<
   onColumnOrderChange: _onColumnOrderChange,
   currentSorts = [],
   fullWidth = false,
+  onRowClick,
 }: DataTableProps<T>) {
   // Sidebar holatini aniqlash (agar SidebarProvider ichida bo'lsa)
   let sidebarState: "expanded" | "collapsed" = "expanded";
@@ -745,7 +747,8 @@ export function DataTree<
                           isModified ? "bg-yellow-50 hover:bg-yellow-100" : ""
                         } ${
                           selectedRows.includes(row.id) ? "bg-blue-50" : ""
-                        } ${(row as any).isFavorite ? "bg-amber-50" : ""}`}
+                        } ${(row as any).isFavorite ? "bg-amber-50" : ""} ${onRowClick ? "cursor-pointer" : ""}`}
+                        onClick={() => onRowClick?.(row)}
                       >
                         <TableCell className="border border-gray-200 text-center font-medium">
                           <div className="flex items-center justify-center">

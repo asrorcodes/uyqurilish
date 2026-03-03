@@ -92,7 +92,7 @@ export type SubResourceType =
   | "SALARY";
 
 export interface TaskItem {
-  id: number;
+  id: number | null;
   type: SubResourceType;
   resourceCode: string;
   resourceName: string;

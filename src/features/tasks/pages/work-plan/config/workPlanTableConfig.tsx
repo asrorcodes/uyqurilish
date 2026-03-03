@@ -1,4 +1,3 @@
-import { Pencil, Save, Trash2 } from "lucide-react";
 import type { DataTableConfig } from "@/components/common/DataTable/types";
 import type { TableWorkItem } from "../utils/workPlanUtils";
 import { getStatusDisplayConfig } from "../utils/statusUtils";
@@ -27,14 +26,8 @@ interface CreateWorkPlanTableConfigParams {
 }
 
 export const createWorkPlanTableConfig = ({
-  isReadOnly,
   isPtoUser: _isPtoUser,
   isProrab: _isProrab,
-  isAdmin,
-  onSaveRow,
-  onDelete,
-  modifiedRows,
-  onEditWork,
 }: CreateWorkPlanTableConfigParams): DataTableConfig<TableWorkItem> => {
   return {
     columns: [
@@ -249,29 +242,29 @@ export const createWorkPlanTableConfig = ({
       //   },
       //   variant: 'ghost' as const,
       // },
-      {
-        label: "Ишни тахрирлаш",
-        icon: <Pencil size={16} />,
-        onClick: (row) => {
-          onEditWork(row.id);
-        },
-        variant: "ghost" as const,
-      },
-      {
-        label: "Сақлаш",
-        icon: <Save size={16} className="text-green-600" />,
-        onClick: onSaveRow,
-        show: (row: TableWorkItem) =>
-          (isAdmin || !isReadOnly) && modifiedRows.has(row.id),
-        variant: "ghost" as const,
-      },
-      {
-        label: "Ўчириш",
-        icon: <Trash2 size={16} className="text-red-600" />,
-        onClick: onDelete,
-        show: () => isAdmin || !isReadOnly,
-        variant: "ghost" as const,
-      },
+      // {
+      //   label: "Ишни тахрирлаш",
+      //   icon: <Pencil size={16} />,
+      //   onClick: (row) => {
+      //     onEditWork(row.id);
+      //   },
+      //   variant: "ghost" as const,
+      // },
+      // {
+      //   label: "Сақлаш",
+      //   icon: <Save size={16} className="text-green-600" />,
+      //   onClick: onSaveRow,
+      //   show: (row: TableWorkItem) =>
+      //     (isAdmin || !isReadOnly) && modifiedRows.has(row.id),
+      //   variant: "ghost" as const,
+      // },
+      // {
+      //   label: "Ўчириш",
+      //   icon: <Trash2 size={16} className="text-red-600" />,
+      //   onClick: onDelete,
+      //   show: () => isAdmin || !isReadOnly,
+      //   variant: "ghost" as const,
+      // },
     ],
     enablePagination: false,
     emptyMessage: "Ишлар топилмади",

@@ -10,6 +10,7 @@ interface CreateWorkPlanDialogProps {
   isOpen: boolean;
   onClose: () => void;
   onSubmit: (payload: TaskPayload) => void;
+  onDelete?: () => void;
   buildingSections: BuildingSection[];
   categories: { label: string; value: string }[];
   units: { label: string; value: string }[];
@@ -40,6 +41,7 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
   isOpen,
   onClose,
   onSubmit,
+  onDelete,
   buildingSections,
   categories,
   units,
@@ -60,7 +62,7 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
   );
   const [comment, setComment] = useState<string>("");
   const [subResources, setSubResources] = useState<SubResource[]>([]);
-  const [nextId, setNextId] = useState<number>(1);
+  const [nextId, setNextId] = useState<number>(-1); // Yangi itemlar uchun manfiy ID
   const [resourcesCache, setResourcesCache] = useState<
     Record<string, ResourceType[]>
   >({});
@@ -112,14 +114,13 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
       });
 
       setSubResources(loadedResources);
-      const maxId = Math.max(0, ...loadedResources.map((r) => r.id));
-      setNextId(maxId + 1);
+      setNextId(-1); // Yangi qo'shiladigan itemlar uchun manfiy ID boshlanadi
     }
   }, [initialData]);
 
   const handleAddRow = () => {
     const newResource: SubResource = {
-      id: nextId,
+      id: nextId, // Manfiy ID → yangi item belgisi
       type: "MATERIAL",
       resourceCode: "",
       resourceName: "",
@@ -129,7 +130,7 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
       moneyTypeId: 1,
     };
     setSubResources([...subResources, newResource]);
-    setNextId(nextId + 1);
+    setNextId(nextId - 1); // Manfiy yo'nalishda kamayadi
   };
 
   const handleDeleteRow = (id: number) => {
@@ -173,8 +174,8 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
                 ? selectedResource.code
                 : resource.resourceCode,
               unit:
-                selectedResource && selectedResource.unit
-                  ? selectedResource.unit
+                selectedResource && selectedResource.unitCode
+                  ? selectedResource.unitCode // unitCode = "pcs", unitOptions.value = unit.code
                   : resource.unit,
             }
           : resource,
@@ -201,7 +202,9 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
       end: endDate,
       comment,
       items: subResources.map(({ id, ...rest }) => ({
-        id: isEditMode ? id : 0,
+        // Manfiy ID = yangi qo'shilgan item → null yuboriladi (backend create qiladi)
+        // Musbat ID = backenddan kelgan real ID → shu ID yuboriladi (backend update qiladi)
+        id: isEditMode ? (id < 0 ? null : id) : null,
         ...rest,
       })),
     };
@@ -358,7 +361,7 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
                 value={amount}
                 onChange={setAmount}
                 allowDecimals={false}
-                maxDigits={9}
+                maxDigits={12}
                 placeholder="Миқдор"
                 className="w-full"
               />
@@ -496,7 +499,7 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
                               handleResourceChange(resource.id, "amount", val)
                             }
                             allowDecimals={false}
-                            maxDigits={9}
+                            maxDigits={12}
                             placeholder="Миқдор"
                             className="w-full"
                           />
@@ -512,7 +515,7 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
                               )
                             }
                             allowDecimals={true}
-                            maxDigits={9}
+                            maxDigits={12}
                             placeholder="Бирлик нарх"
                             className="w-full"
                           />
@@ -550,24 +553,40 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-gray-200 bg-gray-50">
-          <button
-            onClick={handleClose}
-            className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleSubmit}
-            disabled={!isFormValid()}
-            className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
-              isFormValid()
-                ? "bg-blue-600 text-white hover:bg-blue-700"
-                : "bg-gray-300 text-gray-500 cursor-not-allowed"
-            }`}
-          >
-            {isEditMode ? "Сақлаш" : "Иш қўшиш"}
-          </button>
+        <div className="flex items-center justify-between gap-3 px-6 py-4 border-t border-gray-200 bg-gray-50">
+          <div>
+            {isEditMode && onDelete && (
+              <button
+                onClick={() => {
+                  handleClose();
+                  onDelete();
+                }}
+                className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-red-500 hover:bg-red-600 rounded-md transition-colors"
+              >
+                <Trash2 size={15} />
+                Ўчириш
+              </button>
+            )}
+          </div>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={handleClose}
+              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
+            >
+              Бекор қилиш
+            </button>
+            <button
+              onClick={handleSubmit}
+              disabled={!isFormValid()}
+              className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
+                isFormValid()
+                  ? "bg-blue-600 text-white hover:bg-blue-700"
+                  : "bg-gray-300 text-gray-500 cursor-not-allowed"
+              }`}
+            >
+              {isEditMode ? "Сақлаш" : "Иш қўшиш"}
+            </button>
+          </div>
         </div>
       </div>
     </div>
