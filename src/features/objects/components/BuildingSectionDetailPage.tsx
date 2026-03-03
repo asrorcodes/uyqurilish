@@ -70,8 +70,8 @@ const BuildingSectionDetailPage = () => {
     string | null
   >(null);
   const [importFile, setImportFile] = useState<File | null>(null);
-  const [importDialogKey, setImportDialogKey] = useState<string>(
-    () => Date.now().toString(),
+  const [importDialogKey, setImportDialogKey] = useState<string>(() =>
+    Date.now().toString(),
   );
 
   const { buildings } = useUserBuildings();
@@ -438,34 +438,36 @@ const BuildingSectionDetailPage = () => {
       {/* Content */}
       <div className="flex-1 p-6 space-y-6">
         {/* Title and Document Count */}
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">
-            {section.name}
-          </h1>
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
-            onClick={openImportFlow}
-          >
-            <FileText className="size-4" />
-            Смета файлларини юклаш
-          </Button>
-          <Button
-                variant="outline"
-                size="sm"
-                className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
-                asChild
+        {isPTO && (
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">
+              {section.name}
+            </h1>
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
+              onClick={openImportFlow}
+            >
+              <FileText className="size-4" />
+              Смета файлларини юклаш
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
+              asChild
+            >
+              <Link
+                to={`/tasks/work-plan${buildingId != null && sectionIdNum != null ? `?buildingId=${buildingId}&buildingSectionId=${sectionIdNum}` : ""}`}
               >
-                <Link
-                  to={`/tasks/work-plan${buildingId != null && sectionIdNum != null ? `?buildingId=${buildingId}&buildingSectionId=${sectionIdNum}` : ""}`}
-                >
-                  <FileText className="size-4" />
-                  Смета
-                </Link>
-              </Button>
-          <p className="text-gray-600 mt-2">{totalFiles} файл</p>
-        </div>
+                <FileText className="size-4" />
+                Смета
+              </Link>
+            </Button>
+            <p className="text-gray-600 mt-2">{totalFiles} файл</p>
+          </div>
+        )}
 
         {/* Images Section */}
         <div>

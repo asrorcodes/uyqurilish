@@ -529,6 +529,9 @@ const WorkPlan = () => {
               onVisibleColumnsChange={onVisibleColumnsChange}
               onColumnOrderChange={onColumnOrderChange}
               fullWidth={isPTO}
+              onRowClick={(row: TableWorkItem) => {
+                handleEditWork(row.id);
+              }}
             />
             {hasMore && !loading && works.length > 0 && (
               <div
@@ -651,8 +654,19 @@ const WorkPlan = () => {
 
       <CreateWorkPlanDialog
         isOpen={isDialogOpen}
-        onClose={() => setIsDialogOpen(false)}
+        onClose={() => {
+          setIsDialogOpen(false);
+          setselectedWork(null);
+        }}
         onSubmit={handleSubmit}
+        onDelete={
+          selectedWork
+            ? () => {
+                const row = data.find((r) => r.id === selectedWork.id) ?? null;
+                setDeleteDialog({ open: true, row });
+              }
+            : undefined
+        }
         buildingSections={buildingSection}
         categories={categoryOptions}
         units={unitOptions}
