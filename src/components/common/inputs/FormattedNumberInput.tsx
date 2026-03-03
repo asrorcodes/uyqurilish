@@ -14,7 +14,8 @@ type FormattedNumberInputProps = {
   inputProps?: React.InputHTMLAttributes<HTMLInputElement>;
 };
 
-const groupInt = (s: string) => s.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+// Guruhlash: 10000 -> "10 000"
+const groupInt = (s: string) => s.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 
 const formatDisplay = (
   raw: string,

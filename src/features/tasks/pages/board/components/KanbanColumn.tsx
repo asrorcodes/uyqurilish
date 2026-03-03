@@ -279,7 +279,7 @@ export const KanbanColumn = memo(
             <span className="inline-flex items-center justify-center rounded-full bg-gray-200 text-gray-700 text-xs font-semibold min-w-[24px] h-6">
               {total != null ? `${works.length} / ${total}` : works.length}
             </span>
-            {status === "CREATED" && !isWarehouseman && onAddNew && (
+            {status === "CREATED" && onAddNew && (
               <button
                 onClick={(e) => {
                   e.stopPropagation();

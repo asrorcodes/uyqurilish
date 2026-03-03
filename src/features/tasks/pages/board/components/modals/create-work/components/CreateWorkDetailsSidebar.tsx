@@ -22,10 +22,6 @@ export interface CreateWorkDetailsSidebarForm {
   setAmount: (v: number) => void;
   unitPrice: number;
   setUnitPrice: (v: number) => void;
-  start: string;
-  setStart: (v: string) => void;
-  end: string;
-  setEnd: (v: string) => void;
   comment: string;
   setComment: (v: string) => void;
   errors: Record<string, string>;
@@ -36,7 +32,6 @@ export interface CreateWorkDetailsSidebarForm {
   unitOptions: { label: string; value: string }[];
   categories: Array<{ id: number; name: string }>;
   workTypes: Array<{ id: number; name: string; code: string; unit: string }>;
-  getTodayDate: () => string;
   formatNumber: (v: number | null | undefined) => string;
   formatNumberDisplay: (v: number) => string;
   amountInputRef: React.RefObject<HTMLInputElement | null>;
@@ -71,10 +66,6 @@ export const CreateWorkDetailsSidebar = memo(function CreateWorkDetailsSidebar({
     setUnit,
     amount,
     unitPrice,
-    start,
-    setStart,
-    end,
-    setEnd,
     comment,
     setComment,
     errors,
@@ -85,7 +76,6 @@ export const CreateWorkDetailsSidebar = memo(function CreateWorkDetailsSidebar({
     unitOptions,
     categories,
     workTypes,
-    getTodayDate,
     formatNumber,
     formatNumberDisplay,
     amountInputRef,
@@ -98,11 +88,10 @@ export const CreateWorkDetailsSidebar = memo(function CreateWorkDetailsSidebar({
   } = form;
 
   return (
-    <div className="w-80 border-l pl-4">
-      <h3 className="font-semibold text-gray-900 mb-4">Детали</h3>
-      <div className="space-y-4">
-        <div className="grid grid-cols-2 gap-3">
-          <div>
+    <div className="w-full px-2">
+        {/* 1-қатор: Объект номи, Объект бўлими, Категория, Иш тури */}
+        <div className="grid grid-cols-4 gap-3 w-full">
+          <div >
             <label className="block text-xs text-gray-600 mb-1">Объект номи *</label>
             <EditableCombobox
               value={buildingId}
@@ -134,9 +123,6 @@ export const CreateWorkDetailsSidebar = memo(function CreateWorkDetailsSidebar({
               <p className="text-xs text-red-500 mt-1">{errors.buildingSectionId}</p>
             )}
           </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="block text-xs text-gray-600 mb-1">Категория *</label>
             <EditableCombobox
@@ -161,7 +147,7 @@ export const CreateWorkDetailsSidebar = memo(function CreateWorkDetailsSidebar({
               <p className="text-xs text-red-500 mt-1">{errors.categoryName}</p>
             )}
           </div>
-          <div>
+          <div >
             <label className="block text-xs text-gray-600 mb-1">Иш тури *</label>
             <EditableCombobox
               value={workTypeName}
@@ -187,7 +173,8 @@ export const CreateWorkDetailsSidebar = memo(function CreateWorkDetailsSidebar({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        {/* 2-қатор: Иш бирлиги, Иш коди, Иш миқдори, Бирлик нархи */}
+        <div className="grid grid-cols-4 gap-3 my-5">
           <div>
             <label className="block text-xs text-gray-600 mb-1">Иш бирлиги *</label>
             <EditableCombobox
@@ -215,9 +202,6 @@ export const CreateWorkDetailsSidebar = memo(function CreateWorkDetailsSidebar({
               <p className="text-xs text-red-500 mt-1">{errors.workCode}</p>
             )}
           </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="block text-xs text-gray-600 mb-1">Иш миқдори *</label>
             <Input
@@ -250,54 +234,30 @@ export const CreateWorkDetailsSidebar = memo(function CreateWorkDetailsSidebar({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        {/* 3-қатор: Умумий сумма, Изоҳ */}
+        <div className="grid grid-cols-2 gap-3 mb-5">
           <div>
-            <label className="block text-xs text-gray-600 mb-1">Бошланиш сана *</label>
+            <label className="block text-xs text-gray-600 mb-1">Умумий сумма</label>
             <Input
-              type="date"
-              value={start}
-              onChange={(e) => setStart(e.target.value)}
-              min={getTodayDate()}
-              className="h-9 text-sm"
+              value={
+                amount > 0 && unitPrice > 0
+                  ? `${formatNumber(amount * unitPrice)} UZS`
+                  : "0"
+              }
+              readOnly
+              className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed font-semibold"
             />
-            {errors.start && (
-              <p className="text-xs text-red-500 mt-1">{errors.start}</p>
-            )}
           </div>
           <div>
-            <label className="block text-xs text-gray-600 mb-1">Тугаш сана</label>
-            <Input
-              type="date"
-              value={end}
-              onChange={(e) => setEnd(e.target.value)}
-              min={start || getTodayDate()}
-              className="h-9 text-sm"
+            <label className="block text-xs text-gray-600 mb-1">Изоҳ</label>
+            <Textarea
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              placeholder="Қўшимча маълумот..."
+              className="min-h-[80px] text-sm"
             />
-            {errors.end && (
-              <p className="text-xs text-red-500 mt-1">{errors.end}</p>
-            )}
           </div>
         </div>
-
-        <div>
-          <label className="block text-xs text-gray-600 mb-1">Умумий сумма</label>
-          <Input
-            value={`${formatNumber(amount * unitPrice)} UZS`}
-            readOnly
-            className="h-9 text-sm bg-gray-100 text-gray-500 cursor-not-allowed font-semibold"
-          />
-        </div>
-
-        <div>
-          <label className="block text-xs text-gray-600 mb-1">Изоҳ</label>
-          <Textarea
-            value={comment}
-            onChange={(e) => setComment(e.target.value)}
-            placeholder="Қўшимча маълумот..."
-            className="min-h-[80px] text-sm"
-          />
-        </div>
-      </div>
     </div>
   );
 });

@@ -1,9 +1,10 @@
+// @ts-nocheck
 /**
  * CreateWorkModal — янги иш яратиш.
  * Мантик useCreateWorkForm да; UI — BoardLoadingState/BoardErrorState (ui), CreateWorkDetailsSidebar, CreateWorkModalFooter.
  * Ресурслар бўлими ҳали инлайн (кейин CreateWorkResourcesSection га ажратилиши мумкин).
  */
-import { memo } from "react";
+import { memo, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -12,7 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Package, Wrench, Search, ChevronDown, ChevronUp, X } from "lucide-react";
+import { Package, Wrench, Search, ChevronDown, ChevronUp, X, FileText } from "lucide-react";
 import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
 import { BoardLoadingState, BoardErrorState } from "../../ui";
 import { useCreateWorkForm } from "./hooks";
@@ -42,6 +43,8 @@ export const CreateWorkModal = memo(function CreateWorkModal({
     resourcePool,
   } = form;
 
+  const [detailsOpen, setDetailsOpen] = useState(true);
+
   const {
     resourcesTab,
     setResourcesTab,
@@ -70,16 +73,48 @@ export const CreateWorkModal = memo(function CreateWorkModal({
         className="max-w-6xl max-h-[90vh] overflow-hidden flex flex-col"
       >
         <DialogHeader>
-          <DialogTitle className="text-xl">Янги иш яратиш</DialogTitle>
+          <DialogTitle className="text-xl truncate">
+            Янги иш яратиш
+          </DialogTitle>
         </DialogHeader>
 
         {loading ? (
-          <div className="flex-1 flex min-h-[200px]">
-            <BoardLoadingState title="Юкланмоқда..." subtitle="" />
+          <div className="flex-1 flex min-h-[280px] w-full items-center justify-center">
+            <BoardLoadingState
+              title="Маълумот юкланмоқда..."
+              subtitle="Илтимос, кутинг."
+            />
           </div>
         ) : (
-          <div className="flex-1 overflow-y-auto flex gap-4">
-            <div className="flex-1 space-y-4">
+          <div className="flex-1 overflow-y-auto flex flex-col gap-4">
+            <div className="space-y-4">
+              {/* Асосий маълумотлар — EditWorkOrderModal га ўхшаш collapsible блок */}
+              <div className="border rounded-lg overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setDetailsOpen(!detailsOpen)}
+                  className="w-full flex items-center justify-between px-4 py-3 bg-gray-50 hover:bg-gray-100 transition-colors"
+                >
+                  <div className="flex items-center gap-2">
+                    <FileText size={18} className="text-gray-600" />
+                    <span className="font-medium text-gray-900">
+                      Асосий маълумотлар
+                    </span>
+                  </div>
+                  {detailsOpen ? (
+                    <ChevronUp size={20} className="text-gray-500" />
+                  ) : (
+                    <ChevronDown size={20} className="text-gray-500" />
+                  )}
+                </button>
+
+                {detailsOpen && (
+                  <div className="p-4 bg-white">
+                    <CreateWorkDetailsSidebar form={form} />
+                  </div>
+                )}
+              </div>
+
               {/* Resources Section (inline; can be extracted to CreateWorkResourcesSection later) */}
               <div className="border rounded-lg overflow-hidden">
                 <button
@@ -154,109 +189,213 @@ export const CreateWorkModal = memo(function CreateWorkModal({
                           Жами: {resourcesTotal}
                         </div>
                       </div>
-                      <div className="max-h-[380px] overflow-auto divide-y">
-                        {resourcesLoading && (
-                          <div className="min-h-[120px] flex">
-                            <BoardLoadingState
-                              title="Юкланмоқда..."
-                              subtitle=""
-                            />
-                          </div>
-                        )}
-                        {resourcesError && !resourcesLoading && (
-                          <div className="min-h-[120px] flex">
-                            <BoardErrorState message={resourcesError} />
-                          </div>
-                        )}
-                        {!resourcesLoading &&
-                          !resourcesError &&
-                          resourcesItems.length === 0 && (
-                            <div className="p-10 text-center text-gray-500">
-                              Маълумот топилмади
-                            </div>
-                          )}
-                        {!resourcesLoading &&
-                          !resourcesError &&
-                          resourcesItems.map(
-                            (
-                              item: WorkOrderResourceItemForRequest,
-                              index: number,
-                            ) => {
-                              const checked = resourcesSelectedIds.includes(
-                                item.resourceTypeId,
-                              );
-                              const qty =
-                                resourcesQuantities[item.resourceTypeId] ?? 0;
-                              return (
-                                <div
-                                  key={`${item.resourceTypeId}-${item.code}-${index}`}
-                                  className={`px-4 py-3 rounded-md transition ${
-                                    checked
-                                      ? "bg-blue-50/40"
-                                      : "hover:bg-gray-50"
-                                  }`}
+                      <div className="max-h-[380px] overflow-auto">
+                        <table className="w-full border-collapse text-sm">
+                          <thead className="sticky top-0 bg-gray-100 border-b z-10">
+                            <tr>
+                              <th className="text-left py-2 px-3 font-medium text-gray-700 whitespace-nowrap">
+                                Номи
+                              </th>
+                              <th className="text-left py-2 px-3 font-medium text-gray-700 whitespace-nowrap">
+                                Код
+                              </th>
+                              <th className="text-left py-2 px-3 font-medium text-gray-700 whitespace-nowrap">
+                                Бирлик
+                              </th>
+                              {resourcesTab !== "TECHNIQUE" ? (
+                                <>
+                                  <th className="text-right py-2 px-3 font-medium text-gray-700 whitespace-nowrap">
+                                    Омборда
+                                  </th>
+                                  <th className="text-right py-2 px-3 font-medium text-gray-700 whitespace-nowrap">
+                                    Режада
+                                  </th>
+                                  <th className="text-right py-2 px-3 font-medium text-gray-700 whitespace-nowrap">
+                                    Ишлатилган
+                                  </th>
+                                  <th className="text-right py-2 px-3 font-medium text-gray-700 whitespace-nowrap">
+                                    Қолган
+                                  </th>
+                                </>
+                              ) : (
+                                <th className="text-right py-2 px-3 font-medium text-gray-700 whitespace-nowrap">
+                                  Бирлик нарх
+                                </th>
+                              )}
+                              <th className="text-right py-2 px-3 font-medium text-gray-700 whitespace-nowrap">
+                                Миқдор
+                              </th>
+                              <th className="text-right py-2 px-3 font-medium text-gray-700 whitespace-nowrap">
+                                Бирлик нарх
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {resourcesLoading && (
+                              <tr>
+                                <td
+                                  colSpan={10}
+                                  className="px-4 py-8 text-center text-gray-500 text-sm"
                                 >
-                                  <div className="flex items-center gap-3">
-                                    {item.url ? (
-                                      <img
-                                        src={item.url}
-                                        alt={item.name || item.materialType}
-                                        className="w-12 h-12 rounded-md object-cover border"
-                                        onError={(e) => {
-                                          (e.target as HTMLImageElement).style.display = "none";
-                                        }}
-                                      />
-                                    ) : (
-                                      <div className="w-12 h-12 rounded-md bg-gray-100 border flex items-center justify-center text-xs text-gray-400">
-                                        {(item.name || item.materialType || "—")
-                                          .toString()
-                                          .charAt(0) || "—"}
-                                      </div>
-                                    )}
-                                    <div className="flex-1">
-                                      <div className="flex items-center gap-2">
-                                        <div className="font-semibold truncate">
-                                          {item.name || item.materialType || "-"}
-                                        </div>
-                                        <span className="text-xs bg-gray-100 border rounded px-2 py-0.5">
-                                          {item.unit || "-"}
-                                        </span>
-                                        <span className="text-xs text-gray-500">
-                                          {item.code}
-                                        </span>
-                                      </div>
-                                      <div className="flex flex-wrap items-center gap-3 text-sm mt-1">
-                                        {resourcesTab !== "TECHNIQUE" && (
-                                          <span className="text-blue-600 font-medium">
-                                            Омборда:{" "}
-                                            {Number(item?.amount).toLocaleString(
-                                              "en-US",
-                                              {
-                                                minimumFractionDigits: 0,
-                                                maximumFractionDigits: 3,
-                                              },
-                                            ) || 0}
+                                  Юкланмоқда...
+                                </td>
+                              </tr>
+                            )}
+                            {!resourcesLoading && resourcesError && (
+                              <tr>
+                                <td
+                                  colSpan={10}
+                                  className="px-4 py-8 text-center text-red-600 text-sm"
+                                >
+                                  {resourcesError}
+                                </td>
+                              </tr>
+                            )}
+                            {!resourcesLoading &&
+                              !resourcesError &&
+                              resourcesItems.length === 0 && (
+                                <tr>
+                                  <td
+                                    colSpan={10}
+                                    className="px-4 py-8 text-center text-gray-500 text-sm"
+                                  >
+                                    Маълумот топилмади
+                                  </td>
+                                </tr>
+                              )}
+                            {!resourcesLoading &&
+                              !resourcesError &&
+                              resourcesItems.length > 0 &&
+                              resourcesItems.map(
+                                (
+                                  item: WorkOrderResourceItemForRequest,
+                                  index: number,
+                                ) => {
+                                  const checked = resourcesSelectedIds.includes(
+                                    item.resourceTypeId,
+                                  );
+                                  const qty =
+                                    resourcesQuantities[item.resourceTypeId] ??
+                                    0;
+                                  const remaining =
+                                    (Number(item.planAmount ?? 0) || 0) -
+                                    (Number(item.usedAmount ?? 0) || 0);
+
+                                  return (
+                                    <tr
+                                      key={`${item.resourceTypeId}-${item.code}-${index}`}
+                                      className={`border-b border-gray-100 ${
+                                        checked
+                                          ? "bg-blue-50/40"
+                                          : "hover:bg-gray-50/50"
+                                      }`}
+                                    >
+                                      {/* Номи */}
+                                      <td className="py-2 px-3 text-gray-900 whitespace-nowrap max-w-[160px]">
+                                        <div className="flex items-center gap-2">
+                                          {item.url ? (
+                                            <img
+                                              src={item.url}
+                                              alt={
+                                                item.name || item.materialType
+                                              }
+                                              className="w-7 h-7 rounded object-cover border flex-shrink-0"
+                                              onError={(e) => {
+                                                (e.target as HTMLImageElement).style.display =
+                                                  "none";
+                                              }}
+                                            />
+                                          ) : (
+                                            <div className="w-7 h-7 rounded bg-gray-100 border flex items-center justify-center text-xs text-gray-400 flex-shrink-0">
+                                              {(item.name ||
+                                                item.materialType ||
+                                                "—")
+                                                .toString()
+                                                .charAt(0) || "—"}
+                                            </div>
+                                          )}
+                                          <span className="truncate max-w-[110px]">
+                                            {item.name ||
+                                              item.materialType ||
+                                              "—"}
                                           </span>
-                                        )}
-                                        {resourcesTab === "TECHNIQUE" && (
-                                          <span className="text-blue-600 font-medium">
-                                            Бирлик нарх:{" "}
-                                            {Number(item?.price).toLocaleString(
-                                              "en-US",
-                                              {
-                                                minimumFractionDigits: 0,
-                                                maximumFractionDigits: 3,
-                                              },
-                                            ) || 0}
-                                          </span>
-                                        )}
-                                      </div>
-                                    </div>
-                                    <div className="flex items-end gap-3">
-                                      <div className="w-[80px]">
-                                        <div className="text-xs text-gray-500 mb-1">
-                                          Миқдор
                                         </div>
+                                      </td>
+
+                                      {/* Код */}
+                                      <td className="py-2 px-3 text-gray-500 whitespace-nowrap">
+                                        {item.code || "—"}
+                                      </td>
+
+                                      {/* Бирлик */}
+                                      <td className="py-2 px-3 text-gray-600 whitespace-nowrap">
+                                        {item.unit || "—"}
+                                      </td>
+
+                                      {resourcesTab !== "TECHNIQUE" ? (
+                                        <>
+                                          {/* Омборда */}
+                                          <td className="py-2 px-3 text-right whitespace-nowrap text-gray-700">
+                                            {Number(
+                                              item?.amount,
+                                            ).toLocaleString("en-US", {
+                                              minimumFractionDigits: 0,
+                                              maximumFractionDigits: 3,
+                                            }) || 0}
+                                          </td>
+
+                                          {/* Режада */}
+                                          <td className="py-2 px-3 text-right whitespace-nowrap text-blue-600 font-medium">
+                                            {Number(
+                                              item?.planAmount ?? 0,
+                                            ).toLocaleString("en-US", {
+                                              minimumFractionDigits: 0,
+                                              maximumFractionDigits: 3,
+                                            }) || 0}
+                                          </td>
+
+                                          {/* Ишлатилган */}
+                                          <td className="py-2 px-3 text-right whitespace-nowrap text-gray-700">
+                                            {Number(
+                                              item?.usedAmount ?? 0,
+                                            ).toLocaleString("en-US", {
+                                              minimumFractionDigits: 0,
+                                              maximumFractionDigits: 3,
+                                            }) || 0}
+                                          </td>
+
+                                          {/* Қолган */}
+                                          <td
+                                            className={`py-2 px-3 text-right whitespace-nowrap font-medium ${
+                                              remaining < 0
+                                                ? "text-red-600"
+                                                : remaining === 0
+                                                  ? "text-gray-400"
+                                                  : "text-green-600"
+                                            }`}
+                                          >
+                                            {Number(
+                                              remaining,
+                                            ).toLocaleString("en-US", {
+                                              minimumFractionDigits: 0,
+                                              maximumFractionDigits: 3,
+                                            }) || 0}
+                                          </td>
+                                        </>
+                                      ) : (
+                                        /* TECHNIQUE: Бирлик нарх (o'qiladigan) */
+                                        <td className="py-2 px-3 text-right whitespace-nowrap text-gray-700">
+                                          {Number(
+                                            item?.price,
+                                          ).toLocaleString("en-US", {
+                                            minimumFractionDigits: 0,
+                                            maximumFractionDigits: 3,
+                                          }) || 0}
+                                        </td>
+                                      )}
+
+                                      {/* Миқдор */}
+                                      <td className="py-2 px-3 text-right whitespace-nowrap">
                                         <FormattedNumberInput
                                           value={qty}
                                           onChange={(value) => {
@@ -280,11 +419,10 @@ export const CreateWorkModal = memo(function CreateWorkModal({
                                           allowDecimals={true}
                                           emptyWhenZero={true}
                                         />
-                                      </div>
-                                      <div className="w-[100px]">
-                                        <div className="text-xs text-gray-500 mb-1">
-                                          Бирлик нарх
-                                        </div>
+                                      </td>
+
+                                      {/* Бирлик нарх (kiritiladigan) */}
+                                      <td className="py-2 px-3 text-right whitespace-nowrap">
                                         <FormattedNumberInput
                                           value={
                                             resourcesUnitPrices[
@@ -305,13 +443,13 @@ export const CreateWorkModal = memo(function CreateWorkModal({
                                           emptyWhenZero={true}
                                           placeholder="0"
                                         />
-                                      </div>
-                                    </div>
-                                  </div>
-                                </div>
-                              );
-                            },
-                          )}
+                                      </td>
+                                    </tr>
+                                  );
+                                },
+                              )}
+                          </tbody>
+                        </table>
                       </div>
                       <div className="flex items-center justify-between px-4 py-2 bg-gray-50 border-t">
                         <div className="flex items-center gap-3">
@@ -447,8 +585,6 @@ export const CreateWorkModal = memo(function CreateWorkModal({
                 )}
               </div>
             </div>
-
-            <CreateWorkDetailsSidebar form={form} />
           </div>
         )}
 

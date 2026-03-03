@@ -230,20 +230,13 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
                       Иш миқдори
                     </div>
                     {canEditDetails ? (
-                      <>
-                        <FormattedNumberInput
-                          value={amount}
-                          onChange={(value) => setAmount(value ?? 0)}
-                          placeholder="0"
-                          className="h-9 text-sm"
-                          allowDecimals={true}
-                        />
-                        {unit || work.unit ? (
-                          <span className="text-xs text-gray-500 mt-1 block">
-                            {unit || work.unit || ""}
-                          </span>
-                        ) : null}
-                      </>
+                      <FormattedNumberInput
+                        value={amount}
+                        onChange={(value) => setAmount(value ?? 0)}
+                        placeholder="0"
+                        className="h-9 text-sm"
+                        allowDecimals={false}
+                      />
                     ) : (
                       <div className="text-sm font-medium text-gray-900">
                         {formatNumber(amount)} {unit || work.unit || ""}
@@ -260,7 +253,7 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
                         onChange={(value) => setUnitPrice(value)}
                         placeholder="0"
                         className="h-9 text-sm"
-                        allowDecimals={true}
+                        allowDecimals={false}
                       />
                     ) : (
                       <div className="text-sm font-medium text-gray-900">

@@ -125,6 +125,16 @@ export function useMoveToProgressResources({
 
   // Иш миқдори o'zgarganda API so'rov yuborilmaydi (talab bo'yicha)
 
+  // MATERIAL / INSTRUMENT таби o'zgarganda har safar estimate-resources uchun so'rov yuborish
+  useEffect(() => {
+    if (!open || !work?.requiredWorkId) return;
+    const controller = new AbortController();
+    refetchResources(workAmount, controller.signal);
+    return () => {
+      controller.abort();
+    };
+  }, [tab, open, work?.requiredWorkId, workAmount, refetchResources]);
+
   // unitPrice o'zgarganda API so'rovini qayta yuborish
   useEffect(() => {
     if (!open || !work) return;

@@ -280,12 +280,10 @@ export function useEditWorkOrderModal({
           setFiles(detail.files ?? []);
           setImages(detail.images ?? []);
 
-          // FOREMAN: Жараёнда (IN_PROGRESS) ва ЯКУНЛАНДИ (FINISHED) устунларида ochilganda
-          // hisobot API га so'rov yubormaymiz
-          const isForemanActiveOrFinished =
-            isForeman &&
-            (work.status === "IN_PROGRESS" || work.status === "FINISHED");
-          if (!isForemanActiveOrFinished) {
+          // IN_PROGRESS: barcha rollar uchun hisobot API ga so'rov yuborilмайди
+          const shouldSkipReport = work.status === "IN_PROGRESS";
+
+          if (!shouldSkipReport) {
             handleViewReport(detail.id, detail.bossId, detail.bossName);
           }
 

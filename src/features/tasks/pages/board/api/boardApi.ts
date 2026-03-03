@@ -1107,8 +1107,8 @@ export interface CreateWorkRequest {
   unitPrice: number;
   moneyTypeId: number;
   buildingSectionId: number;
-  start: string;
-  end: string;
+  start: string | null;
+  end: string | null;
   comment?: string;
   resources?: CreateWorkResource[];
 }

@@ -21,15 +21,6 @@ export interface UseCreateWorkFormParams {
   onSuccess?: () => void;
 }
 
-const getTodayDate = () => {
-  const today = new Date();
-  return [
-    today.getFullYear(),
-    String(today.getMonth() + 1).padStart(2, "0"),
-    String(today.getDate()).padStart(2, "0"),
-  ].join("-");
-};
-
 export function useCreateWorkForm({
   open,
   onOpenChange,
@@ -104,7 +95,7 @@ export function useCreateWorkForm({
         setCategories(catRes.data || []);
         setWorkTypes(wtRes.data || []);
         setTempWorkTypes(wtRes.data || []);
-        setStart(getTodayDate());
+        setStart("");
       } catch (err) {
         console.error("Error fetching lookup:", err);
       } finally {
@@ -141,7 +132,7 @@ export function useCreateWorkForm({
       setAmount(0);
       setUnitPrice(0);
       setMoneyTypeId(1);
-      setStart(getTodayDate());
+      setStart("");
       setEnd("");
       setComment("");
       setResourcesOpen(false);
@@ -195,11 +186,9 @@ export function useCreateWorkForm({
     if (!unit?.trim()) next.unit = "Бирлик мажбурий";
     if (!amount || amount <= 0) next.amount = "Миқдор мусбат сон бўлиши керак";
     if (!unitPrice || unitPrice <= 0) next.unitPrice = "Бирлик нархи мусбат сон бўлиши керак";
-    if (!start) next.start = "Бошланиш санаси мажбурий";
-    if (end && start && new Date(start) > new Date(end)) next.end = "Тугаш санаси бошланиш санасидан кейин бўлиши керак";
     setErrors(next);
     return Object.keys(next).length === 0;
-  }, [buildingId, buildingSectionId, categoryName, workTypeName, workCode, unit, amount, unitPrice, start, end]);
+  }, [buildingId, buildingSectionId, categoryName, workTypeName, workCode, unit, amount, unitPrice]);
 
   const handleSubmit = useCallback(async () => {
     if (!validate()) return;
@@ -225,8 +214,8 @@ export function useCreateWorkForm({
         unitPrice,
         moneyTypeId,
         buildingSectionId: Number(buildingSectionId),
-        start,
-        end,
+        start: null,
+        end: null,
         comment: comment || undefined,
         resources: resources.length > 0 ? resources : undefined,
       };
@@ -251,8 +240,6 @@ export function useCreateWorkForm({
     unitPrice,
     moneyTypeId,
     buildingSectionId,
-    start,
-    end,
     comment,
     toast,
     onOpenChange,
@@ -269,9 +256,7 @@ export function useCreateWorkForm({
         workCode?.trim() &&
         unit?.trim() &&
         amount > 0 &&
-        unitPrice > 0 &&
-        start &&
-        (!end || new Date(start) <= new Date(end))
+        unitPrice > 0
       ),
     [
       buildingId,
@@ -282,8 +267,6 @@ export function useCreateWorkForm({
       unit,
       amount,
       unitPrice,
-      start,
-      end,
     ],
   );
 
@@ -370,7 +353,6 @@ export function useCreateWorkForm({
     unitOptions,
     categories,
     workTypes,
-    getTodayDate,
     formatNumber,
     formatNumberDisplay,
     parseFormattedNumber,
