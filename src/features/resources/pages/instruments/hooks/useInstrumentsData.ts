@@ -130,8 +130,12 @@ export const useInstrumentsData = (options: UseInstrumentsDataOptions = {}) => {
   }, [hasMore, loading, loadingMore, allData.length, scrollRootRef]);
 
   const refetch = useCallback(() => {
-    setPage(0);
-    setRefreshKey((k) => k + 1);
+    setPage((prev) => {
+      if (prev === 0) {
+        setRefreshKey((k) => k + 1);
+      }
+      return 0;
+    });
   }, []);
 
   const handleBuildingChange = useCallback((value: string) => {

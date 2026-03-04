@@ -20,6 +20,7 @@ export const useMaterialsData = (options: UseMaterialsDataOptions = {}) => {
     Array<{ field: string; direction: "asc" | "desc" }>
   >([]);
   const [allData, setAllData] = useState<MaterialItem[]>([]);
+  const [refreshKey, setRefreshKey] = useState(0);
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(true);
   const [loading, setLoading] = useState(true);
@@ -137,7 +138,7 @@ export const useMaterialsData = (options: UseMaterialsDataOptions = {}) => {
       cancelled = true;
       ac.abort();
     };
-  }, [page, fetchPage]);
+  }, [page, fetchPage, refreshKey]);
 
   useEffect(() => {
     const el = observerRef.current;
@@ -170,7 +171,12 @@ export const useMaterialsData = (options: UseMaterialsDataOptions = {}) => {
 
   const refetch = useCallback(() => {
     setError(null);
-    setPage(0);
+    setPage((prev) => {
+      if (prev === 0) {
+        setRefreshKey((k) => k + 1);
+      }
+      return 0;
+    });
   }, []);
 
   const retryLoadMore = useCallback(() => {

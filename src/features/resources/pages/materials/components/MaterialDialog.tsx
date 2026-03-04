@@ -177,8 +177,7 @@ export function MaterialDialog({
     DIALOG_TITLES[type]?.[mode] ??
     (mode === "create" ? "Янги элемент қўшиш" : "Таҳрирлаш");
 
-  const showActions =
-    mode === "edit" && selectedMaterial != null;
+  const showActions = mode === "edit" && selectedMaterial != null;
   const deleteEnabled =
     showActions && onDelete != null && canDeleteMaterial(selectedMaterial);
 
@@ -234,29 +233,31 @@ export function MaterialDialog({
             />
           </Field>
 
-          <Field label="Категория" error={errors.category} required>
-            <EditableCombobox
-              value={values.category}
-              options={categoryOptions}
-              onChange={(val) => set("category", val)}
-              placeholder="Категория танланг"
-              searchPlaceholder="Категория қидириш..."
-              emptyMessage="Категория топилмади"
-              allowCustomValue={true}
-            />
-          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Категория" error={errors.category} required>
+              <EditableCombobox
+                value={values.category}
+                options={categoryOptions}
+                onChange={(val) => set("category", val)}
+                placeholder="Категория танланг"
+                searchPlaceholder="Категория қидириш..."
+                emptyMessage="Категория топилмади"
+                allowCustomValue={true}
+              />
+            </Field>
 
-          <Field label="Ўлчов бирлиги" error={errors.unit} required>
-            <EditableCombobox
-              value={values.unit}
-              options={unitOptions}
-              onChange={(val) => set("unit", val)}
-              placeholder="Бирлик танланг"
-              searchPlaceholder="Бирлик қидириш..."
-              emptyMessage="Бирлик топилмади"
-              allowCustomValue={true}
-            />
-          </Field>
+            <Field label="Ўлчов бирлиги" error={errors.unit} required>
+              <EditableCombobox
+                value={values.unit}
+                options={unitOptions}
+                onChange={(val) => set("unit", val)}
+                placeholder="Бирлик танланг"
+                searchPlaceholder="Бирлик қидириш..."
+                emptyMessage="Бирлик топилмади"
+                allowCustomValue={true}
+              />
+            </Field>
+          </div>
 
           <Field label="Изоҳ">
             <Textarea
