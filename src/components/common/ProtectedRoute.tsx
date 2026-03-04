@@ -1,10 +1,34 @@
+import { useEffect, useRef } from "react";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { hasRoutePermission, getFirstAllowedRoute } from "@/shared/config/routePermissions";
 
+const HYDRATION_TIMEOUT_MS = 500;
+
 export default function ProtectedRoute() {
-  const { accessToken, user } = useAuthStore();
+  const { accessToken, user, _hasHydrated } = useAuthStore();
   const location = useLocation();
+  const fallbackDone = useRef(false);
+
+  // Agar onRehydrateStorage hech chaqilmasa (ba’zi muhitlarda) — timeout dan keyin blokni olib tashlaymiz
+  useEffect(() => {
+    if (_hasHydrated || fallbackDone.current) return;
+    const t = setTimeout(() => {
+      if (useAuthStore.getState()._hasHydrated) return;
+      fallbackDone.current = true;
+      useAuthStore.setState({ _hasHydrated: true });
+    }, HYDRATION_TIMEOUT_MS);
+    return () => clearTimeout(t);
+  }, [_hasHydrated]);
+
+  // Persist (localStorage) yuklanmaguncha kutamiz — aks holda refresh token bor bo‘lsa ham /auth ga tushadi
+  if (!_hasHydrated) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-gray-50">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#635bff] border-t-transparent" />
+      </div>
+    );
+  }
 
   // Agar login bo'lmagan bo'lsa — /auth sahifasiga yuboramiz
   if (!accessToken) {

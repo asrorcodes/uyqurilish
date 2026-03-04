@@ -21,7 +21,7 @@ export const WorksNavigation = () => {
             className="flex items-center font-bold"
           >
             <CalendarCheck size={18} />
-            Ишлар режаси
+            Смета
           </Link>
         </button>
 

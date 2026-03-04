@@ -1,4 +1,3 @@
-import { Pencil, Save, Trash2 } from "lucide-react";
 import type { DataTableConfig } from "@/components/common/DataTable/types";
 import type { TableWorkItem } from "../utils/workPlanUtils";
 import { getStatusDisplayConfig } from "../utils/statusUtils";
@@ -27,24 +26,29 @@ interface CreateWorkPlanTableConfigParams {
 }
 
 export const createWorkPlanTableConfig = ({
-  isReadOnly,
   isPtoUser: _isPtoUser,
   isProrab: _isProrab,
-  isAdmin,
-  onSaveRow,
-  onDelete,
-  modifiedRows,
-  onEditWork,
 }: CreateWorkPlanTableConfigParams): DataTableConfig<TableWorkItem> => {
   return {
     columns: [
       {
         id: "categoryName",
-        label: "Категория номи",
+        label: "Категория",
         accessor: "categoryName" as keyof TableWorkItem,
-        width: 150,
+        width: 80,
         editable: false,
         maxLength: 50,
+        render: (value: string, row: TableWorkItem) => {
+          if (row.isResource && value) {
+            const val = value.toUpperCase();
+            if (val === "MATERIAL") return "Материал";
+            if (val === "INSTRUMENT") return "Инструмент";
+            if (val === "TECHNIQUE" || val === "TEXNIKA") return "Техника";
+            if (val === "SALARY") return "Маош";
+            if (val === "OTHER") return "Бошқа";
+          }
+          return value || "";
+        },
       },
       {
         id: "workCode",
@@ -64,11 +68,11 @@ export const createWorkPlanTableConfig = ({
       },
       {
         id: "workTypeUnit",
-        label: "Иш бирлиги",
+        label: "Бирлик",
         accessor: "workTypeUnit" as keyof TableWorkItem,
         width: 100,
         editable: false,
-        maxLength: 15,
+        maxLength: 5,
       },
       {
         id: "amount",
@@ -238,29 +242,29 @@ export const createWorkPlanTableConfig = ({
       //   },
       //   variant: 'ghost' as const,
       // },
-      {
-        label: "Ишни тахрирлаш",
-        icon: <Pencil size={16} />,
-        onClick: (row) => {
-          onEditWork(row.id);
-        },
-        variant: "ghost" as const,
-      },
-      {
-        label: "Сақлаш",
-        icon: <Save size={16} className="text-green-600" />,
-        onClick: onSaveRow,
-        show: (row: TableWorkItem) =>
-          (isAdmin || !isReadOnly) && modifiedRows.has(row.id),
-        variant: "ghost" as const,
-      },
-      {
-        label: "Ўчириш",
-        icon: <Trash2 size={16} className="text-red-600" />,
-        onClick: onDelete,
-        show: () => isAdmin || !isReadOnly,
-        variant: "ghost" as const,
-      },
+      // {
+      //   label: "Ишни тахрирлаш",
+      //   icon: <Pencil size={16} />,
+      //   onClick: (row) => {
+      //     onEditWork(row.id);
+      //   },
+      //   variant: "ghost" as const,
+      // },
+      // {
+      //   label: "Сақлаш",
+      //   icon: <Save size={16} className="text-green-600" />,
+      //   onClick: onSaveRow,
+      //   show: (row: TableWorkItem) =>
+      //     (isAdmin || !isReadOnly) && modifiedRows.has(row.id),
+      //   variant: "ghost" as const,
+      // },
+      // {
+      //   label: "Ўчириш",
+      //   icon: <Trash2 size={16} className="text-red-600" />,
+      //   onClick: onDelete,
+      //   show: () => isAdmin || !isReadOnly,
+      //   variant: "ghost" as const,
+      // },
     ],
     enablePagination: false,
     emptyMessage: "Ишлар топилмади",

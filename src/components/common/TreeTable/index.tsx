@@ -42,6 +42,9 @@ type DataTableProps<
   onVisibleColumnsChange?: (visible: string[]) => void;
   onColumnOrderChange?: (order: string[]) => void;
   currentSorts?: Array<{ field: string; direction: "asc" | "desc" }>;
+  fullWidth?: boolean;
+  onRowClick?: (row: T) => void;
+  loading?: boolean;
 };
 function findRowById<T extends { id: number | string; children?: T[] }>(
   data: T[],
@@ -78,6 +81,9 @@ export function DataTree<
   onVisibleColumnsChange: _onVisibleColumnsChange,
   onColumnOrderChange: _onColumnOrderChange,
   currentSorts = [],
+  fullWidth = false,
+  onRowClick,
+  loading = false,
 }: DataTableProps<T>) {
   // Sidebar holatini aniqlash (agar SidebarProvider ichida bo'lsa)
   let sidebarState: "expanded" | "collapsed" = "expanded";
@@ -625,6 +631,8 @@ export function DataTree<
 
   // Sidebar holatiga qarab table kengligini aniqlash - joriy ekran o'lchamiga moslashtirish
   const calculateMaxWidth = () => {
+    if (fullWidth) return "100%";
+
     // Sidebar kengligini hisoblaymiz (taxminiy)
     const sidebarWidth = sidebarState === "collapsed" ? 12 : 256;
     // Joriy ekran kengligidan sidebar va padding ni ayiramiz
@@ -641,7 +649,10 @@ export function DataTree<
   return (
     <div
       className="space-y-4 w-full"
-      style={{ maxWidth: windowWidth >= 1024 ? calculateMaxWidth() : "100%" }}
+      style={{
+        maxWidth:
+          windowWidth >= 1024 && !fullWidth ? calculateMaxWidth() : "100%",
+      }}
     >
       <div className="border border-gray-200 rounded-md w-full overflow-x-auto ">
         <div className="min-w-full inline-block align-middle overflow-x-auto">
@@ -713,7 +724,21 @@ export function DataTree<
               </TableRow>
             </TableHeader>
             <TableBody>
-              {currentData.length === 0 ? (
+              {loading ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={
+                      displayColumns.length + (actions.length > 0 ? 1 : 0) + 1
+                    }
+                    className="text-center py-12 border border-gray-200"
+                  >
+                    <div className="flex items-center justify-center gap-2 text-gray-500">
+                      <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600" />
+                      <span>Юкланмоқда...</span>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ) : currentData.length === 0 ? (
                 <TableRow>
                   <TableCell
                     colSpan={
@@ -738,13 +763,17 @@ export function DataTree<
                           isModified ? "bg-yellow-50 hover:bg-yellow-100" : ""
                         } ${
                           selectedRows.includes(row.id) ? "bg-blue-50" : ""
-                        } ${(row as any).isFavorite ? "bg-amber-50" : ""}`}
+                        } ${(row as any).isFavorite ? "bg-amber-50" : ""} ${onRowClick ? "cursor-pointer" : ""}`}
+                        onClick={() => onRowClick?.(row)}
                       >
                         <TableCell className="border border-gray-200 text-center font-medium">
                           <div className="flex items-center justify-center">
                             {hasPotentialChildren && (
                               <button
-                                onClick={() => toggleRowExpand(row.id)}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  toggleRowExpand(row.id);
+                                }}
                                 className="p-1 hover:bg-gray-200 rounded transition-colors mr-1"
                               >
                                 {isExpanded ? (

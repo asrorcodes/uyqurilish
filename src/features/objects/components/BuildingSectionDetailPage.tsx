@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import {
   X,
@@ -7,9 +7,11 @@ import {
   Trash2,
   Edit,
   Eye,
+  LogOut,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAppToast } from "@/components/common/Toast";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { buildingsGet } from "../api/buildingApi";
 import type { BuildingItem } from "../types/building";
 import {
@@ -24,12 +26,19 @@ import { BuildingSectionDialog } from "./BuildingSectionDialog";
 import { useMoneyTypes } from "@/features/employees/hooks/useEmployees";
 import { ImagePreviewDialog } from "@/features/resources/components/ImagePreviewDialog";
 import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
+import { useUserBuildings } from "@/hooks/common/useBuildings";
+import { useBuildingSection } from "@/hooks/common/useBuildingSection";
+import { useWorkPlanExcel } from "@/features/tasks/pages/work-plan/hooks/useWorkPlanExcel";
+import { ImportStep2Dialog } from "@/features/tasks/pages/work-plan/components/ImportStep2Dialog";
 
 const BuildingSectionDetailPage = () => {
   const { id, sectionId } = useParams<{ id: string; sectionId: string }>();
   const navigate = useNavigate();
   const toast = useAppToast();
+  const { user, logout } = useAuthStore();
   const { moneyTypes } = useMoneyTypes();
+  const isPTO = user?.roles?.includes("PTO");
+  const [showPtoLogoutDialog, setShowPtoLogoutDialog] = useState(false);
 
   const buildingId = id ? parseInt(id) : null;
   const sectionIdNum = sectionId ? parseInt(sectionId) : null;
@@ -54,6 +63,58 @@ const BuildingSectionDetailPage = () => {
   // Image preview states
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [previewImageName, setPreviewImageName] = useState<string>("");
+
+  // Import (Смета) — obyekt va bo'lim URL dan ma'lum, faqat Step2
+  const [openImportStep2, setOpenImportStep2] = useState(false);
+  const [dialogSelectedSection, setDialogSelectedSection] = useState<
+    string | null
+  >(null);
+  const [importFile, setImportFile] = useState<File | null>(null);
+  const [importDialogKey, setImportDialogKey] = useState<string>(() =>
+    Date.now().toString(),
+  );
+
+  const { buildings } = useUserBuildings();
+  const { buildingSection: allBuildingSections } = useBuildingSection(null);
+
+  const refetchAfterImport = useCallback(() => {
+    if (!buildingId || !sectionIdNum) return;
+    buildingsGet({ page: 0, size: 1000 })
+      .then((res) => {
+        const found = res.data?.find((b) => b.id === buildingId);
+        if (found) setBuilding(found);
+      })
+      .catch(() => {});
+    getBuildingSectionsByBuildingId(buildingId).then((sectionsResponse) => {
+      const found = sectionsResponse.data?.find((s) => s.id === sectionIdNum);
+      if (found) setSection(found);
+    });
+  }, [buildingId, sectionIdNum]);
+
+  const {
+    excelReadLoading,
+    excelReadError,
+    excelCells,
+    handleFileChange,
+    handleConfirmExcel,
+    resetExcel,
+  } = useWorkPlanExcel({
+    selectedSection: dialogSelectedSection,
+    ensureCanModify: () => true,
+    onImportStep1Close: () => {},
+    onImportStep2Open: () => setOpenImportStep2(true),
+    onImportStep2Close: () => setOpenImportStep2(false),
+    onFileSet: setImportFile,
+    onRefetch: refetchAfterImport,
+  });
+
+  // Obyekt va bo'lim avtomatik tanlangan — to'g'ridan-to'g'ri Step2
+  const openImportFlow = useCallback(() => {
+    setDialogSelectedSection(
+      sectionIdNum != null ? String(sectionIdNum) : null,
+    );
+    setOpenImportStep2(true);
+  }, [sectionIdNum]);
 
   // Load building and section
   useEffect(() => {
@@ -343,19 +404,70 @@ const BuildingSectionDetailPage = () => {
               <Trash2 size={16} />
               Ўчириш
             </Button>
+            {isPTO && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
+                onClick={() => setShowPtoLogoutDialog(true)}
+              >
+                <LogOut size={16} />
+                Чиқиш
+              </Button>
+            )}
           </div>
         </div>
       </div>
 
+      {isPTO && (
+        <ConfirmDialog
+          open={showPtoLogoutDialog}
+          onOpenChange={setShowPtoLogoutDialog}
+          onConfirm={() => {
+            logout();
+            setShowPtoLogoutDialog(false);
+          }}
+          title="Ростан чиқишни хоҳлайсизми?"
+          description="Тизимдан чиқишни тасдиқлайсизми?"
+          confirmText="Тасдиқлаш"
+          cancelText="Бекор қилиш"
+          variant="destructive"
+        />
+      )}
+
       {/* Content */}
       <div className="flex-1 p-6 space-y-6">
         {/* Title and Document Count */}
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">
-            {section.name}
-          </h1>
-          <p className="text-gray-600">{totalFiles} файл</p>
-        </div>
+        {isPTO && (
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">
+              {section.name}
+            </h1>
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
+              onClick={openImportFlow}
+            >
+              <FileText className="size-4" />
+              Смета файлларини юклаш
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
+              asChild
+            >
+              <Link
+                to={`/tasks/work-plan${buildingId != null && sectionIdNum != null ? `?buildingId=${buildingId}&buildingSectionId=${sectionIdNum}` : ""}`}
+              >
+                <FileText className="size-4" />
+                Смета
+              </Link>
+            </Button>
+            <p className="text-gray-600 mt-2">{totalFiles} файл</p>
+          </div>
+        )}
 
         {/* Images Section */}
         <div>
@@ -592,6 +704,29 @@ const BuildingSectionDetailPage = () => {
         confirmText="Тасдиқлаш"
         cancelText="Бекор қилиш"
         variant="destructive"
+      />
+
+      <ImportStep2Dialog
+        key={importDialogKey}
+        open={openImportStep2}
+        onOpenChange={(open) => {
+          setOpenImportStep2(open);
+          if (!open) {
+            setDialogSelectedSection(null);
+            setImportFile(null);
+            setImportDialogKey(Date.now().toString());
+            resetExcel();
+          }
+        }}
+        selectedSection={dialogSelectedSection}
+        file={importFile}
+        onFileChange={handleFileChange}
+        cells={excelCells}
+        loading={excelReadLoading}
+        error={excelReadError}
+        onUpload={handleConfirmExcel}
+        buildingSection={allBuildingSections}
+        buildings={buildings}
       />
 
       <ConfirmDialog

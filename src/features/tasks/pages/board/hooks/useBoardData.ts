@@ -161,7 +161,9 @@ export const useBoardData = (filters: BoardFilters, showArchived = false) => {
               ? isForeman
                 ? 'PENDING'
                 : 'COMPLETED'
-              : 'IN_PROGRESS';
+              : newStatus === 'ARCHIVED'
+                ? 'ARCHIVED'
+                : 'IN_PROGRESS';
           await updateWorkStatus(work.id, apiStatus);
         }
 

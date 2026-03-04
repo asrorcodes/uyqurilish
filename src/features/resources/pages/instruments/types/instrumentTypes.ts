@@ -8,6 +8,7 @@ export interface InstrumentItem {
   code: string;
   unit: string;
   planAmount: number;
+  unitPrice?: number | null;
   usedAmount: number;
   amount: number;
   progressAmount: number;
@@ -17,6 +18,7 @@ export interface InstrumentItem {
   unitId: number;
   url: string;
   favorite: boolean;
+  comment?: string | null;
 }
 
 // ======================================
@@ -29,6 +31,7 @@ export interface InstrumentCreateRequest {
   category: string;
   unit: string;
   type: 'MATERIAL' | 'INSTRUMENT' | 'TECHNIQUE';
+  comment?: string;
 }
 
 export interface InstrumentUpdateRequest {
@@ -37,6 +40,7 @@ export interface InstrumentUpdateRequest {
   category: string;
   unit: string;
   type: 'MATERIAL' | 'INSTRUMENT' | 'TECHNIQUE';
+  comment?: string;
 }
 
 // ======================================

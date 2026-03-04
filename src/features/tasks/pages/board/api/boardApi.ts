@@ -174,6 +174,7 @@ const transformActiveBoardItem = (
     totalPrice: item.totalPrice,
     order: item.order,
     buildingColor: item.buildingColor,
+    originalStatus: item.status,
   };
 };
 
@@ -660,7 +661,7 @@ export const getArchivedWorks = async (
   }>(`/works/boards/orders?${sp.toString()}`);
 
   return (response.data.data || []).map((item) =>
-    transformActiveBoardItem(item, 'ARCHIVED'),
+    transformActiveBoardItem(item, "ARCHIVED"),
   );
 };
 
@@ -700,7 +701,8 @@ export interface UpdateWorkOrderRequest {
   start: string;
   end: string;
   requiredWorkId: number;
-  status: "CREATED" | "IN_PROGRESS" | "COMPLETED";
+  // Backend dagi statuslar: CREATED, IN_PROGRESS, COMPLETED, PENDING
+  status: "CREATED" | "IN_PROGRESS" | "COMPLETED" | "PENDING";
   comment?: string | null;
   resources: Array<{
     resourceTypeId: number;
@@ -734,7 +736,10 @@ export interface WorkOrderDetail {
   completedAmount?: number;
   completedPercent?: number;
   comment?: string | null;
+  // Backend /works/boards/orders/{id} javobidagi status (masalan: PENDING)
+  status?: "CREATED" | "IN_PROGRESS" | "COMPLETED" | "PENDING" | "ARCHIVED";
   files: Files[];
+  images?: Files[];
 }
 
 export interface Files {
@@ -760,6 +765,7 @@ export interface WorkOrderResourceHistoryItem {
   moneyTypeId: number;
   requisitionStatus: string | null;
   usedDate: string;
+  usedAmount: number;
 }
 
 // Pre-payment (avans) item
@@ -886,9 +892,13 @@ export interface ReturnResourceRequest {
 }
 
 export const returnResources = async (
+  workOrderId: number,
   data: ReturnResourceRequest[],
 ): Promise<any> => {
-  const res = await api.put("/foreman/works/orders/resources/returns", data);
+  const res = await api.put("/foreman/works/orders/resources/returns", data, {
+    params: { workOrderId },
+  });
+
   return res.data;
 };
 
@@ -938,23 +948,17 @@ export const moveToProgress = async (
 };
 
 // Update work status (for moving between IN_PROGRESS, FINISHED, and ARCHIVED)
-// Uses PATCH /works/boards/orders/{id}?status=COMPLETED | PENDING | ARCHIVED (FOREMAN: Якунланди → PENDING)
+// PATCH /works/boards/orders/{id}?status=COMPLETED | PENDING | ARCHIVED
 export const updateWorkStatus = async (
   id: number,
   status: "IN_PROGRESS" | "COMPLETED" | "PENDING" | "ARCHIVED",
 ): Promise<BoardWorkItem> => {
-  // PATCH request to update status
   const response = await api.patch<ActiveBoardApiItem>(
     `/works/boards/orders/${id}`,
-    {}, // Empty body, status is in query params
-    {
-      params: {
-        status: status,
-      },
-    },
+    {},
+    { params: { status } },
   );
 
-  // Transform the response to BoardWorkItem
   return transformActiveBoardItem(response.data);
 };
 
@@ -1046,6 +1050,38 @@ export const getWorkReportByRequiredWorkId = async (
   return res.data;
 };
 
+// Upload document for work order (POST /files?type=WORK_ORDER&id={workOrderId}, form key: files)
+export const uploadWorkOrderDocument = async (
+  workOrderId: number,
+  file: File,
+): Promise<Files> => {
+  const formData = new FormData();
+  formData.append("files", file);
+  const res = await api.post<{
+    data: Files;
+    message: string | null;
+    statusCode: number;
+    metadata?: unknown;
+  }>(`/files`, formData, {
+    params: { type: "WORK_ORDER", id: workOrderId },
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return res.data.data;
+};
+
+// Get files for a board card: CREATED uses report API, IN_PROGRESS/FINISHED use work order detail
+export const getFilesForBoardWork = async (
+  workId: number,
+  status: BoardStatus,
+): Promise<Files[]> => {
+  if (status === "CREATED") {
+    const res = await getWorkReportByRequiredWorkId(workId);
+    return res.data?.files ?? [];
+  }
+  const detail = await getWorkOrder(workId);
+  return detail.files ?? [];
+};
+
 // ==========================================
 // CREATE WORK (POST /works/boards/requires)
 // ==========================================
@@ -1071,8 +1107,8 @@ export interface CreateWorkRequest {
   unitPrice: number;
   moneyTypeId: number;
   buildingSectionId: number;
-  start: string;
-  end: string;
+  start: string | null;
+  end: string | null;
   comment?: string;
   resources?: CreateWorkResource[];
 }
@@ -1090,6 +1126,57 @@ export const createWork = async (
     "/works/boards/requires",
     data,
   );
+  return res.data;
+};
+
+// ==========================================
+// GET RESOURCE TYPES (api/v1/resources/types — omborda йўқ ресурсни қўшиш учун)
+// ==========================================
+
+export interface ResourceTypeItem {
+  id: number;
+  name: string;
+  code: string;
+  unit: string;
+  category?: string;
+  category_id?: number;
+  unitCode?: string;
+  unit_id?: number;
+}
+
+export const getResourceTypes = async (
+  params: {
+    type: "MATERIAL" | "INSTRUMENT" | "TECHNIQUE";
+    search?: string;
+    page?: number;
+    size?: number;
+  } = { type: "MATERIAL" },
+): Promise<ResourceTypeItem[]> => {
+  const query = new URLSearchParams();
+  query.append("type", params.type);
+  query.append("page", String(params.page ?? 0));
+  query.append("size", String(params.size ?? 50));
+  if (params.search?.trim()) {
+    query.append("search", params.search.trim());
+  }
+  const res = await api.get<{ data: ResourceTypeItem[] }>(
+    `/resources/types?${query.toString()}`,
+  );
+  return res.data?.data ?? [];
+};
+
+export interface CreateResourceTypeRequest {
+  name: string;
+  code: string;
+  category: string;
+  unit: string;
+  type: "WORK" | "MATERIAL" | "INSTRUMENT" | "TECHNIQUE";
+}
+
+export const createResourceType = async (
+  data: CreateResourceTypeRequest,
+): Promise<ResourceTypeItem> => {
+  const res = await api.post<ResourceTypeItem>("/resources/types", data);
   return res.data;
 };
 
@@ -1212,6 +1299,26 @@ export const archiveCreatedWorks = async (
         status: "ARCHIVED",
       },
     },
+  );
+  return res.data;
+};
+
+// ==========================================
+// BULK UPDATE ORDERS STATUS (PATCH /works/boards/orders/status/all?status=ARCHIVED|COMPLETED|PENDING)
+// Body: [{ id: number }, ...]
+// FOREMAN: Жараёнда → Yakunlash = PENDING (кутилмоқда), бошқа роллар = COMPLETED
+// ==========================================
+
+export type OrdersStatusBulkStatus = "ARCHIVED" | "COMPLETED" | "PENDING";
+
+export const updateOrdersStatusBulk = async (
+  items: Array<{ id: number }>,
+  status: OrdersStatusBulkStatus,
+): Promise<{ data?: unknown; message: string | null; statusCode: number }> => {
+  const res = await api.patch<{ data?: unknown; message: string | null; statusCode: number }>(
+    "/works/boards/orders/status/all",
+    items,
+    { params: { status } },
   );
   return res.data;
 };
@@ -1367,6 +1474,165 @@ export const getWorksTableDetail = async (
 ): Promise<WorksTableDetailResponse> => {
   const res = await api.get<WorksTableDetailResponse>(
     `/works/boards/requires/${id}`,
+  );
+  return res.data;
+};
+
+// ======================================
+// Board filters – WAREHOUSEMAN role
+// ======================================
+
+/** GET /buildings – WAREHOUSEMAN uchun объектлар рўйхати */
+export interface BuildingsForWarehousemanResponse {
+  data: Array<{ id: number; name: string }>;
+  message: string | null;
+  statusCode: number;
+  metadata: null;
+  time?: string;
+}
+
+export const getBuildingsForWarehouseman =
+  async (): Promise<BuildingsForWarehousemanResponse> => {
+    const res = await api.get<BuildingsForWarehousemanResponse>("/buildings");
+    return res.data;
+  };
+
+/** GET /hr/staffs/selections?role=WAREHOUSEMAN – WAREHOUSEMAN учун биргадирлар (staff) */
+export interface StaffSelectionItem {
+  id: number;
+  fullName: string;
+  job: string;
+}
+
+export interface StaffSelectionsResponse {
+  data: StaffSelectionItem[];
+  message: string | null;
+  statusCode: number;
+  metadata?: { page: number; size: number; total: number };
+  time?: string;
+}
+
+export const getStaffSelectionsForWarehouseman = async (params?: {
+  search?: string;
+  page?: number;
+  size?: number;
+}): Promise<StaffSelectionsResponse> => {
+  const query = new URLSearchParams();
+  query.set("role", "WAREHOUSEMAN");
+  query.set("page", String(params?.page ?? 0));
+  query.set("size", String(params?.size ?? 100));
+  if (params?.search?.trim()) query.set("search", params.search.trim());
+  const res = await api.get<StaffSelectionsResponse>(
+    `/hr/staffs/selections?${query.toString()}`,
+  );
+  return res.data;
+};
+
+// GET /resources/all?resourceTypeIds=1&resourceTypeIds=2&... — Resurs so'rash modal uchun tanlangan resurslar
+export interface ResourceAllItem {
+  materialType: string;
+  code: string;
+  unit: string;
+  planAmount?: number;
+  usedAmount?: number;
+  amount?: number;
+  planRestAmount?: number;
+  resourceTypeId: number;
+  unitId?: number;
+  url?: string;
+  favorite?: boolean;
+}
+
+export interface ResourcesAllResponse {
+  data: ResourceAllItem[];
+  message: string | null;
+  statusCode: number;
+  metadata?: { page: number; size: number; total: number };
+}
+
+export const getResourcesByTypeIds = async (
+  resourceTypeIds: number[],
+): Promise<ResourcesAllResponse> => {
+  if (resourceTypeIds.length === 0) {
+    return { data: [], message: null, statusCode: 200 };
+  }
+  const query = new URLSearchParams();
+  resourceTypeIds.forEach((id) => query.append("resourceTypeIds", String(id)));
+  const res = await api.get<ResourcesAllResponse>(
+    `/resources/all?${query.toString()}`,
+  );
+  return res.data;
+};
+
+// GET /works/boards/orders/selections/resources?workOrderIds=... — Жараёнда tanlangan ishlar uchun resurslar (Resurs so'rash modal)
+export interface SelectionsResourceItem {
+  materialType: string;
+  code: string;
+  amount: number;
+  resourceTypeId: number;
+  unit: string;
+  url?: string;
+  planAmount: number;
+  usedAmount: number;
+}
+
+export interface SelectionsResourcesResponse {
+  data: SelectionsResourceItem[];
+  message: string | null;
+  statusCode: number;
+  metadata?: {
+    other?: { id: number; name: string };
+  };
+}
+
+export const getSelectionsResources = async (
+  workOrderIds: number[],
+  type?: "MATERIAL" | "INSTRUMENT" | "TECHNIQUE",
+): Promise<SelectionsResourcesResponse> => {
+  if (workOrderIds.length === 0) {
+    return { data: [], message: null, statusCode: 200 };
+  }
+  const query = new URLSearchParams();
+  workOrderIds.forEach((id) => query.append("workOrderIds", String(id)));
+  if (type) query.append("type", type);
+  const res = await api.get<SelectionsResourcesResponse>(
+    `/works/boards/orders/selections/resources?${query.toString()}`,
+  );
+  return res.data;
+};
+
+// PUT /works/boards/orders/:orderId/plan-resources?resourceTypeIds=... — rejaга ресурсларни қўшиш
+export const putPlanResources = async (
+  workOrderId: number,
+  resourceTypeIds: number[],
+): Promise<void> => {
+  if (resourceTypeIds.length === 0) return;
+  const query = new URLSearchParams();
+  resourceTypeIds.forEach((id) => query.append("resourceTypeIds", String(id)));
+  await api.put(
+    `/works/boards/orders/${workOrderId}/plan-resources?${query.toString()}`,
+  );
+};
+
+// POST /resources/types — мавжуд бўлмаган ресурс яратиш (Resurs qo'shish диалоги учун)
+// CreateResourceTypeRequest yuqorida e'lon qilingan (type: "WORK" | "MATERIAL" | ...)
+
+export interface CreateResourceTypeResponse {
+  id: number;
+  name?: string;
+  code?: string;
+  category?: string;
+  unit?: string;
+  type?: string;
+  [key: string]: unknown;
+}
+
+export const postResourceType = async (
+  data: CreateResourceTypeRequest,
+): Promise<CreateResourceTypeResponse> => {
+  const res = await api.post<CreateResourceTypeResponse>(
+    "/resources/types",
+    data,
   );
   return res.data;
 };

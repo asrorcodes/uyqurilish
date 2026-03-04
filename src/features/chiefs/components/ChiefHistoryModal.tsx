@@ -1,6 +1,6 @@
-import React, { memo, useCallback } from 'react';
-import { X } from 'lucide-react';
-import type { HistoryItem } from '../types';
+import React, { memo, useCallback } from "react";
+import { X } from "lucide-react";
+import type { HistoryItem } from "../types";
 
 interface ChiefHistoryDialogProps {
   open: boolean;
@@ -18,7 +18,7 @@ const ChiefHistoryDialogComponent: React.FC<ChiefHistoryDialogProps> = ({
   }, [onOpenChange]);
 
   const formatNumber = useCallback((num: number) => {
-    return new Intl.NumberFormat('uz-UZ').format(num);
+    return new Intl.NumberFormat("uz-UZ").format(num);
   }, []);
   if (!open) return null;
 
@@ -29,10 +29,8 @@ const ChiefHistoryDialogComponent: React.FC<ChiefHistoryDialogProps> = ({
         <div className="px-6 py-4 border-b">
           <div className="flex items-start justify-between">
             <div>
-              <h2 className="text-xl font-semibold text-gray-900">
-                {data.fullName}
-              </h2>
-              <p className="text-sm text-gray-500 mt-1">{data.job}</p>
+              <h2 className="text-xl font-semibold text-gray-900"></h2>
+              <p className="text-sm text-gray-500 mt-1"></p>
             </div>
             <button
               onClick={handleClose}
@@ -146,7 +144,7 @@ const ChiefHistoryDialogComponent: React.FC<ChiefHistoryDialogProps> = ({
                           {instrument.name}
                         </td>
                         <td className="px-4 py-3 text-sm text-gray-900">
-                          {instrument.amount} x{' '}
+                          {instrument.amount} x{" "}
                           {formatNumber(instrument.unitPrice)} сўм
                         </td>
                         <td className="px-4 py-3 text-sm text-gray-900">

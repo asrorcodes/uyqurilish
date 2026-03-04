@@ -63,6 +63,23 @@ export const KanbanCard = memo(
         (user?.roles ?? []).some((r) => String(r).toUpperCase() === "FOREMAN"),
       [user?.roles],
     );
+
+    const isWarehouseman = useMemo(
+      () =>
+        (user?.roles ?? []).some(
+          (r) => String(r).toUpperCase() === "WAREHOUSEMAN",
+        ),
+      [user?.roles],
+    );
+
+    const isPto = useMemo(
+      () => (user?.roles ?? []).some((r) => String(r).toUpperCase() === "PTO"),
+      [user?.roles],
+    );
+
+    // COMPLETED statusli kartalar uchun yashil background
+    const isCompleted = work.originalStatus === "COMPLETED";
+
     // Memoize computed values
     const progress = useMemo(() => work.progress || 0, [work.progress]);
     const completedAmount = useMemo(
@@ -83,10 +100,6 @@ export const KanbanCard = memo(
       () => formatDate(work.end || work.createdAt || ""),
       [work.end, work.createdAt],
     );
-    // const categoryColor = useMemo(
-    //   () => getCategoryColor(work.categoryName),
-    //   [work.categoryName],
-    // );
     const userInitial = useMemo(
       () => getUserInitial(work.bossName),
       [work.bossName],
@@ -99,9 +112,7 @@ export const KanbanCard = memo(
           return "0";
         }
         const num = Number(value);
-        // Kasr qismini 3 xonaga yaxlitlash
         const rounded = Math.round(num * 1000) / 1000;
-        // 3 xonali formatda ko'rsatish
         return rounded.toLocaleString("en-US", {
           minimumFractionDigits: 0,
           maximumFractionDigits: 3,
@@ -119,15 +130,6 @@ export const KanbanCard = memo(
       e.stopPropagation();
       setMenuOpen(true);
     }, []);
-
-    // const handleDuplicate = useCallback(
-    //   (e: React.MouseEvent) => {
-    //     e.stopPropagation();
-    //     setMenuOpen(false);
-    //     onDuplicate?.(work);
-    //   },
-    //   [onDuplicate, work],
-    // );
 
     const handleArchive = useCallback(
       (e: React.MouseEvent) => {
@@ -147,106 +149,103 @@ export const KanbanCard = memo(
       [onDelete, work],
     );
 
-    // Kartochka balandligi: CREATED biroz баландроқ, қолганлари контентга қараб
-    // const cardHeight = useMemo(() => {
-    //   if (work.status === "CREATED") return "150px";
-    //   return undefined; // IN_PROGRESS va FINISHED uchun автомatik
-    // }, [work.status]);
-
     return (
       <div
-        className="group relative bg-white rounded-xl border border-transparent border-b-2 border-b-gray-300 shadow-sm p-3 cursor-pointer transition-all hover:shadow-md hover:border-blue-300 hover:-translate-y-0.5 data-[dragging=true]:opacity-100 data-[dragging=true]:shadow-lg data-[dragging=true]:-translate-y-0.5 flex flex-col"
+        className={`group relative rounded-xl border border-transparent border-b-2 shadow-sm p-3 cursor-pointer transition-all hover:shadow-md hover:-translate-y-0.5 data-[dragging=true]:opacity-100 data-[dragging=true]:shadow-lg data-[dragging=true]:-translate-y-0.5 flex flex-col
+          ${
+            isCompleted
+              ? "bg-green-50 border-b-green-300 hover:border-green-300"
+              : "bg-white border-b-gray-300 hover:border-blue-300"
+          }
+        `}
         onClick={handleCardClick}
         data-dragging={false}
       >
         {/* Top meta row: issue key */}
         <div className="flex items-start justify-between">
           <div className="w-full flex flex-col gap-1">
-            <div className="flex items-center justify-start w-full">
-              {work.status === "CREATED" ? (
-                <div className="w-full flex gap-2 items-center justify-between">
-                  {(work.buildingSectionName || work.categoryName) && (
-                    <div className="flex items-center justify-start gap-1 text-gray-500">
-                      {!isForeman && ( // ← faqat prorab uchun yashirish
-                        <span
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (isCheckboxDisabled) {
-                              setInfoOpen(true);
-                              return;
-                            }
-                            if (onToggleSelect) {
-                              onToggleSelect(work, !isSelected);
-                            }
-                          }}
-                          onMouseDown={(e) => {
-                            if (isCheckboxDisabled) {
+            <div className="flex items-center justify-between w-full min-w-0">
+              {work.status === "CREATED" && !isWarehouseman ? (
+                <div className="flex-1 flex items-center justify-between gap-2 min-w-0 pr-1">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                    {(work.buildingSectionName || work.categoryName) && (
+                      <div className="flex items-center justify-start gap-1 text-gray-500 shrink-0">
+                        {!isForeman && onToggleSelect && (
+                          <span
+                            onClick={(e) => {
                               e.stopPropagation();
-                              e.preventDefault();
-                              setInfoOpen(true);
-                            }
-                          }}
-                          className={`flex items-center gap-1 ${
-                            isCheckboxDisabled
-                              ? "cursor-not-allowed opacity-50"
-                              : "cursor-pointer"
-                          }`}
-                        >
-                          <input
-                            type="checkbox"
-                            className={`size-4 ${isCheckboxDisabled ? "pointer-events-none" : "cursor-pointer"}`}
-                            checked={isSelected}
-                            disabled={isCheckboxDisabled}
-                            onChange={(e) => {
-                              e.stopPropagation();
-                              if (!isCheckboxDisabled) {
-                                onToggleSelect?.(work, e.target.checked);
+                              if (isCheckboxDisabled) {
+                                setInfoOpen(true);
+                                return;
+                              }
+                              if (onToggleSelect) {
+                                onToggleSelect(work, !isSelected);
                               }
                             }}
+                            onMouseDown={(e) => {
+                              if (isCheckboxDisabled) {
+                                e.stopPropagation();
+                                e.preventDefault();
+                                setInfoOpen(true);
+                              }
+                            }}
+                            className={`flex items-center gap-1 ${
+                              isCheckboxDisabled
+                                ? "cursor-not-allowed opacity-50"
+                                : "cursor-pointer"
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              className={`size-4 ${isCheckboxDisabled ? "pointer-events-none" : "cursor-pointer"}`}
+                              checked={isSelected}
+                              disabled={isCheckboxDisabled}
+                              onChange={(e) => {
+                                e.stopPropagation();
+                                if (!isCheckboxDisabled) {
+                                  onToggleSelect?.(work, e.target.checked);
+                                }
+                              }}
+                            />
+                          </span>
+                        )}
+                        <span
+                          className="flex items-center gap-1 truncate max-w-[140px] px-2 py-1 rounded-full font-medium text-xs bg-blue-100/40 text-blue-600"
+                          title={work.buildingSectionName}
+                        >
+                          <Building
+                            size={14}
+                            style={{ color: work.buildingColor ?? undefined }}
+                            className={
+                              work.buildingColor ? undefined : "text-blue-600"
+                            }
                           />
                         </span>
-                      )}
-                      <span
-                        className="flex items-center gap-1 truncate max-w-[140px] px-2 py-1 rounded-full font-medium text-xs bg-blue-100/40 text-blue-600"
-                        title={work.buildingSectionName}
-                      >
-                        <Building
-                          size={14}
-                          style={{ color: work.buildingColor ?? undefined }}
-                          className={
-                            work.buildingColor ? undefined : "text-blue-600"
-                          }
-                        />
+                      </div>
+                    )}
+                    <h3 className="font-semibold text-sm text-gray-900 leading-snug truncate flex-1 min-w-0">
+                      {highlightText(work.workType, searchQuery)}
+                    </h3>
+                  </div>
+                  <div className="flex items-center gap-3 text-gray-600 shrink-0">
+                    <div className="flex items-center shrink-0">
+                      <Calendar className="size-3.5 mr-1" />
+                      <span className="text-[11px] whitespace-nowrap">
+                        {formattedStartDate} ─ {formattedEndDate}
                       </span>
                     </div>
-                  )}
-                  <h3 className="font-semibold text-sm text-gray-900 leading-snug line-clamp-2 flex-1">
-                    {highlightText(work.workType, searchQuery)}
-                  </h3>
-                  <div className="flex items-center flex-shrink-0 text-gray-600">
-                    <Calendar className="size-4 mr-1" />
-                    <span className="text-xs mr-3">
-                      {formattedStartDate} ─ {formattedEndDate}
-                    </span>
-                    <div className="flex items-center gap-2 min-w-0">
-                      {work.bossName && work.bossName.trim() && (
-                        <div className="flex items-center gap-1 min-w-0">
-                          <div
-                            className="size-5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[10px] font-semibold shadow-sm flex-shrink-0"
-                            title={work.bossName}
-                          >
-                            {userInitial}
-                          </div>
-                          {/* <span className="truncate text-xs ">
-                  {highlightText(work.bossName, searchQuery)}
-                </span> */}
-                        </div>
-                      )}
-                    </div>
+                    {work.bossName && work.bossName.trim() && (
+                      <div
+                        className="size-5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[10px] font-semibold shadow-sm shrink-0"
+                        title={work.bossName}
+                      >
+                        {userInitial}
+                      </div>
+                    )}
                   </div>
                 </div>
               ) : (
-                <div className="flex justify-between font-semibold text-sm text-gray-900 leading-snug flex-1 min-w-0 gap-2">
+                <div className="flex justify-between font-semibold text-sm text-gray-900 leading-snug flex-1 min-w-0 gap-2 items-center">
                   <span
                     className="flex items-center gap-1 truncate max-w-[140px] px-2 py-1 rounded-full font-medium text-xs bg-blue-100/40 text-blue-600"
                     title={work.buildingSectionName}
@@ -258,10 +257,9 @@ export const KanbanCard = memo(
                         work.buildingColor ? undefined : "text-blue-600"
                       }
                     />
-                    {/* {highlightText(work.buildingSectionName || "", searchQuery)} */}
                   </span>
                   <span
-                    className="min-w-0 flex-1 truncate"
+                    className="min-w-0 flex-1 line-clamp-2 break-words"
                     title={work.workType}
                   >
                     {highlightText(work.workType, searchQuery)}
@@ -282,18 +280,20 @@ export const KanbanCard = memo(
                       e.stopPropagation();
                       onArchive?.(work);
                     }}
-                    className="ml-2 rounded-full p-1 text-gray-400 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-gray-100 hover:text-gray-600 flex-shrink-0"
+                    className="ml-2 rounded-full p-1 text-gray-400 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-gray-100 hover:text-gray-600 shrink-0"
                     title="Архивлаш"
                   >
                     <Archive className="size-4" />
                   </button>
                 )
-              ) : work.status !== "IN_PROGRESS" && !isForeman ? ( // ← isForeman tekshiruvi
+              ) : work.status !== "IN_PROGRESS" &&
+                !isForeman &&
+                !(isWarehouseman && work.status === "CREATED") ? (
                 <Popover open={menuOpen} onOpenChange={setMenuOpen}>
                   <PopoverTrigger asChild>
                     <button
                       onClick={handleMenuClick}
-                      className="ml-2 rounded-full p-1 text-gray-400 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-gray-100 hover:text-gray-600 flex-shrink-0"
+                      className="ml-2 rounded-full p-1 text-gray-400 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-gray-100 hover:text-gray-600 shrink-0"
                     >
                       <MoreVertical className="size-4" />
                     </button>
@@ -324,7 +324,7 @@ export const KanbanCard = memo(
               )}
             </div>
             <Separator className="h-[1px] bg-gray-100 " />
-            {work.status !== "CREATED" && (
+            {(work.status !== "CREATED" || isWarehouseman) && (
               <div className="flex items-center justify-between w-full font-semibold text-sm text-gray-900">
                 <div className="flex gap-2 items-center">
                   <Banknote
@@ -365,51 +365,51 @@ export const KanbanCard = memo(
                         >
                           {userInitial}
                         </div>
-                        {/* <span className="truncate text-xs ">
-                  {highlightText(work.bossName, searchQuery)}
-                </span> */}
                       </div>
                     )}
                   </div>
-                  {work.status !== "ARCHIVED" && (
-                    <span
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (isCheckboxDisabled) {
-                          setInfoOpen(true);
-                          return;
-                        }
-                        if (onToggleSelect) {
-                          onToggleSelect(work, !isSelected);
-                        }
-                      }}
-                      onMouseDown={(e) => {
-                        if (isCheckboxDisabled) {
+                  {work.status !== "ARCHIVED" &&
+                    onToggleSelect &&
+                    !(isWarehouseman && work.originalStatus === "PENDING") &&
+                    !isPto && (
+                      <span
+                        onClick={(e) => {
                           e.stopPropagation();
-                          e.preventDefault();
-                          setInfoOpen(true);
-                        }
-                      }}
-                      className={`flex items-center gap-1 ${
-                        isCheckboxDisabled
-                          ? "cursor-not-allowed opacity-50"
-                          : "cursor-pointer"
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        className={`size-4 ${isCheckboxDisabled ? "pointer-events-none" : "cursor-pointer"}`}
-                        checked={isSelected}
-                        disabled={isCheckboxDisabled}
-                        onChange={(e) => {
-                          e.stopPropagation();
-                          if (!isCheckboxDisabled) {
-                            onToggleSelect?.(work, e.target.checked);
+                          if (isCheckboxDisabled) {
+                            setInfoOpen(true);
+                            return;
+                          }
+                          if (onToggleSelect) {
+                            onToggleSelect(work, !isSelected);
                           }
                         }}
-                      />
-                    </span>
-                  )}
+                        onMouseDown={(e) => {
+                          if (isCheckboxDisabled) {
+                            e.stopPropagation();
+                            e.preventDefault();
+                            setInfoOpen(true);
+                          }
+                        }}
+                        className={`flex items-center gap-1 ${
+                          isCheckboxDisabled
+                            ? "cursor-not-allowed opacity-50"
+                            : "cursor-pointer"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          className={`size-4 ${isCheckboxDisabled ? "pointer-events-none" : "cursor-pointer"}`}
+                          checked={isSelected}
+                          disabled={isCheckboxDisabled}
+                          onChange={(e) => {
+                            e.stopPropagation();
+                            if (!isCheckboxDisabled) {
+                              onToggleSelect?.(work, e.target.checked);
+                            }
+                          }}
+                        />
+                      </span>
+                    )}
                 </div>
               </div>
             )}
@@ -417,7 +417,7 @@ export const KanbanCard = memo(
         </div>
 
         {/* Progress bar - faqat "Яратилди" (CREATED) bo'limida ko'rsatiladi */}
-        {work.status === "CREATED" && (
+        {work.status === "CREATED" && !isWarehouseman && (
           <div className="flex-1 min-h-0 flex flex-col justify-center ">
             <div
               className={`h-1.5 bg-gray-100 rounded-full overflow-hidden border-2 transition-all w-full ${
@@ -448,19 +448,11 @@ export const KanbanCard = memo(
             </div>
           </div>
         )}
-        {/* 
-        <span
-                className={`inline-block px-2 py-1 rounded-full font-medium text-xs ${categoryColor}`}
-              >
-                {highlightText(work.categoryName, searchQuery)}
-              </span>
-        */}
 
         {/* Info modal: boshqa ustunlarda tanlash mumkin emasligi haqida */}
         <Dialog
           open={infoOpen}
           onOpenChange={(open) => {
-            // Faqat yopish icon bosilganda yopiladi
             if (!open) {
               setInfoOpen(false);
             }
@@ -469,19 +461,15 @@ export const KanbanCard = memo(
           <DialogContent
             className="sm:max-w-md"
             onClick={(e) => {
-              // Ichkarida bosilganda kartochka onClick'i ishga tushmasin
               e.stopPropagation();
             }}
             onPointerDown={(e) => {
-              // Pointer bosilganda ham kartochka eventlarini bloklaymiz
               e.stopPropagation();
             }}
             onInteractOutside={(e) => {
-              // Modal tashqarisiga bosganda yopilmasligi uchun
               e.preventDefault();
             }}
             onEscapeKeyDown={(e) => {
-              // Escape bosganda yopilmasligi uchun
               e.preventDefault();
             }}
           >

@@ -2,14 +2,14 @@
 // Har bir route uchun qaysi role'lar ruxsati borligini belgilash
 
 export type RoleType =
-  | 'SUPER_ADMIN'
-  | 'ADMIN'
-  | 'PTO'
-  | 'ACCOUNTANT'
-  | 'FOREMAN'
-  | 'SUPPLIER'
-  | 'CHIEF'
-  | 'WAREHOUSEMAN';
+  | "SUPER_ADMIN"
+  | "ADMIN"
+  | "PTO"
+  | "ACCOUNTANT"
+  | "FOREMAN"
+  | "SUPPLIER"
+  | "CHIEF"
+  | "WAREHOUSEMAN";
 
 // Route permission konfiguratsiyasi
 // ADMIN - barcha sahifalarga kiroladi (kod ichida avtomatik tekshiriladi)
@@ -22,67 +22,62 @@ export type RoleType =
 // WAREHOUSEMAN - resources
 export const routePermissions: Record<string, RoleType[]> = {
   //Организациялар
-  '/organizations': ['SUPER_ADMIN'],
+  "/organizations": ["SUPER_ADMIN"],
 
-  '/admins': ['SUPER_ADMIN'],
+  "/admins": ["SUPER_ADMIN"],
 
-  '/tariffs': ['SUPER_ADMIN'],
+  "/tariffs": ["SUPER_ADMIN"],
 
   // Ходимлар
-  '/employees': ['ADMIN', 'ACCOUNTANT'],
+  "/employees": ["ADMIN", "ACCOUNTANT"],
 
   // Бригадирлар
-  '/chiefs': ['ADMIN', 'FOREMAN'],
+  "/chiefs": ["ADMIN", "FOREMAN"],
 
   // Объектлар
-  '/objects': ['ADMIN', 'PTO'],
+  "/objects": ["ADMIN", "PTO", "ACCOUNTANT"],
 
   // Ишлар
-  '/tasks/works': ['ADMIN', 'PTO'],
-  '/tasks/work-plan': ['ADMIN', 'PTO'],
-  '/tasks/work-types': ['ADMIN', 'PTO'],
-  '/tasks/work-categories': ['ADMIN', 'PTO'],
-  '/tasks/board': ['ADMIN', 'PTO', 'FOREMAN', 'ACCOUNTANT', 'WAREHOUSEMAN'],
+  "/tasks/works": ["ADMIN", "PTO"],
+  "/tasks/work-plan": ["ADMIN", "PTO"],
+  "/tasks/work-types": ["ADMIN", "PTO"],
+  "/tasks/work-categories": ["ADMIN", "PTO"],
+  "/tasks/board": ["ADMIN", "PTO", "FOREMAN", "WAREHOUSEMAN"],
 
   // Ресурслар
-  '/resources': ['ADMIN', 'WAREHOUSEMAN', 'CHIEF', 'SUPPLIER', 'FOREMAN'],
+  "/resources": ["ADMIN", "WAREHOUSEMAN", "SUPPLIER", "FOREMAN", "PTO"],
 
   // Ресурслар сметаси
-  '/resource-estimates': ['ADMIN', 'PTO', 'ACCOUNTANT', 'SUPPLIER', 'WAREHOUSEMAN'],
+  "/resource-estimates": [
+    "ADMIN",
+    "PTO",
+    "ACCOUNTANT",
+    "SUPPLIER",
+    "WAREHOUSEMAN",
+  ],
 
-  '/resource-board': ['ADMIN', 'SUPPLIER', 'FOREMAN', 'WAREHOUSEMAN'],
+  "/resource-board": ["ADMIN", "SUPPLIER", "WAREHOUSEMAN"],
 
   // Пул сўровлари (board + table)
-  '/request-money': [
-    'ADMIN',
-    'ACCOUNTANT',
-    'FOREMAN',
-    'SUPPLIER'
-  ],
+  "/request-money": ["ADMIN", "ACCOUNTANT", "FOREMAN", "SUPPLIER"],
 
   // Кирим-чиқим
-  '/finance': ['ADMIN', 'ACCOUNTANT', 'SUPPLIER'],
+  "/finance": ["ADMIN", "ACCOUNTANT"],
 
   // Рухсатлар
-  '/permissions': ['ADMIN'],
+  "/permissions": ["ADMIN"],
 
   // Заявкалар
-  '/requests': [
-    'ADMIN',
-    'ACCOUNTANT',
-    'FOREMAN',
-    'SUPPLIER',
-    'CHIEF',
-  ],
+  "/requests": ["ADMIN", "ACCOUNTANT", "FOREMAN", "SUPPLIER"],
 
   // Хисоботлар
-  '/reports': ['ADMIN', 'ACCOUNTANT', 'FOREMAN'],
+  "/reports": ["ADMIN", "ACCOUNTANT", "FOREMAN"],
 
   // Контрагентлар
-  '/contractors': ['ADMIN', 'ACCOUNTANT', 'SUPPLIER'],
+  "/contractors": ["ADMIN", "ACCOUNTANT", "SUPPLIER"],
 
   // Созламалар
-  '/settings': ['ADMIN'],
+  "/settings": ["ADMIN"],
 };
 
 /**
@@ -93,7 +88,7 @@ export const routePermissions: Record<string, RoleType[]> = {
  */
 export const hasRoutePermission = (
   route: string,
-  userRoles: string[]
+  userRoles: string[],
 ): boolean => {
   // Admin har doim hamma route'larga kira oladi
   //   if (userRoles.includes('ADMIN')) {
@@ -117,7 +112,7 @@ export const hasRoutePermission = (
  */
 export const filterMenuItemsByRole = <T extends { url: string }>(
   items: T[],
-  userRoles: string[]
+  userRoles: string[],
 ): T[] => {
   return items.filter((item) => hasRoutePermission(item.url, userRoles));
 };
@@ -130,39 +125,39 @@ export const filterMenuItemsByRole = <T extends { url: string }>(
  */
 export const getFirstAllowedRoute = (
   userRoles: string[],
-  routes?: string[]
+  routes?: string[],
 ): string | null => {
   // Agar route'lar ro'yxati berilmagan bo'lsa, barcha route'larni olamiz
   const routesToCheck = routes || Object.keys(routePermissions);
 
-  if (userRoles.includes('SUPER_ADMIN')) {
+  if (userRoles.includes("SUPER_ADMIN")) {
     // Super Admin uchun birinchi route'ni qaytarish
-    return '/organizations';
+    return "/organizations";
   }
 
   // Admin uchun birinchi ruxsatli sahifani qaytarish (default: /employees)
-  if (userRoles.includes('ADMIN')) {
-    return '/tasks/board';
+  if (userRoles.includes("ADMIN")) {
+    return "/tasks/board";
   }
 
-  if (userRoles.includes('PTO')) {
-    return '/tasks/board';
+  if (userRoles.includes("PTO")) {
+    return "/objects";
   }
 
-  if (userRoles.includes('ACCOUNTANT')) {
-    return '/request-money';
+  if (userRoles.includes("ACCOUNTANT")) {
+    return "/request-money?type=WORK_ORDER";
   }
 
-  if (userRoles.includes('FOREMAN')) {
-    return '/tasks/board';
+  if (userRoles.includes("FOREMAN")) {
+    return "/tasks/board";
   }
 
-  if (userRoles.includes('SUPPLIER')) {
-    return '/resource-board';
+  if (userRoles.includes("SUPPLIER")) {
+    return "/resource-board";
   }
 
-  if (userRoles.includes('WAREHOUSEMAN')) {
-    return '/resource-board';
+  if (userRoles.includes("WAREHOUSEMAN")) {
+    return "/resource-board";
   }
 
   // User'ning role'i uchun birinchi ruxsatli sahifani topish

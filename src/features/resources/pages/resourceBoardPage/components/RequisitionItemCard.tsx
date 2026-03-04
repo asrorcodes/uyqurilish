@@ -1,5 +1,6 @@
 import { memo, useMemo, useCallback } from "react";
 import { CheckCircle2, Check, X, Eye } from "lucide-react";
+import { TruncatedTextWithTooltip } from "@/components/common/TruncatedTextWithTooltip";
 import type { ResourceRequisitionItem, ColumnStatus } from "../types";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { formatCurrencyMln } from "@/features/requestMoney/utils/format";
@@ -62,6 +63,7 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
   onClickImage,
 }: RequisitionItemCardProps) {
   const { user } = useAuthStore();
+  console.log("item status and name", item.status, item.name);
 
   const isDragging = useMemo(
     () => draggedItem?.item.id === item.id,
@@ -246,7 +248,7 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
       className={cardClassName}
       onClick={handleClick}
     >
-      <div className="flex items-start gap-2.5 mb-1.5">
+      <div className="flex items-start gap-2.5 mb-1.5 ">
         {hasImage ? (
           <button
             onClick={handleImageClick}
@@ -263,9 +265,11 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
           </div>
         )}
         <div className="flex-1 min-w-0">
-          <div className="font-semibold text-gray-900 text-sm leading-tight">
-            {item.name}
-          </div>
+          <TruncatedTextWithTooltip
+            text={item.name}
+            maxLength={25}
+            className="font-semibold text-gray-900 text-sm leading-tight block"
+          />
         </div>
         {(isSupplier || isAdmin) && (
           <div className="text-xs">
@@ -341,6 +345,9 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
           </div>
         </div>
       </div>
+      {item.comment && (
+        <div className="border-t border-gray-100 text-xs text-gray-400 mt-1">{item.comment}</div>
+      )}
     </div>
   );
 });

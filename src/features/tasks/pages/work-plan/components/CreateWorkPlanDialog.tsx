@@ -4,15 +4,17 @@ import type { BuildingSection } from "@/types/buildSection";
 import type { SubResource, TaskPayload, WorkPlanData } from "../types/workPlan";
 import { EditableCombobox } from "@/components/common/EditableCombobox";
 import FormattedNumberInput from "@/components/common/inputs/FormattedNumberInput";
+import { getResourceTypes, type ResourceType } from "../api/workplanApi";
 
 interface CreateWorkPlanDialogProps {
   isOpen: boolean;
   onClose: () => void;
   onSubmit: (payload: TaskPayload) => void;
+  onDelete?: () => void;
   buildingSections: BuildingSection[];
   categories: { label: string; value: string }[];
   units: { label: string; value: string }[];
-  resources: Array<{
+  resources?: Array<{
     id: number;
     name: string;
     code: string;
@@ -39,10 +41,10 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
   isOpen,
   onClose,
   onSubmit,
+  onDelete,
   buildingSections,
   categories,
   units,
-  resources,
   initialData = null,
 }) => {
   const isEditMode = !!initialData;
@@ -60,7 +62,30 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
   );
   const [comment, setComment] = useState<string>("");
   const [subResources, setSubResources] = useState<SubResource[]>([]);
-  const [nextId, setNextId] = useState<number>(1);
+  const [nextId, setNextId] = useState<number>(-1); // Yangi itemlar uchun manfiy ID
+  const [resourcesCache, setResourcesCache] = useState<
+    Record<string, ResourceType[]>
+  >({});
+
+  const fetchResourcesForType = async (type: string) => {
+    if (resourcesCache[type]) return;
+    try {
+      const res = await getResourceTypes({
+        type: type as any,
+        page: 0,
+        size: 500,
+      });
+      setResourcesCache((prev) => ({ ...prev, [type]: res }));
+    } catch (error) {
+      console.error("Resources fetch error:", error);
+    }
+  };
+
+  useEffect(() => {
+    if (isOpen) {
+      fetchResourcesForType("MATERIAL");
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     if (initialData) {
@@ -74,36 +99,38 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
       setEndDate(initialData.end);
       setComment(initialData.comment);
 
-      const loadedResources: SubResource[] = initialData.items.map((item) => ({
-        id: item.id,
-        type: item.type,
-        resourceCode: item.resourceCode,
-        resourceName: item.resourceName,
-        unit: item.unit,
-        amount: item.amount,
-        unitPrice: item.unitPrice,
-        moneyTypeId: item.moneyTypeId,
-      }));
+      const loadedResources: SubResource[] = initialData.items.map((item) => {
+        fetchResourcesForType(item.type);
+        return {
+          id: item.id,
+          type: item.type,
+          resourceCode: item.resourceCode,
+          resourceName: item.resourceName,
+          unit: item.unit,
+          amount: item.amount,
+          unitPrice: item.unitPrice,
+          moneyTypeId: item.moneyTypeId,
+        };
+      });
 
       setSubResources(loadedResources);
-      const maxId = Math.max(0, ...loadedResources.map((r) => r.id));
-      setNextId(maxId + 1);
+      setNextId(-1); // Yangi qo'shiladigan itemlar uchun manfiy ID boshlanadi
     }
   }, [initialData]);
 
   const handleAddRow = () => {
     const newResource: SubResource = {
-      id: nextId,
+      id: nextId, // Manfiy ID → yangi item belgisi
       type: "MATERIAL",
       resourceCode: "",
       resourceName: "",
-      unit: "pcs",
+      unit: "",
       amount: 0,
       unitPrice: 0,
       moneyTypeId: 1,
     };
     setSubResources([...subResources, newResource]);
-    setNextId(nextId + 1);
+    setNextId(nextId - 1); // Manfiy yo'nalishda kamayadi
   };
 
   const handleDeleteRow = (id: number) => {
@@ -115,6 +142,17 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
     field: keyof SubResource,
     value: any,
   ) => {
+    if (field === "type") {
+      fetchResourcesForType(value);
+      setSubResources(
+        subResources.map((resource) =>
+          resource.id === id
+            ? { ...resource, type: value, resourceName: "", resourceCode: "" }
+            : resource,
+        ),
+      );
+      return;
+    }
     setSubResources(
       subResources.map((resource) =>
         resource.id === id ? { ...resource, [field]: value } : resource,
@@ -122,8 +160,10 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
     );
   };
 
-  const handleResourceNameChange = (id: number, name: string) => {
-    const selectedResource = resources.find((r) => r.name === name);
+  const handleResourceNameChange = (id: number, name: string, type: string) => {
+    const selectedResource = (resourcesCache[type] || []).find(
+      (r) => r.name === name,
+    );
     setSubResources(
       subResources.map((resource) =>
         resource.id === id
@@ -133,6 +173,10 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
               resourceCode: selectedResource
                 ? selectedResource.code
                 : resource.resourceCode,
+              unit:
+                selectedResource && selectedResource.unitCode
+                  ? selectedResource.unitCode // unitCode = "pcs", unitOptions.value = unit.code
+                  : resource.unit,
             }
           : resource,
       ),
@@ -158,7 +202,9 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
       end: endDate,
       comment,
       items: subResources.map(({ id, ...rest }) => ({
-        id: isEditMode ? id : 0,
+        // Manfiy ID = yangi qo'shilgan item → null yuboriladi (backend create qiladi)
+        // Musbat ID = backenddan kelgan real ID → shu ID yuboriladi (backend update qiladi)
+        id: isEditMode ? (id < 0 ? null : id) : null,
         ...rest,
       })),
     };
@@ -209,11 +255,6 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
   };
 
   if (!isOpen) return null;
-
-  const resourceOptions = resources.map((r) => ({
-    label: r.name,
-    value: r.name,
-  }));
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
@@ -320,7 +361,7 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
                 value={amount}
                 onChange={setAmount}
                 allowDecimals={false}
-                maxDigits={9}
+                maxDigits={12}
                 placeholder="Миқдор"
                 className="w-full"
               />
@@ -344,7 +385,7 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
                 <thead className="bg-gray-50 border-b border-gray-200">
                   <tr>
                     <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Категория
+                      Ресурс тури
                     </th>
                     <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                       Код
@@ -411,18 +452,27 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
                                 e.target.value,
                               )
                             }
-                            placeholder="Code"
+                            placeholder="Код"
                             className="w-full px-2 py-1.5 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                           />
                         </td>
-                        <td className="px-3 py-2">
+                        <td className="min-w-[180px] max-w-[250px] overflow-hidden px-3 py-2">
                           <EditableCombobox
                             value={resource.resourceName}
-                            options={resourceOptions}
+                            options={(resourcesCache[resource.type] || []).map(
+                              (r) => ({
+                                label: r.name,
+                                value: r.name,
+                              }),
+                            )}
                             onChange={(val) =>
-                              handleResourceNameChange(resource.id, val)
+                              handleResourceNameChange(
+                                resource.id,
+                                val,
+                                resource.type,
+                              )
                             }
-                            placeholder="Name"
+                            placeholder="Номи"
                             searchPlaceholder="Ресурс қидириш..."
                             emptyMessage="Ресурс топилмади"
                             allowCustomValue={true}
@@ -436,9 +486,9 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
                             onChange={(val) =>
                               handleResourceChange(resource.id, "unit", val)
                             }
-                            placeholder="Unit"
-                            searchPlaceholder="Search unit..."
-                            emptyMessage="No unit found"
+                            placeholder="Бирлик"
+                            searchPlaceholder="Бирлик қидириш..."
+                            emptyMessage="Бирлик топилмади"
                             allowCustomValue={true}
                           />
                         </td>
@@ -449,7 +499,7 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
                               handleResourceChange(resource.id, "amount", val)
                             }
                             allowDecimals={false}
-                            maxDigits={9}
+                            maxDigits={12}
                             placeholder="Миқдор"
                             className="w-full"
                           />
@@ -465,7 +515,7 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
                               )
                             }
                             allowDecimals={true}
-                            maxDigits={9}
+                            maxDigits={12}
                             placeholder="Бирлик нарх"
                             className="w-full"
                           />
@@ -491,7 +541,7 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
               {subResources.length > 0 && (
                 <div className="bg-gray-50 px-3 py-2 border-t border-gray-200 flex justify-end">
                   <span className="text-sm font-medium text-gray-700 mr-4">
-                    Grand Total:
+                    Умумий миқдор:
                   </span>
                   <span className="text-sm font-semibold text-gray-900">
                     {calculateGrandTotal().toLocaleString()}
@@ -503,24 +553,40 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-gray-200 bg-gray-50">
-          <button
-            onClick={handleClose}
-            className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleSubmit}
-            disabled={!isFormValid()}
-            className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
-              isFormValid()
-                ? "bg-blue-600 text-white hover:bg-blue-700"
-                : "bg-gray-300 text-gray-500 cursor-not-allowed"
-            }`}
-          >
-            {isEditMode ? "Сақлаш" : "Иш қўшиш"}
-          </button>
+        <div className="flex items-center justify-between gap-3 px-6 py-4 border-t border-gray-200 bg-gray-50">
+          <div>
+            {isEditMode && onDelete && (
+              <button
+                onClick={() => {
+                  handleClose();
+                  onDelete();
+                }}
+                className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-red-500 hover:bg-red-600 rounded-md transition-colors"
+              >
+                <Trash2 size={15} />
+                Ўчириш
+              </button>
+            )}
+          </div>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={handleClose}
+              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
+            >
+              Бекор қилиш
+            </button>
+            <button
+              onClick={handleSubmit}
+              disabled={!isFormValid()}
+              className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
+                isFormValid()
+                  ? "bg-blue-600 text-white hover:bg-blue-700"
+                  : "bg-gray-300 text-gray-500 cursor-not-allowed"
+              }`}
+            >
+              {isEditMode ? "Сақлаш" : "Иш қўшиш"}
+            </button>
+          </div>
         </div>
       </div>
     </div>

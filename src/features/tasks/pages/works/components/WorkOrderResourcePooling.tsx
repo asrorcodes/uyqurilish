@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, Package, Wrench, Truck, X } from "lucide-react";
+import { Search, Package, Wrench, X } from "lucide-react";
 import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
 import {
   useWorkOrderResourcePooling,
@@ -146,6 +146,7 @@ const WorkOrderResourcePooling = ({
             >
               <Wrench size={16} /> Инструмент
             </button>
+            {/* Техника — hozircha kerak emas, keyinroq qayta ko'rib chiqamiz
             <button
               className={`flex items-center gap-2 px-4 py-2 rounded-full ${
                 tab === "TECHNIQUE"
@@ -156,6 +157,7 @@ const WorkOrderResourcePooling = ({
             >
               <Truck size={16} /> Техника
             </button>
+            */}
           </div>
           <div className="relative flex-1">
             <Search

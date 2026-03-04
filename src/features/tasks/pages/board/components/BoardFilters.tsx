@@ -1,17 +1,14 @@
-import { memo, useCallback, useMemo, useState, useEffect } from 'react';
-import { Search, LayoutGrid, Table2, Loader2, RefreshCw } from 'lucide-react';
-import { useAuthStore } from '@/features/auth/store/useAuthStore';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import type { BoardFilters as BoardFiltersType } from '../types';
-import { MultiSelectEditableCombobox } from '@/components/common/MultiSelectEditableCombobox';
-import {
-  useBuildings,
-  useWorkCategories,
-  useBrigadirsQuery,
-} from '../hooks/useBoardFilters';
+import { memo, useCallback, useMemo, useState, useEffect } from "react";
+import { Search, LayoutGrid, Table2, Loader2, RefreshCw } from "lucide-react";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import type { BoardFilters as BoardFiltersType } from "../types";
+import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
+import { useWorkCategories, useBrigadirsQuery } from "../hooks/useBoardFilters";
+import { useUserBuildings } from "@/hooks/common/useBuildings";
 
-export type ViewMode = 'board' | 'table';
+export type ViewMode = "board" | "table";
 
 interface BoardFiltersProps {
   filters: BoardFiltersType;
@@ -27,30 +24,30 @@ export const BoardFilters = memo(
   ({
     filters,
     onFiltersChange,
-    viewMode = 'board',
+    viewMode = "board",
     onViewModeChange,
     isFetching = false,
     onRefresh,
     isRefreshing = false,
   }: BoardFiltersProps) => {
     const { user } = useAuthStore();
-    const isWarehouseman = user?.roles?.includes('WAREHOUSEMAN');
+    const isWarehouseman = user?.roles?.includes("WAREHOUSEMAN");
 
     // Local search state for immediate UI feedback
-    const [localSearch, setLocalSearch] = useState(filters.search || '');
-    
+    const [localSearch, setLocalSearch] = useState(filters.search || "");
+
     // Pending state: localSearch !== filters.search (debouncing)
-    const isPending = localSearch !== (filters.search || '');
+    const isPending = localSearch !== (filters.search || "");
 
     // Sync local search with filters when filters.search changes externally
     useEffect(() => {
-      setLocalSearch(filters.search || '');
+      setLocalSearch(filters.search || "");
     }, [filters.search]);
 
     // Debounce search - update filters after 500ms delay
     useEffect(() => {
       const timer = setTimeout(() => {
-        if (localSearch !== (filters.search || '')) {
+        if (localSearch !== (filters.search || "")) {
           onFiltersChange({ ...filters, search: localSearch || undefined });
         }
       }, 500);
@@ -59,60 +56,56 @@ export const BoardFilters = memo(
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [localSearch]); // Only depend on localSearch for debouncing, filters and onFiltersChange are stable
 
-    // React Query hooks - ma'lumotlar cache'lanadi va avtomatik yangilanadi
-    const {
-      data: buildings = [],
-      isLoading: buildingsLoading,
-    } = useBuildings();
+    // React Query hooks
+    const { buildings, loading: buildingsLoading } = useUserBuildings();
 
-    const {
-      data: categories = [],
-      isLoading: categoriesLoading,
-    } = useWorkCategories();
+    const { data: categories = [], isLoading: categoriesLoading } =
+      useWorkCategories();
 
-    const {
-      data: brigadirs = [],
-    } = useBrigadirsQuery(undefined);
+    const { data: brigadirs = [] } = useBrigadirsQuery(
+      undefined,
+      isWarehouseman,
+    );
 
     const updateFilter = useCallback(
       (k: keyof BoardFiltersType, v: any) => {
         onFiltersChange({ ...filters, [k]: v });
       },
-      [filters, onFiltersChange]
+      [filters, onFiltersChange],
     );
 
     // Options for dropdowns - useMemo bilan optimizatsiya
     const buildingOptions = useMemo(
       () => [
-        { label: 'Барчаси', value: '__ALL__' },
-      ...buildings.map((b: any) => ({
-      label: b.name,
-      value: String(b.id),
-      })),
+        { label: "Барчаси", value: "__ALL__" },
+        ...buildings.map((b: any) => ({
+          label: b.name,
+          value: String(b.id),
+        })),
       ],
-      [buildings]
+      [buildings],
     );
 
     const categoryOptions = useMemo(
       () => [
-        { label: 'Барчаси', value: '__ALL__' },
-      ...categories.map((c: any) => ({
-      label: c.name,
-      value: String(c.id),
-      })),
+        { label: "Барчаси", value: "__ALL__" },
+        ...categories.map((c: any) => ({
+          label: c.name,
+          value: String(c.id),
+        })),
       ],
-      [categories]
+      [categories],
     );
 
     const brigadirOptions = useMemo(
       () => [
-        { label: 'Барчаси', value: '__ALL__' },
-      ...brigadirs.map((b: any) => ({
-        value: String(b.id),
-        label: b.fullName || b.name,
-      })),
+        { label: "Барчаси", value: "__ALL__" },
+        ...brigadirs.map((b: any) => ({
+          value: String(b.id),
+          label: b.fullName || b.name,
+        })),
       ],
-      [brigadirs]
+      [brigadirs],
     );
 
     return (
@@ -148,38 +141,38 @@ export const BoardFilters = memo(
             <MultiSelectEditableCombobox
               values={
                 !filters.buildingIds || filters.buildingIds.length === 0
-                  ? ['__ALL__']
+                  ? ["__ALL__"]
                   : filters.buildingIds
               }
               options={buildingOptions}
               onChange={(vals) => {
                 if (!vals || vals.length === 0) {
-                  updateFilter('buildingIds', []);
+                  updateFilter("buildingIds", []);
                   return;
                 }
 
-                if (vals.includes('__ALL__')) {
+                if (vals.includes("__ALL__")) {
                   const hadPrev =
                     !!filters.buildingIds && filters.buildingIds.length > 0;
 
                   // Agar oldin hech narsa tanlanmagan bo'lsa ([], "Барчаси" default),
                   // foydalanuvchi endi haqiqiy qiymat tanlayapti → '__ALL__' ni olib tashlaymiz.
                   if (!hadPrev) {
-                    const clean = vals.filter((v) => v !== '__ALL__');
-                    updateFilter('buildingIds', clean);
+                    const clean = vals.filter((v) => v !== "__ALL__");
+                    updateFilter("buildingIds", clean);
                     return;
                   }
 
                   // Agar oldin qiymatlar bor bo'lgan bo'lsa,
                   // foydalanuvchi "Барчаси" ni tanlab, filterni tozalamoqchi.
-                  updateFilter('buildingIds', []);
+                  updateFilter("buildingIds", []);
                   return;
                 }
 
                 // Oddiy holat: massivni to'g'ridan-to'g'ri saqlaymiz
-                updateFilter('buildingIds', vals);
+                updateFilter("buildingIds", vals);
               }}
-              placeholder={buildingsLoading ? 'Юкланмоқда...' : 'Объект'}
+              placeholder={buildingsLoading ? "Юкланмоқда..." : "Объект"}
               allowCustomValue={false}
             />
           </div>
@@ -192,40 +185,40 @@ export const BoardFilters = memo(
             <MultiSelectEditableCombobox
               values={
                 !filters.workCategoryIds || filters.workCategoryIds.length === 0
-                  ? ['__ALL__']
+                  ? ["__ALL__"]
                   : filters.workCategoryIds
               }
               options={categoryOptions}
               onChange={(vals) => {
                 if (!vals || vals.length === 0) {
-                  updateFilter('workCategoryIds', []);
+                  updateFilter("workCategoryIds", []);
                   return;
                 }
 
-                if (vals.includes('__ALL__')) {
+                if (vals.includes("__ALL__")) {
                   const hadPrev =
                     !!filters.workCategoryIds &&
                     filters.workCategoryIds.length > 0;
 
                   if (!hadPrev) {
-                    const clean = vals.filter((v) => v !== '__ALL__');
-                    updateFilter('workCategoryIds', clean);
+                    const clean = vals.filter((v) => v !== "__ALL__");
+                    updateFilter("workCategoryIds", clean);
                     return;
                   }
 
-                  updateFilter('workCategoryIds', []);
+                  updateFilter("workCategoryIds", []);
                   return;
                 }
 
-                updateFilter('workCategoryIds', vals);
+                updateFilter("workCategoryIds", vals);
               }}
-              placeholder={categoriesLoading ? 'Юкланмоқда...' : 'Категория'}
+              placeholder={categoriesLoading ? "Юкланмоқда..." : "Категория"}
               allowCustomValue={false}
             />
           </div>
 
           {/* Бригадир (bir nechta tanlash mumkin) – jadval rejimida ko'rinmasin */}
-          {viewMode !== 'table' && (
+          {viewMode !== "table" && (
             <div className="flex flex-col w-[160px] min-w-[160px]">
               <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
                 Биргадирлар
@@ -233,30 +226,31 @@ export const BoardFilters = memo(
               <MultiSelectEditableCombobox
                 values={
                   !filters.bossId || filters.bossId.length === 0
-                    ? ['__ALL__']
+                    ? ["__ALL__"]
                     : filters.bossId
                 }
                 options={brigadirOptions}
                 onChange={(vals) => {
                   if (!vals || vals.length === 0) {
-                    updateFilter('bossId', []);
+                    updateFilter("bossId", []);
                     return;
                   }
 
-                  if (vals.includes('__ALL__')) {
-                    const hadPrev = !!filters.bossId && filters.bossId.length > 0;
+                  if (vals.includes("__ALL__")) {
+                    const hadPrev =
+                      !!filters.bossId && filters.bossId.length > 0;
 
                     if (!hadPrev) {
-                      const clean = vals.filter((v) => v !== '__ALL__');
-                      updateFilter('bossId', clean);
+                      const clean = vals.filter((v) => v !== "__ALL__");
+                      updateFilter("bossId", clean);
                       return;
                     }
 
-                    updateFilter('bossId', []);
+                    updateFilter("bossId", []);
                     return;
                   }
 
-                  updateFilter('bossId', vals);
+                  updateFilter("bossId", vals);
                 }}
                 placeholder="Биргадир"
                 allowCustomValue={false}
@@ -271,8 +265,10 @@ export const BoardFilters = memo(
             </label>
             <Input
               type="date"
-              value={filters.startDate || ''}
-              onChange={(e) => updateFilter('startDate', e.target.value || null)}
+              value={filters.startDate || ""}
+              onChange={(e) =>
+                updateFilter("startDate", e.target.value || null)
+              }
               className="h-9 text-sm"
             />
           </div>
@@ -284,8 +280,8 @@ export const BoardFilters = memo(
             </label>
             <Input
               type="date"
-              value={filters.endDate || ''}
-              onChange={(e) => updateFilter('endDate', e.target.value || null)}
+              value={filters.endDate || ""}
+              onChange={(e) => updateFilter("endDate", e.target.value || null)}
               className="h-9 text-sm"
             />
           </div>
@@ -300,7 +296,9 @@ export const BoardFilters = memo(
                 disabled={isRefreshing}
                 className="h-9 px-4 border-gray-300 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <RefreshCw className={`size-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
+                <RefreshCw
+                  className={`size-4 mr-2 ${isRefreshing ? "animate-spin" : ""}`}
+                />
                 <span className="text-sm font-medium">Янгилаш</span>
               </Button>
             </div>
@@ -310,36 +308,35 @@ export const BoardFilters = memo(
           {onViewModeChange && !isWarehouseman && (
             <div className="flex items-center gap-1 border border-gray-300 rounded-md p-0.5 bg-gray-50 shrink-0">
               <Button
-                variant={viewMode === 'board' ? 'default' : 'ghost'}
+                variant={viewMode === "board" ? "default" : "ghost"}
                 size="sm"
-                onClick={() => onViewModeChange('board')}
+                onClick={() => onViewModeChange("board")}
                 className={`h-8 px-3 ${
-                  viewMode === 'board'
-                    ? 'bg-[#635bff] text-white hover:bg-[#5548d9]'
-                    : 'hover:bg-gray-100'
+                  viewMode === "board"
+                    ? "bg-[#635bff] text-white hover:bg-[#5548d9]"
+                    : "hover:bg-gray-100"
                 }`}
               >
                 <LayoutGrid className="size-4" />
               </Button>
               <Button
-                variant={viewMode === 'table' ? 'default' : 'ghost'}
+                variant={viewMode === "table" ? "default" : "ghost"}
                 size="sm"
-                onClick={() => onViewModeChange('table')}
+                onClick={() => onViewModeChange("table")}
                 className={`h-8 px-3 ${
-                  viewMode === 'table'
-                    ? 'bg-[#635bff] text-white hover:bg-[#5548d9]'
-                    : 'hover:bg-gray-100'
+                  viewMode === "table"
+                    ? "bg-[#635bff] text-white hover:bg-[#5548d9]"
+                    : "hover:bg-gray-100"
                 }`}
               >
                 <Table2 className="size-4" />
               </Button>
             </div>
           )}
-
         </div>
       </div>
     );
-  }
+  },
 );
 
-BoardFilters.displayName = 'BoardFilters';
+BoardFilters.displayName = "BoardFilters";

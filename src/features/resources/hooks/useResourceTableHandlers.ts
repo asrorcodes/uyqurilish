@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { updateFavorite } from '@/features/resource-estimates/api/resourcesapi';
+import { updateFavorite } from '@/features/resources/api/favoritesApi';
 
 interface ResourceItem {
   id: number | string;

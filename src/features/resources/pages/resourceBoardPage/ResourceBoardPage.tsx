@@ -1,53 +1,57 @@
-import { useState, useCallback, useEffect, useMemo, useRef } from "react";
+/**
+ * Resource Board – Resurs so'rovlari uchun asosiy sahifa.
+ *
+ * Struktura:
+ * - Header: qidiruv, sahifa, hajmi
+ * - SummaryCards: So'rovlar, Jarayonda, Yuborilgan, Yakunlangan
+ * - Ro'yxat: RequisitionCard (har bir so'rov – accordion, ichida 4 ustun)
+ * - Infinite scroll: pastga scroll qilganda yangi sahifa yuklanadi
+ * - Modallar: Move to Pending, Edit, View, Archive tasdiqlash
+ */
+import { useState, useCallback, useEffect, useRef } from "react";
+import { useSearchParams } from "react-router-dom";
+import { useAppToast } from "@/components/common/Toast";
 import { useResourceBoard } from "./hooks/useResourceBoard";
 import { useDebounce } from "./hooks/useDebounce";
-import { useAppToast } from "@/components/common/Toast";
+import { useResourceBoardPermissions } from "./hooks/useResourceBoardPermissions";
+import { useResourceBoardModals } from "./hooks/useResourceBoardModals";
+import { useInfiniteScroll } from "./hooks/useInfiniteScroll";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import {
-  moveItemToPending,
   moveItemToDone,
   acceptPendingItem,
   rejectPendingItem,
-  getResourceRequisitionItemDetail,
-  archiveRequisitionItem,
 } from "./api/resourceBoardApi";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { useContractors } from "@/features/contractors/hooks/useContractors";
-import { getPermissionsFromStorage } from "@/shared/common/permissionApi";
 import { ResourceBoardHeader } from "./components/ResourceBoardHeader";
 import { SummaryCards } from "./components/SummaryCards";
-import { RequisitionCard } from "./components/RequisitionCard";
+import { ResourceBoardContent } from "./components/ResourceBoardContent";
 import { MoveToPendingModal } from "./components/MoveToPendingModal";
-import type {
-  ResourceRequisitionItem,
-  ResourceRequisitionWithUI,
-  ColumnStatus,
-  ResourceRequestPermission,
-} from "./types";
+import { ArchiveConfirmDialog } from "./components/ArchiveConfirmDialog";
 import { ImagePreviewDialog } from "../../components/ImagePreviewDialog";
+import type {
+  ResourceRequisitionWithUI,
+  ResourceRequisitionItem,
+  ColumnStatus,
+} from "./types";
 
 const ResourceBoardPage = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
   const toast = useAppToast();
+  const { user } = useAuthStore();
+  const isWarehouseman = user?.roles?.includes("WAREHOUSEMAN");
 
-  // State
+  // ========== Pagination & Search ==========
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(20);
+  const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 500);
+
+  // ========== Data State ==========
   const [requisitions, setRequisitions] = useState<ResourceRequisitionWithUI[]>(
     [],
   );
   const [totalCount, setTotalCount] = useState(0);
-  const [page, setPage] = useState(0);
-  const [pageSize, setPageSize] = useState(20);
-  const [search, setSearch] = useState("");
-  const [imageModalOpen, setImageModalOpen] = useState(false);
-  const [imagePreviewUrl, setImagePreviewUrl] = useState<string>("");
-  const debouncedSearch = useDebounce(search, 500);
   const [summaryCounts, setSummaryCounts] = useState({
     requests: 0,
     inProgress: 0,
@@ -55,56 +59,7 @@ const ResourceBoardPage = () => {
     done: 0,
   });
 
-  // Permissions state
-  const [permissionsData, setPermissionsData] =
-    useState<ResourceRequestPermission>({});
-
-  // Modal state for "So'rovlar" -> "Jarayonda"
-  const [moveModalOpen, setMoveModalOpen] = useState(false);
-  const [selectedMoveItem, setSelectedMoveItem] = useState<{
-    requisitionId: number;
-    item: ResourceRequisitionItem;
-  } | null>(null);
-  const [selectedVendorId, setSelectedVendorId] = useState<number | null>(null);
-  const [givenAmount, setGivenAmount] = useState<number>(0);
-  const [unitPrice, setUnitPrice] = useState<number>(0);
-  const [moving, setMoving] = useState(false);
-
-  // Modal state for "Jarayonda" edit
-  const [editModalOpen, setEditModalOpen] = useState(false);
-  const [selectedEditItem, setSelectedEditItem] = useState<{
-    requisitionId: number;
-    item: ResourceRequisitionItem;
-  } | null>(null);
-  const [selectedEditVendorId, setSelectedEditVendorId] = useState<
-    number | null
-  >(null);
-  const [editGivenAmount, setEditGivenAmount] = useState<number>(0);
-  const [editUnitPrice, setEditUnitPrice] = useState<number>(0);
-  const [editing, setEditing] = useState(false);
-
-  // ---------- YANGI: VIEW MODAL UCHUN STATE ----------
-  const [viewModalOpen, setViewModalOpen] = useState(false);
-  const [selectedViewItem, setSelectedViewItem] = useState<{
-    requisitionId: number;
-    item: ResourceRequisitionItem;
-  } | null>(null);
-  const [selectedViewVendorId, setSelectedViewVendorId] = useState<
-    number | null
-  >(null);
-  const [viewGivenAmount, setViewGivenAmount] = useState<number>(0);
-  const [viewUnitPrice, setViewUnitPrice] = useState<number>(0);
-  // ----------------------------------------------------
-
-  // Archive confirmation dialog state
-  const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
-  const [itemToArchive, setItemToArchive] = useState<{
-    requisitionId: number;
-    item: ResourceRequisitionItem;
-  } | null>(null);
-  const [archiving, setArchiving] = useState(false);
-
-  // Drag state
+  // ========== Drag & Drop State ==========
   const [draggedItem, setDraggedItem] = useState<{
     item: ResourceRequisitionItem;
     requisitionId: number;
@@ -114,21 +69,29 @@ const ResourceBoardPage = () => {
     null,
   );
 
-  // Lazy loader uchun sentinel
-  const observerRef = useRef<HTMLDivElement | null>(null);
+  // ========== Archived column visibility ==========
+  const [showArchived, setShowArchived] = useState(false);
+  const [archivedRequisitions, setArchivedRequisitions] = useState<
+    ResourceRequisitionWithUI[]
+  >([]);
+  const [totalArchivedCount, setTotalArchivedCount] = useState(0);
 
-  // Load vendors
-  const {
-    contractors: vendors,
-    loading: vendorsLoading,
-    refetch: refetchVendors,
-  } = useContractors({ page: 0, size: 100 });
+  // ========== Image Preview Modal ==========
+  const [imageModalOpen, setImageModalOpen] = useState(false);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState("");
 
+  // ========== Permissions ==========
+  const { canMoveToPending, canUpdateChildStatus } =
+    useResourceBoardPermissions();
+
+  // ========== Resource Board Data ==========
   const {
     fetchRequisitions,
     loadItems,
     isLoadingRequisitions,
     isLoadingItems,
+    fetchArchivedRequisitions,
+    isLoadingArchived,
   } = useResourceBoard(
     page,
     pageSize,
@@ -136,272 +99,137 @@ const ResourceBoardPage = () => {
     setRequisitions,
     setTotalCount,
     setSummaryCounts,
+    setArchivedRequisitions,
+    setTotalArchivedCount,
   );
 
+  // ========== Modals (Move, Edit, View, Archive) ==========
+  const modals = useResourceBoardModals(
+    loadItems,
+    fetchRequisitions,
+    canMoveToPending,
+    useCallback(() => {
+      if (showArchived) void fetchArchivedRequisitions(true);
+    }, [showArchived, fetchArchivedRequisitions]),
+  );
+
+  // ========== Vendors (Kontragentlar) — faqat Move/Edit modal ochiq bo'lganda so'rov yuboriladi ==========
+  const vendorsModalOpen = modals.moveState.open || modals.editState.open;
+  const {
+    contractors: vendors,
+    loading: vendorsLoading,
+    refetch: refetchVendors,
+  } = useContractors(
+    { page: 0, size: 100 },
+    { enabled: vendorsModalOpen && !isWarehouseman },
+  );
+
+  // ========== Infinite Scroll ==========
+  const infiniteScrollRef = useInfiniteScroll({
+    hasMore: requisitions.length > 0 && requisitions.length < totalCount,
+    isLoading: isLoadingRequisitions,
+    onLoadMore: useCallback(() => setPage((p) => p + 1), []),
+  });
+
+  // ========== Effects ==========
+
+  /** Birinchi yuklanish va page/search o'zgarganda so'rovlarni yuklash (dublikat so'rovlarning oldini olish) */
+  const fetchInProgressRef = useRef(false);
   useEffect(() => {
-    fetchRequisitions();
+    if (fetchInProgressRef.current) return;
+    fetchInProgressRef.current = true;
+    fetchRequisitions().finally(() => {
+      fetchInProgressRef.current = false;
+    });
   }, [fetchRequisitions]);
 
-  // Infinite scroll
+  /** Qidiruv o'zgarganda ochiq accordionlarning itemslarini qayta yuklash */
   useEffect(() => {
-    if (!observerRef.current) return;
-    if (requisitions.length === 0) return;
-    if (requisitions.length >= totalCount) return;
-    if (isLoadingRequisitions) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (
-          entry.isIntersecting &&
-          !isLoadingRequisitions &&
-          requisitions.length < totalCount
-        ) {
-          setPage((prev) => prev + 1);
-        }
-      },
-      { threshold: 0.1 },
-    );
-
-    const current = observerRef.current;
-    observer.observe(current);
-
-    return () => {
-      if (current) {
-        observer.unobserve(current);
-      }
-    };
-  }, [requisitions.length, totalCount, isLoadingRequisitions]);
-
-  useEffect(() => {
-    const expandedRequisitions = requisitions.filter((req) => req.isExpanded);
-    if (expandedRequisitions.length > 0) {
-      expandedRequisitions.forEach((req) => {
-        loadItems(req.id);
-      });
-    }
+    const expanded = requisitions.filter((r) => r.isExpanded);
+    expanded.forEach((r) => void loadItems(r.id));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedSearch]);
 
+  /** Arxiv ochilganda arxivlangan so'rovlarni yuklash */
   useEffect(() => {
-    const res = getPermissionsFromStorage();
-    const list = res?.data || [];
-    const item = list.find((p: any) => p?.name === "resourcerequest");
-    setPermissionsData(item?.permission || {});
-  }, []);
+    if (showArchived) void fetchArchivedRequisitions();
+  }, [showArchived, fetchArchivedRequisitions]);
 
-  const canMoveToPending = useMemo(
-    () => Boolean(permissionsData.isMadeResources),
-    [permissionsData.isMadeResources],
-  );
+  /** URL ?open=ID bo'lsa – shu so'rov accordionini ochish (Materiallar "Resurs so'rash" Toast linkidan kelganda) */
+  const openedFromUrlRef = useRef<number | null>(null);
+  useEffect(() => {
+    const openIdStr = searchParams.get("open");
+    if (!openIdStr || showArchived) return;
+    const openId = Number(openIdStr);
+    if (!Number.isFinite(openId)) return;
+    if (openedFromUrlRef.current === openId) return;
+    if (isLoadingRequisitions || requisitions.length === 0) return;
+    const found = requisitions.some((r) => r.id === openId);
+    if (!found) return;
+    openedFromUrlRef.current = openId;
+    setRequisitions((prev) =>
+      prev.map((req) =>
+        req.id === openId ? { ...req, isExpanded: true } : req,
+      ),
+    );
+    void loadItems(openId);
+    setSearchParams(
+      (prev) => {
+        prev.delete("open");
+        return prev;
+      },
+      { replace: true },
+    );
+  }, [
+    searchParams,
+    showArchived,
+    isLoadingRequisitions,
+    requisitions,
+    loadItems,
+    setSearchParams,
+  ]);
 
-  const canUpdateChildStatus = useMemo(
-    () => Boolean(permissionsData.isUpdateChildStatus),
-    [permissionsData.isUpdateChildStatus],
-  );
+  // ========== Handlers ==========
 
   const handleToggle = useCallback(
     (id: number) => {
-      setRequisitions((prev) => {
-        const before = prev.find((r) => r.id === id);
-        const willExpand = before ? !before.isExpanded : true;
+      if (showArchived) {
+        // Arxiv rejimi: archivedRequisitions ustida ishlaymiz
+        setArchivedRequisitions((prev) => {
+          const before = prev.find((r) => r.id === id);
+          const willExpand = before ? !before.isExpanded : true;
 
-        const next = prev.map((req) =>
-          req.id === id ? { ...req, isExpanded: !req.isExpanded } : req,
-        );
+          const next = prev.map((req) =>
+            req.id === id ? { ...req, isExpanded: !req.isExpanded } : req,
+          );
 
-        if (willExpand && !before?.groups) {
-          void loadItems(id);
-        }
+          if (willExpand && !before?.groups) void loadItems(id);
+          return next;
+        });
+      } else {
+        // Oddiy rejim: asosiy requisitions ustida ishlaymiz
+        setRequisitions((prev) => {
+          const before = prev.find((r) => r.id === id);
+          const willExpand = before ? !before.isExpanded : true;
 
-        return next;
-      });
+          const next = prev.map((req) =>
+            req.id === id ? { ...req, isExpanded: !req.isExpanded } : req,
+          );
+
+          if (willExpand && !before?.groups) void loadItems(id);
+          return next;
+        });
+      }
     },
-    [loadItems],
+    [showArchived, setArchivedRequisitions, setRequisitions, loadItems],
   );
 
   const handleLoadItems = useCallback(
-    async (id: number) => {
-      await loadItems(id);
-    },
+    (id: number) => void loadItems(id),
     [loadItems],
   );
 
-  const handleMoveToPending = useCallback(
-    (requisitionId: number, item: ResourceRequisitionItem) => {
-      if (!canMoveToPending) {
-        toast.error("Хатолик", "Сизда бу амални бажариш учун рухсат йўқ");
-        return;
-      }
-      setSelectedMoveItem({ requisitionId, item });
-      setGivenAmount(item.requestAmount);
-      setUnitPrice(item.planPrice || 0);
-      setSelectedVendorId(null);
-      setMoveModalOpen(true);
-    },
-    [canMoveToPending, toast],
-  );
-
-  const handleMoveToPendingConfirm = useCallback(async () => {
-    if (!selectedMoveItem || !selectedVendorId || !givenAmount || !unitPrice) {
-      toast.error("Хатолик", "Барча майдонларни тўлдиринг");
-      return;
-    }
-
-    setMoving(true);
-    try {
-      await moveItemToPending({
-        id: selectedMoveItem.item.id,
-        amount: givenAmount,
-        moneyTypeId: 1,
-        price: unitPrice,
-        sourceId: selectedVendorId,
-      });
-
-      toast.success("Муваффақиятли", "Ресурс «Жараёнда» устунига кўчирилди");
-      await loadItems(selectedMoveItem.requisitionId);
-      await fetchRequisitions();
-      setMoveModalOpen(false);
-      setSelectedMoveItem(null);
-      setSelectedVendorId(null);
-      setGivenAmount(0);
-      setUnitPrice(0);
-    } catch (error: any) {
-      console.error("Error moving item to pending:", error);
-      const errorMessage =
-        error?.response?.data?.message || "Ресурс кўчиришда хатолик";
-      toast.error("Хатолик", errorMessage);
-    } finally {
-      setMoving(false);
-    }
-  }, [
-    selectedMoveItem,
-    selectedVendorId,
-    givenAmount,
-    unitPrice,
-    loadItems,
-    fetchRequisitions,
-    toast,
-  ]);
-
-  const handleEditInProgressItem = useCallback(
-    async (requisitionId: number, item: ResourceRequisitionItem) => {
-      try {
-        const res = await getResourceRequisitionItemDetail(item.id);
-        const detail = res.data;
-
-        const enrichedItem: ResourceRequisitionItem = {
-          ...item,
-          name: detail.name,
-          unit: detail.unit,
-          imageUrl: detail.imageUrl,
-          requestAmount: detail.requestAmount,
-          madeAmount: detail.madeAmount,
-        };
-
-        setSelectedEditItem({ requisitionId, item: enrichedItem });
-        setEditGivenAmount(detail.madeAmount ?? detail.requestAmount);
-        setEditUnitPrice(detail.unitPrice ?? 0);
-        setSelectedEditVendorId(detail.counterpartyId ?? null);
-        setEditModalOpen(true);
-      } catch (error: any) {
-        console.error("Error loading item detail:", error);
-        const message =
-          error?.response?.data?.message || "Маълумотларни юклашда хатолик";
-        toast.error("Хатолик", message);
-      }
-    },
-    [toast],
-  );
-
-  const handleEditInProgressConfirm = useCallback(async () => {
-    if (
-      !selectedEditItem ||
-      !selectedEditVendorId ||
-      !editGivenAmount ||
-      !editUnitPrice
-    ) {
-      toast.error("Хатолик", "Барча майдонларни тўлдиринг");
-      return;
-    }
-
-    setEditing(true);
-    try {
-      await moveItemToPending({
-        id: selectedEditItem.item.id,
-        amount: editGivenAmount,
-        moneyTypeId: 1,
-        price: editUnitPrice,
-        sourceId: selectedEditVendorId,
-      });
-
-      toast.success("Муваффақиятли", "Ресурс маълумотлари янгиланди");
-      await loadItems(selectedEditItem.requisitionId);
-      await fetchRequisitions();
-      setEditModalOpen(false);
-      setSelectedEditItem(null);
-      setSelectedEditVendorId(null);
-      setEditGivenAmount(0);
-      setEditUnitPrice(0);
-    } catch (error: any) {
-      console.error("Error updating item:", error);
-      const errorMessage =
-        error?.response?.data?.message || "Ресурс янгилашда хатолик";
-      toast.error("Хатолик", errorMessage);
-    } finally {
-      setEditing(false);
-    }
-  }, [
-    selectedEditItem,
-    selectedEditVendorId,
-    editGivenAmount,
-    editUnitPrice,
-    loadItems,
-    fetchRequisitions,
-    toast,
-  ]);
-
-  // ---------- YANGI: VIEW MODAL FUNKSIYASI ----------
-  const handleViewItem = useCallback(
-    async (requisitionId: number, item: ResourceRequisitionItem) => {
-      try {
-        // Detal ma'lumotlarni yuklaymiz (Vendor ID, narx, va hokazo uchun)
-        const res = await getResourceRequisitionItemDetail(item.id);
-        const detail = res.data;
-
-        const enrichedItem: ResourceRequisitionItem = {
-          ...item,
-          name: detail.name,
-          unit: detail.unit,
-          imageUrl: detail.imageUrl,
-          requestAmount: detail.requestAmount,
-          madeAmount: detail.madeAmount,
-        };
-
-        setSelectedViewItem({ requisitionId, item: enrichedItem });
-        setViewGivenAmount(detail.madeAmount ?? detail.requestAmount);
-        setViewUnitPrice(detail.unitPrice ?? 0);
-        setSelectedViewVendorId(detail.counterpartyId ?? null);
-        setViewModalOpen(true);
-      } catch (error: any) {
-        console.error("Error loading view detail:", error);
-        const message =
-          error?.response?.data?.message || "Маълумотларни юклашда хатолик";
-        toast.error("Хатолик", message);
-      }
-    },
-    [toast],
-  );
-
-  const handleCloseViewModal = useCallback(() => {
-    setViewModalOpen(false);
-    setSelectedViewItem(null);
-    setSelectedViewVendorId(null);
-    setViewGivenAmount(0);
-    setViewUnitPrice(0);
-  }, []);
-  // ----------------------------------------------------
-
+  /** Jarayonda/Send/Done ustunlarida keyingi statusga o'tkazish */
   const handleMoveToDone = useCallback(
     async (
       requisitionId: number,
@@ -415,124 +243,71 @@ const ResourceBoardPage = () => {
         } else if (targetStatus === "done") {
           await moveItemToDone(item.id, "ACCEPTED");
           toast.success("Муваффақиятли", "Ресурс якунланди");
-        } else {
-          return;
-        }
+        } else return;
 
-        await loadItems(requisitionId);
-        await fetchRequisitions();
-      } catch (error: any) {
-        console.error("Error moving item to next status:", error);
-        const errorMessage =
-          error?.response?.data?.message || "Ресурс кўчиришда хатолик";
-        toast.error("Хатолик", errorMessage);
+        await loadItems(requisitionId, true);
+        await fetchRequisitions(true);
+      } catch (error: unknown) {
+        const err = error as { response?: { data?: { message?: string } } };
+        const msg = err?.response?.data?.message || "Ресурс кўчиришда хатолик";
+        toast.error("Хатолик", msg);
       }
     },
     [loadItems, fetchRequisitions, toast],
   );
 
+  /** Jarayonda elementni tasdiqlash */
   const handleAcceptPending = useCallback(
     async (requisitionId: number, item: ResourceRequisitionItem) => {
       try {
         await acceptPendingItem(item.id);
         toast.success("Муваффақиятли", "Ресурс тасдиқланди");
-        await loadItems(requisitionId);
-        await fetchRequisitions();
-      } catch (error: any) {
-        console.error("Error accepting pending item:", error);
-        const errorMessage =
-          error?.response?.data?.message || "Ресурс тасдиқлашда хатолик";
-        toast.error("Хатолик", errorMessage);
+        await loadItems(requisitionId, true);
+        await fetchRequisitions(true);
+      } catch (error: unknown) {
+        const err = error as { response?: { data?: { message?: string } } };
+        const msg =
+          err?.response?.data?.message || "Ресурс тасдиқлашда хатолик";
+        toast.error("Хатолик", msg);
       }
     },
     [loadItems, fetchRequisitions, toast],
   );
 
+  /** Jarayonda elementni rad etish */
   const handleRejectPending = useCallback(
     async (requisitionId: number, item: ResourceRequisitionItem) => {
       try {
         await rejectPendingItem(item.id);
         toast.success("Муваффақиятли", "Ресурс рад этилди");
-        await loadItems(requisitionId);
-        await fetchRequisitions();
-      } catch (error: any) {
-        console.error("Error rejecting pending item:", error);
-        const errorMessage =
-          error?.response?.data?.message || "Ресурс рад этишда хатолик";
-        toast.error("Хатолик", errorMessage);
+        await loadItems(requisitionId, true);
+        await fetchRequisitions(true);
+      } catch (error: unknown) {
+        const err = error as { response?: { data?: { message?: string } } };
+        const msg = err?.response?.data?.message || "Ресурс рад этишда хатолик";
+        toast.error("Хатолик", msg);
       }
     },
     [loadItems, fetchRequisitions, toast],
   );
 
-  const handleCloseModal = useCallback(() => {
-    setMoveModalOpen(false);
-    setSelectedMoveItem(null);
-    setSelectedVendorId(null);
-    setGivenAmount(0);
-    setUnitPrice(0);
-  }, []);
-
-  const handleCloseEditModal = useCallback(() => {
-    setEditModalOpen(false);
-    setSelectedEditItem(null);
-    setSelectedEditVendorId(null);
-    setEditGivenAmount(0);
-    setEditUnitPrice(0);
-  }, []);
-
+  /** Arxivga o'tkazish – modals hook dan */
   const handleArchive = useCallback(
-    (requisitionId: number) => {
-      const requisition = requisitions.find((r) => r.id === requisitionId);
-      if (!requisition) return;
-
-      setItemToArchive({
-        requisitionId,
-        item:
-          requisition.groups?.done?.items?.[0] ??
-          ({
-            name: `Сўров #${requisitionId}`,
-          } as any),
-      });
-
-      setArchiveDialogOpen(true);
-    },
-    [requisitions],
+    (requisitionId: number) =>
+      modals.openArchiveDialog(requisitions, requisitionId),
+    [modals, requisitions],
   );
 
-  const handleImageClick = (imageUrl: string) => {
+  /** Rasim preview – bitta handler */
+  const handleImageClick = useCallback((imageUrl: string) => {
     setImagePreviewUrl(imageUrl);
     setImageModalOpen(true);
-  };
+  }, []);
 
-  const handleImageClick2 = (imageUrl: string) => {
-    setImagePreviewUrl(imageUrl);
-    setImageModalOpen(true);
-  };
-
-  const handleArchiveConfirm = useCallback(async () => {
-    if (!itemToArchive) return;
-
-    setArchiving(true);
-    try {
-      await archiveRequisitionItem(itemToArchive.requisitionId);
-      toast.success("Муваффақиятли", "Ресурс архивга ўтказилди");
-      await loadItems(itemToArchive.requisitionId);
-      await fetchRequisitions();
-      setArchiveDialogOpen(false);
-      setItemToArchive(null);
-    } catch (error: any) {
-      console.error("Error archiving item:", error);
-      const errorMessage =
-        error?.response?.data?.message || "Ресурсни архивга ўтказишда хатолик";
-      toast.error("Хатолик", errorMessage);
-    } finally {
-      setArchiving(false);
-    }
-  }, [itemToArchive, loadItems, fetchRequisitions, toast]);
+  // ========== Render ==========
 
   return (
-    <div className="h-full flex flex-col bg-gradient-to-br from-slate-50 to-slate-100">
+    <div className="absolute inset-0 flex flex-col bg-gradient-to-br from-slate-50 to-slate-100 overflow-hidden">
       <ResourceBoardHeader
         search={search}
         page={page}
@@ -541,9 +316,11 @@ const ResourceBoardPage = () => {
         onSearchChange={setSearch}
         onPageChange={setPage}
         onPageSizeChange={setPageSize}
+        showArchived={showArchived}
+        onShowArchivedChange={setShowArchived}
       />
 
-      <div className="sticky top-[73px] z-10 bg-white/95 backdrop-blur-sm border-b border-gray-200 shadow-sm px-6 py-2">
+      <div className="z-10 bg-white/95 backdrop-blur-sm border-b border-gray-200 shadow-sm px-6 py-2 shrink-0">
         <SummaryCards
           requestsCount={summaryCounts.requests}
           inProgressCount={summaryCounts.inProgress}
@@ -552,163 +329,121 @@ const ResourceBoardPage = () => {
         />
       </div>
 
-      {/* Static list - full width rows */}
-      <div className="flex-1 overflow-y-auto">
-        <div>
-          {isLoadingRequisitions ? (
-            <div className="flex items-center justify-center py-20">
-              <div className="flex flex-col items-center gap-3">
-                <div className="size-10 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin" />
-                <p className="text-sm text-gray-500">Юкланмоқда...</p>
-              </div>
-            </div>
-          ) : requisitions.length === 0 ? (
-            <div className="flex items-center justify-center py-20">
-              <div className="text-center">
-                <p className="text-gray-500">Маълумот топилмади</p>
-              </div>
-            </div>
-          ) : (
-            <>
-              {requisitions.map((req) => (
-                <RequisitionCard
-                  key={req.id}
-                  requisition={req}
-                  onToggle={handleToggle}
-                  onLoadItems={handleLoadItems}
-                  onMoveToPending={handleMoveToPending}
-                  onMoveToDone={handleMoveToDone}
-                  onAcceptPending={
-                    canUpdateChildStatus ? handleAcceptPending : undefined
-                  }
-                  onRejectPending={
-                    canUpdateChildStatus ? handleRejectPending : undefined
-                  }
-                  onEditInProgress={handleEditInProgressItem}
-                  onArchive={handleArchive}
-                  canMoveToPending={canMoveToPending}
-                  draggedItem={draggedItem}
-                  dragOverColumn={dragOverColumn}
-                  onDragItemChange={setDraggedItem}
-                  onDragOverColumnChange={setDragOverColumn}
-                  handleImageClick={handleImageClick}
-                  isLoadingItems={isLoadingItems(req.id)}
-                  // YANGI: View funksiyasini ulash
-                  onViewItem={handleViewItem}
-                />
-              ))}
-
-              {requisitions.length < totalCount && (
-                <div
-                  ref={observerRef}
-                  className="flex items-center justify-center py-4"
-                >
-                  {isLoadingRequisitions && requisitions.length > 0 && (
-                    <div className="flex items-center gap-2">
-                      <div className="size-5 border-2 border-blue-200 border-t-blue-600 rounded-full animate-spin" />
-                      <span className="text-sm text-gray-500">
-                        Юкланмоқда...
-                      </span>
-                    </div>
-                  )}
-                </div>
-              )}
-            </>
-          )}
+      <div className="flex-1 overflow-auto">
+        <div className="min-w-fit">
+          <ResourceBoardContent
+            isLoading={isLoadingRequisitions}
+            requisitions={requisitions}
+            totalCount={totalCount}
+            isLoadingItems={isLoadingItems}
+            infiniteScrollRef={infiniteScrollRef}
+            onToggle={handleToggle}
+            onLoadItems={handleLoadItems}
+            onMoveToPending={modals.openMoveModal}
+            onMoveToDone={handleMoveToDone}
+            onAcceptPending={handleAcceptPending}
+            onRejectPending={handleRejectPending}
+            onEditInProgress={modals.openEditModal}
+            onArchive={handleArchive}
+            onViewItem={isWarehouseman ? () => {} : modals.openViewModal}
+            onImageClick={handleImageClick}
+            canMoveToPending={canMoveToPending}
+            canUpdateChildStatus={canUpdateChildStatus}
+            draggedItem={draggedItem}
+            dragOverColumn={dragOverColumn}
+            onDragItemChange={setDraggedItem}
+            onDragOverColumnChange={setDragOverColumn}
+            showArchived={showArchived}
+            archivedRequisitions={archivedRequisitions}
+            totalArchivedCount={totalArchivedCount}
+            isLoadingArchived={isLoadingArchived}
+          />
         </div>
       </div>
 
-      {/* Modal for "So'rovlar" -> "Jarayonda" */}
+      {/* Move to Pending modal */}
       <MoveToPendingModal
-        open={moveModalOpen}
+        open={modals.moveState.open}
         title="Контрагентга бириктириш"
-        selectedMoveItem={selectedMoveItem}
-        selectedVendorId={selectedVendorId}
-        givenAmount={givenAmount}
-        unitPrice={unitPrice}
-        moving={moving}
+        selectedMoveItem={modals.moveState.selectedItem}
+        selectedVendorId={modals.moveState.vendorId}
+        givenAmount={modals.moveState.givenAmount}
+        unitPrice={modals.moveState.unitPrice}
+        moving={modals.moveState.loading}
         vendors={vendors}
         vendorsLoading={vendorsLoading}
         onRefreshVendors={refetchVendors}
-        onClose={handleCloseModal}
-        onConfirm={handleMoveToPendingConfirm}
-        onVendorChange={setSelectedVendorId}
-        onGivenAmountChange={setGivenAmount}
-        onUnitPriceChange={setUnitPrice}
-        onClickImage={handleImageClick2}
+        onClose={modals.closeMoveModal}
+        onConfirm={modals.confirmMove}
+        onVendorChange={(id) =>
+          modals.setMoveState((s) => ({ ...s, vendorId: id }))
+        }
+        onGivenAmountChange={(amt) =>
+          modals.setMoveState((s) => ({ ...s, givenAmount: amt }))
+        }
+        onUnitPriceChange={(price) =>
+          modals.setMoveState((s) => ({ ...s, unitPrice: price }))
+        }
+        onClickImage={handleImageClick}
+        showConversion={canMoveToPending}
       />
 
-      {/* Modal for "Jarayonda" edit */}
+      {/* Edit in Progress modal */}
       <MoveToPendingModal
-        open={editModalOpen}
+        open={modals.editState.open}
         title="Контрагентни ўзгартириш"
-        selectedMoveItem={selectedEditItem}
-        selectedVendorId={selectedEditVendorId}
-        givenAmount={editGivenAmount}
-        unitPrice={editUnitPrice}
-        moving={editing}
+        selectedMoveItem={modals.editState.selectedItem}
+        selectedVendorId={modals.editState.vendorId}
+        givenAmount={modals.editState.givenAmount}
+        unitPrice={modals.editState.unitPrice}
+        moving={modals.editState.loading}
         vendors={vendors}
         vendorsLoading={vendorsLoading}
         onRefreshVendors={refetchVendors}
-        onClose={handleCloseEditModal}
-        onConfirm={handleEditInProgressConfirm}
-        onVendorChange={setSelectedEditVendorId}
-        onGivenAmountChange={setEditGivenAmount}
-        onUnitPriceChange={setEditUnitPrice}
-        onClickImage={handleImageClick2}
+        onClose={modals.closeEditModal}
+        onConfirm={modals.confirmEdit}
+        onVendorChange={(id) =>
+          modals.setEditState((s) => ({ ...s, vendorId: id }))
+        }
+        onGivenAmountChange={(amt) =>
+          modals.setEditState((s) => ({ ...s, givenAmount: amt }))
+        }
+        onUnitPriceChange={(price) =>
+          modals.setEditState((s) => ({ ...s, unitPrice: price }))
+        }
+        onClickImage={handleImageClick}
       />
 
-      {/* YANGI: Modal for "View" mode */}
+      {/* View modal (read-only) */}
       <MoveToPendingModal
-        open={viewModalOpen}
-        isViewMode={true} // View rejimini yoqish
+        open={modals.viewState.open}
+        isViewMode
         title="Ресурс маълумотлари"
-        selectedMoveItem={selectedViewItem}
-        selectedVendorId={selectedViewVendorId}
-        givenAmount={viewGivenAmount}
-        unitPrice={viewUnitPrice}
+        selectedMoveItem={modals.viewState.selectedItem}
+        selectedVendorId={modals.viewState.vendorId}
+        givenAmount={modals.viewState.givenAmount}
+        unitPrice={modals.viewState.unitPrice}
         moving={false}
         vendors={vendors}
         vendorsLoading={vendorsLoading}
-        onClose={handleCloseViewModal}
-        onConfirm={() => {}} // View modeda kerak emas
-        onVendorChange={() => {}} // Read-only
-        onGivenAmountChange={() => {}} // Read-only
-        onUnitPriceChange={() => {}} // Read-only
-        onClickImage={handleImageClick2}
+        onClose={modals.closeViewModal}
+        onConfirm={() => {}}
+        onVendorChange={() => {}}
+        onGivenAmountChange={() => {}}
+        onUnitPriceChange={() => {}}
+        onClickImage={handleImageClick}
       />
 
-      {/* Archive confirmation dialog */}
-      <AlertDialog open={archiveDialogOpen} onOpenChange={setArchiveDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Архивга ўтказиш</AlertDialogTitle>
-            <AlertDialogDescription>
-              {itemToArchive && (
-                <>
-                  <span className="font-semibold">
-                    {itemToArchive.item.name}
-                  </span>
-                  ни архивга ўтказишни тасдиқлайсизми? Бу ресурс бордда
-                  кўринади.
-                </>
-              )}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={archiving}>
-              Бекор қилиш
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleArchiveConfirm}
-              disabled={archiving}
-              className="bg-amber-600 hover:bg-amber-700 text-white"
-            >
-              {archiving ? "Архивга ўтказилмоқда..." : "Тасдиқлаш"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ArchiveConfirmDialog
+        open={modals.archiveDialogOpen}
+        onOpenChange={(open) => {
+          if (!open) modals.closeArchiveDialog();
+          else modals.setArchiveDialogOpen(open);
+        }}
+        itemName={modals.itemToArchive?.item?.name}
+        archiving={modals.archiving}
+        onConfirm={modals.confirmArchive}
+      />
 
       <ImagePreviewDialog
         open={imageModalOpen}

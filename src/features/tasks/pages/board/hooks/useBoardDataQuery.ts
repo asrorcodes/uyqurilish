@@ -1,42 +1,67 @@
-import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
-import { useMemo, useCallback } from 'react';
+import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
+import { useMemo, useCallback } from "react";
 import {
   getCreatedWorks,
   getActiveWorks,
   getArchivedWorks,
   getOrdersByStatus,
-} from '../api/boardApi';
-import type { BoardFilters, BoardWorkItem } from '../types';
-import { workCategoriesGet } from '@/features/tasks/pages/work-categories/api/workCategoryApi';
-import type { WorkCategoryItem } from '../../work-categories/types/workCategory';
-import { useAuthStore } from '@/features/auth/store/useAuthStore';
-import { boardFilterKeys } from './useBoardFilters';
+} from "../api/boardApi";
+import type { BoardFilters, BoardWorkItem } from "../types";
+import { workCategoriesGet } from "@/features/tasks/pages/work-categories/api/workCategoryApi";
+import type { WorkCategoryItem } from "../../work-categories/types/workCategory";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
+import { boardFilterKeys } from "./useBoardFilters";
 
 // Query keys (WAREHOUSEMAN / FOREMAN uchun alohida cache - status mapping boshqacha)
 export const boardDataKeys = {
-  all: ['boardData'] as const,
+  all: ["boardData"] as const,
   createdBase: (isWarehouseman?: boolean) =>
-    [...boardDataKeys.all, 'created', 'base', ...(isWarehouseman ? ['warehouseman'] : [])] as const,
+    [
+      ...boardDataKeys.all,
+      "created",
+      "base",
+      ...(isWarehouseman ? ["warehouseman"] : []),
+    ] as const,
   activeBase: (isWarehouseman?: boolean, isForeman?: boolean) =>
-    [...boardDataKeys.all, 'active', 'base', ...(isWarehouseman ? ['warehouseman'] : []), ...(isForeman ? ['foreman'] : [])] as const,
+    [
+      ...boardDataKeys.all,
+      "active",
+      "base",
+      ...(isWarehouseman ? ["warehouseman"] : []),
+      ...(isForeman ? ["foreman"] : []),
+    ] as const,
   created: (filters: BoardFilters, isWarehouseman?: boolean) =>
-    [...boardDataKeys.all, 'created', filters, ...(isWarehouseman ? ['warehouseman'] : [])] as const,
-  active: (filters: BoardFilters, isWarehouseman?: boolean, isForeman?: boolean) =>
-    [...boardDataKeys.all, 'active', filters, ...(isWarehouseman ? ['warehouseman'] : []), ...(isForeman ? ['foreman'] : [])] as const,
-  archivedBase: () => [...boardDataKeys.all, 'archived', 'base'] as const,
+    [
+      ...boardDataKeys.all,
+      "created",
+      filters,
+      ...(isWarehouseman ? ["warehouseman"] : []),
+    ] as const,
+  active: (
+    filters: BoardFilters,
+    isWarehouseman?: boolean,
+    isForeman?: boolean,
+  ) =>
+    [
+      ...boardDataKeys.all,
+      "active",
+      filters,
+      ...(isWarehouseman ? ["warehouseman"] : []),
+      ...(isForeman ? ["foreman"] : []),
+    ] as const,
+  archivedBase: () => [...boardDataKeys.all, "archived", "base"] as const,
   archived: (filters: BoardFilters) =>
-    [...boardDataKeys.all, 'archived', filters] as const,
-  categories: () => [...boardDataKeys.all, 'categories'] as const,
+    [...boardDataKeys.all, "archived", filters] as const,
+  categories: () => [...boardDataKeys.all, "categories"] as const,
 };
 
 // Frontend filter function - ma'lumotlarni frontend'da filter qilish
 const filterItems = <T extends BoardWorkItem>(
   items: T[],
-  filters: BoardFilters
+  filters: BoardFilters,
 ): T[] => {
   let filtered = [...items];
 
-  // Search filter
   if (filters.search) {
     const searchLower = filters.search.toLowerCase();
     filtered = filtered.filter(
@@ -44,29 +69,16 @@ const filterItems = <T extends BoardWorkItem>(
         item.workType?.toLowerCase().includes(searchLower) ||
         item.workCode?.toLowerCase().includes(searchLower) ||
         item.buildingName?.toLowerCase().includes(searchLower) ||
-        item.categoryName?.toLowerCase().includes(searchLower)
+        item.categoryName?.toLowerCase().includes(searchLower),
     );
   }
 
-  // Building IDs filter
   if (filters.buildingIds && filters.buildingIds.length > 0) {
     filtered = filtered.filter((item) =>
-      filters.buildingIds!.includes(String(item.buildingId))
+      filters.buildingIds!.includes(String(item.buildingId)),
     );
   }
 
-  // Category IDs filter
-  if (filters.workCategoryIds && filters.workCategoryIds.length > 0) {
-    // Note: categoryName bilan solishtirish kerak, lekin bizda categoryId yo'q
-    // Shu sababli bu filterni backend'ga yuboramiz
-  }
-
-  // Boss ID filter
-  if (filters.bossId && filters.bossId.length > 0) {
-    // Note: bossId bilan solishtirish kerak
-  }
-
-  // Date range filter
   if (filters.startDate) {
     filtered = filtered.filter((item) => {
       const itemDate = item.start || item.createdAt;
@@ -85,10 +97,13 @@ const filterItems = <T extends BoardWorkItem>(
 };
 
 // Hook for board data with React Query
-export const useBoardDataQuery = (filters: BoardFilters, showArchived = false) => {
+export const useBoardDataQuery = (
+  filters: BoardFilters,
+  showArchived = false,
+) => {
   const { user } = useAuthStore();
-  const isWarehouseman = user?.roles?.includes('WAREHOUSEMAN');
-  const isForeman = user?.roles?.includes('FOREMAN');
+  const isWarehouseman = user?.roles?.includes("WAREHOUSEMAN");
+  const isForeman = user?.roles?.includes("FOREMAN");
 
   // Prepare API params
   const apiParams = useMemo(() => {
@@ -124,16 +139,15 @@ export const useBoardDataQuery = (filters: BoardFilters, showArchived = false) =
 
   const PAGE_SIZE = 20;
 
-  // CREATED ustuni: infinite scroll, har sahifada 20 ta
-  // WAREHOUSEMAN: getOrdersByStatus IN_PROGRESS; boshqalar: getCreatedWorks
+  // CREATED ustuni: infinite scroll
   const createdInfiniteQuery = useInfiniteQuery({
     queryKey: [...boardDataKeys.createdBase(isWarehouseman), apiParams],
     queryFn: async ({ pageParam = 0 }) => {
       if (isWarehouseman) {
         const res = await getOrdersByStatus(
           { ...apiParams, page: pageParam, size: PAGE_SIZE },
-          'IN_PROGRESS',
-          'CREATED'
+          "IN_PROGRESS",
+          "CREATED",
         );
         return { data: res.data, total: res.total };
       }
@@ -159,19 +173,23 @@ export const useBoardDataQuery = (filters: BoardFilters, showArchived = false) =
 
   // IN_PROGRESS va FINISHED ustunlari: infinite scroll
   const activeInfiniteQuery = useInfiniteQuery({
-    queryKey: [...boardDataKeys.activeBase(isWarehouseman, isForeman), apiParams],
+    queryKey: [
+      ...boardDataKeys.activeBase(isWarehouseman, isForeman),
+      apiParams,
+    ],
     queryFn: async ({ pageParam = 0 }) => {
+      // WAREHOUSEMAN: PENDING → IN_PROGRESS ustuni, COMPLETED → FINISHED ustuni
       if (isWarehouseman) {
         const [r1, r2] = await Promise.all([
           getOrdersByStatus(
             { ...apiParams, page: pageParam, size: PAGE_SIZE },
-            'PENDING',
-            'IN_PROGRESS'
+            "PENDING",
+            "IN_PROGRESS",
           ),
           getOrdersByStatus(
             { ...apiParams, page: pageParam, size: PAGE_SIZE },
-            'COMPLETED',
-            'FINISHED'
+            "COMPLETED",
+            "FINISHED",
           ),
         ]);
         return {
@@ -181,26 +199,39 @@ export const useBoardDataQuery = (filters: BoardFilters, showArchived = false) =
           finishedTotal: r2.total,
         };
       }
+
+      // FOREMAN: IN_PROGRESS → IN_PROGRESS ustuni
+      //          PENDING + COMPLETED → FINISHED ustuni (ikkalasi ham "Yakunlandi"da ko'rinadi)
+      //          PENDING = foreman tomonidan yakullangan, COMPLETED = bugalter tasdiqlagan
       if (isForeman) {
-        const [r1, r2] = await Promise.all([
+        const [r1, r2, r3] = await Promise.all([
           getOrdersByStatus(
             { ...apiParams, page: pageParam, size: PAGE_SIZE },
-            'IN_PROGRESS',
-            'IN_PROGRESS'
+            "IN_PROGRESS",
+            "IN_PROGRESS",
           ),
           getOrdersByStatus(
             { ...apiParams, page: pageParam, size: PAGE_SIZE },
-            'PENDING',
-            'FINISHED'
+            "PENDING",
+            "FINISHED",
+          ),
+          getOrdersByStatus(
+            { ...apiParams, page: pageParam, size: PAGE_SIZE },
+            "COMPLETED",
+            "FINISHED",
           ),
         ]);
         return {
           inProgress: r1.data,
-          finished: r2.data,
+          // PENDING va COMPLETED ishlarni FINISHED ustunida birlashtiramiz
+          finished: [...r2.data, ...r3.data],
           inProgressTotal: r1.total,
-          finishedTotal: r2.total,
+          finishedTotal: r2.total + r3.total,
         };
       }
+
+      // Boshqa rollar (ADMIN, ACCOUNTANT, PTO, va boshqalar):
+      // getActiveWorks → IN_PROGRESS + COMPLETED ikkalasini qaytaradi
       return getActiveWorks({
         ...apiParams,
         page: pageParam,
@@ -211,11 +242,11 @@ export const useBoardDataQuery = (filters: BoardFilters, showArchived = false) =
     getNextPageParam: (lastPage, allPages) => {
       const loadedInProgress = allPages.reduce(
         (s, p) => s + p.inProgress.length,
-        0
+        0,
       );
       const loadedFinished = allPages.reduce(
         (s, p) => s + p.finished.length,
-        0
+        0,
       );
       const hasMoreInProgress =
         lastPage.inProgressTotal !== undefined
@@ -232,34 +263,31 @@ export const useBoardDataQuery = (filters: BoardFilters, showArchived = false) =
     gcTime: 10 * 60 * 1000,
   });
 
-  // Archived base query - faqat showArchived true bo'lsa yuklanadi
+  // Archived base query
   const archivedBaseQuery = useQuery<BoardWorkItem[]>({
     queryKey: boardDataKeys.archivedBase(),
     queryFn: async () => {
       const data = await getArchivedWorks({
         page: 0,
-        size: 1000, // Barcha ma'lumotlarni olish
+        size: 1000,
       });
       return data;
     },
-    enabled: showArchived, // Faqat showArchived true bo'lsa yuklanadi
+    enabled: showArchived,
     staleTime: 2 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
   });
 
-  // Categories – BoardFilters bilan bir xil cache (bitta so'rov)
+  // Categories
   const categoriesQuery = useQuery<WorkCategoryItem[]>({
     queryKey: boardFilterKeys.categories(),
     queryFn: async () => {
       const res = await workCategoriesGet({ page: 0, size: 1000 });
       return res.data;
     },
-    staleTime: 10 * 60 * 1000, // 10 minut - categories kam o'zgaradi
+    staleTime: 10 * 60 * 1000,
   });
 
-  // Filter bilan ma'lumotlar - filter o'zgarganda background'da yangilanadi
-  // hasFilters ni categoriesQuery dan keyin hisoblaymiz (Hook tartibini saqlash uchun)
-  // hasFilters - barcha filterlar (building, category, boss, sana, search) mavjudligini tekshiradi
   const hasFilters = useMemo(() => {
     return !!(
       apiParams.buildingIds ||
@@ -272,7 +300,6 @@ export const useBoardDataQuery = (filters: BoardFilters, showArchived = false) =
     );
   }, [apiParams]);
 
-  // Archived query - faqat showArchived true bo'lsa va filterlar bo'lsa yuklanadi
   const archivedQuery = useQuery<BoardWorkItem[]>({
     queryKey: boardDataKeys.archived(filters),
     queryFn: async () => {
@@ -283,27 +310,23 @@ export const useBoardDataQuery = (filters: BoardFilters, showArchived = false) =
       });
       return data;
     },
-    enabled: showArchived && hasFilters, // Faqat showArchived true bo'lsa va filterlar bo'lsa
+    enabled: showArchived && hasFilters,
     placeholderData: (previousData) => {
-      // Optimistic rendering: Avval cache'dan ko'rsatamiz, keyin background'da yangilaymiz
-      // Agar asosiy cache'da ma'lumot bo'lsa, frontend'da filter qilib ko'rsatamiz
       if (archivedBaseQuery.data) {
         return filterItems(archivedBaseQuery.data, filters);
       }
-      // Agar oldingi filter natijasi bo'lsa, uni ko'rsatamiz (optimistic UI)
       return previousData;
     },
-    staleTime: 30 * 1000, // 30 soniya - cache'dan tez ko'rsatish uchun
+    staleTime: 30 * 1000,
     gcTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
-    refetchOnMount: false, // Mount bo'lganda avtomatik refetch qilmaslik
+    refetchOnMount: false,
   });
 
   // Infinite scroll: barcha yuklangan sahifalarni birlashtirish
   const created = useMemo(
-    () =>
-      createdInfiniteQuery.data?.pages.flatMap((p) => p.data) ?? [],
-    [createdInfiniteQuery.data]
+    () => createdInfiniteQuery.data?.pages.flatMap((p) => p.data) ?? [],
+    [createdInfiniteQuery.data],
   );
 
   const active = useMemo(() => {
@@ -314,37 +337,37 @@ export const useBoardDataQuery = (filters: BoardFilters, showArchived = false) =
     };
   }, [activeInfiniteQuery.data]);
 
-  // API metadata.total – jami kartochkalar soni (ustun sarlavhasida ko'rsatish uchun)
   const createdTotal = useMemo(
     () => createdInfiniteQuery.data?.pages[0]?.total ?? null,
-    [createdInfiniteQuery.data]
+    [createdInfiniteQuery.data],
   );
   const inProgressTotal = useMemo(
     () => activeInfiniteQuery.data?.pages[0]?.inProgressTotal ?? null,
-    [activeInfiniteQuery.data]
+    [activeInfiniteQuery.data],
   );
   const finishedTotal = useMemo(
     () => activeInfiniteQuery.data?.pages[0]?.finishedTotal ?? null,
-    [activeInfiniteQuery.data]
+    [activeInfiniteQuery.data],
   );
 
-  // Archived data
   const archived = useMemo(() => {
     if (showArchived) {
-      // Optimistic rendering: placeholderData orqali cache'dan ko'rsatamiz, keyin background'da yangilaymiz
       if (hasFilters) {
-        // placeholderData orqali cache'dan ko'rsatiladi, keyin background'da yangilanadi
         return archivedQuery.data ?? [];
       }
-      // Filter yo'q bo'lsa, asosiy ma'lumotlardan frontend'da filter qilamiz
       if (archivedBaseQuery.data) {
         return filterItems(archivedBaseQuery.data, filters);
       }
     }
     return [];
-  }, [showArchived, hasFilters, archivedQuery.data, archivedBaseQuery.data, filters]);
+  }, [
+    showArchived,
+    hasFilters,
+    archivedQuery.data,
+    archivedBaseQuery.data,
+    filters,
+  ]);
 
-  // Loading state - faqat asosiy (initial) yuklanish uchun
   const loading = useMemo(
     () =>
       createdInfiniteQuery.isLoading ||
@@ -354,10 +377,9 @@ export const useBoardDataQuery = (filters: BoardFilters, showArchived = false) =
       createdInfiniteQuery.isLoading,
       activeInfiniteQuery.isLoading,
       categoriesQuery.isLoading,
-    ]
+    ],
   );
 
-  // Error state
   const error = useMemo(() => {
     return createdInfiniteQuery.error ||
       activeInfiniteQuery.error ||
@@ -376,7 +398,6 @@ export const useBoardDataQuery = (filters: BoardFilters, showArchived = false) =
     categoriesQuery.error,
   ]);
 
-  // Refetch - barcha infinite query'larni boshidan yuklash
   const refetch = useCallback(
     async (_showLoading = true) => {
       const results = await Promise.all([
@@ -396,10 +417,9 @@ export const useBoardDataQuery = (filters: BoardFilters, showArchived = false) =
       hasFilters,
       archivedBaseQuery,
       archivedQuery,
-    ]
+    ],
   );
 
-  // isFetching - background'da API so'rovi ketayotganini ko'rsatish uchun
   const isFetching = useMemo(
     () =>
       createdInfiniteQuery.isFetching ||
@@ -410,10 +430,10 @@ export const useBoardDataQuery = (filters: BoardFilters, showArchived = false) =
       createdInfiniteQuery.isFetching,
       activeInfiniteQuery.isFetching,
       showArchived,
-      hasFilters,
-      archivedBaseQuery.isFetching,
-      archivedQuery.isFetching,
-    ]
+    hasFilters,
+    archivedBaseQuery.isFetching,
+    archivedQuery.isFetching,
+    ],
   );
 
   return {
@@ -424,7 +444,6 @@ export const useBoardDataQuery = (filters: BoardFilters, showArchived = false) =
     categories: categoriesQuery.data || [],
     frontendFilteredCreated: created,
     frontendFilteredActive: active,
-    // API metadata.total – ustun sarlavhasida jami soni
     createdTotal,
     inProgressTotal,
     finishedTotal,
@@ -432,16 +451,18 @@ export const useBoardDataQuery = (filters: BoardFilters, showArchived = false) =
     isFetching,
     error: error ? String(error) : null,
     refetch,
-    // Infinite scroll: ustunlar uchun keyingi sahifani yuklash
     hasMoreCreated: createdInfiniteQuery.hasNextPage ?? false,
     loadMoreCreated: createdInfiniteQuery.fetchNextPage,
     loadingMoreCreated: createdInfiniteQuery.isFetchingNextPage,
     hasMoreActive: activeInfiniteQuery.hasNextPage ?? false,
     loadMoreActive: activeInfiniteQuery.fetchNextPage,
     loadingMoreActive: activeInfiniteQuery.isFetchingNextPage,
-    // useBoardData uchun (createdLoading, inProgressLoading va boshqalar)
     createdQuery: createdInfiniteQuery,
     activeQuery: activeInfiniteQuery,
-    archivedQuery: showArchived ? (hasFilters ? archivedQuery : archivedBaseQuery) : null,
+    archivedQuery: showArchived
+      ? hasFilters
+        ? archivedQuery
+        : archivedBaseQuery
+      : null,
   };
 };

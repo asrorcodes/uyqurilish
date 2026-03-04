@@ -1,166 +1,175 @@
-import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
-import { Input } from '@/components/ui/input';
-import { EditableCombobox } from '@/components/common/EditableCombobox';
-import { Star, Eye, Upload, Check, X, Trash2, Loader2 } from 'lucide-react';
-import { updateFavorite } from '@/features/resource-estimates/api/resourcesapi';
-import { useCategories } from '@/hooks/common/useCategories';
-import { useBuildings } from '@/hooks/common/useBuildings';
-import { useUnits } from '@/hooks/common/useUnits';
-import type { DataTableConfig } from '@/components/common/DataTable/types';
+/**
+ * Materiallar sahifasi: filtrlash, infinite scroll, inline qo‘shish/tahrirlash, o‘chirish,
+ * rasm, favorit, resurs so‘rov dialogi. Ma’lumot useMaterialsData, jadval useMaterialTableConfig.
+ */
+import { useState, useMemo, useCallback, useRef, useEffect, memo } from "react";
+import { Loader2 } from "lucide-react";
+import { updateFavorite } from "@/features/resources/api/favoritesApi";
+import { useCategories } from "@/hooks/common/useCategories";
+import { useUserBuildings } from "@/hooks/common/useBuildings";
+import { useUnits } from "@/hooks/common/useUnits";
 import type {
-  DataTableAction,
-  DataTableColumn,
   MaterialItem,
   MaterialCreateRequest,
   MaterialUpdateRequest,
-} from '../types/material';
+} from "../types/material";
 import {
-  materialsGet,
   materialCreate,
   materialUpdate,
   materialDelete,
-} from '../api/materialApi';
-import { MaterialDeleteDialog } from './MaterialDeleteDialog';
-import { DataTable } from '@/components/common/DataTable';
-import { api } from '@/shared/lib/axios';
-import { useAppToast } from '@/components/common/Toast';
-import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
-import { useMaterialColumns } from '../hooks/useMaterialColumns';
-import { getPermissionsFromStorage } from '@/shared/common/permissionApi';
-import { ResourceFilterBar } from '@/features/resources/components/ResourceFilterBar';
-import { ResourceRequestDialog } from '@/features/resources/components/ResourceRequestDialog';
-import { ImageUploadDialog } from '@/features/resources/components/ImageUploadDialog';
-import { ImagePreviewDialog } from '@/features/resources/components/ImagePreviewDialog';
-import { useDynamicHeight } from '@/hooks/useDynamicHeight';
-import { useAuthStore } from '@/features/auth/store/useAuthStore';
+} from "../api/materialApi";
+import { MaterialDeleteDialog } from "./MaterialDeleteDialog";
+import { MaterialsLoadingState } from "./MaterialsLoadingState";
+import { DataTable } from "@/components/common/DataTable";
+import { api } from "@/shared/lib/axios";
+import { useAppToast } from "@/components/common/Toast";
+import { showRequisitionSuccessToast } from "@/components/common/RequisitionSuccessToastContent";
+import { useToast } from "@/hooks/use-toast";
+import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
+import { useMaterialColumns } from "../hooks/useMaterialColumns";
+import { useMaterialTableConfig } from "../hooks/useMaterialTableConfig";
+import { useMaterialsData } from "../hooks/useMaterialsData";
+import { ResourceFilterBar } from "@/features/resources/components/ResourceFilterBar";
+import { ResourceRequestDialog } from "@/features/resources/components/ResourceRequestDialog";
+import { ImageUploadDialog } from "@/features/resources/components/ImageUploadDialog";
+import { ImagePreviewDialog } from "@/features/resources/components/ImagePreviewDialog";
+import { useDynamicHeight } from "@/hooks/useDynamicHeight";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
+import {
+  MaterialDialog,
+  type MaterialFormValues,
+  type MaterialInitialValues,
+} from "./MaterialDialog";
+import { getResourceTypeById } from "@/features/resources/api/resourceBoardApi";
+import { useSearchParams } from "react-router-dom";
 
-const Materials = () => {
-  // ======================================
-  // STATE MANAGEMENT
-  // ======================================
-  // Permission state
-  const [canCreate, setCanCreate] = useState<boolean>(false);
-  // Filter States (localStorage'da saqlanmaydi)
-  const [searchQuery, setSearchQuery] = useState('');
-  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
-  const [selectedBuilding, setSelectedBuilding] = useState<string>('all');
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [selectedUnit, setSelectedUnit] = useState<string>('all');
-  // Lazy loading states
-  const [allData, setAllData] = useState<MaterialItem[]>([]);
-  const [currentPage, setCurrentPage] = useState(0);
-  const [hasMore, setHasMore] = useState(true);
-  const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [totalCount, setTotalCount] = useState(0);
-  const observerTarget = useRef<HTMLDivElement>(null);
-  const abortControllerRef = useRef<AbortController | null>(null);
-  const size = 20; // Fixed size for lazy loading
-  const filtersRef = useRef<HTMLDivElement>(null);
-  const tableHeight = useDynamicHeight(
-    filtersRef as React.RefObject<HTMLElement>,
-    {
-      minHeight: 400,
-      topOffset: 0,
-    }
-  );
+function getTodayDate() {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
 
-  // Debounce search query - API so'rovlarni kamaytirish uchun
+const Materials = memo(function Materials() {
+  const toast = useAppToast();
+  const { toast: toastWithNode } = useToast();
+  const { user } = useAuthStore();
+  const [searchParams] = useSearchParams();
+  const buildingId = searchParams.get("buildingId");
+  const isPTO = user?.roles?.includes("PTO");
+
+  // ========== Data (filters + infinite list) ==========
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const data = useMaterialsData({ scrollRootRef: scrollContainerRef });
+  const {
+    searchQuery,
+    setSearchQuery,
+    selectedBuilding,
+    selectedCategory,
+    selectedUnit,
+    sorts,
+    allData,
+    loading,
+    loadingMore,
+    hasMore,
+    totalCount,
+    observerRef,
+    refetch,
+    handleBuildingChange,
+    handleCategoryChange,
+    handleUnitChange,
+    handleSortChange,
+    error,
+    retryLoadMore,
+  } = data;
+
+  // Obyekt/объект detail sahifasidan kelganda URL dagi filterni qo'llash
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearchQuery(searchQuery);
-    }, 500); // 500ms debounce delay
+    if (isPTO && buildingId) {
+      handleBuildingChange(buildingId);
+    }
+  }, [isPTO, buildingId, handleBuildingChange]);
 
-    return () => clearTimeout(timer);
-  }, [searchQuery]);
+  const { categoriesAll } = useCategories();
+  const { buildings } = useUserBuildings();
+  const { unit } = useUnits();
 
-  // Sort States
-  const [sorts, setSorts] = useState<
-    Array<{ field: string; direction: 'asc' | 'desc' }>
-  >([]);
-
-  // Column visibility dialog
+  const [canCreate, setCanCreate] = useState(false);
   const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
     useState(false);
-
-  // Inline editing states
   const [isAddingNew, setIsAddingNew] = useState(false);
   const [newMaterial, setNewMaterial] = useState<MaterialCreateRequest>({
-    name: '',
-    code: '',
-    category: '',
-    unit: '',
-    type: 'MATERIAL',
+    name: "",
+    code: "",
+    category: "",
+    unit: "",
+    type: "MATERIAL",
   });
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editingData, setEditingData] = useState<MaterialCreateRequest | null>(
-    null
+    null,
   );
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [selectedMaterial, setSelectedMaterial] = useState<MaterialItem | null>(
-    null
+    null,
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
-  const [selectAll, setSelectAll] = useState<boolean>(false);
+  const [selectAll, setSelectAll] = useState(false);
   const [requestOpen, setRequestOpen] = useState(false);
-  const [requestSource, setRequestSource] = useState<string>('');
-  const [requestNote, setRequestNote] = useState<string>('');
-  const getTodayDate = () => {
-    const today = new Date();
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, '0');
-    const day = String(today.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
+  const [requestSource, setRequestSource] = useState("");
+  const [requestNote, setRequestNote] = useState("");
   const [requestDate, setRequestDate] = useState<string>(getTodayDate());
   const [requestQty, setRequestQty] = useState<Record<number, number>>({});
   const [requestLoading, setRequestLoading] = useState(false);
   const [requestError, setRequestError] = useState<string | null>(null);
   const [requestItems, setRequestItems] = useState<any[]>([]);
   const [submitLoading, setSubmitLoading] = useState(false);
-
-  // Image states
   const [imageModalOpen, setImageModalOpen] = useState(false);
-  const [imagePreviewUrl, setImagePreviewUrl] = useState<string>('');
+  const [imagePreviewUrl, setImagePreviewUrl] = useState("");
   const [imageUploadDialogOpen, setImageUploadDialogOpen] = useState(false);
   const [selectedImageRow, setSelectedImageRow] = useState<MaterialItem | null>(
-    null
+    null,
   );
   const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imageDeleteLoading, setImageDeleteLoading] = useState(false);
+  const [formDialogOpen, setFormDialogOpen] = useState(false);
+  const [formMode, setFormMode] = useState<"create" | "edit">("create");
+  const [formInitialValues, setFormInitialValues] =
+    useState<Partial<MaterialInitialValues>>();
 
-  // ======================================
-  // HOOKS
-  // ======================================
-  const { categoriesAll } = useCategories();
-  const { buildings } = useBuildings();
-  const { unit } = useUnits();
-  const toast = useAppToast();
-  const { user } = useAuthStore();
+  const filtersRef = useRef<HTMLDivElement>(null);
+  const tableHeight = useDynamicHeight(
+    filtersRef as React.RefObject<HTMLElement>,
+    {
+      minHeight: 400,
+      topOffset: 0,
+    },
+  );
 
-  // Memoize filter options to prevent unnecessary re-renders
   const buildingOptions = useMemo(
     () =>
       buildings?.map((item: any) => ({
         id: item.id,
         name:
-          typeof item.name === 'string'
+          typeof item.name === "string"
             ? item.name
-            : String(item.name || item.id || ''),
+            : String(item.name || item.id || ""),
         value: item.id.toString(),
-      })) || [],
-    [buildings]
+      })) ?? [],
+    [buildings],
   );
 
-  // Filter uchun (ResourceFilterBar)
   const categoryOptionsForFilter = useMemo(
     () =>
       categoriesAll?.map((cat: any) => ({
         id: cat.id,
         name: cat.name,
         value: cat.id.toString(),
-      })) || [],
-    [categoriesAll]
+        label: cat.name,
+      })) ?? [],
+    [categoriesAll],
   );
 
   const unitOptionsForFilter = useMemo(
@@ -170,210 +179,59 @@ const Materials = () => {
         name: u.code,
         code: u.code,
         value: u.id.toString(),
-      })) || [],
-    [unit]
-  );
-
-  // Table uchun (EditableCombobox)
-  const categoryOptions = useMemo(
-    () =>
-      categoriesAll?.map((cat: any) => ({
-        label: cat.name,
-        value: cat.name,
-      })) || [],
-    [categoriesAll]
+      })) ?? [],
+    [unit],
   );
 
   const unitOptions = useMemo(
-    () =>
-      unit?.map((u: any) => ({
-        label: u.code,
-        value: u.code,
-      })) || [],
-    [unit]
+    () => unit?.map((u: any) => ({ label: u.code, value: u.code })) ?? [],
+    [unit],
   );
 
-  // Permissions localStorage dan (login da bir marta saqlangan)
+  const categoryOptions = useMemo(
+    () =>
+      categoriesAll?.map((c: any) => ({
+        value: c.name,
+        label: c.name,
+      })) ?? [],
+    [categoriesAll],
+  );
+
+  const canCreateByRole = useMemo(
+    () =>
+      user?.roles?.some((r) => ["ADMIN", "WAREHOUSEMAN"].includes(r)) ?? false,
+    [user?.roles],
+  );
   useEffect(() => {
-    const res = getPermissionsFromStorage();
-    const list = res?.data || [];
-    const item = list.find((p: any) => p?.name === 'resourcerequest');
-    setCanCreate(Boolean(item?.permission?.isCreate));
-  }, []);
+    setCanCreate(canCreateByRole);
+  }, [canCreateByRole]);
 
-  // Fetch materials with lazy loading
-  const fetchMaterials = useCallback(
-    async (pageNum: number, append = false, signal?: AbortSignal) => {
-      if (append) {
-        setLoadingMore(true);
-        // Ensure main loading is false when loading more
-        setLoading(false);
-      } else {
-        setLoading(true);
-        // Ensure loading more is false when initial loading
-        setLoadingMore(false);
-      }
-
+  const createMaterial = useCallback(
+    async (data: MaterialCreateRequest) => {
       try {
-        const params: any = {
-          page: pageNum,
-          size,
-          search: debouncedSearchQuery,
-          type: 'MATERIAL',
-          sourceId:
-            selectedBuilding !== 'all' ? Number(selectedBuilding) : undefined,
-          workCategoryId:
-            selectedCategory !== 'all' ? Number(selectedCategory) : undefined,
-          unitId: selectedUnit !== 'all' ? Number(selectedUnit) : undefined,
-          sorts: sorts.length > 0 ? sorts : undefined,
-        };
-
-        const res = await materialsGet(params, signal);
-        const dataWithId = (res.data || []).map((item) => ({
-          ...item,
-          id: item.resourceTypeId,
-        }));
-
-        const total = res.metadata?.total || 0;
-
-        setTotalCount(total);
-
-        if (append) {
-          setAllData((prev) => {
-            const updated = [...prev, ...dataWithId];
-            // Check if we have more data to load
-            const hasMoreData = updated.length < total;
-            setHasMore(hasMoreData);
-            return updated;
-          });
-          setLoadingMore(false);
-        } else {
-          // Ma'lumotlarni birinchi navbatda yangilash, keyin loading holatini o'zgartirish
-          // Bu emptyMessage ko'rinishini oldini oladi
-          setAllData(dataWithId);
-          const hasMoreData = dataWithId.length < total;
-          setHasMore(hasMoreData);
-          // Ma'lumotlar yangilangandan keyin loading holatini o'zgartirish
-          // React state update'lar asinxron bo'lgani uchun, setTimeout orqali keyingi render'da o'zgartirish
-          setTimeout(() => {
-            setLoading(false);
-          }, 0);
-        }
-
-        setCurrentPage(pageNum);
-      } catch (error: any) {
-        // Ignore abort errors
-        if (error.name === 'CanceledError' || error.name === 'AbortError') {
-          return;
-        }
-        console.error('[Materials] Error fetching materials:', error);
-        if (!append) {
-          setAllData([]);
-          setHasMore(false);
-          setLoading(false);
-        } else {
-          setLoadingMore(false);
-        }
+        await materialCreate(data);
+        refetch();
+        return { success: true };
+      } catch (err: any) {
+        console.error("Create Error:", err);
+        return { success: false, error: err.message };
       }
     },
-    [
-      size,
-      debouncedSearchQuery,
-      selectedBuilding,
-      selectedCategory,
-      selectedUnit,
-      sorts,
-    ]
+    [refetch],
   );
-
-  // Initial load with abort controller
-  useEffect(() => {
-    // Cancel previous request
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-    }
-
-    // Create new abort controller
-    const abortController = new AbortController();
-    abortControllerRef.current = abortController;
-
-    setAllData([]);
-    setCurrentPage(0);
-    setHasMore(true);
-
-    fetchMaterials(0, false, abortController.signal);
-
-    // Cleanup
-    return () => {
-      abortController.abort();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    debouncedSearchQuery,
-    selectedBuilding,
-    selectedCategory,
-    selectedUnit,
-    sorts,
-  ]);
-
-  // Intersection Observer for infinite scroll
-  useEffect(() => {
-    // Wait for observerTarget to be set, loading to finish
-    // Observer faqat birinchi yuklanish tugagandan keyin ishga tushishi kerak
-    if (!observerTarget.current || !hasMore || loading) {
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (entry.isIntersecting && hasMore && !loading && !loadingMore) {
-          const nextPage = currentPage + 1;
-          fetchMaterials(nextPage, true);
-        }
-      },
-      { threshold: 0.1 }
-    );
-
-    const currentTarget = observerTarget.current;
-    observer.observe(currentTarget);
-
-    return () => {
-      if (currentTarget) {
-        observer.unobserve(currentTarget);
-      }
-    };
-  }, [
-    hasMore,
-    loading,
-    loadingMore,
-    currentPage,
-    fetchMaterials,
-    allData.length,
-  ]);
-
-  // CRUD operations - direct API calls without hook
-  const createMaterial = useCallback(async (data: MaterialCreateRequest) => {
-    try {
-      await materialCreate(data);
-      return { success: true };
-    } catch (err: any) {
-      console.error('Create Error:', err);
-      return { success: false, error: err.message };
-    }
-  }, []);
 
   const updateMaterial = useCallback(
     async (id: number, data: MaterialUpdateRequest) => {
       try {
         await materialUpdate(id, data);
+        refetch();
         return { success: true };
       } catch (err: any) {
-        console.error('Update Error:', err);
+        console.error("Update Error:", err);
         return { success: false, error: err.message };
       }
     },
-    []
+    [refetch],
   );
 
   const deleteMaterial = useCallback(async (id: number) => {
@@ -381,28 +239,67 @@ const Materials = () => {
       await materialDelete(id);
       return { success: true };
     } catch (err: any) {
-      console.error('Delete Error:', err);
+      console.error("Delete Error:", err);
       return { success: false, error: err.message };
     }
   }, []);
 
-  // Refetch after CRUD operations
-  const handleRefetch = useCallback(async () => {
-    setAllData([]);
-    setCurrentPage(0);
-    setHasMore(true);
-    await fetchMaterials(0, false);
-  }, [fetchMaterials]);
+  const handleSubmit = useCallback(
+    async (values: MaterialFormValues) => {
+      if (formMode === "create") {
+        const data: MaterialCreateRequest = {
+          name: values.name,
+          code: values.code,
+          category: values.category,
+          unit: values.unit,
+          type: "MATERIAL",
+          ...(values.comment != null && values.comment !== ""
+            ? { comment: values.comment }
+            : {}),
+        };
+        const res = await createMaterial(data);
+        if (res.success) {
+          toast.success("Муваффақиятли", "Техника яратилди");
+        } else {
+          toast.error(
+            "Хатолик",
+            res.error ?? "Техника яратишда хатолик юз берди",
+          );
+        }
+      } else {
+        const data: MaterialUpdateRequest = {
+          name: values.name,
+          code: values.code,
+          category: values.category,
+          unit: values.unit,
+          type: "MATERIAL",
+          ...(values.comment != null && values.comment !== ""
+            ? { comment: values.comment }
+            : {}),
+        };
+        const res = await updateMaterial(selectedMaterial?.id!, data);
+        if (res.success) {
+          toast.success("Муваффақиятли", "Техника янгиланди");
+        } else {
+          toast.error(
+            "Хатолик",
+            res.error ?? "Техника янгилашда хатолик юз берди",
+          );
+        }
+      }
+    },
+    [formMode, selectedMaterial?.id, toast, createMaterial, updateMaterial],
+  );
 
-  // DataTable uchun ko'rsatish ma'lumotlari (yangi qatorni ham ichiga qo'shamiz)
+  // ========== Table data (new row + list) ==========
   const tableData = useMemo<MaterialItem[]>(() => {
     return isAddingNew
       ? ([
           {
-            id: 'new' as any,
+            id: "new" as any,
             materialType: newMaterial.name,
             code: newMaterial.code,
-            unit: '',
+            unit: "",
             planAmount: 0,
             usedAmount: 0,
             amount: 0,
@@ -411,7 +308,7 @@ const Materials = () => {
             planRestAmount: 0,
             resourceTypeId: 0,
             unitId: 0,
-            url: '',
+            url: "",
             favorite: false,
           } as unknown as MaterialItem,
           ...allData,
@@ -422,30 +319,26 @@ const Materials = () => {
   // ======================================
   // CRUD HANDLERS (config dan oldin yaratilishi kerak)
   // ======================================
-  // Favorite toggle handler
   const handleFavoriteToggle = useCallback(
     async (material: MaterialItem) => {
       try {
         await updateFavorite(
-          'ResourceTypeEntity',
+          "ResourceTypeEntity",
           material.resourceTypeId,
-          !Boolean(material.favorite)
+          !Boolean(material.favorite),
         );
-        await handleRefetch();
-      } catch (e) {
-        // swallow
-      }
+        refetch();
+      } catch {}
     },
-    [handleRefetch]
+    [refetch],
   );
 
   // ======================================
   // IMAGE HANDLERS
   // ======================================
-  const handleImageClick = useCallback((url: string) => {
-    if (!url || url.trim() === '') {
-      return;
-    }
+  const handleImageClick = useCallback((url: string, row: MaterialItem) => {
+    if (!url || url.trim() === "") return;
+    setSelectedImageRow(row);
     setImagePreviewUrl(url);
     setImageModalOpen(true);
   }, []);
@@ -455,40 +348,98 @@ const Materials = () => {
     setImageUploadDialogOpen(true);
   }, []);
 
+  const handleImageDelete = useCallback(async () => {
+    if (!selectedImageRow?.resourceTypeId) return;
+    setImageDeleteLoading(true);
+    try {
+      await api.delete(
+        `/images?type=ResourceTypeEntity&id=${selectedImageRow.resourceTypeId}`,
+      );
+      toast.success("Муваффақиятли", "Расм ўчирилди");
+      setImageModalOpen(false);
+      setSelectedImageRow(null);
+      refetch();
+    } catch (e: any) {
+      toast.error(
+        "Хатолик",
+        e?.response?.data?.message ?? "Расм ўчиришда хатолик",
+      );
+    } finally {
+      setImageDeleteLoading(false);
+    }
+  }, [selectedImageRow, toast, refetch]);
+
+  const handlePreviewChangeImage = useCallback(() => {
+    setImageModalOpen(false);
+    setImageUploadDialogOpen(true);
+  }, []);
+
   // Validatsiya
   const validate = useCallback((data: MaterialCreateRequest): boolean => {
     const newErrors: Record<string, string> = {};
 
     if (!data.name.trim()) {
-      newErrors.name = 'Материал номи киритилиши шарт';
+      newErrors.name = "Материал номи киритилиши шарт";
     }
     if (!data.code.trim()) {
-      newErrors.code = 'Код киритилиши шарт';
+      newErrors.code = "Код киритилиши шарт";
     }
     if (!data.category || !data.category.trim()) {
-      newErrors.category = 'Категория танланиши шарт';
+      newErrors.category = "Категория танланиши шарт";
     }
     if (!data.unit || !data.unit.trim()) {
-      newErrors.unit = 'Бирлик танланиши шарт';
+      newErrors.unit = "Бирлик танланиши шарт";
     }
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   }, []);
 
+  const handleOpenCreate = useCallback(() => {
+    setFormMode("create");
+    setFormInitialValues(undefined);
+    setFormDialogOpen(true);
+  }, []);
+
+  const handleOpenEdit = useCallback(
+    async (material: MaterialItem) => {
+      setSelectedMaterial(material);
+      setFormMode("edit");
+      try {
+        const data = await getResourceTypeById(material.id);
+        const categoryName =
+          categoriesAll?.find((c: any) => c.id === data.category_id)?.name ??
+          "";
+
+        setFormInitialValues({
+          name: data.name,
+          code: data.code,
+          category: categoryName,
+          unit: material.unit,
+          comment: data.comment ?? "",
+        });
+      } catch (e) {
+        toast.error("Хатолик", "Маълумот юклашда хатолик юз берди");
+        return;
+      }
+      setFormDialogOpen(true);
+    },
+    [categoriesAll, toast],
+  );
+
   // Yangi qator qo'shishni boshlash
   const handleStartAddNew = useCallback(() => {
-    setIsAddingNew(true);
     setEditingId(null);
     setNewMaterial({
-      name: '',
-      code: '',
-      category: '',
-      unit: '',
-      type: 'MATERIAL',
+      name: "",
+      code: "",
+      category: "",
+      unit: "",
+      type: "MATERIAL",
     });
     setErrors({});
-  }, []);
+    handleOpenCreate();
+  }, [handleOpenCreate]);
 
   // Yangi materialni saqlash
   const handleSaveNew = useCallback(async () => {
@@ -498,45 +449,45 @@ const Materials = () => {
     if (result.success) {
       setIsAddingNew(false);
       setNewMaterial({
-        name: '',
-        code: '',
-        category: '',
-        unit: '',
-        type: 'MATERIAL',
+        name: "",
+        code: "",
+        category: "",
+        unit: "",
+        type: "MATERIAL",
       });
       setErrors({});
-      await handleRefetch();
+      refetch();
     } else {
-      setErrors({ submit: result.error || 'Хатолик юз берди' });
+      setErrors({ submit: result.error || "Хатолик юз берди" });
     }
-  }, [newMaterial, validate, createMaterial, handleRefetch]);
+  }, [newMaterial, validate, createMaterial, refetch]);
 
   // Yangi materialni bekor qilish
   const handleCancelNew = useCallback(() => {
     setIsAddingNew(false);
     setNewMaterial({
-      name: '',
-      code: '',
-      category: '',
-      unit: '',
-      type: 'MATERIAL',
+      name: "",
+      code: "",
+      category: "",
+      unit: "",
+      type: "MATERIAL",
     });
     setErrors({});
   }, []);
 
   // Tahrirlashni boshlash
-  const handleStartEdit = useCallback((material: MaterialItem) => {
-    setEditingId(material.resourceTypeId);
-    setEditingData({
-      name: material.materialType,
-      code: material.code,
-      category: '',
-      unit: material.unit || '',
-      type: 'MATERIAL',
-    });
-    setIsAddingNew(false);
-    setErrors({});
-  }, []);
+  // const handleStartEdit = useCallback((material: MaterialItem) => {
+  //   setEditingId(material.resourceTypeId);
+  //   setEditingData({
+  //     name: material.materialType,
+  //     code: material.code,
+  //     category: "",
+  //     unit: material.unit || "",
+  //     type: "MATERIAL",
+  //   });
+  //   setIsAddingNew(false);
+  //   setErrors({});
+  // }, []);
 
   // Tahrirlashni saqlash
   const handleSaveEdit = useCallback(
@@ -548,12 +499,12 @@ const Materials = () => {
         setEditingId(null);
         setEditingData(null);
         setErrors({});
-        await handleRefetch();
+        refetch();
       } else {
-        setErrors({ submit: result.error || 'Хатолик юз берди' });
+        setErrors({ submit: result.error || "Хатолик юз берди" });
       }
     },
-    [editingData, validate, updateMaterial, handleRefetch]
+    [editingData, validate, updateMaterial, refetch],
   );
 
   // Tahrirlashni bekor qilish
@@ -569,30 +520,39 @@ const Materials = () => {
     setIsDeleteDialogOpen(true);
   }, []);
 
-  // Handle sort change
-  const handleSortChange = useCallback(
-    (newSorts: Array<{ field: string; direction: 'asc' | 'desc' }>) => {
-      setSorts(newSorts);
-    },
-    []
-  );
+  // const handleRowClick = useCallback(
+  //   (row: MaterialItem) => {
+  //     if ((row as any).id === "new") return;
+  //     handleStartEdit(row);
+  //   },
+  //   [handleStartEdit],
+  // );
 
-  // Memoize row click handler
-  const handleRowClick = useCallback(
-    (row: MaterialItem) => {
-      if ((row as any).id === ('new' as any)) return;
-      //   const isEditing = editingId === (row as any).resourceTypeId;
-      //   if (!isEditing && editingId === null) {
-      //   }
-      handleStartEdit(row as any);
-    },
-    [editingId, handleStartEdit]
-  );
+  const config = useMaterialTableConfig({
+    user,
+    canRequestResource: canCreate,
+    editingId,
+    editingData,
+    setEditingData,
+    newMaterial,
+    setNewMaterial,
+    errors,
+    unitOptions,
+    handleFavoriteToggle,
+    handleImageClick,
+    handleImageUploadClick,
+    handleSaveNew,
+    handleCancelNew,
+    handleSaveEdit,
+    handleCancelEdit,
+    handleDeleteClick,
+    handleSortChange,
+    onRowClick: handleOpenEdit,
+  });
 
-  //   Memoize select handlers
   const handleSelectRow = useCallback(
     (id: number | string) => {
-      if (id === ('new' as any)) return;
+      if (id === ("new" as any)) return;
       setSelectedIds((prev) => {
         const exists = prev.includes(Number(id));
         const next = exists
@@ -602,7 +562,7 @@ const Materials = () => {
         return next;
       });
     },
-    [allData.length]
+    [allData.length],
   );
 
   const handleSelectAll = useCallback(
@@ -616,353 +576,7 @@ const Materials = () => {
         setSelectAll(false);
       }
     },
-    [allData]
-  );
-
-  const columns: DataTableColumn<MaterialItem>[] = useMemo(
-    () => [
-      {
-        id: 'favorite',
-        label: '',
-        accessor: 'favorite' as any,
-        width: 5,
-        sortable: true,
-        render: (_value: any, row: MaterialItem) => (
-          <div
-            onClick={(e) => {
-              e.stopPropagation();
-              handleFavoriteToggle(row as any);
-            }}
-            className="flex items-center justify-center py-1"
-          >
-            {(row as any).id === ('new' as any) ? null : (
-              <Star
-                className={`size-4 cursor-pointer ${
-                  row.favorite
-                    ? 'text-yellow-500 fill-yellow-500'
-                    : 'text-gray-400'
-                }`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleFavoriteToggle(row as any);
-                }}
-              />
-            )}
-          </div>
-        ),
-      },
-      {
-        id: 'image',
-        label: 'Расм',
-        accessor: 'url' as any,
-        width: 6,
-        visible:
-          (user &&
-            !user.roles.some((role) =>
-              ['FOREMAN', 'SUPPLIER'].includes(role)
-            )) ??
-          false,
-        render: (url: string, row: MaterialItem) => {
-          const hasImage = url && url.trim() !== '';
-          return (
-            <div className="flex items-center justify-center py-0.5">
-              <div
-                className="w-[40px] h-[40px] border border-gray-300 rounded-md overflow-hidden cursor-pointer group relative bg-gray-50 flex items-center justify-center"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (hasImage) {
-                    handleImageClick(url);
-                  } else {
-                    handleImageUploadClick(row);
-                  }
-                }}
-              >
-                {hasImage ? (
-                  <>
-                    <img
-                      src={url}
-                      alt="Rasm"
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100">
-                      <Eye className="text-white" size={20} />
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <Upload className="text-gray-400" size={20} />
-                    <div className="absolute inset-0 bg-gray-200 bg-opacity-0 group-hover:bg-opacity-30 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100">
-                      <Upload className="text-gray-600" size={20} />
-                    </div>
-                  </>
-                )}
-              </div>
-            </div>
-          );
-        },
-      },
-      {
-        id: 'materialType',
-        label: 'Материал номи',
-        accessor: 'materialType',
-        sortable: true,
-        render: (v: any, row: MaterialItem) => {
-          const isNew = (row as any).id === ('new' as any);
-          const isEditing = editingId === (row as any).resourceTypeId;
-          if (isNew) {
-            return (
-              <Input
-                value={newMaterial.name}
-                onClick={(e) => e.stopPropagation()}
-                onChange={(e) =>
-                  setNewMaterial({ ...newMaterial, name: e.target.value })
-                }
-                className={`h-8 ${errors.name ? 'border-red-500' : ''}`}
-                placeholder="Материал номи"
-              />
-            );
-          }
-          if (isEditing) {
-            return (
-              <Input
-                value={editingData?.name || ''}
-                onClick={(e) => e.stopPropagation()}
-                onChange={(e) =>
-                  setEditingData({ ...editingData!, name: e.target.value })
-                }
-                className={`h-8 ${errors.name ? 'border-red-500' : ''}`}
-              />
-            );
-          }
-          return (
-            <div className="px-2 py-0.5" title={v}>
-              {String(v).slice(0, 30)}
-              {String(v).length > 30 ? '...' : ''}
-            </div>
-          );
-        },
-      },
-      {
-        id: 'unit',
-        label: 'Бирлик',
-        accessor: 'unit',
-        width: 10,
-        sortable: false,
-        render: (_v: any, row: MaterialItem) => {
-          const isNew = (row as any).id === ('new' as any);
-          const isEditing = editingId === (row as any).resourceTypeId;
-          if (isNew) {
-            return (
-              <EditableCombobox
-                value={newMaterial.unit || ''}
-                options={unitOptions}
-                onChange={(value) =>
-                  setNewMaterial({ ...newMaterial, unit: value })
-                }
-                placeholder="Танланг"
-                allowCustomValue={true}
-              />
-            );
-          }
-          if (isEditing) {
-            return (
-              <EditableCombobox
-                value={editingData?.unit || ''}
-                options={unitOptions}
-                onChange={(value) =>
-                  setEditingData({ ...editingData!, unit: value })
-                }
-                placeholder="Танланг"
-                allowCustomValue={true}
-              />
-            );
-          }
-          return <div className="px-2 py-0.5">{(row as any).unit}</div>;
-        },
-      },
-      {
-        id: 'planAmount',
-        label: 'Смета',
-        accessor: 'planAmount',
-        width: 10,
-        sortable: true,
-        render: (v: any) => (
-          <div className="px-2 py-0.5">
-            {v != null
-              ? Number(v).toLocaleString('en-US', {
-                  minimumFractionDigits: 0,
-                  maximumFractionDigits: 0,
-                })
-              : 0}
-          </div>
-        ),
-      },
-      {
-        id: 'usedAmount',
-        label: 'Ишлатилган',
-        accessor: 'usedAmount',
-        sortable: true,
-        render: (v: any) => (
-          <div className="px-2 py-0.5">
-            {v != null
-              ? Number(v).toLocaleString('en-US', {
-                  minimumFractionDigits: 0,
-                  maximumFractionDigits: 0,
-                })
-              : 0}
-          </div>
-        ),
-      },
-      {
-        id: 'amount',
-        label: 'Омборда',
-        accessor: 'amount',
-        width: 10,
-        sortable: true,
-        render: (v: any) => (
-          <div className="px-2 py-0.5">
-            {v != null
-              ? Number(v).toLocaleString('en-US', {
-                  minimumFractionDigits: 0,
-                  maximumFractionDigits: 0,
-                })
-              : 0}
-          </div>
-        ),
-      },
-      {
-        id: 'progressAmount',
-        label: 'Жараёнда',
-        accessor: 'progressAmount',
-        width: 10,
-        sortable: true,
-        render: (v: any) => (
-          <div className="px-2 py-0.5">
-            {v != null
-              ? Number(v).toLocaleString('en-US', {
-                  minimumFractionDigits: 0,
-                  maximumFractionDigits: 0,
-                })
-              : 0}
-          </div>
-        ),
-      },
-      {
-        id: 'pendingAmount',
-        label: 'Кутилмоқда',
-        accessor: 'pendingAmount',
-        width: 10,
-        sortable: true,
-        render: (v: any) => (
-          <div className="px-2 py-0.5">
-            {v != null
-              ? Number(v).toLocaleString('en-US', {
-                  minimumFractionDigits: 0,
-                  maximumFractionDigits: 0,
-                })
-              : 0}
-          </div>
-        ),
-      },
-      {
-        id: 'planRestAmount',
-        label: 'Смета қолдиғи',
-        accessor: 'planRestAmount',
-        width: 10,
-        sortable: true,
-        render: (v: any) => (
-          <div className="px-2 py-0.5">
-            {v != null
-              ? Number(v).toLocaleString('en-US', {
-                  minimumFractionDigits: 0,
-                  maximumFractionDigits: 0,
-                })
-              : 0}
-          </div>
-        ),
-      },
-    ],
-    [
-      editingId,
-      editingData,
-      newMaterial,
-      errors,
-      categoryOptions,
-      unitOptions,
-      handleFavoriteToggle,
-      handleImageClick,
-      handleImageUploadClick,
-      setNewMaterial,
-      setEditingData,
-      user,
-    ]
-  );
-
-  // 2. ACTIONS - alohida useMemo
-  const actions: DataTableAction<MaterialItem>[] = useMemo(
-    () => [
-      {
-        label: 'Сақлаш',
-        icon: <Check className="w-4 h-4 text-green-600" />,
-        onClick: () => handleSaveNew(),
-        show: (row) => (row as any).id === ('new' as any),
-        variant: 'ghost',
-      },
-      {
-        label: 'Бекор қилиш',
-        icon: <X className="w-4 h-4 text-red-600" />,
-        onClick: () => handleCancelNew(),
-        show: (row) => (row as any).id === ('new' as any),
-        variant: 'ghost',
-      },
-      {
-        label: 'Сақлаш',
-        icon: <Check className="w-4 h-4 text-green-600" />,
-        onClick: (row) => handleSaveEdit((row as any).resourceTypeId),
-        show: (row) => editingId === (row as any).resourceTypeId,
-        variant: 'ghost',
-      },
-      {
-        label: 'Бекор қилиш',
-        icon: <X className="w-4 h-4 text-red-600" />,
-        onClick: () => handleCancelEdit(),
-        show: (row) => editingId === (row as any).resourceTypeId,
-        variant: 'ghost',
-      },
-      {
-        label: 'Ўчириш',
-        icon: <Trash2 className="w-4 h-4 text-red-600" />,
-        onClick: (row) => handleDeleteClick(row as any),
-        show: (row) =>
-          editingId !== (row as any).resourceTypeId &&
-          (row as any).id !== ('new' as any) &&
-          ((row as any).amount || 0) === 0,
-        variant: 'destructive',
-      },
-    ],
-    [
-      editingId,
-      handleSaveNew,
-      handleCancelNew,
-      handleSaveEdit,
-      handleCancelEdit,
-      handleDeleteClick,
-    ]
-  );
-
-  // 3. CONFIG - columns va actions'ni birlashtiradi
-  const config: DataTableConfig<MaterialItem> = useMemo(
-    () => ({
-      columns,
-      actions: user && !user.roles.includes('FOREMAN') ? actions : [],
-      enableSelection: true,
-      enablePagination: false,
-      // EmptyMessage - Instruments.tsx kabi, loading paytida DataTable render qilinmaydi, shuning uchun bu yerda doim mavjud bo'lishi mumkin
-      emptyMessage: 'Маълумот топилмади',
-      onSortChange: handleSortChange,
-      onRowClick: () => {},
-    }),
-    [columns, actions, handleSortChange, handleRowClick, user]
+    [allData],
   );
 
   // Column visibility and ordering
@@ -973,19 +587,38 @@ const Materials = () => {
     onColumnOrderChange,
   } = useMaterialColumns(config.columns);
 
-  const handleDeleteConfirm = async () => {
+  const handleDeleteConfirm = useCallback(async () => {
     if (!selectedMaterial) return { success: false };
     const result = await deleteMaterial(selectedMaterial.resourceTypeId);
-    if (result.success) {
-      await handleRefetch();
-    }
+    if (result.success) refetch();
     return result;
-  };
+  }, [selectedMaterial, deleteMaterial, refetch]);
 
-  const handleCloseDeleteDialog = () => {
+  const handleCloseDeleteDialog = useCallback(() => {
     setIsDeleteDialogOpen(false);
     setSelectedMaterial(null);
-  };
+  }, []);
+
+  const modifiedRows = useMemo<number[]>(
+    () => (editingId !== null ? [editingId] : []),
+    [editingId],
+  );
+
+  const handleRequestQtyChange = useCallback((key: number, value: number) => {
+    setRequestQty((prev) => ({ ...prev, [key]: value }));
+  }, []);
+
+  const handleSourceChange = useCallback((value: string) => {
+    setRequestSource(value?.toString() ?? "");
+  }, []);
+
+  const handleImageUploadDialogOpenChange = useCallback((open: boolean) => {
+    setImageUploadDialogOpen(open);
+    if (!open) {
+      setImageFile(null);
+      setSelectedImageRow(null);
+    }
+  }, []);
 
   // Handle request button click
   const handleRequestButtonClick = useCallback(() => {
@@ -1006,13 +639,14 @@ const Materials = () => {
         setRequestLoading(true);
         setRequestError(null);
         setRequestItems([]);
-        const qs = ids.map((id: number) => `resourceTypeIds=${id}`).join('&');
-        const res = await api.get(`/resources/all?${qs}`);
+        const qs = ids.map((id: number) => `resourceTypeIds=${id}`).join("&");
+        const sourceQuery = requestSource ? `&sourceId=${requestSource}` : "";
+        const res = await api.get(`/resources/all?${qs}${sourceQuery}`);
         const list = res?.data?.data ?? res?.data ?? [];
         setRequestItems(Array.isArray(list) ? list : []);
       } catch (e: any) {
         setRequestError(
-          e?.response?.data?.message || e.message || 'Юклашда хатолик'
+          e?.response?.data?.message || e.message || "Юклашда хатолик",
         );
       } finally {
         setRequestLoading(false);
@@ -1045,29 +679,30 @@ const Materials = () => {
       }>;
 
       const payload = {
-        type: 'REQUEST_MATERIAL' as const,
+        type: "REQUEST_MATERIAL" as const,
         sub: {
           sourceId: Number(requestSource) || 0,
           date: requestDate || undefined,
-          comment: requestNote ?? '',
+          comment: requestNote ?? "",
           items: items,
         },
       };
 
-      await api.post('/requisitions', payload);
-      toast.success('Муваффақиятли', 'Заявка юборилди');
+      const res = await api.post<{ data: number }>("/requisitions", payload);
+      const requisitionId = res.data?.data ?? res.data;
       setRequestOpen(false);
+      showRequisitionSuccessToast(toastWithNode, requisitionId);
       setRequestItems([]);
       setRequestQty({});
-      setRequestNote('');
+      setRequestNote("");
       setRequestDate(getTodayDate());
       // Clear selection after successful submit
       setSelectedIds([]);
       setSelectAll(false);
     } catch (e: any) {
-      console.error('❌ Submit requisition error', e);
+      console.error("❌ Submit requisition error", e);
       setRequestError(
-        e?.response?.data?.message || e.message || 'Юборишда хатолик'
+        e?.response?.data?.message || e.message || "Юборишда хатолик",
       );
     } finally {
       setSubmitLoading(false);
@@ -1080,6 +715,7 @@ const Materials = () => {
     requestNote,
     allData,
     selectedIds,
+    toastWithNode,
   ]);
 
   // Handle request dialog close
@@ -1088,20 +724,21 @@ const Materials = () => {
     if (!open) {
       setRequestItems([]);
       setRequestQty({});
-      setRequestNote('');
+      setRequestNote("");
       setRequestDate(getTodayDate());
+      setRequestSource("");
     }
   }, []);
 
   // Handle image upload
   const handleImageUpload = useCallback(async () => {
     if (!selectedImageRow || !imageFile) {
-      toast.error('Xatolik', 'Rasm tanlang');
+      toast.error("Xatolik", "Rasm tanlang");
       return;
     }
 
     const formData = new FormData();
-    formData.append('image', imageFile);
+    formData.append("image", imageFile);
 
     try {
       await api.put(
@@ -1109,29 +746,30 @@ const Materials = () => {
         formData,
         {
           headers: {
-            'Content-Type': 'multipart/form-data',
+            "Content-Type": "multipart/form-data",
           },
-        }
+        },
       );
-      toast.success('Muvaffaqiyatli', 'Rasm yuklandi');
+      toast.success("Muvaffaqiyatli", "Rasm yuklandi");
       setImageUploadDialogOpen(false);
       setImageFile(null);
       setSelectedImageRow(null);
-      await handleRefetch();
+      refetch();
     } catch (error: any) {
-      console.error('Upload error:', error);
-      const errorMessage =
-        error?.response?.data?.message || 'Rasm yuklashda xatolik';
-      toast.error('Xatolik', errorMessage);
+      console.error("Upload error:", error);
+      toast.error(
+        "Xatolik",
+        error?.response?.data?.message ?? "Rasm yuklashda xatolik",
+      );
     }
-  }, [selectedImageRow, imageFile, toast, handleRefetch]);
+  }, [selectedImageRow, imageFile, toast, refetch]);
 
   // Handle image file select with validation
   const handleImageFileSelect = useCallback(
     (file: File | null) => {
       if (file) {
         if (file.size > 1024 * 1024) {
-          toast.error('Xatolik', "Rasm hajmi 1MB dan katta bo'lmasligi kerak");
+          toast.error("Xatolik", "Rasm hajmi 1MB dan katta bo'lmasligi kerak");
           return;
         }
         setImageFile(file);
@@ -1139,40 +777,16 @@ const Materials = () => {
         setImageFile(null);
       }
     },
-    [toast]
+    [toast],
   );
 
-  const handleBuildingChange = useCallback((value: string) => {
-    setSelectedBuilding(value);
-  }, []);
+  const isForeman = useMemo(
+    () => user?.roles?.includes("FOREMAN") ?? false,
+    [user?.roles],
+  );
 
-  const handleCategoryChange = useCallback((value: string) => {
-    setSelectedCategory(value);
-  }, []);
-
-  const handleUnitChange = useCallback((value: string) => {
-    setSelectedUnit(value);
-  }, []);
-
-  // ======================================
-  // IMPORT/EXPORT HANDLERS
-  // ======================================
-  // const handleImport = () => {
-  //   // Import logikasi - file upload va API ga yuborish
-  //   // TODO: Implement import functionality
-  // };
-
-  // const handleExport = () => {
-  //   // Export logikasi - Excel yoki CSV formatda yuklab olish
-  //   // TODO: Implement export functionality
-  // };
-
-  // ======================================
-  // RENDER
-  // ======================================
-  const isForeman = user?.roles?.includes('FOREMAN') ?? false;
   return (
-    <div className="w-full flex flex-col">
+    <div className="w-full flex flex-col flex-1 min-h-0">
       {/* Filters */}
       <div ref={filtersRef} className="sticky top-0 z-10 bg-white">
         <ResourceFilterBar
@@ -1211,18 +825,34 @@ const Materials = () => {
         </div>
       )}
 
-      {/* Loading - faqat birinchi yuklanishda ko'rsatiladi */}
       {loading && allData.length === 0 ? (
-        <div className="flex-shrink-0 w-full h-96 flex items-center justify-center">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-            <p className="text-gray-600">Юкланмоқда...</p>
-          </div>
-        </div>
+        <MaterialsLoadingState />
       ) : (
-        <>
-          {/* DataTable */}
+        <div className="flex flex-col flex-1 min-h-0">
+          {error && (
+            <div className="flex items-center justify-between bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded mb-2">
+              <span className="text-sm">{error}</span>
+              <div className="flex gap-2">
+                {allData.length > 0 && (
+                  <button
+                    onClick={retryLoadMore}
+                    className="text-xs underline hover:no-underline"
+                  >
+                    Qayta urinish
+                  </button>
+                )}
+                <button
+                  onClick={refetch}
+                  className="text-xs underline hover:no-underline"
+                >
+                  Qayta yuklash
+                </button>
+              </div>
+            </div>
+          )}
+          {/* DataTable — scroll container ref observer uchun (infinite scroll) */}
           <div
+            ref={scrollContainerRef}
             className="overflow-y-auto overflow-x-auto flex-shrink-0"
             style={{ height: tableHeight }}
           >
@@ -1233,7 +863,8 @@ const Materials = () => {
               onSelectRow={handleSelectRow}
               onSelectAll={handleSelectAll}
               selectAll={selectAll}
-              modifiedRows={editingId !== null ? [editingId] : []}
+              fullWidth={isPTO}
+              modifiedRows={modifiedRows}
               storageKey="materials-table-widths"
               visibleColumns={
                 visibleColumns.length > 0 ? visibleColumns : undefined
@@ -1246,9 +877,7 @@ const Materials = () => {
             {/* Loading more indicator and observer target - faqat scroll qilinganda */}
             {hasMore && !loading && allData.length > 0 && (
               <div
-                ref={(el) => {
-                  observerTarget.current = el;
-                }}
+                ref={observerRef}
                 className="flex items-center justify-center py-4 min-h-[60px]"
               >
                 {loadingMore && (
@@ -1263,14 +892,14 @@ const Materials = () => {
 
           {/* Footer with total count */}
           {totalCount > 0 && (
-            <div className="border-t border-gray-200 bg-white/80 backdrop-blur-sm px-6 py-4">
+            <div className="flex-shrink-0 border-t border-gray-200 bg-white/80 backdrop-blur-sm px-6 py-4">
               <div className="flex items-center justify-between">
                 <div className="text-sm text-gray-600">
-                  Кўрсатилмоқда:{' '}
+                  Кўрсатилмоқда:{" "}
                   <span className="font-semibold text-gray-900">
                     {allData.length}
-                  </span>{' '}
-                  /{' '}
+                  </span>{" "}
+                  /{" "}
                   <span className="font-semibold text-gray-900">
                     {totalCount}
                   </span>
@@ -1297,7 +926,7 @@ const Materials = () => {
               storageKey="materials-table-columns"
             />
           )}
-        </>
+        </div>
       )}
 
       {/* Request Dialog */}
@@ -1308,13 +937,11 @@ const Materials = () => {
         description="Ҳар бир материал учун сўралган миқдорни киритинг."
         itemLabel="Материал"
         requestSource={requestSource}
-        onSourceChange={setRequestSource}
+        onSourceChange={handleSourceChange}
         buildingOptions={buildingOptions}
         requestItems={requestItems}
         requestQty={requestQty}
-        onQtyChange={(key, value) => {
-          setRequestQty((prev) => ({ ...prev, [key]: value }));
-        }}
+        onQtyChange={handleRequestQtyChange}
         requestLoading={requestLoading}
         requestError={requestError}
         requestNote={requestNote}
@@ -1339,26 +966,43 @@ const Materials = () => {
         open={imageModalOpen}
         onOpenChange={setImageModalOpen}
         imageUrl={imagePreviewUrl}
-        alt="Material"
+        alt="Материал расми"
+        onDelete={handleImageDelete}
+        onChangeImage={handlePreviewChangeImage}
+        deleteLoading={imageDeleteLoading}
       />
 
       {/* Image Upload Dialog */}
       <ImageUploadDialog
         open={imageUploadDialogOpen}
-        onOpenChange={(open) => {
-          setImageUploadDialogOpen(open);
-          if (!open) {
-            setImageFile(null);
-            setSelectedImageRow(null);
-          }
-        }}
+        onOpenChange={handleImageUploadDialogOpenChange}
         imageFile={imageFile}
         onFileSelect={handleImageFileSelect}
         onUpload={handleImageUpload}
         resourceType="material"
       />
+
+      <MaterialDialog
+        open={formDialogOpen}
+        onOpenChange={setFormDialogOpen}
+        mode={formMode}
+        type="MATERIAL"
+        initialValues={formInitialValues}
+        categoryOptions={categoryOptions}
+        unitOptions={unitOptions}
+        onSubmit={handleSubmit}
+        selectedMaterial={formMode === "edit" ? selectedMaterial : null}
+        onDelete={
+          formMode === "edit" && selectedMaterial
+            ? () => {
+                setFormDialogOpen(false);
+                setIsDeleteDialogOpen(true);
+              }
+            : undefined
+        }
+      />
     </div>
   );
-};
+});
 
 export default Materials;

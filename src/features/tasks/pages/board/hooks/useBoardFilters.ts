@@ -5,6 +5,10 @@ import { getBrigadirs } from '../../work-plan/api/workplanApi';
 import { units } from '@/shared/common/unitsApi';
 import type { BuildingItem } from '@/features/employees/types';
 import type { WorkCategoryItem } from '../../work-categories/types/workCategory';
+import {
+  getBuildingsForWarehouseman,
+  getStaffSelectionsForWarehouseman,
+} from '../api/boardApi';
 
 // Query keys
 export const boardFilterKeys = {
@@ -15,11 +19,15 @@ export const boardFilterKeys = {
   units: () => [...boardFilterKeys.all, 'units'] as const,
 };
 
-// Buildings hook
-export const useBuildings = () => {
+// Buildings hook – WAREHOUSEMAN da /buildings, бошқа rollarda /pto/buildings
+export const useBuildings = (forWarehouseman?: boolean) => {
   return useQuery<BuildingItem[]>({
-    queryKey: boardFilterKeys.buildings(),
+    queryKey: [...boardFilterKeys.buildings(), forWarehouseman ? 'warehouseman' : 'default'],
     queryFn: async () => {
+      if (forWarehouseman) {
+        const res = await getBuildingsForWarehouseman();
+        return res.data ?? [];
+      }
       const res = await buildingsGet({ page: 0, size: 10 });
       return res.data;
     },
@@ -39,11 +47,15 @@ export const useWorkCategories = () => {
   });
 };
 
-// Brigadirs hook
-export const useBrigadirsQuery = (requiredWorkId?: number) => {
+// Brigadirs hook – WAREHOUSEMAN da /hr/staffs/selections?role=WAREHOUSEMAN, бошқа rollarda /me/staffs?role=CHIEF
+export const useBrigadirsQuery = (requiredWorkId?: number, forWarehouseman?: boolean) => {
   return useQuery({
-    queryKey: [...boardFilterKeys.brigadirs(), requiredWorkId],
+    queryKey: [...boardFilterKeys.brigadirs(), requiredWorkId, forWarehouseman ? 'warehouseman' : 'default'],
     queryFn: async () => {
+      if (forWarehouseman) {
+        const res = await getStaffSelectionsForWarehouseman({ page: 0, size: 100 });
+        return res.data ?? [];
+      }
       const res = await getBrigadirs(requiredWorkId);
       return res.data || [];
     },

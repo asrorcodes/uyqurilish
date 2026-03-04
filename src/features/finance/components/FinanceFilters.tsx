@@ -5,24 +5,24 @@ import {
   Settings2,
   Calendar,
   ArrowUpDown,
-} from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
+} from "@/components/ui/select";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from '@/components/ui/popover';
-import { TablePagination } from '@/components/common/TablePagination';
-import type { TagItem } from '../types/index';
-import { useState } from 'react';
+} from "@/components/ui/popover";
+import { TablePagination } from "@/components/common/TablePagination";
+import type { TagItem } from "../types/index";
+import { useState } from "react";
 
 interface FinanceFiltersProps {
   search: string;
@@ -91,12 +91,12 @@ export const FinanceFilters = ({
   const [dateRangeOpen, setDateRangeOpen] = useState(false);
 
   const formatDate = (dateString: string) => {
-    if (!dateString) return '';
+    if (!dateString) return "";
     const date = new Date(dateString);
-    return date.toLocaleDateString('uz-UZ', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
+    return date.toLocaleDateString("uz-UZ", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
     });
   };
 
@@ -104,10 +104,10 @@ export const FinanceFilters = ({
     filterFrom && filterTo
       ? `${formatDate(filterFrom)} - ${formatDate(filterTo)}`
       : filterFrom
-      ? `${formatDate(filterFrom)} - ...`
-      : filterTo
-      ? `... - ${formatDate(filterTo)}`
-      : 'Сана';
+        ? `${formatDate(filterFrom)} - ...`
+        : filterTo
+          ? `... - ${formatDate(filterTo)}`
+          : "Сана";
 
   return (
     <div className="bg-white border-b shadow-sm pb-1">
@@ -115,7 +115,7 @@ export const FinanceFilters = ({
         {/* Barcha elementlar bitta qatorda */}
         <div className="flex items-center gap-2 overflow-x-auto">
           {/* Search */}
-          <div className="relative flex-shrink-0" style={{ minWidth: '150px' }}>
+          <div className="relative flex-shrink-0" style={{ minWidth: "150px" }}>
             <Search
               className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
               size={18}
@@ -134,7 +134,7 @@ export const FinanceFilters = ({
               <Button
                 variant="outline"
                 className="h-9 text-xs flex items-center gap-2 flex-shrink-0"
-                style={{ minWidth: '100px' }}
+                style={{ minWidth: "100px" }}
               >
                 <Calendar className="h-4 w-4 text-gray-400" />
                 <span className="truncate">{dateRangeDisplay}</span>
@@ -142,7 +142,7 @@ export const FinanceFilters = ({
             </PopoverTrigger>
             <PopoverContent className="w-auto p-4" align="start">
               <div className="flex flex-col gap-3">
-                <div className="flex items-center gap-2">
+                <div className="flex items-end gap-2">
                   <div className="flex flex-col gap-1">
                     <label className="text-xs text-gray-500">Дан</label>
                     <Input
@@ -152,7 +152,7 @@ export const FinanceFilters = ({
                       className="h-9 text-xs w-[150px]"
                     />
                   </div>
-                  <span className="text-gray-400 mt-6">-</span>
+                  <span className="text-gray-400 mb-2.5">-</span>
                   <div className="flex flex-col gap-1">
                     <label className="text-xs text-gray-500">Гача</label>
                     <Input
@@ -162,27 +162,20 @@ export const FinanceFilters = ({
                       className="h-9 text-xs w-[150px]"
                     />
                   </div>
-                </div>
-                <div className="flex justify-end gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      onFilterFromChange('');
-                      onFilterToChange('');
-                      setDateRangeOpen(false);
-                    }}
-                    className="h-8 text-xs"
-                  >
-                    Тозалаш
-                  </Button>
-                  <Button
-                    size="sm"
-                    onClick={() => setDateRangeOpen(false)}
-                    className="h-8 text-xs bg-[#635bff] hover:bg-[#7200e0] text-white"
-                  >
-                    Тасдиқлаш
-                  </Button>
+                  <div className="flex justify-end gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        onFilterFromChange("");
+                        onFilterToChange("");
+                        setDateRangeOpen(false);
+                      }}
+                      className="h-9 text-xs"
+                    >
+                      Тозалаш
+                    </Button>
+                  </div>
                 </div>
               </div>
             </PopoverContent>
@@ -190,9 +183,9 @@ export const FinanceFilters = ({
 
           {/* Type Filter */}
           <Select
-            value={filterType || 'all'}
+            value={filterType || "all"}
             onValueChange={(value) =>
-              onFilterTypeChange(value === 'all' ? null : value)
+              onFilterTypeChange(value === "all" ? null : value)
             }
           >
             <SelectTrigger className="h-9 w-[70px] flex-shrink-0">
@@ -207,9 +200,9 @@ export const FinanceFilters = ({
 
           {/* MoneyType Filter */}
           <Select
-            value={filterMoneyTypeId?.toString() || 'all'}
+            value={filterMoneyTypeId?.toString() || "all"}
             onValueChange={(value) =>
-              onFilterMoneyTypeIdChange(value === 'all' ? null : Number(value))
+              onFilterMoneyTypeIdChange(value === "all" ? null : Number(value))
             }
           >
             <SelectTrigger className="h-9 w-[90px] flex-shrink-0">
@@ -227,9 +220,9 @@ export const FinanceFilters = ({
 
           {/* Building Filter */}
           <Select
-            value={filterBuildingId?.toString() || 'all'}
+            value={filterBuildingId?.toString() || "all"}
             onValueChange={(value) =>
-              onFilterBuildingIdChange(value === 'all' ? null : Number(value))
+              onFilterBuildingIdChange(value === "all" ? null : Number(value))
             }
           >
             <SelectTrigger className="h-9 w-[90px] flex-shrink-0">
@@ -247,9 +240,9 @@ export const FinanceFilters = ({
 
           {/* Status Filter */}
           <Select
-            value={filterStatus || 'all'}
+            value={filterStatus || "all"}
             onValueChange={(value) =>
-              onFilterStatusChange(value === 'all' ? null : value)
+              onFilterStatusChange(value === "all" ? null : value)
             }
           >
             <SelectTrigger className="h-9 w-[90px] flex-shrink-0">
@@ -265,9 +258,9 @@ export const FinanceFilters = ({
 
           {/* Tags Filter */}
           <Select
-            value={filterTagId?.toString() || 'all'}
+            value={filterTagId?.toString() || "all"}
             onValueChange={(value) =>
-              onFilterTagIdChange(value === 'all' ? null : Number(value))
+              onFilterTagIdChange(value === "all" ? null : Number(value))
             }
           >
             <SelectTrigger className="h-9 w-[90px] flex-shrink-0">
@@ -277,7 +270,7 @@ export const FinanceFilters = ({
               <SelectItem value="all">Теглар</SelectItem>
               {tags
                 .filter(
-                  (tag): tag is TagItem & { id: number } => tag.id !== null
+                  (tag): tag is TagItem & { id: number } => tag.id !== null,
                 )
                 .map((tag) => (
                   <SelectItem key={tag.id} value={tag.id.toString()}>

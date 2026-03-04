@@ -4,15 +4,15 @@ export { default as BuildingSectionDetailPage } from "@/features/objects/compone
 export { default as TasksPage } from "@/features/tasks/components/TasksPage";
 export { default as ResourcesPage } from "@/features/resources/components/ResourcesPage";
 export { ResourceBoardPage } from "@/features/resources/pages/resourceBoardPage";
-export { default as ResourceEstimatesPage } from "@/features/resource-estimates/components/ResourceEstimatesPage";
 export { default as FinancePage } from "@/features/finance/components/FinancePage";
 export { default as PermissionsPage } from "@/features/permissions/components/PermissionsPage";
-export { default as RequestsPage } from "@/features/requests/components/RequestsPage";
 export { default as ReportsPage } from "@/features/reports/components/ReportsPage";
 export { default as ContractorsPage } from "@/features/contractors/components/ContractorsPage";
+export { default as ContractorDetailPage } from "@/features/contractors/components/ContractorDetailPage";
 export { default as SettingsPage } from "@/features/settings/components/SettingsPage";
 export { default as EmployeesPage } from "@/features/employees/components/EmployeesPage";
 export { default as ChiefsPage } from "@/features/chiefs/components/ChiefsPage";
+export { default as ChiefsDetailPage } from "@/features/chiefs/components/ChiefDetailPage";
 export { default as LoginPage } from "@/features/auth/components/LoginPage";
 export { default as ProtectedRoute } from "@/components/common/ProtectedRoute";
 export { default as TasksBoardPage } from "@/features/tasks/pages/board/components/TasksBoardPage";

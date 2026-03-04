@@ -1,18 +1,21 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback } from 'react';
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback } from "react";
 import {
   getMoneyRequisitions,
   updateMoneyRequisitionStatus,
-} from '../api/moneyRequisitionsApi';
+} from "../api/moneyRequisitionsApi";
 import type {
   MoneyRequisitionItem,
   MoneyRequisitionStatus,
   MoneyBoardFiltersType,
-} from '../types';
+} from "../types";
 
-const QUERY_KEY = ['money-requisitions'];
+const QUERY_KEY = ["money-requisitions"];
 
-function getDateRangeFromPreset(preset: 7 | 15 | 30): { from: string; to: string } {
+function getDateRangeFromPreset(preset: 7 | 15 | 30): {
+  from: string;
+  to: string;
+} {
   const to = new Date();
   const from = new Date();
   from.setDate(from.getDate() - preset);
@@ -26,11 +29,15 @@ function buildParams(
   status: MoneyRequisitionStatus,
   filters: MoneyBoardFiltersType,
   page: number,
-  size: number
+  size: number,
 ) {
   let from: string | undefined;
   let to: string | undefined;
-  if (filters.datePreset === 7 || filters.datePreset === 15 || filters.datePreset === 30) {
+  if (
+    filters.datePreset === 7 ||
+    filters.datePreset === 15 ||
+    filters.datePreset === 30
+  ) {
     const range = getDateRangeFromPreset(filters.datePreset);
     from = range.from;
     to = range.to;
@@ -45,6 +52,7 @@ function buildParams(
     buildingId: filters.buildingId ?? undefined,
     userId: filters.userId ?? undefined,
     search: filters.search || undefined,
+    type: filters.type ?? undefined,
     page,
     size,
   };
@@ -52,38 +60,38 @@ function buildParams(
 
 export function useMoneyRequisitionsBoard(
   filters: MoneyBoardFiltersType,
-  showArchived = false
+  showArchived = false,
 ) {
   const queryClient = useQueryClient();
   const size = 100;
-  const statusFilter = filters.statusFilter ?? 'all';
-  const fetchPending = statusFilter === 'all' || statusFilter === 'PENDING';
-  const fetchAccepted = statusFilter === 'all' || statusFilter === 'ACCEPTED';
+  const statusFilter = filters.statusFilter ?? "all";
+  const fetchPending = statusFilter === "all" || statusFilter === "PENDING";
+  const fetchAccepted = statusFilter === "all" || statusFilter === "ACCEPTED";
   const fetchArchived =
-    showArchived && (statusFilter === 'all' || statusFilter === 'ARCHIVED');
+    showArchived && (statusFilter === "all" || statusFilter === "ARCHIVED");
 
   const pendingQuery = useQuery({
-    queryKey: [...QUERY_KEY, 'PENDING', filters, 0, size],
+    queryKey: [...QUERY_KEY, "PENDING", filters, 0, size],
     queryFn: () =>
-      getMoneyRequisitions(buildParams('PENDING', filters, 0, size)),
-    staleTime: 60 * 1000,
+      getMoneyRequisitions(buildParams("PENDING", filters, 0, size)),
     enabled: fetchPending,
+    staleTime: 0,
   });
 
   const acceptedQuery = useQuery({
-    queryKey: [...QUERY_KEY, 'ACCEPTED', filters, 0, size],
+    queryKey: [...QUERY_KEY, "ACCEPTED", filters, 0, size],
     queryFn: () =>
-      getMoneyRequisitions(buildParams('ACCEPTED', filters, 0, size)),
-    staleTime: 60 * 1000,
+      getMoneyRequisitions(buildParams("ACCEPTED", filters, 0, size)),
     enabled: fetchAccepted,
+    staleTime: 0,
   });
 
   const archivedQuery = useQuery({
-    queryKey: [...QUERY_KEY, 'ARCHIVED', filters, 0, size],
+    queryKey: [...QUERY_KEY, "ARCHIVED", filters, 0, size],
     queryFn: () =>
-      getMoneyRequisitions(buildParams('ARCHIVED', filters, 0, size)),
-    staleTime: 60 * 1000,
+      getMoneyRequisitions(buildParams("ARCHIVED", filters, 0, size)),
     enabled: fetchArchived,
+    staleTime: 0,
   });
 
   const pending = pendingQuery.data?.data ?? [];
@@ -91,7 +99,9 @@ export function useMoneyRequisitionsBoard(
   const archived = archivedQuery.data?.data ?? [];
 
   const loading =
-    pendingQuery.isLoading || acceptedQuery.isLoading || archivedQuery.isLoading;
+    pendingQuery.isLoading ||
+    acceptedQuery.isLoading ||
+    archivedQuery.isLoading;
   const isFetching =
     pendingQuery.isFetching ||
     acceptedQuery.isFetching ||
@@ -103,9 +113,15 @@ export function useMoneyRequisitionsBoard(
     async (showLoading = true) => {
       if (!showLoading) {
         await Promise.all([
-          queryClient.invalidateQueries({ queryKey: [...QUERY_KEY, 'PENDING'] }),
-          queryClient.invalidateQueries({ queryKey: [...QUERY_KEY, 'ACCEPTED'] }),
-          queryClient.invalidateQueries({ queryKey: [...QUERY_KEY, 'ARCHIVED'] }),
+          queryClient.invalidateQueries({
+            queryKey: [...QUERY_KEY, "PENDING"],
+          }),
+          queryClient.invalidateQueries({
+            queryKey: [...QUERY_KEY, "ACCEPTED"],
+          }),
+          queryClient.invalidateQueries({
+            queryKey: [...QUERY_KEY, "ARCHIVED"],
+          }),
         ]);
         return;
       }
@@ -115,7 +131,7 @@ export function useMoneyRequisitionsBoard(
         archivedQuery.refetch(),
       ]);
     },
-    [queryClient, pendingQuery, acceptedQuery, archivedQuery]
+    [queryClient, pendingQuery, acceptedQuery, archivedQuery],
   );
 
   const handleStatusChange = useCallback(
@@ -123,7 +139,7 @@ export function useMoneyRequisitionsBoard(
       await updateMoneyRequisitionStatus(item.id, newStatus);
       await refetch(false);
     },
-    [refetch]
+    [refetch],
   );
 
   return {

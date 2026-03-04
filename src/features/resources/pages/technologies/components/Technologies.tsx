@@ -1,124 +1,94 @@
-import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
-import { Input } from '@/components/ui/input';
-import { Star, Eye, Upload, Check, X, Trash2, Loader2 } from 'lucide-react';
-import { updateFavorite } from '@/features/resource-estimates/api/resourcesapi';
-import { useCategories } from '@/hooks/common/useCategories';
-import { useBuildings } from '@/hooks/common/useBuildings';
-import { useUnits } from '@/hooks/common/useUnits';
-import type { DataTableConfig } from '@/components/common/DataTable/types';
+/**
+ * Texnikalar sahifasi: filtrlash, infinite scroll, inline qo‘shish/tahrirlash, o‘chirish, rasm, favorit.
+ * Ma’lumot useTechnologiesData, jadval useTechniqueTableConfig orqali.
+ */
+import { useState, useMemo, useCallback, useRef } from "react";
+import { Loader2 } from "lucide-react";
+import { updateFavorite } from "@/features/resources/api/favoritesApi";
+import { useCategories } from "@/hooks/common/useCategories";
+import { useUserBuildings } from "@/hooks/common/useBuildings";
+import { useUnits } from "@/hooks/common/useUnits";
 import type {
   TechniqueCreateRequest,
   TechniqueItem,
-} from '../types/techniqueTypes';
+  TechniqueUpdateRequest,
+} from "../types/techniqueTypes";
 import {
-  techniquesGet,
   techniqueCreate,
   techniqueUpdate,
   techniqueDelete,
-} from '../api/techniqueapi';
-import { DataTable } from '@/components/common/DataTable';
-import { useAppToast } from '@/components/common/Toast';
-import { api } from '@/shared/lib/axios';
-import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
-import { useTechniqueColumns } from '../hooks/useTechniqueColumns';
-import { ResourceFilterBar } from '@/features/resources/components/ResourceFilterBar';
-import { ImageUploadDialog } from '@/features/resources/components/ImageUploadDialog';
-import { ImagePreviewDialog } from '@/features/resources/components/ImagePreviewDialog';
-import { useDynamicHeight } from '@/hooks/useDynamicHeight';
-import { MaterialDeleteDialog } from '../../materials/components/MaterialDeleteDialog';
-import { useAuthStore } from '@/features/auth/store/useAuthStore';
+} from "../api/techniqueapi";
+import { DataTable } from "@/components/common/DataTable";
+import { useAppToast } from "@/components/common/Toast";
+import { api } from "@/shared/lib/axios";
+import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
+import { useTechniqueColumns } from "../hooks/useTechniqueColumns";
+import { useTechniqueTableConfig } from "../hooks/useTechniqueTableConfig";
+import { useTechnologiesData } from "../hooks/useTechnologiesData";
+import { TechnologiesLoadingState } from "./TechnologiesLoadingState";
+import { ResourceFilterBar } from "@/features/resources/components/ResourceFilterBar";
+import { ImageUploadDialog } from "@/features/resources/components/ImageUploadDialog";
+import { ImagePreviewDialog } from "@/features/resources/components/ImagePreviewDialog";
+import { useDynamicHeight } from "@/hooks/useDynamicHeight";
+import { MaterialDeleteDialog } from "../../materials/components/MaterialDeleteDialog";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
+import {
+  MaterialDialog,
+  type MaterialFormValues,
+  type MaterialInitialValues,
+} from "../../materials/components/MaterialDialog";
+import { getResourceTypeById } from "@/features/resources/api/resourceBoardApi";
 
 const Technologies = () => {
-  // Filter States (localStorage'da saqlanmaydi)
-  const [searchQuery, setSearchQuery] = useState('');
-  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
-  const [selectedBuilding, setSelectedBuilding] = useState<string>('all');
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [selectedUnit, setSelectedUnit] = useState<string>('all');
-  // Lazy loading (default 20 ta yuklash)
-  const [allData, setAllData] = useState<TechniqueItem[]>([]);
-  const [page, setPage] = useState(0);
-  const [hasMore, setHasMore] = useState(true);
-  const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [totalCount, setTotalCount] = useState(0);
-  const observerTarget = useRef<HTMLDivElement | null>(null);
-  const [size] = useState(20);
+  const toast = useAppToast();
   const { user } = useAuthStore();
 
-  // Debounce search query - API so'rovlarni kamaytirish uchun
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearchQuery(searchQuery);
-      setPage(0); // Reset to first page when search changes
-    }, 500); // 500ms debounce delay
+  // ========== Data (filters + infinite list) ==========
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const data = useTechnologiesData({ scrollRootRef: scrollContainerRef });
+  const {
+    searchQuery,
+    setSearchQuery,
+    selectedBuilding,
+    selectedCategory,
+    selectedUnit,
+    sorts,
+    allData,
+    loading,
+    loadingMore,
+    hasMore,
+    totalCount,
+    observerRef,
+    refetch,
+    handleBuildingChange,
+    handleCategoryChange,
+    handleUnitChange,
+    handleSortChange,
+  } = data;
 
-    return () => clearTimeout(timer);
-  }, [searchQuery]);
-
-  // Sort States
-  const [sorts, setSorts] = useState<
-    Array<{ field: string; direction: 'asc' | 'desc' }>
-  >([]);
-
-  // Column visibility dialog
-  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
-    useState(false);
-
-  const [isAddingNew, setIsAddingNew] = useState(false);
-  const [newTechnique, setNewTechnique] = useState<TechniqueCreateRequest>({
-    name: '',
-    code: '',
-    category: '',
-    unit: '',
-    type: 'TECHNIQUE',
-  });
-  const [editingId, setEditingId] = useState<number | null>(null);
-  const [editingData, setEditingData] = useState<TechniqueCreateRequest | null>(
-    null
-  );
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [selectedIds, setSelectedIds] = useState<number[]>([]);
-  const [selectAll, setSelectAll] = useState<boolean>(false);
-
-  // Image states
-  const [imageModalOpen, setImageModalOpen] = useState(false);
-  const [imagePreviewUrl, setImagePreviewUrl] = useState<string>('');
-  const [imageUploadDialogOpen, setImageUploadDialogOpen] = useState(false);
-  const [selectedImageRow, setSelectedImageRow] =
-    useState<TechniqueItem | null>(null);
-  const [imageFile, setImageFile] = useState<File | null>(null);
-
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [selectedMaterial, setSelectedMaterial] =
-    useState<TechniqueItem | null>(null);
-
-  const toast = useAppToast();
   const { categoriesAll } = useCategories();
-  const { buildings } = useBuildings();
+  const { buildings } = useUserBuildings();
   const { unit } = useUnits();
 
-  // Memoize filter options to prevent unnecessary re-renders
   const buildingOptions = useMemo(
     () =>
       buildings?.map((item: any) => ({
         id: item.id,
         name: item.name,
         value: item.id.toString(),
-      })) || [],
-    [buildings]
+      })) ?? [],
+    [buildings],
   );
-
   const categoryOptionsForSelect = useMemo(
     () =>
       categoriesAll?.map((cat: any) => ({
         id: cat.id,
         name: cat.name,
         value: cat.id.toString(),
-      })) || [],
-    [categoriesAll]
+        label: cat.name,
+      })) ?? [],
+    [categoriesAll],
   );
-
   const unitOptionsForSelect = useMemo(
     () =>
       unit?.map((u: any) => ({
@@ -126,234 +96,220 @@ const Technologies = () => {
         name: u.code,
         code: u.code,
         value: u.id.toString(),
-      })) || [],
-    [unit]
+      })) ?? [],
+    [unit],
   );
 
-  // TECHNIQUE larni sahifalar bo'yicha olish helperi
-  const fetchTechniquesPage = useCallback(
-    async (pageNum: number) => {
-      const params: any = {
-        page: pageNum,
-        size,
-        search: debouncedSearchQuery,
-        type: 'TECHNIQUE',
-        buildingId:
-          selectedBuilding !== 'all' ? Number(selectedBuilding) : undefined,
-        categoryId:
-          selectedCategory !== 'all' ? Number(selectedCategory) : undefined,
-        unitId: selectedUnit !== 'all' ? Number(selectedUnit) : undefined,
-        sorts: sorts.length > 0 ? sorts : undefined,
-      };
-
-      const res = await techniquesGet(params);
-      const dataWithId = (res.data || []).map((item) => ({
-        ...item,
-        id: item.resourceTypeId,
-      }));
-
-      return {
-        items: dataWithId,
-        total: res.metadata?.total || 0,
-      };
-    },
-    [
-      size,
-      debouncedSearchQuery,
-      selectedBuilding,
-      selectedCategory,
-      selectedUnit,
-      sorts,
-    ]
-  );
-
-  // Unit options for EditableCombobox
   const unitOptions = useMemo(
     () =>
       unit?.map((u: any) => ({
+        value: u.code,
         label: u.code,
-        value: u.code, // string value
-      })) || [],
-    [unit]
+      })) ?? [],
+    [unit],
   );
 
-  // Category options for EditableCombobox
   const categoryOptions = useMemo(
     () =>
-      categoriesAll?.map((cat: any) => ({
-        label: cat.name,
-        value: cat.name, // string value
-      })) || [],
-    [categoriesAll]
+      categoriesAll?.map((c: any) => ({
+        value: c.name,
+        label: c.name,
+      })) ?? [],
+    [categoriesAll],
   );
 
-  // Lazy load uchun sahifalar bo'yicha fetch va holatni boshqarish
-  useEffect(() => {
-    let cancelled = false;
-
-    const load = async () => {
-      if (page === 0) {
-        setLoading(true);
-        setLoadingMore(false);
-      } else {
-        setLoadingMore(true);
-      }
-
-      try {
-        const { items, total } = await fetchTechniquesPage(page);
-        if (cancelled) return;
-
-        setTotalCount(total);
-
-        if (page === 0) {
-          setAllData(items);
-          setHasMore(items.length < total);
-          setTimeout(() => setLoading(false), 0);
-        } else {
-          setAllData((prev) => {
-            const merged = [...prev, ...items];
-            setHasMore(merged.length < total);
-            return merged;
-          });
-          setLoadingMore(false);
-        }
-      } catch (error: any) {
-        if (error?.name === 'CanceledError' || error?.name === 'AbortError') {
-          return;
-        }
-        console.error('[Technologies] Error fetching techniques:', error);
-        if (page === 0) {
-          setAllData([]);
-          setHasMore(false);
-          setLoading(false);
-        } else {
-          setLoadingMore(false);
-        }
-      }
-    };
-
-    load();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [page, fetchTechniquesPage]);
-
-  // Infinite scroll uchun IntersectionObserver
-  useEffect(() => {
-    if (!observerTarget.current || !hasMore || loading) {
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (entry.isIntersecting && hasMore && !loading && !loadingMore) {
-          setPage((prev) => prev + 1);
-        }
-      },
-      { threshold: 0.1 }
-    );
-
-    const currentTarget = observerTarget.current;
-    observer.observe(currentTarget);
-
-    return () => {
-      if (currentTarget) {
-        observer.unobserve(currentTarget);
-      }
-    };
-  }, [hasMore, loading, loadingMore, allData.length]);
+  // ========== Add / edit / delete / image state ==========
+  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
+    useState(false);
+  const [isAddingNew, setIsAddingNew] = useState(false);
+  const [newTechnique, setNewTechnique] = useState<TechniqueCreateRequest>({
+    name: "",
+    code: "",
+    category: "",
+    unit: "",
+    type: "TECHNIQUE",
+  });
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editingData, setEditingData] = useState<TechniqueCreateRequest | null>(
+    null,
+  );
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [selectAll, setSelectAll] = useState(false);
+  const [imageModalOpen, setImageModalOpen] = useState(false);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState("");
+  const [imageUploadDialogOpen, setImageUploadDialogOpen] = useState(false);
+  const [selectedImageRow, setSelectedImageRow] =
+    useState<TechniqueItem | null>(null);
+  const [imageDeleteLoading, setImageDeleteLoading] = useState(false);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [selectedMaterial, setSelectedMaterial] =
+    useState<TechniqueItem | null>(null);
+  const [formDialogOpen, setFormDialogOpen] = useState(false);
+  const [formMode, setFormMode] = useState<"create" | "edit">("create");
+  const [formInitialValues, setFormInitialValues] =
+    useState<Partial<MaterialInitialValues>>();
+  const filtersRef = useRef<HTMLDivElement>(null);
+  const tableHeight = useDynamicHeight(
+    filtersRef as React.RefObject<HTMLElement>,
+    {
+      minHeight: 400,
+      topOffset: 0,
+    },
+  );
 
   const tableData = useMemo(
     () =>
       isAddingNew
         ? ([
             {
-              id: 'new' as any,
+              id: "new" as any,
               favorite: false,
               code: newTechnique.code,
               materialType: newTechnique.name,
-              categoryName: '',
-              unit: '',
+              categoryName: "",
+              unit: "",
               amount: 0,
               price: 0,
-              moneyType: '',
-              sourceName: '',
-              createdAt: '',
+              moneyType: "",
+              sourceName: "",
+              createdAt: "",
               resourceTypeId: 0,
             } as unknown as TechniqueItem,
             ...allData,
           ] as TechniqueItem[])
         : allData,
-    [isAddingNew, newTechnique.code, newTechnique.name, allData]
+    [isAddingNew, newTechnique.code, newTechnique.name, allData],
   );
 
-  // CRUD wrapperlar – API chaqiruvlari va keyin birinchi sahifani qayta yuklash
+  const handleSubmit = async (values: MaterialFormValues) => {
+    if (formMode === "create") {
+      const data: TechniqueCreateRequest = {
+        name: values.name,
+        code: values.code,
+        category: values.category,
+        unit: values.unit,
+        type: "TECHNIQUE",
+      };
+      const res = await createTechnique(data);
+      if (res.success) {
+        toast.success("Муваффақиятли", " Техника яратилди");
+      } else {
+        toast.error(
+          "Хатолик",
+          res.error ?? "Техника яратишда хатолик юз берди",
+        );
+      }
+    } else {
+      const data: TechniqueUpdateRequest = {
+        name: values.name,
+        code: values.code,
+        category: values.category,
+        unit: values.unit,
+        type: "TECHNIQUE",
+      };
+      const res = await updateTechnique(selectedMaterial?.id!, data);
+      if (res.success) {
+        toast.success("Муваффақиятли", "Техника янгиланди");
+      } else {
+        toast.error(
+          "Хатолик",
+          res.error ?? "Техника янгилашда хатолик юз берди",
+        );
+      }
+    }
+  };
+
+  const handleOpenEdit = async (instrument: TechniqueItem) => {
+    setSelectedMaterial(instrument);
+    setFormMode("edit");
+    try {
+      const data = await getResourceTypeById(instrument.id);
+
+      // id orqali categorydan name topamiz
+      const categoryName =
+        categoriesAll?.find((c: any) => c.id === data.category_id)?.name ?? "";
+
+      setFormInitialValues({
+        name: data.name,
+        code: data.code,
+        category: categoryName,
+        unit: instrument.unit,
+      });
+    } catch (e) {
+      toast.error("Хатолик", "Маълумот юклашда хатолик юз берди");
+      return;
+    }
+    setFormDialogOpen(true);
+  };
+
+  const handleOpenCreate = () => {
+    setFormMode("create");
+    setFormInitialValues(undefined);
+    setFormDialogOpen(true);
+  };
+
   const createTechnique = useCallback(
-    async (data: TechniqueCreateRequest) => {
+    async (payload: TechniqueCreateRequest) => {
       try {
-        await techniqueCreate(data);
-        setPage(0);
+        await techniqueCreate(payload);
+        refetch();
         return { success: true };
       } catch (err: any) {
-        console.error('Create Error:', err);
+        console.error("Create Error:", err);
         return { success: false, error: err.message };
       }
     },
-    []
+    [refetch],
   );
 
   const updateTechnique = useCallback(
-    async (id: number, data: TechniqueCreateRequest) => {
+    async (id: number, payload: TechniqueCreateRequest) => {
       try {
-        await techniqueUpdate(id, data as any);
-        setPage(0);
+        await techniqueUpdate(id, payload as any);
+        refetch();
         return { success: true };
       } catch (err: any) {
-        console.error('Update Error:', err);
+        console.error("Update Error:", err);
         return { success: false, error: err.message };
       }
     },
-    []
+    [refetch],
   );
 
-  const deleteTechnique = useCallback(async (id: number) => {
-    try {
-      await techniqueDelete(id);
-      setPage(0);
-      return { success: true };
-    } catch (err: any) {
-      console.error('Delete Error:', err);
-      return { success: false, error: err.message };
-    }
-  }, []);
+  const deleteTechnique = useCallback(
+    async (id: number) => {
+      try {
+        await techniqueDelete(id);
+        refetch();
+        return { success: true };
+      } catch (err: any) {
+        console.error("Delete Error:", err);
+        return { success: false, error: err.message };
+      }
+    },
+    [refetch],
+  );
 
-  // ======================================
-  // CRUD HANDLERS (config dan oldin yaratilishi kerak)
-  // ======================================
   const handleFavoriteToggle = useCallback(
     async (item: TechniqueItem) => {
       try {
         await updateFavorite(
-          'ResourceTypeEntity',
+          "ResourceTypeEntity",
           item.resourceTypeId,
-          !Boolean(item.favorite)
+          !Boolean(item.favorite),
         );
-        // Favorite o'zgarganda birinchi sahifani qayta yuklaymiz
-        setPage(0);
+        refetch();
       } catch {}
     },
-    []
+    [refetch],
   );
 
-  // ======================================
-  // IMAGE HANDLERS
-  // ======================================
-  const handleImageClick = useCallback((url: string) => {
-    if (!url || url.trim() === '') {
-      return;
-    }
+  // ========== Image handlers ==========
+  const handleImageClick = useCallback((url: string, row: TechniqueItem) => {
+    if (!url || url.trim() === "") return;
+    setSelectedImageRow(row);
     setImagePreviewUrl(url);
     setImageModalOpen(true);
   }, []);
@@ -363,30 +319,56 @@ const Technologies = () => {
     setImageUploadDialogOpen(true);
   }, []);
 
+  const handleImageDelete = useCallback(async () => {
+    if (!selectedImageRow?.resourceTypeId) return;
+    setImageDeleteLoading(true);
+    try {
+      await api.delete(
+        `/images?type=ResourceTypeEntity&id=${selectedImageRow.resourceTypeId}`,
+      );
+      toast.success("Муваффақиятли", "Расм ўчирилди");
+      setImageModalOpen(false);
+      setSelectedImageRow(null);
+      refetch();
+    } catch (e: any) {
+      toast.error(
+        "Хатолик",
+        e?.response?.data?.message ?? "Расм ўчиришда хатолик",
+      );
+    } finally {
+      setImageDeleteLoading(false);
+    }
+  }, [selectedImageRow, toast, refetch]);
+
+  const handlePreviewChangeImage = useCallback(() => {
+    setImageModalOpen(false);
+    setImageUploadDialogOpen(true);
+  }, []);
+
   const validate = useCallback((data: TechniqueCreateRequest): boolean => {
     const newErrors: Record<string, string> = {};
-    if (!data.name.trim()) newErrors.name = 'Техника номи киритилиши шарт';
-    if (!data.code.trim()) newErrors.code = 'Код киритилиши шарт';
+    if (!data.name.trim()) newErrors.name = "Техника номи киритилиши шарт";
+    if (!data.code.trim()) newErrors.code = "Код киритилиши шарт";
     if (!data.category || !data.category.trim())
-      newErrors.category = 'Категория танланиши шарт';
+      newErrors.category = "Категория танланиши шарт";
     if (!data.unit || !data.unit.trim())
-      newErrors.unit = 'Бирлик танланиши шарт';
+      newErrors.unit = "Бирлик танланиши шарт";
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   }, []);
 
-  const handleStartAddNew = useCallback(() => {
-    setIsAddingNew(true);
-    setEditingId(null);
-    setNewTechnique({
-      name: '',
-      code: '',
-      category: '',
-      unit: '',
-      type: 'TECHNIQUE',
-    });
-    setErrors({});
-  }, []);
+  // const handleStartAddNew = useCallback(() => {
+  //   setIsAddingNew(true);
+  //   setEditingId(null);
+  //   setNewTechnique({
+  //     name: "",
+  //     code: "",
+  //     category: "",
+  //     unit: "",
+  //     type: "TECHNIQUE",
+  //   });
+  //   setErrors({});
+  // }, []);
 
   const handleSaveNew = useCallback(async () => {
     if (!validate(newTechnique)) return;
@@ -394,42 +376,42 @@ const Technologies = () => {
     if (result.success) {
       setIsAddingNew(false);
       setNewTechnique({
-        name: '',
-        code: '',
-        category: '',
-        unit: '',
-        type: 'TECHNIQUE',
+        name: "",
+        code: "",
+        category: "",
+        unit: "",
+        type: "TECHNIQUE",
       });
       setErrors({});
     } else {
-      setErrors({ submit: result.error || 'Хатолик юз берди' });
+      setErrors({ submit: result.error || "Хатолик юз берди" });
     }
   }, [newTechnique, validate, createTechnique]);
 
   const handleCancelNew = useCallback(() => {
     setIsAddingNew(false);
     setNewTechnique({
-      name: '',
-      code: '',
-      category: '',
-      unit: '',
-      type: 'TECHNIQUE',
+      name: "",
+      code: "",
+      category: "",
+      unit: "",
+      type: "TECHNIQUE",
     });
     setErrors({});
   }, []);
 
-  const handleStartEdit = useCallback((item: TechniqueItem) => {
-    setEditingId(item.resourceTypeId);
-    setEditingData({
-      name: item.materialType,
-      code: item.code,
-      category: '',
-      unit: item.unit || '',
-      type: 'TECHNIQUE',
-    });
-    setIsAddingNew(false);
-    setErrors({});
-  }, []);
+  // const handleStartEdit = useCallback((item: TechniqueItem) => {
+  //   setEditingId(item.resourceTypeId);
+  //   setEditingData({
+  //     name: item.materialType,
+  //     code: item.code,
+  //     category: "",
+  //     unit: item.unit || "",
+  //     type: "TECHNIQUE",
+  //   });
+  //   setIsAddingNew(false);
+  //   setErrors({});
+  // }, []);
 
   const handleSaveEdit = useCallback(
     async (id: number) => {
@@ -440,10 +422,10 @@ const Technologies = () => {
         setEditingData(null);
         setErrors({});
       } else {
-        setErrors({ submit: result.error || 'Хатолик юz berdi' });
+        setErrors({ submit: result.error || "Хатолик юz berdi" });
       }
     },
-    [editingData, validate, updateTechnique]
+    [editingData, validate, updateTechnique],
   );
 
   const handleCancelEdit = useCallback(() => {
@@ -467,31 +449,39 @@ const Technologies = () => {
     setSelectedMaterial(null);
   };
 
-  // Handle sort change
-  const handleSortChange = useCallback(
-    (newSorts: Array<{ field: string; direction: 'asc' | 'desc' }>) => {
-      setSorts(newSorts);
-      setPage(0); // Reset to first page when sorting changes
-    },
-    []
-  );
+  // const handleRowClick = useCallback(
+  //   (row: TechniqueItem) => {
+  //     if ((row as any).id === "new") return;
+  //     const isEditing = editingId === (row as any).resourceTypeId;
+  //     if (!isEditing && editingId === null) handleStartEdit(row);
+  //   },
+  //   [editingId, handleStartEdit],
+  // );
 
-  // Memoize row click handler
-  const handleRowClick = useCallback(
-    (row: TechniqueItem) => {
-      if ((row as any).id === ('new' as any)) return;
-      const isEditing = editingId === (row as any).resourceTypeId;
-      if (!isEditing && editingId === null) {
-        handleStartEdit(row as any);
-      }
-    },
-    [editingId, handleStartEdit]
-  );
+  const config = useTechniqueTableConfig({
+    user,
+    canRequestResource: false,
+    editingId,
+    editingData,
+    setEditingData,
+    newTechnique,
+    setNewTechnique,
+    errors,
+    handleFavoriteToggle,
+    handleImageClick,
+    handleImageUploadClick,
+    handleSaveNew,
+    handleCancelNew,
+    handleSaveEdit,
+    handleCancelEdit,
+    handleDeleteClick,
+    handleSortChange,
+    onRowClick: handleOpenEdit,
+  });
 
-  // Memoize select handlers
   const handleSelectRow = useCallback(
     (id: number | string) => {
-      if (id === ('new' as any)) return;
+      if (id === ("new" as any)) return;
       setSelectedIds((prev) => {
         const exists = prev.includes(Number(id));
         const next = exists
@@ -501,7 +491,7 @@ const Technologies = () => {
         return next;
       });
     },
-    [allData.length]
+    [allData.length],
   );
 
   const handleSelectAll = useCallback(
@@ -515,300 +505,9 @@ const Technologies = () => {
         setSelectAll(false);
       }
     },
-    [allData]
+    [allData],
   );
 
-  const config: DataTableConfig<TechniqueItem> = useMemo(
-    () => ({
-      columns: [
-        {
-          id: 'favorite',
-          label: '',
-          accessor: 'favorite' as any,
-          width: 5,
-          sortable: true,
-          render: (_v, row) => (
-            <div
-              onClick={(e) => {
-                e.stopPropagation();
-                handleFavoriteToggle(row as any);
-              }}
-              className="flex items-center justify-center py-1"
-            >
-              {(row as any).id === ('new' as any) ? null : (
-                <Star
-                  className={`size-4 cursor-pointer ${
-                    row.favorite
-                      ? 'text-yellow-500 fill-yellow-500'
-                      : 'text-gray-400'
-                  }`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleFavoriteToggle(row as any);
-                  }}
-                />
-              )}
-            </div>
-          ),
-        },
-        {
-          id: 'image',
-          label: 'Расм',
-          accessor: 'url' as any,
-          width: 6,
-          visible: (user && !user.roles.some(role => ['FOREMAN', 'SUPPLIER'].includes(role))) ?? false,
-          render: (url: string, row: TechniqueItem) => {
-            const hasImage = url && url.trim() !== '';
-            return (
-              <div className="flex items-center justify-center py-0.5">
-                <div
-                  className="w-[40px] h-[40px] border border-gray-300 rounded-md overflow-hidden cursor-pointer group relative bg-gray-50 flex items-center justify-center"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (hasImage) {
-                      handleImageClick(url);
-                    } else {
-                      handleImageUploadClick(row);
-                    }
-                  }}
-                >
-                  {hasImage ? (
-                    <>
-                      <img
-                        src={url}
-                        alt="Rasm"
-                        className="w-full h-full object-cover"
-                      />
-                      <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100">
-                        <Eye className="text-white" size={20} />
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <Upload className="text-gray-400" size={20} />
-                      <div className="absolute inset-0 bg-gray-200 bg-opacity-0 group-hover:bg-opacity-30 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100">
-                        <Upload className="text-gray-600" size={20} />
-                      </div>
-                    </>
-                  )}
-                </div>
-              </div>
-            );
-          },
-        },
-        {
-          id: 'materialType',
-          label: 'Техника номи',
-          accessor: 'materialType',
-          width: 20,
-          sortable: true,
-          render: (v, row) => {
-            const isNew = (row as any).id === ('new' as any);
-            const isEditing = editingId === (row as any).resourceTypeId;
-            if (isNew)
-              return (
-                <Input
-                  value={newTechnique.name}
-                  onClick={(e) => e.stopPropagation()}
-                  onChange={(e) =>
-                    setNewTechnique({ ...newTechnique, name: e.target.value })
-                  }
-                  className={`h-8 ${errors.name ? 'border-red-500' : ''}`}
-                  placeholder="Техника номи"
-                />
-              );
-            if (isEditing)
-              return (
-                <Input
-                  value={editingData?.name || ''}
-                  onClick={(e) => e.stopPropagation()}
-                  onChange={(e) =>
-                    setEditingData({ ...editingData!, name: e.target.value })
-                  }
-                  className={`h-8 ${errors.name ? 'border-red-500' : ''}`}
-                />
-              );
-            return (
-              <div className="px-2 py-0.5" title={v}>
-                {String(v).slice(0, 30)}
-                {String(v).length > 30 ? '...' : ''}
-              </div>
-            );
-          },
-        },
-        {
-          id: 'planAmount',
-          label: 'Смета',
-          accessor: 'planAmount',
-          width: 10,
-          sortable: true,
-          render: (v) => (
-            <div className="px-2 py-0.5">
-              {v != null
-                ? Number(v).toLocaleString('en-US', {
-                    minimumFractionDigits: 0,
-                    maximumFractionDigits: 0,
-                  })
-                : 0}
-            </div>
-          ),
-        },
-        {
-          id: 'usedAmount',
-          label: 'Ишлатилган',
-          accessor: 'usedAmount',
-          width: 10,
-          sortable: true,
-          render: (v) => (
-            <div className="px-2 py-0.5">
-              {v != null
-                ? Number(v).toLocaleString('en-US', {
-                    minimumFractionDigits: 0,
-                    maximumFractionDigits: 0,
-                  })
-                : 0}
-            </div>
-          ),
-        },
-        {
-          id: 'amount',
-          label: 'Омборда',
-          accessor: 'amount',
-          width: 10,
-          sortable: true,
-          render: (v) => (
-            <div className="px-2 py-0.5">
-              {v != null
-                ? Number(v).toLocaleString('en-US', {
-                    minimumFractionDigits: 0,
-                    maximumFractionDigits: 0,
-                  })
-                : 0}
-            </div>
-          ),
-        },
-        {
-          id: 'progressAmount',
-          label: 'Жараёнда',
-          accessor: 'progressAmount',
-          width: 10,
-          sortable: true,
-          render: (v) => (
-            <div className="px-2 py-0.5">
-              {v != null
-                ? Number(v).toLocaleString('en-US', {
-                    minimumFractionDigits: 0,
-                    maximumFractionDigits: 0,
-                  })
-                : 0}
-            </div>
-          ),
-        },
-        {
-          id: 'pendingAmount',
-          label: 'Кутилмоқда',
-          accessor: 'pendingAmount',
-          width: 10,
-          sortable: true,
-          render: (v) => (
-            <div className="px-2 py-0.5">
-              {v != null
-                ? Number(v).toLocaleString('en-US', {
-                    minimumFractionDigits: 0,
-                    maximumFractionDigits: 0,
-                  })
-                : 0}
-            </div>
-          ),
-        },
-        {
-          id: 'planRestAmount',
-          label: 'Смета қолдиғи',
-          accessor: 'planRestAmount',
-          width: 10,
-          sortable: true,
-          render: (v) => (
-            <div className="px-2 py-0.5">
-              {v != null
-                ? Number(v).toLocaleString('en-US', {
-                    minimumFractionDigits: 0,
-                    maximumFractionDigits: 0,
-                  })
-                : 0}
-            </div>
-          ),
-        },
-      ],
-      actions:
-        user && !user.roles.includes('FOREMAN')
-          ? [
-              {
-                label: 'Сақлаш',
-                icon: <Check className="w-4 h-4 text-green-600" />,
-                onClick: () => handleSaveNew(),
-                show: (row) => (row as any).id === ('new' as any),
-                variant: 'ghost',
-              },
-              {
-                label: 'Бекор қилиш',
-                icon: <X className="w-4 h-4 text-red-600" />,
-                onClick: () => handleCancelNew(),
-                show: (row) => (row as any).id === ('new' as any),
-                variant: 'ghost',
-              },
-              {
-                label: 'Сақлаш',
-                icon: <Check className="w-4 h-4 text-green-600" />,
-                onClick: (row) => handleSaveEdit((row as any).resourceTypeId),
-                show: (row) => editingId === (row as any).resourceTypeId,
-                variant: 'ghost',
-              },
-              {
-                label: 'Бекор қилиш',
-                icon: <X className="w-4 h-4 text-red-600" />,
-                onClick: () => handleCancelEdit(),
-                show: (row) => editingId === (row as any).resourceTypeId,
-                variant: 'ghost',
-              },
-              {
-                label: 'Ўчириш',
-                icon: <Trash2 className="w-4 h-4 text-red-600" />,
-                onClick: (row) => handleDeleteClick(row as any),
-                show: (row) =>
-                  editingId !== (row as any).resourceTypeId &&
-                  (row as any).id !== ('new' as any),
-                variant: 'destructive',
-              },
-            ]
-          : [],
-      enableSelection: true,
-      enablePagination: false,
-      emptyMessage: 'Ҳеч қандай техника топилмади',
-      onSortChange: handleSortChange,
-      onRowClick: () => {},
-    }),
-    [
-      handleSortChange,
-      editingId,
-      errors,
-      newTechnique,
-      editingData,
-      categoryOptions,
-      unitOptions,
-      handleFavoriteToggle,
-      handleImageClick,
-      handleImageUploadClick,
-      handleSaveNew,
-      handleCancelNew,
-      handleSaveEdit,
-      handleCancelEdit,
-      handleDeleteClick,
-      handleStartEdit,
-      handleRowClick,
-    ]
-  );
-
-  // Column visibility and ordering
   const {
     visibleColumns,
     columnOrder,
@@ -816,56 +515,38 @@ const Technologies = () => {
     onColumnOrderChange,
   } = useTechniqueColumns(config.columns);
 
-  // Refs for measuring filter height
-  const filtersRef = useRef<HTMLDivElement>(null);
-  const tableHeight = useDynamicHeight(
-    filtersRef as React.RefObject<HTMLElement>,
-    {
-      minHeight: 400,
-      topOffset: 0,
-    }
-  );
-
-  // Handle image upload
   const handleImageUpload = useCallback(async () => {
     if (!selectedImageRow || !imageFile) {
-      toast.error('Xatolik', 'Rasm tanlang');
+      toast.error("Xatolik", "Rasm tanlang");
       return;
     }
-
     const formData = new FormData();
-    formData.append('image', imageFile);
-
+    formData.append("image", imageFile);
     try {
       await api.put(
         `/images?type=ResourceTypeEntity&id=${selectedImageRow.resourceTypeId}`,
         formData,
-        {
-          headers: {
-            'Content-Type': 'multipart/form-data',
-          },
-        }
+        { headers: { "Content-Type": "multipart/form-data" } },
       );
-      toast.success('Muvaffaqiyatli', 'Rasm yuklandi');
+      toast.success("Muvaffaqiyatli", "Rasm yuklandi");
       setImageUploadDialogOpen(false);
       setImageFile(null);
       setSelectedImageRow(null);
-      // Rasm yuklanganda ma'lumotlarni yangilash
-      setPage(0);
+      refetch();
     } catch (error: any) {
-      console.error('Upload error:', error);
-      const errorMessage =
-        error?.response?.data?.message || 'Rasm yuklashda xatolik';
-      toast.error('Xatolik', errorMessage);
+      console.error("Upload error:", error);
+      toast.error(
+        "Xatolik",
+        error?.response?.data?.message ?? "Rasm yuklashda xatolik",
+      );
     }
-  }, [selectedImageRow, imageFile, toast]);
+  }, [selectedImageRow, imageFile, toast, refetch]);
 
-  // Handle image file select with validation
   const handleImageFileSelect = useCallback(
     (file: File | null) => {
       if (file) {
         if (file.size > 1024 * 1024) {
-          toast.error('Xatolik', "Rasm hajmi 1MB dan katta bo'lmasligi kerak");
+          toast.error("Xatolik", "Rasm hajmi 1MB dan katta bo'lmasligi kerak");
           return;
         }
         setImageFile(file);
@@ -873,25 +554,11 @@ const Technologies = () => {
         setImageFile(null);
       }
     },
-    [toast]
+    [toast],
   );
 
-  // Filter handlers
-  const handleBuildingChange = useCallback((value: string) => {
-    setSelectedBuilding(value);
-    setPage(0);
-  }, []);
-
-  const handleCategoryChange = useCallback((value: string) => {
-    setSelectedCategory(value);
-    setPage(0);
-  }, []);
-
-  const handleUnitChange = useCallback((value: string) => {
-    setSelectedUnit(value);
-    setPage(0);
-  }, []);
-  const isForeman = user?.roles?.includes('FOREMAN') ?? false;
+  const isForeman = user?.roles?.includes("FOREMAN") ?? false;
+  const isPTO = user?.roles?.includes("PTO") ?? false;
   return (
     <div className="w-full flex flex-col">
       {/* Filters */}
@@ -910,7 +577,7 @@ const Technologies = () => {
           buildingOptions={buildingOptions}
           categoryOptions={categoryOptionsForSelect}
           unitOptions={unitOptionsForSelect}
-          onAddClick={handleStartAddNew}
+          onAddClick={handleOpenCreate}
           isAddingNew={isAddingNew}
           addButtonLabel="Техника қўшиш"
           canCreate={false}
@@ -932,18 +599,13 @@ const Technologies = () => {
         </div>
       )}
 
-      {/* Loading - faqat birinchi yuklanishda */}
       {loading && allData.length === 0 ? (
-        <div className="flex-shrink-0 w-full h-96 flex items-center justify-center">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-            <p className="text-gray-600">Юкланмоқда...</p>
-          </div>
-        </div>
+        <TechnologiesLoadingState />
       ) : (
         <>
-          {/* DataTable + lazy loader */}
+          {/* DataTable — scroll container ref infinite scroll uchun */}
           <div
+            ref={scrollContainerRef}
             className="overflow-y-auto overflow-x-auto flex-shrink-0"
             style={{ height: tableHeight }}
           >
@@ -959,30 +621,27 @@ const Technologies = () => {
               visibleColumns={
                 visibleColumns.length > 0 ? visibleColumns : undefined
               }
+              fullWidth={isPTO}
               columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
               onVisibleColumnsChange={onVisibleColumnsChange}
               onColumnOrderChange={onColumnOrderChange}
               currentSorts={sorts}
               rowClassName={(row: TechniqueItem) => {
                 return (row as any).red
-                  ? 'bg-red-50 hover:bg-red-100 text-red-900'
-                  : '';
+                  ? "bg-red-50 hover:bg-red-100 text-red-900"
+                  : "";
               }}
             />
 
             {hasMore && !loading && allData.length > 0 && (
               <div
-                ref={(el) => {
-                  observerTarget.current = el;
-                }}
+                ref={observerRef}
                 className="flex items-center justify-center py-4 min-h-[60px]"
               >
                 {loadingMore && (
                   <div className="flex items-center gap-2">
                     <Loader2 className="h-4 w-4 animate-spin text-[#635bff]" />
-                    <span className="text-sm text-gray-600">
-                      Юкланмоқда...
-                    </span>
+                    <span className="text-sm text-gray-600">Юкланмоқда...</span>
                   </div>
                 )}
               </div>
@@ -994,11 +653,11 @@ const Technologies = () => {
             <div className="border-t border-gray-200 bg-white/80 backdrop-blur-sm px-6 py-4">
               <div className="flex items-center justify-between">
                 <div className="text-sm text-gray-600">
-                  Кўрсатилмоқда:{' '}
+                  Кўрсатилмоқда:{" "}
                   <span className="font-semibold text-gray-900">
                     {allData.length}
-                  </span>{' '}
-                  /{' '}
+                  </span>{" "}
+                  /{" "}
                   <span className="font-semibold text-gray-900">
                     {totalCount}
                   </span>
@@ -1033,7 +692,10 @@ const Technologies = () => {
         open={imageModalOpen}
         onOpenChange={setImageModalOpen}
         imageUrl={imagePreviewUrl}
-        alt="Technique"
+        alt="Техника расми"
+        onDelete={handleImageDelete}
+        onChangeImage={handlePreviewChangeImage}
+        deleteLoading={imageDeleteLoading}
       />
 
       {/* Image Upload Dialog */}
@@ -1059,6 +721,17 @@ const Technologies = () => {
         onClose={handleCloseDeleteDialog}
         onConfirm={handleDeleteConfirm}
         material={selectedMaterial}
+      />
+
+      <MaterialDialog
+        open={formDialogOpen}
+        onOpenChange={setFormDialogOpen}
+        mode={formMode}
+        type="TECHNIQUE"
+        initialValues={formInitialValues}
+        categoryOptions={categoryOptions}
+        unitOptions={unitOptions}
+        onSubmit={handleSubmit}
       />
     </div>
   );

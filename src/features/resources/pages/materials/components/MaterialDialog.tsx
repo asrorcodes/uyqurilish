@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, memo } from "react";
+import { useEffect, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -9,276 +9,314 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Loader2 } from "lucide-react";
-import type { MaterialCreateRequest, MaterialItem } from "../types/material";
+import { EditableCombobox } from "@/components/common/EditableCombobox";
+import { Textarea } from "@/components/ui/textarea";
+import { Loader2, Trash2 } from "lucide-react";
+import type { MaterialItem } from "../types/material";
 
-interface MaterialDialogProps {
-  open: boolean;
-  onClose: () => void;
-  onSubmit: (data: MaterialCreateRequest) => Promise<{ success: boolean; error?: string }>;
-  material?: MaterialItem | null;
-  categories: any[];
-  units: any[];
+type MaterialType =
+  | "MATERIAL"
+  | "TECHNIQUE"
+  | "INSTRUMENT"
+  | "SALARY"
+  | "OTHER";
+
+export interface MaterialFormValues {
+  name: string;
+  code: string;
+  category: string;
+  unit: string;
+  comment: string;
+  type: MaterialType;
 }
 
-export const MaterialDialog = memo(({
+type FormFields = Omit<MaterialFormValues, "type">;
+
+interface Option {
+  label: string;
+  value: string;
+}
+
+export interface MaterialInitialValues {
+  name?: string;
+  code?: string;
+  category?: string;
+  category_id?: number;
+  unit?: string;
+  unit_id?: number;
+  comment?: string;
+}
+
+/** Miqdorga tegishli майдонлар ҳаммаси 0 бўлсагина ўчириш актив */
+function canDeleteMaterial(m: MaterialItem): boolean {
+  return (
+    (m.planAmount ?? 0) === 0 &&
+    (m.usedAmount ?? 0) === 0 &&
+    (m.amount ?? 0) === 0 &&
+    (m.progressAmount ?? 0) === 0 &&
+    (m.pendingAmount ?? 0) === 0 &&
+    (m.planRestAmount ?? 0) === 0
+  );
+}
+
+export interface MaterialDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  mode: "create" | "edit";
+  type: MaterialType;
+  initialValues?: MaterialInitialValues;
+  categoryOptions: Option[];
+  unitOptions: Option[];
+  onSubmit: (values: MaterialFormValues) => Promise<void>;
+  /** Edit режимида: картали материал (таҳрир / ўчириш иконкалари учун) */
+  selectedMaterial?: MaterialItem | null;
+  /** Учириш иконкаси босилганда (фақат selectedMaterial борда ва canDelete бўлса чақирилади) */
+  onDelete?: () => void;
+}
+
+const DEFAULT_VALUES: FormFields = {
+  name: "",
+  code: "",
+  category: "",
+  unit: "",
+  comment: "",
+};
+
+function validate(values: FormFields): Record<string, string> {
+  const errors: Record<string, string> = {};
+  if (!values.name.trim()) errors.name = "Ном киритилиши шарт";
+  if (!values.code.trim()) errors.code = "Код киритилиши шарт";
+  if (!values.category.trim()) errors.category = "Категория танланиши шарт";
+  if (!values.unit.trim()) errors.unit = "Бирлик танланиши шарт";
+  return errors;
+}
+
+const DIALOG_TITLES: Record<MaterialType, { create: string; edit: string }> = {
+  MATERIAL: { create: "Янги материал қўшиш", edit: "Материални таҳрирлаш" },
+  INSTRUMENT: { create: "Янги асбоб қўшиш", edit: "Асбобни таҳрирлаш" },
+  TECHNIQUE: { create: "Янги техника қўшиш", edit: "Техникани таҳрирлаш" },
+  SALARY: { create: "Янги маош қўшиш", edit: "Маошни таҳрирлаш" },
+  OTHER: { create: "Янги элемент қўшиш", edit: "Элементни таҳрирлаш" },
+};
+
+export function MaterialDialog({
   open,
-  onClose,
+  onOpenChange,
+  mode,
+  type,
+  initialValues,
+  categoryOptions,
+  unitOptions,
   onSubmit,
-  material,
-  categories,
-  units,
-}: MaterialDialogProps) => {
-  const [loading, setLoading] = useState(false);
-  const [formData, setFormData] = useState<MaterialCreateRequest>({
-    name: "",
-    code: "",
-    category: "",
-    unit: "",
-    type: "MATERIAL",
-  });
+  selectedMaterial = null,
+  onDelete,
+}: MaterialDialogProps) {
+  const [values, setValues] = useState<FormFields>(DEFAULT_VALUES);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
-  // Edit mode uchun ma'lumotlarni yuklash
   useEffect(() => {
-    if (material) {
-      setFormData({
-        name: material.materialType,
-        code: material.code,
-        category: '',
-        unit: material.unitId.toString(),
-        type: "MATERIAL",
+    if (open) {
+      const categoryValue = initialValues?.category_id
+        ? String(initialValues.category_id)
+        : (initialValues?.category ?? "");
+
+      const unitValue = initialValues?.unit_id
+        ? String(initialValues.unit_id)
+        : (initialValues?.unit ?? "");
+
+      setValues({
+        name: initialValues?.name ?? "",
+        code: initialValues?.code ?? "",
+        category: categoryValue,
+        unit: unitValue,
+        comment: initialValues?.comment ?? "",
       });
-    } else {
-      setFormData({
-        name: "",
-        code: "",
-        category: "",
-        unit: "",
-        type: "MATERIAL",
-      });
+      setErrors({});
+      setSubmitError(null);
     }
-    setErrors({});
-  }, [material, open]);
+  }, [open, initialValues]);
 
-  // Memoize category and unit options
-  const categoryOptions = useMemo(
-    () =>
-      categories?.map((cat) => ({
-        id: cat.id,
-        name: cat.name,
-        value: cat.id.toString(),
-      })) || [],
-    [categories]
-  );
+  const set = <K extends keyof FormFields>(key: K, val: FormFields[K]) => {
+    setValues((prev) => ({ ...prev, [key]: val }));
+    setErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
 
-  const unitOptions = useMemo(
-    () =>
-      units?.map((unit) => ({
-        id: unit.id,
-        code: unit.code,
-        name: unit.name || "Nomi yo'q",
-        value: unit.id.toString(),
-      })) || [],
-    [units]
-  );
-
-  // Validatsiya
-  const validate = useCallback((): boolean => {
-    const newErrors: Record<string, string> = {};
-
-    if (!formData.name.trim()) {
-      newErrors.name = "Material nomi kiritilishi shart";
+  const handleSubmit = async () => {
+    const newErrors = validate(values);
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      return;
     }
-    if (!formData.code.trim()) {
-      newErrors.code = "Kod kiritilishi shart";
-    }
-    if (!formData.category || formData.category === "") {
-      newErrors.category = "Kategoriya tanlanishi shart";
-    }
-    if (!formData.unit || formData.unit === "") {
-      newErrors.unit = "Birlik tanlanishi shart";
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  }, [formData]);
-
-  // Submit handler
-  const handleSubmit = useCallback(
-    async (e: React.FormEvent) => {
-      e.preventDefault();
-
-      if (!validate()) return;
-
+    try {
       setLoading(true);
-      try {
-        const result = await onSubmit(formData);
-        if (result.success) {
-          onClose();
-        } else {
-          setErrors({ submit: result.error || "Xatolik yuz berdi" });
-        }
-      } catch (error: any) {
-        setErrors({ submit: error.message || "Xatolik yuz berdi" });
-      } finally {
-        setLoading(false);
-      }
-    },
-    [formData, validate, onSubmit, onClose]
-  );
+      setSubmitError(null);
+      await onSubmit({ ...values, type });
+      onOpenChange(false);
+    } catch (e: any) {
+      setSubmitError(
+        e?.response?.data?.message || e?.message || "Хатолик юз берди",
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  // Input change handler
-  const handleChange = useCallback(
-    (field: keyof MaterialCreateRequest, value: any) => {
-      setFormData((prev) => ({ ...prev, [field]: value }));
-      // Clear error for this field
-      setErrors((prev) => {
-        if (prev[field]) {
-          const newErrors = { ...prev };
-          delete newErrors[field];
-          return newErrors;
-        }
-        return prev;
-      });
-    },
-    []
-  );
+  const handleClose = (val: boolean) => {
+    if (loading) return;
+    onOpenChange(val);
+  };
+
+  const title =
+    DIALOG_TITLES[type]?.[mode] ??
+    (mode === "create" ? "Янги элемент қўшиш" : "Таҳрирлаш");
+
+  const showActions = mode === "edit" && selectedMaterial != null;
+  const deleteEnabled =
+    showActions && onDelete != null && canDeleteMaterial(selectedMaterial);
 
   return (
-    <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[500px]">
-        <DialogHeader>
-          <DialogTitle>
-            {material ? "Materialni tahrirlash" : "Yangi material qo'shish"}
-          </DialogTitle>
-        </DialogHeader>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Material nomi */}
-          <div className="space-y-2">
-            <Label htmlFor="name">
-              Material nomi <span className="text-red-500">*</span>
-            </Label>
-            <Input
-              id="name"
-              placeholder="Masalan: ГРАВИЙНО-ПЕСЧАНАЯ СМЕСЬ"
-              value={formData.name}
-              onChange={(e) => handleChange("name", e.target.value)}
-              className={errors.name ? "border-red-500" : ""}
-            />
-            {errors.name && (
-              <p className="text-sm text-red-500">{errors.name}</p>
-            )}
-          </div>
-
-          {/* Kod */}
-          <div className="space-y-2">
-            <Label htmlFor="code">
-              Kod <span className="text-red-500">*</span>
-            </Label>
-            <Input
-              id="code"
-              placeholder="Masalan: М12303"
-              value={formData.code}
-              onChange={(e) => handleChange("code", e.target.value)}
-              className={errors.code ? "border-red-500" : ""}
-            />
-            {errors.code && (
-              <p className="text-sm text-red-500">{errors.code}</p>
-            )}
-          </div>
-
-          {/* Kategoriya */}
-          <div className="space-y-2">
-            <Label htmlFor="category">
-              Kategoriya <span className="text-red-500">*</span>
-            </Label>
-            <Select
-              value={formData.category}
-              onValueChange={(value) => handleChange("category", value)}
-            >
-              <SelectTrigger className={errors.category ? "border-red-500" : ""}>
-                <SelectValue placeholder="Kategoriya tanlang" />
-              </SelectTrigger>
-              <SelectContent>
-                {categoryOptions.map((cat) => (
-                  <SelectItem key={cat.id} value={cat.value}>
-                    {cat.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {errors.category && (
-              <p className="text-sm text-red-500">{errors.category}</p>
-            )}
-          </div>
-
-          {/* Birlik */}
-          <div className="space-y-2">
-            <Label htmlFor="unit">
-              O'lchov birligi <span className="text-red-500">*</span>
-            </Label>
-            <Select
-              value={formData.unit}
-              onValueChange={(value) => handleChange("unit", value)}
-            >
-              <SelectTrigger className={errors.unit ? "border-red-500" : ""}>
-                <SelectValue placeholder="Birlik tanlang" />
-              </SelectTrigger>
-              <SelectContent>
-                {unitOptions.map((unit) => (
-                  <SelectItem key={unit.id} value={unit.value}>
-                    {unit.code} - {unit.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {errors.unit && (
-              <p className="text-sm text-red-500">{errors.unit}</p>
-            )}
-          </div>
-
-          {/* Submit error */}
-          {errors.submit && (
-            <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
-              {errors.submit}
+    <Dialog open={open} onOpenChange={handleClose}>
+      <DialogContent className="sm:max-w-[480px]">
+        <DialogHeader className="flex flex-row items-center justify-between gap-2 pr-8">
+          <DialogTitle>{title}</DialogTitle>
+          {showActions && (
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={deleteEnabled ? onDelete : undefined}
+                disabled={!deleteEnabled}
+                className={`p-2 rounded-md transition-colors ${
+                  deleteEnabled
+                    ? "text-red-600 hover:bg-red-50 hover:text-red-700"
+                    : "text-gray-300 cursor-not-allowed"
+                }`}
+                title={
+                  deleteEnabled
+                    ? "Ўчириш"
+                    : "Миқдорга тегишли барча қийматлар 0 бўлгандагина ўчириш мумкин"
+                }
+                aria-label="Ўчириш"
+              >
+                <Trash2 className="size-4" />
+              </button>
             </div>
           )}
+        </DialogHeader>
 
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onClose}
-              disabled={loading}
-            >
-              Bekor qilish
-            </Button>
-            <Button type="submit" disabled={loading}>
-              {loading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Saqlanmoqda...
-                </>
-              ) : material ? (
-                "Saqlash"
-              ) : (
-                "Qo'shish"
-              )}
-            </Button>
-          </DialogFooter>
-        </form>
+        <div className="grid gap-4 py-2">
+          <Field label="Номи" error={errors.name} required>
+            <Input
+              placeholder="Номи"
+              value={values.name}
+              onChange={(e) => set("name", e.target.value)}
+              className={
+                errors.name ? "border-red-400 focus-visible:ring-red-400" : ""
+              }
+            />
+          </Field>
+
+          <Field label="Код" error={errors.code} required>
+            <Input
+              placeholder="Масалан: MAT-001"
+              value={values.code}
+              onChange={(e) => set("code", e.target.value)}
+              className={
+                errors.code ? "border-red-400 focus-visible:ring-red-400" : ""
+              }
+            />
+          </Field>
+
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Категория" error={errors.category} required>
+              <EditableCombobox
+                value={values.category}
+                options={categoryOptions}
+                onChange={(val) => set("category", val)}
+                placeholder="Категория танланг"
+                searchPlaceholder="Категория қидириш..."
+                emptyMessage="Категория топилмади"
+                allowCustomValue={true}
+              />
+            </Field>
+
+            <Field label="Ўлчов бирлиги" error={errors.unit} required>
+              <EditableCombobox
+                value={values.unit}
+                options={unitOptions}
+                onChange={(val) => set("unit", val)}
+                placeholder="Бирлик танланг"
+                searchPlaceholder="Бирлик қидириш..."
+                emptyMessage="Бирлик топилмади"
+                allowCustomValue={true}
+              />
+            </Field>
+          </div>
+
+          <Field label="Изоҳ">
+            <Textarea
+              placeholder="Қўшимча изоҳ (ихтиёрий)"
+              value={values.comment}
+              onChange={(e) => set("comment", e.target.value)}
+              className="resize-none min-h-[80px]"
+              rows={3}
+            />
+          </Field>
+
+          {submitError && (
+            <div className="text-sm text-red-600 bg-red-50 border border-red-200 rounded px-3 py-2">
+              {submitError}
+            </div>
+          )}
+        </div>
+
+        <DialogFooter>
+          <Button
+            variant="outline"
+            onClick={() => handleClose(false)}
+            disabled={loading}
+          >
+            Бекор қилиш
+          </Button>
+          <Button
+            onClick={handleSubmit}
+            disabled={loading}
+            className="bg-[#635bff] text-white"
+          >
+            {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {mode === "create" ? "Қўшиш" : "Сақлаш"}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
-});
+}
 
-MaterialDialog.displayName = "MaterialDialog";
+function Field({
+  label,
+  error,
+  required,
+  children,
+}: {
+  label: string;
+  error?: string;
+  required?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="grid gap-1.5">
+      <Label className="text-sm font-medium text-gray-700">
+        {label}
+        {required && <span className="text-red-500 ml-0.5">*</span>}
+      </Label>
+      {children}
+      {error && <p className="text-xs text-red-500">{error}</p>}
+    </div>
+  );
+}

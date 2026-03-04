@@ -14,7 +14,7 @@ export const WorkPlanNavigation = () => {
 
         <button className="flex items-center gap-2 py-1 px-5 text-white font-bold bg-blue-600 rounded-md">
           <CalendarCheck size={18} />
-          Ишлар режаси
+          Смета
         </button>
 
         <button className="gap-2 py-1 px-5 text-gray-700 hover:bg-gray-100 rounded-md">
