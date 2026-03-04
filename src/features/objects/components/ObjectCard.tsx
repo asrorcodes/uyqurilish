@@ -25,6 +25,7 @@ export const ObjectCard = memo(function ObjectCard({
 }: ObjectCardProps) {
   const completionPercent = building.completionPercent ?? 0;
   const moneyType = building.totalAmountMoney ?? "UZS";
+  const rest = building.totalValue - Number(building.usedMoneyAmount);
 
   return (
     <div
@@ -61,11 +62,15 @@ export const ObjectCard = memo(function ObjectCard({
             {building.name ?? "-"}{" "}
             <span className="text-sm">
               {"("}
-              {sectionsCount} бўлим{")"}
+              {sectionsCount}
+              {")"}
             </span>
           </h3>
           <p className="text-sm text-gray-500">
-            Жами: {formatCurrencyMln(building.totalValue, moneyType)} • Қолган {formatCurrencyMln(building.restMoneyAmount, moneyType)}
+            Жами: {formatCurrencyMln(building.totalValue, moneyType)} • Қолган{" "}
+            <span className={`${rest < 0 && "text-red-500"}`}>
+              {formatCurrencyMln(rest, moneyType)}
+            </span>
           </p>
         </div>
       </div>
