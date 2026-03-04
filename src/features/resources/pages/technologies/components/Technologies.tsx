@@ -558,6 +558,7 @@ const Technologies = () => {
   );
 
   const isForeman = user?.roles?.includes("FOREMAN") ?? false;
+  const isPTO = user?.roles?.includes("PTO") ?? false;
   return (
     <div className="w-full flex flex-col">
       {/* Filters */}
@@ -620,6 +621,7 @@ const Technologies = () => {
               visibleColumns={
                 visibleColumns.length > 0 ? visibleColumns : undefined
               }
+              fullWidth={isPTO}
               columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
               onVisibleColumnsChange={onVisibleColumnsChange}
               onColumnOrderChange={onColumnOrderChange}

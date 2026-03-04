@@ -7,6 +7,12 @@ export function formatCurrencyMln(
   value: number,
   moneyType: string = "UZS",
 ): string {
+  if (value >= 1_000_000_000_000) {
+    const trln = value / 1_000_000_000_000;
+    const formatted =
+      trln % 1 === 0 ? `${trln}` : trln.toFixed(1).replace(".", ",");
+    return `${formatted} trln`;
+  }
   if (value >= 1_000_000_000) {
     const mlrd = value / 1_000_000_000;
     const formatted =
