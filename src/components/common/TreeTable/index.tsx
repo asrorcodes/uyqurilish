@@ -44,6 +44,7 @@ type DataTableProps<
   currentSorts?: Array<{ field: string; direction: "asc" | "desc" }>;
   fullWidth?: boolean;
   onRowClick?: (row: T) => void;
+  loading?: boolean;
 };
 function findRowById<T extends { id: number | string; children?: T[] }>(
   data: T[],
@@ -82,6 +83,7 @@ export function DataTree<
   currentSorts = [],
   fullWidth = false,
   onRowClick,
+  loading = false,
 }: DataTableProps<T>) {
   // Sidebar holatini aniqlash (agar SidebarProvider ichida bo'lsa)
   let sidebarState: "expanded" | "collapsed" = "expanded";
@@ -722,7 +724,21 @@ export function DataTree<
               </TableRow>
             </TableHeader>
             <TableBody>
-              {currentData.length === 0 ? (
+              {loading ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={
+                      displayColumns.length + (actions.length > 0 ? 1 : 0) + 1
+                    }
+                    className="text-center py-12 border border-gray-200"
+                  >
+                    <div className="flex items-center justify-center gap-2 text-gray-500">
+                      <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600" />
+                      <span>Юкланмоқда...</span>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ) : currentData.length === 0 ? (
                 <TableRow>
                   <TableCell
                     colSpan={
@@ -754,7 +770,10 @@ export function DataTree<
                           <div className="flex items-center justify-center">
                             {hasPotentialChildren && (
                               <button
-                                onClick={() => toggleRowExpand(row.id)}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  toggleRowExpand(row.id);
+                                }}
                                 className="p-1 hover:bg-gray-200 rounded transition-colors mr-1"
                               >
                                 {isExpanded ? (

@@ -68,11 +68,11 @@ export const createWorkPlanTableConfig = ({
       },
       {
         id: "workTypeUnit",
-        label: "Иш бирлиги",
+        label: "Бирлик",
         accessor: "workTypeUnit" as keyof TableWorkItem,
         width: 100,
         editable: false,
-        maxLength: 15,
+        maxLength: 5,
       },
       {
         id: "amount",

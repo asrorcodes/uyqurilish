@@ -456,7 +456,7 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
                             className="w-full px-2 py-1.5 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                           />
                         </td>
-                        <td className="px-3 py-2">
+                        <td className="min-w-[180px] max-w-[250px] overflow-hidden px-3 py-2">
                           <EditableCombobox
                             value={resource.resourceName}
                             options={(resourcesCache[resource.type] || []).map(
@@ -541,7 +541,7 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
               {subResources.length > 0 && (
                 <div className="bg-gray-50 px-3 py-2 border-t border-gray-200 flex justify-end">
                   <span className="text-sm font-medium text-gray-700 mr-4">
-                    Grand Total:
+                    Умумий миқдор:
                   </span>
                   <span className="text-sm font-semibold text-gray-900">
                     {calculateGrandTotal().toLocaleString()}

@@ -5,8 +5,8 @@
 import { memo } from "react";
 import { Folder, Edit, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { formatCurrency } from "../utils/formatCurrency";
 import type { BuildingItem } from "../types/building";
+import { formatCurrencyMln } from "@/features/requestMoney/utils/format";
 
 interface ObjectCardProps {
   building: BuildingItem;
@@ -23,7 +23,6 @@ export const ObjectCard = memo(function ObjectCard({
   onEdit,
   onDelete,
 }: ObjectCardProps) {
-  const remaining = building.difference ?? 0;
   const completionPercent = building.completionPercent ?? 0;
   const moneyType = building.totalAmountMoney ?? "UZS";
 
@@ -59,11 +58,14 @@ export const ObjectCard = memo(function ObjectCard({
         </div>
         <div className="flex-1 min-w-0">
           <h3 className="font-semibold text-gray-900 text-base mb-1 leading-tight">
-            {building.name ?? "-"}
+            {building.name ?? "-"}{" "}
+            <span className="text-sm">
+              {"("}
+              {sectionsCount} бўлим{")"}
+            </span>
           </h3>
           <p className="text-sm text-gray-500">
-            {sectionsCount} бўлим • {formatCurrency(remaining, moneyType)}{" "}
-            қолган
+            Жами: {formatCurrencyMln(building.totalValue, moneyType)} • Қолган {formatCurrencyMln(building.restMoneyAmount, moneyType)}
           </p>
         </div>
       </div>

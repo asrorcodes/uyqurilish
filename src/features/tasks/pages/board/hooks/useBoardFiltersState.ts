@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import type { BoardFilters } from "../types";
 
 const STORAGE_KEY = "board-filters";
@@ -6,21 +7,40 @@ const STORAGE_KEY = "board-filters";
 /**
  * Доска фильтрлари: стейт ва localStorage синхронизацияси.
  * Саҳифа очилганда localStorage дан ўқилади, ўзгарганда ёзилади.
+ * Агар URL да ?buildingId=X бўлса, у localStorage дан устун туради.
  */
 export function useBoardFiltersState() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [filters, setFilters] = useState<BoardFilters>({});
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+
+    // URL dan buildingId o'qiymiz
+    const urlBuildingId = searchParams.get("buildingId");
+
     try {
       const stored = window.localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored) as BoardFilters;
+      const parsed: BoardFilters = stored
+        ? (JSON.parse(stored) as BoardFilters)
+        : {};
+
+      if (urlBuildingId) {
+        // URL parametri bor — shu obyektni filterlarga qo'shamiz
+        setFilters({ ...parsed, buildingIds: [urlBuildingId] });
+        // URL parametrini tozalaymiz (faqat bir marta ishlashi uchun)
+        setSearchParams({}, { replace: true });
+      } else {
         setFilters(parsed);
       }
     } catch (error) {
       console.error("Error reading board filters from localStorage:", error);
+      if (urlBuildingId) {
+        setFilters({ buildingIds: [urlBuildingId] });
+        setSearchParams({}, { replace: true });
+      }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {

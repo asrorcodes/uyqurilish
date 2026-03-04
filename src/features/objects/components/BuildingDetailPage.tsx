@@ -557,7 +557,9 @@ const BuildingDetailPage = () => {
                     className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
                     asChild
                   >
-                    <Link to="/tasks/board">
+                    <Link
+                      to={id ? `/tasks/board?buildingId=${id}` : "/tasks/board"}
+                    >
                       <LayoutGrid className="size-4" />
                       Ишлар доскаси
                     </Link>
@@ -614,8 +616,7 @@ const BuildingDetailPage = () => {
                         {section.name}
                       </h3>
                       <p className="text-sm text-gray-500">
-                        {/* TODO: Get document count from API when available */}
-                        0 ҳужжат
+                        {section.files.length} ҳужжат
                       </p>
                     </div>
                     <div className="flex items-center gap-1">

@@ -863,6 +863,7 @@ const Materials = memo(function Materials() {
               onSelectRow={handleSelectRow}
               onSelectAll={handleSelectAll}
               selectAll={selectAll}
+              fullWidth={isPTO}
               modifiedRows={modifiedRows}
               storageKey="materials-table-widths"
               visibleColumns={
