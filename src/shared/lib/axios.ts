@@ -13,9 +13,13 @@ export const api = axios.create({
 });
 
 api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
-  const token = useAuthStore.getState().accessToken;
-  if (token && config.headers) {
-    config.headers.Authorization = `Bearer ${token}`;
+  // Refresh token so'rovida header'da token yuborilmasin — faqat body'da token
+  const isRefreshRequest = config.url?.includes("/auth/tokens");
+  if (!isRefreshRequest) {
+    const token = useAuthStore.getState().accessToken;
+    if (token && config.headers) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
   }
   return config;
 });
