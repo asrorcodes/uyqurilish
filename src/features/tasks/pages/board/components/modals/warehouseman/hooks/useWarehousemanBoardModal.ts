@@ -485,8 +485,7 @@ export function useWarehousemanBoardModal({
       });
       const rawId =
         res.data?.data ?? (typeof res.data === "number" ? res.data : undefined);
-      const requisitionId =
-        typeof rawId === "number" ? rawId : null;
+      const requisitionId = typeof rawId === "number" ? rawId : null;
       showRequisitionSuccessToast(toastWithNode, requisitionId);
       setRequestOpen(false);
       setRequestItems([]);
@@ -583,7 +582,10 @@ export function useWarehousemanBoardModal({
       .map(([idStr]) => Number(idStr));
     const allIds = [
       ...new Set([...idsFromQuantities, ...newResourceIdsForPlan]),
-    ];
+    ].filter(
+      (id): id is number =>
+        typeof id === "number" && Number.isFinite(id) && id > 0,
+    );
     if (!work?.id || allIds.length === 0) {
       toast.error("Xatolik", "Кам та битта ресурс танланги");
       return;
@@ -638,7 +640,14 @@ export function useWarehousemanBoardModal({
             (data.type as "WORK" | "MATERIAL" | "INSTRUMENT" | "TECHNIQUE") ||
             "WORK",
         });
-        setNewResourceIdsForPlan((prev) => [...prev, res.id]);
+        // Backend may wrap response as { data: { id: ... } } or return id directly
+        const newId =
+          typeof (res as any)?.data?.id === "number"
+            ? (res as any).data.id
+            : res.id;
+        if (typeof newId === "number" && newId > 0) {
+          setNewResourceIdsForPlan((prev) => [...prev, newId]);
+        }
         toast.success("Muvaffaqiyatli", "Янги ресурс яратилди");
         setNewResourceForm({
           name: "",
@@ -647,6 +656,20 @@ export function useWarehousemanBoardModal({
           unit: "",
           type: "WORK",
         });
+        // Refresh the list so the newly created resource appears immediately
+        if (buildingId != null) {
+          try {
+            const refreshed = await getResourceSelections(buildingId, {
+              type: tab,
+              page: 0,
+              size: 100,
+              search: addResourceSearch.trim() || undefined,
+            });
+            setAddResourceList(refreshed.data || []);
+          } catch {
+            // silently ignore refresh error
+          }
+        }
       } catch (e: any) {
         toast.error(
           "Xatolik",
@@ -656,7 +679,7 @@ export function useWarehousemanBoardModal({
         setNewResourceCreating(false);
       }
     },
-    [toast],
+    [toast, buildingId, tab, addResourceSearch],
   );
 
   const handleOpenReturnModal = useCallback(
@@ -702,13 +725,7 @@ export function useWarehousemanBoardModal({
     } finally {
       setReturning(false);
     }
-  }, [
-    selectedReturnItem,
-    returnAmount,
-    work?.id,
-    toast,
-    refetchResources,
-  ]);
+  }, [selectedReturnItem, returnAmount, work?.id, toast, refetchResources]);
 
   const handleFileSelect = useCallback(
     async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -900,4 +917,3 @@ export function useWarehousemanBoardModal({
 export type UseWarehousemanBoardModalReturn = ReturnType<
   typeof useWarehousemanBoardModal
 >;
-

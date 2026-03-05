@@ -201,7 +201,7 @@ export const RequestMoneyModal = ({
                             value={selectionAmounts[c.id] ?? 0}
                             onChange={(value) => updateRequestAmount(c.id, value)}
                             className="w-full min-w-[120px] max-w-[160px] h-9 ml-auto text-right rounded-lg border border-gray-300 bg-white px-3 focus:border-[#635bff] focus:ring-2 focus:ring-[#635bff]/20"
-                            allowDecimals={false}
+                            allowDecimals={true}
                             emptyWhenZero={true}
                             placeholder="0"
                           />
