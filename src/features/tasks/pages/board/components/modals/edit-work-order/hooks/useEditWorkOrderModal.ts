@@ -84,7 +84,9 @@ export function useEditWorkOrderModal({
   }, [permissionsList]);
 
   const [buildingId, setBuildingId] = useState<number | null>(null);
-  const [buildingSectionId, setBuildingSectionId] = useState<number | null>(null);
+  const [buildingSectionId, setBuildingSectionId] = useState<number | null>(
+    null,
+  );
   const [imageUploading, setImageUploading] = useState(false);
   const [categoryName, setCategoryName] = useState<string>("");
   const [workTypeName, setWorkTypeName] = useState<string>("");
@@ -99,7 +101,8 @@ export function useEditWorkOrderModal({
   const [comment, setComment] = useState<string>("");
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(false);
-  const [workOrderDetail, setWorkOrderDetail] = useState<WorkOrderDetail | null>(null);
+  const [workOrderDetail, setWorkOrderDetail] =
+    useState<WorkOrderDetail | null>(null);
   const [requiredWorkId, setRequiredWorkId] = useState<number | null>(null);
   const [currentStatus, setCurrentStatus] = useState<
     "IN_PROGRESS" | "FINISHED" | "ARCHIVED" | null
@@ -121,20 +124,32 @@ export function useEditWorkOrderModal({
   const [brigadirSearch, setBrigadirSearch] = useState("");
   const [addResourcePopoverOpen, setAddResourcePopoverOpen] = useState(false);
   const [addResourceSearch, setAddResourceSearch] = useState("");
-  const [addResourceList, setAddResourceList] = useState<ResourceSelectionItem[]>([]);
+  const [addResourceList, setAddResourceList] = useState<
+    ResourceSelectionItem[]
+  >([]);
   const [addResourceListLoading, setAddResourceListLoading] = useState(false);
-  const [addResourceListError, setAddResourceListError] = useState<string | null>(null);
-  const [addResourceQuantities, setAddResourceQuantities] = useState<Record<number, number>>({});
-  const [addResourceUnitPrices, setAddResourceUnitPrices] = useState<Record<number, number>>({});
-  const [addResourceSubmitLoading, setAddResourceSubmitLoading] = useState(false);
-  const [newResourceIdsForPlan, setNewResourceIdsForPlan] = useState<number[]>([]);
-  const [newResourceForm, setNewResourceForm] = useState<CreateResourceTypeRequest>({
-    name: "",
-    code: "",
-    category: "",
-    unit: "",
-    type: "WORK",
-  });
+  const [addResourceListError, setAddResourceListError] = useState<
+    string | null
+  >(null);
+  const [addResourceQuantities, setAddResourceQuantities] = useState<
+    Record<number, number>
+  >({});
+  const [addResourceUnitPrices, setAddResourceUnitPrices] = useState<
+    Record<number, number>
+  >({});
+  const [addResourceSubmitLoading, setAddResourceSubmitLoading] =
+    useState(false);
+  const [newResourceIdsForPlan, setNewResourceIdsForPlan] = useState<number[]>(
+    [],
+  );
+  const [newResourceForm, setNewResourceForm] =
+    useState<CreateResourceTypeRequest>({
+      name: "",
+      code: "",
+      category: "",
+      unit: "",
+      type: "WORK",
+    });
   const [newResourceCreating, setNewResourceCreating] = useState(false);
   const [showCreateBrigadir, setShowCreateBrigadir] = useState(false);
   const [creatingBrigadir, setCreatingBrigadir] = useState(false);
@@ -155,13 +170,17 @@ export function useEditWorkOrderModal({
   const [reportOpen, setReportOpen] = useState(false);
   const [reportLoading, setReportLoading] = useState(false);
   const [reportData, setReportData] = useState<any | null>(null);
-  const [reportWorkOrderId, setReportWorkOrderId] = useState<number | null>(null);
+  const [reportWorkOrderId, setReportWorkOrderId] = useState<number | null>(
+    null,
+  );
   const [bossName, setReportBossName] = useState<string>("");
 
   const [historyTab, setHistoryTab] = useState<
     "all" | "material" | "instrument" | "technique"
   >("all");
-  const [historyItems, setHistoryItems] = useState<WorkOrderResourceHistoryItem[]>([]);
+  const [historyItems, setHistoryItems] = useState<
+    WorkOrderResourceHistoryItem[]
+  >([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState<string | null>(null);
 
@@ -288,7 +307,9 @@ export function useEditWorkOrderModal({
           }
 
           if (buildings.length > 0) {
-            const building = buildings.find((b) => b.name === detail.buildingName);
+            const building = buildings.find(
+              (b) => b.name === detail.buildingName,
+            );
             if (building) setBuildingId(building.id);
           }
 
@@ -499,7 +520,14 @@ export function useEditWorkOrderModal({
     } finally {
       setRequestSubmitLoading(false);
     }
-  }, [requestItems, requestQty, requestSource, requestDate, requestNote, toast]);
+  }, [
+    requestItems,
+    requestQty,
+    requestSource,
+    requestDate,
+    requestNote,
+    toast,
+  ]);
 
   const handleRequestDialogClose = useCallback((openVal: boolean) => {
     setRequestOpen(openVal);
@@ -602,7 +630,10 @@ export function useEditWorkOrderModal({
       .map(([idStr]) => Number(idStr));
     const allIds = [
       ...new Set([...idsFromQuantities, ...newResourceIdsForPlan]),
-    ];
+    ].filter(
+      (id): id is number =>
+        typeof id === "number" && Number.isFinite(id) && id > 0,
+    );
     if (!work?.id || allIds.length === 0) {
       toast.error("Xatolik", "Кам та битта ресурс танланги");
       return;
@@ -669,7 +700,14 @@ export function useEditWorkOrderModal({
           unit: data.unit.trim(),
           type: data.type || "WORK",
         });
-        setNewResourceIdsForPlan((prev) => [...prev, res.id]);
+        // Backend may wrap response as { data: { id: ... } } or return id directly
+        const newId =
+          typeof (res as any)?.data?.id === "number"
+            ? (res as any).data.id
+            : res.id;
+        if (typeof newId === "number" && newId > 0) {
+          setNewResourceIdsForPlan((prev) => [...prev, newId]);
+        }
         toast.success("Muvaffaqiyatli", "Янги ресурс яратилди");
         setNewResourceForm({
           name: "",
@@ -678,6 +716,20 @@ export function useEditWorkOrderModal({
           unit: "",
           type: "WORK",
         });
+        // Refresh the list so the newly created resource appears immediately
+        if (buildingId != null) {
+          try {
+            const refreshed = await getResourceSelections(buildingId, {
+              type: tab,
+              page: 0,
+              size: 100,
+              search: addResourceSearch.trim() || undefined,
+            });
+            setAddResourceList(refreshed.data || []);
+          } catch {
+            // silently ignore refresh error
+          }
+        }
       } catch (e: any) {
         toast.error(
           "Xatolik",
@@ -687,7 +739,7 @@ export function useEditWorkOrderModal({
         setNewResourceCreating(false);
       }
     },
-    [toast],
+    [toast, buildingId, tab, addResourceSearch],
   );
 
   const handleSubmit = useCallback(async () => {
@@ -806,10 +858,7 @@ export function useEditWorkOrderModal({
       return;
     }
     if (returnAmount > selectedReturnItem.amount) {
-      toast.error(
-        "Xatolik",
-        "Қайтариш миқдори жами миқдордан ошмаслиги керак",
-      );
+      toast.error("Xatolik", "Қайтариш миқдори жами миқдордан ошмаслиги керак");
       return;
     }
 
@@ -908,10 +957,7 @@ export function useEditWorkOrderModal({
       }
       // 10MB limit
       if (file.size > 10 * 1024 * 1024) {
-        toast.error(
-          "Xatolik",
-          "Файл ҳажми 10MB дан катта бўлмаслиги керак",
-        );
+        toast.error("Xatolik", "Файл ҳажми 10MB дан катта бўлмаслиги керак");
         return null;
       }
 
@@ -942,25 +988,28 @@ export function useEditWorkOrderModal({
     [handleImageUpload],
   );
 
-  const handleRemoveFile = useCallback(async (path: string) => {
-    try {
-      const result = await api.delete(`/files`, { params: { path } });
-      if (result.status < 400) {
-        toast.success("Муваффақиятли", "Файл ўчирилди");
-        setFiles((prev) => prev.filter((f) => f.filePath !== path));
-        setImages((prev) => prev.filter((f) => f.filePath !== path));
-        return true;
+  const handleRemoveFile = useCallback(
+    async (path: string) => {
+      try {
+        const result = await api.delete(`/files`, { params: { path } });
+        if (result.status < 400) {
+          toast.success("Муваффақиятли", "Файл ўчирилди");
+          setFiles((prev) => prev.filter((f) => f.filePath !== path));
+          setImages((prev) => prev.filter((f) => f.filePath !== path));
+          return true;
+        }
+        toast.error("Хатолик", "Файл ўчиришда хатолик");
+        return false;
+      } catch (error: any) {
+        toast.error(
+          "Хатолик",
+          error?.response?.data?.message || "Файл ўчиришда хатолик",
+        );
+        return false;
       }
-      toast.error("Хатолик", "Файл ўчиришда хатолик");
-      return false;
-    } catch (error: any) {
-      toast.error(
-        "Хатолик",
-        error?.response?.data?.message || "Файл ўчиришда хатолик",
-      );
-      return false;
-    }
-  }, [toast]);
+    },
+    [toast],
+  );
 
   const handleFileDownload = useCallback(
     async (url: string, name: string) => {
@@ -1333,10 +1382,10 @@ export function useEditWorkOrderModal({
     addResourcePopoverOpen,
     addResourceSearch,
     setAddResourceSearch,
-  addResourceListLoading,
-  addResourceListError,
-  filteredAddResources,
-  addResourceQuantities,
+    addResourceListLoading,
+    addResourceListError,
+    filteredAddResources,
+    addResourceQuantities,
     setAddResourceQuantities,
     addResourceUnitPrices,
     setAddResourceUnitPrices,
