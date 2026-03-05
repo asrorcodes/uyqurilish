@@ -24,11 +24,8 @@ const ContractorsPage = () => {
     useContractors({ page, size }, { enabled: !isWarehouseman });
 
   const other = metadata?.other ?? {};
-  const totalAmount =
-    other.pending != null
-      ? Number(other.pending)
-      : Number(other.balance ?? 0) + Number(other.loan ?? 0) || 0;
-  const totalMade = other.totalMade != null ? Number(other.totalMade) : 0;
+  const totalAmount = other.totalMade != null ? Number(other.totalMade) : 0;
+  const totalMade = other.pending != null ? Number(other.pending) : 0;
   const balance = other.balance != null ? Number(other.balance) : 0;
   const loan = other.loan != null ? Number(other.loan) : 0;
 
@@ -193,7 +190,7 @@ const ContractorsPage = () => {
 
           <div className="flex items-center gap-6">
             {selectedIds.length > 0 && (
-            <Button
+              <Button
                 variant="default"
                 className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-10 px-4 flex-shrink-0"
                 onClick={() => setRequestMoneyModalOpen(true)}
@@ -202,7 +199,7 @@ const ContractorsPage = () => {
                 <span className="ml-1 rounded-full bg-white/20 px-2 py-0.5 text-xs font-medium">
                   {selectedIds.length}
                 </span>
-            </Button>
+              </Button>
             )}
             <div className="text-center">
               <div className="text-xs text-gray-500">Жами тўланган</div>
@@ -222,15 +219,17 @@ const ContractorsPage = () => {
                 })}
               </div>
             </div>
-            {!isAccountant && (<div className="text-center">
-              <div className="text-xs text-gray-500">Баланс</div>
-              <div className="font-medium text-emerald-600">
-                {balance.toLocaleString("en-US", {
-                  minimumFractionDigits: 0,
-                  maximumFractionDigits: 0,
-                })}
+            {!isAccountant && (
+              <div className="text-center">
+                <div className="text-xs text-gray-500">Баланс</div>
+                <div className="font-medium text-emerald-600">
+                  {balance.toLocaleString("en-US", {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 0,
+                  })}
+                </div>
               </div>
-            </div>)}
+            )}
             <div className="text-center">
               <div className="text-xs text-gray-500">Қарз</div>
               <div className="font-medium text-red-600">
