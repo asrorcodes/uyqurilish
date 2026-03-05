@@ -498,7 +498,7 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
                             onChange={(val) =>
                               handleResourceChange(resource.id, "amount", val)
                             }
-                            allowDecimals={false}
+                            allowDecimals={true}
                             maxDigits={12}
                             placeholder="Миқдор"
                             className="w-full"

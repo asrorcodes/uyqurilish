@@ -14,8 +14,8 @@ type FormattedNumberInputProps = {
   inputProps?: React.InputHTMLAttributes<HTMLInputElement>;
 };
 
-// Guruhlash: 10000 -> "10 000"
-const groupInt = (s: string) => s.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+// Guruhlash: 10000 -> "10,000"
+const groupInt = (s: string) => s.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 
 const formatDisplay = (
   raw: string,
@@ -24,8 +24,8 @@ const formatDisplay = (
 ) => {
   // Minus belgisini tekshirish
   const isNegative = raw.trim().startsWith("-");
-  // Faqat raqamlar, nuqta, vergullarni qoldirish (vergul = minglik ajratuvchi)
-  const cleaned = raw.replace(/[^0-9.\s]/g, "").replace(/\s+/g, "");
+  // Faqat raqamlar va nuqtani qoldirish (vergul va bo'sh joy = minglik ajratuvchi, olib tashlanadi)
+  const cleaned = raw.replace(/[^0-9.]/g, "");
 
   if (!allowDecimals) {
     let digitsOnly = cleaned.replace(/\D/g, "");
