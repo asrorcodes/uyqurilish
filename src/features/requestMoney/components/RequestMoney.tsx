@@ -499,10 +499,7 @@ const RequestMoney = () => {
           detailStatus === "ACCEPTED"
         }
         hidePayments={
-          isForeman &&
-          (detailStatus === "PENDING" ||
-            detailStatus === "ACCEPTED" ||
-            detailStatus === "ARCHIVED")
+          detailStatus === "ACCEPTED" || detailStatus === "ARCHIVED"
         }
       />
     </div>
