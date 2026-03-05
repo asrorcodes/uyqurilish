@@ -2,7 +2,6 @@ import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import { useMemo, useCallback } from "react";
 import {
   getCreatedWorks,
-  getActiveWorks,
   getArchivedWorks,
   getOrdersByStatus,
 } from "../api/boardApi";
@@ -171,14 +170,12 @@ export const useBoardDataQuery = (
     gcTime: 10 * 60 * 1000,
   });
 
-  // IN_PROGRESS va FINISHED ustunlari: infinite scroll
   const activeInfiniteQuery = useInfiniteQuery({
     queryKey: [
       ...boardDataKeys.activeBase(isWarehouseman, isForeman),
       apiParams,
     ],
     queryFn: async ({ pageParam = 0 }) => {
-      // WAREHOUSEMAN: PENDING → IN_PROGRESS ustuni, COMPLETED → FINISHED ustuni
       if (isWarehouseman) {
         const [r1, r2] = await Promise.all([
           getOrdersByStatus(
@@ -200,9 +197,6 @@ export const useBoardDataQuery = (
         };
       }
 
-      // FOREMAN: IN_PROGRESS → IN_PROGRESS ustuni
-      //          PENDING + COMPLETED → FINISHED ustuni (ikkalasi ham "Yakunlandi"da ko'rinadi)
-      //          PENDING = foreman tomonidan yakullangan, COMPLETED = bugalter tasdiqlagan
       if (isForeman) {
         const [r1, r2, r3] = await Promise.all([
           getOrdersByStatus(
@@ -223,20 +217,35 @@ export const useBoardDataQuery = (
         ]);
         return {
           inProgress: r1.data,
-          // PENDING va COMPLETED ishlarni FINISHED ustunida birlashtiramiz
           finished: [...r2.data, ...r3.data],
           inProgressTotal: r1.total,
           finishedTotal: r2.total + r3.total,
         };
       }
 
-      // Boshqa rollar (ADMIN, ACCOUNTANT, PTO, va boshqalar):
-      // getActiveWorks → IN_PROGRESS + COMPLETED ikkalasini qaytaradi
-      return getActiveWorks({
-        ...apiParams,
-        page: pageParam,
-        size: PAGE_SIZE,
-      });
+      const [r1, r2, r3] = await Promise.all([
+        getOrdersByStatus(
+          { ...apiParams, page: pageParam, size: PAGE_SIZE },
+          "IN_PROGRESS",
+          "IN_PROGRESS",
+        ),
+        getOrdersByStatus(
+          { ...apiParams, page: pageParam, size: PAGE_SIZE },
+          "PENDING",
+          "FINISHED",
+        ),
+        getOrdersByStatus(
+          { ...apiParams, page: pageParam, size: PAGE_SIZE },
+          "COMPLETED",
+          "FINISHED",
+        ),
+      ]);
+      return {
+        inProgress: r1.data,
+        finished: [...r2.data, ...r3.data],
+        inProgressTotal: r1.total,
+        finishedTotal: r2.total + r3.total,
+      };
     },
     initialPageParam: 0,
     getNextPageParam: (lastPage, allPages) => {
@@ -430,9 +439,9 @@ export const useBoardDataQuery = (
       createdInfiniteQuery.isFetching,
       activeInfiniteQuery.isFetching,
       showArchived,
-    hasFilters,
-    archivedBaseQuery.isFetching,
-    archivedQuery.isFetching,
+      hasFilters,
+      archivedBaseQuery.isFetching,
+      archivedQuery.isFetching,
     ],
   );
 

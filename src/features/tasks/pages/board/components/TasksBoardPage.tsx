@@ -19,12 +19,12 @@ import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { BoardFilters, type ViewMode } from "./BoardFilters";
 import { KanbanBoard } from "./KanbanBoard";
 import { WorksTable } from "./WorksTable";
-import {
-  WorkModal,
-  CreateWorkModal,
-  RequestMoneyModal,
-} from "./modals";
-import type { BoardWorkItem, BoardStatus, MoveToProgressRequest } from "../types";
+import { WorkModal, CreateWorkModal, RequestMoneyModal } from "./modals";
+import type {
+  BoardWorkItem,
+  BoardStatus,
+  MoveToProgressRequest,
+} from "../types";
 import { useBoardData } from "../hooks/useBoardData";
 import { useBoardPermissions } from "../hooks/useBoardPermissions";
 import { useBoardFiltersState } from "../hooks/useBoardFiltersState";
@@ -89,17 +89,11 @@ const TasksBoardPage = () => {
     finishedTotal,
   } = useBoardData(filters, showArchived);
 
-  const {
-    selectedCategoryIds,
-    handleCategoryFilterChange,
-  } = useBoardCategoryFilter(categories);
+  const { selectedCategoryIds, handleCategoryFilterChange } =
+    useBoardCategoryFilter(categories);
 
-  const {
-    openWorkModal,
-    closeActiveWorkModal,
-    activeWork,
-    activeWorkMode,
-  } = useWorkModal();
+  const { openWorkModal, closeActiveWorkModal, activeWork, activeWorkMode } =
+    useWorkModal();
 
   const {
     selectedWorkIds,
@@ -253,7 +247,7 @@ const TasksBoardPage = () => {
   const handleRefresh = useCallback(async () => {
     setIsRefreshing(true);
     try {
-        await refetch();
+      await refetch();
     } catch (error) {
       console.error("Error refreshing data:", error);
     } finally {
@@ -282,6 +276,7 @@ const TasksBoardPage = () => {
       >;
     }
     return {
+      FINISHED: "ЯКУНЛАНДИ",
       ARCHIVED: "Архив",
     } as Partial<
       Record<"CREATED" | "IN_PROGRESS" | "FINISHED" | "ARCHIVED", string>
@@ -375,7 +370,7 @@ const TasksBoardPage = () => {
         work={activeWork}
         mode={activeWorkMode}
         onClose={closeActiveWorkModal}
-          permissions={workRequestPermissions}
+        permissions={workRequestPermissions}
         isForeman={!!isForeman}
         isWarehouseman={!!isWarehouseman}
         onMoveToProgressConfirm={handleMoveToProgress}
