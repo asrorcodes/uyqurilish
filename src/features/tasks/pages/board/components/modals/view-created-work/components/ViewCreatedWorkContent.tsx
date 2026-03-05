@@ -92,8 +92,7 @@ export const ViewCreatedWorkContent = ({
   const progress = Math.min(100, Math.max(0, rawProgress));
 
   const totalSum =
-    (workDetail?.amount ?? work.amount ?? 0) *
-    (workDetail?.unitPrice ?? 0);
+    (workDetail?.amount ?? work.amount ?? 0) * (workDetail?.unitPrice ?? 0);
 
   return (
     <>
@@ -356,10 +355,10 @@ export const ViewCreatedWorkContent = ({
                           {resourcesTab !== "TECHNIQUE" ? (
                             <>
                               <th className="text-right py-2 px-3 font-medium text-gray-700 whitespace-nowrap">
-                                Омборда
+                                Режада
                               </th>
                               <th className="text-right py-2 px-3 font-medium text-gray-700 whitespace-nowrap">
-                                Режада
+                                Омборда
                               </th>
                               <th className="text-right py-2 px-3 font-medium text-gray-700 whitespace-nowrap">
                                 Ишлатилган
@@ -517,7 +516,7 @@ export const ViewCreatedWorkContent = ({
                 </div>
 
                 {/* Selected Resources Summary */}
-                        {canManageResources && summaryResourceItems.length > 0 && (
+                {canManageResources && summaryResourceItems.length > 0 && (
                   <div className="border rounded-xl bg-gray-50 p-4 mt-4">
                     <div className="flex items-center justify-between mb-3">
                       <div className="flex items-center gap-2">
@@ -529,8 +528,8 @@ export const ViewCreatedWorkContent = ({
                         </span>
                       </div>
                     </div>
-                              <div className="space-y-2 max-h-[120px] overflow-y-auto">
-                                {summaryResourceItems.map((item: any) => {
+                    <div className="space-y-2 max-h-[120px] overflow-y-auto">
+                      {summaryResourceItems.map((item: any) => {
                         const qty = quantities[item.resourceTypeId] ?? 0;
                         return (
                           <div
@@ -551,10 +550,7 @@ export const ViewCreatedWorkContent = ({
                             <button
                               onClick={() => {
                                 toggleResourceSelect(item.resourceTypeId, item);
-                                updateResourceQuantity(
-                                  item.resourceTypeId,
-                                  0,
-                                );
+                                updateResourceQuantity(item.resourceTypeId, 0);
                               }}
                               className="opacity-0 group-hover:opacity-100 transition-opacity text-red-500 hover:text-red-700"
                               title="Ўчириш"
@@ -583,9 +579,7 @@ export const ViewCreatedWorkContent = ({
                         disabled={consumeLoading}
                         className="bg-[#635bff] hover:bg-[#5548d9] text-white h-9 px-4"
                       >
-                        {consumeLoading
-                          ? "Юкланмоқда..."
-                          : "Ресурсни сарфлаш"}
+                        {consumeLoading ? "Юкланмоқда..." : "Ресурсни сарфлаш"}
                       </Button>
                     </div>
                   </div>
@@ -626,13 +620,13 @@ export const ViewCreatedWorkContent = ({
                     }`}
                   >
                     Ҳаммаси (
-                              {historyItems
-                                .reduce(
-                                  (sum: number, item: any) =>
-                                    sum + (item.price || 0) * (item.amount || 0),
-                                  0,
-                                )
-                                .toLocaleString()}
+                    {historyItems
+                      .reduce(
+                        (sum: number, item: any) =>
+                          sum + (item.price || 0) * (item.amount || 0),
+                        0,
+                      )
+                      .toLocaleString()}
                     )
                   </button>
                   <button
@@ -644,14 +638,14 @@ export const ViewCreatedWorkContent = ({
                     }`}
                   >
                     Материал (
-                              {historyItems
-                                .filter((i: any) => i.type === "MATERIAL")
-                                .reduce(
-                                  (sum: number, item: any) =>
-                                    sum + (item.price || 0) * (item.amount || 0),
-                                  0,
-                                )
-                                .toLocaleString()}
+                    {historyItems
+                      .filter((i: any) => i.type === "MATERIAL")
+                      .reduce(
+                        (sum: number, item: any) =>
+                          sum + (item.price || 0) * (item.amount || 0),
+                        0,
+                      )
+                      .toLocaleString()}
                     )
                   </button>
                   <button
@@ -663,14 +657,14 @@ export const ViewCreatedWorkContent = ({
                     }`}
                   >
                     Инструмент (
-                              {historyItems
-                                .filter((i: any) => i.type === "INSTRUMENT")
-                                .reduce(
-                                  (sum: number, item: any) =>
-                                    sum + (item.price || 0) * (item.amount || 0),
-                                  0,
-                                )
-                                .toLocaleString()}
+                    {historyItems
+                      .filter((i: any) => i.type === "INSTRUMENT")
+                      .reduce(
+                        (sum: number, item: any) =>
+                          sum + (item.price || 0) * (item.amount || 0),
+                        0,
+                      )
+                      .toLocaleString()}
                     )
                   </button>
                   <button
@@ -682,14 +676,14 @@ export const ViewCreatedWorkContent = ({
                     }`}
                   >
                     Техника (
-                              {historyItems
-                                .filter((i: any) => i.type === "TECHNIQUE")
-                                .reduce(
-                                  (sum: number, item: any) =>
-                                    sum + (item.price || 0) * (item.amount || 0),
-                                  0,
-                                )
-                                .toLocaleString()}
+                    {historyItems
+                      .filter((i: any) => i.type === "TECHNIQUE")
+                      .reduce(
+                        (sum: number, item: any) =>
+                          sum + (item.price || 0) * (item.amount || 0),
+                        0,
+                      )
+                      .toLocaleString()}
                     )
                   </button>
                 </div>
@@ -755,8 +749,8 @@ export const ViewCreatedWorkContent = ({
                       {!historyLoading &&
                         !historyError &&
                         historyItems.length > 0 &&
-                                historyItems
-                                  .filter((item: any) => {
+                        historyItems
+                          .filter((item: any) => {
                             if (historyTab === "all") return true;
                             if (historyTab === "material")
                               return item.type === "MATERIAL";
@@ -766,7 +760,7 @@ export const ViewCreatedWorkContent = ({
                               return item.type === "TECHNIQUE";
                             return true;
                           })
-                                  .map((item: any) => {
+                          .map((item: any) => {
                             const getTypeBadge = () => {
                               const configs = {
                                 material: {
@@ -820,7 +814,9 @@ export const ViewCreatedWorkContent = ({
                               );
                             };
 
-                            const formatDateTime = (timestep: string): string => {
+                            const formatDateTime = (
+                              timestep: string,
+                            ): string => {
                               const date = new Date(timestep);
                               const DD = date
                                 .getDate()
@@ -915,7 +911,10 @@ export const ViewCreatedWorkContent = ({
                   >
                     {fileUploading ? (
                       <>
-                        <Loader2 size={16} className="animate-spin text-[#635bff]" />
+                        <Loader2
+                          size={16}
+                          className="animate-spin text-[#635bff]"
+                        />
                         <span>Юкланмоқда...</span>
                       </>
                     ) : (
@@ -951,71 +950,82 @@ export const ViewCreatedWorkContent = ({
 
                 {!filesLoading && !filesError && files.length > 0 && (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {files.map((item: { filePath?: string; name?: string; url?: string; size?: number; mimeType?: string }) => {
-                      const isImage = item.mimeType?.startsWith("image/");
-                      return (
-                        <div
-                          key={item.filePath || item.name}
-                          className="relative bg-white rounded-xl overflow-hidden border shadow-sm"
-                        >
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleRemoveFile(item.filePath!);
-                            }}
-                            className="absolute top-2 right-2 z-20 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 transition"
-                            title="Ўчириш"
+                    {files.map(
+                      (item: {
+                        filePath?: string;
+                        name?: string;
+                        url?: string;
+                        size?: number;
+                        mimeType?: string;
+                      }) => {
+                        const isImage = item.mimeType?.startsWith("image/");
+                        return (
+                          <div
+                            key={item.filePath || item.name}
+                            className="relative bg-white rounded-xl overflow-hidden border shadow-sm"
                           >
-                            <Trash2 size={16} />
-                          </button>
-                          {isImage ? (
-                            <div
-                              className="w-full h-60 border border-gray-300 rounded-md overflow-hidden cursor-pointer group relative bg-gray-50 flex items-center justify-center"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setImagePreviewUrl(item.url ?? "");
-                                setImageModalOpen(true);
-                              }}
-                            >
-                              <img
-                                src={item.url}
-                                alt={item.name ?? ""}
-                                className="w-full h-60 object-cover rounded-xl"
-                              />
-                              <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100 z-10">
-                                <Eye className="text-white" size={26} />
-                              </div>
-                            </div>
-                          ) : (
                             <button
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                handleFileDownload?.(item.url ?? "", item.name ?? "file");
+                                handleRemoveFile(item.filePath!);
                               }}
-                              className="w-full h-60 border border-gray-300 rounded-md overflow-hidden flex flex-col items-center justify-center gap-2 bg-gray-50 hover:bg-gray-100 p-4 text-gray-700"
+                              className="absolute top-2 right-2 z-20 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 transition"
+                              title="Ўчириш"
                             >
-                              <FileDown className="size-10 text-gray-400" />
-                              <span className="text-sm truncate max-w-[180px]">
-                                {item.name}
-                              </span>
-                              <span className="text-xs text-gray-500">
-                                {formatFileSize(item.size ?? 0)} — юклаб олиш
-                              </span>
+                              <Trash2 size={16} />
                             </button>
-                          )}
-                          <div className="p-2 text-center">
-                            <p className="text-sm font-medium text-gray-900 truncate">
-                              {item.name}
-                            </p>
-                            <p className="text-xs text-gray-500">
-                              {formatFileSize(item.size ?? 0)}
-                            </p>
+                            {isImage ? (
+                              <div
+                                className="w-full h-60 border border-gray-300 rounded-md overflow-hidden cursor-pointer group relative bg-gray-50 flex items-center justify-center"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setImagePreviewUrl(item.url ?? "");
+                                  setImageModalOpen(true);
+                                }}
+                              >
+                                <img
+                                  src={item.url}
+                                  alt={item.name ?? ""}
+                                  className="w-full h-60 object-cover rounded-xl"
+                                />
+                                <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100 z-10">
+                                  <Eye className="text-white" size={26} />
+                                </div>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleFileDownload?.(
+                                    item.url ?? "",
+                                    item.name ?? "file",
+                                  );
+                                }}
+                                className="w-full h-60 border border-gray-300 rounded-md overflow-hidden flex flex-col items-center justify-center gap-2 bg-gray-50 hover:bg-gray-100 p-4 text-gray-700"
+                              >
+                                <FileDown className="size-10 text-gray-400" />
+                                <span className="text-sm truncate max-w-[180px]">
+                                  {item.name}
+                                </span>
+                                <span className="text-xs text-gray-500">
+                                  {formatFileSize(item.size ?? 0)} — юклаб олиш
+                                </span>
+                              </button>
+                            )}
+                            <div className="p-2 text-center">
+                              <p className="text-sm font-medium text-gray-900 truncate">
+                                {item.name}
+                              </p>
+                              <p className="text-xs text-gray-500">
+                                {formatFileSize(item.size ?? 0)}
+                              </p>
+                            </div>
                           </div>
-                        </div>
-                      );
-                    })}
+                        );
+                      },
+                    )}
                   </div>
                 )}
 
@@ -1035,7 +1045,6 @@ export const ViewCreatedWorkContent = ({
             )}
           </div>
         </div>
-
       </div>
 
       {/* Footer — EditWorkOrderModal га мос */}
