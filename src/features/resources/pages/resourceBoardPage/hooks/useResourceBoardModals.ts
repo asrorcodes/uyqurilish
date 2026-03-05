@@ -92,7 +92,7 @@ export const useResourceBoardModals = (
             : null,
           vendorId: detail.counterpartyId ?? null,
           givenAmount: detail.requestAmount || item.requestAmount || 0,
-          unitPrice: detail.planPrice || item.planPrice || 0,
+          unitPrice: detail.unitPrice || item.planPrice || 0,
           loading: false,
         }));
       } catch (error: unknown) {

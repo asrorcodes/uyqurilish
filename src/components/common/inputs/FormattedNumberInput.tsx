@@ -113,7 +113,10 @@ export const FormattedNumberInput: React.FC<FormattedNumberInputProps> = ({
       setDisplay("");
     } else {
       // Format number to 2 decimal places if allowDecimals is true
-      const formattedNum = allowDecimals ? Number(num.toFixed(2)) : num;
+      // When allowDecimals=false, round to integer first to avoid decimal digits in String()
+      const formattedNum = allowDecimals
+        ? Number(num.toFixed(2))
+        : Math.round(num);
       setDisplay(formatDisplay(String(formattedNum), allowDecimals, maxDigits));
     }
   }, [value, allowDecimals, emptyWhenZero, maxDigits]);
@@ -145,7 +148,12 @@ export const FormattedNumberInput: React.FC<FormattedNumberInputProps> = ({
         if (emptyWhenZero && (!num || num === 0)) {
           setDisplay("");
         } else {
-          setDisplay(formatDisplay(String(num), allowDecimals, maxDigits));
+          const displayNum = allowDecimals
+            ? Number(num.toFixed(2))
+            : Math.round(num);
+          setDisplay(
+            formatDisplay(String(displayNum), allowDecimals, maxDigits),
+          );
         }
       }}
       onKeyDown={onKeyDown}

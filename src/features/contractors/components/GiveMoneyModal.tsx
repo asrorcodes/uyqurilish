@@ -221,6 +221,7 @@ export const GiveMoneyModal = ({
                         allowDecimals={false}
                         emptyWhenZero={true}
                         placeholder="0"
+                        disabled={row.rest === 0}
                       />
                     </td>
                   </tr>
