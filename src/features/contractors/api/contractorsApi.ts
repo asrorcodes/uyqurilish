@@ -190,10 +190,10 @@ export interface RequisitionResourcesParams {
 
 // GET - Barcha counterpartylarni olish
 export const getCounterParties = async (
-  params: CounterPartiesParams = {}
+  params: CounterPartiesParams = {},
 ): Promise<CounterPartyResponse> => {
   const query = new URLSearchParams();
-  
+
   if (params.page !== undefined) {
     query.append("page", String(params.page));
   }
@@ -207,17 +207,17 @@ export const getCounterParties = async (
   }
 
   const res = await api.get<CounterPartyResponse>(
-    `/supplier/counterparties?${query.toString()}`
+    `/supplier/counterparties?${query.toString()}`,
   );
   return res.data;
 };
 
 // GET - Bitta kontragent (tahrirlash modali uchun)
 export const getCounterPartyById = async (
-  id: number
+  id: number,
 ): Promise<CounterPartyItem> => {
   const res = await api.get<CounterPartyDetailResponse>(
-    `/supplier/counterparties/${id}`
+    `/supplier/counterparties/${id}`,
   );
   return res.data.data;
 };
@@ -244,11 +244,11 @@ export const getMoneyTypes = async (): Promise<MoneyTypesResponse> => {
 // POST - Yangi counterparty qo'shish
 // Backend qaytaradi: { data: { id, name, ... }, message, statusCode }
 export const createCounterParty = async (
-  data: CounterPartyCreateRequest
+  data: CounterPartyCreateRequest,
 ): Promise<CounterPartyItem> => {
   const res = await api.post<{ data: CounterPartyItem }>(
     "/supplier/counterparties",
-    data
+    data,
   );
   const body = res.data as { data?: CounterPartyItem };
   return body.data ?? (res.data as unknown as CounterPartyItem);
@@ -257,9 +257,12 @@ export const createCounterParty = async (
 // PUT - CounterParty ni tahrirlash
 export const updateCounterParty = async (
   id: number,
-  data: CounterPartyUpdateRequest
+  data: CounterPartyUpdateRequest,
 ): Promise<CounterPartyItem> => {
-  const res = await api.put<CounterPartyItem>(`/supplier/counterparties/${id}`, data);
+  const res = await api.put<CounterPartyItem>(
+    `/supplier/counterparties/${id}`,
+    data,
+  );
   return res.data;
 };
 
@@ -271,13 +274,13 @@ export const deleteCounterParty = async (id: number): Promise<void> => {
 // GET - CounterParty requisitions by ID
 export const getCounterPartyRequisitions = async (
   id: number,
-  params: CounterPartyRequisitionsParams = {}
+  params: CounterPartyRequisitionsParams = {},
 ): Promise<CounterPartyRequisitionsResponse> => {
   const query = new URLSearchParams();
   if (params.page !== undefined) query.append("page", String(params.page));
   if (params.size !== undefined) query.append("size", String(params.size));
   const res = await api.get<CounterPartyRequisitionsResponse>(
-    `/supplier/counterparties/${id}/requisitions?${query.toString()}`
+    `/supplier/counterparties/${id}/requisitions?${query.toString()}`,
   );
   return res.data;
 };
@@ -285,13 +288,13 @@ export const getCounterPartyRequisitions = async (
 // GET - Requisition resources (dropdown ochilganda)
 export const getRequisitionResources = async (
   requisitionId: number,
-  params: RequisitionResourcesParams = {}
+  params: RequisitionResourcesParams = {},
 ): Promise<RequisitionResourcesResponse> => {
   const query = new URLSearchParams();
   if (params.page !== undefined) query.append("page", String(params.page));
   if (params.size !== undefined) query.append("size", String(params.size));
   const res = await api.get<RequisitionResourcesResponse>(
-    `/supplier/counterparties/requisitions/${requisitionId}/resources?${query.toString()}`
+    `/supplier/counterparties/requisitions/${requisitionId}/resources?${query.toString()}`,
   );
   return res.data;
 };
@@ -301,27 +304,27 @@ export const getRequisitionResources = async (
 export const getCounterPartyRequisitionsSelections = async (
   counterpartyId: number,
   requisitionIds: number[],
-  params: { page?: number; size?: number } = {}
+  params: { page?: number; size?: number } = {},
 ): Promise<CounterPartyRequisitionsResponse> => {
   const query = new URLSearchParams();
   requisitionIds.forEach((id) => query.append("ids", String(id)));
   if (params.page !== undefined) query.append("page", String(params.page));
   if (params.size !== undefined) query.append("size", String(params.size));
   const res = await api.get<CounterPartyRequisitionsResponse>(
-    `/supplier/counterparties/${counterpartyId}/requisitions/selections?${query.toString()}`
+    `/supplier/counterparties/${counterpartyId}/requisitions/selections?${query.toString()}`,
   );
   return res.data;
 };
 
 // GET - Tanlangan kontragentlar ma'lumotlari (Pul so'rash modal uchun)
 export const getCounterPartiesSelections = async (
-  ids: number[]
+  ids: number[],
 ): Promise<{ data: CounterPartyItem[] }> => {
   if (ids.length === 0) return { data: [] };
   const query = new URLSearchParams();
   ids.forEach((id) => query.append("ids", String(id)));
   const res = await api.get<{ data: CounterPartyItem[] }>(
-    `/supplier/counterparties/selections?${query.toString()}`
+    `/supplier/counterparties/selections?${query.toString()}`,
   );
   return res.data;
 };
@@ -338,11 +341,11 @@ export interface CounterPartiesRequestBody {
 }
 
 export const postCounterPartiesRequest = async (
-  body: CounterPartiesRequestBody
+  body: CounterPartiesRequestBody,
 ): Promise<unknown> => {
   const res = await api.post<unknown>(
     "/supplier/counterparties/requests",
-    body
+    body,
   );
   return res.data;
 };
@@ -359,11 +362,11 @@ export interface RequisitionPayRequestBody {
 }
 
 export const postCounterPartyRequisitionsPay = async (
-  body: RequisitionPayRequestBody
+  body: RequisitionPayRequestBody,
 ): Promise<unknown> => {
   const res = await api.post<unknown>(
     "/supplier/counterparties/requisitions/pay",
-    body
+    body,
   );
   return res.data;
 };
@@ -384,10 +387,10 @@ export interface RequisitionPaymentsResponse {
 }
 
 export const getRequisitionPayments = async (
-  requisitionId: number
+  requisitionId: number,
 ): Promise<RequisitionPaymentsResponse> => {
   const res = await api.get<RequisitionPaymentsResponse>(
-    `/supplier/counterparties/requisitions/${requisitionId}/payments`
+    `/supplier/counterparties/requisitions/${requisitionId}/payments`,
   );
   return res.data;
 };
@@ -402,11 +405,48 @@ export interface RequisitionPaymentHistoriesResponse {
 
 export const getRequisitionPaymentHistories = async (
   counterpartyId: number,
-  requisitionId: number
+  requisitionId: number,
 ): Promise<RequisitionPaymentItem[]> => {
   const res = await api.get<RequisitionPaymentHistoriesResponse>(
-    `/supplier/counterparties/${counterpartyId}/requisitions/${requisitionId}/histories`
+    `/supplier/counterparties/${counterpartyId}/requisitions/${requisitionId}/histories`,
   );
   return res.data.data;
 };
 
+// GET - Bugalter uchun: /api/v1/accountants/counterparties/{id}/transactions
+export interface AccountantTransactionItem {
+  id: number;
+  amount: number;
+  moneyType: string;
+  comment: string | null;
+  createdAt: string;
+}
+
+export interface AccountantTransactionsParams {
+  from?: string; // date string: "YYYY-MM-DD"
+  to?: string; // date string: "YYYY-MM-DD"
+  page?: number;
+  size?: number;
+}
+
+export interface AccountantTransactionsResponse {
+  data: AccountantTransactionItem[];
+  message: string | null;
+  statusCode: number;
+  metadata: unknown;
+}
+
+export const getAccountantCounterpartyTransactions = async (
+  counterpartyId: number,
+  params: AccountantTransactionsParams = {},
+): Promise<AccountantTransactionItem[]> => {
+  const query = new URLSearchParams();
+  if (params.from) query.append("from", params.from);
+  if (params.to) query.append("to", params.to);
+  if (params.page !== undefined) query.append("page", String(params.page));
+  if (params.size !== undefined) query.append("size", String(params.size));
+  const res = await api.get<AccountantTransactionsResponse>(
+    `/accountants/counterparties/${counterpartyId}/transactions?${query.toString()}`,
+  );
+  return res.data.data;
+};
