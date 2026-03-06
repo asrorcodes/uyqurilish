@@ -641,7 +641,10 @@ const Materials = memo(function Materials() {
         setRequestItems([]);
         const qs = ids.map((id: number) => `resourceTypeIds=${id}`).join("&");
         const sourceQuery = requestSource ? `&sourceId=${requestSource}` : "";
-        const res = await api.get(`/resources/all?${qs}${sourceQuery}`);
+        const pageableQuery = `&page=0&size=${ids.length}`;
+        const res = await api.get(
+          `/resources/all?${qs}${sourceQuery}${pageableQuery}`,
+        );
         const list = res?.data?.data ?? res?.data ?? [];
         setRequestItems(Array.isArray(list) ? list : []);
       } catch (e: any) {
