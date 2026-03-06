@@ -82,21 +82,19 @@ export const createWorkPlanTableConfig = ({
         editable: false,
         maxLength: 10,
         render: (value: string | number, row: TableWorkItem) => {
-          if (row.isResource) {
-            const numValue =
-              typeof value === "string" ? parseFloat(value) || 0 : value || 0;
+          const numValue =
+            typeof value === "string" ? parseFloat(value) || 0 : value || 0;
 
-            return (
-              <div className="text-right font-semibold">
-                {numValue.toLocaleString("en-US", {
-                  minimumFractionDigits: 0,
-                  maximumFractionDigits: 3,
-                })}
-              </div>
-            );
-          } else {
-            return <></>;
-          }
+          return (
+            <div
+              className={`text-right ${row.isResource ? "font-semibold" : "font-medium"}`}
+            >
+              {numValue.toLocaleString("en-US", {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 3,
+              })}
+            </div>
+          );
         },
       },
       {
