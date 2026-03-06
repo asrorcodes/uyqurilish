@@ -1,5 +1,0 @@
-export {default as WorkRequest} from "./work/components/WorkRequest"
-export {default as RequestMoney} from "./requestMoney/components/RequestMoney"
-export {default as InventarRequest} from "./inventar/components/InventarRequest"
-export {default as CounterpartiesRequest} from "./counterparties-request/components/Counterparties-request"
-export {default as CounterpartiesPay} from "./counterparties-pay/components/Counterparties-pay"

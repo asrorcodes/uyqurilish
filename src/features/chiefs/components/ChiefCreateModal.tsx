@@ -1,26 +1,25 @@
-import { Upload } from 'lucide-react';
-import { memo, useCallback } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+import { memo, useCallback } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogFooter,
-} from '@/components/ui/dialog';
+} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { PhoneNumberInput } from '@/components/common/inputs/PhoneNumberInput';
-import { MultiSelectEditableCombobox } from '@/components/common/MultiSelectEditableCombobox';
-import type { ChiefCreateRequest } from '../types';
+} from "@/components/ui/select";
+import { PhoneNumberInput } from "@/components/common/inputs/PhoneNumberInput";
+import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
+import type { ChiefCreateRequest } from "../types";
 
 interface ChiefCreateModalProps {
   open: boolean;
@@ -47,31 +46,31 @@ const ChiefCreateModalComponent = ({
     (e: React.ChangeEvent<HTMLInputElement>) => {
       onModalDataChange({ ...modalData, fullName: e.target.value });
     },
-    [modalData, onModalDataChange]
+    [modalData, onModalDataChange],
   );
 
   const handlePhoneChange = useCallback(
     (val: string) => {
       onModalDataChange({ ...modalData, phoneNumber: val });
     },
-    [modalData, onModalDataChange]
+    [modalData, onModalDataChange],
   );
 
   const handleJobTitleChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       onModalDataChange({ ...modalData, jobTitle: e.target.value });
     },
-    [modalData, onModalDataChange]
+    [modalData, onModalDataChange],
   );
 
   const handleStatusChange = useCallback(
     (v: string) => {
       onModalDataChange({
         ...modalData,
-        status: v as 'ACTIVE' | 'INACTIVE',
+        status: v as "ACTIVE" | "INACTIVE",
       });
     },
-    [modalData, onModalDataChange]
+    [modalData, onModalDataChange],
   );
 
   const handleBuildingsChange = useCallback(
@@ -81,14 +80,14 @@ const ChiefCreateModalComponent = ({
         buildingIds: vals.map((v) => Number(v)),
       });
     },
-    [modalData, onModalDataChange]
+    [modalData, onModalDataChange],
   );
 
   const handleCommentChange = useCallback(
     (e: React.ChangeEvent<HTMLTextAreaElement>) => {
       onModalDataChange({ ...modalData, comment: e.target.value });
     },
-    [modalData, onModalDataChange]
+    [modalData, onModalDataChange],
   );
 
   return (
@@ -99,22 +98,6 @@ const ChiefCreateModalComponent = ({
         </DialogHeader>
 
         <div className="space-y-4 py-4">
-          {/* Rasm yuklash (Optional) */}
-          <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center opacity-50 pointer-events-none cursor-not-allowed">
-            <div className="flex items-center gap-4">
-              <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center">
-                <span className="text-3xl">👤</span>
-              </div>
-              <div className="flex-1">
-                <Button variant="outline" className="w-full">
-                  <Upload className="mr-2" size={16} />
-                  Расм юклаш
-                </Button>
-                <p className="text-xs text-gray-500 mt-1">Макс: 5МВ</p>
-              </div>
-            </div>
-          </div>
-
           {/* Row 3: Статус va Объектлар */}
           <div className="grid grid-cols-1 gap-4">
             {/* Объектлар */}
@@ -184,7 +167,7 @@ const ChiefCreateModalComponent = ({
             <div>
               <Label htmlFor="status">Статус</Label>
               <Select
-                value={modalData.status || 'ACTIVE'}
+                value={modalData.status || "ACTIVE"}
                 onValueChange={handleStatusChange}
               >
                 <SelectTrigger className="mt-1">
@@ -203,7 +186,7 @@ const ChiefCreateModalComponent = ({
             <Label htmlFor="comment">Изоҳ</Label>
             <Textarea
               id="comment"
-              value={modalData.comment || ''}
+              value={modalData.comment || ""}
               onChange={handleCommentChange}
               placeholder="Қўшимча маълумот"
               className="mt-1 resize-none"
@@ -220,7 +203,7 @@ const ChiefCreateModalComponent = ({
             onClick={onCreate}
             className="bg-[#635bff] hover:bg-[#7200e0] text-white"
           >
-            {isEditing ? 'Ўзгартириш' : 'Қўшиш'}
+            {isEditing ? "Ўзгартириш" : "Қўшиш"}
           </Button>
         </DialogFooter>
       </DialogContent>

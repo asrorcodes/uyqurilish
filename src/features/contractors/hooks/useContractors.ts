@@ -25,7 +25,16 @@ const contractorsQueryKey = (params: CounterPartiesParams = {}) =>
 // CONTRACTORS HOOK (React Query – bitta so'rov, cache)
 // ======================================
 
-export const useContractors = (params: CounterPartiesParams = {}) => {
+export interface UseContractorsOptions {
+  /** false bo'lsa so'rov yuborilmaydi (masalan WAREHOUSEMAN roli uchun) */
+  enabled?: boolean;
+}
+
+export const useContractors = (
+  params: CounterPartiesParams = {},
+  options: UseContractorsOptions = {}
+) => {
+  const { enabled = true } = options;
   const queryClient = useQueryClient();
   const queryKey = contractorsQueryKey(params);
 
@@ -38,6 +47,7 @@ export const useContractors = (params: CounterPartiesParams = {}) => {
     queryKey,
     queryFn: () => getCounterParties(params),
     staleTime: 60 * 1000,
+    enabled,
   });
 
   const contractors = data?.data ?? [];
@@ -45,9 +55,10 @@ export const useContractors = (params: CounterPartiesParams = {}) => {
     page: data?.metadata?.page ?? 0,
     size: data?.metadata?.size ?? 10,
     total: data?.metadata?.total ?? 0,
+    other: data?.metadata?.other ?? {},
   };
   const error = queryError
-    ? (queryError as Error)?.message ?? "Ma'lumot yuklashda xatolik yuz berdi"
+    ? (queryError as Error)?.message ?? "Маълумот юклашда хатолик юз берди"
     : null;
 
   const invalidate = useCallback(() => {
@@ -65,7 +76,7 @@ export const useContractors = (params: CounterPartiesParams = {}) => {
         const errorMessage =
           err?.response?.data?.message ||
           err?.message ||
-          "Kontragent qo'shishda xatolik";
+          "Контрагент қўшишда хатолик";
         return { success: false, error: errorMessage };
       }
     },
@@ -83,7 +94,7 @@ export const useContractors = (params: CounterPartiesParams = {}) => {
         const errorMessage =
           err?.response?.data?.message ||
           err?.message ||
-          "Kontragent yangilashda xatolik";
+          "Контрагент янгилашда хатолик";
         return { success: false, error: errorMessage };
       }
     },
@@ -101,7 +112,7 @@ export const useContractors = (params: CounterPartiesParams = {}) => {
         const errorMessage =
           err?.response?.data?.message ||
           err?.message ||
-          "Kontragent o'chirishda xatolik";
+          "Контрагент ўчиришда хатолик";
         return { success: false, error: errorMessage };
       }
     },

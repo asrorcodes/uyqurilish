@@ -19,12 +19,17 @@ import { getFirstAllowedRoute } from '@/shared/config/routePermissions';
 import { Label } from '@/components/ui/label';
 
 export default function LoginPage() {
-  const { login, loading, error, accessToken, user } = useAuthStore();
+  const { login, loading, error, accessToken, user, clearError } = useAuthStore();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [checkbox, setCheckbox] = useState(false);
   const navigate = useNavigate();
+
+  // Sahifa ochilganda eski xatolikni tozalash — "Кириш" bosilmasdan "Login failed" ko‘rinmasin
+  useEffect(() => {
+    clearError?.();
+  }, [clearError]);
 
   useEffect(() => {
     if (accessToken && user && user.roles && user.roles.length > 0) {

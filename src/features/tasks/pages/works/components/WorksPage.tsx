@@ -27,7 +27,7 @@ import { useWorkColumns } from '../config/worksTableConfig';
 import { useWorkActions } from '../config/worksTableConfig';
 import { useWorkColumns as useWorkColumnVisibility } from '../hooks/useWorkColumns';
 import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
-import { getPermissionsFromStorage } from '@/shared/common/permissionApi';
+import { usePermissions } from '@/shared/common/usePermissions';
 import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 
 const WorksPage = () => {
@@ -98,26 +98,14 @@ const WorksPage = () => {
   const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
     useState(false);
 
-  // Load permissions for workrequest
+  const { data: permissionsList } = usePermissions();
   useEffect(() => {
-    const loadPermissions = async () => {
-      try {
-        const res = getPermissionsFromStorage();
-        const list = res?.data || [];
-        const item = list.find((p: any) => p?.name === 'workrequest');
-        setIsRequestMoney(Boolean(item?.permission?.isRequestMoney));
-        setIsUpdateChildStatus(Boolean(item?.permission?.isUpdateChildStatus));
-        setIsUpdate(Boolean(item?.permission?.isUpdate));
-        setIsDelete(Boolean(item?.permission?.isDelete));
-      } catch (e) {
-        setIsRequestMoney(false);
-        setIsUpdateChildStatus(false);
-        setIsUpdate(false);
-        setIsDelete(false);
-      }
-    };
-    loadPermissions();
-  }, []);
+    const item = permissionsList.find((p) => p?.name === 'workrequest');
+    setIsRequestMoney(Boolean(item?.permission?.isRequestMoney));
+    setIsUpdateChildStatus(Boolean(item?.permission?.isUpdateChildStatus));
+    setIsUpdate(Boolean(item?.permission?.isUpdate));
+    setIsDelete(Boolean(item?.permission?.isDelete));
+  }, [permissionsList]);
 
   const {
     works,

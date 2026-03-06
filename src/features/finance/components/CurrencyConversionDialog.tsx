@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import {
   Dialog,
   DialogContent,
@@ -17,8 +17,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ArrowUpDown, Loader2, Info } from "lucide-react";
-import { currencyExchange } from "../api/financeApi";
-import type { CurrencyExchangeRequest } from "../api/financeApi";
+import { currencyExchange, getBuildingBalances } from "../api/financeApi";
+import type {
+  CurrencyExchangeRequest,
+  BuildingBalance,
+} from "../api/financeApi";
 import { useAppToast } from "@/components/common/Toast";
 import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
 
@@ -28,6 +31,11 @@ interface CurrencyConversionDialogProps {
   moneyTypes: Array<{ id: number; code: string }>;
   buildings: Array<{ id: number; name: string }>;
   onSuccess?: () => void;
+  initialData?: {
+    buildingId?: number | null;
+    moneyTypeId?: number | null;
+    amount?: string;
+  } | null;
 }
 
 export const CurrencyConversionDialog = ({
@@ -36,6 +44,7 @@ export const CurrencyConversionDialog = ({
   moneyTypes,
   buildings,
   onSuccess,
+  initialData,
 }: CurrencyConversionDialogProps) => {
   const toast = useAppToast();
   const [loading, setLoading] = useState(false);
@@ -46,6 +55,25 @@ export const CurrencyConversionDialog = ({
   const [toAmount, setToAmount] = useState<number | null>(null);
   const [buildingId, setBuildingId] = useState<number | null>(null);
   const [hasToAmountError, setHasToAmountError] = useState(false);
+  const [buildingBalances, setBuildingBalances] =
+    useState<BuildingBalance | null>(null);
+  const [loadingBalances, setLoadingBalances] = useState(false);
+
+  const availableFromBalance = useMemo(() => {
+    if (!buildingBalances || !fromMoneyTypeId) return 0;
+    const fromCode = moneyTypes.find((m) => m.id === fromMoneyTypeId)?.code;
+    const balanceItem = buildingBalances.balanceItems.find(
+      (item) =>
+        item.id === fromMoneyTypeId ||
+        (fromCode && item.code.toUpperCase() === fromCode.toUpperCase()),
+    );
+    return balanceItem?.amount || 0;
+  }, [buildingBalances, fromMoneyTypeId, moneyTypes]);
+
+  const hasFromAmountError = useMemo(() => {
+    if (fromAmount === null || fromAmount <= 0) return false;
+    return fromAmount > availableFromBalance + 0.01;
+  }, [fromAmount, availableFromBalance]);
 
   // USD va UZS money type'larini topish
   const usdMoneyType = moneyTypes.find((m) => m.code.toUpperCase() === "USD");
@@ -70,8 +98,15 @@ export const CurrencyConversionDialog = ({
     const isFromUsd = fromCode === "USD";
     const isToUsd = toCode === "USD";
     const isFromUzs =
-      fromCode === "UZS" || fromCode === "SO'M" || fromCode === "SUM";
-    const isToUzs = toCode === "UZS" || toCode === "SO'M" || toCode === "SUM";
+      fromCode === "UZS" ||
+      fromCode === "SO'M" ||
+      fromCode === "SUM" ||
+      fromCode === "BANK";
+    const isToUzs =
+      toCode === "UZS" ||
+      toCode === "SO'M" ||
+      toCode === "SUM" ||
+      toCode === "BANK";
 
     return (isFromUsd && isToUzs) || (isFromUzs && isToUsd);
   }, [fromMoneyTypeId, toMoneyTypeId, moneyTypes]);
@@ -79,18 +114,88 @@ export const CurrencyConversionDialog = ({
   // Dialog ochilganda default qiymatlarni o'rnatish
   useEffect(() => {
     if (open) {
-      if (usdMoneyType) {
-        setFromMoneyTypeId(usdMoneyType.id);
+      if (initialData) {
+        setBuildingId(initialData.buildingId || null);
+        setFromMoneyTypeId(initialData.moneyTypeId || null);
+        const amount = initialData.amount ? Number(initialData.amount) : null;
+        setFromAmount(amount);
+
+        let initialToMoneyTypeId: number | null = null;
+
+        // Default to USD if from is UZS, or UZS if from is USD
+        if (initialData.moneyTypeId === usdMoneyType?.id) {
+          initialToMoneyTypeId = uzsMoneyType?.id || null;
+        } else {
+          initialToMoneyTypeId = usdMoneyType?.id || null;
+        }
+        setToMoneyTypeId(initialToMoneyTypeId);
+
+        // Auto calculate toAmount using the default rate
+        if (amount && initialData.moneyTypeId && initialToMoneyTypeId) {
+          const fromCode = moneyTypes
+            .find((m) => m.id === initialData.moneyTypeId)
+            ?.code.toUpperCase();
+          const toCode = moneyTypes
+            .find((m) => m.id === initialToMoneyTypeId)
+            ?.code.toUpperCase();
+
+          const isToUzs =
+            toCode === "UZS" ||
+            toCode === "SO'M" ||
+            toCode === "SUM" ||
+            toCode === "BANK";
+          const isFromUzs =
+            fromCode === "UZS" ||
+            fromCode === "SO'M" ||
+            fromCode === "SUM" ||
+            fromCode === "BANK";
+
+          let calculatedAmount = amount;
+          if (fromCode === "USD" && isToUzs) {
+            calculatedAmount = amount * 12500;
+          } else if (isFromUzs && toCode === "USD") {
+            calculatedAmount = amount / 12500;
+          }
+
+          setToAmount(calculatedAmount);
+        } else {
+          setToAmount(null);
+        }
+      } else {
+        if (usdMoneyType) {
+          setFromMoneyTypeId(usdMoneyType.id);
+        }
+        if (uzsMoneyType) {
+          setToMoneyTypeId(uzsMoneyType.id);
+        }
+        setFromAmount(null);
+        setBuildingId(null);
+        setToAmount(null);
       }
-      if (uzsMoneyType) {
-        setToMoneyTypeId(uzsMoneyType.id);
-      }
+      setHasToAmountError(false);
+      setCurrentRate(12500);
+    } else {
       setFromAmount(null);
       setToAmount(null);
       setBuildingId(null);
+      setFromMoneyTypeId(null);
+      setToMoneyTypeId(null);
+      setCurrentRate(12500);
       setHasToAmountError(false);
+      setBuildingBalances(null);
     }
-  }, [open, usdMoneyType, uzsMoneyType]);
+  }, [open, usdMoneyType, uzsMoneyType, moneyTypes, initialData]);
+
+  // Fetch balances when building is selected
+  useEffect(() => {
+    if (open && buildingId) {
+      setLoadingBalances(true);
+      getBuildingBalances(buildingId)
+        .then((data) => setBuildingBalances(data))
+        .catch((err) => console.error("Failed to fetch building balances", err))
+        .finally(() => setLoadingBalances(false));
+    }
+  }, [open, buildingId]);
 
   // Switch button bosilganda pul turlarini almashtirish
   const handleSwitch = useCallback(() => {
@@ -153,9 +258,16 @@ export const CurrencyConversionDialog = ({
         .find((m) => m.id === toMoneyTypeId)
         ?.code.toUpperCase();
 
-      const isToUzs = toCode === "UZS" || toCode === "SO'M" || toCode === "SUM";
+      const isToUzs =
+        toCode === "UZS" ||
+        toCode === "SO'M" ||
+        toCode === "SUM" ||
+        toCode === "BANK";
       const isFromUzs =
-        fromCode === "UZS" || fromCode === "SO'M" || fromCode === "SUM";
+        fromCode === "UZS" ||
+        fromCode === "SO'M" ||
+        fromCode === "SUM" ||
+        fromCode === "BANK";
 
       let calculatedAmount = value;
 
@@ -258,37 +370,16 @@ export const CurrencyConversionDialog = ({
     }
   }, [loading, onOpenChange]);
 
-  const handleToAmountChange = useCallback(
-    (value: number | null) => {
-      if (!value) {
-        setToAmount(null);
-        setHasToAmountError(false);
-        return;
-      }
+  const handleToAmountChange = useCallback((value: number | null) => {
+    setToAmount(value);
 
-      // User o'zi o'zgartirganda limitdan oshib ketmaganini tekshirish
-      const maxAmount = getMaxToAmount();
-      // Kichik xatolik (floating point) uchun epsilon qo'shish mumkin,
-      // lekin hozircha qat'iy tekshiramiz.
-      if (maxAmount > 0 && value > maxAmount + 0.01) {
-        setHasToAmountError(true);
-        // Toast shart emas, qizil rang yetarli bo'lishi mumkin,
-        // lekin ogohlantirish qoldiramiz
-        toast.error(
-          "Хатолик",
-          `Миқдор ${maxAmount.toLocaleString("uz-UZ", {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-          })} дан ошмаслиги керак`,
-        );
-      } else {
-        setHasToAmountError(false);
-      }
+    if (!value) {
+      setHasToAmountError(false);
+      return;
+    }
 
-      setToAmount(value);
-    },
-    [getMaxToAmount, toast],
-  );
+    setHasToAmountError(false);
+  }, []);
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
@@ -320,15 +411,78 @@ export const CurrencyConversionDialog = ({
             </Select>
           </div>
 
+          {/* Balances Display */}
+          {buildingId && (
+            <div className="flex gap-3 overflow-x-auto hide-scrollbar py-2 -mx-1 px-1">
+              {loadingBalances ? (
+                <div className="flex items-center justify-center py-2 w-full text-gray-400">
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  <span className="text-sm">Баланс юкланмоқда...</span>
+                </div>
+              ) : buildingBalances?.balanceItems &&
+                buildingBalances.balanceItems.length > 0 ? (
+                buildingBalances.balanceItems.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex-1 min-w-[100px] bg-white border border-gray-200 rounded-lg py-2 px-3 flex flex-col items-center justify-center shadow-sm"
+                  >
+                    <span className="text-[11px] font-medium text-gray-500 mb-0.5 uppercase tracking-wide">
+                      {item.code}
+                    </span>
+                    <span className="text-sm font-semibold text-gray-900 whitespace-nowrap">
+                      {item.amount.toLocaleString("uz-UZ", {
+                        minimumFractionDigits: 0,
+                        maximumFractionDigits: 2,
+                      })}
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <div className="text-sm text-gray-500 py-2 w-full text-center bg-gray-50 rounded-lg border border-gray-200 border-dashed">
+                  Баланс топилмади
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="space-y-2">
             <Label>Жорий курс: 1 USD =</Label>
             <div className="flex items-center gap-2">
               <Input
                 type="number"
                 value={currentRate}
-                onChange={(e) =>
-                  setCurrentRate(parseFloat(e.target.value) || 0)
-                }
+                onChange={(e) => {
+                  const newRate = parseFloat(e.target.value) || 0;
+                  setCurrentRate(newRate);
+                  // Recalculate toAmount based on fromAmount when rate changes
+                  if (fromAmount !== null) {
+                    const fromCode = moneyTypes
+                      .find((m) => m.id === fromMoneyTypeId)
+                      ?.code.toUpperCase();
+                    const toCode = moneyTypes
+                      .find((m) => m.id === toMoneyTypeId)
+                      ?.code.toUpperCase();
+                    const isToUzs =
+                      toCode === "UZS" ||
+                      toCode === "SO'M" ||
+                      toCode === "SUM" ||
+                      toCode === "BANK";
+                    const isFromUzs =
+                      fromCode === "UZS" ||
+                      fromCode === "SO'M" ||
+                      fromCode === "SUM" ||
+                      fromCode === "BANK";
+
+                    let newToAmount = fromAmount;
+                    if (fromCode === "USD" && isToUzs) {
+                      newToAmount = fromAmount * newRate;
+                    } else if (isFromUzs && toCode === "USD") {
+                      if (newRate > 0) newToAmount = fromAmount / newRate;
+                    }
+                    setToAmount(newToAmount);
+                    setHasToAmountError(false);
+                  }
+                }}
                 className="flex-1"
                 min="0"
                 step="0.01"
@@ -380,8 +534,22 @@ export const CurrencyConversionDialog = ({
                 placeholder="0.00"
                 allowDecimals={true}
                 emptyWhenZero={true}
-                inputProps={{ id: "fromAmount" }}
+                inputProps={{
+                  id: "fromAmount",
+                  className: hasFromAmountError
+                    ? "border-red-500 focus-visible:ring-red-500"
+                    : "",
+                }}
               />
+              {hasFromAmountError && (
+                <p className="text-xs text-red-500 mt-1">
+                  Маблағ етарли эмас (Мавжуд:{" "}
+                  {availableFromBalance.toLocaleString("uz-UZ", {
+                    maximumFractionDigits: 2,
+                  })}{" "}
+                  {moneyTypes.find((m) => m.id === fromMoneyTypeId)?.code})
+                </p>
+              )}
             </div>
           </div>
 
@@ -406,22 +574,58 @@ export const CurrencyConversionDialog = ({
               <Select
                 value={toMoneyTypeId?.toString() || ""}
                 onValueChange={(value) => {
-                  setToMoneyTypeId(Number(value));
-                  setToAmount(null);
+                  const newToMoneyTypeId = Number(value);
+                  setToMoneyTypeId(newToMoneyTypeId);
                   setHasToAmountError(false);
+
+                  if (fromAmount !== null) {
+                    const fromCode = moneyTypes
+                      .find((m) => m.id === fromMoneyTypeId)
+                      ?.code.toUpperCase();
+                    const toCode = moneyTypes
+                      .find((m) => m.id === newToMoneyTypeId)
+                      ?.code.toUpperCase();
+
+                    const isToUzs =
+                      toCode === "UZS" ||
+                      toCode === "SO'M" ||
+                      toCode === "SUM" ||
+                      toCode === "BANK";
+                    const isFromUzs =
+                      fromCode === "UZS" ||
+                      fromCode === "SO'M" ||
+                      fromCode === "SUM" ||
+                      fromCode === "BANK";
+
+                    let calculatedAmount = fromAmount;
+
+                    if (fromCode === "USD" && isToUzs) {
+                      calculatedAmount = fromAmount * currentRate;
+                    } else if (isFromUzs && toCode === "USD") {
+                      if (currentRate > 0)
+                        calculatedAmount = fromAmount / currentRate;
+                      else calculatedAmount = 0;
+                    }
+
+                    setToAmount(calculatedAmount);
+                  } else {
+                    setToAmount(null);
+                  }
                 }}
               >
                 <SelectTrigger id="toMoneyType" className="w-[200px]">
                   <SelectValue placeholder="Валюта" />
                 </SelectTrigger>
                 <SelectContent>
-                  {moneyTypes
-                    .filter((money) => money.id !== fromMoneyTypeId)
-                    .map((money) => (
-                      <SelectItem key={money.id} value={money.id.toString()}>
-                        {money.code}
-                      </SelectItem>
-                    ))}
+                  {moneyTypes.map((money) => (
+                    <SelectItem
+                      key={money.id}
+                      value={money.id.toString()}
+                      disabled={money.id === fromMoneyTypeId}
+                    >
+                      {money.code}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -439,7 +643,6 @@ export const CurrencyConversionDialog = ({
                 emptyWhenZero={true}
                 inputProps={{
                   id: "toAmount",
-                  // Xatolik bo'lsa qizil hoshiya
                   className: hasToAmountError
                     ? "border-red-500 focus-visible:ring-red-500"
                     : "",
@@ -498,7 +701,8 @@ export const CurrencyConversionDialog = ({
               !buildingId ||
               !fromAmount ||
               !toAmount ||
-              hasToAmountError
+              hasToAmountError ||
+              hasFromAmountError
             }
             className="bg-orange-600 hover:bg-orange-700 text-white"
           >

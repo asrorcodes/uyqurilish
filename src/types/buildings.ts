@@ -14,3 +14,8 @@ export interface Building {
   comment: string;
   imageUrl: string;
 }
+
+export interface UserBuilding {
+  id: number;
+  name: string;
+}

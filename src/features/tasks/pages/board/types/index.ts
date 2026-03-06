@@ -46,6 +46,7 @@ export interface BoardWorkItem {
   // Ordering (backenddagi order maydoni)
   order?: number;
   buildingColor: string | null;
+  originalStatus?: "IN_PROGRESS" | "PENDING" | "COMPLETED" | "ARCHIVED" | "CREATED";
 }
 
 // FIXED: Separate response for Resources

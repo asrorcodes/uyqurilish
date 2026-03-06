@@ -3,6 +3,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import {
   getResourceRequisitions,
   getResourceRequisitionItems,
+  getArchivedResourceRequisitions,
 } from '../api/resourceBoardApi';
 import type { ResourceRequisitionWithUI } from '../types';
 
@@ -17,15 +18,18 @@ export const useResourceBoard = (
     inProgress: number;
     send: number;
     done: number;
-  }) => void
+  }) => void,
+  setArchivedRequisitions?: Dispatch<SetStateAction<ResourceRequisitionWithUI[]>>,
+  setTotalArchivedCount?: (count: number) => void
 ) => {
   const [isLoadingRequisitions, setIsLoadingRequisitions] = useState(false);
+  const [isLoadingArchived, setIsLoadingArchived] = useState(false);
   const [loadingItemsMap, setLoadingItemsMap] = useState<Map<number, boolean>>(
     new Map()
   );
 
-  const fetchRequisitions = useCallback(async () => {
-    setIsLoadingRequisitions(true);
+  const fetchRequisitions = useCallback(async (silent = false) => {
+    if (!silent) setIsLoadingRequisitions(true);
     try {
       const res = await getResourceRequisitions(
         page,
@@ -92,15 +96,14 @@ export const useResourceBoard = (
     } catch (error) {
       console.error('Error loading resource requisitions:', error);
     } finally {
-      setIsLoadingRequisitions(false);
+      if (!silent) setIsLoadingRequisitions(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, pageSize, debouncedSearch, setSummaryCounts]);
 
   const loadItems = useCallback(
-    async (id: number) => {
-      // Set loading for this specific requisition
-      setLoadingItemsMap((prev) => new Map(prev).set(id, true));
+    async (id: number, silent = false) => {
+      if (!silent) setLoadingItemsMap((prev) => new Map(prev).set(id, true));
 
       try {
         const res = await getResourceRequisitionItems(id, debouncedSearch);
@@ -113,24 +116,35 @@ export const useResourceBoard = (
           done: raw.done || { items: [], permissions: null },
         };
 
+        // Asosiy ro'yxatdagi requisition uchun groups ni yangilaymiz
         setRequisitions((prev: ResourceRequisitionWithUI[]) =>
           prev.map((req: ResourceRequisitionWithUI) =>
             req.id === id ? { ...req, groups } : req
           )
         );
+
+        // Agar arxiv ro'yxati ham bo'lsa, u yerda ham shu id bo'lsa groups qo'shamiz
+        if (setArchivedRequisitions) {
+          setArchivedRequisitions((prev: ResourceRequisitionWithUI[]) =>
+            prev.map((req: ResourceRequisitionWithUI) =>
+              req.id === id ? { ...req, groups } : req
+            )
+          );
+        }
       } catch (error) {
         console.error('Error loading requisition items:', error);
       } finally {
-        // Remove loading for this specific requisition
-        setLoadingItemsMap((prev) => {
-          const newMap = new Map(prev);
-          newMap.delete(id);
-          return newMap;
-        });
+        if (!silent) {
+          setLoadingItemsMap((prev) => {
+            const newMap = new Map(prev);
+            newMap.delete(id);
+            return newMap;
+          });
+        }
       }
       // eslint-disable-next-line react-hooks/exhaustive-deps
     },
-    [debouncedSearch]
+    [debouncedSearch, setArchivedRequisitions]
   );
 
   const isLoadingItems = useCallback(
@@ -138,10 +152,36 @@ export const useResourceBoard = (
     [loadingItemsMap]
   );
 
+  const fetchArchivedRequisitions = useCallback(
+    async (silent = false) => {
+      if (!setArchivedRequisitions || !setTotalArchivedCount) return;
+      if (!silent) setIsLoadingArchived(true);
+      try {
+        const res = await getArchivedResourceRequisitions(
+          0,
+          100,
+          debouncedSearch
+        );
+        const fresh = res.data || [];
+        setArchivedRequisitions(
+          fresh.map((item) => ({ ...item, isExpanded: false, groups: undefined }))
+        );
+        setTotalArchivedCount(res.metadata?.total ?? 0);
+      } catch (error) {
+        console.error('Error loading archived resource requisitions:', error);
+      } finally {
+        if (!silent) setIsLoadingArchived(false);
+      }
+    },
+    [debouncedSearch, setArchivedRequisitions, setTotalArchivedCount]
+  );
+
   return {
     fetchRequisitions,
     loadItems,
     isLoadingRequisitions,
     isLoadingItems,
+    fetchArchivedRequisitions,
+    isLoadingArchived,
   };
 };

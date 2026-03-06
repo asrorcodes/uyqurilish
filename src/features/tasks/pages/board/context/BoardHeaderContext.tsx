@@ -2,13 +2,24 @@ import { createContext, useContext, useState, useCallback } from "react";
 import type { ReactNode } from "react";
 import type { BoardStatus } from "../types";
 
-interface BoardHeaderContextType {
+export interface BoardHeaderContextType {
   selectedCount: number;
   setSelectedCount: (count: number) => void;
   selectedStatus: BoardStatus | null;
   setSelectedStatus: (status: BoardStatus | null) => void;
+  /** Жараёнда ustunidagi tanlangan ish ID lari — MainLayout "Resurs so'rash" uchun */
+  selectedWorkIdsForResourceRequest: number[];
+  setSelectedWorkIdsForResourceRequest: (ids: number[]) => void;
   isRequestMoneyDisabled: boolean;
   setIsRequestMoneyDisabled: (v: boolean) => void;
+  /** FOREMAN uchun: FINISHED ustunida tanlangan ishlarning haqiqiy backend statuslari */
+  selectedFinishedOriginalStatuses: Array<"PENDING" | "COMPLETED">;
+  setSelectedFinishedOriginalStatuses: (
+    statuses: Array<"PENDING" | "COMPLETED">,
+  ) => void;
+  /** Tanlangan ishlarni tashqaridan (MainLayout) tozalash uchun signal */
+  clearSelectionToken: number;
+  setClearSelectionToken: (token: number) => void;
   onComplete?: () => void;
   onArchive?: () => void;
   onRequestMoney?: () => void;
@@ -28,7 +39,16 @@ export const BoardHeaderProvider = ({ children }: { children: ReactNode }) => {
   const [selectedStatus, setSelectedStatus] = useState<BoardStatus | null>(
     null,
   );
+  const [
+    selectedWorkIdsForResourceRequest,
+    setSelectedWorkIdsForResourceRequest,
+  ] = useState<number[]>([]);
   const [isRequestMoneyDisabled, setIsRequestMoneyDisabled] = useState(false);
+  const [
+    selectedFinishedOriginalStatuses,
+    setSelectedFinishedOriginalStatuses,
+  ] = useState<Array<"PENDING" | "COMPLETED">>([]);
+  const [clearSelectionToken, setClearSelectionToken] = useState(0);
   const [actions, setActionsState] = useState<{
     onComplete?: () => void;
     onArchive?: () => void;
@@ -52,9 +72,15 @@ export const BoardHeaderProvider = ({ children }: { children: ReactNode }) => {
         selectedCount,
         setSelectedCount,
         selectedStatus,
+        setSelectedStatus,
+        selectedWorkIdsForResourceRequest,
+        setSelectedWorkIdsForResourceRequest,
         isRequestMoneyDisabled,
         setIsRequestMoneyDisabled,
-        setSelectedStatus,
+        selectedFinishedOriginalStatuses,
+        setSelectedFinishedOriginalStatuses,
+        clearSelectionToken,
+        setClearSelectionToken,
         onComplete: actions.onComplete,
         onArchive: actions.onArchive,
         onRequestMoney: actions.onRequestMoney,

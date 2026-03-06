@@ -1,4 +1,5 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import { MoneyBoardFilters, type ViewMode } from "./MoneyBoardFilters";
 import { MoneyKanbanBoard } from "./MoneyKanbanBoard";
 import { MoneyRequisitionsTable } from "./MoneyRequisitionsTable";
@@ -12,18 +13,32 @@ import { useAppToast } from "@/components/common/Toast";
 import { Loader2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getPermissionsFromStorage } from "@/shared/common/permissionApi";
+import { useStoredPermissions } from "@/shared/common/usePermissions";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMoneyTypesQuery } from "@/features/employees/hooks/useEmployees";
-import { MoneyReqCreateModal } from "@/features/requests/pages/requestMoney/components/MoneyReqCreateModal";
-import { RequestMoneyDetailModal } from "@/features/requests/pages/requestMoney/components/RequestMoneyDetailModal";
+import { MoneyReqCreateModal } from "./MoneyReqCreateModal";
+import { RequestMoneyDetailModal } from "./RequestMoneyDetailModal";
 import {
   createMoneyRequest,
   payRequisition,
   type PayRequestPayload,
-} from "@/features/requests/pages/requestMoney/api/requestMoneyApi";
-import type { MoneyRequestCreateRequest } from "@/features/requests/pages/requestMoney/types";
-import { useRequestMoneyBuildings } from "../hooks/useRequestMoneyLookups";
+} from "../api/requestMoneyApi";
+import type { MoneyRequestCreateRequest } from "../api/requestMoneyApi";
+import { useUserBuildings } from "@/hooks/common/useBuildings";
+
+/**
+ * Пул сўровлари (RequestMoney) борди.
+ *
+ * Асосий вазифалар:
+ * - фильтрлар (объект, ходим, сана ва ҳ.к.) билан пул сўровларини кўриш;
+ * - борд (канбан) ва жадвал режими ўртасида алмашиш;
+ * - янги пул сўрови яратиш ва мавжудини таҳрирлаш/тўлаш;
+ * - статусларни (PENDING → ACCEPTED → ARCHIVED) ўзгартириш.
+ *
+ * Бу компонент фақат UI / eventларни бошқаради, маълумотларни олиш логикаси
+ * `useMoneyRequisitionsBoard` ва `useMoneyRequisitionsTableInfinite` ҳукларига бериб юборилган.
+ */
 
 const STORAGE_KEY_FILTERS = "request-money-board-filters";
 
@@ -34,28 +49,78 @@ const emptyModalData = {
   amount: 0,
   madeAmount: 0,
   comment: "",
+  madeComment: "",
 };
 
 const RequestMoney = () => {
   const toast = useAppToast();
   const queryClient = useQueryClient();
   const { data: moneyTypes = [] } = useMoneyTypesQuery();
+  // Доскa / жадвал учун умумий фильтрлар (localStorage орқали сақланади)
   const [filters, setFilters] = useState<MoneyBoardFiltersType>({
     datePreset: 30,
   });
+  // Канбан (board) ёки жадвал (table) режими
   const [viewMode, setViewMode] = useState<ViewMode>("board");
+  // Канбанда архивланган сўровларни кўрсатиш/йошириш
   const [showArchived, setShowArchived] = useState(true);
 
+  // Яратиш / таҳрирлаш модали ҳолати
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [editItem, setEditItem] = useState<MoneyRequisitionItem | null>(null);
   const [modalData, setModalData] = useState(emptyModalData);
+
+  // Деталлар модали (бир сўров ичидаги itemлар бўйича тўловлар)
   const [detailModalOpen, setDetailModalOpen] = useState(false);
   const [detailRequestId, setDetailRequestId] = useState<number | null>(null);
   const [detailStatus, setDetailStatus] =
     useState<MoneyRequisitionStatus | null>(null);
-  const [canCreate, setCanCreate] = useState(false);
-  const [canMadeMoney, setCanMadeMoney] = useState(false);
-  const [canUpdate, setCanUpdate] = useState(false);
+
+  // Жадвал учун қайта юклаш триггери (react-query hook ичида ишлатилади)
+  const [tableRefreshTrigger, setTableRefreshTrigger] = useState(0);
+  const [searchParams] = useSearchParams();
+  // URL dagi `?type=WORK_ORDER|COUNTER_PARTY` accountant учун фильтрлашга хизмат қилади
+  const rawType = searchParams.get("type");
+  const requestType =
+    rawType === "WORK_ORDER" || rawType === "COUNTER_PARTY"
+      ? rawType
+      : undefined;
+  // moneyrequest бўйича permissions (созламалар / login пайтида ёзилган)
+  const storedPermissions = useStoredPermissions();
+  const moneyRequestPerm = useMemo(
+    () => storedPermissions.find((p) => p?.name === "moneyrequest"),
+    [storedPermissions],
+  );
+  const user = useAuthStore((s) => s.user);
+  const isSupplier =
+    user?.roles?.some((r) => String(r).toUpperCase() === "SUPPLIER") ?? false;
+  const isAccountant =
+    user?.roles?.some((r) => String(r).toUpperCase() === "ACCOUNTANT") ?? false;
+  const isForeman =
+    user?.roles?.some((r) => String(r).toUpperCase() === "FOREMAN") ?? false;
+
+  /**
+   * Ролга қараб сўров турини аниқлаш:
+   * - ACCOUNTANT: URL'dan келган `type` ни олади;
+   * - SUPPLIER: фақат контрагентлар бўйича (COUNTER_PARTY);
+   * - FOREMAN: фақат иш буйруқлари бўйича (WORK_ORDER).
+   */
+  let computedType: "WORK_ORDER" | "COUNTER_PARTY" | undefined = undefined;
+  if (isAccountant) {
+    computedType = requestType;
+  } else if (isSupplier) {
+    computedType = "COUNTER_PARTY";
+  } else if (isForeman) {
+    computedType = "WORK_ORDER";
+  }
+
+  // Рухсатлар: таъминотчи (SUPPLIER) учун барча CRUD блокланади
+  const canCreate =
+    Boolean(moneyRequestPerm?.permission?.isCreate) && !isSupplier;
+  const canMadeMoney =
+    Boolean(moneyRequestPerm?.permission?.isMadeMoney) && !isSupplier;
+  const canUpdate =
+    Boolean(moneyRequestPerm?.permission?.isUpdate) && !isSupplier;
 
   const {
     pending,
@@ -69,10 +134,16 @@ const RequestMoney = () => {
     error,
     refetch,
     handleStatusChange,
-  } = useMoneyRequisitionsBoard(filters, showArchived);
+  } = useMoneyRequisitionsBoard(
+    { ...filters, type: computedType },
+    showArchived,
+  );
 
-  const { data: buildings = [] } = useRequestMoneyBuildings();
+  // const { data: buildings = [] } = useRequestMoneyBuildings();
+  // Фойдаланувчига тегишли объектлар (FOREMAN/ACCOUNTANT учун чекланган рўйхат)
+  const { buildings } = useUserBuildings();
 
+  // Фильтрларни localStorage дан ўқиб олиш (refresh / қайта кирганда сақлаш)
   useEffect(() => {
     if (typeof window === "undefined") return;
     try {
@@ -86,6 +157,7 @@ const RequestMoney = () => {
     }
   }, []);
 
+  // Фильтрлар ўзгарганда localStorage'га ёзиш
   useEffect(() => {
     if (typeof window === "undefined") return;
     try {
@@ -102,16 +174,11 @@ const RequestMoney = () => {
     }
   }, [filters]);
 
-  // Permissions localStorage dan (login da bir marta saqlangan)
-  useEffect(() => {
-    const res = getPermissionsFromStorage();
-    const list = res?.data || [];
-    const item = list.find((p) => p?.name === "moneyrequest");
-    setCanCreate(Boolean(item?.permission?.isCreate));
-    setCanMadeMoney(Boolean(item?.permission?.isMadeMoney));
-    setCanUpdate(Boolean(item?.permission?.isUpdate));
-  }, []);
-
+  /**
+   * Борд ва жадвал учун умумий қайта юклаш:
+   * - борд hook'ини refetch қилади;
+   * - react-query кешларини (борд+жадвал) invalidate қилади.
+   */
   const invalidateAll = useCallback(() => {
     refetch();
     queryClient.invalidateQueries({ queryKey: ["money-requisitions"] });
@@ -125,6 +192,10 @@ const RequestMoney = () => {
     [],
   );
 
+  /**
+   * Картани "Архивланди" статусига ўтказиш.
+   * Ҳам борддаги drag&drop орқали, ҳам контекст меню орқали чақирилиши мумкин.
+   */
   const handleArchive = useCallback(
     async (item: MoneyRequisitionItem) => {
       try {
@@ -146,19 +217,27 @@ const RequestMoney = () => {
     [handleStatusChange, toast],
   );
 
+  // "Пул сўраш" – янги сўров яратиш модали
   const handleAddNewReq = useCallback(() => {
     setEditItem(null);
     setModalData(emptyModalData);
     setCreateModalOpen(true);
   }, []);
 
+  /**
+   * Яратиш / таҳрирлаш модалини тўлиқ ёпиш:
+   * - локал ҳолатни тозалайди;
+   * - борд ва жадвални қайта юклайди.
+   */
   const handleCloseCreateModal = useCallback(() => {
     setCreateModalOpen(false);
     setEditItem(null);
     setModalData(emptyModalData);
     invalidateAll();
+    setTableRefreshTrigger((t) => t + 1);
   }, [invalidateAll]);
 
+  // Модалнинг onOpenChange колбэки – фақат UI toggle, API чақирилмайди
   const handleCreateModalOpenChange = useCallback((open: boolean) => {
     setCreateModalOpen(open);
     if (!open) {
@@ -167,6 +246,11 @@ const RequestMoney = () => {
     }
   }, []);
 
+  /**
+   * "Сақлаш" тугмаси:
+   * - агар editItem бор бўлса → бухгалтер пул тўлаётган сценарий;
+   * - акс ҳолда → янги пул сўрови яратиш.
+   */
   const handleCreateSubmit = useCallback(async () => {
     if (!modalData.moneyTypeId) {
       toast.error("Хатолик", "Валюта мажбурий");
@@ -182,6 +266,7 @@ const RequestMoney = () => {
         sourceId: editItem.sourceId,
         requestMoneyId: editItem.id,
         tagsRequest: [],
+        comment: modalData.madeComment,
       };
       try {
         await payRequisition(editItem.requisitionId, payload);
@@ -219,6 +304,11 @@ const RequestMoney = () => {
     }
   }, [modalData, editItem, toast, handleCloseCreateModal]);
 
+  /**
+   * Жадвал/борддаги қаторга клик:
+   * - агар `hasDetail = true` бўлса → деталлар модали (RequestMoneyDetailModal);
+   * - акс ҳолда → MoneyReqCreateModal орқали "оддий" сўровни таҳрирлаш.
+   */
   const handleEdit = useCallback((row: MoneyRequisitionItem) => {
     if (row.hasDetail) {
       setDetailRequestId(row.id);
@@ -234,10 +324,12 @@ const RequestMoney = () => {
       amount: row.finance?.total ?? 0,
       madeAmount: row.finance?.made ?? 0,
       comment: row.comment ?? "",
+      madeComment: row.madeComment ?? "",
     });
     setCreateModalOpen(true);
   }, []);
 
+  // Канбан картаси устига клик → худди жадвалдаги қатор кеби қайта ишлатилади
   const handleCardClick = useCallback(
     (item: MoneyRequisitionItem) => {
       handleEdit(item);
@@ -245,16 +337,17 @@ const RequestMoney = () => {
     [handleEdit],
   );
 
-  /** Board: Кутилмоқда → Тасдиқланди ga tashlaganda hasDetail boʻyicha mos modal ochiladi */
+  /** Board: Кутилмоқда → Тасдиқланди га ташланганда `hasDetail` бўйича мос модални очиш */
   const handleBoardStatusChange = useCallback(
     (item: MoneyRequisitionItem, newStatus: MoneyRequisitionStatus) => {
+      if (isSupplier) return;
       if (newStatus === "ACCEPTED") {
         handleEdit(item);
         return;
       }
       handleStatusChange(item, newStatus);
     },
-    [handleEdit, handleStatusChange],
+    [handleEdit, handleStatusChange, isSupplier],
   );
 
   const moneysOptions = moneyTypes.map((m) => ({
@@ -267,7 +360,7 @@ const RequestMoney = () => {
     <div className="h-full flex flex-col bg-slate-50">
       <div className="sticky top-0 z-20 bg-slate-50">
         <MoneyBoardFilters
-          filters={filters}
+          filters={{ ...filters, type: computedType }}
           onFiltersChange={handleFiltersChange}
           viewMode={viewMode}
           onViewModeChange={setViewMode}
@@ -279,7 +372,8 @@ const RequestMoney = () => {
         {viewMode === "table" ? (
           <div className="flex flex-col gap-3 h-full">
             <MoneyRequisitionsTable
-              filters={filters}
+              filters={{ ...filters, type: computedType }}
+              refreshTrigger={tableRefreshTrigger}
               onRowClick={handleEdit}
               action={
                 canCreate ? (
@@ -364,8 +458,14 @@ const RequestMoney = () => {
         onCreate={handleCreateSubmit}
         onClose={handleCloseCreateModal}
         disableSave={
-          !!editItem &&
-          (editItem.status === "ARCHIVED" || editItem.status === "ACCEPTED")
+          isSupplier ||
+          (!!editItem &&
+            (editItem.status === "ARCHIVED" || editItem.status === "ACCEPTED"))
+        }
+        readOnlyComment={
+          isSupplier ||
+          (!!editItem &&
+            (editItem.status === "ARCHIVED" || editItem.status === "ACCEPTED"))
         }
       />
 
@@ -376,8 +476,31 @@ const RequestMoney = () => {
           if (!open) setDetailStatus(null);
         }}
         requestMoneyId={detailRequestId}
-        onSuccess={invalidateAll}
-        disableSave={detailStatus === "ARCHIVED" || detailStatus === "ACCEPTED"}
+        onSuccess={() => {
+          invalidateAll();
+          setTableRefreshTrigger((t) => t + 1);
+        }}
+        disableSave={
+          isSupplier ||
+          (isForeman &&
+            (detailStatus === "PENDING" ||
+              detailStatus === "ACCEPTED" ||
+              detailStatus === "ARCHIVED")) ||
+          detailStatus === "ARCHIVED" ||
+          detailStatus === "ACCEPTED"
+        }
+        readOnlyComment={
+          isSupplier ||
+          (isForeman &&
+            (detailStatus === "PENDING" ||
+              detailStatus === "ACCEPTED" ||
+              detailStatus === "ARCHIVED")) ||
+          detailStatus === "ARCHIVED" ||
+          detailStatus === "ACCEPTED"
+        }
+        hidePayments={
+          detailStatus === "ACCEPTED" || detailStatus === "ARCHIVED"
+        }
       />
     </div>
   );

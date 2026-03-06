@@ -1,13 +1,13 @@
-import { memo, useCallback, useRef, useState } from 'react';
-import { Plus, MoreVertical, Loader2, Archive } from 'lucide-react';
+import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { Plus, MoreVertical, Loader2, Archive } from "lucide-react";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from '@/components/ui/popover';
-import { KanbanCard } from './KanbanCard';
-import type { BoardWorkItem, BoardStatus } from '../types';
-import type { WorkCategoryItem } from '../../work-categories/types/workCategory';
+} from "@/components/ui/popover";
+import { KanbanCard } from "./KanbanCard";
+import type { BoardWorkItem, BoardStatus } from "../types";
+import type { WorkCategoryItem } from "../../work-categories/types/workCategory";
 
 interface KanbanColumnProps {
   status: BoardStatus;
@@ -22,7 +22,7 @@ interface KanbanColumnProps {
   onDrop?: (
     work: BoardWorkItem,
     newStatus: BoardStatus,
-    insertIndex?: number
+    insertIndex?: number,
   ) => void;
   canDrop?: boolean;
   selectedCategoryIds?: number[];
@@ -38,6 +38,8 @@ interface KanbanColumnProps {
   searchQuery?: string;
   showArchived?: boolean;
   onShowArchivedChange?: (show: boolean) => void;
+  /** WAREHOUSEMAN uchun CREATED ustunining maxsus UI (+ tugma, category filter) yashirilsin */
+  isWarehouseman?: boolean;
 }
 
 export const KanbanColumn = memo(
@@ -65,6 +67,7 @@ export const KanbanColumn = memo(
     searchQuery,
     showArchived = false,
     onShowArchivedChange,
+    isWarehouseman = false,
   }: KanbanColumnProps) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
@@ -79,18 +82,18 @@ export const KanbanColumn = memo(
         // Olib kelinayotgan kartочканинг статусини текшимиз:
         // Агар бу колонка CREATED бўлса ва dragged.status !== 'CREATED' бўлса,
         // умуман drop'га рухсат бермаймиз (highlight ҳам чиқмайди).
-        const rawForStatus = e.dataTransfer.getData('application/json');
+        const rawForStatus = e.dataTransfer.getData("application/json");
         if (rawForStatus) {
           try {
             const draggedWork = JSON.parse(rawForStatus) as BoardWorkItem;
-            if (status === 'CREATED' && draggedWork.status !== 'CREATED') {
+            if (status === "CREATED" && draggedWork.status !== "CREATED") {
               return;
             }
           } catch {
-            const workIdStr = e.dataTransfer.getData('workId');
-            if (status === 'CREATED' && workIdStr) {
+            const workIdStr = e.dataTransfer.getData("workId");
+            if (status === "CREATED" && workIdStr) {
               const w = works.find((w) => w.id === Number(workIdStr));
-              if (w && w.status !== 'CREATED') {
+              if (w && w.status !== "CREATED") {
                 return;
               }
             }
@@ -104,14 +107,14 @@ export const KanbanColumn = memo(
         if (!container) return;
 
         // Get the dragged work ID
-        const raw = e.dataTransfer.getData('application/json');
+        const raw = e.dataTransfer.getData("application/json");
         let workId: number | null = null;
         try {
           const work = JSON.parse(raw) as BoardWorkItem;
           workId = work.id;
           setDraggedWorkId(workId);
         } catch {
-          const workIdStr = e.dataTransfer.getData('workId');
+          const workIdStr = e.dataTransfer.getData("workId");
           if (workIdStr) {
             workId = Number(workIdStr);
             setDraggedWorkId(workId);
@@ -120,7 +123,7 @@ export const KanbanColumn = memo(
 
         // Find the drop position
         const cards = Array.from(
-          container.querySelectorAll('[data-card-index]')
+          container.querySelectorAll("[data-card-index]"),
         );
         let insertIndex = cards.length;
 
@@ -149,7 +152,7 @@ export const KanbanColumn = memo(
 
         setDragOverIndex(insertIndex);
       },
-      [canDrop, status, works]
+      [canDrop, status, works],
     );
 
     const handleDragLeave = useCallback((e: React.DragEvent) => {
@@ -179,14 +182,14 @@ export const KanbanColumn = memo(
 
         if (!canDrop || !onDrop) return;
 
-        const raw = e.dataTransfer.getData('application/json');
+        const raw = e.dataTransfer.getData("application/json");
         if (!raw) return;
 
         try {
           const work = JSON.parse(raw) as BoardWorkItem;
 
           // IN_PROGRESS/FINISHED -> CREATED: drop'ni блоклаймиз
-          if (status === 'CREATED' && work.status !== 'CREATED') {
+          if (status === "CREATED" && work.status !== "CREATED") {
             return;
           }
 
@@ -200,12 +203,12 @@ export const KanbanColumn = memo(
             onDrop(work, status);
           }
         } catch {
-          const workId = e.dataTransfer.getData('workId');
+          const workId = e.dataTransfer.getData("workId");
           const work = works.find((w) => w.id === Number(workId));
           if (!work) return;
 
           // IN_PROGRESS/FINISHED -> CREATED: block
-          if (status === 'CREATED' && work.status !== 'CREATED') {
+          if (status === "CREATED" && work.status !== "CREATED") {
             return;
           }
 
@@ -218,26 +221,52 @@ export const KanbanColumn = memo(
           }
         }
       },
-      [canDrop, onDrop, works, status, dragOverIndex]
+      [canDrop, onDrop, works, status, dragOverIndex],
     );
 
     const handleDragStart = useCallback(
       (e: React.DragEvent, work: BoardWorkItem) => {
-        e.dataTransfer.setData('workId', String(work.id));
-        e.dataTransfer.setData('application/json', JSON.stringify(work));
-        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData("workId", String(work.id));
+        e.dataTransfer.setData("application/json", JSON.stringify(work));
+        e.dataTransfer.effectAllowed = "move";
         setDraggedWorkId(work.id);
 
         // Drag start'da karta elementiga dragging atributини қўшамиз (визуал эффект учун)
         const target = e.currentTarget as HTMLElement;
         requestAnimationFrame(() => {
           target
-            .querySelector('[data-dragging]')
-            ?.setAttribute('data-dragging', 'true');
+            .querySelector("[data-dragging]")
+            ?.setAttribute("data-dragging", "true");
         });
       },
-      []
+      [],
     );
+
+    const handleDragEnd = useCallback((e: React.DragEvent) => {
+      setDragOverIndex(null);
+      setDraggedWorkId(null);
+      setGhostHeight(null);
+      const target = e.currentTarget as HTMLElement;
+      target
+        .querySelector("[data-dragging]")
+        ?.setAttribute("data-dragging", "false");
+      document.querySelectorAll('[data-dragging="true"]').forEach((el) => {
+        el.setAttribute("data-dragging", "false");
+      });
+    }, []);
+
+    useEffect(() => {
+      const onDocumentDragEnd = () => {
+        setDragOverIndex(null);
+        setDraggedWorkId(null);
+        setGhostHeight(null);
+        document.querySelectorAll('[data-dragging="true"]').forEach((el) => {
+          el.setAttribute("data-dragging", "false");
+        });
+      };
+      document.addEventListener("dragend", onDocumentDragEnd);
+      return () => document.removeEventListener("dragend", onDocumentDragEnd);
+    }, []);
 
     return (
       <div className={`flex-1 min-w-[320px] flex flex-col`}>
@@ -250,7 +279,7 @@ export const KanbanColumn = memo(
             <span className="inline-flex items-center justify-center rounded-full bg-gray-200 text-gray-700 text-xs font-semibold min-w-[24px] h-6">
               {total != null ? `${works.length} / ${total}` : works.length}
             </span>
-            {status === 'CREATED' && onAddNew && (
+            {status === "CREATED" && onAddNew && (
               <button
                 onClick={(e) => {
                   e.stopPropagation();
@@ -267,7 +296,7 @@ export const KanbanColumn = memo(
             {isLoading && (
               <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-500" />
             )}
-            {status === 'FINISHED' && onShowArchivedChange && (
+            {status === "FINISHED" && onShowArchivedChange && (
               <button
                 onClick={(e) => {
                   e.stopPropagation();
@@ -275,97 +304,105 @@ export const KanbanColumn = memo(
                 }}
                 className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md transition-colors text-xs font-medium ${
                   showArchived
-                    ? 'bg-[#635bff] text-white hover:bg-[#5548d9] shadow-sm'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300'
+                    ? "bg-[#635bff] text-white hover:bg-[#5548d9] shadow-sm"
+                    : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"
                 }`}
-                title={showArchived ? 'Arxivni yashirish' : 'Arxivni ko\'rsatish'}
+                title={
+                  showArchived ? "Архивни яшириш" : "Архивни кўрсатиш"
+                }
               >
                 <Archive className="h-3.5 w-3.5" />
                 <span className="whitespace-nowrap">
-                  {showArchived ? 'Arxivni berkitish' : 'Arxivni ko\'rish'}
+                  {showArchived ? "Архивни беркитиш" : "Архивни кўриш"}
                 </span>
               </button>
             )}
-            {status === 'CREATED' && onCategoryFilterChange && (
-              <Popover open={filterOpen} onOpenChange={setFilterOpen}>
-                <PopoverTrigger asChild>
-                  <button
-                    className="p-1.5 rounded hover:bg-gray-100 transition-colors text-gray-500 hover:text-gray-700"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                    }}
-                  >
-                    <MoreVertical className="h-4 w-4" />
-                  </button>
-                </PopoverTrigger>
-                <PopoverContent className="w-64 p-0" align="end">
-                  <div className="p-3 border-b">
-                    <h3 className="text-sm font-semibold text-gray-900">
-                      Категориялар филтри
-                    </h3>
-                  </div>
-                  <div className="max-h-[300px] overflow-y-auto">
-                    {categories.map((category) => {
-                      // selectedCategoryIds bo'sh bo'lsa, UI'da hech biri tanlanmagan bo'lib ko'rinadi,
-                      // lekin KanbanBoard ichida filter qo'llanmaydi (hamma ko'rinadi)
-                      const isSelected = selectedCategoryIds.includes(category.id);
-                      return (
-                        <button
-                          key={category.id}
-                          onClick={() => {
-                            // Oddiy toggle: bor bo'lsa olib tashlaymiz, bo'lmasa qo'shamiz
-                            const newIds = isSelected
-                              ? selectedCategoryIds.filter((id) => id !== category.id)
-                              : [...selectedCategoryIds, category.id];
-                            onCategoryFilterChange(newIds);
-                          }}
-                          className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-gray-50 transition-colors text-left"
-                        >
-                          <div className="flex items-center gap-2 flex-1">
-                            {isSelected ? (
-                              <div className="w-4 h-4 bg-blue-600 rounded flex items-center justify-center flex-shrink-0">
-                                <svg
-                                  className="w-3 h-3 text-white"
-                                  fill="none"
-                                  viewBox="0 0 24 24"
-                                  stroke="currentColor"
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={3}
-                                    d="M5 13l4 4L19 7"
-                                  />
-                                </svg>
-                              </div>
-                            ) : (
-                              <div className="w-4 h-4 border-2 border-gray-300 rounded flex-shrink-0" />
-                            )}
-                            <span className="text-sm text-gray-700">
-                              {category.name}
-                            </span>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                {selectedCategoryIds.length > 0 && (
-                    <div className="p-3 border-t">
-                      <button
-                        onClick={() => {
-                        // \"Тозалаш\" bosilganda: barcha kategoriyalarni qayta tanlash
-                        const allIds = categories.map((c) => c.id);
-                        onCategoryFilterChange(allIds);
-                        }}
-                        className="w-full text-sm text-blue-600 hover:text-blue-700 font-medium"
-                      >
-                        Тозалаш
-                      </button>
+            {status === "CREATED" &&
+              !isWarehouseman &&
+              onCategoryFilterChange && (
+                <Popover open={filterOpen} onOpenChange={setFilterOpen}>
+                  <PopoverTrigger asChild>
+                    <button
+                      className="p-1.5 rounded hover:bg-gray-100 transition-colors text-gray-500 hover:text-gray-700"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                      }}
+                    >
+                      <MoreVertical className="h-4 w-4" />
+                    </button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-64 p-0" align="end">
+                    <div className="p-3 border-b">
+                      <h3 className="text-sm font-semibold text-gray-900">
+                        Категориялар филтри
+                      </h3>
                     </div>
-                  )}
-                </PopoverContent>
-              </Popover>
-            )}
+                    <div className="max-h-[300px] overflow-y-auto">
+                      {categories.map((category) => {
+                        // selectedCategoryIds bo'sh bo'lsa, UI'da hech biri tanlanmagan bo'lib ko'rinadi,
+                        // lekin KanbanBoard ichida filter qo'llanmaydi (hamma ko'rinadi)
+                        const isSelected = selectedCategoryIds.includes(
+                          category.id,
+                        );
+                        return (
+                          <button
+                            key={category.id}
+                            onClick={() => {
+                              // Oddiy toggle: bor bo'lsa olib tashlaymiz, bo'lmasa qo'shamiz
+                              const newIds = isSelected
+                                ? selectedCategoryIds.filter(
+                                    (id) => id !== category.id,
+                                  )
+                                : [...selectedCategoryIds, category.id];
+                              onCategoryFilterChange(newIds);
+                            }}
+                            className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-gray-50 transition-colors text-left"
+                          >
+                            <div className="flex items-center gap-2 flex-1">
+                              {isSelected ? (
+                                <div className="w-4 h-4 bg-blue-600 rounded flex items-center justify-center flex-shrink-0">
+                                  <svg
+                                    className="w-3 h-3 text-white"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    stroke="currentColor"
+                                  >
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      strokeWidth={3}
+                                      d="M5 13l4 4L19 7"
+                                    />
+                                  </svg>
+                                </div>
+                              ) : (
+                                <div className="w-4 h-4 border-2 border-gray-300 rounded flex-shrink-0" />
+                              )}
+                              <span className="text-sm text-gray-700">
+                                {category.name}
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {selectedCategoryIds.length > 0 && (
+                      <div className="p-3 border-t">
+                        <button
+                          onClick={() => {
+                            // \"Тозалаш\" bosilganda: barcha kategoriyalarni qayta tanlash
+                            const allIds = categories.map((c) => c.id);
+                            onCategoryFilterChange(allIds);
+                          }}
+                          className="w-full text-sm text-blue-600 hover:text-blue-700 font-medium"
+                        >
+                          Тозалаш
+                        </button>
+                      </div>
+                    )}
+                  </PopoverContent>
+                </Popover>
+              )}
           </div>
         </div>
 
@@ -413,8 +450,9 @@ export const KanbanColumn = memo(
                 data-card-index={index}
                 draggable={true}
                 onDragStart={(e) => handleDragStart(e, work)}
+                onDragEnd={handleDragEnd}
                 className={`transition-opacity ${
-                  draggedWorkId === work.id ? 'opacity-50' : 'opacity-100'
+                  draggedWorkId === work.id ? "opacity-50" : "opacity-100"
                 }`}
               >
                 <KanbanCard
@@ -460,10 +498,9 @@ export const KanbanColumn = memo(
         </div>
 
         {/* Add new button */}
-       
       </div>
     );
-  }
+  },
 );
 
-KanbanColumn.displayName = 'KanbanColumn';
+KanbanColumn.displayName = "KanbanColumn";

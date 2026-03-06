@@ -286,20 +286,12 @@ export const RequisitionColumns = memo(function RequisitionColumns({
 
       return (
         <div
-          className={`space-y-1 min-h-[120px] transition-all duration-200 rounded-xl p-1 ${getColumnBg()}`}
+          className={`space-y-1  transition-all duration-200 rounded-xl p-1 ${getColumnBg()}`}
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
         >
-          {/* <div className="flex items-center gap-2 mb-2">
-            {getColumnIcon()}
-            <p className="text-sm font-semibold text-gray-700">{label}</p>
-            {items && items.length > 0 && (
-              <span className="ml-auto px-2 py-0.5 bg-white/70 rounded-full text-xs font-medium text-gray-600">
-                {items.length}
-              </span>
-            )}
-          </div> */}
+         
           {items && items.length > 0 ? (
             items.map((item) => (
               <RequisitionItemCard

@@ -1,13 +1,13 @@
-import { useCallback, useState } from 'react';
-import { useAppToast } from '@/components/common/Toast';
-import { copyToClipboard } from '../utils/clipboardUtils';
+import { useCallback, useState } from "react";
+import { useAppToast } from "@/components/common/Toast";
+import { copyToClipboard } from "../utils/clipboardUtils";
 import {
   validateEmployee,
   prepareCreateRequest,
   prepareUpdateRequest,
-} from '../utils/employeeValidation';
-import { getRoleNameCyrillic } from '../utils/employeeUtils';
-import type { EmployeeItem, RoleItem } from '../types';
+} from "../utils/employeeValidation";
+import { getRoleNameCyrillic } from "../utils/employeeUtils";
+import type { EmployeeItem, RoleItem } from "../types";
 
 interface UseEmployeeHandlersProps {
   employees: EmployeeItem[];
@@ -26,7 +26,7 @@ interface UseEmployeeHandlersProps {
   }>;
   updateEmployee: (
     id: number,
-    data: any
+    data: any,
   ) => Promise<{ success: boolean; error?: string }>;
   deleteEmployee: (id: number) => Promise<{ success: boolean; error?: string }>;
   refetch: () => void;
@@ -47,16 +47,17 @@ export const useEmployeeHandlers = ({
   const toast = useAppToast();
   const [copiedPhone, setCopiedPhone] = useState<number | null>(null);
   const [visiblePasswords, setVisiblePasswords] = useState<Set<number>>(
-    new Set()
+    new Set(),
   );
   const [deleteDialog, setDeleteDialog] = useState<{
     open: boolean;
     id?: number;
+    fullName?: string;
   }>({ open: false });
 
   const handleCellEdit = useCallback(
     (id: number | string, field: keyof EmployeeItem, value: any) => {
-      const numId = typeof id === 'string' ? parseInt(id) : id;
+      const numId = typeof id === "string" ? parseInt(id) : id;
       setEditingData((prev) => ({
         ...prev,
         [numId]: {
@@ -68,7 +69,7 @@ export const useEmployeeHandlers = ({
         setModifiedRows((prev) => [...prev, numId]);
       }
     },
-    [modifiedRows, setEditingData, setModifiedRows]
+    [modifiedRows, setEditingData, setModifiedRows],
   );
 
   const handleRoleChange = useCallback(
@@ -77,18 +78,18 @@ export const useEmployeeHandlers = ({
         editingData[id] || employees.find((e) => e.id === id) || {};
       const currentRoles = currentData.roles || [];
       const roleExists = currentRoles.find(
-        (r: RoleItem) => String(r.id) === String(roleId)
+        (r: RoleItem) => String(r.id) === String(roleId),
       );
 
       if (roleExists) {
         const newRoles = currentRoles.filter(
-          (r: RoleItem) => String(r.id) !== String(roleId)
+          (r: RoleItem) => String(r.id) !== String(roleId),
         );
-        handleCellEdit(id, 'roles', newRoles);
+        handleCellEdit(id, "roles", newRoles);
         const removedRole = roles.find((r) => String(r.id) === String(roleId));
         toast.info(
           "Rol o'chirildi",
-          removedRole ? getRoleNameCyrillic(removedRole) : String(roleId)
+          removedRole ? getRoleNameCyrillic(removedRole) : String(roleId),
         );
       } else {
         const roleToAdd = roles.find((r) => r.id === roleId);
@@ -97,12 +98,12 @@ export const useEmployeeHandlers = ({
             ...currentRoles,
             { id: roleToAdd.id, name: roleToAdd.name },
           ];
-          handleCellEdit(id, 'roles', newRoles);
+          handleCellEdit(id, "roles", newRoles);
           toast.success("Rol qo'shildi", getRoleNameCyrillic(roleToAdd));
         }
       }
     },
-    [editingData, employees, roles, handleCellEdit, toast]
+    [editingData, employees, roles, handleCellEdit, toast],
   );
 
   const handleCopyPhone = useCallback(
@@ -114,13 +115,13 @@ export const useEmployeeHandlers = ({
       const success = await copyToClipboard(textToCopy);
       if (success) {
         setCopiedPhone(employeeId);
-        toast.success('Nusxalandi', textToCopy);
+        toast.success("Nusxalandi", textToCopy);
         setTimeout(() => setCopiedPhone(null), 2000);
       } else {
-        toast.error('Xatolik', 'Nusxalashda xatolik yuz berdi');
+        toast.error("Xatolik", "Nusxalashda xatolik yuz berdi");
       }
     },
-    [toast]
+    [toast],
   );
 
   const togglePasswordVisibility = useCallback((employeeId: number) => {
@@ -139,26 +140,26 @@ export const useEmployeeHandlers = ({
     const newId = Math.min(...employees.map((e) => e.id), 0) - 1;
     const newEmployee: EmployeeItem = {
       id: newId,
-      fullName: '',
-      phoneNumber: '',
-      password: '',
+      fullName: "",
+      phoneNumber: "",
+      password: "",
       buildings: [],
       buildingIds: [],
-      jobTitle: '',
+      jobTitle: "",
       salary: 0,
-      moneyType: 'UZS',
+      moneyType: "UZS",
       moneyTypeId: 1,
       roles: [],
       createdAt: new Date().toISOString(),
       comment: null,
       files: [],
-      status: 'ACTIVE',
+      status: "ACTIVE",
     };
     setEditingData((prev) => ({ ...prev, [newId]: newEmployee }));
     setModifiedRows((prev) => [...prev, newId]);
     toast.success(
       "Yangi qator qo'shildi",
-      "Ma'lumotlarni to'ldiring va saqlang"
+      "Ma'lumotlarni to'ldiring va saqlang",
     );
   }, [employees, toast, setEditingData, setModifiedRows]);
 
@@ -167,7 +168,7 @@ export const useEmployeeHandlers = ({
       const editedData = editingData[id];
       const originalEmployee = employees.find((e) => e.id === id);
       if (!editedData) {
-        toast.error('Xatolik', "O'zgarishlar topilmadi");
+        toast.error("Xatolik", "O'zgarishlar topilmadi");
         return;
       }
 
@@ -179,7 +180,7 @@ export const useEmployeeHandlers = ({
 
       const validation = validateEmployee(mergedData, id < 0);
       if (!validation.isValid) {
-        toast.error('Xatolik', validation.error || 'Validatsiya xatosi');
+        toast.error("Xatolik", validation.error || "Validatsiya xatosi");
         return;
       }
 
@@ -187,7 +188,7 @@ export const useEmployeeHandlers = ({
         const createData = prepareCreateRequest(mergedData);
         const result = await createEmployee(createData);
         if (result.status < 400) {
-          toast.success('Muvaffaqiyatli', "Xodim qo'shildi");
+          toast.success("Muvaffaqiyatli", "Xodim qo'shildi");
           setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
           setEditingData((prev) => {
             const newData = { ...prev };
@@ -195,14 +196,14 @@ export const useEmployeeHandlers = ({
             return newData;
           });
         } else {
-          toast.error('Xatolik', result.message || "Qo'shishda xatolik");
+          toast.error("Xatolik", result.message || "Qo'shishda xatolik");
         }
       } else {
         const updateData = prepareUpdateRequest(mergedData, editedData);
 
         const result = await updateEmployee(id, updateData);
         if (result.success) {
-          toast.success('Muvaffaqiyatli', 'Xodim yangilandi');
+          toast.success("Muvaffaqiyatli", "Xodim yangilandi");
           setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
           setEditingData((prev) => {
             const newData = { ...prev };
@@ -210,7 +211,7 @@ export const useEmployeeHandlers = ({
             return newData;
           });
         } else {
-          toast.error('Xatolik', result.error || 'Yangilashda xatolik');
+          toast.error("Xatolik", result.error || "Yangilashda xatolik");
         }
       }
     },
@@ -222,7 +223,7 @@ export const useEmployeeHandlers = ({
       toast,
       setModifiedRows,
       setEditingData,
-    ]
+    ],
   );
 
   const handleCancelEdit = useCallback(
@@ -237,28 +238,29 @@ export const useEmployeeHandlers = ({
         refetch();
       }
     },
-    [refetch, setEditingData, setModifiedRows]
+    [refetch, setEditingData, setModifiedRows],
   );
 
   const handleDeleteClick = useCallback(
     (id: number) => {
       if (id < 0) {
         handleCancelEdit(id);
-        toast.success("O'chirildi", 'Yangi qator bekor qilindi');
+        toast.success("O'chirildi", "Yangi qator bekor qilindi");
         return;
       }
-      setDeleteDialog({ open: true, id });
+      const emp = employees.find((e) => e.id === id);
+      setDeleteDialog({ open: true, id, fullName: emp?.fullName });
     },
-    [handleCancelEdit, toast]
+    [handleCancelEdit, toast, employees],
   );
 
   const confirmDelete = useCallback(async () => {
     if (deleteDialog.id) {
       const result = await deleteEmployee(deleteDialog.id);
       if (result.success) {
-        toast.success('Muvaffaqiyatli', "Xodim o'chirildi");
+        toast.success("Muvaffaqiyatli", "Xodim o'chirildi");
       } else {
-        toast.error('Xatolik', result.error || "O'chirishda xatolik");
+        toast.error("Xatolik", result.error || "O'chirishda xatolik");
       }
     }
     setDeleteDialog({ open: false });
@@ -282,7 +284,7 @@ export const useEmployeeHandlers = ({
       setModifiedRows(() => [row.id]);
       setEditingData(() => ({ [row.id]: { ...row } }));
     },
-    [modifiedRows, setModifiedRows, setEditingData]
+    [modifiedRows, setModifiedRows, setEditingData],
   );
 
   return {

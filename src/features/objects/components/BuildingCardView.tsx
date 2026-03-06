@@ -90,8 +90,8 @@ export const BuildingCardView = ({
                   <div>
                     <span className="text-gray-600">Суммаси: </span>
                     <span className="font-medium">
-                      {buildingData.totalAmount
-                        ? `${buildingData.totalAmount.toLocaleString()} ${
+                      {buildingData.totalValue
+                        ? `${buildingData.totalValue.toLocaleString()} ${
                             buildingData.totalAmountMoney || 'UZS'
                           }`
                         : '-'}
@@ -102,7 +102,7 @@ export const BuildingCardView = ({
                     <span className="font-medium text-blue-600">
                       {buildingData.usedAmount
                         ? `${buildingData.usedAmount.toLocaleString()} ${
-                            buildingData.usedAmountMoney || 'UZS'
+                            buildingData.usedMoneyAmount || 'UZS'
                           }`
                         : '0'}
                     </span>

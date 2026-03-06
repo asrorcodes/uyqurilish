@@ -1,20 +1,17 @@
-import { useQuery } from '@tanstack/react-query';
-import { getMoneyRequisitions } from '../api/moneyRequisitionsApi';
-import type {
-  MoneyRequisitionStatus,
-  MoneyBoardFiltersType,
-} from '../types';
+import { useQuery } from "@tanstack/react-query";
+import { getMoneyRequisitions } from "../api/moneyRequisitionsApi";
+import type { MoneyRequisitionStatus, MoneyBoardFiltersType } from "../types";
 
-const QUERY_KEY = ['money-requisitions-table'];
+const QUERY_KEY = ["money-requisitions-table"];
 
 export function useMoneyRequisitionsTable(
   filters: MoneyBoardFiltersType,
   page: number,
   size: number,
-  statusFilter: MoneyRequisitionStatus | 'all' | null
+  statusFilter: MoneyRequisitionStatus | "all" | null,
 ) {
   const status =
-    statusFilter && statusFilter !== 'all' ? statusFilter : undefined;
+    statusFilter && statusFilter !== "all" ? statusFilter : undefined;
 
   const query = useQuery({
     queryKey: [...QUERY_KEY, filters, page, size, statusFilter],
@@ -29,7 +26,7 @@ export function useMoneyRequisitionsTable(
         page,
         size,
       }),
-    staleTime: 60 * 1000,
+    staleTime: 0,
   });
 
   return {

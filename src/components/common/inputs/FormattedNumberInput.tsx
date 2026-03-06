@@ -14,17 +14,21 @@ type FormattedNumberInputProps = {
   inputProps?: React.InputHTMLAttributes<HTMLInputElement>;
 };
 
-const groupInt = (s: string) => s.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+// Guruhlash: 10000 -> "10,000"
+const groupInt = (s: string) => s.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 
-const formatDisplay = (raw: string, allowDecimals: boolean, maxDigits?: number) => {
-  // Faqat raqamlar, minus, nuqta, vergul va bo'shliqlarni qoldirish
-  const cleaned = raw.replace(/[^0-9.,\s-]/g, "").replace(/\s+/g, "");
-  const norm = cleaned.replace(/,/g, ".");
-  const isNegative = norm.trim().startsWith("-");
-  const unsigned = norm.replace(/-/g, "");
-  
+const formatDisplay = (
+  raw: string,
+  allowDecimals: boolean,
+  maxDigits?: number,
+) => {
+  // Minus belgisini tekshirish
+  const isNegative = raw.trim().startsWith("-");
+  // Faqat raqamlar va nuqtani qoldirish (vergul va bo'sh joy = minglik ajratuvchi, olib tashlanadi)
+  const cleaned = raw.replace(/[^0-9.]/g, "");
+
   if (!allowDecimals) {
-    let digitsOnly = unsigned.replace(/\D/g, "");
+    let digitsOnly = cleaned.replace(/\D/g, "");
     // MaxDigits cheklovini qo'llash
     if (maxDigits && digitsOnly.length > maxDigits) {
       digitsOnly = digitsOnly.slice(0, maxDigits);
@@ -35,34 +39,44 @@ const formatDisplay = (raw: string, allowDecimals: boolean, maxDigits?: number) 
     }
     return isNegative ? `-${formatted}` : formatted;
   }
-  
-  // Agar nuqta bilan tugasa, uni saqlab qolish
-  const endsWithDot = unsigned.endsWith(".");
-  
-  // Birinchi nuqtagacha bo'lgan qismni ajratish
-  const parts = unsigned.split(".");
-  let integerPart = parts[0].replace(/\D/g, "");
-  const decimalPart = parts.slice(1).join("").replace(/\D/g, "");
-  
+
+  // allowDecimals=true: nuqta kasr ajratuvchi, vergul minglik ajratuvchi emas (olib tashlanadi)
+  // Agar nuqta bilan tugasa, saqlab qolish
+  const endsWithDot = cleaned.endsWith(".");
+
+  // Birinchi nuqtagacha integer, qolgan qism decimal
+  const dotIndex = cleaned.indexOf(".");
+  let integerPart: string;
+  let decimalPart: string;
+  if (dotIndex === -1) {
+    integerPart = cleaned.replace(/\D/g, "");
+    decimalPart = "";
+  } else {
+    integerPart = cleaned.slice(0, dotIndex).replace(/\D/g, "");
+    decimalPart = cleaned.slice(dotIndex + 1).replace(/\D/g, "");
+  }
+
   // MaxDigits cheklovini faqat integer qismiga qo'llash
   if (maxDigits && integerPart.length > maxDigits) {
     integerPart = integerPart.slice(0, maxDigits);
   }
-  
+
   const formattedInt = integerPart ? groupInt(integerPart) : "";
-  
+
   if (endsWithDot && !decimalPart) {
     const base = formattedInt || "0";
     return isNegative ? `-${base}.` : `${base}.`;
   }
-  
+
   if (decimalPart) {
     const base = formattedInt || "0";
     // Limit decimal part to 2 digits
     const limitedDecimal = decimalPart.slice(0, 2);
-    return isNegative ? `-${base}.${limitedDecimal}` : `${base}.${limitedDecimal}`;
+    return isNegative
+      ? `-${base}.${limitedDecimal}`
+      : `${base}.${limitedDecimal}`;
   }
-  
+
   if (!formattedInt) {
     return isNegative ? "-" : "";
   }
@@ -72,7 +86,9 @@ const formatDisplay = (raw: string, allowDecimals: boolean, maxDigits?: number) 
 
 const parseNumber = (raw: string) => {
   if (!raw) return 0;
-  const norm = raw.replace(/\s+/g, "").replace(/,/g, ".");
+  // Vergullar minglik ajratuvchi sifatida ishlatiladi, ularni olib tashlaymiz
+  // Nuqta esa kasr ajratuvchi sifatida qoladi
+  const norm = raw.replace(/\s+/g, "").replace(/,/g, "");
   const n = parseFloat(norm);
   return isNaN(n) ? 0 : n;
 };
@@ -97,7 +113,10 @@ export const FormattedNumberInput: React.FC<FormattedNumberInputProps> = ({
       setDisplay("");
     } else {
       // Format number to 2 decimal places if allowDecimals is true
-      const formattedNum = allowDecimals ? Number(num.toFixed(2)) : num;
+      // When allowDecimals=false, round to integer first to avoid decimal digits in String()
+      const formattedNum = allowDecimals
+        ? Number(num.toFixed(2))
+        : Math.round(num);
       setDisplay(formatDisplay(String(formattedNum), allowDecimals, maxDigits));
     }
   }, [value, allowDecimals, emptyWhenZero, maxDigits]);
@@ -109,7 +128,11 @@ export const FormattedNumberInput: React.FC<FormattedNumberInputProps> = ({
       value={display}
       onChange={(e) => {
         if (disabled) return;
-        const nextDisplay = formatDisplay(e.target.value, allowDecimals, maxDigits);
+        const nextDisplay = formatDisplay(
+          e.target.value,
+          allowDecimals,
+          maxDigits,
+        );
         setDisplay(nextDisplay);
         const parsed = parseNumber(nextDisplay);
         // Format to 2 decimal places if allowDecimals is true
@@ -125,7 +148,12 @@ export const FormattedNumberInput: React.FC<FormattedNumberInputProps> = ({
         if (emptyWhenZero && (!num || num === 0)) {
           setDisplay("");
         } else {
-          setDisplay(formatDisplay(String(num), allowDecimals, maxDigits));
+          const displayNum = allowDecimals
+            ? Number(num.toFixed(2))
+            : Math.round(num);
+          setDisplay(
+            formatDisplay(String(displayNum), allowDecimals, maxDigits),
+          );
         }
       }}
       onKeyDown={onKeyDown}

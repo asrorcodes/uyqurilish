@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import {
+  ArrowLeft,
   Home,
   Folder,
   Plus,
@@ -9,13 +10,18 @@ import {
   FileText,
   Image as ImageIcon,
   Eye,
+  LayoutGrid,
+  Package,
+  LogOut,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAppToast } from "@/components/common/Toast";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import {
   buildingsGet,
   buildingDelete,
   buildingUpdate,
+  buildingGet,
 } from "../api/buildingApi";
 import type { BuildingItem, BuildingUpdateRequest } from "../types/building";
 import {
@@ -38,7 +44,10 @@ const BuildingDetailPage = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const toast = useAppToast();
+  const { user, logout } = useAuthStore();
   const { moneyTypes } = useMoneyTypes();
+  const isPTO = user?.roles?.includes("PTO");
+  const [showPtoLogoutDialog, setShowPtoLogoutDialog] = useState(false);
 
   const buildingId = id ? parseInt(id) : null;
 
@@ -86,15 +95,10 @@ const BuildingDetailPage = () => {
       setBuildingError(null);
       try {
         // Get all buildings and find the one with matching ID
-        const response = await buildingsGet({
-          page: 0,
-          size: 1000, // Get enough to find the building
-        });
+        const response = await buildingGet(id || "");
 
-        const foundBuilding = response.data?.find((b) => b.id === buildingId);
-
-        if (foundBuilding) {
-          setBuilding(foundBuilding);
+        if (response) {
+          setBuilding(response);
         } else {
           setBuildingError("Obyekt topilmadi");
         }
@@ -355,7 +359,6 @@ const BuildingDetailPage = () => {
   }
 
   const completionPercent = building.completionPercent || 0;
-  const remaining = building.difference || 0;
 
   return (
     <div className="w-full h-full flex flex-col bg-white overflow-y-auto">
@@ -394,14 +397,41 @@ const BuildingDetailPage = () => {
               <Trash2 size={16} />
               Ўчириш
             </Button>
+            {isPTO && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
+                onClick={() => setShowPtoLogoutDialog(true)}
+              >
+                <LogOut size={16} />
+                Чиқиш
+              </Button>
+            )}
           </div>
         </div>
       </div>
 
+      {isPTO && (
+        <ConfirmDialog
+          open={showPtoLogoutDialog}
+          onOpenChange={setShowPtoLogoutDialog}
+          onConfirm={() => {
+            logout();
+            setShowPtoLogoutDialog(false);
+          }}
+          title="Ростан чиқишни хоҳлайсизми?"
+          description="Тизимдан чиқишни тасдиқлайсизми?"
+          confirmText="Тасдиқлаш"
+          cancelText="Бекор қилиш"
+          variant="destructive"
+        />
+      )}
+
       {/* Content */}
       <div className="flex-1 py-2 px-6 space-y-6">
         {/* Header and Financial Info Row */}
-        <div className="flex flex-col lg:flex-row items-center gap-6 border-b border-gray-200">
+        <div className="flex flex-col lg:flex-row items-center gap-6 border-b border-gray-200 ">
           {/* Left: Header */}
           <div className="flex-1">
             <h1 className="text-3xl font-bold text-gray-900 mb-4">
@@ -410,7 +440,7 @@ const BuildingDetailPage = () => {
           </div>
 
           {/* Right: Financial Info */}
-          <div className="grid grid-cols-2 md:grid-cols-7 gap-6 lg:flex-shrink-0">
+          <div className="grid grid-cols-2 md:grid-cols-8 gap-6 lg:flex-shrink-0">
             {/* Shartnoma */}
             <div className="flex-shrink-0">
               <p className="text-sm text-gray-600 mb-1">Шартнома</p>
@@ -434,7 +464,7 @@ const BuildingDetailPage = () => {
               <p className="text-sm text-gray-600 mb-1">Жами</p>
               <p className="font-medium text-gray-900">
                 {formatCurrency(
-                  building.totalAmount || 0,
+                  building.totalValue || 0,
                   building.totalAmountMoney || "UZS",
                 )}
               </p>
@@ -442,23 +472,41 @@ const BuildingDetailPage = () => {
             <div>
               <p className="text-sm text-gray-600 mb-1">Ишлатилган</p>
               <p className="font-medium text-blue-600">
-                {formatCurrency(
-                  building.usedAmount || 0,
-                  building.usedAmountMoney || "UZS",
-                )}
+                {(building.usedMoneyAmount || 0).toLocaleString("en-Us", {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 0,
+                })}
+              </p>
+            </div>
+            <div>
+              <p className="text-sm text-gray-600 mb-1">Кутилмоқда</p>
+              <p className="font-medium text-blue-600">
+                {building.pendingMoneyAmount.toLocaleString("en-Us", {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 0,
+                })}
               </p>
             </div>
             <div>
               <p className="text-sm text-gray-600 mb-1">Қолган</p>
               <p className="font-medium text-green-600">
-                {formatCurrency(remaining, building.totalAmountMoney || "UZS")}
+                {(
+                  Number(building.totalValue) - Number(building.usedMoneyAmount)
+                ).toLocaleString("en-US", {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 0,
+                })}
               </p>
             </div>
             <div className="flex-1 max-w-md flex flex-col gap-3">
               <div className="flex items-center justify-between text-sm text-gray-600">
-                <span className="font-medium">Тугаганлиги</span>
+                <span className="font-medium">Битганлиги</span>
                 <span className="font-semibold text-orange-600">
-                  {completionPercent}%
+                  {completionPercent.toLocaleString("en-Us", {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 0,
+                  })}
+                  %
                 </span>
               </div>
               <div className="w-full bg-gray-200 rounded-full h-2">
@@ -473,8 +521,65 @@ const BuildingDetailPage = () => {
 
         {/* Sections */}
         <div>
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-semibold text-gray-900">Бўлимлар</h2>
+          <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
+            <div className="flex flex-wrap items-center gap-2">
+              {isPTO && (
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
+                    onClick={() => navigate("/objects")}
+                  >
+                    <ArrowLeft className="size-4" />
+                    Орқага
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
+                    asChild
+                  >
+                    <Link
+                      to={
+                        id
+                          ? `/tasks/work-plan?buildingId=${id}`
+                          : "/tasks/work-plan"
+                      }
+                    >
+                      <FileText className="size-4" />
+                      Смета
+                    </Link>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
+                    asChild
+                  >
+                    <Link
+                      to={id ? `/tasks/board?buildingId=${id}` : "/tasks/board"}
+                    >
+                      <LayoutGrid className="size-4" />
+                      Ишлар доскаси
+                    </Link>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
+                    asChild
+                  >
+                    <Link
+                      to={`/resources?tab=material${id ? `&buildingId=${id}` : ""}`}
+                    >
+                      <Package className="size-4" />
+                      Ресурслар
+                    </Link>
+                  </Button>
+                </>
+              )}
+            </div>
             <Button
               onClick={handleAddSection}
               className="flex items-center gap-2 bg-[#635bff] hover:bg-[#5548e6] text-white"
@@ -511,8 +616,7 @@ const BuildingDetailPage = () => {
                         {section.name}
                       </h3>
                       <p className="text-sm text-gray-500">
-                        {/* TODO: Get document count from API when available */}
-                        0 ҳужжат
+                        {section.files.length} ҳужжат
                       </p>
                     </div>
                     <div className="flex items-center gap-1">

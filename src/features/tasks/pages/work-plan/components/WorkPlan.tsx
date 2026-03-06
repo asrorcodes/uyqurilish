@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useState, useRef } from "react";
-import { Loader2 } from "lucide-react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { ArrowLeft, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { DataTree } from "@/components/common/TreeTable";
-import { useBuildings } from "@/hooks/common/useBuildings";
+import { useUserBuildings } from "@/hooks/common/useBuildings";
 import { useBuildingSection } from "@/hooks/common/useBuildingSection";
 import { useCategories } from "@/hooks/common/useCategories";
 import { useWorksRequired, useWorkTypeUnits } from "../hooks/useWorkPlan";
@@ -21,7 +24,7 @@ import { ImportStep2Dialog } from "./ImportStep2Dialog";
 import { WorkTypeModal } from "./WorkTypeModal";
 import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 import type { TableWorkItem } from "../utils/workPlanUtils";
-import { getPermissionsFromStorage } from "@/shared/common/permissionApi";
+import { useStoredPermissions } from "@/shared/common/usePermissions";
 import { useDynamicHeight } from "@/hooks/useDynamicHeight";
 import { useExcelImport } from "../hooks/useExcel";
 import { exportExcelBySection } from "../api/excelApi";
@@ -33,6 +36,15 @@ import {
 } from "../api/workplanApi";
 
 const WorkPlan = () => {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const { user } = useAuthStore();
+  const isPTO = user?.roles?.includes("PTO");
+
+  const urlBuildingId = searchParams.get("buildingId");
+  const urlSectionId = searchParams.get("buildingSectionId");
+  const fromObjectSection = Boolean(urlBuildingId && urlSectionId);
+
   // Basic state
   const [file, setFile] = useState<File | null>(null);
   const [dialogKey, setDialogKey] = useState<string>(Date.now().toString());
@@ -46,6 +58,17 @@ const WorkPlan = () => {
   const [selectedBuilding, setSelectedBuilding] = useState<string[]>([]);
   const observerTarget = useRef<HTMLDivElement>(null);
   const [selectedSection, setSelectedSection] = useState<string[]>([]);
+
+  // Obyekt/объект detail sahifasidan yoki bo‘lim sahifasidan kelganda URL dagi filterni qo‘llash
+  useEffect(() => {
+    if (urlBuildingId && urlSectionId) {
+      setSelectedBuilding([urlBuildingId]);
+      setSelectedSection([urlSectionId]);
+    } else if (urlBuildingId) {
+      setSelectedBuilding([urlBuildingId]);
+      setSelectedSection([]);
+    }
+  }, [urlBuildingId, urlSectionId]);
   const filtersRef = useRef<HTMLDivElement>(null);
   const tableHeight = useDynamicHeight(
     filtersRef as React.RefObject<HTMLElement>,
@@ -69,7 +92,15 @@ const WorkPlan = () => {
   const [search, setSearch] = useState<string>("");
   const [dateFrom, setDateFrom] = useState<string>("");
   const [dateTo, setDateTo] = useState<string>("");
-  const [canCreate, setCanCreate] = useState<boolean>(false);
+  const storedPermissions = useStoredPermissions();
+  const canCreate = useMemo(
+    () =>
+      Boolean(
+        storedPermissions.find((p: any) => p?.name === "workrequest")
+          ?.permission?.isCreate,
+      ),
+    [storedPermissions],
+  );
 
   // Dialog uchun alohida state'lar (sahifadagi filterlarga ta'sir qilmasligi uchun)
   const [dialogSelectedBuilding, setDialogSelectedBuilding] = useState<
@@ -89,7 +120,7 @@ const WorkPlan = () => {
 
   // Hooks
   const toast = useAppToast();
-  const { buildings } = useBuildings();
+  const { buildings } = useUserBuildings();
   const { buildingSection } = useBuildingSection(
     selectedBuilding ? Number(selectedBuilding) : null,
   );
@@ -282,14 +313,6 @@ const WorkPlan = () => {
     }
   }, [excelReadError, toast]);
 
-  // Permissions localStorage dan (login da bir marta saqlangan)
-  useEffect(() => {
-    const res = getPermissionsFromStorage();
-    const list = res?.data || [];
-    const item = list.find((p: any) => p?.name === "workrequest");
-    setCanCreate(Boolean(item?.permission?.isCreate));
-  }, []);
-
   const handleSubmit = async (payload: TaskPayload) => {
     if (selectedWork !== null) {
       const updateWorkData: WorkUpdateRequest = {
@@ -418,6 +441,25 @@ const WorkPlan = () => {
 
   return (
     <div className="w-full flex flex-col">
+      {(isPTO || fromObjectSection) && (
+        <div className="flex-shrink-0 px-2 py-2 border-b border-gray-200 bg-white">
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
+            onClick={() => {
+              if (fromObjectSection && urlBuildingId && urlSectionId) {
+                navigate(`/objects/${urlBuildingId}/sections/${urlSectionId}`);
+              } else {
+                navigate(-1);
+              }
+            }}
+          >
+            <ArrowLeft className="size-4" />
+            Орқага
+          </Button>
+        </div>
+      )}
       <div
         ref={filtersRef}
         className="flex-shrink-0 flex items-center w-full gap-2 py-2 sticky top-0 z-10 bg-white border-b-2 border-gray-400"
@@ -463,45 +505,41 @@ const WorkPlan = () => {
         className="overflow-y-auto overflow-x-hidden flex-shrink-0"
         style={{ height: tableHeight }}
       >
-        {loading ? (
-          <div className="w-full h-full flex items-center justify-center">
-            <div className="text-center">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-              <p className="text-gray-600">Yuklanmoqda...</p>
+        <>
+          <DataTree
+            data={data}
+            config={tableConfig}
+            onCellEdit={handleCellEdit}
+            modifiedRows={Array.from(modifiedRows)}
+            startIndex={0}
+            onExpand={loadChildren}
+            storageKey="work-plan-table-widths"
+            visibleColumns={
+              visibleColumns.length > 0 ? visibleColumns : undefined
+            }
+            columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
+            onVisibleColumnsChange={onVisibleColumnsChange}
+            onColumnOrderChange={onColumnOrderChange}
+            fullWidth={isPTO}
+            onRowClick={(row: TableWorkItem) => {
+              handleEditWork(row.id);
+            }}
+            loading={loading}
+          />
+          {hasMore && !loading && works.length > 0 && (
+            <div
+              ref={observerTarget}
+              className="flex items-center justify-center py-4 min-h-[60px]"
+            >
+              {loadingMore && (
+                <div className="flex items-center gap-2">
+                  <Loader2 className="h-4 w-4 animate-spin text-[#635bff]" />
+                  <span className="text-sm text-gray-600">Юкланмоқда...</span>
+                </div>
+              )}
             </div>
-          </div>
-        ) : (
-          <>
-            <DataTree
-              data={data}
-              config={tableConfig}
-              onCellEdit={handleCellEdit}
-              modifiedRows={Array.from(modifiedRows)}
-              startIndex={0}
-              onExpand={loadChildren}
-              storageKey="work-plan-table-widths"
-              visibleColumns={
-                visibleColumns.length > 0 ? visibleColumns : undefined
-              }
-              columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
-              onVisibleColumnsChange={onVisibleColumnsChange}
-              onColumnOrderChange={onColumnOrderChange}
-            />
-            {hasMore && !loading && works.length > 0 && (
-              <div
-                ref={observerTarget}
-                className="flex items-center justify-center py-4 min-h-[60px]"
-              >
-                {loadingMore && (
-                  <div className="flex items-center gap-2">
-                    <Loader2 className="h-4 w-4 animate-spin text-[#635bff]" />
-                    <span className="text-sm text-gray-600">Юкланмоқда...</span>
-                  </div>
-                )}
-              </div>
-            )}
-          </>
-        )}
+          )}
+        </>
       </div>
 
       {visibleColumns.length > 0 && columnOrder.length > 0 && (
@@ -608,8 +646,19 @@ const WorkPlan = () => {
 
       <CreateWorkPlanDialog
         isOpen={isDialogOpen}
-        onClose={() => setIsDialogOpen(false)}
+        onClose={() => {
+          setIsDialogOpen(false);
+          setselectedWork(null);
+        }}
         onSubmit={handleSubmit}
+        onDelete={
+          selectedWork
+            ? () => {
+                const row = data.find((r) => r.id === selectedWork.id) ?? null;
+                setDeleteDialog({ open: true, row });
+              }
+            : undefined
+        }
         buildingSections={buildingSection}
         categories={categoryOptions}
         units={unitOptions}

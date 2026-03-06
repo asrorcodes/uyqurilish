@@ -1,13 +1,15 @@
-import { api } from '@/shared/lib/axios';
+import { api } from "@/shared/lib/axios";
 import type {
-  ChiefResponse,
   ChiefItem,
   ChiefCreateRequest,
   ChiefUpdateRequest,
   MoneyTypeItem,
-  ChiefDisplayItem,
+  ChiefsListResponse,
   HistoryItem,
-} from '../types/index';
+  ChiefWorksResponse,
+  ChiefInstrumentsResponse,
+  WorkTransaction,
+} from "../types/index";
 
 // ======================================
 // CHIEFS API
@@ -17,42 +19,52 @@ export interface ChiefsParams {
   page?: number;
   size?: number;
   search?: string;
-  status?: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED' | null;
   buildingId?: number[] | null;
-  roleId?: string | null;
-  sorts?: Array<{ field: string; direction: 'asc' | 'desc' }>; // Sort parameters
-  start: string;
-  end: string;
+  job?: string[] | null;
+  sorts?: Array<{ field: string; direction: "asc" | "desc" }>;
+  start?: string;
+  end?: string;
 }
 
-// GET - Barcha birgadorlarni olish (filterlash bilan, role=CHIEF)
+interface ChiefsApiResponse {
+  data: ChiefsListResponse;
+  message: string | null;
+  statusCode: number;
+  metadata: any;
+}
+
+// GET - Barcha birgadorlarni olish (yangi /chiefs endpoint)
 export const chiefsGet = async (
-  params: ChiefsParams
-): Promise<ChiefResponse<ChiefDisplayItem>> => {
+  params: ChiefsParams,
+): Promise<ChiefsApiResponse> => {
   const query = new URLSearchParams();
 
-  query.append('page', String(params.page || 0));
-  query.append('size', String(params.size || 10));
+  query.append("page", String(params.page ?? 0));
+  query.append("size", String(params.size ?? 100));
 
-  if (params.search && params.search.trim() !== '')
-    query.append('search', params.search);
-  if (params.start) query.append('start', params.start);
-  if (params.end) query.append('end', params.end);
+  if (params.search?.trim()) query.append("search", params.search);
+  if (params.start) query.append("start", params.start);
+  if (params.end) query.append("end", params.end);
   if (params.buildingId?.length) {
-    params.buildingId.forEach((id) => query.append('buildingIds', String(id)));
+    params.buildingId.forEach((id) => query.append("buildingIds", String(id)));
   }
-
-  // Add sort parameters
-  if (params.sorts && params.sorts.length > 0) {
+  if (params.job?.length) {
+    params.job.forEach((j) => query.append("job", j));
+  }
+  if (params.sorts?.length) {
     params.sorts.forEach((sort) => {
-      query.append('sort', `${sort.field},${sort.direction}`);
+      query.append("sort", `${sort.field},${sort.direction}`);
     });
   }
 
-  const res = await api.get<ChiefResponse<ChiefDisplayItem>>(
-    `/reports/chiefs?${query.toString()}`
-  );
+  const res = await api.get<ChiefsApiResponse>(`/chiefs?${query.toString()}`);
   return res.data;
+};
+
+// GET - Mavjud job (kasb) ro'yxatini olish
+export const getChiefJobs = async (): Promise<string[]> => {
+  const res = await api.get<{ data: string[] }>("/chiefs/jobs");
+  return res.data.data ?? [];
 };
 
 // API response uchun umumiy tip
@@ -71,23 +83,89 @@ export const getOneChief = async (id: number): Promise<ChiefItem> => {
 
 export const getHistory = async (id: number): Promise<HistoryItem> => {
   const res = await api.get<ApiResponse<HistoryItem>>(
-    `/reports/chiefs/${id}/histories`
+    `/reports/chiefs/${id}/histories`,
   );
   return res.data.data;
 };
 
+export interface ChiefWorksParams {
+  search?: string;
+  buildingIds?: number[];
+  page?: number;
+  size?: number;
+}
+
+interface ChiefWorksApiResponse {
+  data: ChiefWorksResponse;
+  metadata: any;
+}
+
+export const getChiefWorks = async (
+  id: number,
+  params?: ChiefWorksParams,
+): Promise<ChiefWorksApiResponse> => {
+  const query = new URLSearchParams();
+  query.append("page", String(params?.page ?? 0));
+  query.append("size", String(params?.size ?? 200));
+  if (params?.search?.trim()) query.append("search", params.search);
+  if (params?.buildingIds?.length) {
+    params.buildingIds.forEach((bId) =>
+      query.append("buildingIds", String(bId)),
+    );
+  }
+  const res = await api.get<ChiefWorksApiResponse>(
+    `/chiefs/${id}/works?${query.toString()}`,
+  );
+  return res.data;
+};
+
+// GET - Birgadir instrumentlari (yangi endpoint)
+interface ChiefInstrumentsApiResponse {
+  data: ChiefInstrumentsResponse;
+  metadata: any;
+}
+
+export const getChiefInstruments = async (
+  id: number,
+  params?: ChiefWorksParams,
+): Promise<ChiefInstrumentsApiResponse> => {
+  const query = new URLSearchParams();
+  query.append("page", String(params?.page ?? 0));
+  query.append("size", String(params?.size ?? 200));
+  if (params?.search?.trim()) query.append("search", params.search);
+  if (params?.buildingIds?.length) {
+    params.buildingIds.forEach((bId) =>
+      query.append("buildingIds", String(bId)),
+    );
+  }
+  const res = await api.get<ChiefInstrumentsApiResponse>(
+    `/chiefs/${id}/instruments?${query.toString()}`,
+  );
+  return res.data;
+};
+
+// GET - Ish bo'yicha to'lovlar tarixi
+export const getWorkTransactions = async (
+  workId: number,
+): Promise<WorkTransaction[]> => {
+  const res = await api.get<{ data: WorkTransaction[] }>(
+    `/chiefs/works/${workId}/transactions`,
+  );
+  return res.data.data ?? [];
+};
+
 // POST - Yangi birgador qo'shish
 export const chiefCreate = async (
-  data: ChiefCreateRequest
+  data: ChiefCreateRequest,
 ): Promise<ChiefItem> => {
-  const res = await api.post<ChiefItem>('/hr/staffs', data);
+  const res = await api.post<ChiefItem>("/hr/staffs", data);
   return res.data;
 };
 
 // PUT - Birgadorni tahrirlash
 export const chiefUpdate = async (
   id: number,
-  data: ChiefUpdateRequest
+  data: ChiefUpdateRequest,
 ): Promise<ChiefItem> => {
   const res = await api.put<ChiefItem>(`/hr/staffs/${id}`, data);
   return res.data;
@@ -110,7 +188,7 @@ export interface MoneyTypesResponse {
 }
 
 export const getMoneyTypes = async (): Promise<MoneyTypesResponse> => {
-  const res = await api.get<MoneyTypesResponse>('/moneys/types');
+  const res = await api.get<MoneyTypesResponse>("/moneys/types");
   return res.data;
 };
 
@@ -125,6 +203,6 @@ export interface RoleResponse {
 }
 
 export const getRoles = async (): Promise<RoleResponse> => {
-  const res = await api.get<RoleResponse>('/hr/staffs/roles');
+  const res = await api.get<RoleResponse>("/hr/staffs/roles");
   return res.data;
 };

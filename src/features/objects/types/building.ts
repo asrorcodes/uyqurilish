@@ -8,11 +8,13 @@ export interface BuildingItem {
   contractNumber: string;
   startDate: string;
   endDate: string;
-  totalAmount: number;
+  totalValue: number;
   totalAmountMoney: string;
   status: "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED" | "SUSPENDED";
   usedAmount: number;
-  usedAmountMoney: string;
+  usedMoneyAmount: string;
+  restMoneyAmount:number;
+  pendingMoneyAmount:number;
   difference: number;
   completionPercent: number;
   comment: string | null;
