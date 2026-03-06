@@ -8,7 +8,6 @@ import type {
   DataTableConfig,
 } from '@/components/common/DataTable/types';
 import type { TransactionItem, TagItem } from '../types/index';
-import { TransactionStatusBadge } from '../components/TransactionStatusBadge';
 import { FileUploadCell } from '../components/FileUploadCell';
 import { TagCell } from '../components/TagCell';
 import { toLocalInputValue, formatDateTime } from '../utils/dateUtils';
@@ -286,34 +285,6 @@ export const useFinanceTableConfig = ({
               {row.buildingName || '-'}
             </span>
           );
-        },
-      },
-      {
-        id: 'status',
-        label: 'Ҳолат',
-        accessor: 'status',
-        width: 10,
-        sortable: true,
-        editable: true,
-        render: (value: string, row: TransactionItem) => {
-          const isEditing = modifiedRows.includes(row.id);
-
-          if (isEditing) {
-            return (
-              <select
-                value={value || 'PENDING'}
-                onChange={(e) => onCellEdit(row.id, 'status', e.target.value)}
-                className="w-full border rounded px-2 py-1 text-xs"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <option value="ACCEPTED">Tasdiqlandi</option>
-                <option value="PENDING">Kutilmoqda</option>
-                <option value="REJECTED">Rad etildi</option>
-              </select>
-            );
-          }
-
-          return <TransactionStatusBadge status={value as any} />;
         },
       },
       {

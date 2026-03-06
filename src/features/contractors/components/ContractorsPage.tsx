@@ -318,11 +318,9 @@ const ContractorsPage = () => {
                     key={contractor.id}
                     className={`border-b ${!isAccountant ? "hover:bg-gray-50 cursor-pointer" : ""}`}
                     onClick={() => {
-                      if (!isAccountant) {
-                        navigate(`/contractors/${contractor.id}`, {
-                          state: { contractor },
-                        });
-                      }
+                      navigate(`/contractors/${contractor.id}`, {
+                        state: { contractor },
+                      });
                     }}
                     role="button"
                     tabIndex={0}

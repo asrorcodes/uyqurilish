@@ -47,6 +47,8 @@ const pageTitles: Record<string, string> = {
   "/tasks/board": "Ишлар доскаси",
   "/resource-board": "Ресурс борд",
   "/request-money": "Пул сўровлари",
+  "/request-money?type=WORK_ORDER": "Иш учун пул сўровлари",
+  "/request-money?type=COUNTER_PARTY": "Контрагентлар учун пул сўровлари",
   "/tasks/work-plan": "Смета",
   "/tasks/work-types": "Иш турлари рўйхати",
   "/tasks/works": "Ишлар",
