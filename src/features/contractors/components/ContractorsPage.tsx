@@ -18,7 +18,7 @@ const ContractorsPage = () => {
   const { user } = useAuthStore();
   const isWarehouseman = user?.roles?.includes("WAREHOUSEMAN");
   const isAccountant = user?.roles?.includes("ACCOUNTANT");
-  const isAdmin = user?.roles?.includes("ADMIN");
+
   const [page] = useState(0);
   const [size] = useState(20);
 
@@ -420,7 +420,7 @@ const ContractorsPage = () => {
                         maximumFractionDigits: 0,
                       })}
                     </td>
-                    {isAccountant || isAdmin && (
+                    {isAccountant && (
                       <td
                         className="py-2 px-2 text-center align-middle"
                         onClick={(e) => {
