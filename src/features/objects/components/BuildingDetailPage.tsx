@@ -534,7 +534,7 @@ const BuildingDetailPage = () => {
                     <ArrowLeft className="size-4" />
                     Орқага
                   </Button>
-                  <Button
+                  {/* <Button
                     variant="outline"
                     size="sm"
                     className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
@@ -550,7 +550,7 @@ const BuildingDetailPage = () => {
                       <FileText className="size-4" />
                       Смета
                     </Link>
-                  </Button>
+                  </Button> */}
                   <Button
                     variant="outline"
                     size="sm"
