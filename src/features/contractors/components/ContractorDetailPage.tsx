@@ -48,11 +48,11 @@ const ContractorDetailPage = () => {
   const { user } = useAuthStore();
   const isAccountant = user?.roles?.includes("ACCOUNTANT");
 
-  useEffect(() => {
-    if (isAccountant) {
-      navigate("/contractors", { replace: true });
-    }
-  }, [isAccountant, navigate]);
+  // useEffect(() => {
+  //   if (isAccountant) {
+  //     navigate("/contractors", { replace: true });
+  //   }
+  // }, [isAccountant, navigate]);
 
   const contractor = location.state?.contractor as CounterPartyItem | undefined;
 
@@ -177,12 +177,8 @@ const ContractorDetailPage = () => {
     other?.balance != null ? Number(other.balance) : (contractor.balance ?? 0);
   const loan =
     other?.loan != null ? Number(other.loan) : (contractor.loan ?? 0);
-  const paid =
-    other?.totalMade != null
-      ? Number(other.totalMade)
-      : (contractor.made ?? contractor.credit ?? 0);
-  const pending =
-    other?.pending != null ? Number(other.pending) : 0;
+  const paid = other?.totalMade != null ? Number(other.totalMade) : 0;
+  const pending = other?.pending != null ? Number(other.pending) : 0;
 
   const [editLoading, setEditLoading] = useState(false);
 
@@ -336,12 +332,28 @@ const ContractorDetailPage = () => {
             </div>
           </div>
           <div className="flex items-center gap-6">
+            {isAccountant && (
+              <Button
+                variant="default"
+                className="flex items-center gap-2 bg-[#ff9100] hover:bg-[#ffc400] text-white h-10 px-4 flex-shrink-0"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setPaymentHistoryRequisitionId(null);
+                  setPaymentHistoryRequisitionLabel(
+                    contractor.name ?? `#${contractor.id}`,
+                  );
+                  setPaymentHistoryModalOpen(true);
+                }}
+              >
+                Пул тарихи
+              </Button>
+            )}
             <Button
               variant="default"
               className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-10 px-4 flex-shrink-0"
               onClick={() => setRequestMoneyModalOpen(true)}
             >
-              💸 Пул сўраш
+              Пул сўраш
             </Button>
             <Button
               variant="default"
@@ -361,12 +373,14 @@ const ContractorDetailPage = () => {
                 {Number(pending).toLocaleString()}
               </div>
             </div>
-            <div className="text-center">
-              <div className="text-xs text-gray-500">Баланс</div>
-              <div className="font-medium text-emerald-600">
-                {Number(balance).toLocaleString()}
+            {!isAccountant && (
+              <div className="text-center">
+                <div className="text-xs text-gray-500">Баланс</div>
+                <div className="font-medium text-emerald-600">
+                  {Number(balance).toLocaleString()}
+                </div>
               </div>
-            </div>
+            )}
             <div className="text-center">
               <div className="text-xs text-gray-500">Қарз</div>
               <div className="font-medium text-red-600">
@@ -593,14 +607,14 @@ const ContractorDetailPage = () => {
                                           )}
                                         </td>
                                         <td className="py-2 pr-3 text-right text-gray-900 tabular-nums">
-                                          {(resource.unitPrice || 0).toLocaleString(
-                                            "en-US",
-                                          )}
+                                          {(
+                                            resource.unitPrice || 0
+                                          ).toLocaleString("en-US")}
                                         </td>
                                         <td className="py-2 text-right text-gray-900 tabular-nums">
-                                          {(resource.totalPrice || 0).toLocaleString(
-                                            "en-US",
-                                          )}
+                                          {(
+                                            resource.totalPrice || 0
+                                          ).toLocaleString("en-US")}
                                         </td>
                                       </tr>
                                     ))}
