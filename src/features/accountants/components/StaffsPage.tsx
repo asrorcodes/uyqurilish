@@ -257,7 +257,7 @@ export const StaffsPage = () => {
         </div>
       </div>
 
-      <div className="flex-1 overflow-auto bg-white m-6 rounded-lg shadow-sm border border-gray-200">
+      <div className="flex-1 overflow-auto bg-white rounded-lg shadow-sm border border-gray-200">
         {isLoading ? (
           <div className="flex items-center justify-center h-64">
             <div className="flex items-center gap-2">
@@ -315,3 +315,5 @@ export const StaffsPage = () => {
     </div>
   );
 };
+
+export default StaffsPage;

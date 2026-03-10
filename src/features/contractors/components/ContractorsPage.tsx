@@ -276,8 +276,32 @@ const ContractorsPage = () => {
             </colgroup>
             <thead>
               <tr className="border-b bg-gray-50">
-                <th className="py-4  px-2 text-center font-semibold text-sm text-gray-700 w-16">
-                  N#
+                <th className="py-4 px-2 text-center font-semibold text-sm text-gray-700 w-16">
+                  <div className="flex items-center justify-center gap-2">
+                    <span>N#</span>
+                    {!isAccountant && (
+                      <>
+                        <Checkbox
+                          checked={
+                            filteredContractors.length > 0 &&
+                            selectedIds.length === filteredContractors.length
+                          }
+                          onCheckedChange={(checked) => {
+                            if (checked) {
+                              setSelectedIds(
+                                filteredContractors.map((c) => c.id),
+                              );
+                            } else {
+                              setSelectedIds([]);
+                            }
+                          }}
+                          aria-label="Барчасини танлаш"
+                          className="h-4 w-4 border-2 border-gray-400 data-[state=checked]:bg-[#635bff] data-[state=checked]:border-[#635bff] text-white"
+                        />
+                        <div className="w-8 h-8" />
+                      </>
+                    )}
+                  </div>
                 </th>
                 {tableColumns.map((col) => (
                   <th

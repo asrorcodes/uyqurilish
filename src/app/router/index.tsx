@@ -81,7 +81,7 @@ export const router = createBrowserRouter(
             { path: "tasks/work-categories", element: <WorkCategoriesPage /> },
             { path: "resources", element: <ResourcesPage /> },
             { path: "finance", element: <FinancePage /> },
-            { path: "accountants/staffs", element: <StaffsPage /> },
+            { path: "accountants", element: <StaffsPage /> },
             { path: "permissions", element: <PermissionsPage /> },
             { path: "reports", element: <ReportsPage /> },
             { path: "contractors", element: <ContractorsPage /> },

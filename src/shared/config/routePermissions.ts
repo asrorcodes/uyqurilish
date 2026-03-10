@@ -79,6 +79,9 @@ export const routePermissions: Record<string, RoleType[]> = {
 
   // Созламалар
   "/settings": ["ADMIN"],
+
+  // Ходимлар бугалтер
+  "/accountants": ["ACCOUNTANT", "ADMIN"],
 };
 
 /**

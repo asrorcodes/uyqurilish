@@ -420,7 +420,30 @@ const ContractorDetailPage = () => {
               <thead>
                 <tr className="border-b bg-gray-50">
                   <th className="py-4 px-2 text-center font-semibold text-sm text-gray-700">
-                    N#
+                    <div className="flex items-center justify-center gap-2">
+                      <span>N#</span>
+                      {!isAccountant && (
+                        <>
+                          <Checkbox
+                            checked={
+                              items.length > 0 &&
+                              selectedIds.length === items.length
+                            }
+                            onCheckedChange={(checked) => {
+                              if (checked) {
+                                setSelectedIds(items.map((i) => i.id));
+                              } else {
+                                setSelectedIds([]);
+                              }
+                            }}
+                            disabled={balance === 0 || items.length === 0}
+                            aria-label="Барчасини танлаш"
+                            className="h-5 w-5 border-2 border-gray-400 text-white data-[state=checked]:bg-[#635bff] data-[state=checked]:border-[#635bff] disabled:opacity-40 disabled:cursor-not-allowed"
+                          />
+                          <div className="w-4 h-4" />
+                        </>
+                      )}
+                    </div>
                   </th>
                   <th className="text-left py-4 px-4 font-semibold text-sm text-gray-700">
                     Сана
