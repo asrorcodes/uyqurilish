@@ -718,6 +718,7 @@ const FinancePage = () => {
             if (result.success) {
               toast.success("Muvaffaqiyatli", "Transaction qo'shildi");
               refetch();
+              refetchTags();
             }
           }
         }}

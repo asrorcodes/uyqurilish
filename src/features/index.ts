@@ -21,6 +21,7 @@ export { default as WorkTypesPage } from "@/features/tasks/pages/work-type/compo
 export { default as WorkCategoriesPage } from "@/features/tasks/pages/work-categories/components/WorkCategoriesPage";
 export { default as WorksPage } from "@/features/tasks/pages/works/components/WorksPage";
 export { default as OrganizationsPage } from "@/features/organizations/components/OrganizationsPage";
-export { default as  AdminsPage } from "@/features/admins/components/AdminsPage";
-export { default as  TariffsPage } from "@/features/tariffs/components/TariffsPage";
+export { default as AdminsPage } from "@/features/admins/components/AdminsPage";
+export { default as TariffsPage } from "@/features/tariffs/components/TariffsPage";
+export * from "./accountants/components/StaffsPage";
 export { default as RequestMoneyPage } from "@/features/requestMoney/components/RequestMoney";
