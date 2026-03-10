@@ -66,6 +66,7 @@ const pageTitles: Record<string, string> = {
   "/settings?tab=measurements": "Бирликлар",
   "/settings?tab=tags": "Теглар",
   "/settings?tab=warehouses": "Омборхоналар",
+  "/accountants/staffs": "Ходимлар",
 };
 
 export interface ChatMessage {
