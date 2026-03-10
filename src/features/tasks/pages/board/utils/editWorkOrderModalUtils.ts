@@ -2,6 +2,10 @@
  * EditWorkOrderModal uchun formatlash va yordamchi funksiyalar.
  */
 
+/** 
+ * Sonlarni mingliklarda bo'sh joy bilan ajratadi va kasr qismini vergul (,) bilan ko'rsatadi.
+ * Misol: 1234567.89 -> "1 234 567,89"
+ */
 export function formatNumber(value: number | null | undefined): string {
   if (value === null || value === undefined || isNaN(value)) return "0";
   const num = Number(value);
@@ -12,15 +16,16 @@ export function formatNumber(value: number | null | undefined): string {
   });
 }
 
+/** 
+ * Sonlarni mingliklarda bo'sh joy bilan ajratadi va kasr qismini vergul (,) bilan ko'rsatadi.
+ * Misol: 1234567.89 -> "1 234 567,89"
+ */
 export function formatNumberWithDecimals(value: number): string {
   const num = Number(value || 0);
-  const parts = num.toString().split(".");
-  const integerPart = parts[0];
-  const decimalPart = parts[1] || "";
-  const formattedInteger = parseInt(integerPart, 10).toLocaleString("uz-UZ");
-  return decimalPart
-    ? `${formattedInteger}.${decimalPart}`
-    : formattedInteger;
+  return num.toLocaleString("en-US", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 3,
+  });
 }
 
 export function formatDate(dateString: string): string {

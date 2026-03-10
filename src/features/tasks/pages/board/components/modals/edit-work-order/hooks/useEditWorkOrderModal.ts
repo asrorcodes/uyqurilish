@@ -299,8 +299,10 @@ export function useEditWorkOrderModal({
           setFiles(detail.files ?? []);
           setImages(detail.images ?? []);
 
-          // IN_PROGRESS: barcha rollar uchun hisobot API ga so'rov yuborilмайди
-          const shouldSkipReport = work.status === "IN_PROGRESS";
+          // IN_PROGRESS: hisobot so'rovi yuborilmaydi; PENDING (ЯКУНЛАНДИ ustunidagi "кутилмоқда"): ham yuborilmaydi
+          const shouldSkipReport =
+            work.status === "IN_PROGRESS" ||
+            work.originalStatus === "PENDING";
 
           if (!shouldSkipReport) {
             handleViewReport(detail.id, detail.bossId, detail.bossName);
@@ -955,9 +957,9 @@ export function useEditWorkOrderModal({
         toast.error("Xatolik", "Файл танланмаган");
         return null;
       }
-      // 10MB limit
-      if (file.size > 10 * 1024 * 1024) {
-        toast.error("Xatolik", "Файл ҳажми 10MB дан катта бўлмаслиги керак");
+      // 1MB limit
+      if (file.size > 1 * 1024 * 1024) {
+        toast.error("Xatolik", "Файл ҳажми 1MB дан катта бўлмаслиги керак");
         return null;
       }
 
@@ -965,7 +967,16 @@ export function useEditWorkOrderModal({
       try {
         const uploaded = await uploadWorkOrderDocument(work!.id, file);
         toast.success("Muvaffaqiyatli", "Файл юкланди");
-        setFiles((prev) => [...prev, uploaded]);
+        const isImage =
+          file.type === "image/png" ||
+          file.type === "image/jpeg" ||
+          file.type === "image/jpg";
+        if (isImage) {
+          setImages((prev) => [...prev, uploaded]);
+        } else {
+          setFiles((prev) => [...prev, uploaded]);
+        }
+        setFilesOpen(true); // Файллар dropdown ochiq qoladi, yangi fayl ko‘rinadi
         return uploaded;
       } catch (error: any) {
         toast.error(

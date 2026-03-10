@@ -1256,6 +1256,36 @@ export const getResourceSelections = async (
 // REQUEST MONEY FOR SELECTED WORKS
 // ==========================================
 
+/** GET /works/boards/orders/selections/requests?ids=... — танланган ишлар учун пул сўраш модали маълумотлари */
+export interface SelectionRequestItem {
+  id: number;
+  fullName: string;
+  workType: string;
+  made: number | null;
+  rest: number;
+  amount: number;
+}
+
+export interface GetSelectionsRequestsResponse {
+  data: SelectionRequestItem[];
+  message: string | null;
+  statusCode: number;
+  metadata: unknown;
+  time: string;
+}
+
+export const getSelectionsRequests = async (
+  ids: number[],
+): Promise<SelectionRequestItem[]> => {
+  if (ids.length === 0) return [];
+  const params = new URLSearchParams();
+  ids.forEach((id) => params.append("ids", String(id)));
+  const res = await api.get<GetSelectionsRequestsResponse>(
+    `/works/boards/orders/selections/requests?${params.toString()}`,
+  );
+  return res.data.data ?? [];
+};
+
 export interface RequestMoneyItem {
   id: number;
   amount: number;

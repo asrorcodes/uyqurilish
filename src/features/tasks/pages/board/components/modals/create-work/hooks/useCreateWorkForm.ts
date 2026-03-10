@@ -270,16 +270,22 @@ export function useCreateWorkForm({
     ],
   );
 
+  // Localized number helpers: "1 234 567,89"
   const formatNumberDisplay = useCallback((value: number) => {
     if (!value && value !== 0) return "";
     const n = Number(value);
-    return isNaN(n) ? "" : n.toLocaleString("en-US");
+    return Number.isNaN(n)
+      ? ""
+      : n.toLocaleString("ru-RU", {
+          minimumFractionDigits: 0,
+          maximumFractionDigits: 3,
+        });
   }, []);
 
   const formatNumber = useCallback(
     (value: number | null | undefined): string => {
-      if (value == null || isNaN(Number(value))) return "0";
-      return Number(value).toLocaleString("en-US", {
+      if (value == null || Number.isNaN(Number(value))) return "0";
+      return Number(value).toLocaleString("ru-RU", {
         minimumFractionDigits: 0,
         maximumFractionDigits: 3,
       });
@@ -288,9 +294,12 @@ export function useCreateWorkForm({
   );
 
   const parseFormattedNumber = useCallback((value: string): number => {
-    const cleaned = (value || "").replace(/,/g, "");
-    const n = Number(cleaned);
-    return isNaN(n) ? 0 : n;
+    const cleaned = (value || "")
+      .replace(/\s+/g, "")
+      .replace(",", ".")
+      .replace(/[^0-9.\-]/g, "");
+    const n = parseFloat(cleaned);
+    return Number.isNaN(n) ? 0 : n;
   }, []);
 
   const handleAmountChange = useCallback(
