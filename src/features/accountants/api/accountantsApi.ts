@@ -13,7 +13,17 @@ export const getAccountantStaffs = async (params: {
 
 export const getStaffHistory = async (
   id: number,
+  params?: { page?: number; size?: number },
 ): Promise<StaffHistoryResponse> => {
-  const { data } = await api.get(`/chiefs/works/${id}/transactions`);
+  const { data } = await api.get(`/accountants/staffs/${id}/transactions`, {
+    params: params || { page: 0, size: 100 },
+  });
+  return data;
+};
+
+export const payStaffs = async (
+  payload: import("../types").StaffPayPayloadItem[],
+): Promise<{ message: string; statusCode: number }> => {
+  const { data } = await api.post("/accountants/staffs/pay", payload);
   return data;
 };
