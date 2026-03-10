@@ -6,16 +6,11 @@ import { useUserBuildings } from "@/hooks/common/useBuildings";
 import type { DataTableConfig } from "@/components/common/DataTable/types";
 import type { StaffItem } from "../types";
 import { Button } from "@/components/ui/button";
-import { useAppToast } from "@/components/common/Toast";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { useAppToast } from "@/components/common/Toast";
+import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
 import { StaffHistoryModal } from "./StaffHistoryModal";
+import { PayStaffsModal } from "./PayStaffsModal";
 
 const getRoleNameUz = (role: string): string => {
   const roleMap: Record<string, string> = {
@@ -50,10 +45,13 @@ export const StaffsPage = () => {
   const [page, setPage] = useState(0);
   const [size, _setSize] = useState(15);
   const [search, setSearch] = useState("");
-  const [buildingId, setBuildingId] = useState<string>("all");
+  const [buildingIds, setBuildingIds] = useState<string[]>([]);
 
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
   const [selectedStaff, setSelectedStaff] = useState<StaffItem | null>(null);
+
+  const [selectedRowIds, setSelectedRowIds] = useState<number[]>([]);
+  const [payModalOpen, setPayModalOpen] = useState(false);
 
   const toast = useAppToast();
 
@@ -63,7 +61,7 @@ export const StaffsPage = () => {
     page,
     size,
     search: search || undefined,
-    buildingId: buildingId !== "all" ? buildingId : undefined,
+    buildingId: buildingIds.length > 0 ? buildingIds.join(",") : undefined,
   });
 
   const config = useMemo<DataTableConfig<StaffItem>>(
@@ -222,25 +220,31 @@ export const StaffsPage = () => {
     <div className="w-full flex flex-col h-full bg-gray-50 pb-20 overflow-hidden">
       <div className="flex-shrink-0 flex items-center justify-between w-full gap-2 py-4 px-6 bg-white border-b border-gray-200">
         <div className="flex items-center gap-2">
-          <Select
-            value={buildingId}
-            onValueChange={(val) => {
-              setBuildingId(val);
-              setPage(0);
-            }}
-          >
-            <SelectTrigger className="w-[200px]">
-              <SelectValue placeholder="Объектни танланг" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Барча объектлар</SelectItem>
-              {buildings.map((b) => (
-                <SelectItem key={b.id} value={String(b.id)}>
-                  {b.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {selectedRowIds.length > 0 && (
+            <Button
+              className="bg-[#1a237e] hover:bg-[#1a237e]/90 text-white"
+              onClick={() => setPayModalOpen(true)}
+            >
+              Пул бериш ({selectedRowIds.length})
+            </Button>
+          )}
+          <div className="w-[250px]">
+            <MultiSelectEditableCombobox
+              values={buildingIds}
+              options={buildings.map((b) => ({
+                label: b.name,
+                value: String(b.id),
+              }))}
+              onChange={(vals) => {
+                setBuildingIds(vals);
+                setPage(0);
+              }}
+              placeholder="Объектлар"
+              searchPlaceholder="Излаш..."
+              emptyMessage="Объект топилмади"
+              allowCustomValue={false}
+            />
+          </div>
           <Input
             placeholder="Қидириш..."
             value={search}
@@ -264,11 +268,30 @@ export const StaffsPage = () => {
             </div>
           </div>
         ) : (
-          <DataTable data={data?.data || []} config={config} />
+          <DataTable
+            data={data?.data || []}
+            config={config}
+            selectedRows={selectedRowIds}
+            onSelectRow={(id) =>
+              setSelectedRowIds((prev) =>
+                prev.includes(id as number)
+                  ? prev.filter((i) => i !== id)
+                  : [...prev, id as number],
+              )
+            }
+            onSelectAll={(checked) =>
+              setSelectedRowIds(
+                checked ? data?.data?.map((d) => d.id) || [] : [],
+              )
+            }
+            selectAll={
+              (data?.data?.length || 0) > 0 &&
+              selectedRowIds.length === (data?.data?.length || 0)
+            }
+          />
         )}
       </div>
 
-      {/* Pagination wrapper if needed (common pattern in this project is handled via custom Pagination component, but we will skip it for now unless needed or add simplistic one) */}
       <div className="flex justify-between items-center px-6 mt-[-10px]">
         <div className="text-sm text-gray-500"></div>
       </div>
@@ -278,6 +301,16 @@ export const StaffsPage = () => {
         onOpenChange={setHistoryModalOpen}
         staffId={selectedStaff?.id || null}
         staffName={selectedStaff?.fullName}
+      />
+
+      <PayStaffsModal
+        open={payModalOpen}
+        onOpenChange={setPayModalOpen}
+        staffs={data?.data?.filter((s) => selectedRowIds.includes(s.id)) || []}
+        onSuccess={() => {
+          setSelectedRowIds([]);
+          refetch();
+        }}
       />
     </div>
   );

@@ -33,14 +33,25 @@ export interface StaffTransactionItem {
   id: number;
   createdAt: string;
   amount: number;
-  moneyType?: string | null;
   comment?: string | null;
 }
 
+export interface StaffHistoryData {
+  id: number;
+  fullName: string;
+  items: StaffTransactionItem[];
+}
+
 export interface StaffHistoryResponse {
-  data: StaffTransactionItem[];
+  data: StaffHistoryData;
   message: string;
   statusCode: number;
   metadata: Record<string, any>;
   time: string;
+}
+
+export interface StaffPayPayloadItem {
+  id: number;
+  amount: number;
+  comment?: string;
 }
