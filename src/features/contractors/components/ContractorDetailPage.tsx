@@ -173,10 +173,8 @@ const ContractorDetailPage = () => {
   }
 
   const other = requisitionsMeta.other;
-  const balance =
-    other?.balance != null ? Number(other.balance) : (contractor.balance ?? 0);
-  const loan =
-    other?.loan != null ? Number(other.loan) : (contractor.loan ?? 0);
+  const balance = other?.balance != null ? Number(other.balance) : 0;
+  const loan = other?.loan != null ? Number(other.loan) : 0;
   const paid = other?.totalMade != null ? Number(other.totalMade) : 0;
   const pending = other?.pending != null ? Number(other.pending) : 0;
 
@@ -348,21 +346,25 @@ const ContractorDetailPage = () => {
                 Пул тарихи
               </Button>
             )}
-            <Button
-              variant="default"
-              className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-10 px-4 flex-shrink-0"
-              onClick={() => setRequestMoneyModalOpen(true)}
-            >
-              Пул сўраш
-            </Button>
-            <Button
-              variant="default"
-              className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white h-10 px-4 flex-shrink-0 disabled:opacity-50 disabled:pointer-events-none"
-              onClick={() => setGiveMoneyModalOpen(true)}
-              disabled={selectedIds.length === 0}
-            >
-              Пул тақсимлаш
-            </Button>
+            {!isAccountant && (
+              <>
+                <Button
+                  variant="default"
+                  className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-10 px-4 flex-shrink-0"
+                  onClick={() => setRequestMoneyModalOpen(true)}
+                >
+                  Пул сўраш
+                </Button>
+                <Button
+                  variant="default"
+                  className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white h-10 px-4 flex-shrink-0 disabled:opacity-50 disabled:pointer-events-none"
+                  onClick={() => setGiveMoneyModalOpen(true)}
+                  disabled={selectedIds.length === 0}
+                >
+                  Пул тақсимлаш
+                </Button>
+              </>
+            )}
             <div className="text-center">
               <div className="text-xs text-gray-500">Жами тўланган</div>
               <div className="font-medium">{Number(paid).toLocaleString()}</div>
@@ -461,14 +463,17 @@ const ContractorDetailPage = () => {
                             <span className="text-gray-600 text-sm tabular-nums">
                               {index + 1}
                             </span>
-                            <span onClick={(e) => e.stopPropagation()}>
-                              <Checkbox
-                                checked={selectedIds.includes(item.id)}
-                                onCheckedChange={() => toggleSelect(item.id)}
-                                aria-label={`Requisition ${item.id} ni tanlash`}
-                                className="h-5 w-5 border-2 border-gray-400 text-white data-[state=checked]:bg-[#635bff] data-[state=checked]:border-[#635bff]"
-                              />
-                            </span>
+                            {!isAccountant && (
+                              <span onClick={(e) => e.stopPropagation()}>
+                                <Checkbox
+                                  checked={selectedIds.includes(item.id)}
+                                  onCheckedChange={() => toggleSelect(item.id)}
+                                  disabled={balance === 0}
+                                  aria-label={`Requisition ${item.id} ni tanlash`}
+                                  className="h-5 w-5 border-2 border-gray-400 text-white data-[state=checked]:bg-[#635bff] data-[state=checked]:border-[#635bff] disabled:opacity-40 disabled:cursor-not-allowed"
+                                />
+                              </span>
+                            )}
                             <ChevronRight
                               size={16}
                               strokeWidth={2.5}
