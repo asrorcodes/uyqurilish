@@ -1,0 +1,41 @@
+import { create } from "zustand";
+import type { NotificationMessage, WebSocketStatus } from "./types";
+
+interface WebSocketState {
+  status: WebSocketStatus;
+  error: string | null;
+  notifications: NotificationMessage[];
+  unreadCount: number;
+  lastMessage: NotificationMessage | null;
+  setStatus: (status: WebSocketStatus) => void;
+  setError: (error: string | null) => void;
+  addNotification: (msg: NotificationMessage) => void;
+  markAllRead: () => void;
+  reset: () => void;
+}
+
+export const useWebSocketStore = create<WebSocketState>((set) => ({
+  status: "idle",
+  error: null,
+  notifications: [],
+  unreadCount: 0,
+  lastMessage: null,
+  setStatus: (status) => set({ status }),
+  setError: (error) => set({ error }),
+  addNotification: (msg) =>
+    set((state) => ({
+      notifications: [msg, ...state.notifications].slice(0, 50),
+      unreadCount: state.unreadCount + 1,
+      lastMessage: msg,
+    })),
+  markAllRead: () => set({ unreadCount: 0 }),
+  reset: () =>
+    set({
+      status: "idle",
+      error: null,
+      notifications: [],
+      unreadCount: 0,
+      lastMessage: null,
+    }),
+}));
+

@@ -24,6 +24,7 @@ import { ObjectsPageLoadingState } from './ObjectsPageLoadingState';
 import { ObjectsPageErrorState } from './ObjectsPageErrorState';
 import { BuildingDeleteConfirmDialog } from './BuildingDeleteConfirmDialog';
 import { useMoneyTypesQuery } from '@/features/employees/hooks/useEmployees';
+import { NotificationBell } from '@/components/websocket/NotificationBell';
 import {
   buildingCreate,
   buildingUpdate,
@@ -150,7 +151,8 @@ const ObjectsPage = () => {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
+            {isPTO && <NotificationBell />}
             <Button
               onClick={handleAddNew}
               className="flex items-center gap-2 bg-[#635bff] hover:bg-[#5548e6] text-white h-9"

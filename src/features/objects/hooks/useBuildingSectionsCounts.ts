@@ -2,7 +2,7 @@
  * Har bir obyekt (building) uchun bo'limlar sonini yuklaydi.
  * buildings o'zgarganda barcha building id lar uchun getBuildingSectionsByBuildingId chaqiriladi.
  */
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { getBuildingSectionsByBuildingId } from '@/shared/common/buildingSectionApi';
 import type { BuildingItem } from '../types/building';
 
@@ -11,13 +11,20 @@ export const useBuildingSectionsCounts = (
 ): Record<number, number> => {
   const [sectionsCounts, setSectionsCounts] = useState<Record<number, number>>({});
 
-  useEffect(() => {
-    if (buildings.length === 0) {
-      setSectionsCounts({});
-      return;
-    }
+  // Faqat building id'lar ro'yxati o'zgarganda effect ishlashi uchun
+  const idsKey = useMemo(
+    () => buildings.map((b) => b.id).join(','),
+    [buildings],
+  );
 
+  useEffect(() => {
     const load = async () => {
+      if (buildings.length === 0) {
+        // Bo'limlar yo'q bo'lsa, bo'sh obyektni bir marta o'rnatamiz
+        setSectionsCounts({});
+        return;
+      }
+
       const counts: Record<number, number> = {};
       await Promise.all(
         buildings.map(async (building) => {
@@ -33,7 +40,7 @@ export const useBuildingSectionsCounts = (
     };
 
     load();
-  }, [buildings]);
+  }, [idsKey]);
 
   return sectionsCounts;
 };

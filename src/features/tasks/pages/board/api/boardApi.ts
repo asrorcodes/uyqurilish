@@ -686,6 +686,8 @@ export interface CreateWorkOrderRequest {
     amount: number;
     moneyTypeId: number;
   }>;
+  /** WebSocket notification path (e.g. /tasks/board/movetoprogress) */
+  path?: string;
 }
 
 // Update work order (PUT request to /works/boards/orders/{id})
@@ -1111,6 +1113,8 @@ export interface CreateWorkRequest {
   end: string | null;
   comment?: string;
   resources?: CreateWorkResource[];
+  /** WebSocket notification path (e.g. /tasks/board/created-work) */
+  path?: string;
 }
 
 export interface CreateWorkResponse {
