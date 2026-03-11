@@ -55,3 +55,11 @@ export interface StaffPayPayloadItem {
   amount: number;
   comment?: string;
 }
+
+export interface CreateWorkerPayload {
+  fullName: string;
+  phoneNumber: string;
+  job: string;
+  salary?: number | null;
+  buildingIds?: number[];
+}

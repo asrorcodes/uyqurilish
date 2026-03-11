@@ -246,32 +246,6 @@ const FinancePage = () => {
 
   const handleAddNew = useCallback(() => {
     setDialogOpen(true);
-    // const newId = Math.min(...transactions.map((t) => t.id), 0) - 1;
-    // const initialIso = getDefaultTransactionDate();
-
-    // const newTransaction: TransactionItem = {
-    //   id: newId,
-    //   type: "INCOME",
-    //   date: initialIso,
-    //   comment: null,
-    //   amount: "",
-    //   moneyType: "UZS",
-    //   moneyTypeId: 1,
-    //   tags: [],
-    //   userName: "",
-    //   userId: null,
-    //   buildingName: "",
-    //   buildingId: null,
-    //   status: "ACCEPTED",
-    //   files: [],
-    // };
-
-    // setEditingData((prev) => ({ ...prev, [newId]: newTransaction }));
-    // setModifiedRows((prev) => [...prev, newId]);
-    // toast.success(
-    //   "Yangi qator qo'shildi",
-    //   "Ma'lumotlarni to'ldiring va saqlang",
-    // );
   }, [transactions, toast]);
 
   const handleCellEdit = useCallback(
@@ -516,10 +490,18 @@ const FinancePage = () => {
     [tableConfig, actions, handleEdit],
   );
 
-  // ========== Loading / error are now handled within the container ==========
-
   return (
     <div className="w-full flex flex-col bg-gray-50">
+      {(metadata?.other && metadata.other.length > 0) || totalCount > 0 ? (
+        <div className="bg-white px-4 border-b">
+          <TotalsFooter
+            totals={metadata?.other || []}
+            totalCount={totalCount}
+            displayedCount={transactions.length}
+          />
+        </div>
+      ) : null}
+
       <div
         ref={filtersRef}
         className="flex-shrink-0 flex items-center w-full gap-2 py-2 sticky top-0 z-10 bg-white border-b-2 border-gray-400"
@@ -624,36 +606,6 @@ const FinancePage = () => {
                 </div>
               )}
             </div>
-
-            {/* Totals Footer + pastki statistika */}
-            {(metadata?.other && metadata.other.length > 0) ||
-            totalCount > 0 ? (
-              <div className="border-t border-gray-200 bg-white/80 backdrop-blur-sm px-4 py-3 space-y-2">
-                {metadata?.other && metadata.other.length > 0 && (
-                  <TotalsFooter totals={metadata.other} className="pt-0" />
-                )}
-                {totalCount > 0 && (
-                  <div className="flex items-center justify-between text-sm text-gray-600">
-                    <span>
-                      Кўрсатилмоқда{" "}
-                      <span className="font-semibold text-gray-900">
-                        {transactions.length}
-                      </span>{" "}
-                      /{" "}
-                      <span className="font-semibold text-gray-900">
-                        {totalCount}
-                      </span>{" "}
-                      транзакция
-                    </span>
-                    {!hasMore && transactions.length > 0 && (
-                      <span className="text-xs text-gray-500">
-                        Барча маълумотлар кўрсатилди
-                      </span>
-                    )}
-                  </div>
-                )}
-              </div>
-            ) : null}
           </>
         )}
       </div>

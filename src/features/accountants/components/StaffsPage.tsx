@@ -11,6 +11,7 @@ import { useAppToast } from "@/components/common/Toast";
 import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
 import { StaffHistoryModal } from "./StaffHistoryModal";
 import { PayStaffsModal } from "./PayStaffsModal";
+import { CreateWorkerDialog } from "./CreateWorkerDialog";
 
 const getRoleNameUz = (role: string): string => {
   const roleMap: Record<string, string> = {
@@ -23,14 +24,6 @@ const getRoleNameUz = (role: string): string => {
     WAREHOUSEMAN: "Омборчи",
   };
   return roleMap[role.toUpperCase()] || role;
-};
-
-const getStatusNameUz = (status: string): string => {
-  const statusMap: Record<string, string> = {
-    ACTIVE: "Фаол",
-    INACTIVE: "Нофаол",
-  };
-  return statusMap[status.toUpperCase()] || status;
 };
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -52,6 +45,7 @@ export const StaffsPage = () => {
 
   const [selectedRowIds, setSelectedRowIds] = useState<number[]>([]);
   const [payModalOpen, setPayModalOpen] = useState(false);
+  const [createWorkerModalOpen, setCreateWorkerModalOpen] = useState(false);
 
   const toast = useAppToast();
 
@@ -78,12 +72,6 @@ export const StaffsPage = () => {
           accessor: "phoneNumber",
           label: "Телефон",
           render: (value: any) => <div>{value}</div>,
-        },
-        {
-          id: "password",
-          accessor: "password",
-          label: "Парол",
-          render: (value: any) => <div>{value || "-"}</div>,
         },
         {
           id: "salary",
@@ -149,32 +137,6 @@ export const StaffsPage = () => {
               </div>
             );
           },
-        },
-        {
-          id: "status",
-          accessor: "status",
-          label: "Статус",
-          render: (value: any) => {
-            const status = value || "";
-            const isError = status === "INACTIVE";
-            return (
-              <span
-                className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${isError ? "bg-red-100 text-red-800" : "bg-green-100 text-green-800"}`}
-              >
-                {getStatusNameUz(status)}
-              </span>
-            );
-          },
-        },
-        {
-          id: "comment",
-          accessor: "comment",
-          label: "Изоҳ",
-          render: (value: any) => (
-            <div className="truncate max-w-[200px]" title={value}>
-              {value || "-"}
-            </div>
-          ),
         },
       ],
       actions: [
@@ -255,6 +217,12 @@ export const StaffsPage = () => {
             className="w-64 max-w-sm"
           />
         </div>
+        <Button
+          onClick={() => setCreateWorkerModalOpen(true)}
+          className="bg-[#635bff] hover:bg-[#7200e0] text-white"
+        >
+          Ишчи қўшиш
+        </Button>
       </div>
 
       <div className="flex-1 overflow-auto bg-white rounded-lg shadow-sm border border-gray-200">
@@ -311,6 +279,13 @@ export const StaffsPage = () => {
           setSelectedRowIds([]);
           refetch();
         }}
+      />
+
+      <CreateWorkerDialog
+        open={createWorkerModalOpen}
+        onOpenChange={setCreateWorkerModalOpen}
+        onSuccess={() => refetch()}
+        buildings={buildings}
       />
     </div>
   );
