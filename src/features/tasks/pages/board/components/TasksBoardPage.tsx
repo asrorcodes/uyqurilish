@@ -11,8 +11,8 @@
  * Барча рухсатлар useBoardPermissions, танлов useBoardSelection, модал useWorkModal,
  * фильтр useBoardFiltersState / useBoardCategoryFilter, амаллар useBoardWorkActions да.
  */
-import { useState, useMemo, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useMemo, useCallback, useEffect } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
@@ -42,6 +42,7 @@ const TABLE_SIZE = 20;
 const TasksBoardPage = () => {
   const toast = useAppToast();
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useAuthStore();
   const isPTO = user?.roles?.includes("PTO");
   const boardHeader = useBoardHeader();
@@ -94,6 +95,63 @@ const TasksBoardPage = () => {
 
   const { openWorkModal, closeActiveWorkModal, activeWork, activeWorkMode } =
     useWorkModal();
+
+  // Notification орқали келган CREATED / IN_PROGRESS ишларини автоматик очиш учун
+  const [notificationCreatedId, setNotificationCreatedId] = useState<
+    number | null
+  >(null);
+  const [notificationEditId, setNotificationEditId] = useState<number | null>(
+    null,
+  );
+
+  // Location state дан ID'ларни олиб, локал state'ларга сақлаймиз
+  useEffect(() => {
+    const state = (location.state || {}) as {
+      openCreatedFromNotificationId?: number;
+      openEditFromNotificationId?: number;
+    };
+
+    let shouldClearState = false;
+
+    if (state.openCreatedFromNotificationId) {
+      setNotificationCreatedId(state.openCreatedFromNotificationId);
+      shouldClearState = true;
+    }
+
+    if (state.openEditFromNotificationId) {
+      setNotificationEditId(state.openEditFromNotificationId);
+      shouldClearState = true;
+    }
+
+    if (shouldClearState) {
+      // State қайта-қайта ишламаслиги учун URL state'ни тозалаймиз
+      navigate(location.pathname, { replace: true, state: {} });
+    }
+  }, [location.state, location.pathname, navigate]);
+
+  // CREATED notification: ViewCreatedWorkModal ни очиш
+  useEffect(() => {
+    if (!notificationCreatedId) return;
+    const work = created.find((w) => w.id === notificationCreatedId);
+    if (!work) return;
+
+    openWorkModal(work, "viewCreated");
+    setNotificationCreatedId(null);
+  }, [notificationCreatedId, created, openWorkModal]);
+
+  // MoveToProgress notification: EditWorkOrderModal (Жараёнда устунидаги каби)
+  useEffect(() => {
+    if (!notificationEditId) return;
+
+    const workInProgress =
+      inProgress.find((w) => w.id === notificationEditId) ||
+      finished.find((w) => w.id === notificationEditId);
+
+    if (!workInProgress) return;
+
+    openWorkModal(workInProgress, "edit");
+    setNotificationEditId(null);
+  }, [notificationEditId, inProgress, finished, openWorkModal]);
 
   const {
     selectedWorkIds,

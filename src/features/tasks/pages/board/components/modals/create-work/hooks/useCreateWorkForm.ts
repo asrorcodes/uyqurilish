@@ -218,6 +218,7 @@ export function useCreateWorkForm({
         end: null,
         comment: comment || undefined,
         resources: resources.length > 0 ? resources : undefined,
+        path: "/tasks/board/created-work",
       };
       await createWork(payload);
       toast.success("Muvaffaqiyatli", "Иш муваффақиятли яратилди");
