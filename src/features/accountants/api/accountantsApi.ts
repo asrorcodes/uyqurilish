@@ -27,3 +27,10 @@ export const payStaffs = async (
   const { data } = await api.post("/accountants/staffs/pay", payload);
   return data;
 };
+
+export const createWorker = async (
+  payload: import("../types").CreateWorkerPayload,
+): Promise<{ message: string; statusCode: number }> => {
+  const { data } = await api.post("/accountants/workers", payload);
+  return data;
+};

@@ -90,7 +90,7 @@ const allMenuItems = [
   { title: "Кирим-чиқим", url: "/finance", icon: ArrowLeftRight },
   { title: "Рухсатлар", url: "/permissions", icon: Shield },
   { title: "Контрагентлар", url: "/contractors", icon: Handshake },
-  { title: "Ходимлар", url: "/accountants", icon: Users },
+  { title: "Ишчилар", url: "/accountants", icon: Users },
   { title: "Созламалар", url: "/settings", icon: Settings },
 ];
 
@@ -622,11 +622,7 @@ export const AppSidebar = memo(function AppSidebar({
                     >
                       <Icon />
                       <span className="flex-1 text-lg font-medium">
-                        {item.url === '/employees' && user?.roles?.some(
-                          (r) => String(r).toUpperCase() === "ACCOUNTANT",
-                        )
-                          ? "Ишчилар"
-                          : item.title}
+                        {item.title}
                       </span>
                     </NavLink>
                   </SidebarMenuButton>

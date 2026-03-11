@@ -37,7 +37,7 @@ export const PayStaffsModal = ({
       setRows(
         staffs.map((s) => ({
           id: s.id,
-          amount: "",
+          amount: s.salary ? String(s.salary) : "",
           comment: "",
         })),
       );
