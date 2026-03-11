@@ -28,6 +28,7 @@ export interface TransactionItem {
   buildingId: number | null;
   status: "ACCEPTED" | "PENDING" | "REJECTED";
   files: any[];
+  source: string;
 }
 
 export interface MetadataOther {
@@ -57,6 +58,7 @@ export interface TransactionCreateRequest {
   userId: number | null;
   buildingId: number | null;
   status: "ACCEPTED" | "PENDING" | "REJECTED";
+  source?: string | null;
 }
 
 export interface TransactionUpdateRequest {
@@ -69,6 +71,7 @@ export interface TransactionUpdateRequest {
   userId: number | null;
   buildingId: number | null;
   status: "ACCEPTED" | "PENDING" | "REJECTED";
+  source?: string | null;
 }
 
 export interface TransactionResponse {
@@ -77,4 +80,3 @@ export interface TransactionResponse {
   statusCode: number;
   metadata: TransactionMetadata;
 }
-

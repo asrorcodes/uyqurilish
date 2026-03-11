@@ -7,7 +7,7 @@ import { Trash2, Save, X, Loader2 } from "lucide-react";
 import { useState, useMemo, useCallback, useRef } from "react";
 import { DataTable } from "@/components/common/DataTable";
 import { useAppToast } from "@/components/common/Toast";
-import { useTags } from "../hooks/useFinance";
+import { useTags, useTransactionSources } from "../hooks/useFinance";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
 import { useMoneyTypesQuery } from "@/features/employees/hooks/useEmployees";
 import { uploadDocument } from "../api/financeApi";
@@ -23,6 +23,7 @@ import { FinancePageLoadingState } from "./FinancePageLoadingState";
 import { FinancePageErrorState } from "./FinancePageErrorState";
 import { FinanceEmptyState } from "./FinanceEmptyState";
 import { FinanceDeleteConfirmDialog } from "./FinanceDeleteConfirmDialog";
+import { FinanceImportExcelDialog } from "./FinanceImportExcelDialog";
 import { useFinanceFilters } from "../hooks/useFinanceFilters";
 import { useFinanceTransactions } from "../hooks/useFinanceTransactions";
 import { useFinanceTableConfig } from "../config/financeTableConfig";
@@ -74,6 +75,7 @@ const FinancePage = () => {
     useState(false);
   const [currencyConversionDialogOpen, setCurrencyConversionDialogOpen] =
     useState(false);
+  const [importExcelDialogOpen, setImportExcelDialogOpen] = useState(false);
   const [conversionInitialData, setConversionInitialData] = useState<{
     buildingId?: number | null;
     moneyTypeId?: number | null;
@@ -120,6 +122,7 @@ const FinancePage = () => {
   const { data: moneyTypes = [] } = useMoneyTypesQuery();
   const { employees } = useEmployees({ page: 0, size: 1000 });
   const { tags, refetch: refetchTags } = useTags();
+  const { sources, refetch: refetchSources } = useTransactionSources();
 
   const tagOptions = useMemo(() => {
     if (!tags || tags.length === 0) return [];
@@ -129,6 +132,15 @@ const FinancePage = () => {
       value: tag.name, // yoki tag.id.toString() ishlatishingiz mumkin
     }));
   }, [tags]);
+
+  const sourceOptions = useMemo(() => {
+    if (!sources || sources.length === 0) return [];
+
+    return sources.map((source) => ({
+      label: source,
+      value: source,
+    }));
+  }, [sources]);
 
   // ========== CRUD & file/tag handlers ==========
   const createTransaction = useCallback(
@@ -566,6 +578,7 @@ const FinancePage = () => {
           total={undefined}
           onPageChange={undefined}
           onSizeChange={undefined}
+          onImportExcelClick={() => setImportExcelDialogOpen(true)}
         />
       </div>
 
@@ -665,6 +678,17 @@ const FinancePage = () => {
         onConfirm={confirmDelete}
       />
 
+      <FinanceImportExcelDialog
+        open={importExcelDialogOpen}
+        onOpenChange={setImportExcelDialogOpen}
+        buildings={buildings}
+        onSuccess={() => {
+          refetch();
+          refetchTags();
+          refetchSources();
+        }}
+      />
+
       {/* Currency Conversion Dialog */}
       <CurrencyConversionDialog
         open={currencyConversionDialogOpen}
@@ -696,6 +720,7 @@ const FinancePage = () => {
         responsiblePersons={employees}
         moneyTypes={moneyTypes}
         tagOptions={tagOptions}
+        sourceOptions={sourceOptions}
         initialData={selectedTransaction}
         onConvert={(buildingId, moneyTypeId, amount) => {
           setConversionInitialData({ buildingId, moneyTypeId, amount });
@@ -719,6 +744,7 @@ const FinancePage = () => {
               toast.success("Muvaffaqiyatli", "Transaction qo'shildi");
               refetch();
               refetchTags();
+              refetchSources();
             }
           }
         }}

@@ -21,6 +21,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Upload, Trash2 } from "lucide-react";
 import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
+import { EditableCombobox } from "@/components/common/EditableCombobox";
 import type { TransactionItem } from "../types";
 
 interface Building {
@@ -55,6 +56,7 @@ interface TransactionDialogProps {
     amount: string,
   ) => void;
   onDelete?: (id: number) => Promise<void>;
+  sourceOptions?: { label: string; value: string }[];
 }
 
 export const TransactionDialog = ({
@@ -69,6 +71,7 @@ export const TransactionDialog = ({
   initialData,
   onConvert,
   onDelete,
+  sourceOptions = [],
 }: TransactionDialogProps) => {
   const [transactionType, setTransactionType] = useState<"INCOME" | "EXPENSE">(
     "EXPENSE",
@@ -80,6 +83,7 @@ export const TransactionDialog = ({
     null,
   );
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [selectedSource, setSelectedSource] = useState<string>("");
   const [notes, setNotes] = useState("");
   const [isConfirmed, setIsConfirmed] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -99,6 +103,7 @@ export const TransactionDialog = ({
         setBuildingId(initialData.buildingId || null);
         setResponsiblePersonId(initialData.userId || null);
         setSelectedTags(initialData.tags?.map((t) => t.name) || []);
+        setSelectedSource(initialData.source || "");
         setNotes(initialData.comment || "");
         setIsConfirmed(initialData.status === "ACCEPTED");
         setMoneyTypeId(initialData.moneyTypeId || null);
@@ -135,6 +140,7 @@ export const TransactionDialog = ({
         setBuildingId(null);
         setResponsiblePersonId(null);
         setSelectedTags([]);
+        setSelectedSource("");
         setNotes("");
         setIsConfirmed(false);
         setSelectedFiles([]);
@@ -146,6 +152,7 @@ export const TransactionDialog = ({
       setBuildingId(null);
       setResponsiblePersonId(null);
       setSelectedTags([]);
+      setSelectedSource("");
       setNotes("");
       setIsConfirmed(false);
       setSelectedFiles([]);
@@ -191,6 +198,7 @@ export const TransactionDialog = ({
       userId: responsiblePersonId,
       buildingId: buildingId,
       status: isConfirmed ? "ACCEPTED" : "PENDING",
+      source: selectedSource || null,
       files: selectedFiles, // Fayllarni payload'ga qo'shamiz
     };
 
@@ -417,6 +425,19 @@ export const TransactionDialog = ({
                   </SelectContent>
                 </Select>
               </div>
+            </div>
+
+            <div className="max-w-[400px] space-y-1.5">
+              <Label className="text-xs font-medium text-gray-600">Manba</Label>
+              <EditableCombobox
+                value={selectedSource}
+                options={sourceOptions}
+                onChange={setSelectedSource}
+                placeholder="Manbani tanlang yoki kiriting"
+                searchPlaceholder="Manba qidirish..."
+                emptyMessage="Manba topilmadi"
+                allowCustomValue={true}
+              />
             </div>
 
             {/* Tags - Multi Select */}

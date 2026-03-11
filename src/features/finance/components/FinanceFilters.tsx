@@ -5,6 +5,7 @@ import {
   Settings2,
   Calendar,
   ArrowUpDown,
+  Upload,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -55,6 +56,7 @@ interface FinanceFiltersProps {
   total?: number;
   onPageChange?: (page: number) => void;
   onSizeChange?: (size: number) => void;
+  onImportExcelClick?: () => void;
 }
 
 export const FinanceFilters = ({
@@ -87,6 +89,7 @@ export const FinanceFilters = ({
   total,
   onPageChange,
   onSizeChange,
+  onImportExcelClick,
 }: FinanceFiltersProps) => {
   const [dateRangeOpen, setDateRangeOpen] = useState(false);
 
@@ -344,6 +347,18 @@ export const FinanceFilters = ({
               <Plus size={18} />
               <span className="hidden sm:inline">Янги қўшиш</span>
               <span className="sm:hidden">Қўшиш</span>
+            </Button>
+          )}
+
+          {/* Import Excel Button */}
+          {onImportExcelClick && (
+            <Button
+              variant="outline"
+              onClick={onImportExcelClick}
+              className="flex items-center gap-2 h-9 px-4 shadow-sm flex-shrink-0 text-[#635bff] border-[#635bff] hover:bg-blue-50"
+            >
+              <Upload size={18} />
+              <span className="hidden sm:inline">Excel импорт</span>
             </Button>
           )}
         </div>
