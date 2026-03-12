@@ -360,7 +360,7 @@ export function useViewCreatedWorkModal({
       }
       const num = Number(value);
       const rounded = Math.round(num * 1000) / 1000;
-      return rounded.toLocaleString("en-US", {
+      return rounded.toLocaleString("ru-RU", {
         minimumFractionDigits: 0,
         maximumFractionDigits: 3,
       });
@@ -373,7 +373,7 @@ export function useViewCreatedWorkModal({
       if (value === null || value === undefined || Number.isNaN(value)) {
         return "0";
       }
-      return Number(value).toLocaleString("en-US", {
+      return Number(value).toLocaleString("ru-RU", {
         minimumFractionDigits: 0,
         maximumFractionDigits: 3,
       });

@@ -17,6 +17,7 @@ import {
 } from "../api/requestMoneyApi";
 import { formatPhoneDisplay } from "@/features/employees/utils/employeeUtils";
 import { TruncatedTextWithTooltip } from "@/components/common/TruncatedTextWithTooltip";
+import FormattedNumberInput from "@/components/common/inputs/FormattedNumberInput";
 
 /**
  * RequestMoneyDetailModal
@@ -121,9 +122,8 @@ export const RequestMoneyDetailModal = ({
   }, [open, requestMoneyId]);
 
   // Input'dan келган қийматни фақат рақамларга тозалаш ва state'га ёзиш
-  const handlePaymentChange = (itemId: number, value: string) => {
-    const cleaned = value.replace(/\D/g, "");
-    if (!cleaned) {
+  const handlePaymentChange = (itemId: number, value: number) => {
+    if (!value) {
       setPayments((prev) => {
         const next = { ...prev };
         delete next[itemId];
@@ -131,8 +131,7 @@ export const RequestMoneyDetailModal = ({
       });
       return;
     }
-    const numeric = Number(cleaned);
-    setPayments((prev) => ({ ...prev, [itemId]: numeric }));
+    setPayments((prev) => ({ ...prev, [itemId]: value }));
   };
 
   // "Сақлаш" тугмаси: тўланадиган позицияларни тайёрлаб, API'га юборади
@@ -281,23 +280,19 @@ export const RequestMoneyDetailModal = ({
                         </td>
                         {!hidePayments && (
                           <td className="px-1 py-3 text-right text-gray-900">
-                            <input
-                              type="text"
-                              inputMode="numeric"
+                            <FormattedNumberInput
                               disabled={disableSave}
                               className={`w-32 border rounded px-2 py-1 text-sm text-right ${
                                 disableSave
                                   ? "bg-gray-100 text-gray-500 cursor-not-allowed"
                                   : ""
                               }`}
-                              value={
-                                payments[item.id] !== undefined
-                                  ? formatCurrency(payments[item.id])
-                                  : ""
+                              value={payments[item.id]}
+                              onChange={(val) =>
+                                handlePaymentChange(item.id, val)
                               }
-                              onChange={(e) =>
-                                handlePaymentChange(item.id, e.target.value)
-                              }
+                              allowDecimals={false}
+                              emptyWhenZero={true}
                             />
                           </td>
                         )}

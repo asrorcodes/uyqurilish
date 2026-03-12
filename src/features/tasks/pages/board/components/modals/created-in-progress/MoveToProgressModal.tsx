@@ -2,14 +2,8 @@
  * MoveToProgressModal — CREATED → IN_PROGRESS (ишни жараёнга олиш).
  * Мантик useMoveToProgress* hookларда; UI — MoveToProgressResourcesSection, Details Sidebar, MoveToProgressModalFooter.
  */
-import { useState, memo } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
+import { useState, useEffect, memo } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { BoardWorkItem, MoveToProgressRequest } from "./types";
@@ -25,12 +19,37 @@ import {
   MoveToProgressModalFooter,
 } from "./components";
 import { cn } from "@/lib/utils";
-import {
-  formatNumber,
-  formatNumberWithDecimals,
-  getDisplayName,
-  formatDate,
-} from "../../../utils/editWorkOrderModalUtils";
+import { getDisplayName, formatDate } from "../../../utils/editWorkOrderModalUtils";
+
+/** MoveToProgressModal: mingliklar bo'sh joy, kasr vergul (,) bilan, max 3 xona (xxx xxx xxx / 2,61) */
+function formatNumberSpace(value: number | null | undefined): string {
+  if (value === null || value === undefined || isNaN(value)) return "0";
+  const num = Number(value);
+  const rounded = Math.round(num * 1000) / 1000;
+  return rounded.toLocaleString("ru-RU", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 3,
+  });
+}
+
+function formatNumberWithDecimalsSpace(value: number): string {
+  const num = Number(value || 0);
+  return num.toLocaleString("ru-RU", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 3,
+  });
+}
+
+// Foydalanuvchi kiritgan matndan raqamga parse: bo'sh joylarni olib tashlaydi, vergulni nuqtaga almashtiradi
+function parseLocalizedNumber(raw: string): number {
+  if (!raw) return 0;
+  const normalized = raw
+    .replace(/\s+/g, "")
+    .replace(",", ".")
+    .replace(/[^0-9.\-]/g, "");
+  const n = parseFloat(normalized);
+  return Number.isNaN(n) ? 0 : n;
+}
 import { BrigadirSelectField } from "@/components/common/BrigadirSelectField";
 import { ChevronDown, ChevronUp, FileText } from "lucide-react";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
@@ -59,6 +78,8 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
 }: MoveToProgressModalProps) {
   const [resourcesOpen, setResourcesOpen] = useState(true);
   const [detailsOpen, setDetailsOpen] = useState(true);
+  const [amountInput, setAmountInput] = useState("");
+  const [unitPriceInput, setUnitPriceInput] = useState("");
 
   const { user } = useAuthStore();
   const canEditDetails = (user?.roles ?? []).some(
@@ -148,6 +169,15 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
     handleCreateBrigadir,
   } = brigadir;
 
+  // Sync local input strings with numeric values when modal ochiladi yoki tashqi qiymatlar o'zgaradi
+  useEffect(() => {
+    setAmountInput(amount ? formatNumberSpace(amount) : "");
+  }, [amount, open]);
+
+  useEffect(() => {
+    setUnitPriceInput(unitPrice ? formatNumberSpace(unitPrice) : "");
+  }, [unitPrice, open]);
+
   const { handleSubmit, handleConsumeResources, loading, consumeLoading } =
     submit;
 
@@ -230,16 +260,24 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
                       Иш миқдори
                     </div>
                     {canEditDetails ? (
-                      <FormattedNumberInput
-                        value={amount}
-                        onChange={(value) => setAmount(value ?? 0)}
+                      <Input
+                        type="text"
+                        inputMode="decimal"
+                        value={amountInput}
+                        onChange={(e) => {
+                          const raw = e.target.value;
+                          // faqat raqam, bo'sh joy, vergul va nuqta qoldiramiz
+                          const cleaned = raw.replace(/[^\d,\.\s-]/g, "");
+                          setAmountInput(cleaned);
+                          const parsed = parseLocalizedNumber(cleaned);
+                          setAmount(parsed);
+                        }}
                         placeholder="0"
                         className="h-9 text-sm"
-                        allowDecimals={false}
                       />
                     ) : (
                       <div className="text-sm font-medium text-gray-900">
-                        {formatNumber(amount)} {unit || work.unit || ""}
+                        {formatNumberSpace(amount)} {unit || work.unit || ""}
                       </div>
                     )}
                   </div>
@@ -248,17 +286,24 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
                       Бирлик нархи
                     </div>
                     {canEditDetails ? (
-                      <FormattedNumberInput
-                        value={unitPrice}
-                        onChange={(value) => setUnitPrice(value)}
+                      <Input
+                        type="text"
+                        inputMode="decimal"
+                        value={unitPriceInput}
+                        onChange={(e) => {
+                          const raw = e.target.value;
+                          const cleaned = raw.replace(/[^\d,\.\s-]/g, "");
+                          setUnitPriceInput(cleaned);
+                          const parsed = parseLocalizedNumber(cleaned);
+                          setUnitPrice(parsed);
+                        }}
                         placeholder="0"
                         className="h-9 text-sm"
-                        allowDecimals={false}
                       />
                     ) : (
                       <div className="text-sm font-medium text-gray-900">
                         {unitPrice
-                          ? `${formatNumber(unitPrice)} UZS`
+                          ? `${formatNumberSpace(unitPrice)} UZS`
                           : "—"}
                       </div>
                     )}
@@ -267,7 +312,7 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
                     <div className="text-xs text-gray-600 mb-1">Умумий сумма</div>
                     <div className="text-sm font-semibold text-gray-900">
                       {totalSum
-                        ? `${formatNumberWithDecimals(totalSum)} UZS`
+                        ? `${formatNumberWithDecimalsSpace(totalSum)} UZS`
                         : "—"}
                     </div>
                   </div>
@@ -358,7 +403,7 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
                        <span className="flex items-center gap-2">
                        <span className="text-gray-500 text-xs">Бажарилган фоиз:</span>
                         <span className="font-semibold text-gray-900 text-xs">
-                          {formatNumber(progress)}%
+                          {formatNumberSpace(progress)}%
                         </span>
                        </span>
                       </div>
@@ -391,13 +436,13 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
                           <div className="flex items-center gap-2">
                             <span className="text-gray-500">Бажарилган миқдор:</span>
                             <span className="font-semibold text-gray-900">
-                              {formatNumber(completedAmount)} {unit || work.unit || ""}
+                              {formatNumberSpace(completedAmount)} {unit || work.unit || ""}
                             </span>
                           </div>
                           <div className="flex items-center gap-2">
                             <span className="text-gray-500">Режа бўйича миқдор:</span>
                             <span className="font-semibold text-gray-900">
-                              {formatNumber(plannedAmount)} {unit || work.unit || ""}
+                              {formatNumberSpace(plannedAmount)} {unit || work.unit || ""}
                             </span>
                           </div>
                         </div>
@@ -437,7 +482,7 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
                 selectedIds={selectedIds}
                 unitPrices={unitPrices}
                 updateUnitPrice={updateUnitPrice}
-                formatNumber={formatNumber}
+                formatNumber={formatNumberSpace}
                 getDisplayName={getDisplayName}
               />
             </div>

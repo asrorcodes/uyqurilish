@@ -20,11 +20,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { BoardWorkItem } from "../types";
-import {
-  formatDate,
-  getUserInitial,
-  highlightText,
-} from "../utils/kanbanCardUtils";
+import { formatDate, getUserInitial } from "../utils/kanbanCardUtils";
+import { TruncatedTextWithTooltip } from "@/components/common/TruncatedTextWithTooltip";
 import { Separator } from "@radix-ui/react-separator";
 import { formatCurrencyMln } from "@/features/requestMoney/utils/format";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
@@ -53,7 +50,6 @@ export const KanbanCard = memo(
     isSelected = false,
     onToggleSelect,
     isCheckboxDisabled = false,
-    searchQuery,
   }: KanbanCardProps) => {
     const [menuOpen, setMenuOpen] = useState(false);
     const [infoOpen, setInfoOpen] = useState(false);
@@ -223,8 +219,13 @@ export const KanbanCard = memo(
                         </span>
                       </div>
                     )}
-                    <h3 className="font-semibold text-sm text-gray-900 leading-snug truncate flex-1 min-w-0">
-                      {highlightText(work.workType, searchQuery)}
+                    <h3 className="font-semibold text-sm text-gray-900 leading-snug flex-1 min-w-0">
+                      <TruncatedTextWithTooltip
+                        text={work.workType}
+                        maxLength={40}
+                        className="block truncate"
+                        side="top"
+                      />
                     </h3>
                   </div>
                   <div className="flex items-center gap-3 text-gray-600 shrink-0">
@@ -258,11 +259,13 @@ export const KanbanCard = memo(
                       }
                     />
                   </span>
-                  <span
-                    className="min-w-0 flex-1 line-clamp-2 break-words"
-                    title={work.workType}
-                  >
-                    {highlightText(work.workType, searchQuery)}
+                  <span className="min-w-0 flex-1">
+                    <TruncatedTextWithTooltip
+                      text={work.workType}
+                      maxLength={50}
+                      className="line-clamp-2 break-words"
+                      side="top"
+                    />
                   </span>
                   <span
                     className="text-blue-600 flex-shrink-0"

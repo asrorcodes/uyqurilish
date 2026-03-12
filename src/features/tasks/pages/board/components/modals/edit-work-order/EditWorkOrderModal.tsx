@@ -95,7 +95,6 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
                 isForeman={isForeman}
                 permissions={permissions}
                 onStatusChange={state.handleStatusChange}
-                onMoneyRequestOpen={() => state.setMoneyRequestOpen(true)}
               />
             </DialogTitle>
           </DialogHeader>
@@ -252,10 +251,6 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
       </Dialog>
 
       <EditWorkOrderDialogs
-        moneyRequestOpen={state.moneyRequestOpen}
-        setMoneyRequestOpen={state.setMoneyRequestOpen}
-        workItemForMoneyRequest={state.workItemForMoneyRequest}
-        handleMoneyRequestSubmit={state.handleMoneyRequestSubmit}
         imageModalOpen={state.imageModalOpen}
         setImageModalOpen={state.setImageModalOpen}
         imagePreviewUrl={state.imagePreviewUrl}

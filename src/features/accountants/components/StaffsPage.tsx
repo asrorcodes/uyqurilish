@@ -1,0 +1,482 @@
+import { useState, useMemo } from "react";
+import { History, Loader2, AlertCircle, Settings2 } from "lucide-react";
+import { DataTable } from "@/components/common/DataTable";
+import { useStaffs } from "../hooks/useStaffs";
+import { useUserBuildings } from "@/hooks/common/useBuildings";
+import type { DataTableConfig } from "@/components/common/DataTable/types";
+import type { StaffItem } from "../types";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
+import { StaffHistoryModal } from "./StaffHistoryModal";
+import { PayStaffsModal } from "./PayStaffsModal";
+import { CreateWorkerDialog } from "./CreateWorkerDialog";
+import { useStaffColumns } from "../hooks/useStaffColumns";
+import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
+
+const getRoleNameUz = (role: string): string => {
+  const roleMap: Record<string, string> = {
+    ADMIN: "Админ",
+    PTO: "ПТО",
+    ACCOUNTANT: "Бухгалтер",
+    FOREMAN: "Прораб",
+    SUPPLIER: "Таъминотчи",
+    CHIEF: "Бригадир",
+    WAREHOUSEMAN: "Омборчи",
+  };
+  return roleMap[role.toUpperCase()] || role;
+};
+
+const formatCurrency = (value: number | undefined | null) => {
+  if (value == null) return "0 UZS";
+  return (
+    new Intl.NumberFormat("uz-UZ", { maximumFractionDigits: 0 }).format(value) +
+    " UZS"
+  );
+};
+
+export const StaffsPage = () => {
+  const [search, setSearch] = useState("");
+  const [buildingIds, setBuildingIds] = useState<string[]>([]);
+
+  const [historyModalOpen, setHistoryModalOpen] = useState(false);
+  const [selectedStaff, setSelectedStaff] = useState<StaffItem | null>(null);
+
+  const [selectedRowIds, setSelectedRowIds] = useState<number[]>([]);
+  const [payModalOpen, setPayModalOpen] = useState(false);
+  const [createWorkerModalOpen, setCreateWorkerModalOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<"workers" | "paymentHistory">(
+    "workers",
+  );
+  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
+    useState(false);
+  const { buildings } = useUserBuildings();
+
+  const {
+    staffs,
+    isLoading,
+    loadingMore,
+    hasMore,
+    error,
+    refetch,
+    observerRef,
+  } = useStaffs({
+    size: 20,
+    search: search || undefined,
+    buildingId: buildingIds.length > 0 ? buildingIds.join(",") : undefined,
+  });
+
+  const config = useMemo<DataTableConfig<StaffItem>>(
+    () => ({
+      columns: [
+        {
+          id: "fullName",
+          accessor: "fullName",
+          label: "Ф.И.О",
+          render: (value: any) => <div className="font-medium">{value}</div>,
+        },
+        {
+          id: "phoneNumber",
+          accessor: "phoneNumber",
+          label: "Телефон",
+          render: (value: any) => <div>{value}</div>,
+        },
+        {
+          id: "salary",
+          accessor: "salary",
+          label: "Маош",
+          render: (value: any) => (
+            <div className="font-medium">{formatCurrency(value)}</div>
+          ),
+        },
+        {
+          id: "totalMade",
+          accessor: "totalMade",
+          label: "Берилган сумма",
+          render: (value: any) => (
+            <div className="font-medium text-blue-600">
+              {formatCurrency(value)}
+            </div>
+          ),
+        },
+        {
+          id: "buildings",
+          accessor: "buildings",
+          label: "Объектлар",
+          render: (value: any) => {
+            const buildings = value || [];
+            if (buildings.length === 0) return "-";
+
+            const firstBuilding = buildings[0];
+            const remainingCount = buildings.length - 1;
+            const titleText = buildings.map((b: any) => b.name).join(", ");
+
+            return (
+              <div className="flex flex-wrap gap-1" title={titleText}>
+                <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 break-words">
+                  {firstBuilding.name}
+                </span>
+                {remainingCount > 0 && (
+                  <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800 cursor-help">
+                    +{remainingCount}
+                  </span>
+                )}
+              </div>
+            );
+          },
+        },
+        {
+          id: "roles",
+          accessor: "roles",
+          label: "Роллар",
+          render: (value: any) => {
+            const roles = value || [];
+            if (roles.length === 0) return "-";
+            return (
+              <div className="flex flex-wrap gap-1">
+                {roles.map((r: string) => (
+                  <span
+                    key={r}
+                    className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800"
+                  >
+                    {getRoleNameUz(r)}
+                  </span>
+                ))}
+              </div>
+            );
+          },
+        },
+      ],
+      actions: [
+        {
+          label: "Тарих",
+          icon: <History className="h-4 w-4" />,
+          variant: "ghost",
+          onClick: (row: StaffItem) => {
+            setSelectedStaff(row);
+            setHistoryModalOpen(true);
+          },
+        },
+      ],
+      enableSelection: true,
+    }),
+    [],
+  );
+
+  const paymentHistoryConfig = useMemo<DataTableConfig<StaffItem>>(
+    () => ({
+      columns: [
+        {
+          id: "fullName",
+          accessor: "fullName",
+          label: "Ф.И.О",
+          render: (value: any) => <div className="font-medium">{value}</div>,
+        },
+        {
+          id: "job",
+          accessor: "job",
+          label: "Иш",
+          render: (value: any) => <div>{value || "-"}</div>,
+        },
+        {
+          id: "salary",
+          accessor: "salary",
+          label: "Маош",
+          render: (value: any) => (
+            <div className="font-medium">{formatCurrency(value)}</div>
+          ),
+        },
+        {
+          id: "january",
+          accessor: "january",
+          label: "Январь",
+          render: (value: any) => <div>{formatCurrency(value)}</div>,
+        },
+        {
+          id: "february",
+          accessor: "february",
+          label: "Февраль",
+          render: (value: any) => <div>{formatCurrency(value)}</div>,
+        },
+        {
+          id: "march",
+          accessor: "march",
+          label: "Март",
+          render: (value: any) => <div>{formatCurrency(value)}</div>,
+        },
+        {
+          id: "april",
+          accessor: "april",
+          label: "Апрель",
+          render: (value: any) => <div>{formatCurrency(value)}</div>,
+        },
+        {
+          id: "may",
+          accessor: "may",
+          label: "Май",
+          render: (value: any) => <div>{formatCurrency(value)}</div>,
+        },
+        {
+          id: "june",
+          accessor: "june",
+          label: "Июнь",
+          render: (value: any) => <div>{formatCurrency(value)}</div>,
+        },
+        {
+          id: "july",
+          accessor: "july",
+          label: "Июль",
+          render: (value: any) => <div>{formatCurrency(value)}</div>,
+        },
+        {
+          id: "august",
+          accessor: "august",
+          label: "Август",
+          render: (value: any) => <div>{formatCurrency(value)}</div>,
+        },
+        {
+          id: "september",
+          accessor: "september",
+          label: "Сентябрь",
+          render: (value: any) => <div>{formatCurrency(value)}</div>,
+        },
+        {
+          id: "october",
+          accessor: "october",
+          label: "Октябрь",
+          render: (value: any) => <div>{formatCurrency(value)}</div>,
+        },
+        {
+          id: "november",
+          accessor: "november",
+          label: "Ноябрь",
+          render: (value: any) => <div>{formatCurrency(value)}</div>,
+        },
+        {
+          id: "december",
+          accessor: "december",
+          label: "Декабрь",
+          render: (value: any) => <div>{formatCurrency(value)}</div>,
+        },
+      ],
+      enableSelection: false,
+    }),
+    [],
+  );
+
+  const {
+    visibleColumns,
+    columnOrder,
+    onVisibleColumnsChange,
+    onColumnOrderChange,
+    storageKey,
+  } = useStaffColumns(
+    activeTab === "workers" ? config.columns : paymentHistoryConfig.columns,
+    activeTab,
+  );
+
+  if (error) {
+    return (
+      <div className="w-full h-full flex items-center justify-center bg-gray-50 flex-col gap-4 p-8">
+        <div className="rounded-full bg-red-100 p-4">
+          <AlertCircle className="w-8 h-8 text-red-600" />
+        </div>
+        <div className="text-center">
+          <h3 className="text-xl font-bold text-gray-900 mb-2">Хатолик!</h3>
+          <p className="text-sm text-gray-600 mb-4 max-w-md">
+            Маълумотларни юклашда хатолик. Илтимос, қайта уриниб кўринг.
+          </p>
+          <Button
+            onClick={() => refetch()}
+            variant="outline"
+            className="border-red-200 hover:bg-red-50 text-red-600"
+          >
+            Қайта юклаш
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-full flex flex-col h-full bg-gray-50 overflow-hidden">
+      <div className="flex-shrink-0 flex items-center justify-between w-full gap-2 py-4 px-6 bg-white border-b border-gray-200">
+        <div className="flex items-center gap-2">
+          {activeTab === "workers" && (
+            <Button
+              className="bg-[#1a237e] hover:bg-[#1a237e]/90 text-white disabled:cursor-not-allowed disabled:opacity-50 disabled:pointer-events-auto"
+              onClick={() => setPayModalOpen(true)}
+              disabled={selectedRowIds.length === 0 || isLoading}
+            >
+              Пул бериш ({selectedRowIds.length})
+            </Button>
+          )}
+
+          <div className="w-[250px]">
+            <MultiSelectEditableCombobox
+              values={buildingIds}
+              options={buildings.map((b) => ({
+                label: b.name,
+                value: String(b.id),
+              }))}
+              onChange={(vals) => {
+                setBuildingIds(vals);
+              }}
+              placeholder="Объектлар"
+              searchPlaceholder="Излаш..."
+              emptyMessage="Объект топилмади"
+              allowCustomValue={false}
+            />
+          </div>
+          <Input
+            placeholder="Қидириш..."
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+            }}
+            className="w-64 max-w-sm"
+          />
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setColumnVisibilityDialogOpen(true)}
+            className="h-10 flex items-center gap-2"
+          >
+            <Settings2 size={16} />
+            Устунлар
+          </Button>
+        </div>
+        <Button
+          onClick={() => setCreateWorkerModalOpen(true)}
+          className="bg-[#635bff] hover:bg-[#7200e0] text-white"
+        >
+          Ишчи қўшиш
+        </Button>
+      </div>
+      <div className="flex border-b bg-white px-4 flex-shrink-0">
+        <button
+          className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
+            activeTab === "workers"
+              ? "border-[#635bff] text-[#635bff]"
+              : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+          }`}
+          onClick={() => setActiveTab("workers")}
+        >
+          Ишчилар
+        </button>
+        <button
+          className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
+            activeTab === "paymentHistory"
+              ? "border-[#ff9100] text-[#ff9100]"
+              : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+          }`}
+          onClick={() => setActiveTab("paymentHistory")}
+        >
+          Пул тарихи
+        </button>
+      </div>
+
+      <div className="flex-1 overflow-auto bg-white rounded-lg shadow-sm border border-gray-200">
+        {isLoading ? (
+          <div className="flex items-center justify-center h-64">
+            <div className="flex items-center gap-2">
+              <Loader2 className="h-5 w-5 animate-spin text-blue-600" />
+              <span className="text-sm font-medium text-gray-600">
+                Юкланмоқда...
+              </span>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-col">
+            <DataTable
+              data={staffs}
+              config={activeTab === "workers" ? config : paymentHistoryConfig}
+              selectedRows={selectedRowIds}
+              onSelectRow={(id) =>
+                setSelectedRowIds((prev) =>
+                  prev.includes(id as number)
+                    ? prev.filter((i) => i !== id)
+                    : [...prev, id as number],
+                )
+              }
+              onSelectAll={(checked) =>
+                setSelectedRowIds(
+                  checked ? staffs.map((d: StaffItem) => d.id) || [] : [],
+                )
+              }
+              selectAll={
+                (staffs.length || 0) > 0 &&
+                selectedRowIds.length === (staffs.length || 0)
+              }
+              visibleColumns={
+                visibleColumns.length > 0 ? visibleColumns : undefined
+              }
+              columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
+              onVisibleColumnsChange={onVisibleColumnsChange}
+              onColumnOrderChange={onColumnOrderChange}
+            />
+
+            {hasMore && !isLoading && staffs.length > 0 && (
+              <div
+                ref={observerRef}
+                className="flex items-center justify-center py-4 min-h-[60px]"
+              >
+                {loadingMore && (
+                  <div className="flex items-center gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin text-[#635bff]" />
+                    <span className="text-sm text-gray-600">Юкланмоқда...</span>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      <StaffHistoryModal
+        open={historyModalOpen}
+        onOpenChange={setHistoryModalOpen}
+        staffId={selectedStaff?.id || null}
+        staffName={selectedStaff?.fullName}
+      />
+
+      <PayStaffsModal
+        open={payModalOpen}
+        onOpenChange={setPayModalOpen}
+        staffs={
+          staffs.filter((s: StaffItem) => selectedRowIds.includes(s.id)) || []
+        }
+        onSuccess={() => {
+          setSelectedRowIds([]);
+          refetch();
+        }}
+      />
+
+      <CreateWorkerDialog
+        open={createWorkerModalOpen}
+        onOpenChange={setCreateWorkerModalOpen}
+        onSuccess={() => refetch()}
+        buildings={buildings}
+      />
+
+      {visibleColumns.length > 0 && columnOrder.length > 0 && (
+        <ColumnVisibilityDialog
+          open={columnVisibilityDialogOpen}
+          onOpenChange={setColumnVisibilityDialogOpen}
+          columns={
+            activeTab === "workers"
+              ? config.columns
+              : paymentHistoryConfig.columns
+          }
+          visibleColumns={visibleColumns}
+          columnOrder={columnOrder}
+          onVisibleColumnsChange={onVisibleColumnsChange}
+          onColumnOrderChange={onColumnOrderChange}
+          storageKey={storageKey}
+        />
+      )}
+    </div>
+  );
+};
+
+export default StaffsPage;

@@ -16,13 +16,6 @@ interface CreateWorkPlanTableConfigParams {
     field: keyof TableWorkItem,
     value: any,
   ) => void;
-  onStartWork: (row: TableWorkItem) => void;
-  onAddResource: (row: TableWorkItem) => void;
-  onSaveRow: (row: TableWorkItem) => void;
-  onDelete: (row: TableWorkItem) => void;
-  modifiedRows: Set<number>;
-  canCreate?: boolean;
-  onEditWork: (id: number) => {};
 }
 
 export const createWorkPlanTableConfig = ({
@@ -244,43 +237,7 @@ export const createWorkPlanTableConfig = ({
         maxLength: 50,
       },
     ],
-    actions: [
-      // {
-      //   label: 'Ишни бошлаш',
-      //   icon: <UserPlus size={16} />,
-      //   onClick: onStartWork,
-      //   show: (row: TableWorkItem) => {
-      //     if (row.isResource || row.id < 0) {
-      //       return false;
-      //     }
-      //     return canCreate;
-      //   },
-      //   variant: 'ghost' as const,
-      // },
-      // {
-      //   label: "Ишни тахрирлаш",
-      //   icon: <Pencil size={16} />,
-      //   onClick: (row) => {
-      //     onEditWork(row.id);
-      //   },
-      //   variant: "ghost" as const,
-      // },
-      // {
-      //   label: "Сақлаш",
-      //   icon: <Save size={16} className="text-green-600" />,
-      //   onClick: onSaveRow,
-      //   show: (row: TableWorkItem) =>
-      //     (isAdmin || !isReadOnly) && modifiedRows.has(row.id),
-      //   variant: "ghost" as const,
-      // },
-      // {
-      //   label: "Ўчириш",
-      //   icon: <Trash2 size={16} className="text-red-600" />,
-      //   onClick: onDelete,
-      //   show: () => isAdmin || !isReadOnly,
-      //   variant: "ghost" as const,
-      // },
-    ],
+    actions: [],
     enablePagination: false,
     emptyMessage: "Ишлар топилмади",
   };

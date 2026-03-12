@@ -8,12 +8,29 @@ import {
 } from "@/components/ui/dialog";
 import {
   getRequisitionPaymentHistories,
+  getAccountantCounterpartyTransactions,
   type RequisitionPaymentItem,
+  type AccountantTransactionItem,
 } from "../api/contractorsApi";
 
 function formatAmount(value: number | null | undefined) {
   const n = value ?? 0;
   return `${Number(n).toLocaleString("en-US")}`;
+}
+
+function formatDate(dateStr: string | null | undefined): string {
+  if (!dateStr) return "—";
+  // ISO format bo'lsa: "2026-03-06T14:23:50.950Z" → "06.03.2026"
+  try {
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return dateStr;
+    const day = String(d.getDate()).padStart(2, "0");
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const year = d.getFullYear();
+    return `${day}.${month}.${year}`;
+  } catch {
+    return dateStr;
+  }
 }
 
 export interface PaymentHistoryModalProps {
@@ -25,6 +42,32 @@ export interface PaymentHistoryModalProps {
   requisitionLabel?: string;
 }
 
+// Unified row type uchun
+interface PaymentRow {
+  date: string;
+  amount: number;
+  moneyType?: string | null;
+  comment: string | null;
+}
+
+function toPaymentRow(item: RequisitionPaymentItem): PaymentRow {
+  return {
+    date: item.date,
+    amount: item.amount,
+    moneyType: item.moneyType,
+    comment: item.comment,
+  };
+}
+
+function fromAccountantTxn(item: AccountantTransactionItem): PaymentRow {
+  return {
+    date: formatDate(item.createdAt),
+    amount: item.amount,
+    moneyType: item.moneyType,
+    comment: item.comment,
+  };
+}
+
 export const PaymentHistoryModal = ({
   open,
   onOpenChange,
@@ -32,22 +75,43 @@ export const PaymentHistoryModal = ({
   requisitionId,
   requisitionLabel,
 }: PaymentHistoryModalProps) => {
-  const [payments, setPayments] = useState<RequisitionPaymentItem[]>([]);
+  const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // requisitionId === null → Bugalter uchun yangi API
+  const isAccountantMode = requisitionId === null;
+
   useEffect(() => {
-    if (!open || requisitionId == null || counterpartyId <= 0) {
+    if (!open || counterpartyId <= 0) {
       setPayments([]);
       setError(null);
       return;
     }
+    // Requisition rejimida requisitionId kerak
+    if (!isAccountantMode && requisitionId == null) {
+      setPayments([]);
+      setError(null);
+      return;
+    }
+
     let cancelled = false;
     setLoading(true);
     setError(null);
-    getRequisitionPaymentHistories(counterpartyId, requisitionId)
-      .then((data) => {
-        if (!cancelled) setPayments(data ?? []);
+    setPayments([]);
+
+    const fetchPromise = isAccountantMode
+      ? getAccountantCounterpartyTransactions(counterpartyId, {
+          page: 0,
+          size: 100,
+        }).then((data) => data.map(fromAccountantTxn))
+      : getRequisitionPaymentHistories(counterpartyId, requisitionId!).then(
+          (data) => (data ?? []).map(toPaymentRow),
+        );
+
+    fetchPromise
+      .then((rows) => {
+        if (!cancelled) setPayments(rows);
       })
       .catch(() => {
         if (!cancelled) {
@@ -58,10 +122,11 @@ export const PaymentHistoryModal = ({
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
+
     return () => {
       cancelled = true;
     };
-  }, [open, counterpartyId, requisitionId]);
+  }, [open, counterpartyId, requisitionId, isAccountantMode]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -77,7 +142,9 @@ export const PaymentHistoryModal = ({
                 {requisitionLabel ? ` — ${requisitionLabel}` : ""}
               </DialogTitle>
               <p className="text-sm text-gray-500 mt-0.5">
-                Ushbu buyurtma bo&apos;yicha to&apos;lovlar ro&apos;yxati
+                {isAccountantMode
+                  ? "Kontragent bo'yicha barcha tranzaksiyalar"
+                  : "Ushbu buyurtma bo'yicha to'lovlar ro'yxati"}
               </p>
             </div>
           </div>
@@ -94,6 +161,11 @@ export const PaymentHistoryModal = ({
                   <th className="px-4 py-3.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
                     Miqdor
                   </th>
+                  {isAccountantMode && (
+                    <th className="px-4 py-3.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                      Valyuta
+                    </th>
+                  )}
                   <th className="px-4 py-3.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
                     Изоҳ
                   </th>
@@ -102,7 +174,10 @@ export const PaymentHistoryModal = ({
               <tbody className="divide-y divide-gray-100 bg-white">
                 {loading ? (
                   <tr>
-                    <td colSpan={4} className="px-4 py-12 text-center">
+                    <td
+                      colSpan={isAccountantMode ? 4 : 3}
+                      className="px-4 py-12 text-center"
+                    >
                       <div className="flex flex-col items-center gap-2 text-gray-500">
                         <Loader2 className="size-8 animate-spin text-blue-500" />
                         <span className="text-sm">Юкланмоқда...</span>
@@ -112,7 +187,7 @@ export const PaymentHistoryModal = ({
                 ) : error ? (
                   <tr>
                     <td
-                      colSpan={4}
+                      colSpan={isAccountantMode ? 4 : 3}
                       className="px-4 py-8 text-center text-red-600 text-sm"
                     >
                       {error}
@@ -121,7 +196,7 @@ export const PaymentHistoryModal = ({
                 ) : payments.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={4}
+                      colSpan={isAccountantMode ? 4 : 3}
                       className="px-4 py-8 text-center text-gray-500"
                     >
                       To&apos;lovlar topilmadi
@@ -136,6 +211,11 @@ export const PaymentHistoryModal = ({
                       <td className="px-4 py-3.5 text-sm text-left text-gray-900 tabular-nums">
                         {formatAmount(p.amount)}
                       </td>
+                      {isAccountantMode && (
+                        <td className="px-4 py-3.5 text-sm text-gray-700">
+                          {p.moneyType || "—"}
+                        </td>
+                      )}
                       <td className="px-4 py-3.5 text-sm text-gray-700">
                         {p.comment || "—"}
                       </td>

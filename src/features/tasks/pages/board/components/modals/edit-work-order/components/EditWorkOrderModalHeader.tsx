@@ -31,7 +31,6 @@ export interface EditWorkOrderModalHeaderProps {
     | null
     | undefined;
   onStatusChange: (value: "IN_PROGRESS" | "COMPLETED" | "ARCHIVED") => void;
-  onMoneyRequestOpen: () => void;
 }
 
 export const EditWorkOrderModalHeader = memo(function EditWorkOrderModalHeader({
@@ -130,19 +129,6 @@ export const EditWorkOrderModalHeader = memo(function EditWorkOrderModalHeader({
                 </SelectContent>
               </Select>
             )}
-        {/* {permissions?.isRequestMoney &&
-          workOrderDetail &&
-          workOrderDetail.remainAmount > 0 && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={onMoneyRequestOpen}
-              className="bg-[#635bff] text-white hover:bg-[#5548e6] hover:text-white border-[#635bff] h-8 px-3 text-sm font-medium rounded-md flex items-center gap-2"
-            >
-              <Wallet className="w-4 h-4" />
-              Пул бериш
-            </Button>
-          )} */}
       </div>
     </div>
   );

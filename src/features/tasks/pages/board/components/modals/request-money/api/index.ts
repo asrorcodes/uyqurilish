@@ -1,9 +1,9 @@
 /**
  * RequestMoneyModal uchun API: танланган ишлар учун пул сўраш.
- * Modal ochilganda GET /works/boards/orders/:id орқали деталлarni олиш.
+ * Modal ochilganda GET /works/boards/orders/selections/requests?ids=... орқали маълумот олиш.
  */
 export {
   requestMoneyForSelectedWorks,
-  getWorkOrder,
-  type WorkOrderDetail,
+  getSelectionsRequests,
+  type SelectionRequestItem,
 } from "../../../../api/boardApi";

@@ -5,12 +5,7 @@
  * Ресурслар бўлими ҳали инлайн (кейин CreateWorkResourcesSection га ажратилиши мумкин).
  */
 import { memo, useState } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Package, Wrench, Search, ChevronDown, ChevronUp, X, FileText } from "lucide-react";
@@ -20,7 +15,7 @@ import { useCreateWorkForm } from "./hooks";
 import { CreateWorkDetailsSidebar } from "./components/CreateWorkDetailsSidebar";
 import { CreateWorkModalFooter } from "./components/CreateWorkModalFooter";
 import type { WorkOrderResourceItemForRequest } from "./hooks/useWorkOrderResourcePoolingForRequest";
-import { formatNumberWithDecimals, getDisplayName } from "../../../utils/editWorkOrderModalUtils";
+import { getDisplayName } from "../../../utils/editWorkOrderModalUtils";
 
 interface CreateWorkModalProps {
   open: boolean;
@@ -203,20 +198,9 @@ export const CreateWorkModal = memo(function CreateWorkModal({
                                 Бирлик
                               </th>
                               {resourcesTab !== "TECHNIQUE" ? (
-                                <>
-                                  <th className="text-right py-2 px-3 font-medium text-gray-700 whitespace-nowrap">
-                                    Омборда
-                                  </th>
-                                  <th className="text-right py-2 px-3 font-medium text-gray-700 whitespace-nowrap">
-                                    Режада
-                                  </th>
-                                  <th className="text-right py-2 px-3 font-medium text-gray-700 whitespace-nowrap">
-                                    Ишлатилган
-                                  </th>
-                                  <th className="text-right py-2 px-3 font-medium text-gray-700 whitespace-nowrap">
-                                    Қолган
-                                  </th>
-                                </>
+                                <th className="text-right py-2 px-3 font-medium text-gray-700 whitespace-nowrap">
+                                  Омборда
+                                </th>
                               ) : (
                                 <th className="text-right py-2 px-3 font-medium text-gray-700 whitespace-nowrap">
                                   Бирлик нарх
@@ -277,9 +261,6 @@ export const CreateWorkModal = memo(function CreateWorkModal({
                                   const qty =
                                     resourcesQuantities[item.resourceTypeId] ??
                                     0;
-                                  const remaining =
-                                    (Number(item.planAmount ?? 0) || 0) -
-                                    (Number(item.usedAmount ?? 0) || 0);
 
                                   return (
                                     <tr
@@ -338,44 +319,6 @@ export const CreateWorkModal = memo(function CreateWorkModal({
                                           <td className="py-2 px-3 text-right whitespace-nowrap text-gray-700">
                                             {Number(
                                               item?.amount,
-                                            ).toLocaleString("en-US", {
-                                              minimumFractionDigits: 0,
-                                              maximumFractionDigits: 3,
-                                            }) || 0}
-                                          </td>
-
-                                          {/* Режада */}
-                                          <td className="py-2 px-3 text-right whitespace-nowrap text-blue-600 font-medium">
-                                            {Number(
-                                              item?.planAmount ?? 0,
-                                            ).toLocaleString("en-US", {
-                                              minimumFractionDigits: 0,
-                                              maximumFractionDigits: 3,
-                                            }) || 0}
-                                          </td>
-
-                                          {/* Ишлатилган */}
-                                          <td className="py-2 px-3 text-right whitespace-nowrap text-gray-700">
-                                            {Number(
-                                              item?.usedAmount ?? 0,
-                                            ).toLocaleString("en-US", {
-                                              minimumFractionDigits: 0,
-                                              maximumFractionDigits: 3,
-                                            }) || 0}
-                                          </td>
-
-                                          {/* Қолган */}
-                                          <td
-                                            className={`py-2 px-3 text-right whitespace-nowrap font-medium ${
-                                              remaining < 0
-                                                ? "text-red-600"
-                                                : remaining === 0
-                                                  ? "text-gray-400"
-                                                  : "text-green-600"
-                                            }`}
-                                          >
-                                            {Number(
-                                              remaining,
                                             ).toLocaleString("en-US", {
                                               minimumFractionDigits: 0,
                                               maximumFractionDigits: 3,
@@ -525,7 +468,7 @@ export const CreateWorkModal = memo(function CreateWorkModal({
                                     {getDisplayName(r.name || "-", 30)}
                                   </span>
                                   <span className="text-gray-500">
-                                    {r.amount.toLocaleString("en-US", {
+                                    {r.amount.toLocaleString("ru-RU", {
                                       minimumFractionDigits: 0,
                                       maximumFractionDigits: 3,
                                     })}{" "}
@@ -535,8 +478,12 @@ export const CreateWorkModal = memo(function CreateWorkModal({
                                     <>
                                       <span className="text-gray-400">×</span>
                                       <span className="text-gray-500">
-                                        {formatNumberWithDecimals(
-                                          r.unitPrice ?? 0,
+                                        {(r.unitPrice ?? 0).toLocaleString(
+                                          "ru-RU",
+                                          {
+                                            minimumFractionDigits: 0,
+                                            maximumFractionDigits: 3,
+                                          },
                                         )}
                                       </span>
                                     </>
@@ -546,7 +493,10 @@ export const CreateWorkModal = memo(function CreateWorkModal({
                                   {(r.unitPrice ?? 0) > 0 && (
                                     <span className="font-semibold text-blue-600">
                                       ={" "}
-                                      {formatNumberWithDecimals(totalPrice)}{" "}
+                                      {totalPrice.toLocaleString("ru-RU", {
+                                        minimumFractionDigits: 0,
+                                        maximumFractionDigits: 3,
+                                      })}{" "}
                                     </span>
                                   )}
                                   <button

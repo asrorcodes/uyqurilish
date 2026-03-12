@@ -15,7 +15,6 @@ import {
   getWorkOrderResources,
   getWorkOrderPrePayments,
   updateWorkStatus,
-  payWorkOrder,
   returnResources,
   consumeResourcesToWorkOrder,
   getResourceSelections,
@@ -28,7 +27,6 @@ import {
   type WorkOrderResourceHistoryItem,
   type PrePaymentItem,
   type Files,
-  type PayWorkOrderRequest,
   type ReturnResourceRequest,
   type ResourceSelectionItem,
   type CreateResourceTypeRequest,
@@ -190,8 +188,6 @@ export function useEditWorkOrderModal({
   const [prePaymentsSum, setPrePaymentsSum] = useState<number>(0);
   const [prePaymentsRest, setPrePaymentsRest] = useState<number>(0);
 
-  const [moneyRequestOpen, setMoneyRequestOpen] = useState(false);
-
   const [returnModalOpen, setReturnModalOpen] = useState(false);
   const [selectedReturnItem, setSelectedReturnItem] =
     useState<WorkOrderResourceHistoryItem | null>(null);
@@ -299,8 +295,10 @@ export function useEditWorkOrderModal({
           setFiles(detail.files ?? []);
           setImages(detail.images ?? []);
 
-          // IN_PROGRESS: barcha rollar uchun hisobot API ga so'rov yuborilмайди
-          const shouldSkipReport = work.status === "IN_PROGRESS";
+          // IN_PROGRESS: hisobot so'rovi yuborilmaydi; PENDING (ЯКУНЛАНДИ ustunidagi "кутилмоқда"): ham yuborilmaydi
+          const shouldSkipReport =
+            work.status === "IN_PROGRESS" ||
+            work.originalStatus === "PENDING";
 
           if (!shouldSkipReport) {
             handleViewReport(detail.id, detail.bossId, detail.bossName);
@@ -506,6 +504,7 @@ export function useEditWorkOrderModal({
           comment: requestNote ?? "",
           items: itemsPayload,
         },
+        path: "/resource-board/requests",
       });
       toast.success("Муваффақиятли", "Заявка юборилди");
       setRequestOpen(false);
@@ -955,9 +954,9 @@ export function useEditWorkOrderModal({
         toast.error("Xatolik", "Файл танланмаган");
         return null;
       }
-      // 10MB limit
-      if (file.size > 10 * 1024 * 1024) {
-        toast.error("Xatolik", "Файл ҳажми 10MB дан катта бўлмаслиги керак");
+      // 1MB limit
+      if (file.size > 1 * 1024 * 1024) {
+        toast.error("Xatolik", "Файл ҳажми 1MB дан катта бўлмаслиги керак");
         return null;
       }
 
@@ -965,7 +964,16 @@ export function useEditWorkOrderModal({
       try {
         const uploaded = await uploadWorkOrderDocument(work!.id, file);
         toast.success("Muvaffaqiyatli", "Файл юкланди");
-        setFiles((prev) => [...prev, uploaded]);
+        const isImage =
+          file.type === "image/png" ||
+          file.type === "image/jpeg" ||
+          file.type === "image/jpg";
+        if (isImage) {
+          setImages((prev) => [...prev, uploaded]);
+        } else {
+          setFiles((prev) => [...prev, uploaded]);
+        }
+        setFilesOpen(true); // Файллар dropdown ochiq qoladi, yangi fayl ko‘rinadi
         return uploaded;
       } catch (error: any) {
         toast.error(
@@ -1033,91 +1041,6 @@ export function useEditWorkOrderModal({
       }
     },
     [toast],
-  );
-
-  const workItemForMoneyRequest = useMemo(() => {
-    if (!work || !workOrderDetail) return null;
-    return {
-      id: work.id,
-      workType: workOrderDetail.workType,
-      workTypeId: 0,
-      workCode: workCode || workOrderDetail.workCode || "",
-      categoryName: workOrderDetail.workCategory,
-      bossName: workOrderDetail.bossName,
-      boosId: workOrderDetail.bossId,
-      unit: workOrderDetail.unit,
-      unitId: 0,
-      amount: workOrderDetail.amount,
-      moneyType: moneyTypeId === 1 ? "UZS" : "USD",
-      moneyTypeId: moneyTypeId || 1,
-      unitPrice: workOrderDetail.unitPrice,
-      requisitionStatus: "IN_PROGRESS" as const,
-      status: "IN_PROGRESS" as const,
-      buildingName: workOrderDetail.buildingName,
-      buildingId: 0,
-      buildingSectionName: workOrderDetail.buildingSection,
-      buildingSectionId: 0,
-      requisitionId: 0,
-      requiredWorkId: workOrderDetail.requiredWorkId || work.id,
-      start: workOrderDetail.start,
-      end: workOrderDetail.end,
-      comment: null,
-      finance: {
-        moneyType: moneyTypeId === 1 ? "UZS" : "USD",
-        moneyTypeId: moneyTypeId || 1,
-        total: (workOrderDetail.amount || 0) * (workOrderDetail.unitPrice || 0),
-        made: workOrderDetail.prePaymentAmount || 0,
-        rest: workOrderDetail.remainAmount || 0,
-      },
-    };
-  }, [work, workOrderDetail, workCode, moneyTypeId]);
-
-  const handleMoneyRequestSubmit = useCallback(
-    async (amountVal: number, commentVal: string) => {
-      if (!permissions?.isRequestMoney) {
-        toast.error("Xatolik", "Пул бериш учун рухсат йўқ");
-        return;
-      }
-      if (!work?.id) {
-        toast.error("Xatolik", "Иш ID топилмади");
-        return;
-      }
-
-      try {
-        const payRequest: PayWorkOrderRequest = {
-          id: work.id,
-          amount: amountVal,
-          comment: commentVal || "",
-        };
-        await payWorkOrder(payRequest);
-
-        if (work?.id) {
-          const updatedDetail = await getWorkOrder(work.id);
-          setWorkOrderDetail(updatedDetail);
-          try {
-            const response = await getWorkOrderPrePayments(work.id);
-            const payments = response.data || [];
-            setPrePayments(payments);
-            const sum = payments.reduce(
-              (acc: number, item: PrePaymentItem) => acc + (item.amount || 0),
-              0,
-            );
-            setPrePaymentsSum(sum);
-            const totalPrice =
-              (updatedDetail.amount || 0) * (updatedDetail.unitPrice || 0);
-            const paidAmount = updatedDetail.prePaymentAmount || 0;
-            setPrePaymentsRest(totalPrice - paidAmount);
-          } catch (error) {
-            console.error("Error refreshing pre-payments:", error);
-          }
-        }
-        onSuccessRef.current?.();
-      } catch (error: any) {
-        console.error("Error paying work order:", error);
-        throw error;
-      }
-    },
-    [permissions, work, toast],
   );
 
   const handleSpendResources = useCallback(async () => {
@@ -1438,8 +1361,6 @@ export function useEditWorkOrderModal({
     prePaymentsError,
     prePaymentsSum,
     prePaymentsRest,
-    moneyRequestOpen,
-    setMoneyRequestOpen,
     returnModalOpen,
     setReturnModalOpen,
     selectedReturnItem,
@@ -1472,8 +1393,6 @@ export function useEditWorkOrderModal({
     handleImageUpload,
     handleRemoveFile,
     handleFileDownload,
-    workItemForMoneyRequest,
-    handleMoneyRequestSubmit,
     handleSpendResources,
     handleStatusChange,
     handleCreateBrigadir,

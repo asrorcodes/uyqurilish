@@ -3,11 +3,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { BrigadirSelectField } from "@/components/common/BrigadirSelectField";
-import {
-  formatNumber,
-  formatNumberWithDecimals,
-  formatDate,
-} from "../utils/editWorkOrderModalUtils";
+import { formatDate } from "../utils/editWorkOrderModalUtils";
 import type { WorkOrderDetail } from "../api/boardApi";
 import type { BoardWorkItem } from "../types";
 import type { ChiefCreateRequest } from "@/features/chiefs/types";
@@ -66,6 +62,26 @@ export interface DetailsSidebarProps {
   className?: string;
   /** Collapsible section da ishlatilganda sarlavha кўрсатилмасин */
   hideTitle?: boolean;
+}
+
+// EditWorkOrderModal uchun lokal raqam formatlash:
+// mingliklar bo'sh joy bilan, kasr vergul (,) bilan, 3 xonagacha: 1 234 567,89
+function formatNumberLocal(value: number | null | undefined): string {
+  if (value === null || value === undefined || isNaN(value)) return "0";
+  const num = Number(value);
+  const rounded = Math.round(num * 1000) / 1000;
+  return rounded.toLocaleString("ru-RU", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 3,
+  });
+}
+
+function formatNumberWithDecimalsLocal(value: number): string {
+  const num = Number(value || 0);
+  return num.toLocaleString("ru-RU", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 3,
+  });
 }
 
 export const DetailsSidebar = memo(function DetailsSidebar({
@@ -164,7 +180,7 @@ export const DetailsSidebar = memo(function DetailsSidebar({
             Иш миқдори <span className="text-red-500">*</span>
           </div>
           <div className="text-sm font-medium text-gray-900">
-            {formatNumber(amount || work.amount || 0)}{" "}
+            {formatNumberLocal(amount || work.amount || 0)}{" "}
             {unit || work.unit || ""}
           </div>
         </div>
@@ -172,7 +188,7 @@ export const DetailsSidebar = memo(function DetailsSidebar({
           <div className="text-xs text-gray-600 mb-1">Бирлик нархи</div>
           <div className="text-sm font-medium text-gray-900">
             {unitPrice
-              ? `${formatNumber(unitPrice)} UZS`
+              ? `${formatNumberLocal(unitPrice)} UZS`
               : fetching
                 ? "Юкланмоқда..."
                 : "—"}
@@ -182,7 +198,7 @@ export const DetailsSidebar = memo(function DetailsSidebar({
           <div className="text-xs text-gray-600 mb-1">Умумий сумма</div>
           <div className="text-sm font-semibold text-gray-900">
             {totalSum
-              ? `${formatNumberWithDecimals(totalSum)} UZS`
+              ? `${formatNumberWithDecimalsLocal(totalSum)} UZS`
               : fetching
                 ? "Юкланмоқда..."
                 : "—"}
@@ -261,7 +277,7 @@ export const DetailsSidebar = memo(function DetailsSidebar({
               <span className="flex items-center gap-2">
                 <span className="text-gray-500 text-xs">Бажарилган фоиз:</span>
                 <span className="font-semibold text-gray-900 text-xs">
-                  {formatNumber(progress)}%
+                  {formatNumberLocal(progress)}%
                 </span>
               </span>
             </div>
@@ -292,13 +308,14 @@ export const DetailsSidebar = memo(function DetailsSidebar({
                 <div className="flex items-center gap-2">
                   <span className="text-gray-500">Бажарилган миқдор:</span>
                   <span className="font-semibold text-gray-900">
-                    {formatNumber(completedAmount)} {unit || work.unit || ""}
+                    {formatNumberLocal(completedAmount)}{" "}
+                    {unit || work.unit || ""}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-gray-500">Режа бўйича миқдор:</span>
                   <span className="font-semibold text-gray-900">
-                    {formatNumber(planAmount)} {unit || work.unit || ""}
+                    {formatNumberLocal(planAmount)} {unit || work.unit || ""}
                   </span>
                 </div>
               </div>

@@ -1,7 +1,7 @@
 /**
  * Танланган ишлар учун пул сўраш модали.
- * Modal ochilganda har bir tanlangan ish uchun GET /works/boards/orders/:id chaqiriladi.
- * Jadval API dan kelgan detallar бўйича кўрсатилади.
+ * Modal ochilganda GET /works/boards/orders/selections/requests?ids=... чақирилади.
+ * Jadval: БЕРИЛГАН ПУЛ (made), ҚОЛГАН СУММА (rest), Жами (amount), СЎРАЛАЁТГАН СУММА (editable).
  */
 import { useState, useCallback, useEffect } from "react";
 import {
@@ -14,8 +14,8 @@ import { Button } from "@/components/ui/button";
 import { useAppToast } from "@/components/common/Toast";
 import {
   requestMoneyForSelectedWorks,
-  getWorkOrder,
-  type WorkOrderDetail,
+  getSelectionsRequests,
+  type SelectionRequestItem,
 } from "./api";
 import type { BoardWorkItem } from "./types";
 import { TruncatedTextWithTooltip } from "@/components/common/TruncatedTextWithTooltip";
@@ -39,13 +39,13 @@ export const RequestMoneyModal = ({
   const toast = useAppToast();
   const [comment, setComment] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [details, setDetails] = useState<WorkOrderDetail[]>([]);
+  const [details, setDetails] = useState<SelectionRequestItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [requestAmounts, setRequestAmounts] = useState<Record<number, number>>(
     {},
   );
 
-  // Modal ochilganda har bir tanlangan ish uchun GET /works/boards/orders/:id
+  // Modal ochilganda GET /works/boards/orders/selections/requests?ids=...
   const idsKey =
     open && selectedWorks.length > 0
       ? selectedWorks.map((w) => w.id).join(",")
@@ -60,14 +60,14 @@ export const RequestMoneyModal = ({
     setLoading(true);
     setDetails([]);
     setRequestAmounts({});
-    Promise.all(ids.map((id) => getWorkOrder(id)))
+    getSelectionsRequests(ids)
       .then((list) => {
         if (cancelled) return;
         setDetails(list);
         const amounts: Record<number, number> = {};
-        list.forEach((detail) => {
-          if (detail.id != null) {
-            amounts[detail.id] = detail.remainAmount ?? 0;
+        list.forEach((item) => {
+          if (item.id != null) {
+            amounts[item.id] = item.rest ?? 0;
           }
         });
         setRequestAmounts(amounts);
@@ -157,7 +157,7 @@ export const RequestMoneyModal = ({
             <>
               <div className="border rounded-lg overflow-hidden">
                 <table className="w-full">
-                  <thead className="bg-[#635bff] text-white">
+                  <thead className="border-b border-gray-200">
                     <tr>
                       <th className="px-4 py-3 text-left text-sm font-semibold">
                         МАСУЛ ШАХС
@@ -171,8 +171,12 @@ export const RequestMoneyModal = ({
                       <th className="px-4 py-3 text-right text-sm font-semibold">
                         ҚОЛГАН СУММА(сўм)
                       </th>
+                     
                       <th className="px-4 py-3 text-right text-sm font-semibold">
                         СЎРАЛАЁТГАН СУММА(сўм)
+                      </th>
+                      <th className="px-4 py-3 text-right text-sm font-semibold">
+                        Жами
                       </th>
                     </tr>
                   </thead>
@@ -180,13 +184,13 @@ export const RequestMoneyModal = ({
                     {details.map((d) => (
                       <tr key={d.id} className="hover:bg-gray-100">
                         <td className="px-4 py-3 font-medium text-gray-900">
-                          {d.bossName || "—"}
+                          {d.fullName || "—"}
                         </td>
                         <td className="px-4 py-3 text-gray-900">
                           {d.workType ? (
                             <TruncatedTextWithTooltip
                               text={d.workType}
-                              maxLength={20}
+                              maxLength={10}
                               className="block max-w-xs"
                               side="top"
                             />
@@ -195,11 +199,12 @@ export const RequestMoneyModal = ({
                           )}
                         </td>
                         <td className="px-4 py-3 text-right text-gray-900">
-                          {formatCurrency(d.prePaymentAmount ?? 0)} 
+                          {formatCurrency(d.made ?? 0)}
                         </td>
                         <td className="px-4 py-3 text-right text-red-600 font-semibold">
-                          {formatCurrency(d.remainAmount ?? 0)} 
+                          {formatCurrency(d.rest ?? 0)}
                         </td>
+                      
                         <td className="px-4 py-3 text-right">
                           <input
                             type="text"
@@ -225,7 +230,7 @@ export const RequestMoneyModal = ({
                               }
                               const parsed = Number(digitsOnly);
                               if (Number.isNaN(parsed)) return;
-                              const max = d.remainAmount ?? undefined;
+                              const max = d.rest ?? undefined;
                               const nextValue =
                                 max != null ? Math.min(parsed, max) : parsed;
                               setRequestAmounts((prev) => ({
@@ -235,6 +240,9 @@ export const RequestMoneyModal = ({
                             }}
                             placeholder="0"
                           />
+                        </td>
+                        <td className="px-4 py-3 text-right text-gray-900">
+                          {formatCurrency(d.amount ?? 0)}
                         </td>
                       </tr>
                     ))}

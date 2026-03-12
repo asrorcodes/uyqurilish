@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -20,6 +21,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Upload, Trash2 } from "lucide-react";
 import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
+import { EditableCombobox } from "@/components/common/EditableCombobox";
 import type { TransactionItem } from "../types";
 
 interface Building {
@@ -54,6 +56,7 @@ interface TransactionDialogProps {
     amount: string,
   ) => void;
   onDelete?: (id: number) => Promise<void>;
+  sourceOptions?: { label: string; value: string }[];
 }
 
 export const TransactionDialog = ({
@@ -68,17 +71,19 @@ export const TransactionDialog = ({
   initialData,
   onConvert,
   onDelete,
+  sourceOptions = [],
 }: TransactionDialogProps) => {
   const [transactionType, setTransactionType] = useState<"INCOME" | "EXPENSE">(
     "EXPENSE",
   );
   const [dateTime, setDateTime] = useState("");
-  const [amount, setAmount] = useState("");
+  const [amount, setAmount] = useState<number | null>(null);
   const [buildingId, setBuildingId] = useState<number | null>(null);
   const [responsiblePersonId, setResponsiblePersonId] = useState<number | null>(
     null,
   );
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [selectedSource, setSelectedSource] = useState<string>("");
   const [notes, setNotes] = useState("");
   const [isConfirmed, setIsConfirmed] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -94,10 +99,11 @@ export const TransactionDialog = ({
       if (initialData) {
         // Edit mode - load existing data
         setTransactionType(initialData.type || "EXPENSE");
-        setAmount(formatAmount(initialData.amount?.toString() || ""));
+        setAmount(initialData.amount ? Number(initialData.amount) : null);
         setBuildingId(initialData.buildingId || null);
         setResponsiblePersonId(initialData.userId || null);
         setSelectedTags(initialData.tags?.map((t) => t.name) || []);
+        setSelectedSource(initialData.source || "");
         setNotes(initialData.comment || "");
         setIsConfirmed(initialData.status === "ACCEPTED");
         setMoneyTypeId(initialData.moneyTypeId || null);
@@ -130,10 +136,11 @@ export const TransactionDialog = ({
         }
 
         setTransactionType("EXPENSE");
-        setAmount("");
+        setAmount(null);
         setBuildingId(null);
         setResponsiblePersonId(null);
         setSelectedTags([]);
+        setSelectedSource("");
         setNotes("");
         setIsConfirmed(false);
         setSelectedFiles([]);
@@ -141,40 +148,17 @@ export const TransactionDialog = ({
     } else {
       // Dialog yopilganda statelarni tozalash
       setTransactionType("EXPENSE");
-      setAmount("");
+      setAmount(null);
       setBuildingId(null);
       setResponsiblePersonId(null);
       setSelectedTags([]);
+      setSelectedSource("");
       setNotes("");
       setIsConfirmed(false);
       setSelectedFiles([]);
       setMoneyTypeId(null);
     }
   }, [open, initialData, moneyTypes]);
-
-  // Format amount with thousand separators
-  const formatAmount = (value: string) => {
-    if (!value) return "";
-    const stringValue = String(value);
-
-    // Raqamlar va bitta nuqtani qoldirish
-    const cleaned = stringValue.replace(/[^\d.]/g, "");
-    if (!cleaned) return "";
-
-    const parts = cleaned.split(".");
-    const integerPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-
-    // Kasr qismi mavjud bo'lsa uni ham qo'shamiz
-    if (parts.length > 1) {
-      return `${integerPart}.${parts[1]}`;
-    }
-    return integerPart;
-  };
-
-  const handleAmountChange = (value: string) => {
-    const formatted = formatAmount(value);
-    setAmount(formatted);
-  };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
@@ -189,7 +173,7 @@ export const TransactionDialog = ({
 
   const handleSubmit = async () => {
     // Validation
-    if (!amount) {
+    if (!amount || amount <= 0) {
       alert("Miqdorni kiriting");
       return;
     }
@@ -204,7 +188,7 @@ export const TransactionDialog = ({
       type: transactionType,
       date: new Date(dateTime).toISOString(),
       comment: notes.trim() || null,
-      amount: amount.replace(/,/g, ""),
+      amount: amount,
       moneyTypeId: moneyTypeId,
       tags: selectedTags.map((tag) => ({
         id: null,
@@ -214,6 +198,7 @@ export const TransactionDialog = ({
       userId: responsiblePersonId,
       buildingId: buildingId,
       status: isConfirmed ? "ACCEPTED" : "PENDING",
+      source: selectedSource || null,
       files: selectedFiles, // Fayllarni payload'ga qo'shamiz
     };
 
@@ -275,7 +260,7 @@ export const TransactionDialog = ({
                 variant="outline"
                 size="sm"
                 onClick={() => {
-                  onConvert(buildingId, moneyTypeId, amount.replace(/,/g, ""));
+                  onConvert(buildingId, moneyTypeId, String(amount ?? 0));
                   onOpenChange(false);
                 }}
                 className="h-8 text-xs font-medium text-orange-600 border-orange-200 hover:bg-orange-50 ml-auto mr-8"
@@ -323,23 +308,6 @@ export const TransactionDialog = ({
               </div>
             </div>
 
-            {/* Date Time */}
-            <div className="space-y-1.5">
-              <Label
-                htmlFor="datetime"
-                className="text-xs font-medium text-gray-600"
-              >
-                Sana va vaqt <span className="text-red-500">*</span>
-              </Label>
-              <Input
-                id="datetime"
-                type="datetime-local"
-                value={dateTime}
-                onChange={(e) => setDateTime(e.target.value)}
-                className="h-8 text-sm"
-              />
-            </div>
-
             {/* Amount and Money Type */}
             <div className="grid grid-cols-[1fr,80px] gap-2">
               <div className="space-y-1.5">
@@ -349,11 +317,11 @@ export const TransactionDialog = ({
                 >
                   Miqdor <span className="text-red-500">*</span>
                 </Label>
-                <Input
-                  id="amount"
-                  type="text"
+                <FormattedNumberInput
                   value={amount}
-                  onChange={(e) => handleAmountChange(e.target.value)}
+                  onChange={(val) => setAmount(val || null)}
+                  allowDecimals={true}
+                  emptyWhenZero={true}
                   placeholder="0"
                   className="text-right font-semibold text-sm h-8"
                 />
@@ -459,6 +427,19 @@ export const TransactionDialog = ({
               </div>
             </div>
 
+            <div className="max-w-[400px] space-y-1.5">
+              <Label className="text-xs font-medium text-gray-600">Manba</Label>
+              <EditableCombobox
+                value={selectedSource}
+                options={sourceOptions}
+                onChange={setSelectedSource}
+                placeholder="Manbani tanlang yoki kiriting"
+                searchPlaceholder="Manba qidirish..."
+                emptyMessage="Manba topilmadi"
+                allowCustomValue={true}
+              />
+            </div>
+
             {/* Tags - Multi Select */}
             <div className="max-w-[400px] space-y-1.5">
               <Label className="text-xs font-medium text-gray-600">
@@ -492,125 +473,107 @@ export const TransactionDialog = ({
               />
             </div>
 
-            {/* File Upload - Faqat create mode'da */}
-            {!isEditMode && (
-              <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-gray-600">
-                  Chek/Hujjat
-                </Label>
-                <div className="flex items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      document.getElementById("file-input")?.click()
-                    }
-                    className="h-7 text-xs px-3"
-                  >
-                    <Upload className="w-3 h-3 mr-1.5" />
-                    Fayl tanlash
-                  </Button>
-                  <input
-                    id="file-input"
-                    type="file"
-                    multiple
-                    onChange={handleFileChange}
-                    className="hidden"
-                    accept="image/*,.pdf,.doc,.docx"
-                  />
-                  {selectedFiles.length > 0 && (
-                    <span className="text-xs text-gray-500">
-                      {selectedFiles.length} ta fayl
-                    </span>
-                  )}
-                </div>
+            <div className="flex items-center justify-between">
+              {/* File Upload - Faqat create mode'da */}
+              {!isEditMode && (
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium text-gray-600">
+                    Chek/Hujjat
+                  </Label>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        document.getElementById("file-input")?.click()
+                      }
+                      className="h-7 text-xs px-3"
+                    >
+                      <Upload className="w-3 h-3 mr-1.5" />
+                      Fayl tanlash
+                    </Button>
+                    <input
+                      id="file-input"
+                      type="file"
+                      multiple
+                      onChange={handleFileChange}
+                      className="hidden"
+                      accept="image/*,.pdf,.doc,.docx"
+                    />
+                    {selectedFiles.length > 0 && (
+                      <span className="text-xs text-gray-500">
+                        {selectedFiles.length} ta fayl
+                      </span>
+                    )}
+                  </div>
 
-                {/* Yuklangan fayllar ro'yxati */}
-                {selectedFiles.length > 0 && (
-                  <div className="space-y-1 mt-2">
-                    {selectedFiles.map((file, index) => (
-                      <div
-                        key={index}
-                        className="flex items-center justify-between bg-green-50 border border-green-200 rounded-lg px-2.5 py-1.5 group"
-                      >
-                        <div className="flex items-center gap-2 flex-1 min-w-0">
-                          <div className="flex-shrink-0 w-6 h-6 bg-green-500 rounded-md flex items-center justify-center">
+                  {/* Yuklangan fayllar ro'yxati */}
+                  {selectedFiles.length > 0 && (
+                    <div className="space-y-1 mt-2">
+                      {selectedFiles.map((file, index) => (
+                        <div
+                          key={index}
+                          className="flex items-center justify-between bg-green-50 border border-green-200 rounded-lg px-2.5 py-1.5 group"
+                        >
+                          <div className="flex items-center gap-2 flex-1 min-w-0">
+                            <div className="flex-shrink-0 w-6 h-6 bg-green-500 rounded-md flex items-center justify-center">
+                              <svg
+                                className="w-3.5 h-3.5 text-white"
+                                fill="currentColor"
+                                viewBox="0 0 20 20"
+                              >
+                                <path
+                                  fillRule="evenodd"
+                                  d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                                  clipRule="evenodd"
+                                />
+                              </svg>
+                            </div>
+                            <span className="text-xs text-gray-700 truncate font-medium">
+                              {file.name}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveFile(index)}
+                            className="flex-shrink-0 w-5 h-5 flex items-center justify-center rounded hover:bg-red-100 transition-colors opacity-0 group-hover:opacity-100"
+                          >
                             <svg
-                              className="w-3.5 h-3.5 text-white"
-                              fill="currentColor"
-                              viewBox="0 0 20 20"
+                              className="w-3.5 h-3.5 text-red-600"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
                             >
                               <path
-                                fillRule="evenodd"
-                                d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                                clipRule="evenodd"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M6 18L18 6M6 6l12 12"
                               />
                             </svg>
-                          </div>
-                          <span className="text-xs text-gray-700 truncate font-medium">
-                            {file.name}
-                          </span>
+                          </button>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveFile(index)}
-                          className="flex-shrink-0 w-5 h-5 flex items-center justify-center rounded hover:bg-red-100 transition-colors opacity-0 group-hover:opacity-100"
-                        >
-                          <svg
-                            className="w-3.5 h-3.5 text-red-600"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M6 18L18 6M6 6l12 12"
-                            />
-                          </svg>
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Confirmation Checkbox and Status */}
-            <div className="flex items-center justify-between pt-1">
-              <div className="flex items-center gap-2">
-                <input
-                  id="confirmed"
-                  type="checkbox"
-                  checked={isConfirmed}
-                  onChange={(e) => setIsConfirmed(e.target.checked)}
-                  className="w-3.5 h-3.5 accent-[#635bff] cursor-pointer"
-                />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+              {/* Date Time */}
+              <div className="space-y-1.5">
                 <Label
-                  htmlFor="confirmed"
-                  className="text-xs cursor-pointer select-none"
+                  htmlFor="datetime"
+                  className="text-xs font-medium text-gray-600"
                 >
-                  Tasdiqlangan
+                  Sana va vaqt <span className="text-red-500">*</span>
                 </Label>
-              </div>
-              <div
-                className={`
-                inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium
-                ${
-                  isConfirmed
-                    ? "bg-green-50 text-green-700"
-                    : "bg-amber-50 text-amber-700"
-                }
-              `}
-              >
-                <span
-                  className={`w-1 h-1 rounded-full ${
-                    isConfirmed ? "bg-green-500" : "bg-amber-500"
-                  }`}
+                <Input
+                  id="datetime"
+                  type="datetime-local"
+                  value={dateTime}
+                  onChange={(e) => setDateTime(e.target.value)}
+                  className="h-8 text-sm"
                 />
-                {isConfirmed ? "Tasdiqlangan" : "Kutilmoqda"}
               </div>
             </div>
           </div>
@@ -641,7 +604,7 @@ export const TransactionDialog = ({
               <Button
                 type="button"
                 onClick={handleSubmit}
-                disabled={!amount || !moneyTypeId || submitting}
+                disabled={!amount || amount <= 0 || !moneyTypeId || submitting}
                 className="flex-1 h-8 text-sm bg-[#635bff] hover:bg-[#5248e6] text-white"
               >
                 {submitting
