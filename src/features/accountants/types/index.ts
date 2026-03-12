@@ -7,13 +7,26 @@ export interface StaffItem {
   id: number;
   fullName: string;
   phoneNumber: string;
-  password?: string;
   salary: number;
   totalMade: number;
   buildings: ObjectItem[];
   roles: string[];
-  status: string;
+  job: string;
   comment?: string;
+  createdAt: string;
+  type: string;
+  january: number;
+  february: number;
+  march: number;
+  april: number;
+  may: number;
+  june: number;
+  july: number;
+  august: number;
+  september: number;
+  october: number;
+  november: number;
+  december: number;
 }
 
 export interface StaffsResponse {
@@ -50,10 +63,17 @@ export interface StaffHistoryResponse {
   time: string;
 }
 
-export interface StaffPayPayloadItem {
+export interface StaffPayItem {
   id: number;
-  amount: number;
-  comment?: string;
+  madeAmount: number;
+}
+
+export interface StaffPayPayload {
+  items: StaffPayItem[];
+  yearMonth: {
+    year: number;
+    month: string;
+  };
 }
 
 export interface CreateWorkerPayload {

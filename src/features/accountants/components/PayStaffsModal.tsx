@@ -7,11 +7,47 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import FormattedNumberInput from "@/components/common/inputs/FormattedNumberInput";
 import { useAppToast } from "@/components/common/Toast";
 import { payStaffs } from "../api/accountantsApi";
-import type { StaffItem, StaffPayPayloadItem } from "../types";
+import type { StaffItem, StaffPayPayload, StaffPayItem } from "../types";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+const MONTHS = [
+  { value: "0", label: "Январь" },
+  { value: "1", label: "Февраль" },
+  { value: "2", label: "Март" },
+  { value: "3", label: "Апрель" },
+  { value: "4", label: "Май" },
+  { value: "5", label: "Июнь" },
+  { value: "6", label: "Июль" },
+  { value: "7", label: "Август" },
+  { value: "8", label: "Сентябрь" },
+  { value: "9", label: "Октябрь" },
+  { value: "10", label: "Ноябрь" },
+  { value: "11", label: "Декабрь" },
+];
+
+const MONTH_MAP: Record<string, string> = {
+  "0": "JANUARY",
+  "1": "FEBRUARY",
+  "2": "MARCH",
+  "3": "APRIL",
+  "4": "MAY",
+  "5": "JUNE",
+  "6": "JULY",
+  "7": "AUGUST",
+  "8": "SEPTEMBER",
+  "9": "OCTOBER",
+  "10": "NOVEMBER",
+  "11": "DECEMBER",
+};
 
 export interface PayStaffsModalProps {
   open: boolean;
@@ -26,10 +62,11 @@ export const PayStaffsModal = ({
   staffs,
   onSuccess,
 }: PayStaffsModalProps) => {
-  const [rows, setRows] = useState<
-    Array<{ id: number; amount: string; comment: string }>
-  >([]);
+  const [rows, setRows] = useState<Array<{ id: number; amount: string }>>([]);
   const [loading, setLoading] = useState(false);
+  const [selectedMonth, setSelectedMonth] = useState<string>(
+    new Date().getMonth().toString(),
+  );
   const toast = useAppToast();
 
   useEffect(() => {
@@ -38,7 +75,6 @@ export const PayStaffsModal = ({
         staffs.map((s) => ({
           id: s.id,
           amount: s.salary ? String(s.salary) : "",
-          comment: "",
         })),
       );
     } else {
@@ -52,12 +88,6 @@ export const PayStaffsModal = ({
     );
   };
 
-  const handleCommentChange = (id: number, value: string) => {
-    setRows((prev) =>
-      prev.map((r) => (r.id === id ? { ...r, comment: value } : r)),
-    );
-  };
-
   const handleSubmit = async () => {
     // Validate
     const invalidAmount = rows.find(
@@ -68,11 +98,18 @@ export const PayStaffsModal = ({
       return;
     }
 
-    const payload: StaffPayPayloadItem[] = rows.map((r) => ({
+    const items: StaffPayItem[] = rows.map((r) => ({
       id: r.id,
-      amount: Number(r.amount),
-      comment: r.comment.trim() || undefined,
+      madeAmount: Number(r.amount),
     }));
+
+    const payload: StaffPayPayload = {
+      items,
+      yearMonth: {
+        year: new Date().getFullYear(),
+        month: MONTH_MAP[selectedMonth],
+      },
+    };
 
     try {
       setLoading(true);
@@ -107,10 +144,24 @@ export const PayStaffsModal = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden flex flex-col p-0 gap-0 sm:rounded-xl">
-        <DialogHeader className="px-6 py-4 border-b bg-white">
+        <DialogHeader className="flex flex-row items-center justify-start px-6 py-4 border-b bg-white gap-4">
           <DialogTitle className="text-xl font-bold text-gray-900">
             Пул бериш ({staffs.length} ходим)
           </DialogTitle>
+          <div className="w-48">
+            <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+              <SelectTrigger className="w-full bg-gray-50 border-gray-200">
+                <SelectValue placeholder="Ойни танланг" />
+              </SelectTrigger>
+              <SelectContent>
+                {MONTHS.map((month) => (
+                  <SelectItem key={month.value} value={month.value}>
+                    {month.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto p-6 bg-gray-50">
@@ -128,10 +179,7 @@ export const PayStaffsModal = ({
                     Маош
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 w-48">
-                    Берилаётган миқдор
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 flex-1">
-                    Изоҳ
+                    Берилаётgan миқдор
                   </th>
                 </tr>
               </thead>
@@ -175,17 +223,6 @@ export const PayStaffsModal = ({
                           }
                           allowDecimals={false}
                           emptyWhenZero={true}
-                        />
-                      </td>
-                      <td className="px-4 py-3">
-                        <Input
-                          type="text"
-                          placeholder="Изоҳ..."
-                          className="h-9 w-full rounded-lg"
-                          value={rowData.comment}
-                          onChange={(e) =>
-                            handleCommentChange(staff.id, e.target.value)
-                          }
                         />
                       </td>
                     </tr>

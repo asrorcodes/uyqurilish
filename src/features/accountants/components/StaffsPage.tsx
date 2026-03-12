@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { History, Loader2, AlertCircle } from "lucide-react";
+import { History, Loader2, AlertCircle, Settings2 } from "lucide-react";
 import { DataTable } from "@/components/common/DataTable";
 import { useStaffs } from "../hooks/useStaffs";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
@@ -7,11 +7,12 @@ import type { DataTableConfig } from "@/components/common/DataTable/types";
 import type { StaffItem } from "../types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useAppToast } from "@/components/common/Toast";
 import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
 import { StaffHistoryModal } from "./StaffHistoryModal";
 import { PayStaffsModal } from "./PayStaffsModal";
 import { CreateWorkerDialog } from "./CreateWorkerDialog";
+import { useStaffColumns } from "../hooks/useStaffColumns";
+import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
 
 const getRoleNameUz = (role: string): string => {
   const roleMap: Record<string, string> = {
@@ -44,9 +45,11 @@ export const StaffsPage = () => {
   const [selectedRowIds, setSelectedRowIds] = useState<number[]>([]);
   const [payModalOpen, setPayModalOpen] = useState(false);
   const [createWorkerModalOpen, setCreateWorkerModalOpen] = useState(false);
-
-  const toast = useAppToast();
-
+  const [activeTab, setActiveTab] = useState<"workers" | "paymentHistory">(
+    "workers",
+  );
+  const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
+    useState(false);
   const { buildings } = useUserBuildings();
 
   const {
@@ -157,7 +160,119 @@ export const StaffsPage = () => {
       ],
       enableSelection: true,
     }),
-    [toast],
+    [],
+  );
+
+  const paymentHistoryConfig = useMemo<DataTableConfig<StaffItem>>(
+    () => ({
+      columns: [
+        {
+          id: "fullName",
+          accessor: "fullName",
+          label: "Ф.И.О",
+          render: (value: any) => <div className="font-medium">{value}</div>,
+        },
+        {
+          id: "job",
+          accessor: "job",
+          label: "Иш",
+          render: (value: any) => <div>{value || "-"}</div>,
+        },
+        {
+          id: "salary",
+          accessor: "salary",
+          label: "Маош",
+          render: (value: any) => (
+            <div className="font-medium">{formatCurrency(value)}</div>
+          ),
+        },
+        {
+          id: "january",
+          accessor: "january",
+          label: "Январь",
+          render: (value: any) => <div>{formatCurrency(value)}</div>,
+        },
+        {
+          id: "february",
+          accessor: "february",
+          label: "Февраль",
+          render: (value: any) => <div>{formatCurrency(value)}</div>,
+        },
+        {
+          id: "march",
+          accessor: "march",
+          label: "Март",
+          render: (value: any) => <div>{formatCurrency(value)}</div>,
+        },
+        {
+          id: "april",
+          accessor: "april",
+          label: "Апрель",
+          render: (value: any) => <div>{formatCurrency(value)}</div>,
+        },
+        {
+          id: "may",
+          accessor: "may",
+          label: "Май",
+          render: (value: any) => <div>{formatCurrency(value)}</div>,
+        },
+        {
+          id: "june",
+          accessor: "june",
+          label: "Июнь",
+          render: (value: any) => <div>{formatCurrency(value)}</div>,
+        },
+        {
+          id: "july",
+          accessor: "july",
+          label: "Июль",
+          render: (value: any) => <div>{formatCurrency(value)}</div>,
+        },
+        {
+          id: "august",
+          accessor: "august",
+          label: "Август",
+          render: (value: any) => <div>{formatCurrency(value)}</div>,
+        },
+        {
+          id: "september",
+          accessor: "september",
+          label: "Сентябрь",
+          render: (value: any) => <div>{formatCurrency(value)}</div>,
+        },
+        {
+          id: "october",
+          accessor: "october",
+          label: "Октябрь",
+          render: (value: any) => <div>{formatCurrency(value)}</div>,
+        },
+        {
+          id: "november",
+          accessor: "november",
+          label: "Ноябрь",
+          render: (value: any) => <div>{formatCurrency(value)}</div>,
+        },
+        {
+          id: "december",
+          accessor: "december",
+          label: "Декабрь",
+          render: (value: any) => <div>{formatCurrency(value)}</div>,
+        },
+      ],
+      enableSelection: false,
+    }),
+    [],
+  );
+
+  const {
+    visibleColumns,
+    columnOrder,
+    onVisibleColumnsChange,
+    onColumnOrderChange,
+    storageKey,
+  } = useStaffColumns(
+    activeTab === "workers" ? config.columns : paymentHistoryConfig.columns,
+    activeTab,
   );
 
   if (error) {
@@ -187,13 +302,15 @@ export const StaffsPage = () => {
     <div className="w-full flex flex-col h-full bg-gray-50 overflow-hidden">
       <div className="flex-shrink-0 flex items-center justify-between w-full gap-2 py-4 px-6 bg-white border-b border-gray-200">
         <div className="flex items-center gap-2">
-          <Button
-            className="bg-[#1a237e] hover:bg-[#1a237e]/90 text-white disabled:cursor-not-allowed disabled:opacity-50 disabled:pointer-events-auto"
-            onClick={() => setPayModalOpen(true)}
-            disabled={selectedRowIds.length === 0 || isLoading}
-          >
-            Пул бериш ({selectedRowIds.length})
-          </Button>
+          {activeTab === "workers" && (
+            <Button
+              className="bg-[#1a237e] hover:bg-[#1a237e]/90 text-white disabled:cursor-not-allowed disabled:opacity-50 disabled:pointer-events-auto"
+              onClick={() => setPayModalOpen(true)}
+              disabled={selectedRowIds.length === 0 || isLoading}
+            >
+              Пул бериш ({selectedRowIds.length})
+            </Button>
+          )}
 
           <div className="w-[250px]">
             <MultiSelectEditableCombobox
@@ -219,6 +336,15 @@ export const StaffsPage = () => {
             }}
             className="w-64 max-w-sm"
           />
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setColumnVisibilityDialogOpen(true)}
+            className="h-10 flex items-center gap-2"
+          >
+            <Settings2 size={16} />
+            Устунлар
+          </Button>
         </div>
         <Button
           onClick={() => setCreateWorkerModalOpen(true)}
@@ -226,6 +352,28 @@ export const StaffsPage = () => {
         >
           Ишчи қўшиш
         </Button>
+      </div>
+      <div className="flex border-b bg-white px-4 flex-shrink-0">
+        <button
+          className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
+            activeTab === "workers"
+              ? "border-[#635bff] text-[#635bff]"
+              : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+          }`}
+          onClick={() => setActiveTab("workers")}
+        >
+          Ишчилар
+        </button>
+        <button
+          className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
+            activeTab === "paymentHistory"
+              ? "border-[#ff9100] text-[#ff9100]"
+              : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+          }`}
+          onClick={() => setActiveTab("paymentHistory")}
+        >
+          Пул тарихи
+        </button>
       </div>
 
       <div className="flex-1 overflow-auto bg-white rounded-lg shadow-sm border border-gray-200">
@@ -242,7 +390,7 @@ export const StaffsPage = () => {
           <div className="flex flex-col">
             <DataTable
               data={staffs}
-              config={config}
+              config={activeTab === "workers" ? config : paymentHistoryConfig}
               selectedRows={selectedRowIds}
               onSelectRow={(id) =>
                 setSelectedRowIds((prev) =>
@@ -260,6 +408,12 @@ export const StaffsPage = () => {
                 (staffs.length || 0) > 0 &&
                 selectedRowIds.length === (staffs.length || 0)
               }
+              visibleColumns={
+                visibleColumns.length > 0 ? visibleColumns : undefined
+              }
+              columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
+              onVisibleColumnsChange={onVisibleColumnsChange}
+              onColumnOrderChange={onColumnOrderChange}
             />
 
             {hasMore && !isLoading && staffs.length > 0 && (
@@ -304,6 +458,23 @@ export const StaffsPage = () => {
         onSuccess={() => refetch()}
         buildings={buildings}
       />
+
+      {visibleColumns.length > 0 && columnOrder.length > 0 && (
+        <ColumnVisibilityDialog
+          open={columnVisibilityDialogOpen}
+          onOpenChange={setColumnVisibilityDialogOpen}
+          columns={
+            activeTab === "workers"
+              ? config.columns
+              : paymentHistoryConfig.columns
+          }
+          visibleColumns={visibleColumns}
+          columnOrder={columnOrder}
+          onVisibleColumnsChange={onVisibleColumnsChange}
+          onColumnOrderChange={onColumnOrderChange}
+          storageKey={storageKey}
+        />
+      )}
     </div>
   );
 };
