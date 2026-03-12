@@ -1057,7 +1057,7 @@ export const getWorkReportByRequiredWorkId = async (
   return res.data;
 };
 
-// Upload document for work order (POST /files?type=WORK_ORDER&id={workOrderId}, form key: files)
+// Upload document for work order (POST /files?type=REQUIRED_WORK&id={workOrderId}, form key: files)
 export const uploadWorkOrderDocument = async (
   workOrderId: number,
   file: File,
@@ -1070,7 +1070,7 @@ export const uploadWorkOrderDocument = async (
     statusCode: number;
     metadata?: unknown;
   }>(`/files`, formData, {
-    params: { type: "WORK_ORDER", id: workOrderId },
+    params: { type: "REQUIRED_WORK", id: workOrderId },
     headers: { "Content-Type": "multipart/form-data" },
   });
   return res.data.data;
