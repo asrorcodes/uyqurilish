@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, useState } from "react";
 import { Bell, BellOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,11 +14,12 @@ export const NotificationBell = memo(function NotificationBell() {
   const { unreadCount, notifications, status, markAllRead } =
     useNotificationBell();
   const navigate = useNavigate();
+  const [popoverOpen, setPopoverOpen] = useState(false);
 
   const hasError = status === "error";
 
   return (
-    <Popover>
+    <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
       <PopoverTrigger asChild>
         <Button
           variant="ghost"
@@ -69,51 +70,79 @@ export const NotificationBell = memo(function NotificationBell() {
                       ? (n.raw as any).id
                       : Number(n.id);
 
-                const handleClick = () => {
+                const handleClick = (e: React.MouseEvent) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+
+                  setPopoverOpen(false);
+
                   if (Number.isFinite(idForPatch)) {
                     markNotificationRead(idForPatch).catch(() => {});
                   }
 
                   if (!url) return;
 
-                  if (url.startsWith("/tasks/board/created-work") && sourceId) {
-                    navigate("/tasks/board", {
-                      state: {
-                        openCreatedFromNotificationId: sourceId,
-                      },
-                    });
-                    return;
-                  }
+                  const doNavigate = () => {
+                    if (url.startsWith("/tasks/board/created-work") && sourceId) {
+                      navigate("/tasks/board", {
+                        state: {
+                          openCreatedFromNotificationId: sourceId,
+                        },
+                      });
+                      return;
+                    }
 
-                  if (url.startsWith("/tasks/board/movetoprogress") && sourceId) {
-                    navigate("/tasks/board", {
-                      state: {
-                        openEditFromNotificationId: sourceId,
-                      },
-                    });
-                    return;
-                  }
+                    if (url.startsWith("/tasks/board/movetoprogress") && sourceId) {
+                      navigate("/tasks/board", {
+                        state: {
+                          openEditFromNotificationId: sourceId,
+                        },
+                      });
+                      return;
+                    }
 
-                  if (
-                    url.startsWith("/request-money?type=WORK_ORDER/pending") &&
-                    sourceId
-                  ) {
-                    navigate("/request-money?type=WORK_ORDER", {
-                      state: {
-                        openPendingFromNotificationId: sourceId,
-                      },
-                    });
-                    return;
-                  }
+                    if (url.startsWith("/tasks/board/closed-work") && sourceId) {
+                      navigate("/tasks/board", {
+                        state: {
+                          openEditFromNotificationId: sourceId,
+                        },
+                      });
+                      return;
+                    }
 
-                  navigate(url);
+                    if (
+                      url.startsWith("/request-money?type=WORK_ORDER/pending") &&
+                      sourceId
+                    ) {
+                      navigate("/request-money?type=WORK_ORDER", {
+                        state: {
+                          openPendingFromNotificationId: sourceId,
+                        },
+                      });
+                      return;
+                    }
+
+                    navigate(url);
+                  };
+
+                  requestAnimationFrame(() => {
+                    doNavigate();
+                  });
                 };
 
                 return (
                   <li
                     key={`${n.id}-${index}`}
+                    role="button"
+                    tabIndex={0}
                     className="px-3 py-2 text-sm space-y-1 cursor-pointer hover:bg-gray-50"
                     onClick={handleClick}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        handleClick(e as unknown as React.MouseEvent);
+                      }
+                    }}
                   >
                     {n.message && (
                       <div className="text-gray-900 text-xs font-medium">

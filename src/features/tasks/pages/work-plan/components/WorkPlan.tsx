@@ -21,10 +21,8 @@ import { createWorkPlanTableConfig } from "../config/workPlanTableConfig";
 import { WorkPlanFilters } from "./WorkPlanFilters";
 import { ImportStep1Dialog } from "./ImportStep1Dialog";
 import { ImportStep2Dialog } from "./ImportStep2Dialog";
-import { WorkTypeModal } from "./WorkTypeModal";
 import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 import type { TableWorkItem } from "../utils/workPlanUtils";
-import { useStoredPermissions } from "@/shared/common/usePermissions";
 import { useDynamicHeight } from "@/hooks/useDynamicHeight";
 import { useExcelImport } from "../hooks/useExcel";
 import { exportExcelBySection } from "../api/excelApi";
@@ -92,16 +90,6 @@ const WorkPlan = () => {
   const [search, setSearch] = useState<string>("");
   const [dateFrom, setDateFrom] = useState<string>("");
   const [dateTo, setDateTo] = useState<string>("");
-  const storedPermissions = useStoredPermissions();
-  const canCreate = useMemo(
-    () =>
-      Boolean(
-        storedPermissions.find((p: any) => p?.name === "workrequest")
-          ?.permission?.isCreate,
-      ),
-    [storedPermissions],
-  );
-
   // Dialog uchun alohida state'lar (sahifadagi filterlarga ta'sir qilmasligi uchun)
   const [dialogSelectedBuilding, setDialogSelectedBuilding] = useState<
     string | null
@@ -205,13 +193,7 @@ const WorkPlan = () => {
   });
 
   // Handlers
-  const {
-    handleCellEdit,
-    handleSaveRow,
-    handleDelete,
-    confirmDelete,
-    handleAddNewResource,
-  } = useWorkPlanHandlers({
+  const { handleCellEdit, confirmDelete } = useWorkPlanHandlers({
     isReadOnly,
     ensureCanModify,
     data,
@@ -381,35 +363,6 @@ const WorkPlan = () => {
         unitOptions,
         buildingSection,
         onCellEdit: handleCellEdit,
-        onStartWork: (row: TableWorkItem) => {
-          // Prorab (FOREMAN) uchun ruxsat beriladi
-          if (!isForemanUser) {
-            if (!ensureCanModify()) return;
-            if (isPtoUser) {
-              toast.warning(
-                "Рухсат берилмаган",
-                "Сизга бу амални бажаришга рухсат йўқ",
-              );
-              return;
-            }
-          }
-          modals.openWorkTypeModalWithData({
-            id: row.id,
-            workTypeId: row.workTypeId,
-            workTypeName: row.workTypeName,
-            amount: row.amount,
-            unitPrice: row.unitPrice ?? undefined,
-          });
-        },
-        onAddResource: (row: TableWorkItem) => handleAddNewResource(row.id),
-        onSaveRow: handleSaveRow,
-        onDelete: (row: TableWorkItem) => {
-          handleDelete(row);
-          setDeleteDialog({ open: true, row });
-        },
-        modifiedRows,
-        canCreate,
-        onEditWork: handleEditWork,
       }),
     [
       isReadOnly,
@@ -420,14 +373,6 @@ const WorkPlan = () => {
       unitOptions,
       buildingSection,
       handleCellEdit,
-      ensureCanModify,
-      toast,
-      modals,
-      handleAddNewResource,
-      handleSaveRow,
-      handleDelete,
-      modifiedRows,
-      canCreate,
     ],
   );
 
@@ -626,22 +571,6 @@ const WorkPlan = () => {
         confirmText="O'chirish"
         cancelText="Bekor qilish"
         variant="destructive"
-      />
-
-      <WorkTypeModal
-        open={modals.openWorkTypeModal}
-        onOpenChange={(open) => {
-          if (open && !ensureCanModify()) return;
-          modals.setOpenWorkTypeModal(open);
-        }}
-        categoriesAll={categoriesAll}
-        unitOptions={unitOptions}
-        requiredWorkId={modals.selectedWorkId || undefined}
-        workTypeId={modals.selectedWorkTypeId || undefined}
-        additionalTitle={modals.selectedWorkTypeName || undefined}
-        initialAmount={modals.selectedWorkAmount}
-        initialUnitPrice={modals.selectedWorkUnitPrice}
-        onSuccess={refetch}
       />
 
       <CreateWorkPlanDialog

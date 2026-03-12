@@ -15,7 +15,6 @@ import {
   getWorkOrderResources,
   getWorkOrderPrePayments,
   updateWorkStatus,
-  payWorkOrder,
   returnResources,
   consumeResourcesToWorkOrder,
   getResourceSelections,
@@ -28,7 +27,6 @@ import {
   type WorkOrderResourceHistoryItem,
   type PrePaymentItem,
   type Files,
-  type PayWorkOrderRequest,
   type ReturnResourceRequest,
   type ResourceSelectionItem,
   type CreateResourceTypeRequest,
@@ -189,8 +187,6 @@ export function useEditWorkOrderModal({
   const [prePaymentsError, setPrePaymentsError] = useState<string | null>(null);
   const [prePaymentsSum, setPrePaymentsSum] = useState<number>(0);
   const [prePaymentsRest, setPrePaymentsRest] = useState<number>(0);
-
-  const [moneyRequestOpen, setMoneyRequestOpen] = useState(false);
 
   const [returnModalOpen, setReturnModalOpen] = useState(false);
   const [selectedReturnItem, setSelectedReturnItem] =
@@ -1046,91 +1042,6 @@ export function useEditWorkOrderModal({
     [toast],
   );
 
-  const workItemForMoneyRequest = useMemo(() => {
-    if (!work || !workOrderDetail) return null;
-    return {
-      id: work.id,
-      workType: workOrderDetail.workType,
-      workTypeId: 0,
-      workCode: workCode || workOrderDetail.workCode || "",
-      categoryName: workOrderDetail.workCategory,
-      bossName: workOrderDetail.bossName,
-      boosId: workOrderDetail.bossId,
-      unit: workOrderDetail.unit,
-      unitId: 0,
-      amount: workOrderDetail.amount,
-      moneyType: moneyTypeId === 1 ? "UZS" : "USD",
-      moneyTypeId: moneyTypeId || 1,
-      unitPrice: workOrderDetail.unitPrice,
-      requisitionStatus: "IN_PROGRESS" as const,
-      status: "IN_PROGRESS" as const,
-      buildingName: workOrderDetail.buildingName,
-      buildingId: 0,
-      buildingSectionName: workOrderDetail.buildingSection,
-      buildingSectionId: 0,
-      requisitionId: 0,
-      requiredWorkId: workOrderDetail.requiredWorkId || work.id,
-      start: workOrderDetail.start,
-      end: workOrderDetail.end,
-      comment: null,
-      finance: {
-        moneyType: moneyTypeId === 1 ? "UZS" : "USD",
-        moneyTypeId: moneyTypeId || 1,
-        total: (workOrderDetail.amount || 0) * (workOrderDetail.unitPrice || 0),
-        made: workOrderDetail.prePaymentAmount || 0,
-        rest: workOrderDetail.remainAmount || 0,
-      },
-    };
-  }, [work, workOrderDetail, workCode, moneyTypeId]);
-
-  const handleMoneyRequestSubmit = useCallback(
-    async (amountVal: number, commentVal: string) => {
-      if (!permissions?.isRequestMoney) {
-        toast.error("Xatolik", "Пул бериш учун рухсат йўқ");
-        return;
-      }
-      if (!work?.id) {
-        toast.error("Xatolik", "Иш ID топилмади");
-        return;
-      }
-
-      try {
-        const payRequest: PayWorkOrderRequest = {
-          id: work.id,
-          amount: amountVal,
-          comment: commentVal || "",
-        };
-        await payWorkOrder(payRequest);
-
-        if (work?.id) {
-          const updatedDetail = await getWorkOrder(work.id);
-          setWorkOrderDetail(updatedDetail);
-          try {
-            const response = await getWorkOrderPrePayments(work.id);
-            const payments = response.data || [];
-            setPrePayments(payments);
-            const sum = payments.reduce(
-              (acc: number, item: PrePaymentItem) => acc + (item.amount || 0),
-              0,
-            );
-            setPrePaymentsSum(sum);
-            const totalPrice =
-              (updatedDetail.amount || 0) * (updatedDetail.unitPrice || 0);
-            const paidAmount = updatedDetail.prePaymentAmount || 0;
-            setPrePaymentsRest(totalPrice - paidAmount);
-          } catch (error) {
-            console.error("Error refreshing pre-payments:", error);
-          }
-        }
-        onSuccessRef.current?.();
-      } catch (error: any) {
-        console.error("Error paying work order:", error);
-        throw error;
-      }
-    },
-    [permissions, work, toast],
-  );
-
   const handleSpendResources = useCallback(async () => {
     if (
       !work ||
@@ -1449,8 +1360,6 @@ export function useEditWorkOrderModal({
     prePaymentsError,
     prePaymentsSum,
     prePaymentsRest,
-    moneyRequestOpen,
-    setMoneyRequestOpen,
     returnModalOpen,
     setReturnModalOpen,
     selectedReturnItem,
@@ -1483,8 +1392,6 @@ export function useEditWorkOrderModal({
     handleImageUpload,
     handleRemoveFile,
     handleFileDownload,
-    workItemForMoneyRequest,
-    handleMoneyRequestSubmit,
     handleSpendResources,
     handleStatusChange,
     handleCreateBrigadir,

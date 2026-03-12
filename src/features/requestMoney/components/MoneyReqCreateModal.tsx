@@ -131,12 +131,12 @@ export const MoneyReqCreateModal = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{isEditing ? "Пул бериш" : "Пул сўраш"}</DialogTitle>
+      <DialogContent className="max-w-md max-h-[90vh] flex flex-col p-6">
+        <DialogHeader className="flex-shrink-0">
+          <DialogTitle>{isEditing ? "Пул бериш" : "Пул сўраш "}</DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4 py-4">
+        <div className="space-y-4 py-4 flex-1 min-h-0 overflow-y-auto">
           <div className="grid grid-cols-1 gap-4">
             <div>
               <Label htmlFor="building">Объект</Label>
@@ -361,7 +361,7 @@ export const MoneyReqCreateModal = ({
           )}
         </div>
 
-        <DialogFooter>
+        <DialogFooter className="flex-shrink-0 border-t pt-4 mt-2">
           <Button variant="outline" onClick={onClose}>
             Бекор қилиш
           </Button>
@@ -370,7 +370,7 @@ export const MoneyReqCreateModal = ({
             disabled={disableSave}
             className="bg-[#635bff] hover:bg-[#7200e0] text-white disabled:opacity-50 disabled:pointer-events-none"
           >
-            {`${isEditing ? "Тўлаш" : "Пул сўраш"}`}
+            Тўлаш
           </Button>
         </DialogFooter>
       </DialogContent>

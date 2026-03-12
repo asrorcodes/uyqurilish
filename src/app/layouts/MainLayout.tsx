@@ -138,7 +138,7 @@ const MainLayout = memo(function MainLayout() {
   const toast = useAppToast();
   const { toast: toastWithNode } = useToast();
 
-  // PTO uchun global WebSocket notification'larni ishga tushirish
+  // Barcha rollar uchun global WebSocket notification'larni ishga tushirish
   useWebSocketNotifications();
 
   useEffect(() => {
