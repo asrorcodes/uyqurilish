@@ -8,49 +8,54 @@
  * - BuildingDialog: yaratish/tahrirlash
  * - BuildingDeleteConfirmDialog: o'chirish tasdiqlash
  */
-import { Plus, Folder, LogOut } from 'lucide-react';
-import { useState, useCallback } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { useAppToast } from '@/components/common/Toast';
-import { useNavigate } from 'react-router-dom';
-import { useAuthStore } from '@/features/auth/store/useAuthStore';
-import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
-import { useBuildings } from '../hooks/useBuildings';
-import { useBuildingSectionsCounts } from '../hooks/useBuildingSectionsCounts';
-import { BuildingDialog } from './BuildingDialog';
-import { ObjectCard } from './ObjectCard';
-import { ObjectsPageLoadingState } from './ObjectsPageLoadingState';
-import { ObjectsPageErrorState } from './ObjectsPageErrorState';
-import { BuildingDeleteConfirmDialog } from './BuildingDeleteConfirmDialog';
-import { useMoneyTypesQuery } from '@/features/employees/hooks/useEmployees';
-import { NotificationBell } from '@/components/websocket/NotificationBell';
+import { Plus, Folder, LogOut } from "lucide-react";
+import { useState, useCallback } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useAppToast } from "@/components/common/Toast";
+import { useNavigate } from "react-router-dom";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
+import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
+import { useBuildings } from "../hooks/useBuildings";
+import { useBuildingSectionsCounts } from "../hooks/useBuildingSectionsCounts";
+import { BuildingDialog } from "./BuildingDialog";
+import { ObjectCard } from "./ObjectCard";
+import { ObjectsPageLoadingState } from "./ObjectsPageLoadingState";
+import { ObjectsPageErrorState } from "./ObjectsPageErrorState";
+import { BuildingDeleteConfirmDialog } from "./BuildingDeleteConfirmDialog";
+import { useMoneyTypesQuery } from "@/features/employees/hooks/useEmployees";
+import { NotificationBell } from "@/components/websocket/NotificationBell";
 import {
   buildingCreate,
   buildingUpdate,
   buildingDelete,
-} from '../api/buildingApi';
+} from "../api/buildingApi";
 import type {
   BuildingItem,
   BuildingCreateRequest,
   BuildingUpdateRequest,
-} from '../types/building';
+} from "../types/building";
 
 const ObjectsPage = () => {
   const toast = useAppToast();
   const navigate = useNavigate();
   const { user, logout } = useAuthStore();
-  const isPTO = user?.roles?.includes('PTO');
+  const isPTO = user?.roles?.includes("PTO");
+  const isAccountant = user?.roles?.includes("ACCOUNTANT");
   const [showPtoLogoutDialog, setShowPtoLogoutDialog] = useState(false);
 
   // ========== Qidiruv ==========
-  const [searchText, setSearchText] = useState('');
+  const [searchText, setSearchText] = useState("");
 
   // ========== Dialog state ==========
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingBuilding, setEditingBuilding] = useState<BuildingItem | null>(null);
+  const [editingBuilding, setEditingBuilding] = useState<BuildingItem | null>(
+    null,
+  );
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [deletingBuilding, setDeletingBuilding] = useState<BuildingItem | null>(null);
+  const [deletingBuilding, setDeletingBuilding] = useState<BuildingItem | null>(
+    null,
+  );
 
   // ========== Ma'lumotlar ==========
   const [page] = useState(0);
@@ -70,27 +75,36 @@ const ObjectsPage = () => {
     setDialogOpen(true);
   }, []);
 
-  const handleEdit = useCallback((building: BuildingItem, e: React.MouseEvent) => {
+  const handleEdit = useCallback(
+    (building: BuildingItem, e: React.MouseEvent) => {
       e.stopPropagation();
       setEditingBuilding(building);
       setDialogOpen(true);
-  }, []);
+    },
+    [],
+  );
 
-  const handleDelete = useCallback((building: BuildingItem, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setDeletingBuilding(building);
-    setDeleteDialogOpen(true);
-  }, []);
+  const handleDelete = useCallback(
+    (building: BuildingItem, e: React.MouseEvent) => {
+      e.stopPropagation();
+      setDeletingBuilding(building);
+      setDeleteDialogOpen(true);
+    },
+    [],
+  );
 
   const handleDeleteConfirm = useCallback(async () => {
     if (!deletingBuilding) return;
     try {
       await buildingDelete(deletingBuilding.id);
-      toast.success('Muvaffaqiyatli', "Obyekt o'chirildi");
+      toast.success("Muvaffaqiyatli", "Obyekt o'chirildi");
       await refetch();
     } catch (err: unknown) {
       const e = err as { response?: { data?: { message?: string } } };
-      toast.error('Xatolik', e?.response?.data?.message ?? "O'chirishda xatolik");
+      toast.error(
+        "Xatolik",
+        e?.response?.data?.message ?? "O'chirishda xatolik",
+      );
     } finally {
       setDeletingBuilding(null);
     }
@@ -98,7 +112,7 @@ const ObjectsPage = () => {
 
   const handleCardClick = useCallback(
     (buildingId: number) => navigate(`/objects/${buildingId}`),
-    [navigate]
+    [navigate],
   );
 
   const handleDialogClose = useCallback(() => {
@@ -111,21 +125,21 @@ const ObjectsPage = () => {
       if (editingBuilding) {
         const result = await buildingUpdate(editingBuilding.id, data);
         if (result) {
-          toast.success('Muvaffaqiyatli', 'Obyekt yangilandi');
+          toast.success("Muvaffaqiyatli", "Obyekt yangilandi");
           await refetch();
           return { success: true };
         }
-        return { success: false, error: 'Yangilashda xatolik' };
+        return { success: false, error: "Yangilashda xatolik" };
       }
       const result = await buildingCreate(data);
       if (result) {
-        toast.success('Muvaffaqiyatli', "Obyekt qo'shildi");
+        toast.success("Muvaffaqiyatli", "Obyekt qo'shildi");
         await refetch();
         return { success: true };
       }
       return { success: false, error: "Qo'shishda xatolik" };
     },
-    [editingBuilding, toast, refetch]
+    [editingBuilding, toast, refetch],
   );
 
   // ========== Early return: loading / error ==========
@@ -153,13 +167,15 @@ const ObjectsPage = () => {
           </div>
           <div className="flex items-center gap-3">
             {isPTO && <NotificationBell />}
-            <Button
-              onClick={handleAddNew}
-              className="flex items-center gap-2 bg-[#635bff] hover:bg-[#5548e6] text-white h-9"
-            >
-              <Plus size={16} />
-              Янги объект
-            </Button>
+            {!isAccountant && (
+              <Button
+                onClick={handleAddNew}
+                className="flex items-center gap-2 bg-[#635bff] hover:bg-[#5548e6] text-white h-9"
+              >
+                <Plus size={16} />
+                Янги объект
+              </Button>
+            )}
             {isPTO && (
               <Button
                 variant="outline"
@@ -204,7 +220,7 @@ const ObjectsPage = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {buildings.map((building) => (
             <ObjectCard
-                key={building.id}
+              key={building.id}
               building={building}
               sectionsCount={sectionsCounts[building.id] ?? 0}
               onCardClick={handleCardClick}

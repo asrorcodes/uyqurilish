@@ -35,8 +35,6 @@ const formatCurrency = (value: number | undefined | null) => {
 };
 
 export const StaffsPage = () => {
-  const [page, setPage] = useState(0);
-  const [size, _setSize] = useState(15);
   const [search, setSearch] = useState("");
   const [buildingIds, setBuildingIds] = useState<string[]>([]);
 
@@ -51,9 +49,16 @@ export const StaffsPage = () => {
 
   const { buildings } = useUserBuildings();
 
-  const { data, isLoading, error, refetch } = useStaffs({
-    page,
-    size,
+  const {
+    staffs,
+    isLoading,
+    loadingMore,
+    hasMore,
+    error,
+    refetch,
+    observerRef,
+  } = useStaffs({
+    size: 20,
     search: search || undefined,
     buildingId: buildingIds.length > 0 ? buildingIds.join(",") : undefined,
   });
@@ -179,17 +184,17 @@ export const StaffsPage = () => {
   }
 
   return (
-    <div className="w-full flex flex-col h-full bg-gray-50 pb-20 overflow-hidden">
+    <div className="w-full flex flex-col h-full bg-gray-50 overflow-hidden">
       <div className="flex-shrink-0 flex items-center justify-between w-full gap-2 py-4 px-6 bg-white border-b border-gray-200">
         <div className="flex items-center gap-2">
-          {selectedRowIds.length > 0 && (
-            <Button
-              className="bg-[#1a237e] hover:bg-[#1a237e]/90 text-white"
-              onClick={() => setPayModalOpen(true)}
-            >
-              Пул бериш ({selectedRowIds.length})
-            </Button>
-          )}
+          <Button
+            className="bg-[#1a237e] hover:bg-[#1a237e]/90 text-white disabled:cursor-not-allowed disabled:opacity-50 disabled:pointer-events-auto"
+            onClick={() => setPayModalOpen(true)}
+            disabled={selectedRowIds.length === 0 || isLoading}
+          >
+            Пул бериш ({selectedRowIds.length})
+          </Button>
+
           <div className="w-[250px]">
             <MultiSelectEditableCombobox
               values={buildingIds}
@@ -199,7 +204,6 @@ export const StaffsPage = () => {
               }))}
               onChange={(vals) => {
                 setBuildingIds(vals);
-                setPage(0);
               }}
               placeholder="Объектлар"
               searchPlaceholder="Излаш..."
@@ -212,7 +216,6 @@ export const StaffsPage = () => {
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
-              setPage(0);
             }}
             className="w-64 max-w-sm"
           />
@@ -236,32 +239,44 @@ export const StaffsPage = () => {
             </div>
           </div>
         ) : (
-          <DataTable
-            data={data?.data || []}
-            config={config}
-            selectedRows={selectedRowIds}
-            onSelectRow={(id) =>
-              setSelectedRowIds((prev) =>
-                prev.includes(id as number)
-                  ? prev.filter((i) => i !== id)
-                  : [...prev, id as number],
-              )
-            }
-            onSelectAll={(checked) =>
-              setSelectedRowIds(
-                checked ? data?.data?.map((d) => d.id) || [] : [],
-              )
-            }
-            selectAll={
-              (data?.data?.length || 0) > 0 &&
-              selectedRowIds.length === (data?.data?.length || 0)
-            }
-          />
-        )}
-      </div>
+          <div className="flex flex-col">
+            <DataTable
+              data={staffs}
+              config={config}
+              selectedRows={selectedRowIds}
+              onSelectRow={(id) =>
+                setSelectedRowIds((prev) =>
+                  prev.includes(id as number)
+                    ? prev.filter((i) => i !== id)
+                    : [...prev, id as number],
+                )
+              }
+              onSelectAll={(checked) =>
+                setSelectedRowIds(
+                  checked ? staffs.map((d: StaffItem) => d.id) || [] : [],
+                )
+              }
+              selectAll={
+                (staffs.length || 0) > 0 &&
+                selectedRowIds.length === (staffs.length || 0)
+              }
+            />
 
-      <div className="flex justify-between items-center px-6 mt-[-10px]">
-        <div className="text-sm text-gray-500"></div>
+            {hasMore && !isLoading && staffs.length > 0 && (
+              <div
+                ref={observerRef}
+                className="flex items-center justify-center py-4 min-h-[60px]"
+              >
+                {loadingMore && (
+                  <div className="flex items-center gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin text-[#635bff]" />
+                    <span className="text-sm text-gray-600">Юкланмоқда...</span>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <StaffHistoryModal
@@ -274,7 +289,9 @@ export const StaffsPage = () => {
       <PayStaffsModal
         open={payModalOpen}
         onOpenChange={setPayModalOpen}
-        staffs={data?.data?.filter((s) => selectedRowIds.includes(s.id)) || []}
+        staffs={
+          staffs.filter((s: StaffItem) => selectedRowIds.includes(s.id)) || []
+        }
         onSuccess={() => {
           setSelectedRowIds([]);
           refetch();

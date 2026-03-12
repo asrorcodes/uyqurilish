@@ -183,7 +183,7 @@ export const CreateWorkerDialog = ({
               disabled={
                 isSubmitting || !fullName || phoneNumber.length < 13 || !job
               }
-              className="bg-[#8b98a5] hover:bg-[#73818f] text-white"
+              className="bg-[#635bff] hover:bg-[#7200e0] text-white"
             >
               {isSubmitting ? (
                 <>
