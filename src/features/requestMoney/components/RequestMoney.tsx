@@ -341,14 +341,31 @@ const RequestMoney = () => {
     [handleEdit, handleStatusChange, isSupplier],
   );
 
-  // Notification Pending ID келганда, pending рўйхатидан топиб, детал модални очиш
+  // Notification Pending ID келганда:
+  // 1) Агар pending рўйхатидан mos item топилса → handleEdit(item)
+  // 2) Агар топилмаса → RequestMoneyDetailModal'ни тўғридан-тўғри ID бўйича очиш
   useEffect(() => {
     if (!notificationPendingId) return;
+
     const item = pending.find((p) => p.id === notificationPendingId);
-    if (!item) return;
-    handleEdit(item);
+
+    if (item) {
+      handleEdit(item);
+    } else {
+      setDetailRequestId(notificationPendingId);
+      setDetailStatus(null);
+      setDetailModalOpen(true);
+    }
+
     setNotificationPendingId(null);
-  }, [notificationPendingId, pending, handleEdit]);
+  }, [
+    notificationPendingId,
+    pending,
+    handleEdit,
+    setDetailModalOpen,
+    setDetailRequestId,
+    setDetailStatus,
+  ]);
 
   const moneysOptions = moneyTypes.map((m) => ({
     label: m.code,

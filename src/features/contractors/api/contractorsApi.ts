@@ -338,6 +338,7 @@ export interface CounterPartiesRequestItem {
 export interface CounterPartiesRequestBody {
   items: CounterPartiesRequestItem[];
   comment: string;
+  path: string;
 }
 
 export const postCounterPartiesRequest = async (

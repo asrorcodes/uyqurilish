@@ -122,6 +122,26 @@ export const NotificationBell = memo(function NotificationBell() {
                       return;
                     }
 
+                    if (
+                      url.startsWith("/request-money?type=COUNTER_PARTY/pending") &&
+                      sourceId
+                    ) {
+                      navigate("/request-money?type=COUNTER_PARTY", {
+                        state: {
+                          openPendingFromNotificationId: sourceId,
+                        },
+                      });
+                      return;
+                    }
+
+                    if (
+                      url.startsWith("/resource-board/requests") &&
+                      sourceId
+                    ) {
+                      navigate(`/resource-board?open=${sourceId}`);
+                      return;
+                    }
+
                     navigate(url);
                   };
 

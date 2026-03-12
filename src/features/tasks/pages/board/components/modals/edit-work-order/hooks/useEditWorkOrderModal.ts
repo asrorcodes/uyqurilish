@@ -504,6 +504,7 @@ export function useEditWorkOrderModal({
           comment: requestNote ?? "",
           items: itemsPayload,
         },
+        path: "/resource-board/requests",
       });
       toast.success("Муваффақиятли", "Заявка юборилди");
       setRequestOpen(false);

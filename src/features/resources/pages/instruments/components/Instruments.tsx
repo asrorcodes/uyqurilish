@@ -605,7 +605,10 @@ const Instruments = () => {
         },
       };
 
-      await api.post("/requisitions", payload);
+      await api.post("/requisitions", {
+        ...payload,
+        path: "/resource-board/requests",
+      });
       toast.success("Муваффақиятли", "Заявка юборилди");
       setRequestOpen(false);
       setRequestItems([]);
