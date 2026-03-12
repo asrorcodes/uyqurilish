@@ -39,6 +39,8 @@ import {
   type MaterialInitialValues,
 } from "../../materials/components/MaterialDialog";
 import { getResourceTypeById } from "@/features/resources/api/resourceBoardApi";
+import { useToast } from "@/hooks/use-toast";
+import { showRequisitionSuccessToast } from "@/components/common/RequisitionSuccessToastContent";
 
 function getTodayDate() {
   const today = new Date();
@@ -51,6 +53,8 @@ function getTodayDate() {
 const Instruments = () => {
   const toast = useAppToast();
   const { user } = useAuthStore();
+  const { toast: toastWithNode } = useToast();
+
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const data = useInstrumentsData({ scrollRootRef: scrollContainerRef });
@@ -603,10 +607,14 @@ const Instruments = () => {
           comment: requestNote ?? "",
           items,
         },
+        path: "/resource-board/requests",
       };
 
-      await api.post("/requisitions", payload);
-      toast.success("Муваффақиятли", "Заявка юборилди");
+      const res = await api.post<{ data: number }>("/requisitions", {
+        ...payload,
+        path: "/resource-board/requests",
+      });
+      showRequisitionSuccessToast(toastWithNode, res.data.data);
       setRequestOpen(false);
       setRequestItems([]);
       setRequestQty({});

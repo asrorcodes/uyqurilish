@@ -31,7 +31,7 @@ export function TruncatedTextWithTooltip({
   maxLength = 25,
   className = "",
   side = "top",
-  contentClassName = "max-w-xs break-words",
+  contentClassName = "max-w-xs break-words bg-gray-900 text-white px-2 py-1 rounded-md shadow-lg",
   sideOffset = 0,
   translateX = 0,
 }: TruncatedTextWithTooltipProps) {

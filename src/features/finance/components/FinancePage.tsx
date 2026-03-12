@@ -7,7 +7,7 @@ import { Trash2, Save, X, Loader2 } from "lucide-react";
 import { useState, useMemo, useCallback, useRef } from "react";
 import { DataTable } from "@/components/common/DataTable";
 import { useAppToast } from "@/components/common/Toast";
-import { useTags } from "../hooks/useFinance";
+import { useTags, useTransactionSources } from "../hooks/useFinance";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
 import { useMoneyTypesQuery } from "@/features/employees/hooks/useEmployees";
 import { uploadDocument } from "../api/financeApi";
@@ -23,6 +23,7 @@ import { FinancePageLoadingState } from "./FinancePageLoadingState";
 import { FinancePageErrorState } from "./FinancePageErrorState";
 import { FinanceEmptyState } from "./FinanceEmptyState";
 import { FinanceDeleteConfirmDialog } from "./FinanceDeleteConfirmDialog";
+import { FinanceImportExcelDialog } from "./FinanceImportExcelDialog";
 import { useFinanceFilters } from "../hooks/useFinanceFilters";
 import { useFinanceTransactions } from "../hooks/useFinanceTransactions";
 import { useFinanceTableConfig } from "../config/financeTableConfig";
@@ -74,6 +75,7 @@ const FinancePage = () => {
     useState(false);
   const [currencyConversionDialogOpen, setCurrencyConversionDialogOpen] =
     useState(false);
+  const [importExcelDialogOpen, setImportExcelDialogOpen] = useState(false);
   const [conversionInitialData, setConversionInitialData] = useState<{
     buildingId?: number | null;
     moneyTypeId?: number | null;
@@ -120,6 +122,7 @@ const FinancePage = () => {
   const { data: moneyTypes = [] } = useMoneyTypesQuery();
   const { employees } = useEmployees({ page: 0, size: 1000 });
   const { tags, refetch: refetchTags } = useTags();
+  const { sources, refetch: refetchSources } = useTransactionSources();
 
   const tagOptions = useMemo(() => {
     if (!tags || tags.length === 0) return [];
@@ -129,6 +132,15 @@ const FinancePage = () => {
       value: tag.name, // yoki tag.id.toString() ishlatishingiz mumkin
     }));
   }, [tags]);
+
+  const sourceOptions = useMemo(() => {
+    if (!sources || sources.length === 0) return [];
+
+    return sources.map((source) => ({
+      label: source,
+      value: source,
+    }));
+  }, [sources]);
 
   // ========== CRUD & file/tag handlers ==========
   const createTransaction = useCallback(
@@ -234,32 +246,6 @@ const FinancePage = () => {
 
   const handleAddNew = useCallback(() => {
     setDialogOpen(true);
-    // const newId = Math.min(...transactions.map((t) => t.id), 0) - 1;
-    // const initialIso = getDefaultTransactionDate();
-
-    // const newTransaction: TransactionItem = {
-    //   id: newId,
-    //   type: "INCOME",
-    //   date: initialIso,
-    //   comment: null,
-    //   amount: "",
-    //   moneyType: "UZS",
-    //   moneyTypeId: 1,
-    //   tags: [],
-    //   userName: "",
-    //   userId: null,
-    //   buildingName: "",
-    //   buildingId: null,
-    //   status: "ACCEPTED",
-    //   files: [],
-    // };
-
-    // setEditingData((prev) => ({ ...prev, [newId]: newTransaction }));
-    // setModifiedRows((prev) => [...prev, newId]);
-    // toast.success(
-    //   "Yangi qator qo'shildi",
-    //   "Ma'lumotlarni to'ldiring va saqlang",
-    // );
   }, [transactions, toast]);
 
   const handleCellEdit = useCallback(
@@ -504,10 +490,18 @@ const FinancePage = () => {
     [tableConfig, actions, handleEdit],
   );
 
-  // ========== Loading / error are now handled within the container ==========
-
   return (
     <div className="w-full flex flex-col bg-gray-50">
+      {(metadata?.other && metadata.other.length > 0) || totalCount > 0 ? (
+        <div className="bg-white px-4 border-b">
+          <TotalsFooter
+            totals={metadata?.other || []}
+            totalCount={totalCount}
+            displayedCount={transactions.length}
+          />
+        </div>
+      ) : null}
+
       <div
         ref={filtersRef}
         className="flex-shrink-0 flex items-center w-full gap-2 py-2 sticky top-0 z-10 bg-white border-b-2 border-gray-400"
@@ -566,6 +560,7 @@ const FinancePage = () => {
           total={undefined}
           onPageChange={undefined}
           onSizeChange={undefined}
+          onImportExcelClick={() => setImportExcelDialogOpen(true)}
         />
       </div>
 
@@ -611,36 +606,6 @@ const FinancePage = () => {
                 </div>
               )}
             </div>
-
-            {/* Totals Footer + pastki statistika */}
-            {(metadata?.other && metadata.other.length > 0) ||
-            totalCount > 0 ? (
-              <div className="border-t border-gray-200 bg-white/80 backdrop-blur-sm px-4 py-3 space-y-2">
-                {metadata?.other && metadata.other.length > 0 && (
-                  <TotalsFooter totals={metadata.other} className="pt-0" />
-                )}
-                {totalCount > 0 && (
-                  <div className="flex items-center justify-between text-sm text-gray-600">
-                    <span>
-                      Кўрсатилмоқда{" "}
-                      <span className="font-semibold text-gray-900">
-                        {transactions.length}
-                      </span>{" "}
-                      /{" "}
-                      <span className="font-semibold text-gray-900">
-                        {totalCount}
-                      </span>{" "}
-                      транзакция
-                    </span>
-                    {!hasMore && transactions.length > 0 && (
-                      <span className="text-xs text-gray-500">
-                        Барча маълумотлар кўрсатилди
-                      </span>
-                    )}
-                  </div>
-                )}
-              </div>
-            ) : null}
           </>
         )}
       </div>
@@ -663,6 +628,17 @@ const FinancePage = () => {
         open={deleteDialog.open}
         onOpenChange={(open) => setDeleteDialog((prev) => ({ ...prev, open }))}
         onConfirm={confirmDelete}
+      />
+
+      <FinanceImportExcelDialog
+        open={importExcelDialogOpen}
+        onOpenChange={setImportExcelDialogOpen}
+        buildings={buildings}
+        onSuccess={() => {
+          refetch();
+          refetchTags();
+          refetchSources();
+        }}
       />
 
       {/* Currency Conversion Dialog */}
@@ -696,6 +672,7 @@ const FinancePage = () => {
         responsiblePersons={employees}
         moneyTypes={moneyTypes}
         tagOptions={tagOptions}
+        sourceOptions={sourceOptions}
         initialData={selectedTransaction}
         onConvert={(buildingId, moneyTypeId, amount) => {
           setConversionInitialData({ buildingId, moneyTypeId, amount });
@@ -718,6 +695,8 @@ const FinancePage = () => {
             if (result.success) {
               toast.success("Muvaffaqiyatli", "Transaction qo'shildi");
               refetch();
+              refetchTags();
+              refetchSources();
             }
           }
         }}

@@ -97,6 +97,7 @@ export function useMoveToProgressSubmit({
         status: "IN_PROGRESS",
         comment: form.comment || null,
         resources: [],
+        path: "/tasks/board/movetoprogress",
       };
 
       const res = await createWorkOrder(requestData);

@@ -8,12 +8,12 @@ import {
   tagsGet,
   type TransactionsParams,
 } from "../api/financeApi";
-import type { 
-  TransactionItem, 
+import type {
+  TransactionItem,
   TransactionMetadata,
   TransactionCreateRequest,
   TransactionUpdateRequest,
-  TagItem 
+  TagItem,
 } from "../types/index";
 
 // ======================================
@@ -40,7 +40,10 @@ export const useTransactions = (params: TransactionsParams) => {
       setMetadata(res.metadata);
     } catch (err: any) {
       console.error("API Error:", err);
-      const errorMessage = err?.response?.data?.message || err.message || "Ma'lumot yuklashda xatolik yuz berdi";
+      const errorMessage =
+        err?.response?.data?.message ||
+        err.message ||
+        "Ma'lumot yuklashda xatolik yuz berdi";
       setError(errorMessage);
       setTransactions([]);
     } finally {
@@ -75,19 +78,28 @@ export const useTransactions = (params: TransactionsParams) => {
       return { success: true };
     } catch (err: any) {
       console.error("Create Error:", err);
-      const errorMessage = err?.response?.data?.message || err.message || "Transaction qo'shishda xatolik";
+      const errorMessage =
+        err?.response?.data?.message ||
+        err.message ||
+        "Transaction qo'shishda xatolik";
       return { success: false, error: errorMessage };
     }
   };
 
-  const updateTransaction = async (id: number, data: TransactionUpdateRequest) => {
+  const updateTransaction = async (
+    id: number,
+    data: TransactionUpdateRequest,
+  ) => {
     try {
       await transactionUpdate(id, data);
       await fetchTransactions();
       return { success: true };
     } catch (err: any) {
       console.error("Update Error:", err);
-      const errorMessage = err?.response?.data?.message || err.message || "Transaction yangilashda xatolik";
+      const errorMessage =
+        err?.response?.data?.message ||
+        err.message ||
+        "Transaction yangilashda xatolik";
       return { success: false, error: errorMessage };
     }
   };
@@ -99,7 +111,10 @@ export const useTransactions = (params: TransactionsParams) => {
       return { success: true };
     } catch (err: any) {
       console.error("Delete Error:", err);
-      const errorMessage = err?.response?.data?.message || err.message || "Transaction o'chirishda xatolik";
+      const errorMessage =
+        err?.response?.data?.message ||
+        err.message ||
+        "Transaction o'chirishda xatolik";
       return { success: false, error: errorMessage };
     }
   };
@@ -135,12 +150,53 @@ export const useTagsQuery = () => {
 };
 
 export const useTags = () => {
-  const { data: tags = [], isLoading: loading, error: queryError, refetch } = useTagsQuery();
+  const {
+    data: tags = [],
+    isLoading: loading,
+    error: queryError,
+    refetch,
+  } = useTagsQuery();
   return {
     tags,
     loading,
-    error: queryError ? (queryError as Error)?.message ?? "Taglar yuklashda xatolik" : null,
+    error: queryError
+      ? ((queryError as Error)?.message ?? "Taglar yuklashda xatolik")
+      : null,
     refetch,
   };
 };
 
+// ======================================
+// TRANSACTION SOURCES HOOK
+// ======================================
+
+const FINANCE_SOURCES_KEY = ["finance", "sources"] as const;
+
+export const useTransactionSourcesQuery = () => {
+  return useQuery<string[]>({
+    queryKey: FINANCE_SOURCES_KEY,
+    queryFn: async () => {
+      const { transactionsSourcesGet } = await import("../api/financeApi");
+      const res = await transactionsSourcesGet();
+      return res.data ?? [];
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+};
+
+export const useTransactionSources = () => {
+  const {
+    data: sources = [],
+    isLoading: loading,
+    error: queryError,
+    refetch,
+  } = useTransactionSourcesQuery();
+  return {
+    sources,
+    loading,
+    error: queryError
+      ? ((queryError as Error)?.message ?? "Manbalarni yuklashda xatolik")
+      : null,
+    refetch,
+  };
+};

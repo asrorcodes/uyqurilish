@@ -1,4 +1,4 @@
-import { Plus, Search } from "lucide-react";
+import { Plus, Search, Eye } from "lucide-react";
 import { useState, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { useAppToast } from "@/components/common/Toast";
 import { useDynamicHeight } from "@/hooks/useDynamicHeight";
 import { RequestMoneyModal } from "./RequestMoneyModal";
 import { CreateContractorModal } from "./CreateContractorModal";
+import { PaymentHistoryModal } from "./PaymentHistoryModal";
 
 const ContractorsPage = () => {
   const toast = useAppToast();
@@ -17,6 +18,7 @@ const ContractorsPage = () => {
   const { user } = useAuthStore();
   const isWarehouseman = user?.roles?.includes("WAREHOUSEMAN");
   const isAccountant = user?.roles?.includes("ACCOUNTANT");
+
   const [page] = useState(0);
   const [size] = useState(20);
 
@@ -79,6 +81,11 @@ const ContractorsPage = () => {
     moneyTypeId: null as number | null,
   });
   const [requestMoneyModalOpen, setRequestMoneyModalOpen] = useState(false);
+  const [paymentHistoryModalOpen, setPaymentHistoryModalOpen] = useState(false);
+  const [paymentHistoryContractorId, setPaymentHistoryContractorId] = useState<
+    number | null
+  >(null);
+  const [paymentHistoryLabel, setPaymentHistoryLabel] = useState<string>("");
 
   const handleCreateContractor = () => {
     setCreateModalOpen(true);
@@ -153,6 +160,7 @@ const ContractorsPage = () => {
         ? [{ id: "balance", label: "Баланс", width: 120 }]
         : []),
       { id: "loan", label: "Қарз", width: 120 },
+      ...(isAccountant ? [{ id: "eye", label: "", width: 48 }] : []),
     ],
     [isAccountant],
   );
@@ -268,8 +276,32 @@ const ContractorsPage = () => {
             </colgroup>
             <thead>
               <tr className="border-b bg-gray-50">
-                <th className="py-4  px-2 text-center font-semibold text-sm text-gray-700 w-16">
-                  N#
+                <th className="py-4 px-2 text-center font-semibold text-sm text-gray-700 w-16">
+                  <div className="flex items-center justify-center gap-2">
+                    <span>N#</span>
+                    {!isAccountant && (
+                      <>
+                        <Checkbox
+                          checked={
+                            filteredContractors.length > 0 &&
+                            selectedIds.length === filteredContractors.length
+                          }
+                          onCheckedChange={(checked) => {
+                            if (checked) {
+                              setSelectedIds(
+                                filteredContractors.map((c) => c.id),
+                              );
+                            } else {
+                              setSelectedIds([]);
+                            }
+                          }}
+                          aria-label="Барчасини танлаш"
+                          className="h-4 w-4 border-2 border-gray-400 data-[state=checked]:bg-[#635bff] data-[state=checked]:border-[#635bff] text-white"
+                        />
+                        <div className="w-8 h-8" />
+                      </>
+                    )}
+                  </div>
                 </th>
                 {tableColumns.map((col) => (
                   <th
@@ -318,11 +350,9 @@ const ContractorsPage = () => {
                     key={contractor.id}
                     className={`border-b ${!isAccountant ? "hover:bg-gray-50 cursor-pointer" : ""}`}
                     onClick={() => {
-                      if (!isAccountant) {
-                        navigate(`/contractors/${contractor.id}`, {
-                          state: { contractor },
-                        });
-                      }
+                      navigate(`/contractors/${contractor.id}`, {
+                        state: { contractor },
+                      });
                     }}
                     role="button"
                     tabIndex={0}
@@ -414,6 +444,25 @@ const ContractorsPage = () => {
                         maximumFractionDigits: 0,
                       })}
                     </td>
+                    {isAccountant && (
+                      <td
+                        className="py-2 px-2 text-center align-middle"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPaymentHistoryContractorId(contractor.id);
+                          setPaymentHistoryLabel(
+                            contractor.name ?? `#${contractor.id}`,
+                          );
+                          setPaymentHistoryModalOpen(true);
+                        }}
+                      >
+                        <Eye
+                          size={18}
+                          strokeWidth={1.5}
+                          className="inline-block text-gray-600 opacity-80 hover:text-gray-900 cursor-pointer"
+                        />
+                      </td>
+                    )}
                   </tr>
                 ))
               )}
@@ -435,6 +484,14 @@ const ContractorsPage = () => {
         onOpenChange={setRequestMoneyModalOpen}
         selectedIds={selectedIds}
         onSuccess={() => setSelectedIds([])}
+      />
+
+      <PaymentHistoryModal
+        open={paymentHistoryModalOpen}
+        onOpenChange={setPaymentHistoryModalOpen}
+        counterpartyId={paymentHistoryContractorId ?? 0}
+        requisitionId={null}
+        requisitionLabel={paymentHistoryLabel}
       />
     </div>
   );

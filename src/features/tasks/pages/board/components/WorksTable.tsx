@@ -11,6 +11,7 @@ import {
   Clock,
   AlertCircle,
 } from "lucide-react";
+import { TruncatedTextWithTooltip } from "@/components/common/TruncatedTextWithTooltip";
 import type { WorksTableItem } from "../api/boardApi";
 import {
   Table,
@@ -229,7 +230,12 @@ export const WorksTable = memo(function WorksTable({
                         </TableCell>
                         <TableCell>
                           <div className="font-medium text-gray-900 group-hover:text-[#635bff] transition-colors">
-                            {item.workType}
+                            <TruncatedTextWithTooltip
+                              text={item.workType}
+                              maxLength={40}
+                              className="block truncate"
+                              side="top"
+                            />
                           </div>
                         </TableCell>
                         <TableCell className="text-right">

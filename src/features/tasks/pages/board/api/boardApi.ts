@@ -686,6 +686,8 @@ export interface CreateWorkOrderRequest {
     amount: number;
     moneyTypeId: number;
   }>;
+  /** WebSocket notification path (e.g. /tasks/board/movetoprogress) */
+  path?: string;
 }
 
 // Update work order (PUT request to /works/boards/orders/{id})
@@ -948,7 +950,7 @@ export const moveToProgress = async (
 };
 
 // Update work status (for moving between IN_PROGRESS, FINISHED, and ARCHIVED)
-// PATCH /works/boards/orders/{id}?status=COMPLETED | PENDING | ARCHIVED
+// PATCH /works/boards/orders/{id}?status=COMPLETED|PENDING|ARCHIVED&path=/tasks/board/closed-work
 export const updateWorkStatus = async (
   id: number,
   status: "IN_PROGRESS" | "COMPLETED" | "PENDING" | "ARCHIVED",
@@ -956,7 +958,12 @@ export const updateWorkStatus = async (
   const response = await api.patch<ActiveBoardApiItem>(
     `/works/boards/orders/${id}`,
     {},
-    { params: { status } },
+    {
+      params: {
+        status,
+        path: "/tasks/board/closed-work",
+      },
+    },
   );
 
   return transformActiveBoardItem(response.data);
@@ -1050,7 +1057,7 @@ export const getWorkReportByRequiredWorkId = async (
   return res.data;
 };
 
-// Upload document for work order (POST /files?type=WORK_ORDER&id={workOrderId}, form key: files)
+// Upload document for work order (POST /files?type=REQUIRED_WORK&id={workOrderId}, form key: files)
 export const uploadWorkOrderDocument = async (
   workOrderId: number,
   file: File,
@@ -1063,7 +1070,7 @@ export const uploadWorkOrderDocument = async (
     statusCode: number;
     metadata?: unknown;
   }>(`/files`, formData, {
-    params: { type: "WORK_ORDER", id: workOrderId },
+    params: { type: "REQUIRED_WORK", id: workOrderId },
     headers: { "Content-Type": "multipart/form-data" },
   });
   return res.data.data;
@@ -1111,6 +1118,8 @@ export interface CreateWorkRequest {
   end: string | null;
   comment?: string;
   resources?: CreateWorkResource[];
+  /** WebSocket notification path (e.g. /tasks/board/created-work) */
+  path?: string;
 }
 
 export interface CreateWorkResponse {
@@ -1256,6 +1265,36 @@ export const getResourceSelections = async (
 // REQUEST MONEY FOR SELECTED WORKS
 // ==========================================
 
+/** GET /works/boards/orders/selections/requests?ids=... — танланган ишлар учун пул сўраш модали маълумотлари */
+export interface SelectionRequestItem {
+  id: number;
+  fullName: string;
+  workType: string;
+  made: number | null;
+  rest: number;
+  amount: number;
+}
+
+export interface GetSelectionsRequestsResponse {
+  data: SelectionRequestItem[];
+  message: string | null;
+  statusCode: number;
+  metadata: unknown;
+  time: string;
+}
+
+export const getSelectionsRequests = async (
+  ids: number[],
+): Promise<SelectionRequestItem[]> => {
+  if (ids.length === 0) return [];
+  const params = new URLSearchParams();
+  ids.forEach((id) => params.append("ids", String(id)));
+  const res = await api.get<GetSelectionsRequestsResponse>(
+    `/works/boards/orders/selections/requests?${params.toString()}`,
+  );
+  return res.data.data ?? [];
+};
+
 export interface RequestMoneyItem {
   id: number;
   amount: number;
@@ -1274,6 +1313,11 @@ export const requestMoneyForSelectedWorks = async (
   const res = await api.post<RequestMoneyResponse>(
     "/works/boards/orders/requests",
     requests,
+    {
+      params: {
+        path: "/request-money?type=WORK_ORDER/pending",
+      },
+    },
   );
   return res.data;
 };
@@ -1319,32 +1363,6 @@ export const updateOrdersStatusBulk = async (
     "/works/boards/orders/status/all",
     items,
     { params: { status } },
-  );
-  return res.data;
-};
-
-// ==========================================
-// PAY WORK ORDER (POST /foreman/works/orders/pay)
-// ==========================================
-
-export interface PayWorkOrderRequest {
-  id: number;
-  comment: string;
-  amount: number;
-}
-
-export interface PayWorkOrderResponse {
-  data: any;
-  message: string | null;
-  statusCode: number;
-}
-
-export const payWorkOrder = async (
-  data: PayWorkOrderRequest,
-): Promise<PayWorkOrderResponse> => {
-  const res = await api.post<PayWorkOrderResponse>(
-    "/foreman/works/orders/pay",
-    data,
   );
   return res.data;
 };

@@ -1,13 +1,5 @@
 import { useMemo } from 'react';
-import {
-  DollarSign,
-  Plus,
-  Eye,
-  ImageIcon,
-  Trash2,
-  Save,
-  X,
-} from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { EditableCombobox } from '@/components/common/EditableCombobox';
 import {
   Select,
@@ -334,81 +326,11 @@ export const useWorkColumns = (
 
 export const useWorkActions = (
   modifiedRows: number[],
-  onSave: (id: number) => void,
-  onCancel: (id: number) => void,
-  onRequestMoney: (work: WorkItem) => void,
-  onAttachResource: (work: WorkItem) => void,
-  onViewReport: (work: WorkItem) => void,
-  onUploadImage: (work: WorkItem) => void,
   onDelete: (work: WorkItem) => void,
-  isRequestMoney: boolean,
-  canDelete: boolean,
-  isChief: boolean,
-  isAdmin: boolean
+  canDelete: boolean
 ): DataTableAction<WorkItem>[] => {
   return useMemo(
     () => [
-      {
-        label: 'Сақлаш',
-        icon: <Save size={18} className="text-green-600" />,
-        onClick: (row) => onSave(row.id),
-        show: (row) => modifiedRows.includes(row.id),
-      },
-      {
-        label: 'Бекор қилиш',
-        icon: <X size={18} className="text-red-600" />,
-        onClick: (row) => onCancel(row.id),
-        show: (row) => modifiedRows.includes(row.id),
-      },
-      {
-        label: 'Пул сўраш ',
-        icon: <DollarSign size={18} />,
-        onClick: onRequestMoney,
-        show: (row) => {
-          // Status REJECTED bo'lsa, dialog ochilmaydi
-          const statusUpper = (row.status || '').toUpperCase();
-          // Agar beriladigan summa (finance.rest) 0 bo'lsa, ko'rsatilmaydi
-          const restAmount = row.finance?.rest ?? 0;
-          return (
-            !modifiedRows.includes(row.id) &&
-            isRequestMoney &&
-            statusUpper !== 'REJECTED' &&
-            restAmount > 0
-          );
-        },
-      },
-      {
-        label: 'Ресурс бириктириш',
-        icon: <Plus size={18} />,
-        onClick: onAttachResource,
-        show: (row) => {
-          // Chief bo'lsa ko'rsatilmaydi
-          if (isChief) return false;
-          // Status REJECTED yoki COMPLETED bo'lsa, ko'rsatilmaydi
-          const statusUpper = (row.status || '').toUpperCase();
-          return (
-            !modifiedRows.includes(row.id) &&
-            statusUpper !== 'REJECTED' &&
-            statusUpper !== 'COMPLETED'
-          );
-        },
-      },
-      {
-        label: 'Иш ҳисоботини кўриш',
-        icon: <Eye size={18} />,
-        onClick: onViewReport,
-        show: (row) => !modifiedRows.includes(row.id),
-      },
-      {
-        label: 'Расм юклаш',
-        icon: <ImageIcon size={18} />,
-        onClick: onUploadImage,
-        show: (row) => {
-          // Chief bo'lsa ko'rsatilmaydi
-          if (isChief) return false;
-          return !modifiedRows.includes(row.id);
-        },
-      },
       {
         label: 'Ўчириш',
         icon: <Trash2 size={18} className="text-red-500" />,
@@ -416,19 +338,6 @@ export const useWorkActions = (
         show: (row) => canDelete && !modifiedRows.includes(row.id),
       },
     ],
-    [
-      modifiedRows,
-      onSave,
-      onCancel,
-      onRequestMoney,
-      onAttachResource,
-      onViewReport,
-      onUploadImage,
-      onDelete,
-      isRequestMoney,
-      canDelete,
-      isChief,
-      isAdmin,
-    ]
+    [modifiedRows, onDelete, canDelete]
   );
 };

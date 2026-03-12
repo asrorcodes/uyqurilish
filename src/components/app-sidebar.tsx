@@ -90,6 +90,7 @@ const allMenuItems = [
   { title: "Кирим-чиқим", url: "/finance", icon: ArrowLeftRight },
   { title: "Рухсатлар", url: "/permissions", icon: Shield },
   { title: "Контрагентлар", url: "/contractors", icon: Handshake },
+  { title: "Ишчилар", url: "/accountants", icon: Users },
   { title: "Созламалар", url: "/settings", icon: Settings },
 ];
 

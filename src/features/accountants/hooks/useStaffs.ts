@@ -1,0 +1,81 @@
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { getAccountantStaffs } from "../api/accountantsApi";
+import type { StaffsResponse } from "../types";
+import { useMemo, useEffect, useRef } from "react";
+
+interface UseStaffsParams {
+  size: number;
+  search?: string;
+  buildingId?: string | number;
+}
+
+export const useStaffs = ({ size, search, buildingId }: UseStaffsParams) => {
+  const observerRef = useRef<HTMLDivElement | null>(null);
+
+  const queryKey = useMemo(
+    () => ["accountant-staffs", { size, search, buildingId }],
+    [size, search, buildingId],
+  );
+
+  const {
+    data: staffsData,
+    isLoading,
+    isFetchingNextPage: loadingMore,
+    hasNextPage: hasMore,
+    fetchNextPage,
+    error,
+    refetch,
+  } = useInfiniteQuery<StaffsResponse, Error>({
+    queryKey,
+    queryFn: ({ pageParam }) =>
+      getAccountantStaffs({
+        page: pageParam as number,
+        size,
+        search,
+        buildingId,
+      }),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage) => {
+      const { page = 0, totalPages = 0 } = lastPage.metadata || {};
+      return page + 1 < totalPages ? page + 1 : undefined;
+    },
+    staleTime: 1000 * 60 * 5, // 5 minutes
+  });
+
+  const staffs = useMemo(
+    () => staffsData?.pages.flatMap((p) => p.data ?? []) ?? [],
+    [staffsData],
+  );
+
+  useEffect(() => {
+    const el = observerRef.current;
+    if (!el || !hasMore || isLoading || loadingMore) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (
+          entries[0]?.isIntersecting &&
+          hasMore &&
+          !isLoading &&
+          !loadingMore
+        ) {
+          fetchNextPage();
+        }
+      },
+      { threshold: 0.1 },
+    );
+
+    observer.observe(el);
+    return () => observer.unobserve(el);
+  }, [hasMore, isLoading, loadingMore, fetchNextPage]);
+
+  return {
+    staffs,
+    isLoading,
+    loadingMore,
+    hasMore,
+    error,
+    refetch,
+    observerRef,
+  };
+};

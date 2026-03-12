@@ -33,6 +33,8 @@ import {
 } from "@/features/tasks/pages/board/api/boardApi";
 import { api } from "@/shared/lib/axios";
 import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
+import { useWebSocketNotifications } from "@/components/websocket/hooks";
+import { NotificationBell } from "@/components/websocket/NotificationBell";
 
 // Sahifa nomlarini URL bilan bog'lab olamiz
 const pageTitles: Record<string, string> = {
@@ -47,6 +49,8 @@ const pageTitles: Record<string, string> = {
   "/tasks/board": "Ишлар доскаси",
   "/resource-board": "Ресурс борд",
   "/request-money": "Пул сўровлари",
+  "/request-money?type=WORK_ORDER": "Иш учун пул сўровлари",
+  "/request-money?type=COUNTER_PARTY": "Контрагентлар учун пул сўровлари",
   "/tasks/work-plan": "Смета",
   "/tasks/work-types": "Иш турлари рўйхати",
   "/tasks/works": "Ишлар",
@@ -64,6 +68,7 @@ const pageTitles: Record<string, string> = {
   "/settings?tab=measurements": "Бирликлар",
   "/settings?tab=tags": "Теглар",
   "/settings?tab=warehouses": "Омборхоналар",
+  "/accountants": "Ишчилар",
 };
 
 export interface ChatMessage {
@@ -132,6 +137,9 @@ const MainLayout = memo(function MainLayout() {
 
   const toast = useAppToast();
   const { toast: toastWithNode } = useToast();
+
+  // Barcha rollar uchun global WebSocket notification'larni ishga tushirish
+  useWebSocketNotifications();
 
   useEffect(() => {
     scrollToBottom();
@@ -380,6 +388,7 @@ const MainLayout = memo(function MainLayout() {
           comment: requestNote ?? "",
           items,
         },
+        path: "/resource-board/requests",
       });
       const rawId = res.data?.data ?? (typeof res.data === "number" ? res.data : undefined);
       const requisitionId = typeof rawId === "number" ? rawId : null;
@@ -458,8 +467,8 @@ const MainLayout = memo(function MainLayout() {
             {!isPTO && (
               <button
                 onClick={toggleSidebar}
-                className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-1/2 
-             w-5 h-5 flex items-center justify-center bg-white dark:bg-gray-800 
+                className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-1/2
+             w-5 h-5 flex items-center justify-center bg-white dark:bg-gray-800
              rounded-full shadow border z-50"
               >
                 {state === "expanded" ? (
@@ -470,53 +479,105 @@ const MainLayout = memo(function MainLayout() {
               </button>
             )}
 
+            {/* Sarlavha */}
             <div className="flex items-center gap-4 flex-1">
               <h1 className="text-xl font-semibold">{pageTitle}</h1>
+            </div>
+            <NotificationBell />
 
-              {/* PTO: sidebar yo'q — headerda chiqish tugmasi */}
-              {isPTO && (
+            {/* PTO: sidebar yo'q — headerda notification bell va chiqish tugmasi */}
+            {isPTO && (
+              <div className="ml-auto flex items-center gap-2">
                 <Button
                   variant="outline"
                   size="sm"
-                  className="ml-auto gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
+                  className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
                   onClick={() => setShowPtoLogoutDialog(true)}
                 >
                   <LogOut className="size-4" />
                   Чиқиш
                 </Button>
-              )}
+              </div>
+            )}
 
-              {/* Board page selection actions */}
-              {isBoardPage && boardHeader && boardHeader.selectedCount > 0 && (
-                <div className="flex items-center gap-3 ml-auto">
-                  <span className="text-sm text-gray-700">
-                    <span className="font-semibold">
-                      {boardHeader.selectedCount}
-                    </span>{" "}
-                    ta иш танланган
-                  </span>
-                  <div className="flex items-center gap-2">
-                    {/* CREATED (Жараёнда): WAREHOUSEMAN — faqat Resurs so'rash; boshqalar — Arxivlash */}
-                    {boardHeader.selectedStatus === "CREATED" && (
-                      <>
-                        {isWarehouseman &&
-                          boardHeader.selectedWorkIdsForResourceRequest
-                            ?.length > 0 && (
-                            <Button
-                              size="sm"
-                              className="bg-orange-500 hover:bg-orange-600 text-white"
-                              onClick={() => setResourceRequestOpen(true)}
-                            >
-                              <Package className="w-4 h-4 mr-2" />
-                              Resurs so'rash (
-                              {
-                                boardHeader.selectedWorkIdsForResourceRequest
-                                  .length
-                              }
-                              )
-                            </Button>
-                          )}
-                        {!isWarehouseman && boardHeader.onArchive && (
+            {/* Board page selection actions */}
+            {isBoardPage && boardHeader && boardHeader.selectedCount > 0 && (
+              <div className="flex items-center gap-3 ml-auto">
+                <span className="text-sm text-gray-700">
+                  <span className="font-semibold">
+                    {boardHeader.selectedCount}
+                  </span>{" "}
+                  ta иш танланган
+                </span>
+                <div className="flex items-center gap-2">
+                  {/* CREATED (Жараёнда): WAREHOUSEMAN — faqat Resurs so'rash; boshqalar — Arxivlash */}
+                  {boardHeader.selectedStatus === "CREATED" && (
+                    <>
+                      {isWarehouseman &&
+                        boardHeader.selectedWorkIdsForResourceRequest
+                          ?.length > 0 && (
+                          <Button
+                            size="sm"
+                            className="bg-orange-500 hover:bg-orange-600 text-white"
+                            onClick={() => setResourceRequestOpen(true)}
+                          >
+                            <Package className="w-4 h-4 mr-2" />
+                            Resurs so'rash (
+                            {
+                              boardHeader.selectedWorkIdsForResourceRequest
+                                .length
+                            }
+                            )
+                          </Button>
+                        )}
+                      {!isWarehouseman && boardHeader.onArchive && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="border-gray-300"
+                          onClick={boardHeader.onArchive}
+                        >
+                          📦 Arxivlash
+                        </Button>
+                      )}
+                    </>
+                  )}
+
+                  {/* IN_PROGRESS (Кутилмоқда): WAREHOUSEMAN — faqat Yakunlash; boshqalar — Pul so'rash, Yakunlash, Arxivlash */}
+                  {boardHeader.selectedStatus === "IN_PROGRESS" && (
+                    <>
+                      {!isWarehouseman && boardHeader.onRequestMoney && (
+                        <Button
+                          size="sm"
+                          variant="default"
+                          className="bg-[#635bff] hover:bg-[#5548d9] text-white"
+                          onClick={boardHeader.onRequestMoney}
+                          disabled={boardHeader.isRequestMoneyDisabled}
+                          title={
+                            boardHeader.isRequestMoneyDisabled
+                              ? "Барча танланган ишлар 100% якунланган"
+                              : undefined
+                          }
+                        >
+                          💸 Pul so'rash
+                        </Button>
+                      )}
+                      {boardHeader.onComplete && (
+                        <Button
+                          size="sm"
+                          variant="default"
+                          className="bg-emerald-500 hover:bg-emerald-600 text-white"
+                          onClick={boardHeader.onComplete}
+                        >
+                          ✓ Yakunlash
+                        </Button>
+                      )}
+                      {!isWarehouseman &&
+                        boardHeader.onArchive &&
+                        !(
+                          isForeman &&
+                          boardHeader.selectedStatus === "IN_PROGRESS"
+                        ) && (
                           <Button
                             size="sm"
                             variant="outline"
@@ -526,129 +587,80 @@ const MainLayout = memo(function MainLayout() {
                             📦 Arxivlash
                           </Button>
                         )}
-                      </>
-                    )}
+                    </>
+                  )}
 
-                    {/* IN_PROGRESS (Кутилмоқда): WAREHOUSEMAN — faqat Yakunlash; boshqalar — Pul so'rash, Yakunlash, Arxivlash */}
-                    {boardHeader.selectedStatus === "IN_PROGRESS" && (
-                      <>
-                        {!isWarehouseman && boardHeader.onRequestMoney && (
-                          <Button
-                            size="sm"
-                            variant="default"
-                            className="bg-[#635bff] hover:bg-[#5548d9] text-white"
-                            onClick={boardHeader.onRequestMoney}
-                            disabled={boardHeader.isRequestMoneyDisabled}
-                            title={
-                              boardHeader.isRequestMoneyDisabled
-                                ? "Барча танланган ишлар 100% якунланган"
-                                : undefined
-                            }
-                          >
-                            💸 Pul so'rash
-                          </Button>
-                        )}
-                        {boardHeader.onComplete && (
-                          <Button
-                            size="sm"
-                            variant="default"
-                            className="bg-emerald-500 hover:bg-emerald-600 text-white"
-                            onClick={boardHeader.onComplete}
-                          >
-                            ✓ Yakunlash
-                          </Button>
-                        )}
-                        {!isWarehouseman &&
-                          boardHeader.onArchive &&
-                          !(
-                            isForeman &&
-                            boardHeader.selectedStatus === "IN_PROGRESS"
-                          ) && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="border-gray-300"
-                              onClick={boardHeader.onArchive}
-                            >
-                              📦 Arxivlash
-                            </Button>
-                          )}
-                      </>
-                    )}
+                  {boardHeader.selectedStatus === "FINISHED" && (
+                    <>
+                      {(() => {
+                        const originalStatuses =
+                          boardHeader.selectedFinishedOriginalStatuses ?? [];
+                        const hasPending = originalStatuses.some(
+                          (s) => s === "PENDING",
+                        );
 
-                    {boardHeader.selectedStatus === "FINISHED" && (
-                      <>
-                        {(() => {
-                          const originalStatuses =
-                            boardHeader.selectedFinishedOriginalStatuses ?? [];
-                          const hasPending = originalStatuses.some(
-                            (s) => s === "PENDING",
-                          );
+                        const showRequestMoney = isForeman
+                          ? true
+                          : !isWarehouseman;
 
-                          const showRequestMoney = isForeman
-                            ? true
-                            : !isWarehouseman;
+                        const showArxiv = isForeman ? !hasPending : true;
 
-                          const showArxiv = isForeman ? !hasPending : true;
-
-                          return (
-                            <>
-                              {showRequestMoney &&
-                                boardHeader.onRequestMoney && (
-                                  <Button
-                                    size="sm"
-                                    variant="default"
-                                    className="bg-[#635bff] hover:bg-[#5548d9] text-white"
-                                    onClick={boardHeader.onRequestMoney}
-                                    disabled={
-                                      boardHeader.isRequestMoneyDisabled
-                                    }
-                                    title={
-                                      boardHeader.isRequestMoneyDisabled
-                                        ? "Барча танланган ишлар 100% якунланган"
-                                        : undefined
-                                    }
-                                  >
-                                    💸 Pul so'rash
-                                  </Button>
-                                )}
-                              {showArxiv && boardHeader.onArchive && (
+                        return (
+                          <>
+                            {showRequestMoney &&
+                              boardHeader.onRequestMoney && (
                                 <Button
                                   size="sm"
-                                  variant="outline"
-                                  className="border-gray-300"
-                                  onClick={boardHeader.onArchive}
+                                  variant="default"
+                                  className="bg-[#635bff] hover:bg-[#5548d9] text-white"
+                                  onClick={boardHeader.onRequestMoney}
+                                  disabled={
+                                    boardHeader.isRequestMoneyDisabled
+                                  }
+                                  title={
+                                    boardHeader.isRequestMoneyDisabled
+                                      ? "Барча танланган ишлар 100% якунланган"
+                                      : undefined
+                                  }
                                 >
-                                  📦 Arxivlash
+                                  💸 Pul so'rash
                                 </Button>
                               )}
-                            </>
-                          );
-                        })()}
-                      </>
-                    )}
-                  </div>
+                            {showArxiv && boardHeader.onArchive && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="border-gray-300"
+                                onClick={boardHeader.onArchive}
+                              >
+                                📦 Arxivlash
+                              </Button>
+                            )}
+                          </>
+                        );
+                      })()}
+                    </>
+                  )}
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </header>
         )}
 
-        {/* PTO: header ko'rinmasa (objects/chiefs/contractors) — fixed chiqish tugmasi (chap pastda) */}
-        {isPTO &&
-          (isObjectsPage || isChiefsDetailPage || isContractorsPage) && (
-            <div className="fixed bottom-5 left-5 z-[100]">
-              <Button
-                variant="outline"
-                size="sm"
-                className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300 bg-white shadow"
-                onClick={() => setShowPtoLogoutDialog(true)}
-              >
-                <LogOut className="size-4" />
-                Чиқиш
-              </Button>
-            </div>
-          )}
+        {/* PTO: header ko'rinmasa (chiefs/contractors) — fixed chiqish tugmasi */}
+        {isPTO && (isChiefsDetailPage || isContractorsPage) && (
+          <div className="fixed bottom-5 left-5 z-[100]">
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300 bg-white shadow"
+              onClick={() => setShowPtoLogoutDialog(true)}
+            >
+              <LogOut className="size-4" />
+              Чиқиш
+            </Button>
+          </div>
+        )}
 
         {/* Sahifalar chiqadigan joy */}
         <main className="relative flex-1 bg-gray-50 dark:bg-gray-900">

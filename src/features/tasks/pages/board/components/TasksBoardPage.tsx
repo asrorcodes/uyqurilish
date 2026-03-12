@@ -11,8 +11,8 @@
  * Барча рухсатлар useBoardPermissions, танлов useBoardSelection, модал useWorkModal,
  * фильтр useBoardFiltersState / useBoardCategoryFilter, амаллар useBoardWorkActions да.
  */
-import { useState, useMemo, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useMemo, useCallback, useEffect, useRef } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
@@ -36,12 +36,48 @@ import { boardWorkItemToTableItem } from "../utils/boardTableUtils";
 import { useAppToast } from "@/components/common/Toast";
 import { useBoardHeader } from "../context/BoardHeaderContext";
 import { BoardLoadingState, BoardErrorState } from "./ui";
+import { getWorkOrder } from "../api/boardApi";
+import type { WorkOrderDetail } from "../api/boardApi";
 
 const TABLE_SIZE = 20;
+
+/** WorkOrderDetail dan BoardWorkItem yasash (notification orqali modal ochish uchun) */
+function workOrderDetailToBoardItem(d: WorkOrderDetail): BoardWorkItem {
+  const status: BoardStatus =
+    d.status === "COMPLETED" || d.status === "PENDING" ? "FINISHED" : "IN_PROGRESS";
+  return {
+    id: d.id,
+    workType: d.workType,
+    workTypeId: 0,
+    workCode: d.workCode,
+    categoryName: d.workCategory ?? "",
+    bossName: d.bossName,
+    boosId: d.bossId,
+    unit: d.unit,
+    unitId: 0,
+    amount: d.amount,
+    moneyType: "",
+    moneyTypeId: 0,
+    unitPrice: d.unitPrice,
+    status,
+    buildingName: d.buildingName ?? "",
+    buildingId: 0,
+    buildingSectionName: d.buildingSection ?? "",
+    buildingSectionId: 0,
+    requiredWorkId: d.requiredWorkId,
+    start: d.start ?? "",
+    end: d.end ?? "",
+    comment: d.comment ?? null,
+    totalPrice: d.unitPrice * d.amount,
+    buildingColor: null,
+    originalStatus: d.status,
+  };
+}
 
 const TasksBoardPage = () => {
   const toast = useAppToast();
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useAuthStore();
   const isPTO = user?.roles?.includes("PTO");
   const boardHeader = useBoardHeader();
@@ -94,6 +130,104 @@ const TasksBoardPage = () => {
 
   const { openWorkModal, closeActiveWorkModal, activeWork, activeWorkMode } =
     useWorkModal();
+
+  // Notification орқали келган CREATED / IN_PROGRESS ишларини автоматик очиш учун
+  const [notificationCreatedId, setNotificationCreatedId] = useState<
+    number | null
+  >(null);
+  const [notificationEditId, setNotificationEditId] = useState<number | null>(
+    null,
+  );
+
+  // Location state дан ID'ларни олиб, локал state'ларга сақлаймиз
+  useEffect(() => {
+    const state = (location.state || {}) as {
+      openCreatedFromNotificationId?: number;
+      openEditFromNotificationId?: number;
+    };
+
+    let shouldClearState = false;
+
+    if (state.openCreatedFromNotificationId) {
+      setNotificationCreatedId(state.openCreatedFromNotificationId);
+      shouldClearState = true;
+    }
+
+    if (state.openEditFromNotificationId) {
+      setNotificationEditId(state.openEditFromNotificationId);
+      shouldClearState = true;
+    }
+
+    if (shouldClearState) {
+      // setState asinxron — URL state'ни keyingi tick'da tozalaymiz, shunda notificationEditId yangilangan bo'ladi
+      const path = location.pathname + location.search;
+      const timer = setTimeout(() => {
+        navigate(path, { replace: true, state: {} });
+      }, 0);
+      return () => clearTimeout(timer);
+    }
+  }, [location.state, location.pathname, location.search, navigate]);
+
+  // CREATED notification: ViewCreatedWorkModal ни очиш
+  useEffect(() => {
+    if (!notificationCreatedId) return;
+    const work = created.find((w) => w.id === notificationCreatedId);
+    if (!work) return;
+
+    openWorkModal(work, "viewCreated");
+    setNotificationCreatedId(null);
+  }, [notificationCreatedId, created, openWorkModal]);
+
+  // Refetch atigi bir marta (ish topilmasa) — cheksiz refetch oldini olish
+  const notificationEditRefetchedRef = useRef(false);
+  const notificationEditFetchByApiRef = useRef(false);
+
+  // MoveToProgress / closed-work: EditWorkOrderModal (Жараёнда ёки Якунланди)
+  // sourceId — work order id; board ro'yxatida topilmasa GET /works/boards/orders/{id} orqali yuklanadi
+  useEffect(() => {
+    if (!notificationEditId) return;
+
+    const byId = (w: { id: number; requiredWorkId?: number }) =>
+      w.id === notificationEditId || w.requiredWorkId === notificationEditId;
+
+    const workInProgress =
+      inProgress.find(byId) || finished.find(byId);
+
+    if (workInProgress) {
+      openWorkModal(workInProgress, "edit");
+      setNotificationEditId(null);
+      notificationEditRefetchedRef.current = false;
+      notificationEditFetchByApiRef.current = false;
+      return;
+    }
+
+    // Board ro'yxatida yo'q — avval bir marta refetch
+    if (!notificationEditRefetchedRef.current) {
+      notificationEditRefetchedRef.current = true;
+      refetch();
+      return;
+    }
+
+    // Refetch dan keyin ham topilmasa — GET /works/boards/orders/{id} orqali yuklab, modalni ochamiz
+    if (!notificationEditFetchByApiRef.current) {
+      notificationEditFetchByApiRef.current = true;
+      const idToFetch = notificationEditId;
+      getWorkOrder(idToFetch)
+        .then((detail) => {
+          const syntheticWork = workOrderDetailToBoardItem(detail);
+          openWorkModal(syntheticWork, "edit");
+          setNotificationEditId(null);
+          notificationEditRefetchedRef.current = false;
+          notificationEditFetchByApiRef.current = false;
+        })
+        .catch(() => {
+          toast.error("Хатолик", "Иш маълумотлари юкланмади");
+          setNotificationEditId(null);
+          notificationEditRefetchedRef.current = false;
+          notificationEditFetchByApiRef.current = false;
+        });
+    }
+  }, [notificationEditId, inProgress, finished, openWorkModal, refetch, toast]);
 
   const {
     selectedWorkIds,

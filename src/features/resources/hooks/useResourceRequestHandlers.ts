@@ -111,6 +111,7 @@ export const useResourceRequestHandlers = <T extends ResourceItem>({
           comment: requestNote ?? '',
           items,
         },
+        path: '/resource-board/requests',
       };
 
       await api.post('/requisitions', payload);

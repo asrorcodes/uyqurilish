@@ -111,6 +111,21 @@ export const transactionDelete = async (id: number): Promise<void> => {
   await api.delete(`${endpoint}/${id}`);
 };
 
+export interface TransactionSourcesResponse {
+  data: string[];
+  message: string | null;
+  statusCode: number;
+  metadata: null;
+}
+
+// GET - Barcha manbalarni olish
+export const transactionsSourcesGet =
+  async (): Promise<TransactionSourcesResponse> => {
+    const endpoint = getTransactionsEndpoint() + "/sources";
+    const res = await api.get<TransactionSourcesResponse>(endpoint);
+    return res.data;
+  };
+
 // ======================================
 // TAGS API
 // ======================================
@@ -180,4 +195,50 @@ export const currencyExchange = async (
   data: CurrencyExchangeRequest,
 ): Promise<void> => {
   await api.post("/accountant/transactions/exchanges", data);
+};
+
+// ======================================
+// EXCEL IMPORT API
+// ======================================
+
+export interface ExcelImportReadResponse {
+  data: {
+    token: string;
+    cells: any[][];
+  };
+  message: string | null;
+  statusCode: number;
+  metadata: any;
+  time: string;
+}
+
+// POST - Excel faylni o'qish
+export const readExcelFile = async (
+  file: File,
+): Promise<ExcelImportReadResponse> => {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const res = await api.post<ExcelImportReadResponse>(
+    "/accountant/transactions/excels/reads",
+    formData,
+    {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    },
+  );
+  return res.data;
+};
+
+// POST - Excel ma'lumotlarini tasdiqlash
+export const confirmExcelImport = async (
+  token: string,
+  sourceId: number,
+): Promise<any> => {
+  const res = await api.post("/accountant/transactions/excel/confirm", {
+    token,
+    sourceId,
+  });
+  return res.data;
 };

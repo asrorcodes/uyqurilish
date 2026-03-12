@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { MoneyBoardFilters, type ViewMode } from "./MoneyBoardFilters";
 import { MoneyKanbanBoard } from "./MoneyKanbanBoard";
 import { MoneyRequisitionsTable } from "./MoneyRequisitionsTable";
@@ -10,8 +10,7 @@ import type {
   MoneyRequisitionStatus,
 } from "../types";
 import { useAppToast } from "@/components/common/Toast";
-import { Loader2, Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Loader2 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useStoredPermissions } from "@/shared/common/usePermissions";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
@@ -19,12 +18,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useMoneyTypesQuery } from "@/features/employees/hooks/useEmployees";
 import { MoneyReqCreateModal } from "./MoneyReqCreateModal";
 import { RequestMoneyDetailModal } from "./RequestMoneyDetailModal";
-import {
-  createMoneyRequest,
-  payRequisition,
-  type PayRequestPayload,
-} from "../api/requestMoneyApi";
-import type { MoneyRequestCreateRequest } from "../api/requestMoneyApi";
+import { payRequisition, type PayRequestPayload } from "../api/requestMoneyApi";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
 
 /**
@@ -55,6 +49,8 @@ const emptyModalData = {
 const RequestMoney = () => {
   const toast = useAppToast();
   const queryClient = useQueryClient();
+  const location = useLocation();
+  const navigate = useNavigate();
   const { data: moneyTypes = [] } = useMoneyTypesQuery();
   // Доскa / жадвал учун умумий фильтрлар (localStorage орқали сақланади)
   const [filters, setFilters] = useState<MoneyBoardFiltersType>({
@@ -99,6 +95,26 @@ const RequestMoney = () => {
   const isForeman =
     user?.roles?.some((r) => String(r).toUpperCase() === "FOREMAN") ?? false;
 
+  // Notification орқали келган WORK_ORDER PENDING сўровнинг деталини очиш учун
+  const [notificationPendingId, setNotificationPendingId] = useState<
+    number | null
+  >(null);
+
+  // Location state дан notification Pending ID ни олиб, локал state'га ёзиш
+  useEffect(() => {
+    const state = (location.state || {}) as {
+      openPendingFromNotificationId?: number;
+    };
+
+    if (state.openPendingFromNotificationId) {
+      setNotificationPendingId(state.openPendingFromNotificationId);
+      navigate(location.pathname + location.search, {
+        replace: true,
+        state: {},
+      });
+    }
+  }, [location.state, location.pathname, location.search, navigate]);
+
   /**
    * Ролга қараб сўров турини аниқлаш:
    * - ACCOUNTANT: URL'dan келган `type` ни олади;
@@ -115,8 +131,6 @@ const RequestMoney = () => {
   }
 
   // Рухсатлар: таъминотчи (SUPPLIER) учун барча CRUD блокланади
-  const canCreate =
-    Boolean(moneyRequestPerm?.permission?.isCreate) && !isSupplier;
   const canMadeMoney =
     Boolean(moneyRequestPerm?.permission?.isMadeMoney) && !isSupplier;
   const canUpdate =
@@ -217,13 +231,6 @@ const RequestMoney = () => {
     [handleStatusChange, toast],
   );
 
-  // "Пул сўраш" – янги сўров яратиш модали
-  const handleAddNewReq = useCallback(() => {
-    setEditItem(null);
-    setModalData(emptyModalData);
-    setCreateModalOpen(true);
-  }, []);
-
   /**
    * Яратиш / таҳрирлаш модалини тўлиқ ёпиш:
    * - локал ҳолатни тозалайди;
@@ -286,22 +293,6 @@ const RequestMoney = () => {
       }
       return;
     }
-    const createData: MoneyRequestCreateRequest = {
-      type: "REQUEST_MONEY",
-      sub: {
-        moneyTypeId: modalData.moneyTypeId!,
-        amount: modalData.amount,
-        comment: modalData.comment,
-        sourceId: modalData.buildingId!!,
-      },
-    };
-    try {
-      await createMoneyRequest(createData);
-      toast.success("Муваффақиятли", "Пул сўрови яратилди");
-      handleCloseCreateModal();
-    } catch (e: unknown) {
-      toast.error("Хатолик", "Пул сўрашда муаммо");
-    }
   }, [modalData, editItem, toast, handleCloseCreateModal]);
 
   /**
@@ -350,6 +341,32 @@ const RequestMoney = () => {
     [handleEdit, handleStatusChange, isSupplier],
   );
 
+  // Notification Pending ID келганда:
+  // 1) Агар pending рўйхатидан mos item топилса → handleEdit(item)
+  // 2) Агар топилмаса → RequestMoneyDetailModal'ни тўғридан-тўғри ID бўйича очиш
+  useEffect(() => {
+    if (!notificationPendingId) return;
+
+    const item = pending.find((p) => p.id === notificationPendingId);
+
+    if (item) {
+      handleEdit(item);
+    } else {
+      setDetailRequestId(notificationPendingId);
+      setDetailStatus(null);
+      setDetailModalOpen(true);
+    }
+
+    setNotificationPendingId(null);
+  }, [
+    notificationPendingId,
+    pending,
+    handleEdit,
+    setDetailModalOpen,
+    setDetailRequestId,
+    setDetailStatus,
+  ]);
+
   const moneysOptions = moneyTypes.map((m) => ({
     label: m.code,
     value: m.code,
@@ -375,17 +392,6 @@ const RequestMoney = () => {
               filters={{ ...filters, type: computedType }}
               refreshTrigger={tableRefreshTrigger}
               onRowClick={handleEdit}
-              action={
-                canCreate ? (
-                  <Button
-                    onClick={handleAddNewReq}
-                    className="flex items-center gap-2 bg-[#635bff] hover:bg-[#5548d9] text-white h-9 rounded-lg shrink-0"
-                  >
-                    <Plus className="size-4" />
-                    Пул сўраш
-                  </Button>
-                ) : undefined
-              }
             />
           </div>
         ) : loading ? (

@@ -2,7 +2,6 @@
  * EditWorkOrderModal — barcha tashqi dialoglar: MoneyRequest, ImagePreview, Report, Return, ResourceRequest.
  */
 import { memo } from "react";
-import { MoneyRequestDialog } from "../../../../../works/components/MoneyRequestDialog";
 import { ImagePreviewDialog } from "@/features/resources/components/ImagePreviewDialog";
 import { WorkReportDialog } from "../../../../../works/components/WorkReportDialog";
 import { ReturnResourceDialog } from "../../ReturnResourceDialog";
@@ -10,10 +9,6 @@ import { ResourceRequestDialog } from "@/features/resources/components/ResourceR
 import type { WorkOrderResourceHistoryItem } from "../api";
 
 export interface EditWorkOrderDialogsProps {
-  moneyRequestOpen: boolean;
-  setMoneyRequestOpen: (v: boolean) => void;
-  workItemForMoneyRequest: any;
-  handleMoneyRequestSubmit: (amount: number, comment: string) => Promise<void>;
   imageModalOpen: boolean;
   setImageModalOpen: (v: boolean) => void;
   imagePreviewUrl: string;
@@ -54,10 +49,6 @@ export interface EditWorkOrderDialogsProps {
 }
 
 export const EditWorkOrderDialogs = memo(function EditWorkOrderDialogs({
-  moneyRequestOpen,
-  setMoneyRequestOpen,
-  workItemForMoneyRequest,
-  handleMoneyRequestSubmit,
   imageModalOpen,
   setImageModalOpen,
   imagePreviewUrl,
@@ -98,12 +89,6 @@ export const EditWorkOrderDialogs = memo(function EditWorkOrderDialogs({
 }: EditWorkOrderDialogsProps) {
   return (
     <>
-      <MoneyRequestDialog
-        open={moneyRequestOpen}
-        onOpenChange={setMoneyRequestOpen}
-        work={workItemForMoneyRequest}
-        onSubmit={handleMoneyRequestSubmit}
-      />
       <ImagePreviewDialog
         open={imageModalOpen}
         onOpenChange={setImageModalOpen}
