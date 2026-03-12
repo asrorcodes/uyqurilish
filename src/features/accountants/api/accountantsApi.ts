@@ -22,7 +22,7 @@ export const getStaffHistory = async (
 };
 
 export const payStaffs = async (
-  payload: import("../types").StaffPayPayloadItem[],
+  payload: import("../types").StaffPayPayload,
 ): Promise<{ message: string; statusCode: number }> => {
   const { data } = await api.post("/accountants/staffs/pay", payload);
   return data;
