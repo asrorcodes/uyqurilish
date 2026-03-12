@@ -950,7 +950,7 @@ export const moveToProgress = async (
 };
 
 // Update work status (for moving between IN_PROGRESS, FINISHED, and ARCHIVED)
-// PATCH /works/boards/orders/{id}?status=COMPLETED | PENDING | ARCHIVED
+// PATCH /works/boards/orders/{id}?status=COMPLETED|PENDING|ARCHIVED&path=/tasks/board/closed-work
 export const updateWorkStatus = async (
   id: number,
   status: "IN_PROGRESS" | "COMPLETED" | "PENDING" | "ARCHIVED",
@@ -958,7 +958,12 @@ export const updateWorkStatus = async (
   const response = await api.patch<ActiveBoardApiItem>(
     `/works/boards/orders/${id}`,
     {},
-    { params: { status } },
+    {
+      params: {
+        status,
+        path: "/tasks/board/closed-work",
+      },
+    },
   );
 
   return transformActiveBoardItem(response.data);
@@ -1358,32 +1363,6 @@ export const updateOrdersStatusBulk = async (
     "/works/boards/orders/status/all",
     items,
     { params: { status } },
-  );
-  return res.data;
-};
-
-// ==========================================
-// PAY WORK ORDER (POST /foreman/works/orders/pay)
-// ==========================================
-
-export interface PayWorkOrderRequest {
-  id: number;
-  comment: string;
-  amount: number;
-}
-
-export interface PayWorkOrderResponse {
-  data: any;
-  message: string | null;
-  statusCode: number;
-}
-
-export const payWorkOrder = async (
-  data: PayWorkOrderRequest,
-): Promise<PayWorkOrderResponse> => {
-  const res = await api.post<PayWorkOrderResponse>(
-    "/foreman/works/orders/pay",
-    data,
   );
   return res.data;
 };

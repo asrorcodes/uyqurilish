@@ -10,19 +10,10 @@ import { useBuildings } from '@/hooks/common/useBuildings';
 import { useUnits } from '@/hooks/common/useUnits';
 import { useCategories } from '@/hooks/common/useCategories';
 import { useAppToast } from '@/components/common/Toast';
-import { useAuthStore } from '@/features/auth/store/useAuthStore';
 import { DataTable } from '@/components/common/DataTable';
 import type { WorkItem } from '../types/works';
-import { createMoneyRequest } from '../api/moneyRequestApi';
-import { uploadWorkImage, attachResourcesToWork } from '../api/worksApi';
-import WorkOrderResourcePooling from './WorkOrderResourcePooling';
-import type { WorkOrderResourceItem } from '../types/works';
-import { api } from '@/shared/lib/axios';
-import { validateWorkItem } from '../utils/workValidation';
 import { WorksFilters } from './WorksFilters';
 import { ErrorDisplay } from './ErrorDisplay';
-import { MoneyRequestDialog } from './MoneyRequestDialog';
-import { WorkReportDialog } from './WorkReportDialog';
 import { useWorkColumns } from '../config/worksTableConfig';
 import { useWorkActions } from '../config/worksTableConfig';
 import { useWorkColumns as useWorkColumnVisibility } from '../hooks/useWorkColumns';
@@ -32,26 +23,8 @@ import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 
 const WorksPage = () => {
   const toast = useAppToast();
-  const { user } = useAuthStore();
-
-  // Check if user is chief
-  const isChief = useMemo(() => {
-    const normalizedRoles = (user?.roles ?? []).map((role) =>
-      typeof role === 'string' ? role.toUpperCase() : String(role ?? '')
-    );
-    return normalizedRoles.includes('CHIEF');
-  }, [user?.roles]);
-
-  // Check if user is admin
-  const isAdmin = useMemo(() => {
-    const normalizedRoles = (user?.roles ?? []).map((role) =>
-      typeof role === 'string' ? role.toUpperCase() : String(role ?? '')
-    );
-    return normalizedRoles.includes('ADMIN');
-  }, [user?.roles]);
 
   // Permission states
-  const [isRequestMoney, setIsRequestMoney] = useState<boolean>(false);
   const [isUpdateChildStatus, setIsUpdateChildStatus] =
     useState<boolean>(false);
   const [isUpdate, setIsUpdate] = useState<boolean>(false);
@@ -72,28 +45,10 @@ const WorksPage = () => {
     Array<{ field: string; direction: 'asc' | 'desc' }>
   >([]);
 
-  const [moneyDialogOpen, setMoneyDialogOpen] = useState(false);
-  const [moneyRequestWork, setMoneyRequestWork] = useState<WorkItem | null>(
-    null
-  );
-
-  const [resourceDialogOpen, setResourceDialogOpen] = useState(false);
-  const [resourceDialogKey, setResourceDialogKey] = useState(0);
-  const [selectedWorkForResource, setSelectedWorkForResource] =
-    useState<WorkItem | null>(null);
-
   const [modifiedRows, setModifiedRows] = useState<number[]>([]);
   const [editingData, setEditingData] = useState<
     Record<number, Partial<WorkItem>>
   >({});
-
-  const [reportOpen, setReportOpen] = useState(false);
-  const [reportLoading, setReportLoading] = useState(false);
-  const [reportData, setReportData] = useState<any | null>(null);
-  const [reportWorkOrderId, setReportWorkOrderId] = useState<number | null>(
-    null
-  );
-  const [reportBossInfo, setReportBossInfo] = useState<WorkItem | null>(null);
 
   const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
     useState(false);
@@ -101,21 +56,12 @@ const WorksPage = () => {
   const { data: permissionsList } = usePermissions();
   useEffect(() => {
     const item = permissionsList.find((p) => p?.name === 'workrequest');
-    setIsRequestMoney(Boolean(item?.permission?.isRequestMoney));
     setIsUpdateChildStatus(Boolean(item?.permission?.isUpdateChildStatus));
     setIsUpdate(Boolean(item?.permission?.isUpdate));
     setIsDelete(Boolean(item?.permission?.isDelete));
   }, [permissionsList]);
 
-  const {
-    works,
-    loading,
-    error,
-    updateWorkItem,
-    deleteWorkItem,
-    refetch,
-    metadata,
-  } = useWorks({
+  const { works, loading, error, deleteWorkItem, metadata } = useWorks({
     page,
     size,
     search: search || undefined,
@@ -211,188 +157,6 @@ const WorksPage = () => {
     [modifiedRows, toast, isUpdate]
   );
 
-  const handleSaveRow = useCallback(
-    async (id: number) => {
-      const editedData = editingData[id];
-      const originalWork = works.find((w) => w.id === id);
-
-      if (!editedData || !originalWork) {
-        toast.error('Хатолик', 'Ўзгаришлар топилмади');
-        return;
-      }
-
-      const mergedData = { ...originalWork, ...editedData };
-      const validation = validateWorkItem(mergedData, originalWork);
-
-      if (!validation.isValid) {
-        toast.error('Хатолик', validation.error || 'Валидация хатолиги');
-        return;
-      }
-
-      const updateData = {
-        workTypeId: mergedData.workTypeId,
-        bossName: mergedData.bossName,
-        boosId: mergedData.boosId,
-        unitId: mergedData.unitId,
-        amount: mergedData.amount,
-        unitPrice: mergedData.unitPrice,
-        status: mergedData.status,
-        requisitionStatus: originalWork.requisitionStatus,
-        moneyTypeId: mergedData.moneyTypeId,
-        requiredWorkId: originalWork.requiredWorkId,
-        requisitionId: originalWork.requisitionId,
-        start: mergedData.start,
-        end: mergedData.end,
-        comment: mergedData.comment,
-      };
-
-      const result = await updateWorkItem(id, updateData);
-
-      if (result.success) {
-        toast.success('Муффақиятли', 'Иш янгиланди');
-        setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
-        setEditingData((prev) => {
-          const newData = { ...prev };
-          delete newData[id];
-          return newData;
-        });
-      } else {
-        toast.error('Xatolik', result.error || 'Yangilashda xatolik');
-      }
-    },
-    [editingData, works, updateWorkItem, toast]
-  );
-
-  const handleCancelEdit = useCallback((id: number) => {
-    setEditingData((prev) => {
-      const newData = { ...prev };
-      delete newData[id];
-      return newData;
-    });
-    setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
-  }, []);
-
-  const handleRequestMoney = useCallback((work: WorkItem) => {
-    setMoneyRequestWork(work);
-    setMoneyDialogOpen(true);
-  }, []);
-
-  const handleSubmitMoneyRequest = useCallback(
-    async (amount: number) => {
-      if (!moneyRequestWork) return;
-
-      try {
-        await createMoneyRequest(
-          moneyRequestWork.requisitionId,
-          moneyRequestWork.id,
-          {
-            amount,
-            moneyTypeId: moneyRequestWork.moneyTypeId || 1,
-          }
-        );
-        toast.success('Муваффақиятли', 'Пул сўрови юборилди');
-        await refetch();
-      } catch (e: any) {
-        const msg =
-          e?.response?.data?.message || e.message || 'Сўров юборишда хатолик';
-        toast.error('Хатолик', msg);
-        throw e;
-      }
-    },
-    [moneyRequestWork, refetch, toast]
-  );
-
-  const handleAttachResource = useCallback((work: WorkItem) => {
-    setSelectedWorkForResource(work);
-    setResourceDialogKey((k) => k + 1);
-    setResourceDialogOpen(true);
-  }, []);
-
-  const handleSaveResources = useCallback(
-    async (payload: {
-      materials: WorkOrderResourceItem[];
-      instruments: WorkOrderResourceItem[];
-      techniques: WorkOrderResourceItem[];
-    }) => {
-      if (!selectedWorkForResource) return;
-
-      try {
-        const allResources = [
-          ...payload.materials,
-          ...payload.instruments,
-          ...payload.techniques,
-        ];
-
-        const resourcesToSend = allResources
-          .filter((item) => (item.amount || 0) > 0)
-          .map((item) => ({
-            resourceTypeId: item.resourceTypeId,
-            unitPrice: item.price || 0,
-            amount: item.amount || 0,
-            moneyTypeId: 1,
-            workOrderId: selectedWorkForResource.id,
-          }));
-
-        if (resourcesToSend.length === 0) {
-          toast.error(
-            'Хатолик',
-            'Камида битта ресурс танлаш ва миқдорни киритиш керак'
-          );
-          return;
-        }
-
-        await attachResourcesToWork(resourcesToSend);
-        toast.success('Муваффақиятли', 'Ресурслар бириктирилди');
-        await refetch();
-        setResourceDialogOpen(false);
-        setSelectedWorkForResource(null);
-      } catch (error: any) {
-        console.error('Resurs biriktirish xatosi:', error);
-        const errorMessage =
-          error?.response?.data?.message ||
-          error.message ||
-          'Ресурсларни бириктиришда хатолик юз берди';
-        toast.error('Хатолик', errorMessage);
-      }
-    },
-    [selectedWorkForResource, refetch, toast]
-  );
-
-  const handleUploadImage = useCallback(
-    async (work: WorkItem) => {
-      const input = document.createElement('input');
-      input.type = 'file';
-      input.accept = 'image/*';
-      input.style.display = 'none';
-
-      input.onchange = async (e: Event) => {
-        const target = e.target as HTMLInputElement;
-        const file = target.files?.[0];
-
-        if (file) {
-          try {
-            await uploadWorkImage(work.id, file);
-            toast.success('Муваффақиятли', 'Расм юкланди!');
-            await refetch();
-          } catch (error: any) {
-            console.error('Rasm yuklash xatosi:', error);
-            const errorMessage =
-              error?.response?.data?.message ||
-              error.message ||
-              'Расм юклашда хатолик юз берди';
-            toast.error('Хатолик', errorMessage);
-          }
-        }
-
-        document.body.removeChild(input);
-      };
-
-      document.body.appendChild(input);
-      input.click();
-    },
-    [refetch, toast]
-  );
-
   const handleDelete = useCallback(
     async (work: WorkItem) => {
       if (window.confirm('Ишни ўчиришни хоҳлайсизми?')) {
@@ -405,27 +169,6 @@ const WorksPage = () => {
       }
     },
     [deleteWorkItem, toast]
-  );
-
-  const handleViewReport = useCallback(
-    async (row: WorkItem) => {
-      try {
-        setReportLoading(true);
-        setReportOpen(true);
-        setReportWorkOrderId(row.id);
-        setReportBossInfo(row);
-        const res = await api.get(`/reports/works/chiefs/${row.boosId}`, {
-          params: { workOrderId: row.id },
-        });
-        setReportData(res.data?.data || null);
-      } catch (e) {
-        setReportData(null);
-        toast.error('Xatolik', 'Hisobot yuklashda xatolik');
-      } finally {
-        setReportLoading(false);
-      }
-    },
-    [toast]
   );
 
   const handleSortChange = useCallback(
@@ -478,20 +221,7 @@ const WorksPage = () => {
     isUpdateChildStatus,
     isUpdate
   );
-  const actions = useWorkActions(
-    modifiedRows,
-    handleSaveRow,
-    handleCancelEdit,
-    handleRequestMoney,
-    handleAttachResource,
-    handleViewReport,
-    handleUploadImage,
-    handleDelete,
-    isRequestMoney,
-    isDelete,
-    isChief,
-    isAdmin
-  );
+  const actions = useWorkActions(modifiedRows, handleDelete, isDelete);
 
   // Column visibility and order
   const {
@@ -598,31 +328,6 @@ const WorksPage = () => {
           storageKey="works-table-columns"
         />
       )}
-
-      <MoneyRequestDialog
-        open={moneyDialogOpen}
-        onOpenChange={setMoneyDialogOpen}
-        work={moneyRequestWork}
-        onSubmit={handleSubmitMoneyRequest}
-      />
-
-      <WorkReportDialog
-        open={reportOpen}
-        onOpenChange={setReportOpen}
-        workOrderId={reportWorkOrderId}
-        reportData={reportData}
-        reportLoading={reportLoading}
-        bossName={reportBossInfo?.bossName || ''}
-      />
-
-      <WorkOrderResourcePooling
-        key={resourceDialogKey}
-        open={resourceDialogOpen}
-        onOpenChange={setResourceDialogOpen}
-        onSave={handleSaveResources}
-        requiredWorkId={selectedWorkForResource?.requiredWorkId}
-        workName={selectedWorkForResource?.workType}
-      />
     </div>
   );
 };

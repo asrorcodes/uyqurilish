@@ -1,16 +1,5 @@
 import { api } from "@/shared/lib/axios";
 
-// Types used by this API (create/pay flows)
-export interface MoneyRequestCreateRequest {
-  type: "REQUEST_MONEY";
-  sub: {
-    moneyTypeId: number;
-    amount: number;
-    comment: string;
-    sourceId: number;
-  };
-}
-
 export interface PayRequestPayload {
   amount: number;
   sourceId: number;
@@ -18,12 +7,6 @@ export interface PayRequestPayload {
   requestMoneyId: number;
   comment?: string;
 }
-
-// POST - Yangi money request yaratish
-export const createMoneyRequest = async (data: MoneyRequestCreateRequest) => {
-  const res = await api.post("/requisitions", data);
-  return res.data;
-};
 
 // POST - Accountant pay requisition (Берилди)
 export const payRequisition = async (

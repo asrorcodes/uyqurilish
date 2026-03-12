@@ -93,7 +93,11 @@ export const RequestMoneyModal = ({
     }
     setRequestSubmitting(true);
     try {
-      await postCounterPartiesRequest({ items, comment: requestComment });
+      await postCounterPartiesRequest({
+        items,
+        comment: requestComment,
+        path: "/request-money?type=COUNTER_PARTY/pending",
+      });
       toast.success('Муваффақиятли', 'Пул сўрови юборилди');
       onOpenChange(false);
       onSuccess?.();

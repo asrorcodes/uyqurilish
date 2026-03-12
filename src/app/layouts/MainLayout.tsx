@@ -138,7 +138,7 @@ const MainLayout = memo(function MainLayout() {
   const toast = useAppToast();
   const { toast: toastWithNode } = useToast();
 
-  // PTO uchun global WebSocket notification'larni ishga tushirish
+  // Barcha rollar uchun global WebSocket notification'larni ishga tushirish
   useWebSocketNotifications();
 
   useEffect(() => {
@@ -388,6 +388,7 @@ const MainLayout = memo(function MainLayout() {
           comment: requestNote ?? "",
           items,
         },
+        path: "/resource-board/requests",
       });
       const rawId = res.data?.data ?? (typeof res.data === "number" ? res.data : undefined);
       const requisitionId = typeof rawId === "number" ? rawId : null;

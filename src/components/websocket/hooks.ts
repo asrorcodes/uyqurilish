@@ -39,26 +39,10 @@ function safeParse(data: string): NotificationMessage {
 }
 
 export function useWebSocketNotifications() {
-  const { accessToken, user } = useAuthStore();
-  const isPTO = (user?.roles ?? []).includes("PTO");
+  const { accessToken } = useAuthStore();
   const { setStatus, setError, addNotification, reset } = useWebSocketStore();
 
   useEffect(() => {
-    if (!isPTO) {
-      // PTO bo'lmasa ulanishni yopamiz
-      if (socket) {
-        console.log("[WS] Closing socket because user is not PTO");
-        socket.close();
-        socket = null;
-      }
-      if (reconnectTimer) {
-        window.clearTimeout(reconnectTimer);
-        reconnectTimer = null;
-      }
-      reset();
-      return;
-    }
-
     const tokenFromStore = accessToken;
     const tokenFromStorage = window.localStorage.getItem("access_token");
     const token = tokenFromStore || tokenFromStorage || "";
@@ -103,17 +87,15 @@ export function useWebSocketNotifications() {
         socket.onclose = () => {
           console.log("[WS] Closed");
           setStatus("closed");
-          // PTO hali ham bor bo'lsa, reconnect harakat qilib ko'ramiz
-          if (isPTO) {
-            if (reconnectTimer) {
-              window.clearTimeout(reconnectTimer);
-            }
-            reconnectTimer = window.setTimeout(() => {
-              reconnectTimer = null;
-              console.log("[WS] Reconnecting...");
-              connect();
-            }, 5000);
+          // Avtorizatsiya бор экан, reconnect harakat qilib ko'ramiz
+          if (reconnectTimer) {
+            window.clearTimeout(reconnectTimer);
           }
+          reconnectTimer = window.setTimeout(() => {
+            reconnectTimer = null;
+            console.log("[WS] Reconnecting...");
+            connect();
+          }, 5000);
         };
       } catch (err) {
         console.error("WebSocket connection error:", err);
@@ -125,10 +107,9 @@ export function useWebSocketNotifications() {
     connect();
 
     return () => {
-      // Cleanup faqat komponent unmount bo'lganda yoki PTO bo'lmaganda
-      // isPTO false bo'lganda yuqorida allaqachon close qilingan bo'ladi
+      // Cleanup faqat компонент unmount bo'lganda
     };
-  }, [accessToken, isPTO, setStatus, setError, addNotification, reset]);
+  }, [accessToken, setStatus, setError, addNotification, reset]);
 }
 
 export function useNotificationBell() {
