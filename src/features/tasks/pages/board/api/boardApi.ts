@@ -1308,6 +1308,11 @@ export const requestMoneyForSelectedWorks = async (
   const res = await api.post<RequestMoneyResponse>(
     "/works/boards/orders/requests",
     requests,
+    {
+      params: {
+        path: "/request-money?type=WORK_ORDER/pending",
+      },
+    },
   );
   return res.data;
 };

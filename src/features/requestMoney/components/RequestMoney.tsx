@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { MoneyBoardFilters, type ViewMode } from "./MoneyBoardFilters";
 import { MoneyKanbanBoard } from "./MoneyKanbanBoard";
 import { MoneyRequisitionsTable } from "./MoneyRequisitionsTable";
@@ -55,6 +55,8 @@ const emptyModalData = {
 const RequestMoney = () => {
   const toast = useAppToast();
   const queryClient = useQueryClient();
+  const location = useLocation();
+  const navigate = useNavigate();
   const { data: moneyTypes = [] } = useMoneyTypesQuery();
   // Доскa / жадвал учун умумий фильтрлар (localStorage орқали сақланади)
   const [filters, setFilters] = useState<MoneyBoardFiltersType>({
@@ -98,6 +100,26 @@ const RequestMoney = () => {
     user?.roles?.some((r) => String(r).toUpperCase() === "ACCOUNTANT") ?? false;
   const isForeman =
     user?.roles?.some((r) => String(r).toUpperCase() === "FOREMAN") ?? false;
+
+  // Notification орқали келган WORK_ORDER PENDING сўровнинг деталини очиш учун
+  const [notificationPendingId, setNotificationPendingId] = useState<
+    number | null
+  >(null);
+
+  // Location state дан notification Pending ID ни олиб, локал state'га ёзиш
+  useEffect(() => {
+    const state = (location.state || {}) as {
+      openPendingFromNotificationId?: number;
+    };
+
+    if (state.openPendingFromNotificationId) {
+      setNotificationPendingId(state.openPendingFromNotificationId);
+      navigate(location.pathname + location.search, {
+        replace: true,
+        state: {},
+      });
+    }
+  }, [location.state, location.pathname, location.search, navigate]);
 
   /**
    * Ролга қараб сўров турини аниқлаш:
@@ -349,6 +371,15 @@ const RequestMoney = () => {
     },
     [handleEdit, handleStatusChange, isSupplier],
   );
+
+  // Notification Pending ID келганда, pending рўйхатидан топиб, детал модални очиш
+  useEffect(() => {
+    if (!notificationPendingId) return;
+    const item = pending.find((p) => p.id === notificationPendingId);
+    if (!item) return;
+    handleEdit(item);
+    setNotificationPendingId(null);
+  }, [notificationPendingId, pending, handleEdit]);
 
   const moneysOptions = moneyTypes.map((m) => ({
     label: m.code,

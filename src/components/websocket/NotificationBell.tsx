@@ -94,6 +94,18 @@ export const NotificationBell = memo(function NotificationBell() {
                     return;
                   }
 
+                  if (
+                    url.startsWith("/request-money?type=WORK_ORDER/pending") &&
+                    sourceId
+                  ) {
+                    navigate("/request-money?type=WORK_ORDER", {
+                      state: {
+                        openPendingFromNotificationId: sourceId,
+                      },
+                    });
+                    return;
+                  }
+
                   navigate(url);
                 };
 

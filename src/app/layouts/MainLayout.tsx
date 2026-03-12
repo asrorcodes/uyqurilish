@@ -482,11 +482,11 @@ const MainLayout = memo(function MainLayout() {
             <div className="flex items-center gap-4 flex-1">
               <h1 className="text-xl font-semibold">{pageTitle}</h1>
             </div>
+            <NotificationBell />
 
             {/* PTO: sidebar yo'q — headerda notification bell va chiqish tugmasi */}
             {isPTO && (
               <div className="ml-auto flex items-center gap-2">
-                <NotificationBell />
                 <Button
                   variant="outline"
                   size="sm"
