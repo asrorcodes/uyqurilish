@@ -47,6 +47,7 @@ const BuildingDetailPage = () => {
   const { user, logout } = useAuthStore();
   const { moneyTypes } = useMoneyTypes();
   const isPTO = user?.roles?.includes("PTO");
+  const isAccountant = user?.roles?.includes("ACCOUNTANT");
   const [showPtoLogoutDialog, setShowPtoLogoutDialog] = useState(false);
 
   const buildingId = id ? parseInt(id) : null;
@@ -580,13 +581,15 @@ const BuildingDetailPage = () => {
                 </>
               )}
             </div>
-            <Button
-              onClick={handleAddSection}
-              className="flex items-center gap-2 bg-[#635bff] hover:bg-[#5548e6] text-white"
-            >
-              <Plus size={16} />
-              Янги бўлим
-            </Button>
+            {!isAccountant && (
+              <Button
+                onClick={handleAddSection}
+                className="flex items-center gap-2 bg-[#635bff] hover:bg-[#5548e6] text-white"
+              >
+                <Plus size={16} />
+                Янги бўлим
+              </Button>
+            )}
           </div>
 
           {sectionsLoading ? (
