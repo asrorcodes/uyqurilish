@@ -65,7 +65,9 @@ export interface StaffHistoryResponse {
 
 export interface StaffPayItem {
   id: number;
-  madeAmount: number;
+  amount: number;
+  type: string;
+  comment: string;
 }
 
 export interface StaffPayPayload {

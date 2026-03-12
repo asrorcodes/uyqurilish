@@ -689,6 +689,7 @@ const Materials = memo(function Materials() {
           comment: requestNote ?? "",
           items: items,
         },
+        path: "/resource-board/requests",
       };
 
       const res = await api.post<{ data: number }>("/requisitions", payload);

@@ -49,6 +49,12 @@ const MONTH_MAP: Record<string, string> = {
   "11": "DECEMBER",
 };
 
+const CURRENT_YEAR = new Date().getFullYear();
+const YEARS = [
+  { value: String(CURRENT_YEAR), label: String(CURRENT_YEAR) },
+  { value: String(CURRENT_YEAR - 1), label: String(CURRENT_YEAR - 1) },
+];
+
 export interface PayStaffsModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -62,10 +68,15 @@ export const PayStaffsModal = ({
   staffs,
   onSuccess,
 }: PayStaffsModalProps) => {
-  const [rows, setRows] = useState<Array<{ id: number; amount: string }>>([]);
+  const [rows, setRows] = useState<
+    Array<{ id: number; amount: string; comment: string }>
+  >([]);
   const [loading, setLoading] = useState(false);
   const [selectedMonth, setSelectedMonth] = useState<string>(
     new Date().getMonth().toString(),
+  );
+  const [selectedYear, setSelectedYear] = useState<string>(
+    CURRENT_YEAR.toString(),
   );
   const toast = useAppToast();
 
@@ -75,6 +86,7 @@ export const PayStaffsModal = ({
         staffs.map((s) => ({
           id: s.id,
           amount: s.salary ? String(s.salary) : "",
+          comment: "",
         })),
       );
     } else {
@@ -88,6 +100,12 @@ export const PayStaffsModal = ({
     );
   };
 
+  const handleCommentChange = (id: number, value: string) => {
+    setRows((prev) =>
+      prev.map((r) => (r.id === id ? { ...r, comment: value } : r)),
+    );
+  };
+
   const handleSubmit = async () => {
     // Validate
     const invalidAmount = rows.find(
@@ -98,15 +116,20 @@ export const PayStaffsModal = ({
       return;
     }
 
-    const items: StaffPayItem[] = rows.map((r) => ({
-      id: r.id,
-      madeAmount: Number(r.amount),
-    }));
+    const items: StaffPayItem[] = rows.map((r) => {
+      const staff = staffs.find((s) => s.id === r.id);
+      return {
+        id: r.id,
+        amount: Number(r.amount),
+        type: staff?.type || "STAFF",
+        comment: r.comment,
+      };
+    });
 
     const payload: StaffPayPayload = {
       items,
       yearMonth: {
-        year: new Date().getFullYear(),
+        year: Number(selectedYear),
         month: MONTH_MAP[selectedMonth],
       },
     };
@@ -148,19 +171,48 @@ export const PayStaffsModal = ({
           <DialogTitle className="text-xl font-bold text-gray-900">
             Пул бериш ({staffs.length} ходим)
           </DialogTitle>
-          <div className="w-48">
-            <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-              <SelectTrigger className="w-full bg-gray-50 border-gray-200">
-                <SelectValue placeholder="Ойни танланг" />
-              </SelectTrigger>
-              <SelectContent>
-                {MONTHS.map((month) => (
-                  <SelectItem key={month.value} value={month.value}>
-                    {month.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="flex gap-2">
+            <div className="w-32">
+              <Select value={selectedYear} onValueChange={setSelectedYear}>
+                <SelectTrigger className="w-full bg-gray-50 border-gray-200">
+                  <SelectValue placeholder="Yil" />
+                </SelectTrigger>
+                <SelectContent>
+                  {YEARS.map((year) => (
+                    <SelectItem key={year.value} value={year.value}>
+                      {year.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="w-48">
+              <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+                <SelectTrigger className="w-full bg-gray-50 border-gray-200">
+                  <SelectValue placeholder="Ойни танланг" />
+                </SelectTrigger>
+                <SelectContent>
+                  {MONTHS.map((month) => {
+                    const monthVal = Number(month.value);
+                    const currentMonth = new Date().getMonth();
+                    const currentYear = new Date().getFullYear();
+                    const isFuture =
+                      Number(selectedYear) === currentYear &&
+                      monthVal > currentMonth + 1;
+
+                    return (
+                      <SelectItem
+                        key={month.value}
+                        value={month.value}
+                        disabled={isFuture}
+                      >
+                        {month.label}
+                      </SelectItem>
+                    );
+                  })}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </DialogHeader>
 
@@ -180,6 +232,9 @@ export const PayStaffsModal = ({
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 w-48">
                     Берилаётgan миқдор
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500">
+                    Изоҳ
                   </th>
                 </tr>
               </thead>
@@ -223,6 +278,18 @@ export const PayStaffsModal = ({
                           }
                           allowDecimals={false}
                           emptyWhenZero={true}
+                        />
+                      </td>
+                      <td className="px-4 py-3">
+                        <textarea
+                          placeholder="Изоҳ..."
+                          className="h-9 w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm
+               focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent
+               resize-none transition-colors hover:border-gray-300 leading-tight"
+                          value={rowData.comment}
+                          onChange={(e) =>
+                            handleCommentChange(staff.id, e.target.value)
+                          }
                         />
                       </td>
                     </tr>
