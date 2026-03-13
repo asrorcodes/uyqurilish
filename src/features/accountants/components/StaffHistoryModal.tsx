@@ -35,6 +35,7 @@ export interface StaffHistoryModalProps {
   onOpenChange: (open: boolean) => void;
   staffId: number | null;
   staffName?: string;
+  staffType?: string;
 }
 
 export const StaffHistoryModal = ({
@@ -42,6 +43,7 @@ export const StaffHistoryModal = ({
   onOpenChange,
   staffId,
   staffName,
+  staffType,
 }: StaffHistoryModalProps) => {
   const [payments, setPayments] = useState<StaffTransactionItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -59,7 +61,7 @@ export const StaffHistoryModal = ({
     setError(null);
     setPayments([]);
 
-    getStaffHistory(staffId)
+    getStaffHistory(staffId, staffType || "WORKER")
       .then((data) => {
         if (!cancelled) setPayments(data.data?.items || []);
       })
