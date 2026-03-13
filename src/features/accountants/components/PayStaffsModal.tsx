@@ -216,24 +216,27 @@ export const PayStaffsModal = ({
           </div>
         </DialogHeader>
 
-        <div className="flex-1 overflow-y-auto p-6 bg-gray-50">
+        <div className="flex-1 overflow-y-auto  bg-gray-50">
           <div className="rounded-xl border border-gray-200 overflow-hidden bg-white">
             <table className="w-full">
-              <thead className="bg-gray-50 border-b border-gray-100">
+              <thead className="bg-gray-50 border-b border-gray-100 sticky top-0 z-10">
                 <tr>
-                  <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 w-12">
+                  <th className="px-2 py-1 text-center text-xs font-medium text-gray-500 w-12">
                     №
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 w-1/4">
+                  <th className="px-2 py-1 text-left text-xs font-medium text-gray-500 w-1/4">
                     Ф.И.О
                   </th>
-                  <th className="px-4 py-3 text-xs font-medium text-gray-500 text-center w-32">
+                  <th className="px-2 py-1 text-left text-xs font-medium text-gray-500 w-1/8">
+                    Лавозим
+                  </th>
+                  <th className="px-2 py-1 text-xs font-medium text-gray-500 text-center w-32">
                     Маош
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 w-48">
+                  <th className="px-2 py-1 text-left text-xs font-medium text-gray-500 w-48">
                     Берилаётgan миқдор
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500">
+                  <th className="px-2 py-1 text-left text-xs font-medium text-gray-500">
                     Изоҳ
                   </th>
                 </tr>
@@ -248,25 +251,21 @@ export const PayStaffsModal = ({
                   const roleName = getRoleNameUz(role);
                   return (
                     <tr key={staff.id} className="hover:bg-gray-50/50">
-                      <td className="px-4 py-3 text-sm text-gray-500 text-center">
+                      <td className="px-2 py-1 text-sm text-gray-500 text-center">
                         {index + 1}
                       </td>
-                      <td className="px-4 py-3">
-                        <div className="flex flex-col">
-                          <span className="text-sm font-medium text-gray-900">
-                            {staff.fullName}
-                          </span>
-                          <span className="text-xs text-blue-500">
-                            {roleName}
-                          </span>
-                        </div>
+                      <td className="px-2 py-1 text-sm font-medium text-gray-900">
+                        {staff.fullName}
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-600 text-center">
+                      <td className="px-2 py-1 text-sm text-gray-600 text-start">
+                        {roleName || staff.job}
+                      </td>
+                      <td className="px-2 py-1 text-sm text-gray-600 text-center">
                         {new Intl.NumberFormat("uz-UZ", {
                           maximumFractionDigits: 0,
                         }).format(staff.salary || 0)}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-2 py-1">
                         <FormattedNumberInput
                           placeholder="Миқдор"
                           className="h-9 w-full rounded-lg"
@@ -280,7 +279,7 @@ export const PayStaffsModal = ({
                           emptyWhenZero={true}
                         />
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-2 py-1">
                         <textarea
                           placeholder="Изоҳ..."
                           className="h-9 w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm
