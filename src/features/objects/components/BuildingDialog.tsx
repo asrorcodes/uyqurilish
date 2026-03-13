@@ -179,7 +179,12 @@ export const BuildingDialog = ({
         setErrors({ submit: result.error || "Xatolik yuz berdi" });
       }
     } catch (error: any) {
-      setErrors({ submit: error.message || "Xatolik yuz berdi" });
+      // API xatolarida backend xabarini ko'rsatamiz (masalan, 409 Conflict)
+      const apiMessage =
+        error?.response?.data?.message ||
+        error?.response?.data?.error ||
+        error?.message;
+      setErrors({ submit: apiMessage || "Xatolik yuz berdi" });
     } finally {
       setLoading(false);
     }

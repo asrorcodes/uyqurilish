@@ -4,7 +4,7 @@
  * Yuklash/xatolik/bo‘sh holat va o‘chirish tasdiqlashi alohida komponentlarda.
  */
 import { Trash2, Save, X, Loader2 } from "lucide-react";
-import { useState, useMemo, useCallback, useRef } from "react";
+import { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import { DataTable } from "@/components/common/DataTable";
 import { useAppToast } from "@/components/common/Toast";
 import { useTags, useTransactionSources } from "../hooks/useFinance";
@@ -117,6 +117,10 @@ const FinancePage = () => {
     refetch,
     observerRef,
   } = useFinanceTransactions(filterValues, sorts);
+
+  useEffect(() => {
+    refetch();
+  }, []);
 
   const { buildings } = useUserBuildings();
   const { data: moneyTypes = [] } = useMoneyTypesQuery();

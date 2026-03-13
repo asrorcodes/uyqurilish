@@ -1168,20 +1168,17 @@ export function useEditWorkOrderModal({
       toast.error("Xatolik", "Kasbi majburiy");
       return;
     }
-    if (!chiefRole) {
-      toast.error("Xatolik", "Chief roli topilmadi");
-      return;
-    }
 
     setCreatingBrigadir(true);
     try {
       const createdChief = await chiefCreate({
         ...newBrigadirData,
-        roles: [chiefRole],
+        roles: chiefRole ? [chiefRole] : [],
       });
-      toast.success("Muvaffaqiyatli", "Birgador qo'shildi");
+      toast.success("Muvaffaqiyatli", "Биргадир қўшилди");
+      // Yangi биргадирни tanlangan qilish
       setBossId(createdChief.id);
-      setBrigadirOpen(false);
+      // Create formni yopamiz, popover ochiq qoladi
       setShowCreateBrigadir(false);
       setBrigadirSearch("");
       setIsDetailsDirty(true);

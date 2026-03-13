@@ -28,10 +28,9 @@ const getRoleNameUz = (role: string): string => {
 };
 
 const formatCurrency = (value: number | undefined | null) => {
-  if (value == null) return "0 UZS";
-  return (
-    new Intl.NumberFormat("uz-UZ", { maximumFractionDigits: 0 }).format(value) +
-    " UZS"
+  if (value == null) return "0";
+  return new Intl.NumberFormat("uz-UZ", { maximumFractionDigits: 0 }).format(
+    value,
   );
 };
 
@@ -159,6 +158,10 @@ export const StaffsPage = () => {
         },
       ],
       enableSelection: true,
+      onRowClick: (row: StaffItem) => {
+        setSelectedStaff(row);
+        setCreateWorkerModalOpen(true);
+      },
     }),
     [],
   );
@@ -438,6 +441,7 @@ export const StaffsPage = () => {
         onOpenChange={setHistoryModalOpen}
         staffId={selectedStaff?.id || null}
         staffName={selectedStaff?.fullName}
+        staffType={selectedStaff?.type}
       />
 
       <PayStaffsModal
@@ -457,6 +461,8 @@ export const StaffsPage = () => {
         onOpenChange={setCreateWorkerModalOpen}
         onSuccess={() => refetch()}
         buildings={buildings}
+        staff={selectedStaff}
+        isEdit={!!selectedStaff}
       />
 
       {visibleColumns.length > 0 && columnOrder.length > 0 && (

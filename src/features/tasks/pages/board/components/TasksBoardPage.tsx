@@ -13,8 +13,6 @@
  */
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { BoardFilters, type ViewMode } from "./BoardFilters";
 import { KanbanBoard } from "./KanbanBoard";
@@ -44,7 +42,9 @@ const TABLE_SIZE = 20;
 /** WorkOrderDetail dan BoardWorkItem yasash (notification orqali modal ochish uchun) */
 function workOrderDetailToBoardItem(d: WorkOrderDetail): BoardWorkItem {
   const status: BoardStatus =
-    d.status === "COMPLETED" || d.status === "PENDING" ? "FINISHED" : "IN_PROGRESS";
+    d.status === "COMPLETED" || d.status === "PENDING"
+      ? "FINISHED"
+      : "IN_PROGRESS";
   return {
     id: d.id,
     workType: d.workType,
@@ -78,8 +78,7 @@ const TasksBoardPage = () => {
   const toast = useAppToast();
   const navigate = useNavigate();
   const location = useLocation();
-  const { user } = useAuthStore();
-  const isPTO = user?.roles?.includes("PTO");
+  useAuthStore();
   const boardHeader = useBoardHeader();
   const {
     workRequestPermissions,
@@ -190,8 +189,7 @@ const TasksBoardPage = () => {
     const byId = (w: { id: number; requiredWorkId?: number }) =>
       w.id === notificationEditId || w.requiredWorkId === notificationEditId;
 
-    const workInProgress =
-      inProgress.find(byId) || finished.find(byId);
+    const workInProgress = inProgress.find(byId) || finished.find(byId);
 
     if (workInProgress) {
       openWorkModal(workInProgress, "edit");
@@ -308,6 +306,7 @@ const TasksBoardPage = () => {
         work.status === "IN_PROGRESS" &&
         newStatus === "FINISHED"
       ) {
+        openWorkModal(work, "warehouseman");
         return;
       }
 
@@ -419,19 +418,6 @@ const TasksBoardPage = () => {
 
   return (
     <div className="h-full flex flex-col bg-slate-50">
-      {isPTO && (
-        <div className="flex-shrink-0 px-4 py-2 border-b border-gray-200 bg-white">
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
-            onClick={() => navigate(-1)}
-          >
-            <ArrowLeft className="size-4" />
-            Орқага
-          </Button>
-        </div>
-      )}
       {/* Filters – sticky navbar */}
       <div className="sticky top-0 z-20 bg-slate-50">
         <BoardFilters

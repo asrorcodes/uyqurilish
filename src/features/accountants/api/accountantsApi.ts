@@ -13,10 +13,11 @@ export const getAccountantStaffs = async (params: {
 
 export const getStaffHistory = async (
   id: number,
+  type: string,
   params?: { page?: number; size?: number },
 ): Promise<StaffHistoryResponse> => {
   const { data } = await api.get(`/accountants/staffs/${id}/transactions`, {
-    params: params || { page: 0, size: 100 },
+    params: { page: 0, size: 100, type, ...params },
   });
   return data;
 };
@@ -32,5 +33,20 @@ export const createWorker = async (
   payload: import("../types").CreateWorkerPayload,
 ): Promise<{ message: string; statusCode: number }> => {
   const { data } = await api.post("/accountants/workers", payload);
+  return data;
+};
+
+export const updateWorker = async (
+  id: number,
+  payload: import("../types").UpdateWorkerPayload,
+): Promise<{ message: string; statusCode: number }> => {
+  const { data } = await api.put(`/accountants/workers/${id}`, payload);
+  return data;
+};
+
+export const deleteWorker = async (
+  id: number,
+): Promise<{ message: string; statusCode: number }> => {
+  const { data } = await api.delete(`/accountants/workers/${id}`);
   return data;
 };

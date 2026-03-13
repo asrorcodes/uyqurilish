@@ -22,7 +22,7 @@ export const useResourceBoard = (
   setArchivedRequisitions?: Dispatch<SetStateAction<ResourceRequisitionWithUI[]>>,
   setTotalArchivedCount?: (count: number) => void
 ) => {
-  const [isLoadingRequisitions, setIsLoadingRequisitions] = useState(false);
+  const [isLoadingRequisitions, setIsLoadingRequisitions] = useState(true);
   const [isLoadingArchived, setIsLoadingArchived] = useState(false);
   const [loadingItemsMap, setLoadingItemsMap] = useState<Map<number, boolean>>(
     new Map()

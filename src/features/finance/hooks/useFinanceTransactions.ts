@@ -80,7 +80,6 @@ export const useFinanceTransactions = (
       const loaded = allPages.reduce((sum, p) => sum + (p.data?.length ?? 0), 0);
       return loaded < total ? allPages.length : undefined;
     },
-    staleTime: 60 * 1000,
   });
 
   const transactions = useMemo(
