@@ -188,7 +188,7 @@ export const AppSidebar = memo(function AppSidebar({
               </div>
               <div className="flex flex-col leading-tight flex-1 min-w-0">
                 <span className="font-semibold truncate">Build ERP</span>
-                <span className="text-xs text-muted-foreground">v1.0.1</span>
+                <span className="text-xs text-muted-foreground">v1.0.3</span>
               </div>
             </SidebarMenuButton>
           </SidebarMenuItem>
