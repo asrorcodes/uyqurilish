@@ -30,6 +30,19 @@ interface CreateWorkerDialogProps {
   isEdit: boolean;
 }
 
+const getRoleNameUz = (role: string): string => {
+  const roleMap: Record<string, string> = {
+    ADMIN: "Админ",
+    PTO: "ПТО",
+    ACCOUNTANT: "Бухгалтер",
+    FOREMAN: "Прораб",
+    SUPPLIER: "Таъминотчи",
+    CHIEF: "Бригадир",
+    WAREHOUSEMAN: "Омборчи",
+  };
+  return roleMap[role.toUpperCase()] || role;
+};
+
 export const CreateWorkerDialog = ({
   open,
   onOpenChange,
@@ -209,17 +222,28 @@ export const CreateWorkerDialog = ({
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label className="text-gray-500">
-                Касби <span className="text-red-500">*</span>
-              </Label>
-              <Input
-                placeholder="Касби"
-                value={job}
-                onChange={(e) => setJob(e.target.value)}
-                required
-              />
-            </div>
+            {isEdit && staff?.type === "STAFF" ? (
+              <div className="space-y-2">
+                <Label className="text-gray-500">Роллар</Label>
+                <Input
+                  value={(staff.roles || []).map(getRoleNameUz).join(", ")}
+                  disabled
+                  className="bg-gray-50"
+                />
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <Label className="text-gray-500">
+                  Касби <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  placeholder="Касби"
+                  value={job}
+                  onChange={(e) => setJob(e.target.value)}
+                  required
+                />
+              </div>
+            )}
             <div className="space-y-2">
               <Label className="text-gray-500">Маош</Label>
               <FormattedNumberInput
