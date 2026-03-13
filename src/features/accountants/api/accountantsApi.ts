@@ -34,3 +34,18 @@ export const createWorker = async (
   const { data } = await api.post("/accountants/workers", payload);
   return data;
 };
+
+export const updateWorker = async (
+  id: number,
+  payload: import("../types").UpdateWorkerPayload,
+): Promise<{ message: string; statusCode: number }> => {
+  const { data } = await api.put(`/accountants/workers/${id}`, payload);
+  return data;
+};
+
+export const deleteWorker = async (
+  id: number,
+): Promise<{ message: string; statusCode: number }> => {
+  const { data } = await api.delete(`/accountants/workers/${id}`);
+  return data;
+};

@@ -159,6 +159,10 @@ export const StaffsPage = () => {
         },
       ],
       enableSelection: true,
+      onRowClick: (row: StaffItem) => {
+        setSelectedStaff(row);
+        setCreateWorkerModalOpen(true);
+      },
     }),
     [],
   );
@@ -457,6 +461,8 @@ export const StaffsPage = () => {
         onOpenChange={setCreateWorkerModalOpen}
         onSuccess={() => refetch()}
         buildings={buildings}
+        staff={selectedStaff}
+        isEdit={!!selectedStaff}
       />
 
       {visibleColumns.length > 0 && columnOrder.length > 0 && (

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -10,16 +10,24 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
-import { createWorker } from "../api/accountantsApi";
+import {
+  createWorker,
+  deleteWorker,
+  updateWorker,
+} from "../api/accountantsApi";
 import { useAppToast } from "@/components/common/Toast";
 import { Loader2 } from "lucide-react";
 import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
+import type { StaffItem, UpdateWorkerPayload } from "../types";
+import PhoneNumberInput from "@/components/common/inputs/PhoneNumberInput";
 
 interface CreateWorkerDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess: () => void;
   buildings: Array<{ id: number; name: string }>;
+  staff: StaffItem | null;
+  isEdit: boolean;
 }
 
 export const CreateWorkerDialog = ({
@@ -27,6 +35,8 @@ export const CreateWorkerDialog = ({
   onOpenChange,
   onSuccess,
   buildings,
+  staff,
+  isEdit,
 }: CreateWorkerDialogProps) => {
   const toast = useAppToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -36,6 +46,15 @@ export const CreateWorkerDialog = ({
   const [phoneNumber, setPhoneNumber] = useState("+998");
   const [job, setJob] = useState("");
   const [salary, setSalary] = useState<number | undefined>();
+  useEffect(() => {
+    if (staff && isEdit) {
+      setFullName(staff.fullName);
+      setPhoneNumber(staff.phoneNumber);
+      setJob(staff.job);
+      setSalary(staff.salary);
+      setBuildingIds(staff.buildings.map((b) => String(b.id)));
+    }
+  }, [staff, isEdit, open]);
 
   const handleOpenChange = (newOpen: boolean) => {
     if (!newOpen) {
@@ -49,12 +68,8 @@ export const CreateWorkerDialog = ({
     onOpenChange(newOpen);
   };
 
-  const handlePhoneNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    let value = e.target.value;
-    if (!value.startsWith("+998")) {
-      value = "+998";
-    }
-    setPhoneNumber(value);
+  const handlePhoneNumberChange = (val: string) => {
+    setPhoneNumber(val);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -71,6 +86,32 @@ export const CreateWorkerDialog = ({
     }
 
     setIsSubmitting(true);
+    if (isEdit && staff) {
+      try {
+        await updateWorker(staff.id, {
+          fullName: fullName.trim(),
+          phoneNumber: phoneNumber.trim(),
+          job: job.trim(),
+          salary: salary || 0,
+          buildingIds: buildingIds.map(Number),
+        } as UpdateWorkerPayload);
+
+        toast.success("Муваффақиятли", "Ишчи муваффақиятли таҳрирланди");
+        onSuccess();
+        handleOpenChange(false);
+      } catch (error: any) {
+        console.error("Update worker error:", error);
+        const errorMessage =
+          error?.response?.data?.message ||
+          error.message ||
+          "Ишчи таҳрирлашда хатолик юз берди";
+        toast.error("Хатолик", errorMessage);
+      } finally {
+        setIsSubmitting(false);
+      }
+      return;
+    }
+
     try {
       await createWorker({
         fullName: fullName.trim(),
@@ -92,6 +133,27 @@ export const CreateWorkerDialog = ({
       toast.error("Хатолик", errorMessage);
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (isEdit && staff) {
+      try {
+        setIsSubmitting(true);
+        await deleteWorker(staff.id);
+        toast.success("Муваффақиятли", "Ишчи муваффақиятли ўчирилди");
+        onSuccess();
+        handleOpenChange(false);
+      } catch (error: any) {
+        console.error("Delete worker error:", error);
+        const errorMessage =
+          error?.response?.data?.message ||
+          error.message ||
+          "Ишчи ўчиришда хатолик юз берди";
+        toast.error("Хатолик", errorMessage);
+      } finally {
+        setIsSubmitting(false);
+      }
     }
   };
 
@@ -137,12 +199,11 @@ export const CreateWorkerDialog = ({
               <Label className="text-gray-500">
                 Телефон рақами <span className="text-red-500">*</span>
               </Label>
-              <Input
-                placeholder="+998"
+              <PhoneNumberInput
                 value={phoneNumber}
                 onChange={handlePhoneNumberChange}
-                required
-                maxLength={13}
+                placeholder="+998 (XX) XXX-XX-XX"
+                className="mt-1"
               />
             </div>
           </div>
@@ -170,30 +231,51 @@ export const CreateWorkerDialog = ({
           </div>
 
           <DialogFooter className="gap-2 sm:gap-0 pt-4">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => handleOpenChange(false)}
-              disabled={isSubmitting}
+            <div
+              className={`w-full flex ${isEdit && staff?.type === "WORKER" ? "justify-between" : "justify-end"} gap-2`}
             >
-              Бекор қилиш
-            </Button>
-            <Button
-              type="submit"
-              disabled={
-                isSubmitting || !fullName || phoneNumber.length < 13 || !job
-              }
-              className="bg-[#635bff] hover:bg-[#7200e0] text-white"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Сақланмоқда...
-                </>
-              ) : (
-                "Қўшиш"
+              {isEdit && staff?.type === "WORKER" && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="bg-red-500 hover:bg-red-600 text-white hover:text-white"
+                  onClick={() => {
+                    handleDelete();
+                  }}
+                  disabled={isSubmitting}
+                >
+                  Ўчириш
+                </Button>
               )}
-            </Button>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => handleOpenChange(false)}
+                  disabled={isSubmitting}
+                >
+                  Бекор қилиш
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={
+                    isSubmitting || !fullName || phoneNumber.length < 13 || !job
+                  }
+                  className="bg-[#635bff] hover:bg-[#7200e0] text-white"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Сақланмоқда...
+                    </>
+                  ) : isEdit ? (
+                    "Таҳрирлаш"
+                  ) : (
+                    "Қўшиш"
+                  )}
+                </Button>
+              </div>
+            </div>
           </DialogFooter>
         </form>
       </DialogContent>
