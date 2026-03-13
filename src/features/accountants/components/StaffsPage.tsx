@@ -441,6 +441,7 @@ export const StaffsPage = () => {
         onOpenChange={setHistoryModalOpen}
         staffId={selectedStaff?.id || null}
         staffName={selectedStaff?.fullName}
+        staffType={selectedStaff?.type}
       />
 
       <PayStaffsModal

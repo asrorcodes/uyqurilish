@@ -13,10 +13,11 @@ export const getAccountantStaffs = async (params: {
 
 export const getStaffHistory = async (
   id: number,
+  type: string,
   params?: { page?: number; size?: number },
 ): Promise<StaffHistoryResponse> => {
   const { data } = await api.get(`/accountants/staffs/${id}/transactions`, {
-    params: params || { page: 0, size: 100 },
+    params: { page: 0, size: 100, type, ...params },
   });
   return data;
 };
