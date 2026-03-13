@@ -28,10 +28,9 @@ const getRoleNameUz = (role: string): string => {
 };
 
 const formatCurrency = (value: number | undefined | null) => {
-  if (value == null) return "0 UZS";
-  return (
-    new Intl.NumberFormat("uz-UZ", { maximumFractionDigits: 0 }).format(value) +
-    " UZS"
+  if (value == null) return "0";
+  return new Intl.NumberFormat("uz-UZ", { maximumFractionDigits: 0 }).format(
+    value,
   );
 };
 
