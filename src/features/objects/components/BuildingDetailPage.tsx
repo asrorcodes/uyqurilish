@@ -41,6 +41,7 @@ import { ImagePreviewDialog } from "@/features/resources/components/ImagePreview
 import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 import { NotificationBell } from "@/components/websocket/NotificationBell";
 import TasksBoardPage from "@/features/tasks/pages/board/components/TasksBoardPage";
+import WorkPlan from "@/features/tasks/pages/work-plan/components/WorkPlan";
 import { useResourcesTab } from "@/features/resources/hooks/useResourcesTab";
 import { ResourcesPageLoadingState } from "@/features/resources/components/ResourcesPageLoadingState";
 import { cn } from "@/lib/utils";
@@ -67,7 +68,7 @@ const BuildingDetailPage = () => {
   const isAccountant = user?.roles?.includes("ACCOUNTANT");
   const [showPtoLogoutDialog, setShowPtoLogoutDialog] = useState(false);
   const [activePtoTab, setActivePtoTab] = useState<
-    "sections" | "board" | "resources"
+    "sections" | "board" | "work-plan" | "resources"
   >("sections");
 
   const buildingId = id ? parseInt(id) : null;
@@ -76,8 +77,13 @@ const BuildingDetailPage = () => {
   useEffect(() => {
     if (!isPTO || !id) return;
     const tab = searchParams.get("tab");
-    if (tab === "board" || tab === "resources" || tab === "sections") {
-      setActivePtoTab(tab);
+    if (
+      tab === "board" ||
+      tab === "resources" ||
+      tab === "sections" ||
+      tab === "work-plan"
+    ) {
+      setActivePtoTab(tab as "sections" | "board" | "work-plan" | "resources");
     }
   }, [isPTO, id, searchParams]);
 
@@ -605,6 +611,26 @@ const BuildingDetailPage = () => {
                   </Button>
 
                   <Button
+                    variant={activePtoTab === "work-plan" ? "default" : "outline"}
+                    size="sm"
+                    className={cn(
+                      "gap-2 font-medium transition-colors",
+                      activePtoTab === "work-plan"
+                        ? "bg-[#635bff] text-white border-2 border-[#635bff] hover:bg-[#5548e6] hover:border-[#5548e6] hover:text-white shadow-sm"
+                        : "border-gray-200 hover:bg-gray-50 hover:border-gray-300"
+                    )}
+                    onClick={() => {
+                      setActivePtoTab("work-plan");
+                      if (id) {
+                        setSearchParams({ tab: "work-plan", buildingId: id });
+                      }
+                    }}
+                  >
+                    <LayoutGrid className="size-4" />
+                    Смета
+                  </Button>
+
+                  <Button
                     variant={activePtoTab === "resources" ? "default" : "outline"}
                     size="sm"
                     className={cn(
@@ -714,6 +740,12 @@ const BuildingDetailPage = () => {
         {isPTO && activePtoTab === "board" && (
           <div className="mt-8 border-t pt-6">
             <TasksBoardPage />
+          </div>
+        )}
+
+        {isPTO && activePtoTab === "work-plan" && id && (
+          <div className="mt-8 border-t pt-6">
+            <WorkPlan />
           </div>
         )}
 
