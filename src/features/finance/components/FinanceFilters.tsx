@@ -68,8 +68,6 @@ export const FinanceFilters = ({
   onFilterMoneyTypeIdChange,
   filterBuildingId,
   onFilterBuildingIdChange,
-  filterStatus,
-  onFilterStatusChange,
   filterFrom,
   onFilterFromChange,
   filterTo,
@@ -238,24 +236,6 @@ export const FinanceFilters = ({
                   {building.name}
                 </SelectItem>
               ))}
-            </SelectContent>
-          </Select>
-
-          {/* Status Filter */}
-          <Select
-            value={filterStatus || "all"}
-            onValueChange={(value) =>
-              onFilterStatusChange(value === "all" ? null : value)
-            }
-          >
-            <SelectTrigger className="h-9 w-[90px] flex-shrink-0">
-              <SelectValue placeholder="Статус" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Статус</SelectItem>
-              <SelectItem value="ACCEPTED">Тасдиқланди</SelectItem>
-              <SelectItem value="PENDING">Кутилмоқда</SelectItem>
-              <SelectItem value="REJECTED">Рад этилди</SelectItem>
             </SelectContent>
           </Select>
 
