@@ -39,6 +39,7 @@ import { BuildingSectionDialog } from "./BuildingSectionDialog";
 import { BuildingDialog } from "./BuildingDialog";
 import { ImagePreviewDialog } from "@/features/resources/components/ImagePreviewDialog";
 import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
+import { NotificationBell } from "@/components/websocket/NotificationBell";
 import TasksBoardPage from "@/features/tasks/pages/board/components/TasksBoardPage";
 import { useResourcesTab } from "@/features/resources/hooks/useResourcesTab";
 import { ResourcesPageLoadingState } from "@/features/resources/components/ResourcesPageLoadingState";
@@ -57,7 +58,7 @@ const Technologies = lazy(() =>
 const BuildingDetailPage = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const toast = useAppToast();
   const { tab: resourcesTab } = useResourcesTab();
   const { user, logout } = useAuthStore();
@@ -70,6 +71,15 @@ const BuildingDetailPage = () => {
   >("sections");
 
   const buildingId = id ? parseInt(id) : null;
+
+  // PTO: URL ?tab=board yoki ?tab=resources dan active tab ni sinxronlash
+  useEffect(() => {
+    if (!isPTO || !id) return;
+    const tab = searchParams.get("tab");
+    if (tab === "board" || tab === "resources" || tab === "sections") {
+      setActivePtoTab(tab);
+    }
+  }, [isPTO, id, searchParams]);
 
   // States
   const [sections, setSections] = useState<BuildingSection[]>([]);
@@ -379,10 +389,11 @@ const BuildingDetailPage = () => {
   }
 
   const completionPercent = building.completionPercent || 0;
+  const safeCompletionPercent = Math.max(0, Math.min(100, completionPercent));
 
   return (
-    <div className="w-full h-full flex flex-col bg-white overflow-y-auto">
-      {/* Breadcrumb */}
+    <div className="w-full h-full flex flex-col bg-white">
+      {/* Breadcrumb + Actions */}
       <div className="flex-shrink-0 border-b bg-white px-6 py-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-sm text-gray-600">
@@ -397,6 +408,7 @@ const BuildingDetailPage = () => {
             <span className="text-gray-900 font-medium">{building.name}</span>
           </div>
           <div className="flex items-center gap-2">
+            {isPTO && <NotificationBell />}
             <Button
               variant="outline"
               size="sm"
@@ -451,7 +463,7 @@ const BuildingDetailPage = () => {
       {/* Content */}
       <div className="flex-1 py-2 px-6 space-y-6">
         {/* Header and Financial Info Row */}
-        <div className="flex flex-col lg:flex-row items-center gap-6 border-b border-gray-200 ">
+        <div className="flex flex-col lg:flex-row items-center gap-6 border-b border-gray-200">
           {/* Left: Header */}
           <div className="flex-1">
             <h1 className="text-3xl font-bold text-gray-900 mb-4">
@@ -522,7 +534,7 @@ const BuildingDetailPage = () => {
               <div className="flex items-center justify-between text-sm text-gray-600">
                 <span className="font-medium">Битганлиги</span>
                 <span className="font-semibold text-orange-600">
-                  {completionPercent.toLocaleString("en-Us", {
+                  {safeCompletionPercent.toLocaleString("en-Us", {
                     minimumFractionDigits: 0,
                     maximumFractionDigits: 0,
                   })}
@@ -532,7 +544,7 @@ const BuildingDetailPage = () => {
               <div className="w-full bg-gray-200 rounded-full h-2">
                 <div
                   className="bg-orange-500 h-2 rounded-full transition-all"
-                  style={{ width: `${completionPercent}%` }}
+                  style={{ width: `${safeCompletionPercent}%` }}
                 />
               </div>
             </div>
