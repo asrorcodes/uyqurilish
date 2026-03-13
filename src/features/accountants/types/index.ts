@@ -85,3 +85,12 @@ export interface CreateWorkerPayload {
   salary?: number | null;
   buildingIds?: number[];
 }
+
+export interface UpdateWorkerPayload {
+  id: number;
+  fullName: string;
+  phoneNumber: string;
+  job: string;
+  salary?: number | null;
+  buildingIds?: number[];
+}

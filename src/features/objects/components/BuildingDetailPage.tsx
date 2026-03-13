@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
+import { useState, useEffect, lazy, Suspense } from "react";
+import { useParams, useNavigate, Link, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
   Home,
@@ -39,18 +39,53 @@ import { BuildingSectionDialog } from "./BuildingSectionDialog";
 import { BuildingDialog } from "./BuildingDialog";
 import { ImagePreviewDialog } from "@/features/resources/components/ImagePreviewDialog";
 import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
+import { NotificationBell } from "@/components/websocket/NotificationBell";
+import TasksBoardPage from "@/features/tasks/pages/board/components/TasksBoardPage";
+import WorkPlan from "@/features/tasks/pages/work-plan/components/WorkPlan";
+import { useResourcesTab } from "@/features/resources/hooks/useResourcesTab";
+import { ResourcesPageLoadingState } from "@/features/resources/components/ResourcesPageLoadingState";
+import { cn } from "@/lib/utils";
+
+const Materials = lazy(() =>
+  import("@/features/resources/pages/materials/components/Materials")
+);
+const Instruments = lazy(() =>
+  import("@/features/resources/pages/instruments/components/Instruments")
+);
+const Technologies = lazy(() =>
+  import("@/features/resources/pages/technologies/components/Technologies")
+);
 
 const BuildingDetailPage = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const toast = useAppToast();
+  const { tab: resourcesTab } = useResourcesTab();
   const { user, logout } = useAuthStore();
   const { moneyTypes } = useMoneyTypes();
   const isPTO = user?.roles?.includes("PTO");
   const isAccountant = user?.roles?.includes("ACCOUNTANT");
   const [showPtoLogoutDialog, setShowPtoLogoutDialog] = useState(false);
+  const [activePtoTab, setActivePtoTab] = useState<
+    "sections" | "board" | "work-plan" | "resources"
+  >("sections");
 
   const buildingId = id ? parseInt(id) : null;
+
+  // PTO: URL ?tab=board yoki ?tab=resources dan active tab ni sinxronlash
+  useEffect(() => {
+    if (!isPTO || !id) return;
+    const tab = searchParams.get("tab");
+    if (
+      tab === "board" ||
+      tab === "resources" ||
+      tab === "sections" ||
+      tab === "work-plan"
+    ) {
+      setActivePtoTab(tab as "sections" | "board" | "work-plan" | "resources");
+    }
+  }, [isPTO, id, searchParams]);
 
   // States
   const [sections, setSections] = useState<BuildingSection[]>([]);
@@ -360,10 +395,11 @@ const BuildingDetailPage = () => {
   }
 
   const completionPercent = building.completionPercent || 0;
+  const safeCompletionPercent = Math.max(0, Math.min(100, completionPercent));
 
   return (
-    <div className="w-full h-full flex flex-col bg-white overflow-y-auto">
-      {/* Breadcrumb */}
+    <div className="w-full h-full flex flex-col bg-white">
+      {/* Breadcrumb + Actions */}
       <div className="flex-shrink-0 border-b bg-white px-6 py-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-sm text-gray-600">
@@ -378,6 +414,7 @@ const BuildingDetailPage = () => {
             <span className="text-gray-900 font-medium">{building.name}</span>
           </div>
           <div className="flex items-center gap-2">
+            {isPTO && <NotificationBell />}
             <Button
               variant="outline"
               size="sm"
@@ -432,7 +469,7 @@ const BuildingDetailPage = () => {
       {/* Content */}
       <div className="flex-1 py-2 px-6 space-y-6">
         {/* Header and Financial Info Row */}
-        <div className="flex flex-col lg:flex-row items-center gap-6 border-b border-gray-200 ">
+        <div className="flex flex-col lg:flex-row items-center gap-6 border-b border-gray-200">
           {/* Left: Header */}
           <div className="flex-1">
             <h1 className="text-3xl font-bold text-gray-900 mb-4">
@@ -503,7 +540,7 @@ const BuildingDetailPage = () => {
               <div className="flex items-center justify-between text-sm text-gray-600">
                 <span className="font-medium">Битганлиги</span>
                 <span className="font-semibold text-orange-600">
-                  {completionPercent.toLocaleString("en-Us", {
+                  {safeCompletionPercent.toLocaleString("en-Us", {
                     minimumFractionDigits: 0,
                     maximumFractionDigits: 0,
                   })}
@@ -513,14 +550,14 @@ const BuildingDetailPage = () => {
               <div className="w-full bg-gray-200 rounded-full h-2">
                 <div
                   className="bg-orange-500 h-2 rounded-full transition-all"
-                  style={{ width: `${completionPercent}%` }}
+                  style={{ width: `${safeCompletionPercent}%` }}
                 />
               </div>
             </div>
           </div>
         </div>
 
-        {/* Sections */}
+        {/* Sections / Board / Resources (PTO tabs) */}
         <div>
           <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
             <div className="flex flex-wrap items-center gap-2">
@@ -535,63 +572,101 @@ const BuildingDetailPage = () => {
                     <ArrowLeft className="size-4" />
                     Орқага
                   </Button>
-                  {/* <Button
-                    variant="outline"
-                    size="sm"
-                    className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
-                    asChild
-                  >
-                    <Link
-                      to={
-                        id
-                          ? `/tasks/work-plan?buildingId=${id}`
-                          : "/tasks/work-plan"
-                      }
-                    >
-                      <FileText className="size-4" />
-                      Смета
-                    </Link>
-                  </Button> */}
+
                   <Button
-                    variant="outline"
+                    variant={activePtoTab === "sections" ? "default" : "outline"}
                     size="sm"
-                    className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
-                    asChild
+                    className={cn(
+                      "gap-2 font-medium transition-colors",
+                      activePtoTab === "sections"
+                        ? "bg-[#635bff] text-white border-2 border-[#635bff] hover:bg-[#5548e6] hover:border-[#5548e6] hover:text-white shadow-sm"
+                        : "border-gray-200 hover:bg-gray-50 hover:border-gray-300"
+                    )}
+                    onClick={() => setActivePtoTab("sections")}
                   >
-                    <Link
-                      to={id ? `/tasks/board?buildingId=${id}` : "/tasks/board"}
-                    >
-                      <LayoutGrid className="size-4" />
-                      Ишлар доскаси
-                    </Link>
+                    <Folder className="size-4" />
+                    Бўлимлар
                   </Button>
+
                   <Button
-                    variant="outline"
+                    variant={activePtoTab === "board" ? "default" : "outline"}
                     size="sm"
-                    className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
-                    asChild
+                    className={cn(
+                      "gap-2 font-medium transition-colors",
+                      activePtoTab === "board"
+                        ? "bg-[#635bff] text-white border-2 border-[#635bff] hover:bg-[#5548e6] hover:border-[#5548e6] hover:text-white shadow-sm"
+                        : "border-gray-200 hover:bg-gray-50 hover:border-gray-300"
+                    )}
+                    onClick={() => {
+                      setActivePtoTab("board");
+                      if (id) {
+                        navigate(`/objects/${id}?buildingId=${id}`, {
+                          replace: true,
+                        });
+                      }
+                    }}
                   >
-                    <Link
-                      to={`/resources?tab=material${id ? `&buildingId=${id}` : ""}`}
-                    >
-                      <Package className="size-4" />
-                      Ресурслар
-                    </Link>
+                    <LayoutGrid className="size-4" />
+                    Ишлар доскаси
+                  </Button>
+
+                  <Button
+                    variant={activePtoTab === "work-plan" ? "default" : "outline"}
+                    size="sm"
+                    className={cn(
+                      "gap-2 font-medium transition-colors",
+                      activePtoTab === "work-plan"
+                        ? "bg-[#635bff] text-white border-2 border-[#635bff] hover:bg-[#5548e6] hover:border-[#5548e6] hover:text-white shadow-sm"
+                        : "border-gray-200 hover:bg-gray-50 hover:border-gray-300"
+                    )}
+                    onClick={() => {
+                      setActivePtoTab("work-plan");
+                      if (id) {
+                        setSearchParams({ tab: "work-plan", buildingId: id });
+                      }
+                    }}
+                  >
+                    <LayoutGrid className="size-4" />
+                    Смета
+                  </Button>
+
+                  <Button
+                    variant={activePtoTab === "resources" ? "default" : "outline"}
+                    size="sm"
+                    className={cn(
+                      "gap-2 font-medium transition-colors",
+                      activePtoTab === "resources"
+                        ? "bg-[#635bff] text-white border-2 border-[#635bff] hover:bg-[#5548e6] hover:border-[#5548e6] hover:text-white shadow-sm"
+                        : "border-gray-200 hover:bg-gray-50 hover:border-gray-300"
+                    )}
+                    onClick={() => {
+                      setActivePtoTab("resources");
+                      if (id) {
+                        setSearchParams({ tab: "material", buildingId: id });
+                      }
+                    }}
+                  >
+                    <Package className="size-4" />
+                    Ресурслар
                   </Button>
                 </>
               )}
             </div>
-            {!isAccountant && (
-              <Button
-                onClick={handleAddSection}
-                className="flex items-center gap-2 bg-[#635bff] hover:bg-[#5548e6] text-white"
-              >
-                <Plus size={16} />
-                Янги бўлим
-              </Button>
-            )}
+            {!isAccountant &&
+              ((isPTO && activePtoTab === "sections") || !isPTO) && (
+                <Button
+                  onClick={handleAddSection}
+                  className="flex items-center gap-2 bg-[#635bff] hover:bg-[#5548e6] text-white"
+                >
+                  <Plus size={16} />
+                  Янги бўлим
+                </Button>
+              )}
           </div>
 
+          {/* Sections list — only when sections tab (PTO) or not PTO */}
+          {((isPTO && activePtoTab === "sections") || !isPTO) && (
+            <>
           {sectionsLoading ? (
             <div className="text-center py-8">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
@@ -657,9 +732,91 @@ const BuildingDetailPage = () => {
               Бўлимлар топилмади
             </div>
           )}
+            </>
+          )}
         </div>
 
-        {/* Images Section */}
+        {/* PTO embedded views */}
+        {isPTO && activePtoTab === "board" && (
+          <div className="mt-8 border-t pt-6">
+            <TasksBoardPage />
+          </div>
+        )}
+
+        {isPTO && activePtoTab === "work-plan" && id && (
+          <div className="mt-8 border-t pt-6">
+            <WorkPlan />
+          </div>
+        )}
+
+        {isPTO && activePtoTab === "resources" && id && (
+          <div className="mt-8 border-t pt-6 flex flex-col flex-1 min-h-0">
+            <div className="flex-shrink-0 flex flex-wrap items-center gap-2 mb-4">
+              <Button
+                variant="outline"
+                size="sm"
+                className={cn(
+                  "gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300",
+                  resourcesTab === "material" && "bg-gray-100 border-gray-300 font-medium"
+                )}
+                asChild
+              >
+                <Link to={`/objects/${id}?tab=material&buildingId=${id}`}>
+                  Материаллар
+                </Link>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className={cn(
+                  "gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300",
+                  resourcesTab === "instrument" &&
+                    "bg-gray-100 border-gray-300 font-medium"
+                )}
+                asChild
+              >
+                <Link to={`/objects/${id}?tab=instrument&buildingId=${id}`}>
+                  Асбоблар
+                </Link>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className={cn(
+                  "gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300",
+                  resourcesTab === "technique" &&
+                    "bg-gray-100 border-gray-300 font-medium"
+                )}
+                asChild
+              >
+                <Link to={`/objects/${id}?tab=technique&buildingId=${id}`}>
+                  Техника
+                </Link>
+              </Button>
+            </div>
+            <div className="flex-1 min-h-0">
+              {resourcesTab === "material" && (
+                <Suspense fallback={<ResourcesPageLoadingState />}>
+                  <Materials />
+                </Suspense>
+              )}
+              {resourcesTab === "instrument" && (
+                <Suspense fallback={<ResourcesPageLoadingState />}>
+                  <Instruments />
+                </Suspense>
+              )}
+              {resourcesTab === "technique" && (
+                <Suspense fallback={<ResourcesPageLoadingState />}>
+                  <Technologies />
+                </Suspense>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Images Section — only when sections tab (PTO) or not PTO */}
+        {((isPTO && activePtoTab === "sections") || !isPTO) && (
+        <>
         <div>
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-xl font-semibold text-gray-900">Расмлар</h2>
@@ -819,6 +976,8 @@ const BuildingDetailPage = () => {
             </div>
           )}
         </div>
+        </>
+        )}
       </div>
 
       {/* Section Dialog */}
