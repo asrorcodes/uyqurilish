@@ -457,28 +457,26 @@ const MainLayout = memo(function MainLayout() {
 
       {/* Asosiy kontent qismi */}
       <div
-        className="flex flex-1 flex-col"
+        className="flex flex-1 flex-col relative"
         style={{ width: isPTO ? "100%" : `calc(100% - ${sidebarWidth}px)` }}
       >
+        {!isPTO && (
+          <button
+            onClick={toggleSidebar}
+            className="absolute left-0 top-6 -translate-y-1/2 -translate-x-1/2
+             w-5 h-5 flex items-center justify-center bg-white dark:bg-gray-800
+             rounded-full shadow border z-50"
+          >
+            {state === "expanded" ? (
+              <ArrowLeft className="size-4" />
+            ) : (
+              <ArrowRight className="size-4" />
+            )}
+          </button>
+        )}
         {/* Header */}
         {!isObjectsPage && !isChiefsDetailPage && !isContractorsPage && (
           <header className="relative flex items-center gap-2 px-4 py-1 bg-white dark:bg-gray-950">
-            {/* Sidebar toggle — faqat sidebar ko‘rinadigan rollar uchun */}
-            {!isPTO && (
-              <button
-                onClick={toggleSidebar}
-                className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-1/2
-             w-5 h-5 flex items-center justify-center bg-white dark:bg-gray-800
-             rounded-full shadow border z-50"
-              >
-                {state === "expanded" ? (
-                  <ArrowLeft className="size-4" />
-                ) : (
-                  <ArrowRight className="size-4" />
-                )}
-              </button>
-            )}
-
             {/* Sarlavha */}
             <div className="flex items-center gap-4 flex-1">
               <h1 className="text-xl font-semibold">{pageTitle}</h1>
