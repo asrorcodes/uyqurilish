@@ -6,7 +6,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { useNotificationBell } from "./hooks";
 import { markNotificationRead } from "./api";
 
@@ -14,6 +15,9 @@ export const NotificationBell = memo(function NotificationBell() {
   const { unreadCount, notifications, status, markAllRead } =
     useNotificationBell();
   const navigate = useNavigate();
+  const location = useLocation();
+  const { user } = useAuthStore();
+  const isPTO = user?.roles?.includes("PTO");
   const [popoverOpen, setPopoverOpen] = useState(false);
 
   const hasError = status === "error";
@@ -63,6 +67,37 @@ export const NotificationBell = memo(function NotificationBell() {
               {notifications.map((n, index) => {
                 const url = n.url || (n.raw as any)?.url;
                 const sourceId = (n.raw as any)?.sourceId as number | undefined;
+
+                // PTO: obyekt kontekstidagi bildirishnoma uchun buildingId:
+                // 1) URL query (?buildingId=)
+                // 2) /objects/:id path
+                // 3) oxirgi board filter (localStorage["board-filters"].buildingIds[0])
+                let currentBuildingId: string | null = null;
+                try {
+                  const search = new URLSearchParams(location.search);
+                  const fromQuery = search.get("buildingId");
+                  if (fromQuery) {
+                    currentBuildingId = fromQuery;
+                  } else {
+                    const match = location.pathname.match(/^\/objects\/(\d+)/);
+                    if (match) {
+                      currentBuildingId = match[1] ?? null;
+                    } else if (typeof window !== "undefined") {
+                      const stored = window.localStorage.getItem("board-filters");
+                      if (stored) {
+                        const parsed = JSON.parse(stored) as {
+                          buildingIds?: string[];
+                        };
+                        if (parsed.buildingIds && parsed.buildingIds.length > 0) {
+                          currentBuildingId = parsed.buildingIds[0] ?? null;
+                        }
+                      }
+                    }
+                  }
+                } catch {
+                  currentBuildingId = null;
+                }
+
                 const idForPatch =
                   sourceId != null && Number.isFinite(sourceId)
                     ? sourceId
@@ -82,31 +117,54 @@ export const NotificationBell = memo(function NotificationBell() {
 
                   if (!url) return;
 
+                  const boardState = sourceId
+                    ? url.startsWith("/tasks/board/created-work")
+                      ? { openCreatedFromNotificationId: sourceId }
+                      : {
+                          openEditFromNotificationId: sourceId,
+                        }
+                    : undefined;
+
                   const doNavigate = () => {
                     if (url.startsWith("/tasks/board/created-work") && sourceId) {
-                      navigate("/tasks/board", {
-                        state: {
-                          openCreatedFromNotificationId: sourceId,
-                        },
-                      });
+                      if (isPTO && currentBuildingId) {
+                        navigate(
+                          `/objects/${currentBuildingId}?tab=board&buildingId=${currentBuildingId}`,
+                          {
+                            state: boardState,
+                          },
+                        );
+                      } else {
+                        navigate("/tasks/board", { state: boardState });
+                      }
                       return;
                     }
 
                     if (url.startsWith("/tasks/board/movetoprogress") && sourceId) {
-                      navigate("/tasks/board", {
-                        state: {
-                          openEditFromNotificationId: sourceId,
-                        },
-                      });
+                      if (isPTO && currentBuildingId) {
+                        navigate(
+                          `/objects/${currentBuildingId}?tab=board&buildingId=${currentBuildingId}`,
+                          {
+                            state: boardState,
+                          },
+                        );
+                      } else {
+                        navigate("/tasks/board", { state: boardState });
+                      }
                       return;
                     }
 
                     if (url.startsWith("/tasks/board/closed-work") && sourceId) {
-                      navigate("/tasks/board", {
-                        state: {
-                          openEditFromNotificationId: sourceId,
-                        },
-                      });
+                      if (isPTO && currentBuildingId) {
+                        navigate(
+                          `/objects/${currentBuildingId}?tab=board&buildingId=${currentBuildingId}`,
+                          {
+                          state: boardState,
+                          },
+                        );
+                      } else {
+                        navigate("/tasks/board", { state: boardState });
+                      }
                       return;
                     }
 
