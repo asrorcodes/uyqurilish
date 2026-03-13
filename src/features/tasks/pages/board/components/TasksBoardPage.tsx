@@ -44,7 +44,9 @@ const TABLE_SIZE = 20;
 /** WorkOrderDetail dan BoardWorkItem yasash (notification orqali modal ochish uchun) */
 function workOrderDetailToBoardItem(d: WorkOrderDetail): BoardWorkItem {
   const status: BoardStatus =
-    d.status === "COMPLETED" || d.status === "PENDING" ? "FINISHED" : "IN_PROGRESS";
+    d.status === "COMPLETED" || d.status === "PENDING"
+      ? "FINISHED"
+      : "IN_PROGRESS";
   return {
     id: d.id,
     workType: d.workType,
@@ -190,8 +192,7 @@ const TasksBoardPage = () => {
     const byId = (w: { id: number; requiredWorkId?: number }) =>
       w.id === notificationEditId || w.requiredWorkId === notificationEditId;
 
-    const workInProgress =
-      inProgress.find(byId) || finished.find(byId);
+    const workInProgress = inProgress.find(byId) || finished.find(byId);
 
     if (workInProgress) {
       openWorkModal(workInProgress, "edit");
@@ -308,6 +309,7 @@ const TasksBoardPage = () => {
         work.status === "IN_PROGRESS" &&
         newStatus === "FINISHED"
       ) {
+        openWorkModal(work, "warehouseman");
         return;
       }
 
