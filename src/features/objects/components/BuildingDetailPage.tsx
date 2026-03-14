@@ -1,4 +1,4 @@
-import { useState, useEffect, lazy, Suspense } from "react";
+import { useState, useEffect, useCallback, lazy, Suspense } from "react";
 import {
   useParams,
   useNavigate,
@@ -30,7 +30,13 @@ import {
   buildingUpdate,
   buildingGet,
 } from "../api/buildingApi";
-import type { BuildingItem, BuildingUpdateRequest } from "../types/building";
+import type {
+  BuildingItem,
+  BuildingUpdateRequest,
+} from "../types/building";
+import {
+  getBuildingDocumentsByCategory,
+} from "../types/building";
 import {
   getBuildingSectionsByBuildingId,
   createBuildingSection,
@@ -139,35 +145,33 @@ const BuildingDetailPage = () => {
   const [buildingLoading, setBuildingLoading] = useState(true);
   const [buildingError, setBuildingError] = useState<string | null>(null);
 
-  // Load building by ID
+  // Obyektni yuklash (ID bo‘yicha); hujjat yuklagandan keyin qayta chaqirish uchun
+  const loadBuilding = useCallback(async () => {
+    if (!buildingId || !id) {
+      setBuilding(null);
+      setBuildingLoading(false);
+      return;
+    }
+    setBuildingLoading(true);
+    setBuildingError(null);
+    try {
+      const response = await buildingGet(id);
+      if (response) {
+        setBuilding(response);
+      } else {
+        setBuildingError("Obyekt topilmadi");
+      }
+    } catch (error: any) {
+      console.error("Error loading building:", error);
+      setBuildingError(error?.message || "Obyekt yuklashda xatolik");
+    } finally {
+      setBuildingLoading(false);
+    }
+  }, [buildingId, id]);
+
   useEffect(() => {
-    const loadBuilding = async () => {
-      if (!buildingId) {
-        setBuildingLoading(false);
-        return;
-      }
-
-      setBuildingLoading(true);
-      setBuildingError(null);
-      try {
-        // Get all buildings and find the one with matching ID
-        const response = await buildingGet(id || "");
-
-        if (response) {
-          setBuilding(response);
-        } else {
-          setBuildingError("Obyekt topilmadi");
-        }
-      } catch (error: any) {
-        console.error("Error loading building:", error);
-        setBuildingError(error?.message || "Obyekt yuklashda xatolik");
-      } finally {
-        setBuildingLoading(false);
-      }
-    };
-
     loadBuilding();
-  }, [buildingId]);
+  }, [loadBuilding]);
 
   // Load sections
   useEffect(() => {
@@ -829,20 +833,38 @@ const BuildingDetailPage = () => {
           </div>
         )}
 
-        {isPTO && activePtoTab === "documents" && (
+        {isPTO && activePtoTab === "documents" && building && (
           <div className="mt-8 border-t pt-6">
             <BuildingDocumentsTab
               buildingId={buildingId}
-              files={
-                building?.files?.map((f) => ({ name: f.name, url: f.url })) ??
-                []
-              }
-              images={
-                building?.images?.map((img) => ({
-                  name: img.name,
-                  url: img.url,
-                })) ?? []
-              }
+              contractFiles={getBuildingDocumentsByCategory(building).contractFiles.map(
+                (f) => ({
+                  name: f.name,
+                  url: f.url,
+                  filePath: f.filePath,
+                  mimeType: f.mimeType,
+                  size: f.size,
+                }),
+              )}
+              files={getBuildingDocumentsByCategory(building).otherFiles.map(
+                (f) => ({
+                  name: f.name,
+                  url: f.url,
+                  filePath: f.filePath,
+                  mimeType: f.mimeType,
+                  size: f.size,
+                }),
+              )}
+              images={getBuildingDocumentsByCategory(building).otherImages.map(
+                (f) => ({
+                  name: f.name,
+                  url: f.url,
+                  filePath: f.filePath,
+                  mimeType: f.mimeType,
+                  size: f.size,
+                }),
+              )}
+              onUploadSuccess={loadBuilding}
             />
           </div>
         )}
@@ -943,9 +965,11 @@ const BuildingDetailPage = () => {
               </div>
 
               {/* Images Grid */}
-              {building.images && building.images.length > 0 ? (
+              {building &&
+              getBuildingDocumentsByCategory(building).allImages.length > 0 ? (
                 <div className="grid grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-4">
-                  {building.images.map((image, index) => (
+                  {getBuildingDocumentsByCategory(building).allImages.map(
+                    (image, index) => (
                     <div key={index} className="relative group">
                       <img
                         src={image.url}
@@ -980,11 +1004,12 @@ const BuildingDetailPage = () => {
                           {image.name}
                         </p>
                         <p className="text-xs text-gray-500">
-                          {formatFileSize(image.size)}
+                          {formatFileSize(String(image.size))}
                         </p>
                       </div>
                     </div>
-                  ))}
+                    ),
+                  )}
                 </div>
               ) : (
                 <div className="text-center py-8 text-gray-500">
@@ -1025,9 +1050,11 @@ const BuildingDetailPage = () => {
               </div>
 
               {/* Documents List */}
-              {building.files && building.files.length > 0 ? (
+              {building &&
+              getBuildingDocumentsByCategory(building).allFiles.length > 0 ? (
                 <div className="space-y-2">
-                  {building.files.map((file, index) => (
+                  {getBuildingDocumentsByCategory(building).allFiles.map(
+                    (file, index) => (
                     <div
                       key={index}
                       className="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
@@ -1042,7 +1069,7 @@ const BuildingDetailPage = () => {
                             {file.name}
                           </p>
                           <p className="text-xs text-gray-500">
-                            {formatFileSize(file.size)}
+                            {formatFileSize(String(file.size))}
                           </p>
                         </div>
                       </div>

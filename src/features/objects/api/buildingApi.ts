@@ -106,8 +106,53 @@ export type FileType =
   | "TRANSACTION"
   | "WORK_ORDER";
 
+/** Obyekt hujjatlari bo‘limi: Шартнома, Файллар, Расмлар */
+export type BuildingFileCategory = "CONTRACT" | "OTHER" | "IMAGE";
+
+/** Upload response — bitta fayl yoki massiv */
+export interface BuildingUploadFileItem {
+  filePath: string;
+  name: string;
+  size: number;
+  mimeType: string;
+  url: string;
+}
+
+export interface BuildingUploadResponse {
+  data: BuildingUploadFileItem | BuildingUploadFileItem[];
+}
+
 /**
- * Upload files to the server
+ * Obyekt bo‘yicha hujjat yuklash (Шартнома / Файллар / Расмлар).
+ * POST /files?type=BUILDING&category=CONTRACT|OTHER|IMAGE&id={buildingId}
+ * Response da yuklangan fayl(lar) uchun url qaytadi.
+ */
+export const uploadBuildingDocuments = async (
+  buildingId: number,
+  category: BuildingFileCategory,
+  files: File[],
+): Promise<BuildingUploadResponse> => {
+  const formData = new FormData();
+  files.forEach((file) => {
+    formData.append("files", file);
+  });
+  const response = await api.post<BuildingUploadResponse>("/files", formData, {
+    params: { type: "BUILDING", category, id: buildingId },
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return response.data;
+};
+
+/** Response.data ni har doim massiv qilib qaytaradi */
+export function normalizeUploadResponse(
+  res: BuildingUploadResponse,
+): BuildingUploadFileItem[] {
+  const d = res.data;
+  return Array.isArray(d) ? d : [d];
+}
+
+/**
+ * Upload files to the server (umumiy)
  * @param type - Type of entity
  * @param id - Entity ID
  * @param files - Files to upload

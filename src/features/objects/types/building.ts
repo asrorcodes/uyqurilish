@@ -22,10 +22,49 @@ export interface BuildingItem {
   children?: BuildingItem[];
   isResource?: boolean;
   color: string;
-  images: File[]
-  files: File[]
+  /** GET /pto/buildings/:id da files: category + dto.files / dto.images */
+  files: BuildingFileCategoryDto[];
 }
 
+export interface BuildingFileItem {
+  filePath: string;
+  name: string;
+  size: number;
+  mimeType: string;
+  url: string;
+}
+
+/** GET /pto/buildings/:id response da files shu ko‘rinishda */
+export interface BuildingFileCategoryDto {
+  category: "CONTRACT" | "OTHER";
+  dto: {
+    files: BuildingFileItem[];
+    images: BuildingFileItem[];
+  };
+}
+
+/** building.files dan Шартнома / Файллар / Расмлар bo‘limlari uchun ajratib oladi */
+export function getBuildingDocumentsByCategory(building: {
+  files?: BuildingFileCategoryDto[];
+}): {
+  contractFiles: BuildingFileItem[];
+  otherFiles: BuildingFileItem[];
+  otherImages: BuildingFileItem[];
+  allImages: BuildingFileItem[];
+  allFiles: BuildingFileItem[];
+} {
+  const list = building?.files ?? [];
+  const contract = list.find((x) => x.category === "CONTRACT")?.dto ?? { files: [], images: [] };
+  const other = list.find((x) => x.category === "OTHER")?.dto ?? { files: [], images: [] };
+  const contractFiles = [...contract.files, ...contract.images];
+  const otherFiles = other.files;
+  const otherImages = other.images;
+  const allImages = [...contract.images, ...other.images];
+  const allFiles = [...contract.files, ...other.files];
+  return { contractFiles, otherFiles, otherImages, allImages, allFiles };
+}
+
+/** Eski File type (backward compat) */
 export interface File {
   filePath: string;
   name: string;
