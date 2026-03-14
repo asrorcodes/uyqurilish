@@ -6,8 +6,29 @@ import { markAllNotificationsRead as markAllNotificationsReadApi } from "./api";
 
 let socket: WebSocket | null = null;
 let reconnectTimer: number | null = null;
+/** Hozirgi socket qaysi token bilan ochilgani — role/foydalanuvchi almashganda qayta ulanish uchun */
+let connectedToken: string | null = null;
 
 const WS_URL = "ws://84.247.139.7:8081/ws/notifications";
+
+function closeSocket(resetStore: () => void) {
+  if (reconnectTimer != null) {
+    window.clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+  }
+  if (socket != null) {
+    socket.onclose = null;
+    socket.onerror = null;
+    socket.onmessage = null;
+    socket.onopen = null;
+    if (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING) {
+      socket.close();
+    }
+    socket = null;
+  }
+  connectedToken = null;
+  resetStore();
+}
 
 function buildSocketUrl(token: string) {
   const url = new URL(WS_URL);
@@ -48,14 +69,20 @@ export function useWebSocketNotifications() {
     const token = tokenFromStore || tokenFromStorage || "";
 
     if (!token) {
-      console.log("[WS] Token topilmadi, ulanmaymiz");
+      console.log("[WS] Token yo'q — socket yopiladi va notificationlar tozalanadi");
+      closeSocket(reset);
       setError("WebSocket token topilmadi");
       return;
     }
 
-    if (socket && socket.readyState === WebSocket.OPEN) {
-      // Allaqachon ulangan
-      console.log("[WS] Socket already open, skip connect");
+    // Boshqa foydalanuvchi/role bilan ulangan bo'lsa — yopib, yangi token bilan qayta ulanish
+    if (socket && socket.readyState === WebSocket.OPEN && connectedToken !== token) {
+      console.log("[WS] Token o'zgardi (boshqa role/foydalanuvchi) — qayta ulanamiz");
+      closeSocket(reset);
+    }
+
+    if (socket && socket.readyState === WebSocket.OPEN && connectedToken === token) {
+      console.log("[WS] Socket allaqachon shu token bilan ochiq");
       return;
     }
 
@@ -63,18 +90,26 @@ export function useWebSocketNotifications() {
       try {
         setStatus("connecting");
         setError(null);
+        connectedToken = token;
         const url = buildSocketUrl(token);
-        console.log("[WS] Connecting to:", url);
+        console.log("[WS] Connecting...");
         socket = new WebSocket(url);
 
         socket.onopen = () => {
-          console.log("[WS] Connected");
+          console.log("[WS] Connected. Server xabar yuborganida [WS] NotificationMessage log'da chiqadi.");
           setStatus("connected");
         };
 
         socket.onmessage = (event) => {
-          console.log("[WS] Message received:", event.data);
           const msg = safeParse(event.data);
+          console.log("[WS] NotificationMessage:", {
+            id: msg.id,
+            type: msg.type,
+            title: msg.title,
+            message: msg.message,
+            createdAt: msg.createdAt,
+            url: msg.url,
+          });
           addNotification(msg);
         };
 
@@ -87,27 +122,30 @@ export function useWebSocketNotifications() {
         socket.onclose = () => {
           console.log("[WS] Closed");
           setStatus("closed");
-          // Avtorizatsiya бор экан, reconnect harakat qilib ko'ramiz
+          connectedToken = null;
           if (reconnectTimer) {
             window.clearTimeout(reconnectTimer);
           }
           reconnectTimer = window.setTimeout(() => {
             reconnectTimer = null;
-            console.log("[WS] Reconnecting...");
-            connect();
+            if (socket == null && useAuthStore.getState().accessToken) {
+              console.log("[WS] Reconnecting...");
+              connect();
+            }
           }, 5000);
         };
       } catch (err) {
         console.error("WebSocket connection error:", err);
         setStatus("error");
         setError("WebSocket ulanishda xatolik");
+        connectedToken = null;
       }
     };
 
     connect();
 
     return () => {
-      // Cleanup faqat компонент unmount bo'lganda
+      // Cleanup faqat komponent unmount bo'lganda
     };
   }, [accessToken, setStatus, setError, addNotification, reset]);
 }
