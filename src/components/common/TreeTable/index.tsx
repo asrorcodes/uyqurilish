@@ -45,6 +45,10 @@ type DataTableProps<
   fullWidth?: boolean;
   onRowClick?: (row: T) => void;
   loading?: boolean;
+  /** Vertikal scroll balandligi — berilsa sarlavha (thead) scroll paytida qotib turadi */
+  scrollHeight?: number | string;
+  /** Scroll ichidagi pastki kontent (masalan infinite scroll trigger) */
+  footer?: React.ReactNode;
 };
 function findRowById<T extends { id: number | string; children?: T[] }>(
   data: T[],
@@ -84,6 +88,8 @@ export function DataTree<
   fullWidth = false,
   onRowClick,
   loading = false,
+  scrollHeight,
+  footer,
 }: DataTableProps<T>) {
   // Sidebar holatini aniqlash (agar SidebarProvider ichida bo'lsa)
   let sidebarState: "expanded" | "collapsed" = "expanded";
@@ -654,13 +660,22 @@ export function DataTree<
           windowWidth >= 1024 && !fullWidth ? calculateMaxWidth() : "100%",
       }}
     >
-      <div className="border border-gray-200 rounded-md w-full overflow-x-auto ">
-        <div className="min-w-full inline-block align-middle overflow-x-auto">
-          <Table
-            ref={tableRef}
-            className="border-collapse w-full  overflow-x-auto"
-            style={{ tableLayout: "auto", minWidth: "100%" }}
-          >
+      <div className="border border-gray-200 rounded-md w-full overflow-x-auto">
+        <div
+          className={
+            scrollHeight != null
+              ? "overflow-y-auto overflow-x-auto min-h-0"
+              : "min-w-full inline-block align-middle overflow-x-auto"
+          }
+          style={scrollHeight != null ? { height: scrollHeight } : undefined}
+        >
+          <div className="min-w-full inline-block align-middle">
+            <Table
+              ref={tableRef}
+              noWrapper={scrollHeight != null}
+              className="border-collapse w-full overflow-x-auto"
+              style={{ tableLayout: "auto", minWidth: "100%" }}
+            >
             <colgroup>
               <col style={{ width: "60px" }} />
               {displayColumns.map((col) => (
@@ -673,8 +688,8 @@ export function DataTree<
               ))}
               {actions.length > 0 && <col style={{ width: "120px" }} />}
             </colgroup>
-            <TableHeader>
-              <TableRow className="bg-gray-100">
+            <TableHeader className="sticky top-0 z-10 bg-white">
+              <TableRow className="bg-gray-100 sticky top-0 z-10">
                 <TableHead className="border border-gray-200 text-center text-black font-bold ">
                   #
                 </TableHead>
@@ -890,6 +905,8 @@ export function DataTree<
               )}
             </TableBody>
           </Table>
+            {footer}
+          </div>
         </div>
       </div>
     </div>

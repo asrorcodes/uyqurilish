@@ -424,45 +424,43 @@ const WorkPlan = () => {
         />
       </div>
 
-      <div
-        className="overflow-y-auto overflow-x-hidden flex-shrink-0"
-        style={{ height: tableHeight }}
-      >
-        <>
-          <DataTree
-            data={data}
-            config={tableConfig}
-            onCellEdit={handleCellEdit}
-            modifiedRows={Array.from(modifiedRows)}
-            startIndex={0}
-            onExpand={loadChildren}
-            storageKey="work-plan-table-widths"
-            visibleColumns={
-              visibleColumns.length > 0 ? visibleColumns : undefined
-            }
-            columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
-            onVisibleColumnsChange={onVisibleColumnsChange}
-            onColumnOrderChange={onColumnOrderChange}
-            fullWidth={isPTO}
-            onRowClick={(row: TableWorkItem) => {
-              handleEditWork(row.id);
-            }}
-            loading={loading}
-          />
-          {hasMore && !loading && works.length > 0 && (
-            <div
-              ref={observerTarget}
-              className="flex items-center justify-center py-4 min-h-[60px]"
-            >
-              {loadingMore && (
-                <div className="flex items-center gap-2">
-                  <Loader2 className="h-4 w-4 animate-spin text-[#635bff]" />
-                  <span className="text-sm text-gray-600">Юкланмоқда...</span>
-                </div>
-              )}
-            </div>
-          )}
-        </>
+      <div className="flex-shrink-0" style={{ height: tableHeight }}>
+        <DataTree
+          data={data}
+          config={tableConfig}
+          onCellEdit={handleCellEdit}
+          modifiedRows={Array.from(modifiedRows)}
+          startIndex={0}
+          onExpand={loadChildren}
+          storageKey="work-plan-table-widths"
+          visibleColumns={
+            visibleColumns.length > 0 ? visibleColumns : undefined
+          }
+          columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
+          onVisibleColumnsChange={onVisibleColumnsChange}
+          onColumnOrderChange={onColumnOrderChange}
+          fullWidth={isPTO}
+          onRowClick={(row: TableWorkItem) => {
+            handleEditWork(row.id);
+          }}
+          loading={loading}
+          scrollHeight={tableHeight}
+          footer={
+            hasMore && !loading && works.length > 0 ? (
+              <div
+                ref={observerTarget}
+                className="flex items-center justify-center py-4 min-h-[60px]"
+              >
+                {loadingMore && (
+                  <div className="flex items-center gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin text-[#635bff]" />
+                    <span className="text-sm text-gray-600">Юкланмоқда...</span>
+                  </div>
+                )}
+              </div>
+            ) : undefined
+          }
+        />
       </div>
 
       {visibleColumns.length > 0 && columnOrder.length > 0 && (
