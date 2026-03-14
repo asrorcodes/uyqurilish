@@ -95,10 +95,11 @@ export const ViewCreatedWorkContent = ({
     (workDetail?.amount ?? work.amount ?? 0) * (workDetail?.unitPrice ?? 0);
 
   return (
-    <>
-      <div className="flex-1 overflow-y-auto flex flex-col gap-4">
+    <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
+      {/* Scrollable Content */}
+      <div className="flex-1 min-h-0 overflow-y-auto p-4 pr-2 flex flex-col gap-4">
         {/* Асосий маълумотлар — collapsible (EditWorkOrderModal / MoveToProgressModal га мос) */}
-        <div className="border rounded-lg overflow-hidden">
+        <div className="border rounded-lg overflow-hidden shrink-0">
           <button
             type="button"
             onClick={() => setDetailsOpen(!detailsOpen)}
@@ -275,7 +276,7 @@ export const ViewCreatedWorkContent = ({
         {/* Dropdowns (below) */}
         <div className="space-y-4">
           {/* Resources Section */}
-          <div className="border rounded-lg overflow-hidden">
+          <div className="border rounded-lg overflow-hidden shrink-0">
             <button
               onClick={() => setResourcesOpen(!resourcesOpen)}
               className="w-full flex items-center justify-between px-4 py-3 bg-gray-50 hover:bg-gray-100 transition-colors"
@@ -339,7 +340,7 @@ export const ViewCreatedWorkContent = ({
                     </div>
                   </div>
 
-                  <div className="max-h-[380px] overflow-auto">
+                  <div className="max-h-[300px] overflow-auto">
                     <table className="w-full border-collapse text-sm">
                       <thead className="sticky top-0 bg-gray-100 border-b z-10">
                         <tr>
@@ -589,7 +590,7 @@ export const ViewCreatedWorkContent = ({
           </div>
 
           {/* Resource Usage History Dropdown */}
-          <div className="border rounded-lg overflow-hidden">
+          <div className="border rounded-lg overflow-hidden shrink-0">
             <button
               onClick={() => setHistoryOpen(!historyOpen)}
               className="w-full flex items-center justify-between px-4 py-3 bg-gray-50 hover:bg-gray-100 transition-colors"
@@ -620,13 +621,13 @@ export const ViewCreatedWorkContent = ({
                     }`}
                   >
                     Ҳаммаси (
-                    {historyItems
-                      .reduce(
+                    {formatNumber(
+                      historyItems.reduce(
                         (sum: number, item: any) =>
                           sum + (item.price || 0) * (item.amount || 0),
                         0,
-                      )
-                      .toLocaleString()}
+                      ),
+                    )}
                     )
                   </button>
                   <button
@@ -638,14 +639,15 @@ export const ViewCreatedWorkContent = ({
                     }`}
                   >
                     Материал (
-                    {historyItems
-                      .filter((i: any) => i.type === "MATERIAL")
-                      .reduce(
-                        (sum: number, item: any) =>
-                          sum + (item.price || 0) * (item.amount || 0),
-                        0,
-                      )
-                      .toLocaleString()}
+                    {formatNumber(
+                      historyItems
+                        .filter((i: any) => i.type === "MATERIAL")
+                        .reduce(
+                          (sum: number, item: any) =>
+                            sum + (item.price || 0) * (item.amount || 0),
+                          0,
+                        ),
+                    )}
                     )
                   </button>
                   <button
@@ -657,14 +659,15 @@ export const ViewCreatedWorkContent = ({
                     }`}
                   >
                     Инструмент (
-                    {historyItems
-                      .filter((i: any) => i.type === "INSTRUMENT")
-                      .reduce(
-                        (sum: number, item: any) =>
-                          sum + (item.price || 0) * (item.amount || 0),
-                        0,
-                      )
-                      .toLocaleString()}
+                    {formatNumber(
+                      historyItems
+                        .filter((i: any) => i.type === "INSTRUMENT")
+                        .reduce(
+                          (sum: number, item: any) =>
+                            sum + (item.price || 0) * (item.amount || 0),
+                          0,
+                        ),
+                    )}
                     )
                   </button>
                   <button
@@ -676,205 +679,185 @@ export const ViewCreatedWorkContent = ({
                     }`}
                   >
                     Техника (
-                    {historyItems
-                      .filter((i: any) => i.type === "TECHNIQUE")
-                      .reduce(
-                        (sum: number, item: any) =>
-                          sum + (item.price || 0) * (item.amount || 0),
-                        0,
-                      )
-                      .toLocaleString()}
+                    {formatNumber(
+                      historyItems
+                        .filter((i: any) => i.type === "TECHNIQUE")
+                        .reduce(
+                          (sum: number, item: any) =>
+                            sum + (item.price || 0) * (item.amount || 0),
+                          0,
+                        ),
+                    )}
                     )
                   </button>
                 </div>
 
                 {/* Table */}
                 <div className="border rounded-lg overflow-hidden">
-                  <table className="w-full">
-                    <thead className="bg-gray-50">
-                      <tr>
-                        <th className="px-4 py-2 text-left text-xs font-medium text-gray-600">
-                          Тур
-                        </th>
-                        <th className="px-4 py-2 text-left text-xs font-medium text-gray-600">
-                          Сана
-                        </th>
-                        <th className="px-4 py-2 text-left text-xs font-medium text-gray-600">
-                          Маълумот
-                        </th>
-                        <th className="px-4 py-2 text-right text-xs font-medium text-gray-600">
-                          Миқдор
-                        </th>
-                        <th className="px-4 py-2 text-right text-xs font-medium text-gray-600">
-                          Нарх
-                        </th>
-                        <th className="px-4 py-2 text-right text-xs font-medium text-gray-600">
-                          Жами сумма
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y">
-                      {historyLoading && (
+                  <div className="max-h-[300px] overflow-auto">
+                    <table className="w-full">
+                      <thead className="bg-gray-50 sticky top-0 z-10">
                         <tr>
-                          <td
-                            colSpan={6}
-                            className="px-4 py-4 text-center text-sm text-gray-500"
-                          >
-                            Маълумот юкланмоқда...
-                          </td>
+                          <th className="px-4 py-2 text-left text-xs font-medium text-gray-600">
+                            Тур
+                          </th>
+                          <th className="px-4 py-2 text-left text-xs font-medium text-gray-600">
+                            Сана
+                          </th>
+                          <th className="px-4 py-2 text-left text-xs font-medium text-gray-600">
+                            Маълумот
+                          </th>
+                          <th className="px-4 py-2 text-right text-xs font-medium text-gray-600">
+                            Миқдор
+                          </th>
+                          <th className="px-4 py-2 text-right text-xs font-medium text-gray-600">
+                            Нарх
+                          </th>
+                          <th className="px-4 py-2 text-right text-xs font-medium text-gray-600">
+                            Жами сумма
+                          </th>
                         </tr>
-                      )}
-                      {historyError && !historyLoading && (
-                        <tr>
-                          <td
-                            colSpan={6}
-                            className="px-4 py-4 text-center text-sm text-red-600"
-                          >
-                            {historyError}
-                          </td>
-                        </tr>
-                      )}
-                      {!historyLoading &&
-                        !historyError &&
-                        historyItems.length === 0 && (
+                      </thead>
+                      <tbody className="divide-y">
+                        {historyLoading && (
                           <tr>
                             <td
                               colSpan={6}
                               className="px-4 py-4 text-center text-sm text-gray-500"
                             >
-                              Ресурслар тарихи топилмади
+                              Маълумот юкланмоқда...
                             </td>
                           </tr>
                         )}
-                      {!historyLoading &&
-                        !historyError &&
-                        historyItems.length > 0 &&
-                        historyItems
-                          .filter((item: any) => {
-                            if (historyTab === "all") return true;
-                            if (historyTab === "material")
-                              return item.type === "MATERIAL";
-                            if (historyTab === "instrument")
-                              return item.type === "INSTRUMENT";
-                            if (historyTab === "technique")
-                              return item.type === "TECHNIQUE";
-                            return true;
-                          })
-                          .map((item: any) => {
-                            const getTypeBadge = () => {
-                              const configs = {
-                                material: {
-                                  bg: "bg-blue-100",
-                                  text: "text-blue-700",
-                                  border: "border-blue-200",
-                                  icon: Package,
-                                  label: "Material",
-                                },
-                                advance: {
-                                  bg: "bg-purple-100",
-                                  text: "text-purple-700",
-                                  border: "border-purple-200",
-                                  icon: X,
-                                  label: "Avans",
-                                },
-                                instrument: {
-                                  bg: "bg-green-100",
-                                  text: "text-green-700",
-                                  border: "border-green-200",
-                                  icon: Wrench,
-                                  label: "Instrument",
-                                },
-                                technique: {
-                                  bg: "bg-orange-100",
-                                  text: "text-orange-700",
-                                  border: "border-orange-200",
-                                  icon: Truck,
-                                  label: "Texnika",
-                                },
+                        {historyError && !historyLoading && (
+                          <tr>
+                            <td
+                              colSpan={6}
+                              className="px-4 py-4 text-center text-sm text-red-600"
+                            >
+                              {historyError}
+                            </td>
+                          </tr>
+                        )}
+                        {!historyLoading &&
+                          !historyError &&
+                          historyItems.length === 0 && (
+                            <tr>
+                              <td
+                                colSpan={6}
+                                className="px-4 py-4 text-center text-sm text-gray-500"
+                              >
+                                Ресурслар тарихи топилмади
+                              </td>
+                            </tr>
+                          )}
+                        {!historyLoading &&
+                          !historyError &&
+                          historyItems.length > 0 &&
+                          historyItems
+                            .filter((item: any) => {
+                              if (historyTab === "all") return true;
+                              if (historyTab === "material")
+                                return item.type === "MATERIAL";
+                              if (historyTab === "instrument")
+                                return item.type === "INSTRUMENT";
+                              if (historyTab === "technique")
+                                return item.type === "TECHNIQUE";
+                              return true;
+                            })
+                            .map((item: any) => {
+                              const getTypeBadge = () => {
+                                const configs = {
+                                  material: {
+                                    bg: "bg-blue-100",
+                                    text: "text-blue-700",
+                                    border: "border-blue-200",
+                                    icon: Package,
+                                    label: "Material",
+                                  },
+                                  advance: {
+                                    bg: "bg-purple-100",
+                                    text: "text-purple-700",
+                                    border: "border-purple-200",
+                                    icon: X,
+                                    label: "Avans",
+                                  },
+                                  instrument: {
+                                    bg: "bg-green-100",
+                                    text: "text-green-700",
+                                    border: "border-green-200",
+                                    icon: Wrench,
+                                    label: "Instrument",
+                                  },
+                                  technique: {
+                                    bg: "bg-orange-100",
+                                    text: "text-orange-700",
+                                    border: "border-orange-200",
+                                    icon: Truck,
+                                    label: "Texnika",
+                                  },
+                                };
+
+                                const typeKey =
+                                  item.type === "MATERIAL"
+                                    ? "material"
+                                    : item.type === "INSTRUMENT"
+                                      ? "instrument"
+                                      : item.type === "TECHNIQUE"
+                                        ? "technique"
+                                        : "material";
+
+                                const config = configs[typeKey];
+                                const Icon = config.icon;
+                                return (
+                                  <span
+                                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${config.bg} ${config.text} ${config.border}`}
+                                  >
+                                    <Icon size={12} />
+                                    {config.label}
+                                  </span>
+                                );
                               };
 
-                              const typeKey =
-                                item.type === "MATERIAL"
-                                  ? "material"
-                                  : item.type === "INSTRUMENT"
-                                    ? "instrument"
-                                    : item.type === "TECHNIQUE"
-                                      ? "technique"
-                                      : "material";
+                              const total =
+                                (item.price || 0) * (item.amount || 0);
 
-                              const config = configs[typeKey];
-                              const Icon = config.icon;
                               return (
-                                <span
-                                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${config.bg} ${config.text} ${config.border}`}
+                                <tr
+                                  key={item.id}
+                                  className="hover:bg-gray-50 transition-colors"
                                 >
-                                  <Icon size={12} />
-                                  {config.label}
-                                </span>
+                                  <td className="px-4 py-3">
+                                    {getTypeBadge()}
+                                  </td>
+                                  <td className="px-4 py-3 text-sm text-gray-700">
+                                    {formatDate(item.usedDate)}
+                                  </td>
+                                  <td className="px-4 py-3 text-sm text-gray-700">
+                                    {item.resourceTypeName}
+                                  </td>
+                                  <td className="px-4 py-3 text-sm text-gray-700 text-right">
+                                    {formatNumber(item.amount)} {item.unit}
+                                  </td>
+                                  <td className="px-4 py-3 text-sm text-gray-700 text-right">
+                                    {formatNumber(item.price || 0)}
+                                  </td>
+                                  <td className="px-4 py-3 text-sm font-medium text-gray-900 text-right">
+                                    {formatNumber(total)}
+                                  </td>
+                                </tr>
                               );
-                            };
-
-                            const formatDateTime = (
-                              timestep: string,
-                            ): string => {
-                              const date = new Date(timestep);
-                              const DD = date
-                                .getDate()
-                                .toString()
-                                .padStart(2, "0");
-                              const MM = (date.getMonth() + 1)
-                                .toString()
-                                .padStart(2, "0");
-                              const YYYY = date.getFullYear().toString();
-                              return `${DD}.${MM}.${YYYY}`;
-                            };
-
-                            const total =
-                              (item.price || 0) * (item.amount || 0);
-
-                            return (
-                              <tr
-                                key={item.id}
-                                className="hover:bg-gray-50 transition-colors"
-                              >
-                                <td className="px-4 py-3">{getTypeBadge()}</td>
-                                <td className="px-4 py-3 text-sm text-gray-700">
-                                  {formatDateTime(item.usedDate)}
-                                </td>
-                                <td className="px-4 py-3 text-sm text-gray-700">
-                                  {item.resourceTypeName}
-                                </td>
-                                <td className="px-4 py-3 text-sm text-gray-700 text-right">
-                                  {item.amount.toLocaleString("en-US", {
-                                    minimumFractionDigits: 0,
-                                    maximumFractionDigits: 3,
-                                  })}{" "}
-                                  {item.unit}
-                                </td>
-                                <td className="px-4 py-3 text-sm text-gray-700 text-right">
-                                  {(item.price || 0).toLocaleString("en-US", {
-                                    minimumFractionDigits: 0,
-                                    maximumFractionDigits: 3,
-                                  })}
-                                </td>
-                                <td className="px-4 py-3 text-sm font-medium text-gray-900 text-right">
-                                  {total.toLocaleString("en-US", {
-                                    minimumFractionDigits: 0,
-                                    maximumFractionDigits: 3,
-                                  })}
-                                </td>
-                              </tr>
-                            );
-                          })}
-                    </tbody>
-                  </table>
+                            })}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               </div>
             )}
           </div>
 
           {/* Files Dropdown */}
-          <div className="border rounded-lg overflow-hidden">
+          <div className="border rounded-lg overflow-hidden shrink-0">
             <button
               onClick={() => setFilesOpen(!filesOpen)}
               className="w-full flex items-center justify-between px-4 py-3 bg-gray-50 hover:bg-gray-100 transition-colors"
@@ -949,82 +932,124 @@ export const ViewCreatedWorkContent = ({
                 )}
 
                 {!filesLoading && !filesError && files.length > 0 && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {files.map(
-                      (item: {
-                        filePath?: string;
-                        name?: string;
-                        url?: string;
-                        size?: number;
-                        mimeType?: string;
-                      }) => {
-                        const isImage = item.mimeType?.startsWith("image/");
-                        return (
-                          <div
-                            key={item.filePath || item.name}
-                            className="relative bg-white rounded-xl overflow-hidden border shadow-sm"
-                          >
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleRemoveFile(item.filePath!);
-                              }}
-                              className="absolute top-2 right-2 z-20 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 transition"
-                              title="Ўчириш"
-                            >
-                              <Trash2 size={16} />
-                            </button>
-                            {isImage ? (
+                  <div className="space-y-6">
+                    {/* Document Files (Minimal View) */}
+                    {files.filter((f: any) => !f.mimeType?.startsWith("image/"))
+                      .length > 0 && (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        {files
+                          .filter(
+                            (item: any) => !item.mimeType?.startsWith("image/"),
+                          )
+                          .map(
+                            (item: {
+                              filePath?: string;
+                              name?: string;
+                              url?: string;
+                              size?: number;
+                              mimeType?: string;
+                            }) => (
                               <div
-                                className="w-full h-60 border border-gray-300 rounded-md overflow-hidden cursor-pointer group relative bg-gray-50 flex items-center justify-center"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setImagePreviewUrl(item.url ?? "");
-                                  setImageModalOpen(true);
-                                }}
+                                key={item.filePath || item.name}
+                                className="group relative flex items-center gap-3 p-3 bg-white rounded-xl border border-gray-200 shadow-sm hover:border-[#635bff] transition-all"
                               >
-                                <img
-                                  src={item.url}
-                                  alt={item.name ?? ""}
-                                  className="w-full h-60 object-cover rounded-xl"
-                                />
-                                <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100 z-10">
-                                  <Eye className="text-white" size={26} />
+                                <div className="p-2 bg-blue-50 rounded-lg text-blue-600">
+                                  <FileDown size={24} />
+                                </div>
+                                <div
+                                  className="flex-1 min-w-0 cursor-pointer"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleFileDownload?.(
+                                      item.url ?? "",
+                                      item.name ?? "file",
+                                    );
+                                  }}
+                                >
+                                  <p className="text-sm font-medium text-gray-900 truncate">
+                                    {item.name}
+                                  </p>
+                                  <p className="text-xs text-gray-500">
+                                    {formatFileSize(item.size ?? 0)}
+                                  </p>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleRemoveFile(item.filePath!);
+                                  }}
+                                  className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                                  title="Ўчириш"
+                                >
+                                  <Trash2 size={18} />
+                                </button>
+                              </div>
+                            ),
+                          )}
+                      </div>
+                    )}
+
+                    {/* Image Files (Full Preview) */}
+                    {files.filter((f: any) => f.mimeType?.startsWith("image/"))
+                      .length > 0 && (
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {files
+                          .filter((item: any) =>
+                            item.mimeType?.startsWith("image/"),
+                          )
+                          .map(
+                            (item: {
+                              filePath?: string;
+                              name?: string;
+                              url?: string;
+                              size?: number;
+                              mimeType?: string;
+                            }) => (
+                              <div
+                                key={item.filePath || item.name}
+                                className="relative bg-white rounded-xl overflow-hidden border shadow-sm group"
+                              >
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleRemoveFile(item.filePath!);
+                                  }}
+                                  className="absolute top-2 right-2 z-20 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity shadow-lg hover:bg-red-600"
+                                  title="Ўчириш"
+                                >
+                                  <Trash2 size={16} />
+                                </button>
+                                <div
+                                  className="w-full h-48 cursor-pointer relative bg-gray-50 flex items-center justify-center overflow-hidden"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setImagePreviewUrl(item.url ?? "");
+                                    setImageModalOpen(true);
+                                  }}
+                                >
+                                  <img
+                                    src={item.url}
+                                    alt={item.name ?? ""}
+                                    className="w-full h-full object-cover transition-transform group-hover:scale-105"
+                                  />
+                                  <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-40 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100">
+                                    <Eye className="text-white" size={24} />
+                                  </div>
+                                </div>
+                                <div className="p-2.5">
+                                  <p className="text-xs font-medium text-gray-900 truncate">
+                                    {item.name}
+                                  </p>
+                                  <p className="text-[10px] text-gray-500">
+                                    {formatFileSize(item.size ?? 0)}
+                                  </p>
                                 </div>
                               </div>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleFileDownload?.(
-                                    item.url ?? "",
-                                    item.name ?? "file",
-                                  );
-                                }}
-                                className="w-full h-60 border border-gray-300 rounded-md overflow-hidden flex flex-col items-center justify-center gap-2 bg-gray-50 hover:bg-gray-100 p-4 text-gray-700"
-                              >
-                                <FileDown className="size-10 text-gray-400" />
-                                <span className="text-sm truncate max-w-[180px]">
-                                  {item.name}
-                                </span>
-                                <span className="text-xs text-gray-500">
-                                  {formatFileSize(item.size ?? 0)} — юклаб олиш
-                                </span>
-                              </button>
-                            )}
-                            <div className="p-2 text-center">
-                              <p className="text-sm font-medium text-gray-900 truncate">
-                                {item.name}
-                              </p>
-                              <p className="text-xs text-gray-500">
-                                {formatFileSize(item.size ?? 0)}
-                              </p>
-                            </div>
-                          </div>
-                        );
-                      },
+                            ),
+                          )}
+                      </div>
                     )}
                   </div>
                 )}
@@ -1053,6 +1078,6 @@ export const ViewCreatedWorkContent = ({
           Ёпиш
         </Button>
       </div>
-    </>
+    </div>
   );
 };
