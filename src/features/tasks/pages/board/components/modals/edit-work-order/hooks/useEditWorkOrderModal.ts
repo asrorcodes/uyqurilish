@@ -297,8 +297,7 @@ export function useEditWorkOrderModal({
 
           // IN_PROGRESS: hisobot so'rovi yuborilmaydi; PENDING (ЯКУНЛАНДИ ustunidagi "кутилмоқда"): ham yuborilmaydi
           const shouldSkipReport =
-            work.status === "IN_PROGRESS" ||
-            work.originalStatus === "PENDING";
+            work.status === "IN_PROGRESS" || work.originalStatus === "PENDING";
 
           if (!shouldSkipReport) {
             handleViewReport(detail.id, detail.bossId, detail.bossName);
@@ -962,7 +961,11 @@ export function useEditWorkOrderModal({
 
       setImageUploading(true);
       try {
-        const uploaded = await uploadWorkOrderDocument(work!.id, file);
+        const uploaded = await uploadWorkOrderDocument(
+          work!.id,
+          file,
+          work!.status,
+        );
         toast.success("Muvaffaqiyatli", "Файл юкланди");
         const isImage =
           file.type === "image/png" ||

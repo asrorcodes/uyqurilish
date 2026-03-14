@@ -100,7 +100,7 @@ export function EditableCombobox({
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          className="w-full justify-between h-6 text-sm"
+          className="w-full justify-between h-10 text-sm"
           disabled={disabled}
         >
           <span className="truncate">{displayValue}</span>

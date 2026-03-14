@@ -15,6 +15,7 @@ import {
   putPlanResources,
   postResourceType,
   returnResources,
+  uploadWorkOrderDocument,
   type WorkOrderDetail,
   type WorkOrderResourceHistoryItem,
   type ResourceSelectionItem,
@@ -111,6 +112,7 @@ export function useWarehousemanBoardModal({
   );
 
   const [files, setFiles] = useState<Files[]>([]);
+  const [images, setImages] = useState<Files[]>([]);
   const [imageUploading, setImageUploading] = useState(false);
   const [imageModalOpen, setImageModalOpen] = useState(false);
   const [imagePreviewUrl, setImagePreviewUrl] = useState("");
@@ -226,6 +228,7 @@ export function useWarehousemanBoardModal({
         const detail = await getWorkOrder(workId);
         setWorkOrderDetail(detail);
         setFiles(detail.files || []);
+        setImages(detail.images || []);
         if (buildings.length > 0) {
           const building = buildings.find(
             (b: { name: string }) => b.name === detail.buildingName,
@@ -308,6 +311,7 @@ export function useWarehousemanBoardModal({
       setEndDate("");
       setComment("");
       setFiles([]);
+      setImages([]);
       setCurrentStatus(null);
       setResourcesOpen(false);
       setHistoryOpen(false);
@@ -482,6 +486,7 @@ export function useWarehousemanBoardModal({
           comment: requestNote ?? "",
           items: itemsToSend,
         },
+        path: "/resource-board/requests",
       });
       const rawId =
         res.data?.data ?? (typeof res.data === "number" ? res.data : undefined);
@@ -727,32 +732,43 @@ export function useWarehousemanBoardModal({
     }
   }, [selectedReturnItem, returnAmount, work?.id, toast, refetchResources]);
 
-  const handleFileSelect = useCallback(
-    async (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (!file || !work?.id) return;
-      if (file.size > 1024 * 1024) {
-        toast.error("Xatolik", "Rasm hajmi 1MB дан ошмаслиги керак");
-        return;
+  const handleImageUpload = useCallback(
+    async (file: File): Promise<Files | null> => {
+      if (!file) {
+        toast.error("Xatolik", "Файл танланмаган");
+        return null;
       }
+      // 1MB limit
+      if (file.size > 1 * 1024 * 1024) {
+        toast.error("Xatolik", "Файл ҳажми 1MB дан катта бўлмаслиги керак");
+        return null;
+      }
+
       setImageUploading(true);
-      const formData = new FormData();
-      formData.append("image", file);
       try {
-        const res = await api.post<{ data: Files }>(
-          `/files/${work.id}/images?type=WORK_ORDER`,
-          formData,
-          { headers: { "Content-Type": "multipart/form-data" } },
+        const uploaded = await uploadWorkOrderDocument(
+          work!.id,
+          file,
+          work!.status,
         );
-        if (res.status < 400 && res.data?.data) {
-          toast.success("Muvaffaqiyatli", "Rasm yuklandi");
-          setFiles((prev) => [...prev, res.data.data]);
+        toast.success("Muvaffaqiyatli", "Файл юкланди");
+        const isImage =
+          file.type === "image/png" ||
+          file.type === "image/jpeg" ||
+          file.type === "image/jpg";
+        if (isImage) {
+          setImages((prev) => [...prev, uploaded]);
+        } else {
+          setFiles((prev) => [...prev, uploaded]);
         }
+        setFilesOpen(true);
+        return uploaded;
       } catch (error: any) {
         toast.error(
           "Xatolik",
-          error?.response?.data?.message || "Rasm yuklashda xatolik",
+          error?.response?.data?.message || "Файл юклашда хатолик",
         );
+        return null;
       } finally {
         setImageUploading(false);
       }
@@ -760,17 +776,32 @@ export function useWarehousemanBoardModal({
     [work?.id, toast],
   );
 
+  const handleFileSelect = useCallback(
+    async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const selectedFiles = Array.from(e.target.files || []);
+      if (selectedFiles.length > 0) {
+        await handleImageUpload(selectedFiles[0]);
+      }
+    },
+    [handleImageUpload],
+  );
+
   const handleRemoveFile = useCallback(
     async (path: string) => {
       try {
-        await api.delete(`/files`, { params: { path } });
-        toast.success("Муваффақиятли", "Расм ўчирилди");
-        setFiles((prev) => prev.filter((f) => f.filePath !== path));
-        return true;
+        const result = await api.delete(`/files`, { params: { path } });
+        if (result.status < 400) {
+          toast.success("Муваффақиятли", "Файл ўчирилди");
+          setFiles((prev) => prev.filter((f) => f.filePath !== path));
+          setImages((prev) => prev.filter((f) => f.filePath !== path));
+          return true;
+        }
+        toast.error("Хатолик", "Файл ўчиришда хатолик");
+        return false;
       } catch (error: any) {
         toast.error(
           "Хатолик",
-          error?.response?.data?.message || "Расм ўчиришда хатолик",
+          error?.response?.data?.message || "Файл ўчиришда хатолик",
         );
         return false;
       }
@@ -851,6 +882,7 @@ export function useWarehousemanBoardModal({
     newResourceCreating,
     newResourceIdsForPlan,
     // files state
+    images,
     imageUploading,
     imageModalOpen,
     setImageModalOpen,

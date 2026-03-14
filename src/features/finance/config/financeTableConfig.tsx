@@ -308,6 +308,7 @@ export const useFinanceTableConfig = ({
         accessor: "files",
         width: 5,
         editable: false,
+        sortable: false,
         render: (value: any[], row: TransactionItem) => {
           return (
             <FileUploadCell

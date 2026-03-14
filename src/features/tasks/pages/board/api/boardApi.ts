@@ -1071,6 +1071,7 @@ export const getWorkReportByRequiredWorkId = async (
 export const uploadWorkOrderDocument = async (
   workOrderId: number,
   file: File,
+  status: BoardStatus,
 ): Promise<Files> => {
   const formData = new FormData();
   formData.append("files", file);
@@ -1080,7 +1081,10 @@ export const uploadWorkOrderDocument = async (
     statusCode: number;
     metadata?: unknown;
   }>(`/files`, formData, {
-    params: { type: "REQUIRED_WORK", id: workOrderId },
+    params: {
+      type: status === "CREATED" ? "REQUIRED_WORK" : "WORK_ORDER",
+      id: workOrderId,
+    },
     headers: { "Content-Type": "multipart/form-data" },
   });
   return res.data.data;
@@ -1369,11 +1373,11 @@ export const updateOrdersStatusBulk = async (
   items: Array<{ id: number }>,
   status: OrdersStatusBulkStatus,
 ): Promise<{ data?: unknown; message: string | null; statusCode: number }> => {
-  const res = await api.patch<{ data?: unknown; message: string | null; statusCode: number }>(
-    "/works/boards/orders/status/all",
-    items,
-    { params: { status } },
-  );
+  const res = await api.patch<{
+    data?: unknown;
+    message: string | null;
+    statusCode: number;
+  }>("/works/boards/orders/status/all", items, { params: { status } });
   return res.data;
 };
 

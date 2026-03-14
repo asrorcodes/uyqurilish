@@ -35,6 +35,7 @@ export const WarehousemanBoardContent = ({
     startDate,
     endDate,
     files,
+    images,
     resourcesOpen,
     setResourcesOpen,
     historyOpen,
@@ -123,7 +124,7 @@ export const WarehousemanBoardContent = ({
   const end = workOrderDetail?.end || endDate || "";
 
   return (
-    <>
+    <div className="overflow-y-auto">
       <div className="flex-1 overflow-y-auto flex flex-col gap-4 pr-5">
         {/* Асосий маълумотлар — collapsible (EditWorkOrderModal / ViewCreatedWorkModal га мос) */}
         <div className="border rounded-lg overflow-hidden">
@@ -184,7 +185,9 @@ export const WarehousemanBoardContent = ({
               {/* Row 2 — Объект бўлими | Бригадир | Бошланиш сана | Тугаш сана */}
               <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                 <div>
-                  <div className="text-xs text-gray-600 mb-1">Объект бўлими</div>
+                  <div className="text-xs text-gray-600 mb-1">
+                    Объект бўлими
+                  </div>
                   <div className="text-sm font-medium text-gray-900 truncate">
                     {sectionName}
                   </div>
@@ -196,7 +199,9 @@ export const WarehousemanBoardContent = ({
                   </div>
                 </div>
                 <div>
-                  <div className="text-xs text-gray-600 mb-1">Бошланиш сана</div>
+                  <div className="text-xs text-gray-600 mb-1">
+                    Бошланиш сана
+                  </div>
                   <div className="text-sm font-medium text-gray-900">
                     {start ? formatDate(start) : "—"}
                   </div>
@@ -266,8 +271,7 @@ export const WarehousemanBoardContent = ({
                             Режа бўйича миқдор:
                           </span>
                           <span className="font-semibold text-gray-900">
-                            {formatNumber(planAmount)}{" "}
-                            {unit || work.unit || ""}
+                            {formatNumber(planAmount)} {unit || work.unit || ""}
                           </span>
                         </div>
                       </div>
@@ -370,6 +374,7 @@ export const WarehousemanBoardContent = ({
             open={filesOpen}
             onOpenChange={setFilesOpen}
             files={files}
+            images={images}
             uploading={imageUploading}
             onFileSelect={handleFileSelect}
             onRemoveFile={handleRemoveFile}
@@ -382,7 +387,6 @@ export const WarehousemanBoardContent = ({
           />
         </div>
       </div>
-    </>
+    </div>
   );
-}
-
+};

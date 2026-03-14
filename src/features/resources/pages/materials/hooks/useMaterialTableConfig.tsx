@@ -75,7 +75,6 @@ export function useMaterialTableConfig(
           label: "",
           accessor: "favorite" as keyof MaterialItem,
           width: 5,
-          sortable: true,
           render: (_v: unknown, row: MaterialItem) => (
             <div
               onClick={(e) => {
@@ -103,6 +102,7 @@ export function useMaterialTableConfig(
           label: "Расм",
           accessor: "url" as keyof MaterialItem,
           width: 5,
+          sortable: false,
           visible:
             user?.roles?.some((r) => ["ADMIN", "PTO"].includes(r)) ?? false,
           render: (url: string, row: MaterialItem) => {
@@ -138,7 +138,7 @@ export function useMaterialTableConfig(
           id: "materialType",
           label: "Материал номи",
           accessor: "materialType",
-          sortable: true,
+          sortable: false,
           render: (v: unknown, row: MaterialItem) => {
             const isNew = (row as any).id === "new";
             const isEditing = editingId === (row as any).resourceTypeId;

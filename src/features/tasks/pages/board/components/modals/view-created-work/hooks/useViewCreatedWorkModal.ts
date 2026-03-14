@@ -57,7 +57,10 @@ export interface UseViewCreatedWorkModalReturn {
   summaryResourceItems: RequiredResourceItem[];
   canManageResources: boolean;
 
-  toggleResourceSelect: (resourceTypeId: number, item: RequiredResourceItem) => void;
+  toggleResourceSelect: (
+    resourceTypeId: number,
+    item: RequiredResourceItem,
+  ) => void;
   updateResourceQuantity: (resourceTypeId: number, value: number) => void;
   handleConsumeResources: () => Promise<void>;
 
@@ -466,9 +469,7 @@ export function useViewCreatedWorkModal({
     const k = 1024;
     const sizes = ["Bytes", "KB", "MB", "GB"];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return (
-      Math.round((bytes / Math.pow(k, i)) * 100) / 100 + " " + sizes[i]
-    );
+    return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + " " + sizes[i];
   };
 
   const handleFileSelect = useCallback(
@@ -477,15 +478,16 @@ export function useViewCreatedWorkModal({
       e.target.value = "";
       if (!file || !work?.id) return;
       if (file.size > 10 * 1024 * 1024) {
-        toast.error(
-          "Xatolik",
-          "Файл ҳажми 10MB дан катта бўлмаслиги керак",
-        );
+        toast.error("Xatolik", "Файл ҳажми 10MB дан катта бўлмаслиги керак");
         return;
       }
       setFileUploading(true);
       try {
-        const uploaded = await uploadWorkOrderDocument(work.id, file);
+        const uploaded = await uploadWorkOrderDocument(
+          work!.id,
+          file,
+          work!.status,
+        );
         setFiles((prev) => [...prev, uploaded]);
         toast.success("Muvaffaqiyatli", "Файл юкланди");
       } catch (error: any) {
@@ -603,4 +605,3 @@ export function useViewCreatedWorkModal({
     formatFileSize,
   };
 }
-
