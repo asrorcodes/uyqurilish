@@ -232,7 +232,6 @@ export const WorksTable = memo(function WorksTable({
                           <div className="font-medium text-gray-900 group-hover:text-[#635bff] transition-colors">
                             <TruncatedTextWithTooltip
                               text={item.workType}
-                              maxLength={40}
                               className="block truncate"
                               side="top"
                             />

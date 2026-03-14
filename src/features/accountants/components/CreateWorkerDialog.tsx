@@ -40,7 +40,13 @@ const getRoleNameUz = (role: string): string => {
     CHIEF: "Бригадир",
     WAREHOUSEMAN: "Омборчи",
   };
-  return roleMap[role.toUpperCase()] || role;
+
+  let key = role.toUpperCase();
+  if (key.startsWith("APP_")) {
+    key = key.slice(4);
+  }
+
+  return roleMap[key] || role;
 };
 
 export const CreateWorkerDialog = ({

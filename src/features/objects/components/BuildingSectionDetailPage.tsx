@@ -38,6 +38,7 @@ const BuildingSectionDetailPage = () => {
   const { user, logout } = useAuthStore();
   const { moneyTypes } = useMoneyTypes();
   const isPTO = user?.roles?.includes("PTO");
+  const isAccountant = user?.roles?.includes("ACCOUNTANT");
   const [showPtoLogoutDialog, setShowPtoLogoutDialog] = useState(false);
 
   const buildingId = id ? parseInt(id) : null;
@@ -384,26 +385,30 @@ const BuildingSectionDetailPage = () => {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleEditSection}
-              className="flex items-center gap-2"
-            >
-              <Edit size={16} />
-              Таҳрирлаш
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setDeleteSectionOpen(true);
-              }}
-              className="flex items-center gap-2 text-red-600 hover:text-red-700 hover:bg-red-50"
-            >
-              <Trash2 size={16} />
-              Ўчириш
-            </Button>
+            {!isAccountant && (
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleEditSection}
+                  className="flex items-center gap-2"
+                >
+                  <Edit size={16} />
+                  Таҳрирлаш
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setDeleteSectionOpen(true);
+                  }}
+                  className="flex items-center gap-2 text-red-600 hover:text-red-700 hover:bg-red-50"
+                >
+                  <Trash2 size={16} />
+                  Ўчириш
+                </Button>
+              </>
+            )}
             {isPTO && (
               <Button
                 variant="outline"
@@ -473,25 +478,31 @@ const BuildingSectionDetailPage = () => {
         <div>
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-xl font-semibold text-gray-900">Расмлар</h2>
-            <label htmlFor="image-upload">
-              <Button
-                type="button"
-                onClick={() => document.getElementById("image-upload")?.click()}
-                disabled={uploadingImages}
-                className="flex items-center gap-2 bg-[#635bff] hover:bg-[#5548e6] text-white"
-              >
-                <ImageIcon size={16} />
-                {uploadingImages ? "Юкланмоқда..." : "Расм юклаш (мах 1мб)"}
-              </Button>
-            </label>
-            <input
-              type="file"
-              id="image-upload"
-              className="hidden"
-              onChange={handleImageFileInput}
-              accept="image/*"
-              multiple
-            />
+            {!isAccountant && (
+              <>
+                <label htmlFor="image-upload">
+                  <Button
+                    type="button"
+                    onClick={() =>
+                      document.getElementById("image-upload")?.click()
+                    }
+                    disabled={uploadingImages}
+                    className="flex items-center gap-2 bg-[#635bff] hover:bg-[#5548e6] text-white"
+                  >
+                    <ImageIcon size={16} />
+                    {uploadingImages ? "Юкланмоқда..." : "Расм юклаш (мах 1мб)"}
+                  </Button>
+                </label>
+                <input
+                  type="file"
+                  id="image-upload"
+                  className="hidden"
+                  onChange={handleImageFileInput}
+                  accept="image/*"
+                  multiple
+                />
+              </>
+            )}
           </div>
 
           {/* Images Grid */}
@@ -516,16 +527,18 @@ const BuildingSectionDetailPage = () => {
                     >
                       <Eye size={16} />
                     </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() =>
-                        handleDeleteImage(image.filePath, image.name)
-                      }
-                      className="opacity-0 group-hover:opacity-100 text-white hover:text-white hover:bg-white/20"
-                    >
-                      <Trash2 size={16} />
-                    </Button>
+                    {!isAccountant && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() =>
+                          handleDeleteImage(image.filePath, image.name)
+                        }
+                        className="opacity-0 group-hover:opacity-100 text-white hover:text-white hover:bg-white/20"
+                      >
+                        <Trash2 size={16} />
+                      </Button>
+                    )}
                   </div>
                   <div className="mt-2">
                     <p className="text-xs text-gray-700 truncate">
@@ -549,29 +562,33 @@ const BuildingSectionDetailPage = () => {
         <div>
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-xl font-semibold text-gray-900">Ҳужжатлар</h2>
-            <label htmlFor="document-upload">
-              <Button
-                type="button"
-                onClick={() =>
-                  document.getElementById("document-upload")?.click()
-                }
-                disabled={uploadingDocuments}
-                className="flex items-center gap-2 bg-[#635bff] hover:bg-[#5548e6] text-white"
-              >
-                <FileText size={16} />
-                {uploadingDocuments
-                  ? "Юкланмоқда..."
-                  : "Ҳужжат юклаш (мах 1мб)"}
-              </Button>
-            </label>
-            <input
-              type="file"
-              id="document-upload"
-              className="hidden"
-              onChange={handleDocumentFileInput}
-              accept=".pdf,.doc,.docx,.xls,.xlsx,.txt"
-              multiple
-            />
+            {!isAccountant && (
+              <>
+                <label htmlFor="document-upload">
+                  <Button
+                    type="button"
+                    onClick={() =>
+                      document.getElementById("document-upload")?.click()
+                    }
+                    disabled={uploadingDocuments}
+                    className="flex items-center gap-2 bg-[#635bff] hover:bg-[#5548e6] text-white"
+                  >
+                    <FileText size={16} />
+                    {uploadingDocuments
+                      ? "Юкланмоқда..."
+                      : "Ҳужжат юклаш (мах 1мб)"}
+                  </Button>
+                </label>
+                <input
+                  type="file"
+                  id="document-upload"
+                  className="hidden"
+                  onChange={handleDocumentFileInput}
+                  accept=".pdf,.doc,.docx,.xls,.xlsx,.txt"
+                  multiple
+                />
+              </>
+            )}
           </div>
 
           {/* Documents List */}
@@ -611,14 +628,18 @@ const BuildingSectionDetailPage = () => {
                         Ko'rish
                       </Button>
                     </a>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleDeleteFile(file.filePath, file.name)}
-                      className="flex-shrink-0 text-red-600 hover:text-red-700 hover:bg-red-50"
-                    >
-                      <Trash2 size={16} />
-                    </Button>
+                    {!isAccountant && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() =>
+                          handleDeleteFile(file.filePath, file.name)
+                        }
+                        className="flex-shrink-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                      >
+                        <Trash2 size={16} />
+                      </Button>
+                    )}
                   </div>
                 </div>
               ))}

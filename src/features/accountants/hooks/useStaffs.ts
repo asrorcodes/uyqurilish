@@ -36,9 +36,12 @@ export const useStaffs = ({ size, search, buildingId }: UseStaffsParams) => {
       }),
     initialPageParam: 0,
     getNextPageParam: (lastPage, allPages) => {
-      const { totalPages = 0 } = lastPage.metadata || {};
-      const nextPageIndex = allPages.length;
-      return nextPageIndex < totalPages ? nextPageIndex : undefined;
+      const { total = 0 } = lastPage.metadata || {};
+      const loadedCount = allPages.reduce(
+        (sum, page) => sum + (page.data?.length ?? 0),
+        0,
+      );
+      return loadedCount < total ? allPages.length : undefined;
     },
   });
 
@@ -57,7 +60,7 @@ export const useStaffs = ({ size, search, buildingId }: UseStaffsParams) => {
           fetchNextPage();
         }
       },
-      { threshold: 0.1, rootMargin: "100px" },
+      { threshold: 0.1 },
     );
 
     observer.observe(el);

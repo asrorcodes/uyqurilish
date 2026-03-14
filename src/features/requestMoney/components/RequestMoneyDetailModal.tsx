@@ -252,7 +252,6 @@ export const RequestMoneyDetailModal = ({
                               {item.workType ? (
                                 <TruncatedTextWithTooltip
                                   text={item.workType}
-                                  maxLength={20}
                                   className="block max-w-xs"
                                   side="top"
                                 />

@@ -90,7 +90,6 @@ export const MoneyKanbanCard = memo(function MoneyKanbanCard({
         <div className=" text-gray-900 text-[15px]">
               <TruncatedTextWithTooltip
             text={item.userName}
-            maxLength={25}
             className="font-semibold text-gray-900 text-sm leading-tight block"
           />
         </div>

@@ -6,7 +6,7 @@ interface EmployeeFilters {
   searchText: string;
   filterStatus: string | null;
   filterBuildingId: number | null;
-  filterRoleId: string | null;
+  filterRole: string | null;
 }
 
 const getInitialFilters = (): EmployeeFilters => {
@@ -17,8 +17,10 @@ const getInitialFilters = (): EmployeeFilters => {
       return {
         searchText: parsed.searchText || "",
         filterStatus: parsed.filterStatus || null,
-        filterBuildingId: parsed.filterBuildingId ? Number(parsed.filterBuildingId) : null,
-        filterRoleId: parsed.filterRoleId || null,
+        filterBuildingId: parsed.filterBuildingId
+          ? Number(parsed.filterBuildingId)
+          : null,
+        filterRole: parsed.filterRole || null,
       };
     }
   } catch (error) {
@@ -28,16 +30,22 @@ const getInitialFilters = (): EmployeeFilters => {
     searchText: "",
     filterStatus: null,
     filterBuildingId: null,
-    filterRoleId: null,
+    filterRole: null,
   };
 };
 
 export const useEmployeeFilters = () => {
   const initialFilters = getInitialFilters();
   const [searchText, setSearchText] = useState(initialFilters.searchText);
-  const [filterStatus, setFilterStatus] = useState<string | null>(initialFilters.filterStatus);
-  const [filterBuildingId, setFilterBuildingId] = useState<number | null>(initialFilters.filterBuildingId);
-  const [filterRoleId, setFilterRoleId] = useState<string | null>(initialFilters.filterRoleId);
+  const [filterStatus, setFilterStatus] = useState<string | null>(
+    initialFilters.filterStatus,
+  );
+  const [filterBuildingId, setFilterBuildingId] = useState<number | null>(
+    initialFilters.filterBuildingId,
+  );
+  const [filterRole, setFilterRole] = useState<string | null>(
+    initialFilters.filterRole,
+  );
 
   // Filterlarni localStorage ga saqlash
   useEffect(() => {
@@ -46,25 +54,25 @@ export const useEmployeeFilters = () => {
         searchText,
         filterStatus,
         filterBuildingId,
-        filterRoleId,
+        filterRole,
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(filtersToSave));
     } catch (error) {
       console.error("Filterlarni saqlashda xatolik:", error);
     }
-  }, [searchText, filterStatus, filterBuildingId, filterRoleId]);
+  }, [searchText, filterStatus, filterBuildingId, filterRole]);
 
   const clearFilters = () => {
     setSearchText("");
     setFilterStatus(null);
     setFilterBuildingId(null);
-    setFilterRoleId(null);
+    setFilterRole(null);
   };
 
   const hasActiveFilters = !!(
     filterStatus ||
     filterBuildingId ||
-    filterRoleId ||
+    filterRole ||
     searchText.trim()
   );
 
@@ -75,10 +83,9 @@ export const useEmployeeFilters = () => {
     setFilterStatus,
     filterBuildingId,
     setFilterBuildingId,
-    filterRoleId,
-    setFilterRoleId,
+    filterRole,
+    setFilterRole,
     clearFilters,
     hasActiveFilters,
   };
 };
-
