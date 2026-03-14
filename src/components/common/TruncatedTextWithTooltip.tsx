@@ -1,3 +1,4 @@
+import { useRef, useEffect, useState } from "react";
 import {
   Tooltip,
   TooltipContent,
@@ -6,49 +7,67 @@ import {
 } from "@/components/ui/tooltip";
 
 export interface TruncatedTextWithTooltipProps {
-  /** To'liq matn (hover da ko'rsatiladi) */
   text: string;
-  /** Ko'rsatiladigan belgilar soni (default: 25) */
-  maxLength?: number;
-  /** Trigger element uchun qo'shimcha class */
   className?: string;
-  /** Tooltip joylashuvi */
   side?: "top" | "right" | "bottom" | "left";
-  /** Tooltip content uchun qo'shimcha class */
   contentClassName?: string;
-  /** Trigger dan tooltip gacha masofa (px, default: 2) */
   sideOffset?: number;
-  /** Chapga (-) yoki o'ngga (+) siljish (px). margin orqali, Radix transform ga ta'sir qilmaydi (default: 0) */
   translateX?: number;
 }
 
-/**
- * Jadval va boshqa UI da uzun matnni qisqartirib ko'rsatadi;
- * hover qilganda to'liq matn tooltip da chiqadi.
- */
 export function TruncatedTextWithTooltip({
   text,
-  maxLength = 25,
   className = "",
   side = "top",
   contentClassName = "max-w-xs break-words bg-gray-900 text-white px-2 py-1 rounded-md shadow-lg",
   sideOffset = 0,
   translateX = 0,
 }: TruncatedTextWithTooltipProps) {
-  const truncated =
-    text.length > maxLength ? `${text.slice(0, maxLength)}…` : text;
-  const showTooltip = text.length > maxLength;
+  const [isTruncated, setIsTruncated] = useState(false);
+  const textRef = useRef<HTMLSpanElement>(null);
 
-  if (!showTooltip) {
-    return <span className={className}>{truncated}</span>;
+  useEffect(() => {
+    const checkTruncation = () => {
+      if (textRef.current) {
+        setIsTruncated(
+          textRef.current.scrollWidth > textRef.current.clientWidth,
+        );
+      }
+    };
+
+    checkTruncation();
+    // O'lcham o'zgarganda qayta tekshirish
+    window.addEventListener("resize", checkTruncation);
+    return () => window.removeEventListener("resize", checkTruncation);
+  }, [text]);
+
+  const triggerStyles = `
+    inline-block 
+    max-w-full 
+    overflow-hidden 
+    text-overflow-ellipsis 
+    whitespace-nowrap 
+    align-bottom
+  `;
+
+  const content = (
+    <span
+      ref={textRef}
+      className={`${triggerStyles} ${className}`}
+      style={{ verticalAlign: "middle" }}
+    >
+      {text}
+    </span>
+  );
+
+  if (!isTruncated) {
+    return content;
   }
 
   return (
     <TooltipProvider delayDuration={300}>
       <Tooltip>
-        <TooltipTrigger asChild>
-          <span className={`cursor-default ${className}`}>{truncated}</span>
-        </TooltipTrigger>
+        <TooltipTrigger asChild>{content}</TooltipTrigger>
         <TooltipContent
           side={side}
           sideOffset={sideOffset}
