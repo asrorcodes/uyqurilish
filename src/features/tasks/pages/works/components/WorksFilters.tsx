@@ -1,16 +1,15 @@
-import { Search, Filter, Settings2 } from 'lucide-react';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
+import { Search, Filter, Settings2 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { STATUS_OPTIONS_LIST } from './WorkStatusBadge';
-import { TablePagination } from '@/components/common/TablePagination';
-import type { Ref } from 'react';
+} from "@/components/ui/select";
+import { STATUS_OPTIONS_LIST } from "./WorkStatusBadge";
+import type { Ref } from "react";
 
 interface BossItem {
   id: number;
@@ -42,12 +41,6 @@ interface WorksFiltersProps {
   buildings: BuildingItem[];
   categories: CategoryItem[];
   onColumnSettingsClick?: () => void;
-  // Pagination props
-  page?: number;
-  size?: number;
-  total?: number;
-  onPageChange?: (page: number) => void;
-  onSizeChange?: (size: number) => void;
   ref?: Ref<HTMLDivElement>;
 }
 
@@ -66,12 +59,7 @@ export const WorksFilters = ({
   buildings,
   categories,
   onColumnSettingsClick,
-  page,
-  size,
-  total,
-  onPageChange,
-  onSizeChange,
-  ref
+  ref,
 }: WorksFiltersProps) => {
   return (
     <div ref={ref} className="px-2 py-1 border-b">
@@ -198,23 +186,6 @@ export const WorksFilters = ({
             Устунлар
           </Button>
         )}
-
-        {/* Pagination */}
-        {page !== undefined &&
-          size !== undefined &&
-          total !== undefined &&
-          total > 0 &&
-          onPageChange &&
-          onSizeChange && (
-            <TablePagination
-            className='col-span-2'
-              page={page}
-              size={size}
-              total={total}
-              onPageChange={onPageChange}
-              onSizeChange={onSizeChange}
-            />
-          )}
       </div>
     </div>
   );

@@ -50,7 +50,7 @@ export const useWorkTypes = (params: WorkTypesParams) => {
     params.size,
     params.type,
     params.categoryId,
-    params.unitId,
+    params.unitIds,
     params.search,
     params.sorts,
   ]);
@@ -119,7 +119,7 @@ export const useUnits = () => {
       setLoading(true);
       setError(null);
       try {
-        const res = await getUnits();
+        const res = await getUnits(1000);
         setUnits(res.data || []);
       } catch (err: any) {
         console.error("Units API Error:", err);

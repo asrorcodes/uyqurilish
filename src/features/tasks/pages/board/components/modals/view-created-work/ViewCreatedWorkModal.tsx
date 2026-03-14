@@ -11,10 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import type { BoardWorkItem } from "./types";
 import { useViewCreatedWorkModal } from "./hooks/useViewCreatedWorkModal";
-import {
-  ViewCreatedWorkContent,
-  ViewCreatedWorkDialogs,
-} from "./components";
+import { ViewCreatedWorkContent, ViewCreatedWorkDialogs } from "./components";
 
 interface ViewCreatedWorkModalProps {
   open: boolean;
@@ -36,10 +33,10 @@ export const ViewCreatedWorkModal = memo(function ViewCreatedWorkModal({
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent
           aria-describedby={undefined}
-          className="max-w-6xl max-h-[90vh] overflow-hidden flex flex-col"
+          className="max-w-6xl max-h-[90vh] p-0 overflow-hidden flex flex-col"
         >
           <DialogHeader>
-            <DialogTitle className="text-xl truncate">
+            <DialogTitle className="text-xl truncate p-2">
               <div className="flex items-center gap-4 flex-wrap">
                 {state.workDetail?.workCategory && (
                   <span className="text-blue-500 border border-blue-500 rounded-md px-2 py-1 text-sm font-medium shrink-0">
@@ -89,4 +86,3 @@ export const ViewCreatedWorkModal = memo(function ViewCreatedWorkModal({
     </>
   );
 });
-

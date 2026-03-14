@@ -229,12 +229,6 @@ export const KanbanCard = memo(
                     </h3>
                   </div>
                   <div className="flex items-center gap-3 text-gray-600 shrink-0">
-                    <div className="flex items-center shrink-0">
-                      <Calendar className="size-3.5 mr-1" />
-                      <span className="text-[11px] whitespace-nowrap">
-                        {formattedStartDate} ─ {formattedEndDate}
-                      </span>
-                    </div>
                     {work.bossName && work.bossName.trim() && (
                       <div
                         className="size-5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[10px] font-semibold shadow-sm shrink-0"

@@ -1,29 +1,30 @@
-import { Plus, Trash2, Save, X, Search, Settings2 } from 'lucide-react';
-import { useState, useMemo, useCallback, useRef } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Plus, Trash2, Save, X, Search, Settings2 } from "lucide-react";
+import { useState, useMemo, useCallback, useRef } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { DataTable } from '@/components/common/DataTable';
-import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
-import { useAppToast } from '@/components/common/Toast';
-import { EditableCombobox } from '@/components/common/EditableCombobox';
-import { useWorkTypes, useUnits, useCategories } from '../hooks/useWorkTypes';
-import { useWorkTypeColumns } from '../hooks/useWorkTypeColumns';
+} from "@/components/ui/select";
+import { DataTable } from "@/components/common/DataTable";
+import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
+import { useAppToast } from "@/components/common/Toast";
+import { EditableCombobox } from "@/components/common/EditableCombobox";
+import { useWorkTypes, useUnits, useCategories } from "../hooks/useWorkTypes";
+import { useWorkTypeColumns } from "../hooks/useWorkTypeColumns";
+import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
 import type {
   WorkTypeCreateRequest,
   WorkTypeItem,
   WorkTypeUpdateRequest,
-} from '../types/workType';
-import type { DataTableConfig } from '@/components/common/DataTable/types';
-import { TablePagination } from '@/components/common/TablePagination';
-import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
-import { useDynamicHeight } from '@/hooks/useDynamicHeight';
+} from "../types/workType";
+import type { DataTableConfig } from "@/components/common/DataTable/types";
+import { TablePagination } from "@/components/common/TablePagination";
+import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
+import { useDynamicHeight } from "@/hooks/useDynamicHeight";
 
 const WorkTypesPage = () => {
   const toast = useAppToast();
@@ -31,13 +32,11 @@ const WorkTypesPage = () => {
   // States
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
   const [filterCategoryId, setFilterCategoryId] = useState<number | undefined>(
-    undefined
+    undefined,
   );
-  const [filterUnitId, setFilterUnitId] = useState<number | undefined>(
-    undefined
-  );
+  const [filterUnitIds, setFilterUnitIds] = useState<number[]>([]);
   const [modifiedRows, setModifiedRows] = useState<number[]>([]);
   const [editingData, setEditingData] = useState<
     Record<number, Partial<WorkTypeItem>>
@@ -51,7 +50,7 @@ const WorkTypesPage = () => {
 
   // Sort States
   const [sorts, setSorts] = useState<
-    Array<{ field: string; direction: 'asc' | 'desc' }>
+    Array<{ field: string; direction: "asc" | "desc" }>
   >([]);
 
   // Hooks
@@ -67,9 +66,9 @@ const WorkTypesPage = () => {
   } = useWorkTypes({
     page,
     size,
-    type: 'WORK',
+    type: "WORK",
     categoryId: filterCategoryId,
-    unitId: filterUnitId,
+    unitIds: filterUnitIds.length > 0 ? filterUnitIds : undefined,
     search: searchQuery || undefined,
     sorts: sorts.length > 0 ? sorts : undefined,
   });
@@ -84,10 +83,19 @@ const WorkTypesPage = () => {
   const unitOptions = useMemo(
     () =>
       units.map((u) => ({
-        label: `${u.code}${u.name ? ` - ${u.name}` : ''}`,
+        label: `${u.code}${u.name ? ` - ${u.name}` : ""}`,
         value: u.code,
       })),
-    [units]
+    [units],
+  );
+
+  const unitFilterOptions = useMemo(
+    () =>
+      units.map((u) => ({
+        label: `${u.code}${u.name ? ` - ${u.name}` : ""}`,
+        value: String(u.id),
+      })),
+    [units],
   );
 
   const categoryOptions = useMemo(
@@ -96,7 +104,7 @@ const WorkTypesPage = () => {
         label: c.name,
         value: c.name,
       })),
-    [categories]
+    [categories],
   );
 
   // ======================================
@@ -107,12 +115,12 @@ const WorkTypesPage = () => {
     const newId = Math.min(...workTypes.map((wt) => wt.id), 0) - 1;
     const newWorkType: WorkTypeItem = {
       id: newId,
-      name: '',
-      code: '',
-      category: '',
+      name: "",
+      code: "",
+      category: "",
       category_id: 0,
-      unit: '',
-      unitCode: '',
+      unit: "",
+      unitCode: "",
       unit_id: 0,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -122,7 +130,7 @@ const WorkTypesPage = () => {
     setModifiedRows((prev) => [...prev, newId]);
     toast.success(
       "Yangi qator qo'shildi",
-      "Ma'lumotlarni to'ldiring va saqlang"
+      "Ma'lumotlarni to'ldiring va saqlang",
     );
   }, [workTypes, toast]);
 
@@ -147,7 +155,7 @@ const WorkTypesPage = () => {
 
   const handleCellEdit = useCallback(
     (id: number | string, field: keyof WorkTypeItem, value: any) => {
-      const numId = typeof id === 'string' ? parseInt(id) : id;
+      const numId = typeof id === "string" ? parseInt(id) : id;
 
       setEditingData((prev) => ({
         ...prev,
@@ -164,7 +172,7 @@ const WorkTypesPage = () => {
         return [...prev, numId];
       });
     },
-    [] // ✅ Bo'sh dependency
+    [], // ✅ Bo'sh dependency
   );
 
   const handleSaveRow = useCallback(
@@ -173,7 +181,7 @@ const WorkTypesPage = () => {
       const originalWorkType = workTypes.find((wt) => wt.id === id);
 
       if (!editedData) {
-        toast.error('Xatolik', "O'zgarishlar topilmadi");
+        toast.error("Xatolik", "O'zgarishlar topilmadi");
         return;
       }
 
@@ -181,22 +189,22 @@ const WorkTypesPage = () => {
 
       // Validation
       if (!mergedData.name?.trim()) {
-        toast.error('Xatolik', 'Ish turi nomi majburiy');
+        toast.error("Xatolik", "Ish turi nomi majburiy");
         return;
       }
 
       if (!mergedData.code?.trim()) {
-        toast.error('Xatolik', 'Kod majburiy');
+        toast.error("Xatolik", "Kod majburiy");
         return;
       }
 
       if (!mergedData.category) {
-        toast.error('Xatolik', 'Kategoriya tanlang');
+        toast.error("Xatolik", "Kategoriya tanlang");
         return;
       }
 
       if (!mergedData.unitCode) {
-        toast.error('Xatolik', "O'lchov birligi tanlang");
+        toast.error("Xatolik", "O'lchov birligi tanlang");
         return;
       }
 
@@ -208,14 +216,14 @@ const WorkTypesPage = () => {
           code: mergedData.code,
           category: mergedData.category,
           unit: mergedData.unitCode,
-          type: 'WORK',
+          type: "WORK",
         };
 
         const result = await createWorkType(
-          createData as WorkTypeCreateRequest
+          createData as WorkTypeCreateRequest,
         );
         if (result.success) {
-          toast.success('Muvaffaqiyatli', "Ish turi qo'shildi");
+          toast.success("Muvaffaqiyatli", "Ish turi qo'shildi");
           setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
           setEditingData((prev) => {
             const newData = { ...prev };
@@ -223,7 +231,7 @@ const WorkTypesPage = () => {
             return newData;
           });
         } else {
-          toast.error('Xatolik', result.error || "Qo'shishda xatolik");
+          toast.error("Xatolik", result.error || "Qo'shishda xatolik");
         }
       } else {
         // Update existing work type
@@ -232,15 +240,15 @@ const WorkTypesPage = () => {
           code: mergedData.code,
           category: mergedData.category,
           unit: mergedData.unitCode,
-          type: 'WORK',
+          type: "WORK",
         };
 
         const result = await updateWorkType(
           id,
-          updateData as WorkTypeUpdateRequest
+          updateData as WorkTypeUpdateRequest,
         );
         if (result.success) {
-          toast.success('Muvaffaqiyatli', 'Ish turi yangilandi');
+          toast.success("Muvaffaqiyatli", "Ish turi yangilandi");
           setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
           setEditingData((prev) => {
             const newData = { ...prev };
@@ -248,11 +256,11 @@ const WorkTypesPage = () => {
             return newData;
           });
         } else {
-          toast.error('Xatolik', result.error || 'Yangilashda xatolik');
+          toast.error("Xatolik", result.error || "Yangilashda xatolik");
         }
       }
     },
-    [editingData, workTypes, createWorkType, updateWorkType, toast]
+    [editingData, workTypes, createWorkType, updateWorkType, toast],
   );
 
   const handleCancelEdit = useCallback(
@@ -268,28 +276,28 @@ const WorkTypesPage = () => {
         refetch();
       }
     },
-    [refetch]
+    [refetch],
   );
 
   const handleDeleteClick = useCallback(
     (id: number) => {
       if (id < 0) {
         handleCancelEdit(id);
-        toast.success("O'chirildi", 'Yangi qator bekor qilindi');
+        toast.success("O'chirildi", "Yangi qator bekor qilindi");
         return;
       }
       setDeleteDialog({ open: true, id });
     },
-    [handleCancelEdit, toast]
+    [handleCancelEdit, toast],
   );
 
   const confirmDelete = useCallback(async () => {
     if (deleteDialog.id) {
       const result = await deleteWorkType(deleteDialog.id);
       if (result.success) {
-        toast.success('Muvaffaqiyatli', `Ish turi o'chirildi`);
+        toast.success("Muvaffaqiyatli", `Ish turi o'chirildi`);
       } else {
-        toast.error('Xatolik', result.error || "O'chirishda xatolik");
+        toast.error("Xatolik", result.error || "O'chirishda xatolik");
       }
     }
     setDeleteDialog({ open: false });
@@ -339,11 +347,11 @@ const WorkTypesPage = () => {
   }, []);
 
   const handleSortChange = useCallback(
-    (newSorts: Array<{ field: string; direction: 'asc' | 'desc' }>) => {
+    (newSorts: Array<{ field: string; direction: "asc" | "desc" }>) => {
       setSorts(newSorts);
       setPage(0); // Reset to first page when sorting changes
     },
-    []
+    [],
   );
 
   // Get display data
@@ -353,20 +361,20 @@ const WorkTypesPage = () => {
         const edited = editingData[workType.id];
         return edited ? { ...workType, ...edited } : workType;
       }),
-    [workTypes, editingData]
+    [workTypes, editingData],
   );
 
   const newRows = useMemo(
     () =>
       Object.entries(editingData)
         .filter(([id]) => Number(id) < 0)
-        .map(([id, data]) => ({ id: Number(id), ...data } as WorkTypeItem)),
-    [editingData]
+        .map(([id, data]) => ({ id: Number(id), ...data }) as WorkTypeItem),
+    [editingData],
   );
 
   const allDisplayData = useMemo(
     () => [...newRows, ...displayData],
-    [newRows, displayData]
+    [newRows, displayData],
   );
 
   // ======================================
@@ -377,27 +385,27 @@ const WorkTypesPage = () => {
     () => ({
       columns: [
         {
-          id: 'name',
-          label: 'Иш тури номи',
-          accessor: 'name',
+          id: "name",
+          label: "Иш тури номи",
+          accessor: "name",
           width: 20,
           editable: true,
           maxLength: 500,
           sortable: true,
         },
         {
-          id: 'code',
-          label: 'Код',
-          accessor: 'code',
+          id: "code",
+          label: "Код",
+          accessor: "code",
           width: 15,
           editable: true,
           maxLength: 100,
           sortable: true,
         },
         {
-          id: 'category',
-          label: 'Категория',
-          accessor: 'category',
+          id: "category",
+          label: "Категория",
+          accessor: "category",
           width: 15,
           editable: true,
           sortable: false,
@@ -407,10 +415,10 @@ const WorkTypesPage = () => {
             if (isEditing) {
               return (
                 <EditableCombobox
-                  value={editingData[row.id]?.category || row.category || ''}
+                  value={editingData[row.id]?.category || row.category || ""}
                   options={categoryOptions}
                   onChange={(newValue) => {
-                    handleCellEdit(row.id, 'category', newValue);
+                    handleCellEdit(row.id, "category", newValue);
                   }}
                   placeholder="Категория танланг"
                   searchPlaceholder="Категория қидириш..."
@@ -421,15 +429,15 @@ const WorkTypesPage = () => {
 
             return (
               <span className="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs">
-                {value || '-'}
+                {value || "-"}
               </span>
             );
           },
         },
         {
-          id: 'unitCode',
-          label: 'Ўлчов бирлиги',
-          accessor: 'unitCode',
+          id: "unitCode",
+          label: "Ўлчов бирлиги",
+          accessor: "unitCode",
           width: 15,
           editable: true,
           sortable: false,
@@ -439,15 +447,15 @@ const WorkTypesPage = () => {
             if (isEditing) {
               return (
                 <EditableCombobox
-                  value={editingData[row.id]?.unitCode || ''}
+                  value={editingData[row.id]?.unitCode || ""}
                   options={unitOptions}
                   onChange={(newValue) => {
                     const unit = units.find((u) => u.code === newValue);
                     if (unit) {
-                      handleCellEdit(row.id, 'unitCode', unit.code);
+                      handleCellEdit(row.id, "unitCode", unit.code);
                     } else {
                       // Yangi birlik kodini to'g'ridan-to'g'ri saqlash
-                      handleCellEdit(row.id, 'unitCode', newValue);
+                      handleCellEdit(row.id, "unitCode", newValue);
                     }
                   }}
                   placeholder="Ўлчов бирлиги танланг"
@@ -459,39 +467,39 @@ const WorkTypesPage = () => {
 
             return (
               <span className="px-2 py-1 bg-purple-100 text-purple-700 rounded text-xs font-medium">
-                {value || '-'}
+                {value || "-"}
               </span>
             );
           },
         },
         {
-          id: 'createdAt',
-          label: 'Яратилган',
-          accessor: 'createdAt',
+          id: "createdAt",
+          label: "Яратилган",
+          accessor: "createdAt",
           width: 15,
           sortable: true,
           render: (value) => {
-            if (!value) return '-';
+            if (!value) return "-";
             const date = new Date(value);
             return (
               <span className="text-xs text-gray-600">
-                {date.toLocaleDateString('uz-UZ')}
+                {date.toLocaleDateString("uz-UZ")}
               </span>
             );
           },
         },
         {
-          id: 'updatedAt',
-          label: 'Ўзгартирилган',
-          accessor: 'updatedAt',
+          id: "updatedAt",
+          label: "Ўзгартирилган",
+          accessor: "updatedAt",
           width: 15,
           sortable: true,
           render: (value) => {
-            if (!value) return '-';
+            if (!value) return "-";
             const date = new Date(value);
             return (
               <span className="text-xs text-gray-600">
-                {date.toLocaleDateString('uz-UZ')}
+                {date.toLocaleDateString("uz-UZ")}
               </span>
             );
           },
@@ -499,23 +507,23 @@ const WorkTypesPage = () => {
       ],
       actions: [
         {
-          label: 'Saqlash',
+          label: "Saqlash",
           icon: <Save size={16} className="text-green-600" />,
-          variant: 'default',
+          variant: "default",
           onClick: (row) => handleSaveRow(row.id),
           show: (row) => modifiedRows.includes(row.id),
         },
         {
-          label: 'Bekor qilish',
+          label: "Bekor qilish",
           icon: <X size={16} className="text-red-600" />,
-          variant: 'outline',
+          variant: "outline",
           onClick: (row) => handleCancelEdit(row.id),
           show: (row) => modifiedRows.includes(row.id),
         },
         {
           label: "O'chirish",
           icon: <Trash2 size={16} className="text-red-600" />,
-          variant: 'destructive',
+          variant: "destructive",
           onClick: (row) => handleDeleteClick(row.id),
           show: (row) => !modifiedRows.includes(row.id),
         },
@@ -531,6 +539,7 @@ const WorkTypesPage = () => {
       editingData,
       categoryOptions,
       unitOptions,
+      unitFilterOptions,
       categories,
       units,
       handleCellEdit,
@@ -540,7 +549,7 @@ const WorkTypesPage = () => {
       handleRowClick,
       handleSortChange,
       size,
-    ]
+    ],
   );
 
   // Column visibility and order
@@ -558,7 +567,7 @@ const WorkTypesPage = () => {
     {
       minHeight: 400,
       topOffset: 0,
-    }
+    },
   );
 
   // ======================================
@@ -616,9 +625,9 @@ const WorkTypesPage = () => {
 
           {/* Category Filter */}
           <Select
-            value={filterCategoryId ? String(filterCategoryId) : 'all'}
+            value={filterCategoryId ? String(filterCategoryId) : "all"}
             onValueChange={(value) => {
-              setFilterCategoryId(value === 'all' ? undefined : Number(value));
+              setFilterCategoryId(value === "all" ? undefined : Number(value));
               setPage(0);
             }}
           >
@@ -636,26 +645,17 @@ const WorkTypesPage = () => {
           </Select>
 
           {/* Unit Filter */}
-          <Select
-            value={filterUnitId ? String(filterUnitId) : 'all'}
-            onValueChange={(value) => {
-              setFilterUnitId(value === 'all' ? undefined : Number(value));
+          <MultiSelectEditableCombobox
+            values={filterUnitIds.map(String)}
+            options={unitFilterOptions}
+            onChange={(values) => {
+              setFilterUnitIds(values.map(Number));
               setPage(0);
             }}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder="Барча бирлик" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Барча бирлик</SelectItem>
-              {units.map((unit) => (
-                <SelectItem key={unit.id} value={String(unit.id)}>
-                  {unit.code}
-                  {unit.name ? ` - ${unit.name}` : ''}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            placeholder="Барча бирлик"
+            searchPlaceholder="Бирлик қидириш..."
+            allowCustomValue={false}
+          />
 
           {/* Add Button */}
           <Button
