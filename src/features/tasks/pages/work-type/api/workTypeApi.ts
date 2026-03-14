@@ -5,7 +5,10 @@ import type {
   UnitsResponse,
   CategoriesResponse,
 } from "../types/workType";
-import type { WorkTypeCreateRequest, WorkTypeUpdateRequest } from "../types/workType";
+import type {
+  WorkTypeCreateRequest,
+  WorkTypeUpdateRequest,
+} from "../types/workType";
 
 // Re-export types for convenience
 export type { WorkTypeCreateRequest, WorkTypeUpdateRequest };
@@ -19,29 +22,31 @@ export interface WorkTypesParams {
   size?: number;
   type?: "WORK" | "MATERIAL" | "EQUIPMENT";
   categoryId?: number;
-  unitId?: number;
+  unitIds?: number[];
   search?: string;
-  sorts?: Array<{ field: string; direction: 'asc' | 'desc' }>; // Sort parameters
+  sorts?: Array<{ field: string; direction: "asc" | "desc" }>; // Sort parameters
 }
 
 // GET - Barcha ish turlarini olish
 export const workTypesGet = async (
-  params: WorkTypesParams
+  params: WorkTypesParams,
 ): Promise<WorkTypeResponse> => {
   const query = new URLSearchParams();
 
   query.append("page", String(params.page || 0));
   query.append("size", String(params.size || 10));
   query.append("type", params.type || "WORK");
-  
+
   if (params.categoryId) {
     query.append("workCategoryId", String(params.categoryId));
   }
-  
-  if (params.unitId) {
-    query.append("unitId", String(params.unitId));
+
+  if (params.unitIds && params.unitIds.length > 0) {
+    params.unitIds.forEach((id) => {
+      query.append("unitId", String(id));
+    });
   }
-  
+
   if (params.search) {
     query.append("search", params.search);
   }
@@ -54,14 +59,14 @@ export const workTypesGet = async (
   }
 
   const res = await api.get<WorkTypeResponse>(
-    `/resources/types?${query.toString()}`
+    `/resources/types?${query.toString()}`,
   );
   return res.data;
 };
 
 // POST - Yangi ish turi qo'shish
 export const workTypeCreate = async (
-  data: WorkTypeCreateRequest
+  data: WorkTypeCreateRequest,
 ): Promise<WorkTypeItem> => {
   const res = await api.post<WorkTypeItem>("/resources/types", data);
   return res.data;
@@ -70,7 +75,7 @@ export const workTypeCreate = async (
 // PUT - Ish turini tahrirlash
 export const workTypeUpdate = async (
   id: number,
-  data: WorkTypeUpdateRequest
+  data: WorkTypeUpdateRequest,
 ): Promise<WorkTypeItem> => {
   const res = await api.put<WorkTypeItem>(`/resources/types/${id}`, data);
   return res.data;
@@ -86,7 +91,9 @@ export const workTypeDelete = async (id: number): Promise<void> => {
 // ======================================
 
 export const getUnits = async (size: number = 10): Promise<UnitsResponse> => {
-  const res = await api.get<UnitsResponse>(`/resources/units?page=0&size=${size}`);
+  const res = await api.get<UnitsResponse>(
+    `/resources/units?page=0&size=${size}`,
+  );
   return res.data;
 };
 
@@ -94,7 +101,11 @@ export const getUnits = async (size: number = 10): Promise<UnitsResponse> => {
 // CATEGORIES API
 // ======================================
 
-export const getCategories = async (size: number = 10): Promise<CategoriesResponse> => {
-  const res = await api.get<CategoriesResponse>(`/works/categories?page=0&size=${size}`);
+export const getCategories = async (
+  size: number = 10,
+): Promise<CategoriesResponse> => {
+  const res = await api.get<CategoriesResponse>(
+    `/works/categories?page=0&size=${size}`,
+  );
   return res.data;
 };

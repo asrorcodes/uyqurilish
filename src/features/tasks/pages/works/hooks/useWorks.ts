@@ -1,51 +1,77 @@
-import { useEffect, useState } from "react";
+import { useMemo, useCallback } from "react";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getWorks,
   updateWork,
   deleteWork,
   type WorksParams,
 } from "../api/worksApi";
-import type { WorkItem, WorkUpdateRequest } from "../types/works";
+import type { WorkUpdateRequest } from "../types/works";
 
-export const useWorks = (params: WorksParams) => {
-  const [works, setWorks] = useState<WorkItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [metadata, setMetadata] = useState({
-    page: 0,
-    size: 20, // Default size optimallashtirildi
-    total: 0,
+export const useWorks = (params: Omit<WorksParams, "page">) => {
+  const queryClient = useQueryClient();
+  const PAGE_SIZE = params.size || 20;
+
+  const queryKey = useMemo(
+    () => [
+      "works",
+      params.search,
+      params.bossId,
+      params.buildingId,
+      params.workCategoryId,
+      params.status,
+      params.sorts,
+      PAGE_SIZE,
+    ],
+    [
+      params.search,
+      params.bossId,
+      params.buildingId,
+      params.workCategoryId,
+      params.status,
+      params.sorts,
+      PAGE_SIZE,
+    ],
+  );
+
+  const {
+    data: worksData,
+    isLoading: loading,
+    isFetchingNextPage: loadingMore,
+    hasNextPage: hasMore,
+    fetchNextPage,
+    error: queryError,
+  } = useInfiniteQuery({
+    queryKey,
+    queryFn: ({ pageParam }) =>
+      getWorks({
+        ...params,
+        page: pageParam,
+        size: PAGE_SIZE,
+      }),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage) => {
+      const { page = 0, size = 20, total = 0 } = lastPage.metadata || {};
+      const loaded = (page + 1) * size;
+      return loaded < total ? page + 1 : undefined;
+    },
   });
 
-  const fetchWorks = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await getWorks(params);
-      setWorks(res.data || []);
-      setMetadata(res.metadata);
-    } catch (err: any) {
-      console.error("API Error:", err);
-      setError(err.message || "Ma'lumot yuklashda xatolik yuz berdi");
-      setWorks([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const works = useMemo(
+    () => worksData?.pages.flatMap((p) => p.data ?? []) ?? [],
+    [worksData],
+  );
 
-  useEffect(() => {
-    fetchWorks();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    params.page,
-    params.size,
-    params.search,
-    params.bossId,
-    params.buildingId,
-    params.workCategoryId,
-    params.status,
-    params.sorts,
-  ]);
+  const metadata = useMemo(() => {
+    const lastPage = worksData?.pages?.[worksData.pages.length - 1];
+    return lastPage?.metadata || { page: 0, size: PAGE_SIZE, total: 0 };
+  }, [worksData, PAGE_SIZE]);
+
+  const error = queryError ? (queryError as Error).message : null;
+
+  const refetch = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: ["works"] });
+  }, [queryClient]);
 
   // ======================================
   // UPDATE OPERATION
@@ -54,7 +80,7 @@ export const useWorks = (params: WorksParams) => {
   const updateWorkItem = async (id: number, data: WorkUpdateRequest) => {
     try {
       await updateWork(id, data);
-      await fetchWorks();
+      refetch();
       return { success: true };
     } catch (err: any) {
       console.error("Update Error:", err);
@@ -69,7 +95,7 @@ export const useWorks = (params: WorksParams) => {
   const deleteWorkItem = async (id: number) => {
     try {
       await deleteWork(id);
-      await fetchWorks();
+      refetch();
       return { success: true };
     } catch (err: any) {
       console.error("Delete Error:", err);
@@ -80,11 +106,13 @@ export const useWorks = (params: WorksParams) => {
   return {
     works,
     loading,
+    loadingMore,
+    hasMore,
+    fetchNextPage,
     error,
     metadata,
     updateWorkItem,
     deleteWorkItem,
-    refetch: fetchWorks,
+    refetch,
   };
 };
-

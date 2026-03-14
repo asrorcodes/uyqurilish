@@ -24,9 +24,8 @@ const WorksPage = () => {
     useState<boolean>(false);
   const [isUpdate, setIsUpdate] = useState<boolean>(false);
   const [isDelete, setIsDelete] = useState<boolean>(false);
-  // Pagination States
-  const [page, setPage] = useState(0);
-  const [size, setSize] = useState(20);
+
+  const [size] = useState(20);
 
   // Filter States (localStorage'da saqlanmaydi)
   const [search, setSearch] = useState("");
@@ -56,8 +55,15 @@ const WorksPage = () => {
     setIsDelete(Boolean(item?.permission?.isDelete));
   }, [permissionsList]);
 
-  const { works, loading, error, deleteWorkItem, metadata } = useWorks({
-    page,
+  const {
+    works,
+    loading,
+    loadingMore,
+    hasMore,
+    fetchNextPage,
+    error,
+    deleteWorkItem,
+  } = useWorks({
     size,
     search: search || undefined,
     bossId:
@@ -97,11 +103,10 @@ const WorksPage = () => {
     (id: number | string, field: keyof WorkItem, value: any) => {
       const numId = typeof id === "string" ? parseInt(id) : id;
 
-      // Agar boshqa qator edit qilingan bo'lsa, yangi qatorni edit qilishni bloklash
       if (modifiedRows.length > 0 && !modifiedRows.includes(numId)) {
         toast.error(
           "Хатолик",
-          "Бир вақтда фақат битта қаторни таҳрирлаш мумкин",
+          "Бир вақтда фақат битta қаторни таҳрирлаш мумкин",
         );
         return;
       }
@@ -123,26 +128,22 @@ const WorksPage = () => {
 
   const handleRowClick = useCallback(
     (row: WorkItem) => {
-      // Agar canUpdate false bo'lsa, edit qilish mumkin emas
       if (!isUpdate) {
         return;
       }
 
-      // Agar bu qator allaqachon edit qilingan bo'lsa, hech narsa qilmaymiz
       if (modifiedRows.includes(row.id)) {
         return;
       }
 
-      // Agar boshqa qator edit qilingan bo'lsa, avval uni tozalash kerak
       if (modifiedRows.length > 0) {
         toast.error(
           "Хатолик",
-          "Бир вақтда фақат битта қаторни таҳрирлаш мумкин. Аввал жорий қаторни сақлаш ёки бекор қилиш керак",
+          "Бир вақтда фақат битта қаторни таҳрирлаш мумкин. Аввал жорий қаторни сақлаш ёки бекор қилиш кеrak",
         );
         return;
       }
 
-      // Yangi qatorni edit qilish
       setEditingData({
         [row.id]: { ...row },
       });
@@ -168,34 +169,28 @@ const WorksPage = () => {
   const handleSortChange = useCallback(
     (newSorts: Array<{ field: string; direction: "asc" | "desc" }>) => {
       setSorts(newSorts);
-      setPage(0); // Reset to first page when sorting changes
     },
     [],
   );
 
   const handleSearchChange = useCallback((value: string) => {
     setSearch(value);
-    setPage(0); // Reset to first page when search changes
   }, []);
 
   const handleBossChange = useCallback((value: string) => {
     setSelectedBoss(value);
-    setPage(0); // Reset to first page when filter changes
   }, []);
 
   const handleBuildingChange = useCallback((value: string) => {
     setSelectedBuilding(value);
-    setPage(0); // Reset to first page when filter changes
   }, []);
 
   const handleCategoryChange = useCallback((value: string) => {
     setSelectedCategory(value);
-    setPage(0); // Reset to first page when filter changes
   }, []);
 
   const handleStatusChange = useCallback((value: string) => {
     setSelectedStatus(value);
-    setPage(0); // Reset to first page when filter changes
   }, []);
 
   const displayData = useMemo(
@@ -217,7 +212,6 @@ const WorksPage = () => {
   );
   const actions = useWorkActions(modifiedRows, handleDelete, isDelete);
 
-  // Column visibility and order
   const {
     visibleColumns,
     columnOrder,
@@ -238,6 +232,25 @@ const WorksPage = () => {
   );
 
   const filtersRef = useRef<HTMLDivElement>(null);
+  const observerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = observerRef.current;
+    if (!el || !hasMore || loading || loadingMore) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting && hasMore && !loading && !loadingMore) {
+          fetchNextPage();
+        }
+      },
+      { threshold: 0.1 },
+    );
+
+    observer.observe(el);
+    return () => observer.unobserve(el);
+  }, [hasMore, loading, loadingMore, fetchNextPage]);
+
   const tableHeight = useDynamicHeight(
     filtersRef as React.RefObject<HTMLElement>,
     {
@@ -266,14 +279,6 @@ const WorksPage = () => {
             buildings={buildings}
             categories={categories}
             onColumnSettingsClick={() => setColumnVisibilityDialogOpen(true)}
-            page={page}
-            size={size}
-            total={metadata?.total}
-            onPageChange={setPage}
-            onSizeChange={(newSize) => {
-              setSize(newSize);
-              setPage(0);
-            }}
           />
         </div>
         <div
@@ -305,6 +310,21 @@ const WorksPage = () => {
                 onColumnOrderChange={onColumnOrderChange}
                 currentSorts={sorts}
               />
+              {hasMore && !loading && (
+                <div
+                  ref={observerRef}
+                  className="flex items-center justify-center py-4 min-h-[60px]"
+                >
+                  {loadingMore && (
+                    <div className="flex items-center gap-2">
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
+                      <span className="text-sm text-gray-600">
+                        Юкланмоқда...
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
             </>
           )}
         </div>
