@@ -169,7 +169,7 @@ export function BuildingReportsTab({
                     dataKey="value"
                     nameKey="name"
                     label={({ name, percent }) =>
-                      `${name} ${(percent * 100).toFixed(1)}%`
+                      `${name} ${((percent as number) * 100).toFixed(1)}%`
                     }
                   >
                     {chartData.map((entry, index) => (
