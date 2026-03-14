@@ -13,6 +13,8 @@ import {
   LayoutGrid,
   Package,
   LogOut,
+  BarChart2,
+  FileStack,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAppToast } from "@/components/common/Toast";
@@ -42,6 +44,8 @@ import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 import { NotificationBell } from "@/components/websocket/NotificationBell";
 import TasksBoardPage from "@/features/tasks/pages/board/components/TasksBoardPage";
 import WorkPlan from "@/features/tasks/pages/work-plan/components/WorkPlan";
+import { BuildingReportsTab } from "./BuildingReportsTab";
+import { BuildingDocumentsTab } from "./BuildingDocumentsTab";
 import { useResourcesTab } from "@/features/resources/hooks/useResourcesTab";
 import { ResourcesPageLoadingState } from "@/features/resources/components/ResourcesPageLoadingState";
 import { cn } from "@/lib/utils";
@@ -68,7 +72,7 @@ const BuildingDetailPage = () => {
   const isAccountant = user?.roles?.includes("ACCOUNTANT");
   const [showPtoLogoutDialog, setShowPtoLogoutDialog] = useState(false);
   const [activePtoTab, setActivePtoTab] = useState<
-    "sections" | "board" | "work-plan" | "resources"
+    "sections" | "board" | "work-plan" | "resources" | "reports" | "documents"
   >("sections");
 
   const buildingId = id ? parseInt(id) : null;
@@ -81,9 +85,13 @@ const BuildingDetailPage = () => {
       tab === "board" ||
       tab === "resources" ||
       tab === "sections" ||
-      tab === "work-plan"
+      tab === "work-plan" ||
+      tab === "reports" ||
+      tab === "documents"
     ) {
-      setActivePtoTab(tab as "sections" | "board" | "work-plan" | "resources");
+      setActivePtoTab(
+        tab as "sections" | "board" | "work-plan" | "resources" | "reports" | "documents",
+      );
     }
   }, [isPTO, id, searchParams]);
 
@@ -649,6 +657,42 @@ const BuildingDetailPage = () => {
                     <Package className="size-4" />
                     Ресурслар
                   </Button>
+
+                  <Button
+                    variant={activePtoTab === "reports" ? "default" : "outline"}
+                    size="sm"
+                    className={cn(
+                      "gap-2 font-medium transition-colors",
+                      activePtoTab === "reports"
+                        ? "bg-[#635bff] text-white border-2 border-[#635bff] hover:bg-[#5548e6] hover:border-[#5548e6] hover:text-white shadow-sm"
+                        : "border-gray-200 hover:bg-gray-50 hover:border-gray-300"
+                    )}
+                    onClick={() => {
+                      setActivePtoTab("reports");
+                      if (id) setSearchParams({ tab: "reports", buildingId: id });
+                    }}
+                  >
+                    <BarChart2 className="size-4" />
+                    Ҳисоботлар
+                  </Button>
+
+                  <Button
+                    variant={activePtoTab === "documents" ? "default" : "outline"}
+                    size="sm"
+                    className={cn(
+                      "gap-2 font-medium transition-colors",
+                      activePtoTab === "documents"
+                        ? "bg-[#635bff] text-white border-2 border-[#635bff] hover:bg-[#5548e6] hover:border-[#5548e6] hover:text-white shadow-sm"
+                        : "border-gray-200 hover:bg-gray-50 hover:border-gray-300"
+                    )}
+                    onClick={() => {
+                      setActivePtoTab("documents");
+                      if (id) setSearchParams({ tab: "documents", buildingId: id });
+                    }}
+                  >
+                    <FileStack className="size-4" />
+                    Ҳужжатлар
+                  </Button>
                 </>
               )}
             </div>
@@ -746,6 +790,26 @@ const BuildingDetailPage = () => {
         {isPTO && activePtoTab === "work-plan" && id && (
           <div className="mt-8 border-t pt-6">
             <WorkPlan />
+          </div>
+        )}
+
+        {isPTO && activePtoTab === "reports" && (
+          <div className="mt-8 border-t pt-6">
+            <BuildingReportsTab buildingId={buildingId} />
+          </div>
+        )}
+
+        {isPTO && activePtoTab === "documents" && (
+          <div className="mt-8 border-t pt-6">
+            <BuildingDocumentsTab
+              buildingId={buildingId}
+              files={
+                building?.files?.map((f) => ({ name: f.name, url: f.url })) ?? []
+              }
+              images={
+                building?.images?.map((img) => ({ name: img.name, url: img.url })) ?? []
+              }
+            />
           </div>
         )}
 
