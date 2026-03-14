@@ -1,14 +1,14 @@
-import { memo, useCallback } from 'react';
-import { Input } from '@/components/ui/input';
+import { memo, useCallback } from "react";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { Button } from '@/components/ui/button';
-import { Search, Plus, Package, Settings2 } from 'lucide-react';
+} from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { Search, Plus, Package, Settings2 } from "lucide-react";
 
 interface FilterOption {
   id: number;
@@ -61,7 +61,7 @@ export const ResourceFilterBar = memo(
   ({
     searchQuery,
     onSearchChange,
-    searchPlaceholder = 'Қидириш...',
+    searchPlaceholder = "Қидириш...",
     selectedBuilding,
     selectedCategory,
     selectedUnit,
@@ -84,12 +84,14 @@ export const ResourceFilterBar = memo(
       (e: React.ChangeEvent<HTMLInputElement>) => {
         onSearchChange(e.target.value);
       },
-      [onSearchChange]
+      [onSearchChange],
     );
 
     return (
       <div className="flex-shrink-0 bg-white border-b shadow-sm">
-        <div className={`grid grid-cols-7 ${!canCreate && 'grid-cols-6'} items-center gap-2 p-2`}>
+        <div
+          className={`grid grid-cols-7 ${!canCreate && "grid-cols-6"} items-center gap-2 p-2`}
+        >
           {/* Search */}
           <div className="relative flex-1">
             <Search
@@ -140,7 +142,7 @@ export const ResourceFilterBar = memo(
             <SelectTrigger className="h-9">
               <SelectValue placeholder="Бирлик танланг" />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="max-h-[500px]">
               <SelectItem value="all">Бирликлар</SelectItem>
               {unitOptions.map((u) => (
                 <SelectItem key={u.id} value={u.value}>
@@ -166,8 +168,8 @@ export const ResourceFilterBar = memo(
             <Button
               className={`flex items-center gap-2 justify-center h-9 ${
                 selectedCount > 0
-                  ? 'bg-orange-500 hover:bg-orange-600 text-white'
-                  : 'bg-gray-200 text-gray-600'
+                  ? "bg-orange-500 hover:bg-orange-600 text-white"
+                  : "bg-gray-200 text-gray-600"
               } text-xs`}
               disabled={selectedCount === 0}
               onClick={onRequestClick}
@@ -189,7 +191,7 @@ export const ResourceFilterBar = memo(
         </div>
       </div>
     );
-  }
+  },
 );
 
-ResourceFilterBar.displayName = 'ResourceFilterBar';
+ResourceFilterBar.displayName = "ResourceFilterBar";

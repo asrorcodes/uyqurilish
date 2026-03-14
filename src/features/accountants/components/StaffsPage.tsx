@@ -1,4 +1,5 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
+import { useDynamicHeight } from "@/hooks/useDynamicHeight";
 import { History, Loader2, AlertCircle, Settings2 } from "lucide-react";
 import { DataTable } from "@/components/common/DataTable";
 import { useStaffs } from "../hooks/useStaffs";
@@ -50,6 +51,12 @@ export const StaffsPage = () => {
   const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
     useState(false);
   const { buildings } = useUserBuildings();
+
+  const filtersRef = useRef<HTMLDivElement>(null);
+  const tableHeight = useDynamicHeight(
+    filtersRef as React.RefObject<HTMLElement>,
+    { minHeight: 400, topOffset: 30 },
+  );
 
   const {
     staffs,
@@ -299,83 +306,85 @@ export const StaffsPage = () => {
 
   return (
     <div className="w-full flex flex-col h-full bg-gray-50 overflow-hidden">
-      <div className="flex-shrink-0 flex items-center justify-between w-full gap-2 py-4 px-6 bg-white border-b border-gray-200">
-        <div className="flex items-center gap-2">
-          {activeTab === "workers" && (
-            <Button
-              className="bg-[#1a237e] hover:bg-[#1a237e]/90 text-white disabled:cursor-not-allowed disabled:opacity-50 disabled:pointer-events-auto"
-              onClick={() => setPayModalOpen(true)}
-              disabled={selectedRowIds.length === 0 || isLoading}
-            >
-              Пул бериш ({selectedRowIds.length})
-            </Button>
-          )}
+      <div ref={filtersRef} className="flex flex-col flex-shrink-0">
+        <div className="flex items-center justify-between w-full gap-2 py-4 px-6 bg-white border-b border-gray-200">
+          <div className="flex items-center gap-2">
+            {activeTab === "workers" && (
+              <Button
+                className="bg-[#1a237e] hover:bg-[#1a237e]/90 text-white disabled:cursor-not-allowed disabled:opacity-50 disabled:pointer-events-auto"
+                onClick={() => setPayModalOpen(true)}
+                disabled={selectedRowIds.length === 0 || isLoading}
+              >
+                Пул бериш ({selectedRowIds.length})
+              </Button>
+            )}
 
-          <div className="w-[250px]">
-            <MultiSelectEditableCombobox
-              values={buildingIds}
-              options={buildings.map((b) => ({
-                label: b.name,
-                value: String(b.id),
-              }))}
-              onChange={(vals) => {
-                setBuildingIds(vals);
+            <div className="w-[250px]">
+              <MultiSelectEditableCombobox
+                values={buildingIds}
+                options={buildings.map((b) => ({
+                  label: b.name,
+                  value: String(b.id),
+                }))}
+                onChange={(vals) => {
+                  setBuildingIds(vals);
+                }}
+                placeholder="Объектлар"
+                searchPlaceholder="Излаш..."
+                emptyMessage="Объект топилмади"
+                allowCustomValue={false}
+              />
+            </div>
+            <Input
+              placeholder="Қидириш..."
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
               }}
-              placeholder="Объектлар"
-              searchPlaceholder="Излаш..."
-              emptyMessage="Объект топилмади"
-              allowCustomValue={false}
+              className="w-64 max-w-sm"
             />
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setColumnVisibilityDialogOpen(true)}
+              className="h-10 flex items-center gap-2"
+            >
+              <Settings2 size={16} />
+              Устунлар
+            </Button>
           </div>
-          <Input
-            placeholder="Қидириш..."
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-            }}
-            className="w-64 max-w-sm"
-          />
           <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setColumnVisibilityDialogOpen(true)}
-            className="h-10 flex items-center gap-2"
+            onClick={() => setCreateWorkerModalOpen(true)}
+            className="bg-[#635bff] hover:bg-[#7200e0] text-white"
           >
-            <Settings2 size={16} />
-            Устунлар
+            Ишчи қўшиш
           </Button>
         </div>
-        <Button
-          onClick={() => setCreateWorkerModalOpen(true)}
-          className="bg-[#635bff] hover:bg-[#7200e0] text-white"
-        >
-          Ишчи қўшиш
-        </Button>
-      </div>
-      <div className="flex border-b bg-white px-4 flex-shrink-0">
-        <button
-          className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
-            activeTab === "workers"
-              ? "border-[#635bff] text-[#635bff]"
-              : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
-          }`}
-          onClick={() => setActiveTab("workers")}
-        >
-          Ишчилар
-        </button>
-        <button
-          className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
-            activeTab === "paymentHistory"
-              ? "border-[#ff9100] text-[#ff9100]"
-              : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
-          }`}
-          onClick={() => setActiveTab("paymentHistory")}
-        >
-          Пул тарихи
-        </button>
+        <div className="flex border-b bg-white px-4">
+          <button
+            className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
+              activeTab === "workers"
+                ? "border-[#635bff] text-[#635bff]"
+                : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+            }`}
+            onClick={() => setActiveTab("workers")}
+          >
+            Ишчилар
+          </button>
+          <button
+            className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
+              activeTab === "paymentHistory"
+                ? "border-[#ff9100] text-[#ff9100]"
+                : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+            }`}
+            onClick={() => setActiveTab("paymentHistory")}
+          >
+            Пул тарихи
+          </button>
+        </div>
       </div>
 
-      <div className="flex-1 overflow-auto bg-white rounded-lg shadow-sm border border-gray-200">
+      <div className="flex-1 bg-white rounded-lg shadow-sm border border-gray-200 relative">
         {isLoading ? (
           <div className="flex items-center justify-center h-64">
             <div className="flex items-center gap-2">
@@ -386,7 +395,7 @@ export const StaffsPage = () => {
             </div>
           </div>
         ) : (
-          <div className="flex flex-col">
+          <div className="overflow-auto" style={{ height: tableHeight }}>
             <DataTable
               data={staffs}
               config={activeTab === "workers" ? config : paymentHistoryConfig}

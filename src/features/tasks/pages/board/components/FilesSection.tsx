@@ -1,5 +1,14 @@
 import { memo } from "react";
-import { Paperclip, ChevronDown, ChevronUp, Upload, Trash2, Eye, Loader2, FileDown } from "lucide-react";
+import {
+  Paperclip,
+  ChevronDown,
+  ChevronUp,
+  Upload,
+  Trash2,
+  Eye,
+  Loader2,
+  FileDown,
+} from "lucide-react";
 import { formatFileSize } from "../utils/editWorkOrderModalUtils";
 import type { Files } from "../api/boardApi";
 
@@ -43,7 +52,9 @@ export const FilesSection = memo(function FilesSection({
       >
         <div className="flex items-center gap-2">
           <Paperclip size={18} className="text-gray-600" />
-          <span className="font-medium text-gray-900">Файллар ({totalCount})</span>
+          <span className="font-medium text-gray-900">
+            Файллар ({totalCount})
+          </span>
         </div>
         {open ? (
           <ChevronUp size={20} className="text-gray-500" />
@@ -89,74 +100,103 @@ export const FilesSection = memo(function FilesSection({
           </div>
 
           {(files.length > 0 || images.length > 0) && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {/* Rasmlar — preview (ko‘rish) */}
-              {images.map((item) => (
-                <div
-                  key={`img-${item.filePath || item.name}`}
-                  className="relative bg-white rounded-xl overflow-hidden border shadow-sm"
-                >
-                  <button
-                    onClick={() => onRemoveFile(item.filePath)}
-                    className="absolute top-2 right-2 z-20 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 transition"
-                    title="Ўчириш"
-                  >
-                    <Trash2 size={16} />
-                  </button>
-                  <div
-                    className="w-full h-60 border border-gray-300 rounded-md overflow-hidden cursor-pointer group relative bg-gray-50 flex items-center justify-center"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onPreview(item.url);
-                    }}
-                  >
-                    <img
-                      src={item.url}
-                      alt={item.name}
-                      className="w-full h-60 object-cover rounded-xl"
-                    />
-                    <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100 z-10">
-                      <Eye className="text-white" size={26} />
+            <div className="space-y-6">
+              {/* Document Files (Minimal View) */}
+              {files.filter((f) => !f.mimeType?.startsWith("image/")).length >
+                0 && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {files
+                    .filter((item) => !item.mimeType?.startsWith("image/"))
+                    .map((item) => (
+                      <div
+                        key={`file-${item.filePath || item.name}`}
+                        className="group relative flex items-center gap-3 p-3 bg-white rounded-xl border border-gray-200 shadow-sm hover:border-[#635bff] transition-all"
+                      >
+                        <div className="p-2 bg-blue-50 rounded-lg text-blue-600">
+                          <FileDown size={24} />
+                        </div>
+                        <div
+                          className="flex-1 min-w-0 cursor-pointer"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDownload?.(item.url, item.name);
+                          }}
+                        >
+                          <p className="text-sm font-medium text-gray-900 truncate">
+                            {item.name}
+                          </p>
+                          <p className="text-xs text-gray-500">
+                            {formatFileSize(item.size)}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onRemoveFile(item.filePath);
+                          }}
+                          className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                          title="Ўчириш"
+                        >
+                          <Trash2 size={18} />
+                        </button>
+                      </div>
+                    ))}
+                </div>
+              )}
+
+              {/* Image Files (Full Preview) */}
+              {(images.length > 0 ||
+                files.filter((f) => f.mimeType?.startsWith("image/")).length >
+                  0) && (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {[
+                    ...images,
+                    ...files.filter((f) => f.mimeType?.startsWith("image/")),
+                  ].map((item) => (
+                    <div
+                      key={`img-${item.filePath || item.name}`}
+                      className="relative bg-white rounded-xl overflow-hidden border shadow-sm group"
+                    >
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onRemoveFile(item.filePath!);
+                        }}
+                        className="absolute top-2 right-2 z-20 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity shadow-lg hover:bg-red-600"
+                        title="Ўчириш"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                      <div
+                        className="w-full h-48 cursor-pointer relative bg-gray-50 flex items-center justify-center overflow-hidden"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onPreview(item.url);
+                        }}
+                      >
+                        <img
+                          src={item.url}
+                          alt={item.name ?? ""}
+                          className="w-full h-full object-cover transition-transform group-hover:scale-105"
+                        />
+                        <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-40 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100">
+                          <Eye className="text-white" size={24} />
+                        </div>
+                      </div>
+                      <div className="p-2.5">
+                        <p className="text-xs font-medium text-gray-900 truncate">
+                          {item.name}
+                        </p>
+                        <p className="text-[10px] text-gray-500">
+                          {formatFileSize(item.size)}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                  <div className="p-2 text-center">
-                    <p className="text-sm font-medium text-gray-900 truncate">
-                      {item.name}
-                    </p>
-                    <p className="text-xs text-gray-500">
-                      {formatFileSize(item.size)}
-                    </p>
-                  </div>
+                  ))}
                 </div>
-              ))}
-              {/* Hujjatlar (files) — shu oynada yuklab olish (yangi tab ochilmaydi) */}
-              {files.map((item) => (
-                <div
-                  key={`file-${item.filePath || item.name}`}
-                  className="relative bg-white rounded-xl overflow-hidden border shadow-sm"
-                >
-                  <button
-                    onClick={() => onRemoveFile(item.filePath)}
-                    className="absolute top-2 right-2 z-20 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 transition"
-                    title="Ўчириш"
-                  >
-                    <Trash2 size={16} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onDownload?.(item.url, item.name)}
-                    className="w-full min-h-[140px] border border-gray-300 rounded-md overflow-hidden cursor-pointer group relative bg-gray-50 flex flex-col items-center justify-center gap-2 p-4 hover:bg-gray-100 transition-colors text-gray-700"
-                  >
-                    <FileDown size={40} className="text-gray-400 group-hover:text-[#635bff]" />
-                    <span className="text-sm font-medium px-2 text-center truncate max-w-full">
-                      {item.name}
-                    </span>
-                    <span className="text-xs text-gray-500">
-                      {formatFileSize(item.size)} — юклаб олиш
-                    </span>
-                  </button>
-                </div>
-              ))}
+              )}
             </div>
           )}
 

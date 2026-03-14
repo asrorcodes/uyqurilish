@@ -60,28 +60,28 @@ export const useWorkColumns = (
         label: 'Иш тури',
         accessor: 'workType',
         width: 25,
-        sortable: true,
+        sortable: false,
       },
       {
         id: 'workCode',
         label: 'Иш коди',
         accessor: 'workCode',
         width: 10,
-        sortable: true,
+        sortable: false,
       },
       {
         id: 'categoryName',
         label: 'Категория',
         accessor: 'categoryName',
         width: 10,
-        sortable: true,
+        sortable: false,
       },
       {
         id: 'bossName',
         label: 'Масъул шахс',
         accessor: 'bossName',
         width: 10,
-        sortable: true,
+        sortable: false,
       },
       {
         id: 'building',
@@ -133,7 +133,7 @@ export const useWorkColumns = (
         label: 'Иш миқдори',
         accessor: 'amount',
         width: 10,
-        sortable: true,
+        sortable: false,
         render: (value) => (
           <div className="px-2 py-1 text-right" title={value.toLocaleString()}>
             {value}
@@ -145,7 +145,7 @@ export const useWorkColumns = (
         label: 'Бирлик нарх',
         accessor: 'unitPrice',
         width: 10,
-        sortable: true,
+        sortable: false,
         render: (value) => (
           <div className="px-2 py-1 text-right" title={value.toLocaleString()}>
             {value.toLocaleString()}
@@ -207,7 +207,7 @@ export const useWorkColumns = (
         accessor: 'status',
         width: 10,
         editable: true,
-        sortable: true,
+        sortable: false,
         render: (value, row) => {
           const isEditing = modifiedRows.includes(row.id);
 
@@ -266,7 +266,7 @@ export const useWorkColumns = (
         accessor: 'start',
         width: 8,
         editable: true,
-        sortable: true,
+        sortable: false,
         render: (value, row) => {
           const isEditing = modifiedRows.includes(row.id);
 
@@ -291,7 +291,7 @@ export const useWorkColumns = (
         accessor: 'end',
         width: 8,
         editable: true,
-        sortable: true,
+        sortable: false,
         render: (value, row) => {
           const isEditing = modifiedRows.includes(row.id);
 

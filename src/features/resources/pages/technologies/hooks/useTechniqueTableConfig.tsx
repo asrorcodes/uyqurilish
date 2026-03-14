@@ -100,6 +100,7 @@ export function useTechniqueTableConfig(
           label: "Расм",
           accessor: "url" as keyof TechniqueItem,
           width: 5,
+          sortable: false,
           visible:
             user?.roles?.some((r) => ["ADMIN", "PTO"].includes(r)) ?? false,
           render: (url: string, row: TechniqueItem) => {
@@ -136,7 +137,7 @@ export function useTechniqueTableConfig(
           label: "Техника номи",
           accessor: "materialType",
           width: 20,
-          sortable: true,
+          sortable: false,
           render: (v: unknown, row: TechniqueItem) => {
             const isNew = (row as any).id === "new";
             const isEditing = editingId === (row as any).resourceTypeId;

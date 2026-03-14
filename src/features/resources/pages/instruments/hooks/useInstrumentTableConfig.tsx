@@ -110,6 +110,7 @@ export function useInstrumentTableConfig(
           label: "Расм",
           accessor: "url" as keyof InstrumentItem,
           width: 5,
+          sortable: false,
           visible:
             user?.roles?.some((r) => ["ADMIN", "PTO"].includes(r)) ?? false,
           render: (url: string, row: InstrumentItem) => {
@@ -146,7 +147,7 @@ export function useInstrumentTableConfig(
           label: "Инструмент номи",
           accessor: "materialType",
           width: 15,
-          sortable: true,
+          sortable: false,
           render: (v: unknown, row: InstrumentItem) => {
             const isNew = (row as any).id === "new";
             const isEditing = editingId === (row as any).resourceTypeId;
