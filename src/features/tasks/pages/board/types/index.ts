@@ -1,3 +1,5 @@
+import type { Files } from "../api/boardApi";
+
 // Board types
 export type BoardStatus =
   | "CREATED"
@@ -38,6 +40,8 @@ export interface BoardWorkItem {
     made: number;
     rest: number;
   };
+  files: Files[];
+  images: Files[];
   // Progress calculation
   progress?: number; // 0-100
   completedAmount?: number; // Completed amount

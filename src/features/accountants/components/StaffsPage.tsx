@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { History, Loader2, AlertCircle, Settings2 } from "lucide-react";
 import { DataTable } from "@/components/common/DataTable";
 import { useStaffs } from "../hooks/useStaffs";
@@ -64,6 +64,10 @@ export const StaffsPage = () => {
     search: search || undefined,
     buildingId: buildingIds.length > 0 ? buildingIds.join(",") : undefined,
   });
+
+  useEffect(() => {
+    refetch();
+  }, [search, buildingIds, refetch]);
 
   const config = useMemo<DataTableConfig<StaffItem>>(
     () => ({

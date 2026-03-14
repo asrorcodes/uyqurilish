@@ -93,7 +93,7 @@ const FinancePage = () => {
       filterStatus: filters.filterStatus,
       filterFrom: filters.filterFrom,
       filterTo: filters.filterTo,
-      filterTagId: filters.filterTagId,
+      filterTagIds: filters.filterTagIds,
     }),
     [
       filters.search,
@@ -103,7 +103,7 @@ const FinancePage = () => {
       filters.filterStatus,
       filters.filterFrom,
       filters.filterTo,
-      filters.filterTagId,
+      filters.filterTagIds,
     ],
   );
   const {
@@ -546,9 +546,9 @@ const FinancePage = () => {
             filters.setFilterTo(value);
             handleFilterChange();
           }}
-          filterTagId={filters.filterTagId}
-          onFilterTagIdChange={(value) => {
-            filters.setFilterTagId(value);
+          filterTagIds={filters.filterTagIds}
+          onFilterTagIdsChange={(value) => {
+            filters.setFilterTagIds(value);
             handleFilterChange();
           }}
           onClearFilters={filters.clearFilters}

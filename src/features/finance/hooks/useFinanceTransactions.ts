@@ -2,11 +2,11 @@
  * Tranzaksiyalar ro'yxati – useInfiniteQuery orqali sahifalangan yuklash.
  * Infinite scroll: observerRef ni jadval pastidagi sentinel div ga ref qilib berish kerak.
  */
-import { useMemo, useCallback, useEffect, useRef } from 'react';
-import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
-import { transactionsGet } from '../api/financeApi';
+import { useMemo, useCallback, useEffect, useRef } from "react";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import { transactionsGet } from "../api/financeApi";
 
-const FINANCE_TRANSACTIONS_KEY = 'finance-transactions';
+const FINANCE_TRANSACTIONS_KEY = "finance-transactions";
 const PAGE_SIZE = 20;
 
 export interface UseFinanceTransactionsFilters {
@@ -17,12 +17,12 @@ export interface UseFinanceTransactionsFilters {
   filterStatus: string | null;
   filterFrom: string;
   filterTo: string;
-  filterTagId: number | null;
+  filterTagIds: number[];
 }
 
 export const useFinanceTransactions = (
   filters: UseFinanceTransactionsFilters,
-  sorts: Array<{ field: string; direction: 'asc' | 'desc' }>
+  sorts: Array<{ field: string; direction: "asc" | "desc" }>,
 ) => {
   const queryClient = useQueryClient();
   const observerRef = useRef<HTMLDivElement | null>(null);
@@ -38,6 +38,7 @@ export const useFinanceTransactions = (
       filters.filterStatus,
       filters.filterFrom,
       filters.filterTo,
+      filters.filterTagIds,
       sorts,
     ],
     [
@@ -48,8 +49,9 @@ export const useFinanceTransactions = (
       filters.filterStatus,
       filters.filterFrom,
       filters.filterTo,
+      filters.filterTagIds,
       sorts,
-    ]
+    ],
   );
 
   const {
@@ -66,25 +68,33 @@ export const useFinanceTransactions = (
         page: pageParam,
         size: PAGE_SIZE,
         search: filters.search.trim() || undefined,
-        type: filters.filterType as 'INCOME' | 'EXPENSE' | null,
+        type: filters.filterType as "INCOME" | "EXPENSE" | null,
         moneyTypeId: filters.filterMoneyTypeId,
         buildingId: filters.filterBuildingId,
-        status: filters.filterStatus as 'ACCEPTED' | 'PENDING' | 'REJECTED' | null,
+        status: filters.filterStatus as
+          | "ACCEPTED"
+          | "PENDING"
+          | "REJECTED"
+          | null,
         from: filters.filterFrom || undefined,
         to: filters.filterTo || undefined,
+        tagIds: filters.filterTagIds,
         sorts: sorts.length > 0 ? sorts : undefined,
       }),
     initialPageParam: 0,
     getNextPageParam: (lastPage, allPages) => {
       const total = lastPage.metadata?.total ?? 0;
-      const loaded = allPages.reduce((sum, p) => sum + (p.data?.length ?? 0), 0);
+      const loaded = allPages.reduce(
+        (sum, p) => sum + (p.data?.length ?? 0),
+        0,
+      );
       return loaded < total ? allPages.length : undefined;
     },
   });
 
   const transactions = useMemo(
     () => transactionsData?.pages.flatMap((p) => p.data ?? []) ?? [],
-    [transactionsData]
+    [transactionsData],
   );
 
   const lastPage = transactionsData?.pages?.[transactionsData.pages.length - 1];
@@ -92,7 +102,7 @@ export const useFinanceTransactions = (
   const totalCount = metadata?.total ?? 0;
 
   const error = queryError
-    ? (queryError as Error)?.message ?? "Ma'lumot yuklashda xatolik yuz berdi"
+    ? ((queryError as Error)?.message ?? "Ma'lumot yuklashda xatolik yuz berdi")
     : null;
 
   const refetch = useCallback(() => {
@@ -109,7 +119,7 @@ export const useFinanceTransactions = (
           fetchNextPage();
         }
       },
-      { threshold: 0.1 }
+      { threshold: 0.1 },
     );
 
     observer.observe(el);

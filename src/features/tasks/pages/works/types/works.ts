@@ -2,6 +2,8 @@
 // WORKS TYPES
 // ======================================
 
+import type { Files } from "../../board/api/boardApi";
+
 export interface WorkItem {
   id: number;
   workType: string;
@@ -40,6 +42,8 @@ export interface WorkItem {
     made: number;
     rest: number;
   };
+  files: Files[];
+  images: Files[];
 }
 
 // ======================================

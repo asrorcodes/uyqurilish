@@ -71,6 +71,8 @@ function workOrderDetailToBoardItem(d: WorkOrderDetail): BoardWorkItem {
     totalPrice: d.unitPrice * d.amount,
     buildingColor: null,
     originalStatus: d.status,
+    files: d.files ?? [],
+    images: d.images ?? [],
   };
 }
 

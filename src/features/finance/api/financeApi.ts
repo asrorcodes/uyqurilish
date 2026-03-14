@@ -22,6 +22,7 @@ export interface TransactionsParams {
   status?: "ACCEPTED" | "PENDING" | "REJECTED" | null;
   from?: string | null;
   to?: string | null;
+  tagIds?: number[];
   sorts?: Array<{ field: string; direction: "asc" | "desc" }>;
 }
 
@@ -60,6 +61,11 @@ export const transactionsGet = async (
   if (params.status) query.append("status", params.status);
   if (params.from) query.append("from", params.from);
   if (params.to) query.append("to", params.to);
+  if (params.tagIds && params.tagIds.length > 0) {
+    params.tagIds.forEach((id) => {
+      query.append("tagId", String(id));
+    });
+  }
 
   // Sort parameters
   if (params.sorts && params.sorts.length > 0) {

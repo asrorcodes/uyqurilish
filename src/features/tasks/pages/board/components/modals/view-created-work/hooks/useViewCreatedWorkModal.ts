@@ -157,6 +157,15 @@ export function useViewCreatedWorkModal({
   const workDetailFetchedRef = useRef<string>("");
 
   useEffect(() => {
+    if (work?.files) {
+      setFiles(work.files);
+    }
+    if (work?.images) {
+      setFiles((prev) => [...prev, ...work.images]);
+    }
+  }, [work]);
+
+  useEffect(() => {
     if (!work || !open || !work.id) {
       if (!open) workDetailFetchedRef.current = "";
       return;
@@ -300,7 +309,6 @@ export function useViewCreatedWorkModal({
 
         const res = await getWorkReportByRequiredWorkId(requiredWorkId);
         const data = res.data;
-        setFiles(data?.files ?? []);
         setReportData(data?.report ?? data ?? null);
         if (work?.bossName) {
           setReportBossName(work.bossName);

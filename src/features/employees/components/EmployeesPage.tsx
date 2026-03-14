@@ -251,7 +251,7 @@ const EmployeesPage = () => {
           filterRoleId={filters.filterRoleId}
           onRoleChange={filters.setFilterRoleId}
           buildings={buildings}
-          roles={roles}
+          roles={filteredRoles}
           page={page}
           size={size}
           total={metadata.total}
