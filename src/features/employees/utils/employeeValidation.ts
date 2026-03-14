@@ -2,7 +2,8 @@ import type {
   EmployeeItem,
   EmployeeCreateRequest,
   EmployeeUpdateRequest,
-} from '../types/index';
+} from "../types/index";
+import { getBackendRoleName } from "./employeeUtils";
 
 export interface ValidationResult {
   isValid: boolean;
@@ -14,26 +15,26 @@ export interface ValidationResult {
  */
 export const validateEmployee = (
   data: Partial<EmployeeItem>,
-  isNew: boolean = false
+  isNew: boolean = false,
 ): ValidationResult => {
   if (!data.fullName?.trim()) {
-    return { isValid: false, error: 'F.I.O majburiy' };
+    return { isValid: false, error: "F.I.O majburiy" };
   }
 
   if (!data.phoneNumber?.trim()) {
-    return { isValid: false, error: 'Telefon raqam majburiy' };
+    return { isValid: false, error: "Telefon raqam majburiy" };
   }
 
   if (!/^\+998\d{9}$/.test(data.phoneNumber)) {
-    return { isValid: false, error: 'Telefon raqam formati: +998XXXXXXXXX' };
+    return { isValid: false, error: "Telefon raqam formati: +998XXXXXXXXX" };
   }
 
   if (!data.roles || data.roles.length === 0) {
-    return { isValid: false, error: 'Kamida bitta rol tanlang' };
+    return { isValid: false, error: "Kamida bitta rol tanlang" };
   }
 
   if (isNew && !data.password?.trim()) {
-    return { isValid: false, error: 'Yangi xodim uchun parol majburiy' };
+    return { isValid: false, error: "Yangi xodim uchun parol majburiy" };
   }
 
   return { isValid: true };
@@ -43,7 +44,7 @@ export const validateEmployee = (
  * Create request'ni tayyorlash
  */
 export const prepareCreateRequest = (
-  data: Partial<EmployeeItem>
+  data: Partial<EmployeeItem>,
 ): EmployeeCreateRequest => {
   return {
     fullName: data.fullName!,
@@ -52,8 +53,11 @@ export const prepareCreateRequest = (
     buildingIds: data.buildingIds || [],
     salary: data.salary || 0,
     moneyTypeId: data.moneyTypeId || 1,
-    jobTitle: data.jobTitle || '',
-    roles: data.roles!,
+    jobTitle: data.jobTitle || "",
+    roles: (data.roles || []).map((r) => ({
+      ...r,
+      name: getBackendRoleName(r.name),
+    })),
     comment: data.comment || null,
   };
 };
@@ -63,7 +67,7 @@ export const prepareCreateRequest = (
  */
 export const prepareUpdateRequest = (
   data: Partial<EmployeeItem>,
-  editedData: Partial<EmployeeItem>
+  editedData: Partial<EmployeeItem>,
 ): EmployeeUpdateRequest => {
   //   const buildingIds: number[] =
   //     editedData.buildings && editedData.buildings.length > 0
@@ -80,15 +84,18 @@ export const prepareUpdateRequest = (
     buildingIds: data.buildingIds || [],
     salary: data.salary ?? null,
     moneyTypeId: data.moneyTypeId ?? 1,
-    jobTitle: data.jobTitle ?? '',
-    roles: data.roles!,
+    jobTitle: data.jobTitle ?? "",
+    roles: (data.roles || []).map((r) => ({
+      ...r,
+      name: getBackendRoleName(r.name),
+    })),
     comment: data.comment ?? null,
     ...(editedData.password?.trim() && {
       password: editedData.password,
     }),
     ...(editedData.status &&
-      ['ACTIVE', 'DISABLED', 'DELETED'].includes(editedData.status) && {
-        status: editedData.status as 'ACTIVE' | 'DISABLED' | 'DELETED',
+      ["ACTIVE", "DISABLED", "DELETED"].includes(editedData.status) && {
+        status: editedData.status as "ACTIVE" | "DISABLED" | "DELETED",
       }),
   };
 };

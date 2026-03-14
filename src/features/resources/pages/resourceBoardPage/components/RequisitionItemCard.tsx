@@ -267,7 +267,6 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
         <div className="flex-1 min-w-0">
           <TruncatedTextWithTooltip
             text={item.name}
-            maxLength={25}
             className="font-semibold text-gray-900 text-sm leading-tight block"
           />
         </div>

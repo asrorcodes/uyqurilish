@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   employeesGet,
   employeeCreate,
@@ -7,24 +7,24 @@ import {
   employeeDelete,
   getMoneyTypes,
   type EmployeesParams,
-} from '../api/employeeApi';
+} from "../api/employeeApi";
 import type {
   EmployeeResponse,
   MoneyTypeItem,
   EmployeeCreateRequest,
   EmployeeUpdateRequest,
-} from '../types/index';
+} from "../types/index";
 
 // Query key – stabil key uchun (params ob'ekt har render yangi bo'lsa ham)
 const employeesQueryKey = (params: EmployeesParams) =>
   [
-    'employees',
+    "employees",
     params.page ?? 0,
     params.size ?? 10,
-    params.search ?? '',
-    params.status ?? '',
-    params.buildingId ?? '',
-    params.roleId ?? '',
+    params.search ?? "",
+    params.status ?? "",
+    params.buildingId ?? "",
+    params.role ?? "",
     JSON.stringify(params.sorts ?? []),
   ] as const;
 
@@ -50,11 +50,11 @@ export const useEmployees = (params: EmployeesParams) => {
   const employees = data?.data ?? [];
   const metadata = data?.metadata ?? { page: 0, size: 10, total: 0 };
   const error = queryError
-    ? (queryError as Error)?.message ?? "Ma'lumot yuklashda xatolik yuz berdi"
+    ? ((queryError as Error)?.message ?? "Ma'lumot yuklashda xatolik yuz berdi")
     : null;
 
   const invalidate = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: ['employees'] });
+    queryClient.invalidateQueries({ queryKey: ["employees"] });
   }, [queryClient]);
 
   const createEmployee = useCallback(
@@ -79,7 +79,7 @@ export const useEmployees = (params: EmployeesParams) => {
         };
       }
     },
-    [invalidate, queryRefetch]
+    [invalidate, queryRefetch],
   );
 
   const updateEmployee = useCallback(
@@ -93,11 +93,11 @@ export const useEmployees = (params: EmployeesParams) => {
         const errorMessage =
           err?.response?.data?.message ||
           err.message ||
-          'Xodim yangilashda xatolik';
+          "Xodim yangilashda xatolik";
         return { success: false, error: errorMessage };
       }
     },
-    [invalidate, queryRefetch]
+    [invalidate, queryRefetch],
   );
 
   const deleteEmployee = useCallback(
@@ -115,7 +115,7 @@ export const useEmployees = (params: EmployeesParams) => {
         return { success: false, error: errorMessage };
       }
     },
-    [invalidate, queryRefetch]
+    [invalidate, queryRefetch],
   );
 
   const refetch = useCallback(() => queryRefetch(), [queryRefetch]);
@@ -139,7 +139,7 @@ export const useEmployees = (params: EmployeesParams) => {
 /** React Query – bitta so'rov, barcha consumer'lar cache'dan foydalanadi (/moneys/types) */
 export const useMoneyTypesQuery = () => {
   return useQuery<MoneyTypeItem[]>({
-    queryKey: ['moneyTypes'],
+    queryKey: ["moneyTypes"],
     queryFn: async () => {
       const res = await getMoneyTypes();
       return res.data ?? [];
@@ -161,11 +161,11 @@ export const useMoneyTypes = () => {
         const res = await getMoneyTypes();
         setMoneyTypes(res.data || []);
       } catch (err: any) {
-        console.error('Money Types API Error:', err);
+        console.error("Money Types API Error:", err);
         const errorMessage =
           err?.response?.data?.message ||
           err.message ||
-          'Pul birliklari yuklashda xatolik';
+          "Pul birliklari yuklashda xatolik";
         setError(errorMessage);
         setMoneyTypes([]);
       } finally {

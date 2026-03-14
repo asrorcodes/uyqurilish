@@ -14,18 +14,18 @@ import { CreateWorkerDialog } from "./CreateWorkerDialog";
 import { useStaffColumns } from "../hooks/useStaffColumns";
 import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
 
-const getRoleNameUz = (role: string): string => {
-  const roleMap: Record<string, string> = {
-    ADMIN: "Админ",
-    PTO: "ПТО",
-    ACCOUNTANT: "Бухгалтер",
-    FOREMAN: "Прораб",
-    SUPPLIER: "Таъминотчи",
-    CHIEF: "Бригадир",
-    WAREHOUSEMAN: "Омборчи",
-  };
-  return roleMap[role.toUpperCase()] || role;
-};
+// const getRoleNameUz = (role: string): string => {
+//   const roleMap: Record<string, string> = {
+//     ADMIN: "Админ",
+//     PTO: "ПТО",
+//     ACCOUNTANT: "Бухгалтер",
+//     FOREMAN: "Прораб",
+//     SUPPLIER: "Таъминотчи",
+//     CHIEF: "Бригадир",
+//     WAREHOUSEMAN: "Омборчи",
+//   };
+//   return roleMap[role.toUpperCase()] || role;
+// };
 
 const formatCurrency = (value: number | undefined | null) => {
   if (value == null) return "0";
@@ -129,23 +129,13 @@ export const StaffsPage = () => {
           },
         },
         {
-          id: "roles",
-          accessor: "roles",
-          label: "Роллар",
+          id: "job",
+          accessor: "job",
+          label: "Лавозим",
           render: (value: any) => {
-            const roles = value || [];
-            if (roles.length === 0) return "-";
+            if (!value) return "-";
             return (
-              <div className="flex flex-wrap gap-1">
-                {roles.map((r: string) => (
-                  <span
-                    key={r}
-                    className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800"
-                  >
-                    {getRoleNameUz(r)}
-                  </span>
-                ))}
-              </div>
+              <div className="text-xs font-medium text-gray-800">{value}</div>
             );
           },
         },

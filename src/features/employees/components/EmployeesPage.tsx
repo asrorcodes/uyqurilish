@@ -17,7 +17,10 @@ import { useEmployeeColumns } from "../hooks/useEmployeeColumns";
 import { useEmployeeHandlers } from "../hooks/useEmployeeHandlers";
 import { useEmployeesPageCreateModal } from "../hooks/useEmployeesPageCreateModal";
 import { createEmployeesTableConfig } from "../config/employeesTableConfig";
-import { getRoleLabelByRoleName } from "../utils/employeeUtils";
+import {
+  getRoleLabelByRoleName,
+  getBackendRoleName,
+} from "../utils/employeeUtils";
 import { EmployeeFilters } from "./EmployeeFilters";
 import { EmployeeCreateModal } from "./EmployeeCreateModal";
 import { EmployeesPageLoadingState } from "./EmployeesPageLoadingState";
@@ -78,7 +81,7 @@ const EmployeesPage = () => {
     search: filters.searchText.trim() || undefined,
     status: filters.filterStatus as "ACTIVE" | "DISABLED" | "DELETED" | null,
     buildingId: filters.filterBuildingId,
-    roleId: filters.filterRoleId,
+    role: filters.filterRole,
     sorts: sorts.length > 0 ? sorts : undefined,
   });
 
@@ -138,7 +141,7 @@ const EmployeesPage = () => {
         .filter((r) => !EXCLUDED_ROLES.includes(r.name))
         .map((r) => ({
           label: getRoleLabelByRoleName(r.name),
-          value: String(r.id),
+          value: getBackendRoleName(r.name),
         })),
     [filteredRoles],
   );
@@ -248,8 +251,8 @@ const EmployeesPage = () => {
           onStatusChange={filters.setFilterStatus}
           filterBuildingId={filters.filterBuildingId}
           onBuildingChange={filters.setFilterBuildingId}
-          filterRoleId={filters.filterRoleId}
-          onRoleChange={filters.setFilterRoleId}
+          filterRole={filters.filterRole}
+          onRoleChange={filters.setFilterRole}
           buildings={buildings}
           roles={filteredRoles}
           page={page}

@@ -7,7 +7,6 @@ import type { BuildingItem } from '@/features/employees/types';
 import type { WorkCategoryItem } from '../../work-categories/types/workCategory';
 import {
   getBuildingsForWarehouseman,
-  getStaffSelectionsForWarehouseman,
 } from '../api/boardApi';
 
 // Query keys
@@ -52,10 +51,6 @@ export const useBrigadirsQuery = (requiredWorkId?: number, forWarehouseman?: boo
   return useQuery({
     queryKey: [...boardFilterKeys.brigadirs(), requiredWorkId, forWarehouseman ? 'warehouseman' : 'default'],
     queryFn: async () => {
-      if (forWarehouseman) {
-        const res = await getStaffSelectionsForWarehouseman({ page: 0, size: 100 });
-        return res.data ?? [];
-      }
       const res = await getBrigadirs(requiredWorkId);
       return res.data || [];
     },
