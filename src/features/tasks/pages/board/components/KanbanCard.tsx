@@ -222,7 +222,6 @@ export const KanbanCard = memo(
                     <h3 className="font-semibold text-sm text-gray-900 leading-snug flex-1 min-w-0">
                       <TruncatedTextWithTooltip
                         text={work.workType}
-                        maxLength={40}
                         className="block truncate"
                         side="top"
                       />
@@ -256,7 +255,6 @@ export const KanbanCard = memo(
                   <span className="min-w-0 flex-1">
                     <TruncatedTextWithTooltip
                       text={work.workType}
-                      maxLength={50}
                       className="line-clamp-2 break-words"
                       side="top"
                     />
