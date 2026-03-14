@@ -8,7 +8,7 @@ interface FinanceFilters {
   filterStatus: string | null;
   filterFrom: string;
   filterTo: string;
-  filterTagId: number | null;
+  filterTagIds: number[];
 }
 
 const STORAGE_KEY = "finance-page-filters";
@@ -30,7 +30,9 @@ const getInitialFilters = (): FinanceFilters => {
         filterStatus: parsed.filterStatus || null,
         filterFrom: parsed.filterFrom || "",
         filterTo: parsed.filterTo || "",
-        filterTagId: parsed.filterTagId ? Number(parsed.filterTagId) : null,
+        filterTagIds: Array.isArray(parsed.filterTagIds)
+          ? parsed.filterTagIds.map(Number)
+          : [],
       };
     }
   } catch (error) {
@@ -44,7 +46,7 @@ const getInitialFilters = (): FinanceFilters => {
     filterStatus: null,
     filterFrom: "",
     filterTo: "",
-    filterTagId: null,
+    filterTagIds: [],
   };
 };
 
@@ -52,21 +54,21 @@ export const useFinanceFilters = () => {
   const initialFilters = getInitialFilters();
   const [search, setSearch] = useState(initialFilters.search);
   const [filterType, setFilterType] = useState<string | null>(
-    initialFilters.filterType
+    initialFilters.filterType,
   );
   const [filterMoneyTypeId, setFilterMoneyTypeId] = useState<number | null>(
-    initialFilters.filterMoneyTypeId
+    initialFilters.filterMoneyTypeId,
   );
   const [filterBuildingId, setFilterBuildingId] = useState<number | null>(
-    initialFilters.filterBuildingId
+    initialFilters.filterBuildingId,
   );
   const [filterStatus, setFilterStatus] = useState<string | null>(
-    initialFilters.filterStatus
+    initialFilters.filterStatus,
   );
   const [filterFrom, setFilterFrom] = useState(initialFilters.filterFrom);
   const [filterTo, setFilterTo] = useState(initialFilters.filterTo);
-  const [filterTagId, setFilterTagId] = useState<number | null>(
-    initialFilters.filterTagId
+  const [filterTagIds, setFilterTagIds] = useState<number[]>(
+    initialFilters.filterTagIds,
   );
 
   // Filterlarni localStorage ga saqlash
@@ -80,7 +82,7 @@ export const useFinanceFilters = () => {
         filterStatus,
         filterFrom,
         filterTo,
-        filterTagId,
+        filterTagIds,
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(filtersToSave));
     } catch (error) {
@@ -94,7 +96,7 @@ export const useFinanceFilters = () => {
     filterStatus,
     filterFrom,
     filterTo,
-    filterTagId,
+    filterTagIds,
   ]);
 
   const clearFilters = () => {
@@ -104,7 +106,7 @@ export const useFinanceFilters = () => {
     setFilterStatus(null);
     setFilterFrom("");
     setFilterTo("");
-    setFilterTagId(null);
+    setFilterTagIds([]);
   };
 
   const hasActiveFilters = !!(
@@ -114,7 +116,7 @@ export const useFinanceFilters = () => {
     filterStatus ||
     filterFrom ||
     filterTo ||
-    filterTagId
+    (filterTagIds && filterTagIds.length > 0)
   );
 
   return {
@@ -132,10 +134,9 @@ export const useFinanceFilters = () => {
     setFilterFrom,
     filterTo,
     setFilterTo,
-    filterTagId,
-    setFilterTagId,
+    filterTagIds,
+    setFilterTagIds,
     clearFilters,
     hasActiveFilters,
   };
 };
-

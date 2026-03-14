@@ -99,7 +99,7 @@ export const WorksFilters = ({
             </div>
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Барчаси</SelectItem>
+            <SelectItem value="all">Масъул шахс</SelectItem>
             {bosses.length > 0 ? (
               bosses.map((boss) => (
                 <SelectItem key={boss.id} value={String(boss.id)}>
@@ -123,7 +123,7 @@ export const WorksFilters = ({
             </div>
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Барчаси</SelectItem>
+            <SelectItem value="all">Объект</SelectItem>
             {buildings.length > 0 ? (
               buildings.map((building) => (
                 <SelectItem key={building.id} value={String(building.id)}>
@@ -147,7 +147,7 @@ export const WorksFilters = ({
             </div>
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Барчаси</SelectItem>
+            <SelectItem value="all">Категория</SelectItem>
             {categories.length > 0 ? (
               categories.map((category) => (
                 <SelectItem key={category.id} value={String(category.id)}>
@@ -171,7 +171,7 @@ export const WorksFilters = ({
             </div>
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Барчаси</SelectItem>
+            <SelectItem value="all">Ҳолати</SelectItem>
             {STATUS_OPTIONS_LIST.length > 0 ? (
               STATUS_OPTIONS_LIST.map((status) => (
                 <SelectItem key={status.value} value={status.value}>

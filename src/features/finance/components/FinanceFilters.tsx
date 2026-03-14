@@ -22,6 +22,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { TablePagination } from "@/components/common/TablePagination";
+import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
 import type { TagItem } from "../types/index";
 import { useState } from "react";
 
@@ -40,8 +41,8 @@ interface FinanceFiltersProps {
   onFilterFromChange: (value: string) => void;
   filterTo: string;
   onFilterToChange: (value: string) => void;
-  filterTagId: number | null;
-  onFilterTagIdChange: (value: number | null) => void;
+  filterTagIds: number[];
+  onFilterTagIdsChange: (values: number[]) => void;
   onClearFilters: () => void;
   hasActiveFilters: boolean;
   moneyTypes: Array<{ id: number; code: string }>;
@@ -72,8 +73,8 @@ export const FinanceFilters = ({
   onFilterFromChange,
   filterTo,
   onFilterToChange,
-  filterTagId,
-  onFilterTagIdChange,
+  filterTagIds,
+  onFilterTagIdsChange,
   onClearFilters,
   hasActiveFilters,
   moneyTypes,
@@ -240,28 +241,23 @@ export const FinanceFilters = ({
           </Select>
 
           {/* Tags Filter */}
-          <Select
-            value={filterTagId?.toString() || "all"}
-            onValueChange={(value) =>
-              onFilterTagIdChange(value === "all" ? null : Number(value))
-            }
-          >
-            <SelectTrigger className="h-9 w-[90px] flex-shrink-0">
-              <SelectValue placeholder="Теглар" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Теглар</SelectItem>
-              {tags
+          <div className="w-[180px] flex-shrink-0">
+            <MultiSelectEditableCombobox
+              values={filterTagIds.map(String)}
+              options={tags
                 .filter(
                   (tag): tag is TagItem & { id: number } => tag.id !== null,
                 )
-                .map((tag) => (
-                  <SelectItem key={tag.id} value={tag.id.toString()}>
-                    {tag.name}
-                  </SelectItem>
-                ))}
-            </SelectContent>
-          </Select>
+                .map((tag) => ({
+                  label: tag.name,
+                  value: String(tag.id),
+                }))}
+              onChange={(values) => onFilterTagIdsChange(values.map(Number))}
+              placeholder="Теглар"
+              searchPlaceholder="Тег қидириш..."
+              allowCustomValue={false}
+            />
+          </div>
 
           {/* Clear Filters Button */}
           {hasActiveFilters && (

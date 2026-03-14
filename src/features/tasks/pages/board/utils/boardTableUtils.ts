@@ -32,5 +32,7 @@ export function boardWorkItemToTableItem(w: BoardWorkItem): WorksTableItem {
     progressAmount: completedAmount,
     restPlanAmount,
     order: w.order ?? 0,
+    files: w.files,
+    images: w.images,
   };
 }

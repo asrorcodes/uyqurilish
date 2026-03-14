@@ -1,25 +1,20 @@
-import {
-  useState,
-  useMemo,
-  useCallback,
-  useRef,
-  useEffect,
-} from 'react';
-import { useWorks } from '../hooks/useWorks';
-import { useBuildings } from '@/hooks/common/useBuildings';
-import { useUnits } from '@/hooks/common/useUnits';
-import { useCategories } from '@/hooks/common/useCategories';
-import { useAppToast } from '@/components/common/Toast';
-import { DataTable } from '@/components/common/DataTable';
-import type { WorkItem } from '../types/works';
-import { WorksFilters } from './WorksFilters';
-import { ErrorDisplay } from './ErrorDisplay';
-import { useWorkColumns } from '../config/worksTableConfig';
-import { useWorkActions } from '../config/worksTableConfig';
-import { useWorkColumns as useWorkColumnVisibility } from '../hooks/useWorkColumns';
-import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
-import { usePermissions } from '@/shared/common/usePermissions';
-import { useDynamicHeight } from '@/hooks/useDynamicHeight';
+import { useState, useMemo, useCallback, useRef, useEffect } from "react";
+import { useWorks } from "../hooks/useWorks";
+import { useBuildings } from "@/hooks/common/useBuildings";
+import { useUnits } from "@/hooks/common/useUnits";
+import { useCategories } from "@/hooks/common/useCategories";
+import { useAppToast } from "@/components/common/Toast";
+import { DataTable } from "@/components/common/DataTable";
+import type { WorkItem } from "../types/works";
+import { WorksFilters } from "./WorksFilters";
+import { ErrorDisplay } from "./ErrorDisplay";
+import { useWorkColumns } from "../config/worksTableConfig";
+import { useWorkActions } from "../config/worksTableConfig";
+import { useWorkColumns as useWorkColumnVisibility } from "../hooks/useWorkColumns";
+import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
+import { usePermissions } from "@/shared/common/usePermissions";
+import { useDynamicHeight } from "@/hooks/useDynamicHeight";
+import { useBrigadirsQuery } from "../../board/hooks/useBoardFilters";
 
 const WorksPage = () => {
   const toast = useAppToast();
@@ -34,15 +29,15 @@ const WorksPage = () => {
   const [size, setSize] = useState(20);
 
   // Filter States (localStorage'da saqlanmaydi)
-  const [search, setSearch] = useState('');
-  const [selectedBoss, setSelectedBoss] = useState<string>('');
-  const [selectedBuilding, setSelectedBuilding] = useState<string>('');
-  const [selectedCategory, setSelectedCategory] = useState<string>('');
-  const [selectedStatus, setSelectedStatus] = useState<string>('');
+  const [search, setSearch] = useState("");
+  const [selectedBoss, setSelectedBoss] = useState<string>("");
+  const [selectedBuilding, setSelectedBuilding] = useState<string>("");
+  const [selectedCategory, setSelectedCategory] = useState<string>("");
+  const [selectedStatus, setSelectedStatus] = useState<string>("");
 
   // Sort States
   const [sorts, setSorts] = useState<
-    Array<{ field: string; direction: 'asc' | 'desc' }>
+    Array<{ field: string; direction: "asc" | "desc" }>
   >([]);
 
   const [modifiedRows, setModifiedRows] = useState<number[]>([]);
@@ -55,7 +50,7 @@ const WorksPage = () => {
 
   const { data: permissionsList } = usePermissions();
   useEffect(() => {
-    const item = permissionsList.find((p) => p?.name === 'workrequest');
+    const item = permissionsList.find((p) => p?.name === "workrequest");
     setIsUpdateChildStatus(Boolean(item?.permission?.isUpdateChildStatus));
     setIsUpdate(Boolean(item?.permission?.isUpdate));
     setIsDelete(Boolean(item?.permission?.isDelete));
@@ -66,48 +61,47 @@ const WorksPage = () => {
     size,
     search: search || undefined,
     bossId:
-      selectedBoss && selectedBoss !== 'all'
+      selectedBoss && selectedBoss !== "all"
         ? parseInt(selectedBoss)
         : undefined,
     buildingId:
-      selectedBuilding && selectedBuilding !== 'all'
+      selectedBuilding && selectedBuilding !== "all"
         ? parseInt(selectedBuilding)
         : undefined,
     workCategoryId:
-      selectedCategory && selectedCategory !== 'all'
+      selectedCategory && selectedCategory !== "all"
         ? parseInt(selectedCategory)
         : undefined,
     status:
-      selectedStatus && selectedStatus !== 'all' ? selectedStatus : undefined,
+      selectedStatus && selectedStatus !== "all" ? selectedStatus : undefined,
     sorts: sorts.length > 0 ? sorts : undefined,
   });
 
   const { buildings } = useBuildings();
   const { unit: units } = useUnits();
   const { categoriesAll: categories } = useCategories();
+  const { data: brigadirsData } = useBrigadirsQuery();
+  const brigadirs = brigadirsData || [];
 
-  const uniqueBosses = useMemo(
-    () =>
-      Array.from(
-        new Map(
-          works.map((work) => [
-            work.boosId,
-            { id: work.boosId, name: work.bossName },
-          ])
-        ).values()
-      ),
-    [works]
-  );
+  const uniqueBosses = useMemo(() => {
+    const bossesMap = new Map();
+
+    brigadirs.forEach((b: any) => {
+      bossesMap.set(b.id, { id: b.id, name: b.fullName });
+    });
+
+    return Array.from(bossesMap.values());
+  }, [brigadirs]);
 
   const handleCellEdit = useCallback(
     (id: number | string, field: keyof WorkItem, value: any) => {
-      const numId = typeof id === 'string' ? parseInt(id) : id;
+      const numId = typeof id === "string" ? parseInt(id) : id;
 
       // Agar boshqa qator edit qilingan bo'lsa, yangi qatorni edit qilishni bloklash
       if (modifiedRows.length > 0 && !modifiedRows.includes(numId)) {
         toast.error(
-          'Хатолик',
-          'Бир вақтда фақат битта қаторни таҳрирлаш мумкин'
+          "Хатолик",
+          "Бир вақтда фақат битта қаторни таҳрирлаш мумкин",
         );
         return;
       }
@@ -124,7 +118,7 @@ const WorksPage = () => {
         setModifiedRows((prev) => [...prev, numId]);
       }
     },
-    [modifiedRows, toast]
+    [modifiedRows, toast],
   );
 
   const handleRowClick = useCallback(
@@ -142,8 +136,8 @@ const WorksPage = () => {
       // Agar boshqa qator edit qilingan bo'lsa, avval uni tozalash kerak
       if (modifiedRows.length > 0) {
         toast.error(
-          'Хатолик',
-          'Бир вақтда фақат битта қаторни таҳрирлаш мумкин. Аввал жорий қаторни сақлаш ёки бекор қилиш керак'
+          "Хатолик",
+          "Бир вақтда фақат битта қаторни таҳрирлаш мумкин. Аввал жорий қаторни сақлаш ёки бекор қилиш керак",
         );
         return;
       }
@@ -154,29 +148,29 @@ const WorksPage = () => {
       });
       setModifiedRows([row.id]);
     },
-    [modifiedRows, toast, isUpdate]
+    [modifiedRows, toast, isUpdate],
   );
 
   const handleDelete = useCallback(
     async (work: WorkItem) => {
-      if (window.confirm('Ишни ўчиришни хоҳлайсизми?')) {
+      if (window.confirm("Ишни ўчиришни хоҳлайсизми?")) {
         const result = await deleteWorkItem(work.id);
         if (result.success) {
-          toast.success('Муваффақиятли', 'Иш муваффақиятли ўчирилди');
+          toast.success("Муваффақиятли", "Иш муваффақиятли ўчирилди");
         } else {
-          toast.error('Xatolik', result.error || 'Ўчиришда хатолик');
+          toast.error("Xatolik", result.error || "Ўчиришда хатолик");
         }
       }
     },
-    [deleteWorkItem, toast]
+    [deleteWorkItem, toast],
   );
 
   const handleSortChange = useCallback(
-    (newSorts: Array<{ field: string; direction: 'asc' | 'desc' }>) => {
+    (newSorts: Array<{ field: string; direction: "asc" | "desc" }>) => {
       setSorts(newSorts);
       setPage(0); // Reset to first page when sorting changes
     },
-    []
+    [],
   );
 
   const handleSearchChange = useCallback((value: string) => {
@@ -210,7 +204,7 @@ const WorksPage = () => {
         const edited = editingData[work.id];
         return edited ? { ...work, ...edited } : work;
       }),
-    [works, editingData]
+    [works, editingData],
   );
 
   const columns = useWorkColumns(
@@ -219,7 +213,7 @@ const WorksPage = () => {
     units,
     handleCellEdit,
     isUpdateChildStatus,
-    isUpdate
+    isUpdate,
   );
   const actions = useWorkActions(modifiedRows, handleDelete, isDelete);
 
@@ -236,11 +230,11 @@ const WorksPage = () => {
       columns,
       actions,
       enablePagination: false,
-      emptyMessage: 'Маълумот топилмади',
+      emptyMessage: "Маълумот топилмади",
       onRowClick: handleRowClick,
       onSortChange: handleSortChange,
     }),
-    [columns, actions, handleRowClick, handleSortChange]
+    [columns, actions, handleRowClick, handleSortChange],
   );
 
   const filtersRef = useRef<HTMLDivElement>(null);
@@ -249,7 +243,7 @@ const WorksPage = () => {
     {
       minHeight: 400,
       topOffset: 0,
-    }
+    },
   );
 
   return (

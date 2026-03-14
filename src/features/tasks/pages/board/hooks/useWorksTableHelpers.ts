@@ -96,6 +96,8 @@ export function useWorksTableHelpers() {
         totalAmount: detail.amount,
         totalPrice: detail.amount * detail.unitPrice,
         buildingColor: null,
+        files: [],
+        images: [],
       };
     },
     [],
@@ -144,6 +146,8 @@ export function useWorksTableHelpers() {
         totalAmount: item.amount,
         totalPrice: item.amount * (item.unitPrice ?? 0),
         buildingColor: null,
+        files: item.files,
+        images: item.images,
       };
     },
     [],

@@ -39,7 +39,7 @@ export const useStaffs = ({ size, search, buildingId }: UseStaffsParams) => {
       const { page = 0, totalPages = 0 } = lastPage.metadata || {};
       return page + 1 < totalPages ? page + 1 : undefined;
     },
-    staleTime: 1000 * 60 * 5, // 5 minutes
+    staleTime: 1000 * 5, // 5 seconds
   });
 
   const staffs = useMemo(

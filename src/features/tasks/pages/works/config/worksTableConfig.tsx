@@ -170,37 +170,37 @@ export const useWorkColumns = (
           </div>
         ),
       },
-      {
-        id: 'givenAmount',
-        label: 'Берилган сумма',
-        accessor: 'amount',
-        width: 10,
-        sortable: false,
-        render: (_, row) => (
-          <div className="px-2 py-1 text-right" title="0">
-            {row.finance?.made?.toLocaleString() || 0}
-          </div>
-        ),
-      },
-      {
-        id: 'toGiveAmount',
-        label: 'Bериладиган сумма',
-        accessor: 'amount',
-        width: 10,
-        sortable: false,
-        render: (_, row) => {
-          const restAmount =
-            row.finance?.rest ?? calculateTotalPrice(row.amount, row.unitPrice);
-          return (
-            <div
-              className="px-2 py-1 text-right"
-              title={restAmount.toLocaleString()}
-            >
-              {restAmount.toLocaleString()}
-            </div>
-          );
-        },
-      },
+      // {
+      //   id: 'givenAmount',
+      //   label: 'Берилган сумма',
+      //   accessor: 'amount',
+      //   width: 10,
+      //   sortable: false,
+      //   render: (_, row) => (
+      //     <div className="px-2 py-1 text-right" title="0">
+      //       {row.finance?.made?.toLocaleString() || 0}
+      //     </div>
+      //   ),
+      // },
+      // {
+      //   id: 'toGiveAmount',
+      //   label: 'Bериладиган сумма',
+      //   accessor: 'amount',
+      //   width: 10,
+      //   sortable: false,
+      //   render: (_, row) => {
+      //     const restAmount =
+      //       row.finance?.rest ?? calculateTotalPrice(row.amount, row.unitPrice);
+      //     return (
+      //       <div
+      //         className="px-2 py-1 text-right"
+      //         title={restAmount.toLocaleString()}
+      //       >
+      //         {restAmount.toLocaleString()}
+      //       </div>
+      //     );
+      //   },
+      // },
       {
         id: 'status',
         label: 'Ҳолати',

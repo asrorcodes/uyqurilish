@@ -29,6 +29,8 @@ interface CreatedBoardApiItem {
   comment?: string | null;
   order?: number;
   buildingColor: string | null;
+  files: Files[];
+  images: Files[];
 }
 
 // Created work detail response
@@ -72,6 +74,8 @@ interface ActiveBoardApiItem {
   amount: number;
   totalPrice: number;
   buildingColor: string | null;
+  files: Files[];
+  images: Files[];
 }
 
 // "Яратилди" ustuni uchun query parametrlari
@@ -126,6 +130,8 @@ const transformCreatedBoardItem = (
     totalPrice: 0,
     order: item.order,
     buildingColor: item.buildingColor,
+    files: item.files,
+    images: item.images,
   };
 };
 
@@ -175,6 +181,8 @@ const transformActiveBoardItem = (
     order: item.order,
     buildingColor: item.buildingColor,
     originalStatus: item.status,
+    files: item.files,
+    images: item.images,
   };
 };
 
@@ -277,6 +285,8 @@ const transformWorksItem = (item: WorksItem): BoardWorkItem => {
     totalAmount,
     totalPrice: 0,
     buildingColor: null,
+    files: item.files,
+    images: item.images,
   };
 };
 
@@ -1415,6 +1425,8 @@ export interface WorksTableItem {
   progressAmount: number;
   restPlanAmount: number;
   order: number;
+  files: Files[];
+  images: Files[];
 }
 
 export interface WorksTableResponse {
