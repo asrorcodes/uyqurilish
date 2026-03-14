@@ -162,6 +162,7 @@ export const StaffsPage = () => {
         },
       ],
       enableSelection: true,
+      enablePagination: false,
       onRowClick: (row: StaffItem) => {
         setSelectedStaff(row);
         setCreateWorkerModalOpen(true);
@@ -267,6 +268,7 @@ export const StaffsPage = () => {
         },
       ],
       enableSelection: false,
+      enablePagination: false,
     }),
     [],
   );

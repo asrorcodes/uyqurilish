@@ -35,11 +35,11 @@ export const useStaffs = ({ size, search, buildingId }: UseStaffsParams) => {
         buildingId,
       }),
     initialPageParam: 0,
-    getNextPageParam: (lastPage) => {
-      const { page = 0, totalPages = 0 } = lastPage.metadata || {};
-      return page + 1 < totalPages ? page + 1 : undefined;
+    getNextPageParam: (lastPage, allPages) => {
+      const { totalPages = 0 } = lastPage.metadata || {};
+      const nextPageIndex = allPages.length;
+      return nextPageIndex < totalPages ? nextPageIndex : undefined;
     },
-    staleTime: 1000 * 5, // 5 seconds
   });
 
   const staffs = useMemo(
@@ -53,20 +53,15 @@ export const useStaffs = ({ size, search, buildingId }: UseStaffsParams) => {
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (
-          entries[0]?.isIntersecting &&
-          hasMore &&
-          !isLoading &&
-          !loadingMore
-        ) {
+        if (entries[0].isIntersecting && hasMore && !loadingMore) {
           fetchNextPage();
         }
       },
-      { threshold: 0.1 },
+      { threshold: 0.1, rootMargin: "100px" },
     );
 
     observer.observe(el);
-    return () => observer.unobserve(el);
+    return () => observer.disconnect();
   }, [hasMore, isLoading, loadingMore, fetchNextPage]);
 
   return {
