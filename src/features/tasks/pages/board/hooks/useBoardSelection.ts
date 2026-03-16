@@ -28,6 +28,8 @@ export interface UseBoardSelectionParams {
   onOpenRequestMoneyModal: () => void;
   /** FOREMAN: Жараёнда устунда Yakunlash → PENDING статусига ўзгартириш */
   isForeman?: boolean;
+  /** ADMIN: FOREMAN bilan birga Жараёнда + Якунланди aralash tanlash */
+  isAdmin?: boolean;
 }
 
 /**
@@ -42,8 +44,10 @@ export function useBoardSelection({
   handleStatusChangeApi: _handleStatusChangeApi,
   onOpenRequestMoneyModal,
   isForeman = false,
+  isAdmin = false,
 }: UseBoardSelectionParams) {
   const toast = useAppToast();
+  const canMixProgressFinished = isForeman || isAdmin;
   const [selectedWorkIds, setSelectedWorkIds] = useState<number[]>([]);
   const [selectedStatus, setSelectedStatus] = useState<BoardStatus | null>(null);
 
@@ -53,20 +57,38 @@ export function useBoardSelection({
   selectedStatusRef.current = selectedStatus;
 
   const selectedWorks = useMemo(() => {
-    if (!selectedStatus || selectedWorkIds.length === 0) return [];
-    const allWorks = [
-      ...(selectedStatus === "CREATED" ? created : []),
-      ...(selectedStatus === "IN_PROGRESS" ? inProgress : []),
-      ...(selectedStatus === "FINISHED" ? finished : []),
-    ];
-    return allWorks.filter((work) => selectedWorkIds.includes(work.id));
-  }, [selectedWorkIds, selectedStatus, created, inProgress, finished]);
+    if (selectedWorkIds.length === 0) return [];
+    const fromCreated = created.filter((w) => selectedWorkIds.includes(w.id));
+    const fromInProgress = inProgress.filter((w) =>
+      selectedWorkIds.includes(w.id),
+    );
+    const fromFinished = finished.filter((w) =>
+      selectedWorkIds.includes(w.id),
+    );
+    return [...fromCreated, ...fromInProgress, ...fromFinished];
+  }, [selectedWorkIds, created, inProgress, finished]);
+
+  const hasMixedProgressFinished = useMemo(
+    () =>
+      selectedWorks.length > 0 &&
+      selectedWorks.some((w) => w.status === "IN_PROGRESS") &&
+      selectedWorks.some((w) => w.status === "FINISHED"),
+    [selectedWorks],
+  );
 
   const handleToggleSelectWork = useCallback(
     (work: BoardWorkItem, selected: boolean) => {
       setSelectedWorkIds((prev) => {
         if (selected) {
-          if (selectedStatus && selectedStatus !== work.status) return prev;
+          const allowMix =
+            canMixProgressFinished &&
+            (work.status === "IN_PROGRESS" || work.status === "FINISHED");
+          const sameOrAllowed =
+            !selectedStatus ||
+            selectedStatus === work.status ||
+            (allowMix &&
+              (selectedStatus === "IN_PROGRESS" || selectedStatus === "FINISHED"));
+          if (!sameOrAllowed) return prev;
           if (prev.includes(work.id)) return prev;
           return [...prev, work.id];
         }
@@ -76,7 +98,7 @@ export function useBoardSelection({
         setSelectedStatus(work.status);
       }
     },
-    [selectedStatus],
+    [selectedStatus, canMixProgressFinished],
   );
 
   const handleCompleteSelected = useCallback(async () => {
@@ -194,12 +216,16 @@ export function useBoardSelection({
     if (!header) return;
     header.setSelectedCount(selectedWorkIds.length);
     header.setSelectedStatus(selectedStatus);
+    header.setHasMixedProgressFinished(hasMixedProgressFinished);
     if (selectedStatus === "CREATED" && selectedWorkIds.length > 0) {
       header.setSelectedWorkIdsForResourceRequest(selectedWorkIds);
     } else {
       header.setSelectedWorkIdsForResourceRequest([]);
     }
-    if (selectedStatus === "FINISHED" && selectedWorks.length > 0) {
+    if (
+      (selectedStatus === "FINISHED" || hasMixedProgressFinished) &&
+      selectedWorks.length > 0
+    ) {
       const originalStatuses = selectedWorks
         .map((w) => w.originalStatus)
         .filter(
@@ -213,7 +239,12 @@ export function useBoardSelection({
     if (selectedWorkIds.length === 0 && selectedStatus !== null) {
       setSelectedStatus(null);
     }
-  }, [selectedWorkIds, selectedStatus, selectedWorks]);
+  }, [
+    selectedWorkIds,
+    selectedStatus,
+    selectedWorks,
+    hasMixedProgressFinished,
+  ]);
 
   useEffect(() => {
     const header = boardHeaderRef.current;

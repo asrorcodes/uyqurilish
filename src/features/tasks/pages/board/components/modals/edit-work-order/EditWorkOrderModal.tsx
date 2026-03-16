@@ -34,6 +34,8 @@ interface EditWorkOrderModalProps {
   } | null;
   isForeman?: boolean;
   isWarehouseman?: boolean;
+  /** Drag Жараёнда → Якунланди сценарийида автоматик hisobot so'rovini o'chirish uchun */
+  skipAutoReport?: boolean;
 }
 
 export const EditWorkOrderModal = memo(function EditWorkOrderModal({
@@ -44,6 +46,7 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
   permissions,
   isForeman = false,
   isWarehouseman = false,
+  skipAutoReport = false,
 }: EditWorkOrderModalProps) {
   const state = useEditWorkOrderModal({
     open,
@@ -53,6 +56,7 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
     permissions,
     isForeman,
     isWarehouseman,
+    skipAutoReport,
   });
 
   if (!work) return null;
@@ -60,9 +64,9 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
   const footerDisabled =
     state.loading ||
     !permissions?.isUpdate ||
-    // Backend status COMPLETED bo'lsa — hech narsa o'zgartirib bo'lmayди
+    // Backend status COMPLETED bo'lsa — hech narsa o'zgartirib bo'lмайди
     state.workOrderDetail?.status === "COMPLETED" ||
-    !state.isDetailsDirty ||
+    (!skipAutoReport && !state.isDetailsDirty) ||
     !state.buildingId ||
     !state.buildingSectionId ||
     !state.categoryName ||

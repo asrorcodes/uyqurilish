@@ -82,6 +82,7 @@ const MainLayout = memo(function MainLayout() {
   const { user, logout } = useAuthStore();
   const isWarehouseman = user?.roles?.includes("WAREHOUSEMAN");
   const isForeman = user?.roles?.includes("FOREMAN");
+  const isAdmin = user?.roles?.includes("ADMIN");
   const isPTO = user?.roles?.includes("PTO");
   const location = useLocation();
   const [showPtoLogoutDialog, setShowPtoLogoutDialog] = useState(false);
@@ -541,10 +542,13 @@ const MainLayout = memo(function MainLayout() {
                     </>
                   )}
 
-                  {/* IN_PROGRESS (Кутилмоқда): WAREHOUSEMAN — faqat Yakunlash; boshqalar — Pul so'rash, Yakunlash, Arxivlash */}
+                  {/* IN_PROGRESS (Кутилмоқда): WAREHOUSEMAN — faqat Yakunlash; boshqalar — Pul so'rash, Yakunlash */}
                   {boardHeader.selectedStatus === "IN_PROGRESS" && (
                     <>
-                      {!isWarehouseman && boardHeader.onRequestMoney && (
+                      {(!isWarehouseman ||
+                        ((isForeman || isAdmin) &&
+                          boardHeader.hasMixedProgressFinished)) &&
+                        boardHeader.onRequestMoney && (
                         <Button
                           size="sm"
                           variant="default"
@@ -560,29 +564,15 @@ const MainLayout = memo(function MainLayout() {
                           💸 Pul so'rash
                         </Button>
                       )}
-                      {boardHeader.onComplete && (
-                        <Button
-                          size="sm"
-                          variant="default"
-                          className="bg-emerald-500 hover:bg-emerald-600 text-white"
-                          onClick={boardHeader.onComplete}
-                        >
-                          ✓ Yakunlash
-                        </Button>
-                      )}
-                      {!isWarehouseman &&
-                        boardHeader.onArchive &&
-                        !(
-                          isForeman &&
-                          boardHeader.selectedStatus === "IN_PROGRESS"
-                        ) && (
+                      {boardHeader.onComplete &&
+                        !boardHeader.hasMixedProgressFinished && (
                           <Button
                             size="sm"
-                            variant="outline"
-                            className="border-gray-300"
-                            onClick={boardHeader.onArchive}
+                            variant="default"
+                            className="bg-emerald-500 hover:bg-emerald-600 text-white"
+                            onClick={boardHeader.onComplete}
                           >
-                            📦 Arxivlash
+                            ✓ Yakunlash
                           </Button>
                         )}
                     </>
@@ -597,9 +587,8 @@ const MainLayout = memo(function MainLayout() {
                           (s) => s === "PENDING",
                         );
 
-                        const showRequestMoney = isForeman
-                          ? true
-                          : !isWarehouseman;
+                        const showRequestMoney =
+                          isForeman || isAdmin || !isWarehouseman;
 
                         const showArxiv = isForeman ? !hasPending : true;
 

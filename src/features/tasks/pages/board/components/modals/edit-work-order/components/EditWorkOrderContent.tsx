@@ -310,6 +310,15 @@ export const EditWorkOrderContent = memo(function EditWorkOrderContent(
                 onStartDateChange={setStartDate}
                 onEndDateChange={setEndDate}
                 onCommentChange={setComment}
+                onAmountChange={(v) => {
+                  setIsDetailsDirty(true);
+                  // amount parent state
+                  (props as any).setAmount?.(v);
+                }}
+                onUnitPriceChange={(v) => {
+                  setIsDetailsDirty(true);
+                  (props as any).setUnitPrice?.(v);
+                }}
                 hideTitle
               />
             </div>

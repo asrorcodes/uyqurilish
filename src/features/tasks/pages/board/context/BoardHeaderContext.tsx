@@ -20,6 +20,9 @@ export interface BoardHeaderContextType {
   /** Tanlangan ishlarni tashqaridan (MainLayout) tozalash uchun signal */
   clearSelectionToken: number;
   setClearSelectionToken: (token: number) => void;
+  /** FOREMAN/ADMIN: Жараёнда + Якунланди aralash tanlanganida true */
+  hasMixedProgressFinished: boolean;
+  setHasMixedProgressFinished: (v: boolean) => void;
   onComplete?: () => void;
   onArchive?: () => void;
   onRequestMoney?: () => void;
@@ -49,6 +52,8 @@ export const BoardHeaderProvider = ({ children }: { children: ReactNode }) => {
     setSelectedFinishedOriginalStatuses,
   ] = useState<Array<"PENDING" | "COMPLETED">>([]);
   const [clearSelectionToken, setClearSelectionToken] = useState(0);
+  const [hasMixedProgressFinished, setHasMixedProgressFinished] =
+    useState(false);
   const [actions, setActionsState] = useState<{
     onComplete?: () => void;
     onArchive?: () => void;
@@ -81,6 +86,8 @@ export const BoardHeaderProvider = ({ children }: { children: ReactNode }) => {
         setSelectedFinishedOriginalStatuses,
         clearSelectionToken,
         setClearSelectionToken,
+        hasMixedProgressFinished,
+        setHasMixedProgressFinished,
         onComplete: actions.onComplete,
         onArchive: actions.onArchive,
         onRequestMoney: actions.onRequestMoney,

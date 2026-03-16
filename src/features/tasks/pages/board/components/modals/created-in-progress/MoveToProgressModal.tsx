@@ -273,7 +273,10 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
                           setAmount(parsed);
                         }}
                         placeholder="0"
-                        className="h-9 text-sm"
+                        className={cn(
+                          "h-9 text-sm",
+                          (!amount || amount === 0) && "border-2 border-red-500 rounded-md",
+                        )}
                       />
                     ) : (
                       <div className="text-sm font-medium text-gray-900">
@@ -329,7 +332,12 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
                     </div>
                   </div>
                 
-                  <div>
+                  <div
+                    className={cn(
+                      "rounded-md p-1",
+                      !bossId && "border-2 border-red-500",
+                    )}
+                  >
                     {/* <div className="text-xs text-gray-600 mb-1">Бригадир</div> */}
                     {canEditDetails ? (
                       <BrigadirSelectField
@@ -382,7 +390,10 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
                         value={endDate ? formatDate(endDate) : ""}
                         onChange={(e) => setEndDate(e.target.value)}
                         min={new Date().toISOString().split("T")[0]}
-                        className="h-9 text-sm"
+                        className={cn(
+                          "h-9 text-sm rounded-md",
+                          !endDate && "border-2 border-red-500",
+                        )}
                       />
                     ) : (
                       <div className="text-sm font-medium text-gray-900">

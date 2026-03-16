@@ -61,6 +61,7 @@ export function useBoardPermissions() {
   const isWarehouseman = Boolean(user?.roles?.includes("WAREHOUSEMAN"));
   const isForeman = Boolean(user?.roles?.includes("FOREMAN"));
   const isAccountant = Boolean(user?.roles?.includes("ACCOUNTANT"));
+  const isAdmin = Boolean(user?.roles?.includes("ADMIN"));
 
   return {
     workRequestPermissions,
@@ -68,5 +69,6 @@ export function useBoardPermissions() {
     isWarehouseman,
     isForeman,
     isAccountant,
+    isAdmin,
   };
 }

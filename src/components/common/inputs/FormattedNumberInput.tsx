@@ -10,6 +10,8 @@ type FormattedNumberInputProps = {
   emptyWhenZero?: boolean;
   disabled?: boolean;
   maxDigits?: number; // Maximum number of digits (integer part)
+   /** Kasr raqamlar soni (default: 2) */
+  fractionDigits?: number;
   onKeyDown?: (e: React.KeyboardEvent) => void;
   inputProps?: React.InputHTMLAttributes<HTMLInputElement>;
 };
@@ -20,7 +22,8 @@ const groupInt = (s: string) => s.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 const formatDisplay = (
   raw: string,
   allowDecimals: boolean,
-  maxDigits?: number,
+  maxDigits: number | undefined,
+  fractionDigits: number,
 ): string => {
   const isNegative = raw.trim().startsWith("-");
   // Vergul va bo'shliqlarni olib tashlash (minglik ajratuvchilar), nuqtani saqlash
@@ -63,7 +66,7 @@ const formatDisplay = (
 
   if (decimalPart) {
     const base = formattedInt || "0";
-    const limitedDecimal = decimalPart.slice(0, 2);
+    const limitedDecimal = decimalPart.slice(0, fractionDigits);
     return isNegative
       ? `-${base}.${limitedDecimal}`
       : `${base}.${limitedDecimal}`;
@@ -90,6 +93,7 @@ export const FormattedNumberInput: React.FC<FormattedNumberInputProps> = ({
   emptyWhenZero = true,
   disabled = false,
   maxDigits,
+  fractionDigits = 2,
   onKeyDown,
   inputProps,
 }) => {
@@ -109,11 +113,18 @@ export const FormattedNumberInput: React.FC<FormattedNumberInputProps> = ({
       setDisplay("");
     } else {
       const formattedNum = allowDecimals
-        ? Number(num.toFixed(2))
+        ? Number(num.toFixed(fractionDigits))
         : Math.round(num);
-      setDisplay(formatDisplay(String(formattedNum), allowDecimals, maxDigits));
+      setDisplay(
+        formatDisplay(
+          String(formattedNum),
+          allowDecimals,
+          maxDigits,
+          fractionDigits,
+        ),
+      );
     }
-  }, [value, allowDecimals, emptyWhenZero, maxDigits]);
+  }, [value, allowDecimals, emptyWhenZero, maxDigits, fractionDigits]);
 
   return (
     <Input
@@ -128,11 +139,18 @@ export const FormattedNumberInput: React.FC<FormattedNumberInputProps> = ({
         const cursorInInput = e.target.selectionStart ?? e.target.value.length;
         const inputValue = e.target.value;
 
-        const nextDisplay = formatDisplay(inputValue, allowDecimals, maxDigits);
+        const nextDisplay = formatDisplay(
+          inputValue,
+          allowDecimals,
+          maxDigits,
+          fractionDigits,
+        );
         setDisplay(nextDisplay);
 
         const parsed = parseNumber(nextDisplay);
-        const formatted = allowDecimals ? Number(parsed.toFixed(2)) : parsed;
+        const formatted = allowDecimals
+          ? Number(parsed.toFixed(fractionDigits))
+          : parsed;
 
         // useEffect'ga value o'zgarishidan display'ni override qilmasligini bildirish
         isInternalChange.current = true;
@@ -177,10 +195,15 @@ export const FormattedNumberInput: React.FC<FormattedNumberInputProps> = ({
           setDisplay("");
         } else {
           const displayNum = allowDecimals
-            ? Number(num.toFixed(2))
+            ? Number(num.toFixed(fractionDigits))
             : Math.round(num);
           setDisplay(
-            formatDisplay(String(displayNum), allowDecimals, maxDigits),
+            formatDisplay(
+              String(displayNum),
+              allowDecimals,
+              maxDigits,
+              fractionDigits,
+            ),
           );
         }
       }}

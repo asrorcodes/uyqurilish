@@ -78,7 +78,8 @@ export function useWarehousemanBoardModal({
   const [endDate, setEndDate] = useState("");
   const [comment, setComment] = useState("");
 
-  const [resourcesOpen, setResourcesOpen] = useState(false);
+  // Default holat: omborchi uchun "Ресурслар" bo'limi ochiq turadi
+  const [resourcesOpen, setResourcesOpen] = useState(true);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [filesOpen, setFilesOpen] = useState(false);
   const [addResourcePopoverOpen, setAddResourcePopoverOpen] = useState(false);

@@ -15,6 +15,7 @@ export type WorkModalMode =
   | "moveToProgress"
   | "warehouseman"
   | "edit"
+  | "editComplete"
   | "viewCreated"
   | null;
 
@@ -90,6 +91,22 @@ export const WorkModal = memo(function WorkModal({
         permissions={permissions}
         isForeman={isForeman}
         isWarehouseman={false}
+        skipAutoReport={false}
+      />
+    );
+  }
+
+  if (mode === "editComplete" && !isWarehouseman) {
+    return (
+      <EditWorkOrderModal
+        open={true}
+        onOpenChange={handleOpenChange}
+        work={work}
+        onSuccess={onEditSuccess}
+        permissions={permissions}
+        isForeman={isForeman}
+        isWarehouseman={false}
+        skipAutoReport={true}
       />
     );
   }

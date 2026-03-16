@@ -59,6 +59,8 @@ export interface DetailsSidebarProps {
   onStartDateChange: (v: string) => void;
   onEndDateChange: (v: string) => void;
   onCommentChange: (v: string) => void;
+  onAmountChange: (v: number) => void;
+  onUnitPriceChange: (v: number) => void;
   className?: string;
   /** Collapsible section da ishlatilganda sarlavha кўрсатилмасин */
   hideTitle?: boolean;
@@ -117,6 +119,8 @@ export const DetailsSidebar = memo(function DetailsSidebar({
   onStartDateChange,
   onEndDateChange,
   onCommentChange,
+  onAmountChange,
+  onUnitPriceChange,
   className,
   hideTitle = false,
 }: DetailsSidebarProps) {
@@ -179,20 +183,29 @@ export const DetailsSidebar = memo(function DetailsSidebar({
           <div className="text-xs text-gray-600 mb-1">
             Иш миқдори <span className="text-red-500">*</span>
           </div>
-          <div className="text-sm font-medium text-gray-900">
-            {formatNumberLocal(amount || work.amount || 0)}{" "}
-            {unit || work.unit || ""}
-          </div>
+          <Input
+            type="number"
+            value={amount}
+            onChange={(e) => {
+              const value = Number(e.target.value || 0);
+              onAmountChange(value);
+              onDetailsDirty();
+            }}
+            className="h-9 text-sm"
+          />
         </div>
         <div>
           <div className="text-xs text-gray-600 mb-1">Бирлик нархи</div>
-          <div className="text-sm font-medium text-gray-900">
-            {unitPrice
-              ? `${formatNumberLocal(unitPrice)} UZS`
-              : fetching
-                ? "Юкланмоқда..."
-                : "—"}
-          </div>
+          <Input
+            type="number"
+            value={unitPrice}
+            onChange={(e) => {
+              const value = Number(e.target.value || 0);
+              onUnitPriceChange(value);
+              onDetailsDirty();
+            }}
+            className="h-9 text-sm"
+          />
         </div>
         <div>
           <div className="text-xs text-gray-600 mb-1">Умумий сумма</div>
