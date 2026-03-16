@@ -907,52 +907,68 @@ export const ResourcesSection = memo(function ResourcesSection({
             </div>
           </div>
 
-          {!isForeman &&
-            (() => {
-              const displaySummaryItems = summaryItems.filter(
-                (item) => (quantities[item.resourceTypeId] ?? 0) > 0,
-              );
-              return displaySummaryItems.length > 0 ? (
-                <div className="border rounded-xl bg-gray-50 p-4 mt-4">
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-sm font-semibold text-gray-700">
-                      Танланган ресурслар
-                    </span>
-                    <span className="text-xs text-gray-500">
-                      {displaySummaryItems.length} та
-                    </span>
-                  </div>
-                  <div className="space-y-2 max-h-[120px] overflow-y-auto">
-                    {displaySummaryItems.map((item) => {
-                      const qty = quantities[item.resourceTypeId] ?? 0;
-                      return (
-                        <div
-                          key={item.resourceTypeId}
-                          className="flex items-center justify-between text-sm bg-white px-3 py-2 rounded border"
-                        >
-                          <span className="font-medium truncate max-w-[200px]">
-                            {getDisplayName(item.materialType) || "—"}
-                          </span>
-                          <span className="text-gray-600">
-                            {formatNumberWithDecimals(qty)} {item.unit || ""}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                  <div className="mt-4 flex justify-end">
-                    <Button
-                      type="button"
-                      onClick={onSpendResources}
-                      disabled={submitLoading}
-                      className="bg-[#635bff] hover:bg-[#5548d9] text-white"
-                    >
-                      {submitLoading ? "Юкланмоқда..." : "Ресурсни сарфлаш"}
-                    </Button>
-                  </div>
+          {(() => {
+            const displaySummaryItems = summaryItems.filter(
+              (item) => (quantities[item.resourceTypeId] ?? 0) > 0,
+            );
+            if (displaySummaryItems.length === 0) return null;
+
+            // WAREHOUSEMAN: faqat board ustunidagi Жараёнда / Кутилмоқда
+            // (IN_PROGRESS / PENDING) ishlar uchun ko'rsatamiz.
+            if (isWarehouseman) {
+              const columnStatus = work?.status;
+              if (
+                columnStatus === "FINISHED" ||
+                columnStatus === "ARCHIVED"
+              ) {
+                return null;
+              }
+            } else if (isForeman) {
+              // Foreman uchun umuman ko'rsatilmayди
+              return null;
+            }
+
+            return (
+              <div className="border rounded-xl bg-gray-50 p-4 mt-4">
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-sm font-semibold text-gray-700">
+                    Танланган ресурслар
+                  </span>
+                  <span className="text-xs text-gray-500">
+                    {displaySummaryItems.length} та
+                  </span>
                 </div>
-              ) : null;
-            })()}
+                <div className="space-y-2 max-h-[120px] overflow-y-auto">
+                  {displaySummaryItems.map((item) => {
+                    const qty = quantities[item.resourceTypeId] ?? 0;
+                    return (
+                      <div
+                        key={item.resourceTypeId}
+                        className="flex items-center justify-between text-sm bg-white px-3 py-2 rounded border"
+                      >
+                        <span className="font-medium truncate max-w-[200px]">
+                          {getDisplayName(item.materialType) || "—"}
+                        </span>
+                        <span className="text-gray-600">
+                          {formatNumberWithDecimals(qty)} {item.unit || ""}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="mt-4 flex justify-end">
+                  <Button
+                    type="button"
+                    onClick={onSpendResources}
+                    disabled={submitLoading}
+                    className="bg-[#635bff] hover:bg-[#5548d9] text-white"
+                  >
+                    {submitLoading ? "Юкланмоқда..." : "Ресурсни сарфлаш"}
+                  </Button>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       )}
     </div>

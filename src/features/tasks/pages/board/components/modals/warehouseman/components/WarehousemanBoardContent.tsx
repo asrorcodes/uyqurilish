@@ -338,7 +338,6 @@ export const WarehousemanBoardContent = ({
             updateUnitPrice={updateUnitPrice}
             work={work}
             currentStatus={state.currentStatus}
-            isForeman={false}
             isWarehouseman
             canRequestResource={canRequestResource && !isFinishedOrArchived}
             summaryItems={summaryItems}
