@@ -88,6 +88,7 @@ const TasksBoardPage = () => {
     isWarehouseman,
     isForeman,
     isAccountant,
+    isAdmin,
   } = useBoardPermissions();
 
   const { filters, handleFiltersChange } = useBoardFiltersState();
@@ -244,6 +245,7 @@ const TasksBoardPage = () => {
     handleStatusChangeApi,
     onOpenRequestMoneyModal: () => setRequestMoneyModalOpen(true),
     isForeman,
+    isAdmin,
   });
 
   const { canArchive, handleArchive, handleDelete } = useBoardWorkActions({
@@ -342,6 +344,7 @@ const TasksBoardPage = () => {
         work.status === "IN_PROGRESS" && newStatus === "FINISHED";
       const isMoveToInProgress =
         work.status === "FINISHED" && newStatus === "IN_PROGRESS";
+
       if (isMoveToFinished || isMoveToInProgress) {
         const perm = getWorkRequestPermissions();
         if (!perm.isUpdateChildStatus) {
@@ -352,6 +355,14 @@ const TasksBoardPage = () => {
           return;
         }
       }
+
+      // Жараёнда → Якунланди: аввал EditWorkOrderModal очилади,
+      // статус фақат модалда \"Саклаш\" босилганда PUT орқали COMPLETED га ўтиши керак.
+      if (isMoveToFinished) {
+        openWorkModal({ ...work, status: "FINISHED" }, "editComplete");
+        return;
+      }
+
       handleStatusChangeApi(work, newStatus, insertIndex);
     },
     [

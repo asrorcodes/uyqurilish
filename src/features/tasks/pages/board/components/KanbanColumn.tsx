@@ -8,6 +8,7 @@ import {
 import { KanbanCard } from "./KanbanCard";
 import type { BoardWorkItem, BoardStatus } from "../types";
 import type { WorkCategoryItem } from "../../work-categories/types/workCategory";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
 
 interface KanbanColumnProps {
   status: BoardStatus;
@@ -69,6 +70,10 @@ export const KanbanColumn = memo(
     onShowArchivedChange,
     isWarehouseman = false,
   }: KanbanColumnProps) => {
+    const { user } = useAuthStore();
+    const roles = (user?.roles ?? []).map((r) => String(r).toUpperCase());
+    const isForeman = roles.includes("FOREMAN");
+    const isAdmin = roles.includes("ADMIN");
     const containerRef = useRef<HTMLDivElement>(null);
     const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
     const [draggedWorkId, setDraggedWorkId] = useState<number | null>(null);
@@ -337,7 +342,13 @@ export const KanbanColumn = memo(
                         Категориялар филтри
                       </h3>
                     </div>
-                    <div className="max-h-[300px] overflow-y-auto">
+                    <div
+                      className="max-h-[300px] overflow-y-auto"
+                      onWheel={(e) => {
+                        // Dialog umumiy scrollini to'xtatib, faqat shu ro'yxatda scroll bo'lishi uchun
+                        e.stopPropagation();
+                      }}
+                    >
                       {categories.map((category) => {
                         // selectedCategoryIds bo'sh bo'lsa, UI'da hech biri tanlanmagan bo'lib ko'rinadi,
                         // lekin KanbanBoard ichida filter qo'llanmaydi (hamma ko'rinadi)
@@ -465,7 +476,14 @@ export const KanbanColumn = memo(
                   isSelected={selectedIds?.includes(work.id)}
                   onToggleSelect={onToggleSelect}
                   isCheckboxDisabled={
-                    selectedStatus !== null && selectedStatus !== status
+                    selectedStatus !== null &&
+                    selectedStatus !== status &&
+                    !(
+                      (isForeman || isAdmin) &&
+                      (selectedStatus === "IN_PROGRESS" ||
+                        selectedStatus === "FINISHED") &&
+                      (status === "IN_PROGRESS" || status === "FINISHED")
+                    )
                   }
                   searchQuery={searchQuery}
                 />

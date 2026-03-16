@@ -644,29 +644,32 @@ export const ResourcesSection = memo(function ResourcesSection({
                       const qtyRaw = quantities[item.resourceTypeId] ?? 0;
                       const qty =
                         typeof qtyRaw === "number"
-                          ? Number(qtyRaw.toFixed(2))
+                          ? Number(qtyRaw.toFixed(3))
                           : qtyRaw;
-                      const isDisabled =
-                        isArchived ||
-                        (!isForeman && isFinished) ||
-                        (tab === "TECHNIQUE"
-                          ? false
-                          : !isForeman && item.amount === 0);
+                      const warehouseAmount = Number(item?.amount) ?? 0;
+                      // Asosiy disable holati: status bo'yicha (архив/якунланган)
+                      const isBaseDisabled =
+                        isArchived || (!isForeman && isFinished);
+                      // Миқдор input учун disable: status bo'yicha yoki Омборда = 0 (tab != TECHNIQUE)
+                      const isQuantityDisabled =
+                        isBaseDisabled ||
+                        (tab !== "TECHNIQUE" && warehouseAmount === 0);
+                      // Qator styling: faqat status bo'yicha disable (Омборда=0 bo'lganda disable emas)
+                      const isDisabled = isBaseDisabled;
                       const isCheckboxDisabled = showCheckboxes
                         ? isArchived || isFinished
-                        : isDisabled;
+                        : isBaseDisabled;
                       const remaining =
                         (Number(item?.planAmount) ?? 0) -
                         (Number(item?.usedAmount) ?? 0);
-                      const warehouseAmount = Number(item?.amount) ?? 0;
                       const isQuantityExceeded =
                         quantityExceededId === item.resourceTypeId;
 
                       const handleQtyChange = (value: number | undefined) => {
-                        if (!isDisabled) {
+                        if (!isQuantityDisabled) {
                           const formattedValue =
                             typeof value === "number"
-                              ? Number(value.toFixed(2))
+                              ? Number(value.toFixed(3))
                               : (value ?? 0);
                           updateQuantity(item.resourceTypeId, formattedValue);
                           const effectiveQty =
@@ -792,7 +795,13 @@ export const ResourcesSection = memo(function ResourcesSection({
                           </td>
                           {tab !== "TECHNIQUE" && (
                             <>
-                              <td className="py-1.5 px-2 text-right whitespace-nowrap">
+                              <td
+                                className={`py-1.5 px-2 text-right whitespace-nowrap ${
+                                  warehouseAmount === 0
+                                    ? "text-red-500"
+                                    : "text-gray-700"
+                                }`}
+                              >
                                 {formatNumber(item?.amount)}
                               </td>
                               <td className="py-1.5 px-2 text-right whitespace-nowrap">
@@ -823,11 +832,11 @@ export const ResourcesSection = memo(function ResourcesSection({
                                     <FormattedNumberInput
                                       value={
                                         typeof qty === "number"
-                                          ? Number(qty.toFixed(2))
+                                          ? Number(qty.toFixed(3))
                                           : qty
                                       }
                                       onChange={handleQtyChange}
-                                      disabled={isDisabled}
+                                      disabled={isQuantityDisabled}
                                       className={`h-8 text-right w-full min-w-[70px] ${inputFinishedClass} ${
                                         isQuantityExceeded
                                           ? "border-2 border-red-500 focus-visible:ring-red-500"
@@ -835,6 +844,7 @@ export const ResourcesSection = memo(function ResourcesSection({
                                       }`}
                                       allowDecimals
                                       emptyWhenZero
+                                      fractionDigits={3}
                                       inputProps={{
                                         onBlur: () =>
                                           onClearQuantityExceeded?.(),

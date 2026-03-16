@@ -33,7 +33,8 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
   onSuccess,
 }: WarehousemanBoardModalProps) {
   const state = useWarehousemanBoardModal({ open, work, onSuccess });
-  const [detailsOpen, setDetailsOpen] = useState(true);
+  // Default: "Ресурслар" bo'limi ochiq, "Асосий маълумотлар" yopiq bo'lishi uchun
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
   if (!work) return null;
 

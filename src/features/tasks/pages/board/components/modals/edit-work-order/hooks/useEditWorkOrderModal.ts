@@ -52,6 +52,8 @@ export interface UseEditWorkOrderModalProps {
   } | null;
   isForeman?: boolean;
   isWarehouseman?: boolean;
+  /** Drag Жараёнда → Якунланди scenariysi uchun: avtomatik hisobot so'rovini o‘chirish */
+  skipAutoReport?: boolean;
 }
 
 export function useEditWorkOrderModal({
@@ -62,6 +64,7 @@ export function useEditWorkOrderModal({
   permissions,
   isForeman = false,
   isWarehouseman = false,
+  skipAutoReport = false,
 }: UseEditWorkOrderModalProps) {
   const onSuccessRef = useRef(onSuccess);
   const onOpenChangeRef = useRef(onOpenChange);
@@ -295,9 +298,13 @@ export function useEditWorkOrderModal({
           setFiles(detail.files ?? []);
           setImages(detail.images ?? []);
 
-          // IN_PROGRESS: hisobot so'rovi yuborilmaydi; PENDING (ЯКУНЛАНДИ ustunidagi "кутилмоқда"): ham yuborilmaydi
+          // IN_PROGRESS: hisobot so'rovi yuborilmayди;
+          // PENDING (ЯКУНЛАНДИ ustunidagi "кутилмоқда"): ham yuborилmayди;
+          // skipAutoReport=true bo'lsa — drag Жараёнда → Якунланди scenariysi uchun butunlay o'chiriladi.
           const shouldSkipReport =
-            work.status === "IN_PROGRESS" || work.originalStatus === "PENDING";
+            skipAutoReport ||
+            work.status === "IN_PROGRESS" ||
+            work.originalStatus === "PENDING";
 
           if (!shouldSkipReport) {
             handleViewReport(detail.id, detail.bossId, detail.bossName);

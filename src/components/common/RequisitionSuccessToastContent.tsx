@@ -46,7 +46,8 @@ export function RequisitionSuccessToastContent({
 }
 
 const DEFAULT_TITLE = "Заявка юборилди";
-const DEFAULT_DURATION = 6000;
+// Toast avtomatik ravishda 5 soniyada yopilishi uchun
+const DEFAULT_DURATION = 5000;
 
 type ToastFn = ReturnType<typeof useToast>["toast"];
 
