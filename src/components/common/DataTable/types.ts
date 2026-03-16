@@ -9,13 +9,14 @@ export type DataTableColumn<T> = {
   show?: (row: T) => boolean; // Qachon ko'rinsin
   visible?: boolean;
   sortable?: boolean; // Sort qilish mumkinmi
+  resizable?: boolean; // Ustun kengligini o'zgartirish mumkinmi
 };
 
 export type DataTableAction<T> = {
   label: string;
   icon?: React.ReactNode;
   onClick: (row: T) => void;
-  variant?: 'default' | 'destructive' | 'outline' | 'ghost';
+  variant?: "default" | "destructive" | "outline" | "ghost";
   show?: (row: T) => boolean; // Qachon ko'rinsin
 };
 
@@ -28,7 +29,9 @@ export type DataTableConfig<T> = {
   itemsPerPage?: number;
   emptyMessage?: string;
   onRowClick?: (row: T) => void; // Qatorni bosish
-  onSortChange?: (sorts: Array<{ field: string; direction: 'asc' | 'desc' }>) => void; // Sort o'zgarganda
+  onSortChange?: (
+    sorts: Array<{ field: string; direction: "asc" | "desc" }>,
+  ) => void; // Sort o'zgarganda
   enableVirtualization?: boolean; // Virtualization yoqilgan bo'lsa (100+ qator uchun)
   virtualRowHeight?: number; // Virtualization uchun qator balandligi (default: 50)
 };

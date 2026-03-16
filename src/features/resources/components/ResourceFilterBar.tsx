@@ -98,7 +98,10 @@ export const ResourceFilterBar = memo(
 
     return (
       <div className="flex-shrink-0 bg-white border-b shadow-sm">
-        <div className="flex flex-wrap items-center justify-start gap-2 p-2">
+        <div
+          className="flex items-center justify-start gap-2 p-2 overflow-x-auto"
+          style={{ scrollbarWidth: "none" }}
+        >
           {/* Search */}
           <div className="relative min-w-[250px]">
             <Search
@@ -116,23 +119,25 @@ export const ResourceFilterBar = memo(
 
           {/* Building select */}
           {!hideBuildingFilter && (
-            <Select value={selectedBuilding} onValueChange={onBuildingChange}>
-              <SelectTrigger className="h-9">
-                <SelectValue placeholder="Объект танланг" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Объектлар</SelectItem>
-                {buildingOptions.map((item) => (
-                  <SelectItem key={item.id} value={item.value}>
-                    {item.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <div className="w-[200px] flex-shrink-0">
+              <Select value={selectedBuilding} onValueChange={onBuildingChange}>
+                <SelectTrigger className="h-9">
+                  <SelectValue placeholder="Объект танланг" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Объектлар</SelectItem>
+                  {buildingOptions.map((item) => (
+                    <SelectItem key={item.id} value={item.value}>
+                      {item.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           )}
 
           {/* Category select */}
-          <div className="w-[180px]">
+          <div className="w-[180px] flex-shrink-0">
             <Select value={selectedCategory} onValueChange={onCategoryChange}>
               <SelectTrigger className="h-9">
                 <SelectValue placeholder="Категория танланг" />
@@ -149,7 +154,7 @@ export const ResourceFilterBar = memo(
           </div>
 
           {/* Unit select */}
-          <div className="w-[150px]">
+          <div className="w-[150px] flex-shrink-0">
             <Select value={selectedUnit} onValueChange={onUnitChange}>
               <SelectTrigger className="h-9">
                 <SelectValue placeholder="Бирлик танланг" />
@@ -168,7 +173,7 @@ export const ResourceFilterBar = memo(
           {/* Add button */}
           {!isForeman && (
             <Button
-              className="flex items-center gap-1 bg-[#635bff] text-white h-9 text-xs"
+              className="flex items-center gap-1 bg-[#635bff] text-white h-9 text-xs flex-shrink-0 whitespace-nowrap"
               onClick={onAddClick}
               disabled={isAddingNew}
             >
@@ -179,7 +184,7 @@ export const ResourceFilterBar = memo(
           {/* Request button */}
           {canCreate && (
             <Button
-              className={`flex items-center gap-2 justify-center h-9 ${
+              className={`flex items-center gap-2 justify-center h-9 flex-shrink-0 whitespace-nowrap ${
                 selectedCount > 0
                   ? "bg-orange-500 hover:bg-orange-600 text-white"
                   : "bg-gray-200 text-gray-600"
@@ -195,7 +200,7 @@ export const ResourceFilterBar = memo(
           {totalCount !== undefined &&
             displayedCount !== undefined &&
             totalCount > 0 && (
-              <div className="flex items-center text-sm text-gray-600 h-9 px-2 ml-auto">
+              <div className="flex items-center text-sm text-gray-600 h-9 px-2 ml-auto flex-shrink-0 whitespace-nowrap">
                 Кўрсатилмоқда:{" "}
                 <span className="font-semibold text-gray-900 mx-1">
                   {displayedCount}
@@ -212,7 +217,7 @@ export const ResourceFilterBar = memo(
             variant="outline"
             size="sm"
             onClick={onSettingsClick}
-            className={`h-9 flex items-center gap-2 ${totalCount === undefined ? "ml-auto" : ""}`}
+            className={`h-9 flex items-center gap-2 flex-shrink-0 whitespace-nowrap ${totalCount === undefined ? "ml-auto" : ""}`}
           >
             <Settings2 size={16} />
             Устунлар

@@ -612,23 +612,25 @@ export function DataTable<
                               </button>
                             )}
                           </div>
-                          <div
-                            onMouseDown={(e) =>
-                              handleResizeStart(e, col.id, index)
-                            }
-                            className="absolute right-0 top-0 bottom-0 flex items-center justify-center cursor-col-resize hover:bg-blue-100 transition-colors z-20 group"
-                            style={{
-                              userSelect: "none",
-                              width: "12px",
-                              marginRight: "-6px",
-                            }}
-                            title="Resize column"
-                          >
-                            <GripVertical
-                              size={14}
-                              className="text-gray-400 group-hover:text-blue-500 transition-colors"
-                            />
-                          </div>
+                          {col.resizable !== false && (
+                            <div
+                              onMouseDown={(e) =>
+                                handleResizeStart(e, col.id, index)
+                              }
+                              className="absolute right-0 top-0 bottom-0 flex items-center justify-center cursor-col-resize hover:bg-blue-100 transition-colors z-20 group"
+                              style={{
+                                userSelect: "none",
+                                width: "12px",
+                                marginRight: "-6px",
+                              }}
+                              title="Resize column"
+                            >
+                              <GripVertical
+                                size={14}
+                                className="text-gray-400 group-hover:text-blue-500 transition-colors"
+                              />
+                            </div>
+                          )}
                         </div>
                       </TableHead>
                     );

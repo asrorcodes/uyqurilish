@@ -16,8 +16,8 @@ export interface TransactionsParams {
   size?: number;
   search?: string;
   type?: "INCOME" | "EXPENSE" | null;
-  moneyTypeId?: number | null;
-  buildingId?: number | null;
+  moneyTypeIds?: number[];
+  buildingIds?: number[];
   userId?: number | null;
   status?: "ACCEPTED" | "PENDING" | "REJECTED" | null;
   from?: string | null;
@@ -54,16 +54,23 @@ export const transactionsGet = async (
   if (params.search && params.search.trim() !== "")
     query.append("search", params.search);
   if (params.type) query.append("type", params.type);
-  if (params.moneyTypeId)
-    query.append("moneyTypeId", String(params.moneyTypeId));
-  if (params.buildingId) query.append("buildingId", String(params.buildingId));
+  if (params.moneyTypeIds && params.moneyTypeIds.length > 0) {
+    params.moneyTypeIds.forEach((id) => {
+      query.append("moneyTypeId", String(id));
+    });
+  }
+  if (params.buildingIds && params.buildingIds.length > 0) {
+    params.buildingIds.forEach((id) => {
+      query.append("buildingId", String(id));
+    });
+  }
   if (params.userId) query.append("userId", String(params.userId));
   if (params.status) query.append("status", params.status);
   if (params.from) query.append("from", params.from);
   if (params.to) query.append("to", params.to);
   if (params.tagIds && params.tagIds.length > 0) {
     params.tagIds.forEach((id) => {
-      query.append("tagId", String(id));
+      query.append("tagsId", String(id));
     });
   }
 

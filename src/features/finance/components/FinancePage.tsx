@@ -82,14 +82,20 @@ const FinancePage = () => {
     amount?: string;
   } | null>(null);
 
+  // ========== Stale-while-loading for totals ==========
+  const [lastValidMetadata, setLastValidMetadata] = useState<any>(null);
+  const [lastValidTotalCount, setLastValidTotalCount] = useState<number>(0);
+  const [lastValidDisplayedCount, setLastValidDisplayedCount] =
+    useState<number>(0);
+
   // ========== Filters & transactions ==========
   const filters = useFinanceFilters();
   const filterValues = useMemo(
     () => ({
       search: filters.search,
       filterType: filters.filterType,
-      filterMoneyTypeId: filters.filterMoneyTypeId,
-      filterBuildingId: filters.filterBuildingId,
+      filterMoneyTypeIds: filters.filterMoneyTypeIds,
+      filterBuildingIds: filters.filterBuildingIds,
       filterStatus: filters.filterStatus,
       filterFrom: filters.filterFrom,
       filterTo: filters.filterTo,
@@ -98,8 +104,8 @@ const FinancePage = () => {
     [
       filters.search,
       filters.filterType,
-      filters.filterMoneyTypeId,
-      filters.filterBuildingId,
+      filters.filterMoneyTypeIds,
+      filters.filterBuildingIds,
       filters.filterStatus,
       filters.filterFrom,
       filters.filterTo,
@@ -121,6 +127,15 @@ const FinancePage = () => {
   useEffect(() => {
     refetch();
   }, []);
+
+  // Update last valid totals when loading finishes
+  useEffect(() => {
+    if (!loading && transactions.length >= 0) {
+      setLastValidMetadata(metadata);
+      setLastValidTotalCount(totalCount);
+      setLastValidDisplayedCount(transactions.length);
+    }
+  }, [loading, metadata, totalCount, transactions.length]);
 
   const { buildings } = useUserBuildings();
   const { data: moneyTypes = [] } = useMoneyTypesQuery();
@@ -496,15 +511,19 @@ const FinancePage = () => {
 
   return (
     <div className="w-full flex flex-col bg-gray-50">
-      {(metadata?.other && metadata.other.length > 0) || totalCount > 0 ? (
-        <div className="bg-white px-4 border-b">
-          <TotalsFooter
-            totals={metadata?.other || []}
-            totalCount={totalCount}
-            displayedCount={transactions.length}
-          />
-        </div>
-      ) : null}
+      <div className="bg-white px-4 border-b">
+        <TotalsFooter
+          totals={
+            (loading ? lastValidMetadata : metadata)?.other ||
+            lastValidMetadata?.other ||
+            []
+          }
+          totalCount={loading ? lastValidTotalCount : totalCount}
+          displayedCount={
+            loading ? lastValidDisplayedCount : transactions.length
+          }
+        />
+      </div>
 
       <div
         ref={filtersRef}
@@ -521,14 +540,14 @@ const FinancePage = () => {
             filters.setFilterType(value);
             handleFilterChange();
           }}
-          filterMoneyTypeId={filters.filterMoneyTypeId}
-          onFilterMoneyTypeIdChange={(value) => {
-            filters.setFilterMoneyTypeId(value);
+          filterMoneyTypeIds={filters.filterMoneyTypeIds}
+          onFilterMoneyTypeIdsChange={(value) => {
+            filters.setFilterMoneyTypeIds(value);
             handleFilterChange();
           }}
-          filterBuildingId={filters.filterBuildingId}
-          onFilterBuildingIdChange={(value) => {
-            filters.setFilterBuildingId(value);
+          filterBuildingIds={filters.filterBuildingIds}
+          onFilterBuildingIdsChange={(value) => {
+            filters.setFilterBuildingIds(value);
             handleFilterChange();
           }}
           filterStatus={filters.filterStatus}
