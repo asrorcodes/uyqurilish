@@ -1,23 +1,25 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogFooter,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { PhoneNumberInput } from '@/components/common/inputs/PhoneNumberInput';
-import { getMoneyTypes } from '../api/contractorsApi';
+} from "@/components/ui/select";
+import { PhoneNumberInput } from "@/components/common/inputs/PhoneNumberInput";
+import { getMoneyTypes } from "../api/contractorsApi";
+import { cn } from "@/lib/utils";
 
 export interface CreateContractorFormData {
   name: string;
@@ -27,9 +29,9 @@ export interface CreateContractorFormData {
 }
 
 const EMPTY_FORM: CreateContractorFormData = {
-  name: '',
-  responsiblePerson: '',
-  phone: '',
+  name: "",
+  responsiblePerson: "",
+  phone: "",
   moneyTypeId: null,
 };
 
@@ -48,8 +50,12 @@ export const CreateContractorModal = ({
   onFormDataChange,
   onSave,
 }: CreateContractorModalProps) => {
+  const [errors, setErrors] = useState<
+    Partial<Record<keyof CreateContractorFormData, boolean>>
+  >({});
+
   const { data: moneyTypesData } = useQuery({
-    queryKey: ['moneys/types'],
+    queryKey: ["moneys/types"],
     queryFn: getMoneyTypes,
     enabled: open,
   });
@@ -58,6 +64,35 @@ export const CreateContractorModal = ({
   const handleClose = () => {
     onOpenChange(false);
     onFormDataChange(EMPTY_FORM);
+    setErrors({});
+  };
+
+  const validate = () => {
+    const newErrors: Partial<Record<keyof CreateContractorFormData, boolean>> =
+      {};
+    if (!formData.name.trim()) newErrors.name = true;
+    if (!formData.responsiblePerson.trim()) newErrors.responsiblePerson = true;
+    if (!formData.phone.trim()) newErrors.phone = true;
+    if (formData.moneyTypeId == null) newErrors.moneyTypeId = true;
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleSave = async () => {
+    if (validate()) {
+      await onSave();
+    }
+  };
+
+  const handleChange = (
+    field: keyof CreateContractorFormData,
+    value: string | number | null,
+  ) => {
+    onFormDataChange({ ...formData, [field]: value });
+    if (errors[field]) {
+      setErrors((prev) => ({ ...prev, [field]: false }));
+    }
   };
 
   return (
@@ -79,51 +114,57 @@ export const CreateContractorModal = ({
             <Input
               id="name"
               value={formData.name}
-              onChange={(e) =>
-                onFormDataChange({ ...formData, name: e.target.value })
-              }
+              onChange={(e) => handleChange("name", e.target.value)}
               placeholder="Контрагент номи"
-              className="mt-1"
+              className={cn(
+                "mt-1",
+                errors.name && "border-red-500 focus-visible:ring-red-500",
+              )}
             />
           </div>
           <div>
-            <Label htmlFor="responsiblePerson">Контакт шахс</Label>
+            <Label htmlFor="responsiblePerson">Контакт шахс *</Label>
             <Input
               id="responsiblePerson"
               value={formData.responsiblePerson}
               onChange={(e) =>
-                onFormDataChange({
-                  ...formData,
-                  responsiblePerson: e.target.value,
-                })
+                handleChange("responsiblePerson", e.target.value)
               }
               placeholder="Исм фамилия"
-              className="mt-1"
+              className={cn(
+                "mt-1",
+                errors.responsiblePerson &&
+                  "border-red-500 focus-visible:ring-red-500",
+              )}
             />
           </div>
           <div>
-            <Label htmlFor="phone">Телефон</Label>
+            <Label htmlFor="phone">Телефон *</Label>
             <PhoneNumberInput
               value={formData.phone}
-              onChange={(value) =>
-                onFormDataChange({ ...formData, phone: value })
-              }
+              onChange={(value) => handleChange("phone", value)}
               className="mt-1"
-              inputProps={{ placeholder: '+998 ...' }}
+              error={!!errors.phone}
+              inputProps={{ placeholder: "+998 ..." }}
             />
           </div>
           <div>
             <Label htmlFor="moneyTypeId">Пул тури *</Label>
             <Select
-              value={formData.moneyTypeId != null ? String(formData.moneyTypeId) : ''}
+              value={
+                formData.moneyTypeId != null ? String(formData.moneyTypeId) : ""
+              }
               onValueChange={(value) =>
-                onFormDataChange({
-                  ...formData,
-                  moneyTypeId: value ? Number(value) : null,
-                })
+                handleChange("moneyTypeId", value ? Number(value) : null)
               }
             >
-              <SelectTrigger id="moneyTypeId" className="mt-1">
+              <SelectTrigger
+                id="moneyTypeId"
+                className={cn(
+                  "mt-1",
+                  errors.moneyTypeId && "border-red-500 focus:ring-red-500",
+                )}
+              >
                 <SelectValue placeholder="Пул турини танланг" />
               </SelectTrigger>
               <SelectContent>
@@ -141,7 +182,7 @@ export const CreateContractorModal = ({
             Бекор қилиш
           </Button>
           <Button
-            onClick={onSave}
+            onClick={handleSave}
             className="bg-[#635bff] hover:bg-[#7200e0] text-white"
           >
             Сақлаш

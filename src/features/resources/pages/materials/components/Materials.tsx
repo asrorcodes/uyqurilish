@@ -51,7 +51,13 @@ function getTodayDate() {
   return `${year}-${month}-${day}`;
 }
 
-const Materials = memo(function Materials() {
+interface MaterialsProps {
+  hideBuildingFilter?: boolean;
+}
+
+const Materials = memo(function Materials({
+  hideBuildingFilter = false,
+}: MaterialsProps = {}) {
   const toast = useAppToast();
   const { toast: toastWithNode } = useToast();
   const { user } = useAuthStore();
@@ -798,6 +804,7 @@ const Materials = memo(function Materials() {
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           searchPlaceholder="Материалларни қидириш..."
+          hideBuildingFilter={hideBuildingFilter}
           selectedBuilding={selectedBuilding}
           selectedCategory={selectedCategory}
           selectedUnit={selectedUnit}
@@ -816,9 +823,12 @@ const Materials = memo(function Materials() {
           onSettingsClick={() => setColumnVisibilityDialogOpen(true)}
           page={undefined}
           size={undefined}
-          total={undefined}
+          total={totalCount}
           onPageChange={undefined}
           onSizeChange={undefined}
+          totalCount={totalCount}
+          displayedCount={allData.length}
+          hasMore={hasMore}
         />
       </div>
 
@@ -893,29 +903,6 @@ const Materials = memo(function Materials() {
               </div>
             )}
           </div>
-
-          {/* Footer with total count */}
-          {totalCount > 0 && (
-            <div className="flex-shrink-0 border-t border-gray-200 bg-white/80 backdrop-blur-sm px-6 py-4">
-              <div className="flex items-center justify-between">
-                <div className="text-sm text-gray-600">
-                  Кўрсатилмоқда:{" "}
-                  <span className="font-semibold text-gray-900">
-                    {allData.length}
-                  </span>{" "}
-                  /{" "}
-                  <span className="font-semibold text-gray-900">
-                    {totalCount}
-                  </span>
-                </div>
-                {!hasMore && allData.length > 0 && (
-                  <div className="text-xs text-gray-500">
-                    Барча маълумотлар кўрсатилди
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
 
           {/* Column Visibility Dialog */}
           {visibleColumns.length > 0 && columnOrder.length > 0 && (

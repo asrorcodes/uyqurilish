@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from "react";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
 type PhoneNumberInputProps = {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
   className?: string;
+  error?: boolean;
   inputProps?: React.InputHTMLAttributes<HTMLInputElement>;
 };
 
@@ -88,6 +90,7 @@ export const PhoneNumberInput: React.FC<PhoneNumberInputProps> = ({
   onChange,
   placeholder = "+998 (XX) XXX-XX-XX",
   className,
+  error,
   inputProps,
 }) => {
   const [displayValue, setDisplayValue] = useState<string>("+998 ");
@@ -381,7 +384,10 @@ export const PhoneNumberInput: React.FC<PhoneNumberInputProps> = ({
       onClick={handleClick}
       onFocus={handleFocus}
       placeholder={placeholder}
-      className={className}
+      className={cn(
+        className,
+        error && "border-red-500 focus-visible:ring-red-500",
+      )}
       maxLength={20}
       {...inputProps}
     />

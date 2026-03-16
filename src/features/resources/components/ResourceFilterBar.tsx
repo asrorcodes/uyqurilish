@@ -55,6 +55,12 @@ interface ResourceFilterBarProps {
   total?: number;
   onPageChange?: (page: number) => void;
   onSizeChange?: (size: number) => void;
+  // Pagination data from pages
+  totalCount?: number;
+  displayedCount?: number;
+  hasMore?: boolean;
+
+  hideBuildingFilter?: boolean;
 }
 
 export const ResourceFilterBar = memo(
@@ -79,6 +85,9 @@ export const ResourceFilterBar = memo(
     onRequestClick,
     onSettingsClick,
     isForeman,
+    hideBuildingFilter = false,
+    totalCount,
+    displayedCount,
   }: ResourceFilterBarProps) => {
     const handleSearchInputChange = useCallback(
       (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -89,11 +98,9 @@ export const ResourceFilterBar = memo(
 
     return (
       <div className="flex-shrink-0 bg-white border-b shadow-sm">
-        <div
-          className={`grid grid-cols-7 ${!canCreate && "grid-cols-6"} items-center gap-2 p-2`}
-        >
+        <div className="flex flex-wrap items-center justify-start gap-2 p-2">
           {/* Search */}
-          <div className="relative flex-1">
+          <div className="relative min-w-[250px]">
             <Search
               className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
               size={18}
@@ -108,49 +115,55 @@ export const ResourceFilterBar = memo(
           </div>
 
           {/* Building select */}
-          <Select value={selectedBuilding} onValueChange={onBuildingChange}>
-            <SelectTrigger className="h-9">
-              <SelectValue placeholder="Объект танланг" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Объектлар</SelectItem>
-              {buildingOptions.map((item) => (
-                <SelectItem key={item.id} value={item.value}>
-                  {item.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {!hideBuildingFilter && (
+            <Select value={selectedBuilding} onValueChange={onBuildingChange}>
+              <SelectTrigger className="h-9">
+                <SelectValue placeholder="Объект танланг" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Объектлар</SelectItem>
+                {buildingOptions.map((item) => (
+                  <SelectItem key={item.id} value={item.value}>
+                    {item.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
 
           {/* Category select */}
-          <Select value={selectedCategory} onValueChange={onCategoryChange}>
-            <SelectTrigger className="h-9">
-              <SelectValue placeholder="Категория танланг" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Категориялар</SelectItem>
-              {categoryOptions.map((cat) => (
-                <SelectItem key={cat.id} value={cat.value}>
-                  {cat.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className="w-[180px]">
+            <Select value={selectedCategory} onValueChange={onCategoryChange}>
+              <SelectTrigger className="h-9">
+                <SelectValue placeholder="Категория танланг" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Категориялар</SelectItem>
+                {categoryOptions.map((cat) => (
+                  <SelectItem key={cat.id} value={cat.value}>
+                    {cat.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
           {/* Unit select */}
-          <Select value={selectedUnit} onValueChange={onUnitChange}>
-            <SelectTrigger className="h-9">
-              <SelectValue placeholder="Бирлик танланг" />
-            </SelectTrigger>
-            <SelectContent className="max-h-[500px]">
-              <SelectItem value="all">Бирликлар</SelectItem>
-              {unitOptions.map((u) => (
-                <SelectItem key={u.id} value={u.value}>
-                  {u.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className="w-[150px]">
+            <Select value={selectedUnit} onValueChange={onUnitChange}>
+              <SelectTrigger className="h-9">
+                <SelectValue placeholder="Бирлик танланг" />
+              </SelectTrigger>
+              <SelectContent className="max-h-[500px]">
+                <SelectItem value="all">Бирликлар</SelectItem>
+                {unitOptions.map((u) => (
+                  <SelectItem key={u.id} value={u.value}>
+                    {u.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
           {/* Add button */}
           {!isForeman && (
@@ -178,12 +191,28 @@ export const ResourceFilterBar = memo(
             </Button>
           )}
 
+          {/* Pagination Info */}
+          {totalCount !== undefined &&
+            displayedCount !== undefined &&
+            totalCount > 0 && (
+              <div className="flex items-center text-sm text-gray-600 h-9 px-2 ml-auto">
+                Кўрсатилмоқда:{" "}
+                <span className="font-semibold text-gray-900 mx-1">
+                  {displayedCount}
+                </span>{" "}
+                /{" "}
+                <span className="font-semibold text-gray-900 mx-1">
+                  {totalCount}
+                </span>
+              </div>
+            )}
+
           {/* Settings button */}
           <Button
             variant="outline"
             size="sm"
             onClick={onSettingsClick}
-            className="h-9 flex items-center gap-2"
+            className={`h-9 flex items-center gap-2 ${totalCount === undefined ? "ml-auto" : ""}`}
           >
             <Settings2 size={16} />
             Устунлар

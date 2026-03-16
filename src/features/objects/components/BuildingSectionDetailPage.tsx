@@ -1,14 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import {
-  X,
-  FileText,
-  Image as ImageIcon,
-  Trash2,
-  Edit,
-  Eye,
-  LogOut,
-} from "lucide-react";
+import { X, FileText, Trash2, Edit, Eye, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAppToast } from "@/components/common/Toast";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
@@ -20,7 +12,7 @@ import {
   updateBuildingSection,
   type BuildingSectionUpdateRequest,
 } from "@/shared/common/buildingSectionApi";
-import { uploadFiles, deleteFile } from "../api/buildingApi";
+import { deleteFile } from "../api/buildingApi";
 import type { BuildingSection } from "@/types/buildSection";
 import { BuildingSectionDialog } from "./BuildingSectionDialog";
 import { useMoneyTypes } from "@/features/employees/hooks/useEmployees";
@@ -52,14 +44,8 @@ const BuildingSectionDetailPage = () => {
   const [sectionDialogOpen, setSectionDialogOpen] = useState(false);
   const [deleteSectionOpen, setDeleteSectionOpen] = useState(false);
   const [deleteImageOpen, setDeleteImageOpen] = useState(false);
-  const [deleteFileOpen, setDeleteFileOpen] = useState(false);
-  const [filePath, setFilePath] = useState<string>("");
-  const [fileName, setFileName] = useState<string>("");
   const [imagePath, setImagePath] = useState<string>("");
   const [imageName, setImageName] = useState<string>("");
-  // File upload states
-  const [uploadingImages, setUploadingImages] = useState(false);
-  const [uploadingDocuments, setUploadingDocuments] = useState(false);
 
   // Image preview states
   const [previewImage, setPreviewImage] = useState<string | null>(null);
@@ -177,85 +163,10 @@ const BuildingSectionDetailPage = () => {
     return (size / (1024 * 1024)).toFixed(1) + " MB";
   };
 
-  const handleImageUpload = async (files: FileList | File[]) => {
-    if (!sectionIdNum) return;
-
-    const imageFiles = Array.from(files).filter((file) =>
-      file.type.startsWith("image/"),
-    );
-
-    if (imageFiles.length === 0) {
-      toast.error("Xatolik", "Iltimos, rasm fayllarini tanlang");
-      return;
-    }
-
-    setUploadingImages(true);
-    try {
-      await uploadFiles("BUILDING_SECTION", sectionIdNum, imageFiles);
-      toast.success("Муваффақиятли", `${imageFiles.length} ta rasm yuklandi`);
-      await reloadSection();
-    } catch (error: any) {
-      console.error("Image upload error:", error);
-      toast.error(
-        "Xatolik",
-        error?.response?.data?.message || "Rasm yuklashda xatolik",
-      );
-    } finally {
-      setUploadingImages(false);
-    }
-  };
-
-  const handleDocumentUpload = async (files: FileList | File[]) => {
-    if (!sectionIdNum) return;
-
-    const documentFiles = Array.from(files);
-
-    if (documentFiles.length === 0) {
-      toast.error("Xatolik", "Iltimos, hujjat fayllarini tanlang");
-      return;
-    }
-
-    setUploadingDocuments(true);
-    try {
-      await uploadFiles("BUILDING_SECTION", sectionIdNum, documentFiles);
-      toast.success(
-        "Муваффақиятли",
-        `${documentFiles.length} ta hujjat yuklandi`,
-      );
-      await reloadSection();
-    } catch (error: any) {
-      console.error("Document upload error:", error);
-      toast.error(
-        "Xatolik",
-        error?.response?.data?.message || "Hujjat yuklashda xatolik",
-      );
-    } finally {
-      setUploadingDocuments(false);
-    }
-  };
-
-  const handleDeleteFile = async (filePath: string, fileName: string) => {
-    setFilePath(filePath);
-    setFileName(fileName);
-    setDeleteFileOpen(true);
-  };
-
   const handleDeleteImage = async (filePath: string, fileName: string) => {
     setImagePath(filePath);
     setImageName(fileName);
     setDeleteImageOpen(true);
-  };
-
-  const handleImageFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      handleImageUpload(e.target.files);
-    }
-  };
-
-  const handleDocumentFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      handleDocumentUpload(e.target.files);
-    }
   };
 
   const handleEditSection = () => {
@@ -291,19 +202,6 @@ const BuildingSectionDetailPage = () => {
       toast.error(
         "Хатолик",
         error?.response?.data?.message || "Расмни ўчиришда хатолик",
-      );
-    }
-  };
-
-  const confirmDeleteFile = async () => {
-    try {
-      await deleteFile(filePath);
-      toast.success("Муваффақиятли", "Файл ўчирилди");
-      await reloadSection();
-    } catch (error: any) {
-      toast.error(
-        "Хатолик",
-        error?.response?.data?.message || "Файлни ўчиришда хатолик",
       );
     }
   };
@@ -451,7 +349,7 @@ const BuildingSectionDetailPage = () => {
             <Button
               variant="outline"
               size="sm"
-              className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
+              className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300 mr-2"
               onClick={openImportFlow}
             >
               <FileText className="size-4" />
@@ -478,31 +376,6 @@ const BuildingSectionDetailPage = () => {
         <div>
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-xl font-semibold text-gray-900">Расмлар</h2>
-            {!isAccountant && (
-              <>
-                <label htmlFor="image-upload">
-                  <Button
-                    type="button"
-                    onClick={() =>
-                      document.getElementById("image-upload")?.click()
-                    }
-                    disabled={uploadingImages}
-                    className="flex items-center gap-2 bg-[#635bff] hover:bg-[#5548e6] text-white"
-                  >
-                    <ImageIcon size={16} />
-                    {uploadingImages ? "Юкланмоқда..." : "Расм юклаш (мах 1мб)"}
-                  </Button>
-                </label>
-                <input
-                  type="file"
-                  id="image-upload"
-                  className="hidden"
-                  onChange={handleImageFileInput}
-                  accept="image/*"
-                  multiple
-                />
-              </>
-            )}
           </div>
 
           {/* Images Grid */}
@@ -554,99 +427,6 @@ const BuildingSectionDetailPage = () => {
           ) : (
             <div className="text-center py-8 text-gray-500">
               Расмлар мавжуд эмас
-            </div>
-          )}
-        </div>
-
-        {/* Documents Section */}
-        <div>
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-semibold text-gray-900">Ҳужжатлар</h2>
-            {!isAccountant && (
-              <>
-                <label htmlFor="document-upload">
-                  <Button
-                    type="button"
-                    onClick={() =>
-                      document.getElementById("document-upload")?.click()
-                    }
-                    disabled={uploadingDocuments}
-                    className="flex items-center gap-2 bg-[#635bff] hover:bg-[#5548e6] text-white"
-                  >
-                    <FileText size={16} />
-                    {uploadingDocuments
-                      ? "Юкланмоқда..."
-                      : "Ҳужжат юклаш (мах 1мб)"}
-                  </Button>
-                </label>
-                <input
-                  type="file"
-                  id="document-upload"
-                  className="hidden"
-                  onChange={handleDocumentFileInput}
-                  accept=".pdf,.doc,.docx,.xls,.xlsx,.txt"
-                  multiple
-                />
-              </>
-            )}
-          </div>
-
-          {/* Documents List */}
-          {section.files && section.files.length > 0 ? (
-            <div className="space-y-2">
-              {section.files.map((file, index) => (
-                <div
-                  key={index}
-                  className="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
-                >
-                  <div className="flex items-center gap-3 flex-1 min-w-0">
-                    <FileText
-                      className="text-gray-400 flex-shrink-0"
-                      size={20}
-                    />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-gray-900 truncate">
-                        {file.name}
-                      </p>
-                      <p className="text-xs text-gray-500">
-                        {formatFileSize(file.size)}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <a
-                      href={file.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="flex-shrink-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                      >
-                        Ko'rish
-                      </Button>
-                    </a>
-                    {!isAccountant && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() =>
-                          handleDeleteFile(file.filePath, file.name)
-                        }
-                        className="flex-shrink-0 text-red-600 hover:text-red-700 hover:bg-red-50"
-                      >
-                        <Trash2 size={16} />
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="text-center py-8 text-gray-500">
-              Ҳужжатлар мавжуд эмас
             </div>
           )}
         </div>
@@ -748,17 +528,6 @@ const BuildingSectionDetailPage = () => {
         onUpload={handleConfirmExcel}
         buildingSection={allBuildingSections}
         buildings={buildings}
-      />
-
-      <ConfirmDialog
-        open={deleteFileOpen}
-        onOpenChange={setDeleteFileOpen}
-        onConfirm={confirmDeleteFile}
-        title={`"${fileName}" файл ўчириш`}
-        description="Бу амални ортга қайтариб бўлмайди. Файлни ўчиришни тасдиқлайсизми?"
-        confirmText="Тасдиқлаш"
-        cancelText="Бекор қилиш"
-        variant="destructive"
       />
     </div>
   );
