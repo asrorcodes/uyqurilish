@@ -39,7 +39,13 @@ import {
 } from "../../materials/components/MaterialDialog";
 import { getResourceTypeById } from "@/features/resources/api/resourceBoardApi";
 
-const Technologies = () => {
+interface TechnologiesProps {
+  hideBuildingFilter?: boolean;
+}
+
+const Technologies = ({
+  hideBuildingFilter = false,
+}: TechnologiesProps = {}) => {
   const toast = useAppToast();
   const { user } = useAuthStore();
 
@@ -568,6 +574,7 @@ const Technologies = () => {
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           searchPlaceholder="Технологияларни қидириш..."
+          hideBuildingFilter={hideBuildingFilter}
           selectedBuilding={selectedBuilding}
           selectedCategory={selectedCategory}
           selectedUnit={selectedUnit}
@@ -586,9 +593,12 @@ const Technologies = () => {
           onSettingsClick={() => setColumnVisibilityDialogOpen(true)}
           page={undefined}
           size={undefined}
-          total={undefined}
+          total={totalCount}
           onPageChange={undefined}
           onSizeChange={undefined}
+          totalCount={totalCount}
+          displayedCount={allData.length}
+          hasMore={hasMore}
         />
       </div>
 
@@ -647,29 +657,6 @@ const Technologies = () => {
               </div>
             )}
           </div>
-
-          {/* Footer with total count */}
-          {totalCount > 0 && (
-            <div className="border-t border-gray-200 bg-white/80 backdrop-blur-sm px-6 py-4">
-              <div className="flex items-center justify-between">
-                <div className="text-sm text-gray-600">
-                  Кўрсатилмоқда:{" "}
-                  <span className="font-semibold text-gray-900">
-                    {allData.length}
-                  </span>{" "}
-                  /{" "}
-                  <span className="font-semibold text-gray-900">
-                    {totalCount}
-                  </span>
-                </div>
-                {!hasMore && allData.length > 0 && (
-                  <div className="text-xs text-gray-500">
-                    Барча маълумотлар кўрсатилди
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
 
           {/* Column Visibility Dialog */}
           {visibleColumns.length > 0 && columnOrder.length > 0 && (

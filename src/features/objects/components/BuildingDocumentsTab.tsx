@@ -11,8 +11,11 @@ import {
   Loader2,
   Eye,
   FileDown,
+  Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useAppToast } from "@/components/common/Toast";
+import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 import {
   Dialog,
   DialogContent,
@@ -22,6 +25,7 @@ import {
 import {
   uploadBuildingDocuments,
   normalizeUploadResponse,
+  deleteFile,
 } from "../api/buildingApi";
 import type { BuildingFileCategory } from "../api/buildingApi";
 
@@ -82,6 +86,7 @@ function DocumentSectionBlock({
   buildingId,
   onUploadSuccess,
   isImageSection = false,
+  accept,
 }: {
   title: string;
   icon: React.ElementType;
@@ -92,6 +97,7 @@ function DocumentSectionBlock({
   buildingId: number | null;
   onUploadSuccess?: () => void;
   isImageSection?: boolean;
+  accept?: string;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const inputId = `building-doc-upload-${sectionKey}`;
@@ -100,6 +106,10 @@ function DocumentSectionBlock({
   const [preview, setPreview] = useState<{ url: string; name: string } | null>(
     null,
   );
+
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [fileToDelete, setFileToDelete] = useState<DocumentItem | null>(null);
+  const toast = useAppToast();
 
   const displayItems = [...items, ...justUploaded];
 
@@ -142,124 +152,175 @@ function DocumentSectionBlock({
     }
   };
 
+  const handleDeleteClick = (item: DocumentItem) => {
+    setFileToDelete(item);
+    setDeleteOpen(true);
+  };
+
+  const confirmDelete = async () => {
+    if (!fileToDelete?.filePath) return;
+    try {
+      await deleteFile(fileToDelete.filePath);
+      toast.success("Муваффақиятли", "Файл ўчирилди");
+      setDeleteOpen(false);
+      setFileToDelete(null);
+      setJustUploaded((prev) =>
+        prev.filter((f) => f.filePath !== fileToDelete.filePath),
+      );
+      onUploadSuccess?.();
+    } catch (error: any) {
+      toast.error(
+        "Хатолик",
+        error?.response?.data?.message || "Файлни ўчиришда хатолик",
+      );
+    }
+  };
+
   return (
     <>
       <div className="rounded-xl border border-gray-200 bg-white overflow-hidden">
-        <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-gray-200 bg-gray-50 flex-wrap">
+        <div className="flex items-center justify-start gap-2 px-3 py-2 border-b border-gray-100 bg-gray-50/80 flex-wrap">
           <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-lg bg-gray-200 flex items-center justify-center text-gray-600">
-              <Icon className="w-5 h-5" />
+            <div className="w-8 h-8 rounded-lg bg-gray-200 flex items-center justify-center text-gray-500">
+              <Icon className="w-4 h-4" />
             </div>
-            <h3 className="font-semibold text-gray-900">{title}</h3>
+            <h3 className="font-medium text-gray-800 text-sm">{title}</h3>
             {displayItems.length > 0 && (
-              <span className="text-sm text-gray-500">({displayItems.length} та)</span>
+              <span className="text-xs text-gray-500">
+                ({displayItems.length})
+              </span>
             )}
           </div>
           {buildingId != null && (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 ">
               <input
                 id={inputId}
                 ref={inputRef}
                 type="file"
                 multiple
                 className="hidden"
-                accept={isImageSection ? "image/*" : undefined}
+                accept={accept || (isImageSection ? "image/*" : undefined)}
                 onChange={handleUpload}
               />
               <label
                 htmlFor={uploading ? undefined : inputId}
                 className={
                   uploading
-                    ? "inline-flex items-center gap-2 px-4 py-2 rounded-md border border-gray-200 bg-gray-50 text-gray-400 cursor-not-allowed text-sm font-medium"
-                    : "inline-flex items-center gap-2 px-4 py-2 rounded-md border border-gray-300 bg-white hover:bg-gray-50 cursor-pointer text-sm font-medium text-gray-700"
+                    ? "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-gray-200 bg-gray-50 text-gray-400 cursor-not-allowed text-xs font-medium"
+                    : "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#635bff] hover:bg-[#5548e6] text-white cursor-pointer text-xs font-medium shadow-sm transition-all"
                 }
               >
                 {uploading ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 ) : (
-                  <Upload className="w-4 h-4" />
+                  <Upload className="w-3.5 h-3.5" />
                 )}
-                Юкланг
+                Юклаш
               </label>
             </div>
           )}
         </div>
-        <div className="p-4 min-h-[140px]">
+        <div className="p-3 flex flex-col gap-3">
           {displayItems.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {displayItems.map((f, i) =>
-                isImage(f) ? (
-                  <div
-                    key={i}
-                    className="relative bg-white rounded-xl overflow-hidden border border-gray-200 shadow-sm"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => openPreview(f)}
-                      className="w-full border border-gray-200 rounded-lg overflow-hidden cursor-pointer group relative bg-gray-50 flex items-center justify-center hover:border-gray-300 transition-colors"
+            <>
+              {displayItems.filter((f) => !isImage(f)).length > 0 && (
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-2">
+                  {displayItems
+                    .filter((f) => !isImage(f))
+                    .map((f, i) => (
+                      <div
+                        key={f.url || String(i)}
+                        className="flex items-center justify-between p-2 pl-3 rounded-lg border border-gray-100 bg-gray-50/50 hover:bg-gray-50 hover:border-gray-200 transition-all group h-12"
+                      >
+                        <div className="flex items-center gap-3 overflow-hidden">
+                          <div className="text-[#635bff] flex-shrink-0">
+                            <FileDown className="w-4 h-4" />
+                          </div>
+                          <div className="flex flex-col min-w-0">
+                            <span className="text-sm font-medium text-gray-700 truncate">
+                              {f.name}
+                            </span>
+                            {f.size != null && (
+                              <span className="text-[10px] text-gray-400 uppercase tracking-wider">
+                                {formatFileSize(f.size)}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity pr-1">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 w-8 p-0 text-gray-400 hover:text-[#635bff] hover:bg-[#635bff]/10"
+                            onClick={() => openPreview(f)}
+                            title="Ko'rish"
+                          >
+                            <Eye className="w-4 h-4" />
+                          </Button>
+                          <a
+                            href={getDownloadUrl(f.url)}
+                            download={f.name || undefined}
+                            onClick={(e) => e.stopPropagation()}
+                            className="p-2 text-gray-400 hover:text-[#635bff] hover:bg-[#635bff]/10 rounded-md transition-colors"
+                            title="Yuklab olish"
+                          >
+                            <FileDown className="w-4 h-4" />
+                          </a>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 w-8 p-0 text-red-400 hover:text-red-600 hover:bg-red-50"
+                            onClick={() => handleDeleteClick(f)}
+                            title="O'chirish"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              )}
+
+              {displayItems.filter(isImage).length > 0 && (
+                <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10 gap-2">
+                  {displayItems.filter(isImage).map((f, i) => (
+                    <div
+                      key={f.url || String(i)}
+                      className="group relative aspect-square bg-gray-100 rounded-lg overflow-hidden border border-gray-200 hover:border-[#635bff] transition-all shadow-sm"
                     >
                       <img
                         src={getViewUrl(f.url)}
                         alt={f.name}
-                        className="w-full h-60 object-cover"
+                        className="w-full h-full object-cover transition-transform group-hover:scale-105"
                       />
-                      <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100 z-10">
-                        <Eye className="text-white" size={26} />
+                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => openPreview(f)}
+                          className="p-1.5 bg-white rounded-full text-gray-700 hover:text-[#635bff] shadow-lg transform translate-y-2 group-hover:translate-y-0 transition-all"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteClick(f)}
+                          className="p-1.5 bg-white rounded-full text-red-600 hover:text-red-700 hover:bg-red-50 shadow-lg transform translate-y-2 group-hover:translate-y-0 transition-all"
+                          title="O'chirish"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
                       </div>
-                    </button>
-                    <div className="p-2 text-center">
-                      <p className="text-sm font-medium text-gray-900 truncate" title={f.name}>
-                        {f.name}
-                      </p>
-                      {f.size != null && (
-                        <p className="text-xs text-gray-500">
-                          {formatFileSize(f.size)}
-                        </p>
-                      )}
                     </div>
-                  </div>
-                ) : (
-                  <div className="relative bg-white rounded-xl overflow-hidden border border-gray-200 shadow-sm">
-                    <a
-                      href={getDownloadUrl(f.url)}
-                      download={f.name || undefined}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex min-h-[140px] border border-gray-200 rounded-lg overflow-hidden cursor-pointer group relative bg-gray-50 flex-col items-center justify-center gap-2 p-4 hover:bg-gray-100 transition-colors text-gray-700 no-underline"
-                    >
-                      <FileDown size={40} className="text-gray-400 group-hover:text-[#635bff]" />
-                      <span className="text-sm font-medium px-2 text-center truncate max-w-full">
-                        {f.name}
-                      </span>
-                      <span className="text-xs text-gray-500">
-                        {f.size != null
-                          ? `${formatFileSize(f.size)} — юклаб олиш`
-                          : "Юклаб олиш"}
-                      </span>
-                    </a>
-                    <div className="p-2 flex justify-center">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="h-7 text-xs gap-1 text-[#635bff] hover:text-[#5548e6] hover:bg-[#635bff]/10"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          window.open(getViewUrl(f.url), "_blank", "noopener,noreferrer");
-                        }}
-                      >
-                        <Eye className="w-3 h-3" />
-                        Ko&apos;rish
-                      </Button>
-                    </div>
-                  </div>
-                ),
+                  ))}
+                </div>
               )}
-            </div>
+            </>
           ) : (
-            <div className="h-[120px] border-2 border-dashed border-gray-200 rounded-lg flex flex-col items-center justify-center text-gray-400 bg-gray-50/50">
-              <Icon className="w-10 h-10 mb-2" />
-              <span className="text-sm">{emptyLabel}</span>
+            <div className="py-8 border border-dashed border-gray-200 rounded-lg flex flex-col items-center justify-center text-gray-400 bg-gray-50/30">
+              <Icon className="w-8 h-8 mb-1.5 opacity-20" />
+              <span className="text-xs font-medium">{emptyLabel}</span>
             </div>
           )}
         </div>
@@ -282,6 +343,18 @@ function DocumentSectionBlock({
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        onConfirm={confirmDelete}
+        title={`"${fileToDelete?.name}" ни ўчириш`}
+        description="Бу амални ортга қайтариб бўлмайди. Бу ҳужжатni ўчиришни тасдиқлайсизми?"
+        confirmText="Тасдиқлаш"
+        cancelText="Бекор қилиш"
+        variant="destructive"
+      />
     </>
   );
 }
@@ -304,6 +377,7 @@ export function BuildingDocumentsTab({
         sectionKey="contract"
         buildingId={buildingId}
         onUploadSuccess={onUploadSuccess}
+        accept="image/*, .pdf, .doc, .docx, .xls, .xlsx"
       />
 
       <DocumentSectionBlock
@@ -315,6 +389,7 @@ export function BuildingDocumentsTab({
         sectionKey="files"
         buildingId={buildingId}
         onUploadSuccess={onUploadSuccess}
+        accept=".pdf, .doc, .docx, .xls, .xlsx"
       />
 
       <DocumentSectionBlock

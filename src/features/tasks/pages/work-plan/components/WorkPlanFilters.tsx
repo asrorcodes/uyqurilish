@@ -42,6 +42,7 @@ interface WorkPlanFiltersProps {
   page?: number;
   handlePageChange?: (page: number) => void;
   handlePageSizeChange?: (size: number) => void;
+  hideBuildingFilter?: boolean;
 }
 
 export const WorkPlanFilters = ({
@@ -74,6 +75,7 @@ export const WorkPlanFilters = ({
   page = 0,
   handlePageChange,
   handlePageSizeChange,
+  hideBuildingFilter = false,
 }: WorkPlanFiltersProps) => {
   const [dateRangeOpen, setDateRangeOpen] = useState(false);
 
@@ -130,7 +132,7 @@ export const WorkPlanFilters = ({
 
   return (
     <div className="flex items-center w-full">
-      <div className="w-full flex items-center justify-between px-2">
+      <div className="w-full flex items-center justify-start gap-2 px-2">
         <Input
           placeholder="Қидириш..."
           value={searchText}
@@ -138,17 +140,19 @@ export const WorkPlanFilters = ({
           className="min-w-[150px] max-w-[300px]"
         />
 
-        <div className="w-[130px]">
-          <MultiSelectEditableCombobox
-            values={selectedBuilding}
-            options={buildingOptions}
-            onChange={onBuildingChange}
-            placeholder="Объект"
-            searchPlaceholder="Қидириш..."
-            emptyMessage="Натижа топилмади"
-            allowCustomValue={false}
-          />
-        </div>
+        {!hideBuildingFilter && (
+          <div className="w-[130px]">
+            <MultiSelectEditableCombobox
+              values={selectedBuilding}
+              options={buildingOptions}
+              onChange={onBuildingChange}
+              placeholder="Объект"
+              searchPlaceholder="Қидириш..."
+              emptyMessage="Натижа топилмади"
+              allowCustomValue={false}
+            />
+          </div>
+        )}
 
         <div className="w-[130px]">
           <MultiSelectEditableCombobox
@@ -179,7 +183,7 @@ export const WorkPlanFilters = ({
             values={selectedStatus}
             options={statusOptions}
             onChange={onStatusChange}
-            placeholder="Ҳолат"
+            placeholder="Статус"
             searchPlaceholder="Қидириш..."
             emptyMessage="Натижа топилмади"
             allowCustomValue={false}
@@ -190,7 +194,7 @@ export const WorkPlanFilters = ({
           <PopoverTrigger asChild>
             <Button
               variant="outline"
-              className="h-9 text-xs flex items-center gap-1 w-[120px]"
+              className="h-9 text-xs flex items-center gap-1 w-[90px]"
             >
               <Calendar className="h-3 w-3 text-gray-400" />
               <span className="truncate text-xs">{dateRangeDisplay}</span>
@@ -249,18 +253,20 @@ export const WorkPlanFilters = ({
           size="sm"
           onClick={onImportClick}
           disabled={!canModify}
-          className="h-9 w-9 p-0"
+          className="h-9 px-2 flex items-center gap-1"
         >
           <Upload className="h-4 w-4" />
+          Импорт
         </Button>
 
         <Button
           variant="outline"
           size="sm"
           onClick={onExportClick}
-          className="h-9 w-9 p-0"
+          className="h-9 px-2 flex items-center gap-1"
         >
           <Download className="h-4 w-4" />
+          Экспорт
         </Button>
 
         <Button
@@ -286,7 +292,6 @@ export const WorkPlanFilters = ({
 
         {useInfiniteScroll ? (
           <div className="text-sm text-gray-600 flex items-center h-9">
-            Кўрсатилмоқда:{" "}
             <span className="font-semibold text-gray-900 mx-1">
               {displayedCount}
             </span>

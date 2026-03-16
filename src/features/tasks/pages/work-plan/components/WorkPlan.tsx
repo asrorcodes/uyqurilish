@@ -32,7 +32,11 @@ import {
   type WorkUpdateRequest,
 } from "../api/workplanApi";
 
-const WorkPlan = () => {
+interface WorkPlanProps {
+  hideBuildingFilter?: boolean;
+}
+
+const WorkPlan = ({ hideBuildingFilter = false }: WorkPlanProps) => {
   const [searchParams] = useSearchParams();
   const { user } = useAuthStore();
   const isPTO = user?.roles?.includes("PTO");
@@ -421,6 +425,7 @@ const WorkPlan = () => {
           displayedCount={works.length}
           total={metadata?.total || 0}
           pageSize={pageSize}
+          hideBuildingFilter={hideBuildingFilter}
         />
       </div>
 
