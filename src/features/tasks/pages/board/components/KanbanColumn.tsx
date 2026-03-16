@@ -284,7 +284,8 @@ export const KanbanColumn = memo(
             <span className="inline-flex items-center justify-center rounded-full bg-gray-200 text-gray-700 text-xs font-semibold min-w-[24px] h-6">
               {total != null ? `${works.length} / ${total}` : works.length}
             </span>
-            {status === "CREATED" && onAddNew && (
+           
+            {status === "CREATED" && onAddNew && !isWarehouseman && (
               <button
                 onClick={(e) => {
                   e.stopPropagation();
@@ -322,6 +323,21 @@ export const KanbanColumn = memo(
                 </span>
               </button>
             )}
+             {status === "CREATED" &&
+              !isWarehouseman &&
+              onCategoryFilterChange && (
+                <span className="ml-1 inline-flex items-center px-2 py-0.5 rounded-full bg-gray-100 border border-gray-200 text-[11px] text-gray-600">
+                  {selectedCategoryIds.length === 0
+                    ? "Категория: Барча"
+                    : selectedCategoryIds.length === 1
+                      ? `Категория: ${
+                          categories.find(
+                            (c) => c.id === selectedCategoryIds[0],
+                          )?.name ?? ""
+                        }`
+                      : `Категория: ${selectedCategoryIds.length} та`}
+                </span>
+              )}
             {status === "CREATED" &&
               !isWarehouseman &&
               onCategoryFilterChange && (
