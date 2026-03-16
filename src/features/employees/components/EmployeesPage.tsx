@@ -141,7 +141,8 @@ const EmployeesPage = () => {
         .filter((r) => !EXCLUDED_ROLES.includes(r.name))
         .map((r) => ({
           label: getRoleLabelByRoleName(r.name),
-          value: getBackendRoleName(r.name),
+          value: String(r.id),
+          name: getBackendRoleName(r.name),
         })),
     [filteredRoles],
   );
