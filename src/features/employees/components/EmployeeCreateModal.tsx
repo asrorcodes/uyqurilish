@@ -29,7 +29,7 @@ interface EmployeeCreateModalProps {
   modalData: EmployeeCreateRequest;
   onModalDataChange: (data: EmployeeCreateRequest) => void;
   buildingOptions: Array<{ label: string; value: string }>;
-  roleOptions: Array<{ label: string; value: string }>;
+  roleOptions: Array<{ label: string; value: string; name: string }>;
   onCreate: () => void;
   onEdit?: () => void;
   onDelete?: () => void;
@@ -102,7 +102,7 @@ const EmployeeCreateModalComponent = ({
         ...modalData,
         roles: vals.map((v) => ({
           id: v,
-          name: roleOptions.find((role) => role.value === v)?.label || "",
+          name: roleOptions.find((role) => role.value === v)?.name || "",
         })),
       });
     },
