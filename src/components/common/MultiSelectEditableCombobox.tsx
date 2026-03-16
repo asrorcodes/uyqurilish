@@ -89,7 +89,11 @@ export function MultiSelectEditableCombobox({
             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-full p-0" align="start">
+        <PopoverContent
+          className="w-full p-0"
+          align="start"
+          onWheel={(e) => e.stopPropagation()}
+        >
           <div className="flex flex-col">
             {/* Search Input */}
             <div className="p-2 border-b">
@@ -113,7 +117,7 @@ export function MultiSelectEditableCombobox({
             </div>
 
             {/* Options List */}
-            <div className="max-h-64 overflow-auto">
+            <div className="max-h-64 overflow-y-auto overscroll-contain pointer-events-auto">
               {filteredOptions.length === 0 ? (
                 <div className="p-4 text-sm text-center text-gray-500">
                   <div>{emptyMessage}</div>

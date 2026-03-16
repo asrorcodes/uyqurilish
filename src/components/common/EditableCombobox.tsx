@@ -68,7 +68,12 @@ export function EditableCombobox({
   }, [open]);
 
   const handleSelect = (selectedValue: string) => {
-    onChange(selectedValue);
+    // If clicking already selected item, unselect it
+    if (selectedValue === value) {
+      onChange("");
+    } else {
+      onChange(selectedValue);
+    }
     setOpen(false);
     setSearchValue("");
   };
@@ -131,7 +136,7 @@ export function EditableCombobox({
 
           {/* Options List - Scrollable */}
           <div
-            className="overflow-y-auto overflow-x-hidden"
+            className="overflow-y-auto overflow-x-hidden overscroll-contain pointer-events-auto"
             style={{
               maxHeight: "256px",
               minHeight: 0,

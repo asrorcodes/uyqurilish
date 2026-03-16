@@ -12,8 +12,8 @@ const PAGE_SIZE = 20;
 export interface UseFinanceTransactionsFilters {
   search: string;
   filterType: string | null;
-  filterMoneyTypeId: number | null;
-  filterBuildingId: number | null;
+  filterMoneyTypeIds: number[];
+  filterBuildingIds: number[];
   filterStatus: string | null;
   filterFrom: string;
   filterTo: string;
@@ -33,8 +33,8 @@ export const useFinanceTransactions = (
       PAGE_SIZE,
       filters.search,
       filters.filterType,
-      filters.filterMoneyTypeId,
-      filters.filterBuildingId,
+      filters.filterMoneyTypeIds,
+      filters.filterBuildingIds,
       filters.filterStatus,
       filters.filterFrom,
       filters.filterTo,
@@ -44,8 +44,8 @@ export const useFinanceTransactions = (
     [
       filters.search,
       filters.filterType,
-      filters.filterMoneyTypeId,
-      filters.filterBuildingId,
+      filters.filterMoneyTypeIds,
+      filters.filterBuildingIds,
       filters.filterStatus,
       filters.filterFrom,
       filters.filterTo,
@@ -69,8 +69,8 @@ export const useFinanceTransactions = (
         size: PAGE_SIZE,
         search: filters.search.trim() || undefined,
         type: filters.filterType as "INCOME" | "EXPENSE" | null,
-        moneyTypeId: filters.filterMoneyTypeId,
-        buildingId: filters.filterBuildingId,
+        moneyTypeIds: filters.filterMoneyTypeIds,
+        buildingIds: filters.filterBuildingIds,
         status: filters.filterStatus as
           | "ACCEPTED"
           | "PENDING"

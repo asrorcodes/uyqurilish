@@ -19,7 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Upload, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
 import { EditableCombobox } from "@/components/common/EditableCombobox";
 import type { TransactionItem } from "../types";
@@ -159,17 +159,6 @@ export const TransactionDialog = ({
       setMoneyTypeId(null);
     }
   }, [open, initialData, moneyTypes]);
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files) {
-      const filesArray = Array.from(e.target.files);
-      setSelectedFiles((prev) => [...prev, ...filesArray]);
-    }
-  };
-
-  const handleRemoveFile = (index: number) => {
-    setSelectedFiles((prev) => prev.filter((_, i) => i !== index));
-  };
 
   const handleSubmit = async () => {
     // Validation
@@ -360,33 +349,18 @@ export const TransactionDialog = ({
                 >
                   Obyekt
                 </Label>
-                <Select
-                  value={buildingId !== null ? buildingId.toString() : "none"}
-                  onValueChange={(value) => {
-                    if (value === "none") {
-                      setBuildingId(null);
-                    } else {
-                      setBuildingId(Number(value));
-                    }
-                  }}
-                >
-                  <SelectTrigger id="building" className="h-8 text-sm">
-                    <SelectValue placeholder="Tanlang" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">
-                      <span className="text-gray-400 italic">Tanlanmagan</span>
-                    </SelectItem>
-                    {buildings.map((building) => (
-                      <SelectItem
-                        key={building.id}
-                        value={building.id.toString()}
-                      >
-                        {building.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <EditableCombobox
+                  value={buildingId !== null ? buildingId.toString() : ""}
+                  options={buildings.map((b) => ({
+                    label: b.name,
+                    value: String(b.id),
+                  }))}
+                  onChange={(value) =>
+                    setBuildingId(value ? Number(value) : null)
+                  }
+                  placeholder="Tanlang"
+                  allowCustomValue={false}
+                />
               </div>
 
               <div className="space-y-1.5">
@@ -396,34 +370,22 @@ export const TransactionDialog = ({
                 >
                   Mas'ul shaxs
                 </Label>
-                <Select
+                <EditableCombobox
                   value={
                     responsiblePersonId !== null
                       ? responsiblePersonId.toString()
-                      : "none"
+                      : ""
                   }
-                  onValueChange={(value) => {
-                    if (value === "none") {
-                      setResponsiblePersonId(null);
-                    } else {
-                      setResponsiblePersonId(Number(value));
-                    }
-                  }}
-                >
-                  <SelectTrigger id="responsible" className="h-8 text-sm">
-                    <SelectValue placeholder="Tanlang" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">
-                      <span className="text-gray-400 italic">Tanlanmagan</span>
-                    </SelectItem>
-                    {responsiblePersons.map((person) => (
-                      <SelectItem key={person.id} value={person.id.toString()}>
-                        {person.fullName}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  options={responsiblePersons.map((p) => ({
+                    label: p.fullName,
+                    value: String(p.id),
+                  }))}
+                  onChange={(value) =>
+                    setResponsiblePersonId(value ? Number(value) : null)
+                  }
+                  placeholder="Tanlang"
+                  allowCustomValue={false}
+                />
               </div>
             </div>
 
@@ -474,91 +436,6 @@ export const TransactionDialog = ({
             </div>
 
             <div className="flex items-center justify-between">
-              {/* File Upload - Faqat create mode'da */}
-              {!isEditMode && (
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-medium text-gray-600">
-                    Chek/Hujjat
-                  </Label>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        document.getElementById("file-input")?.click()
-                      }
-                      className="h-7 text-xs px-3"
-                    >
-                      <Upload className="w-3 h-3 mr-1.5" />
-                      Fayl tanlash
-                    </Button>
-                    <input
-                      id="file-input"
-                      type="file"
-                      multiple
-                      onChange={handleFileChange}
-                      className="hidden"
-                      accept="image/*,.pdf,.doc,.docx"
-                    />
-                    {selectedFiles.length > 0 && (
-                      <span className="text-xs text-gray-500">
-                        {selectedFiles.length} ta fayl
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Yuklangan fayllar ro'yxati */}
-                  {selectedFiles.length > 0 && (
-                    <div className="space-y-1 mt-2">
-                      {selectedFiles.map((file, index) => (
-                        <div
-                          key={index}
-                          className="flex items-center justify-between bg-green-50 border border-green-200 rounded-lg px-2.5 py-1.5 group"
-                        >
-                          <div className="flex items-center gap-2 flex-1 min-w-0">
-                            <div className="flex-shrink-0 w-6 h-6 bg-green-500 rounded-md flex items-center justify-center">
-                              <svg
-                                className="w-3.5 h-3.5 text-white"
-                                fill="currentColor"
-                                viewBox="0 0 20 20"
-                              >
-                                <path
-                                  fillRule="evenodd"
-                                  d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                                  clipRule="evenodd"
-                                />
-                              </svg>
-                            </div>
-                            <span className="text-xs text-gray-700 truncate font-medium">
-                              {file.name}
-                            </span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveFile(index)}
-                            className="flex-shrink-0 w-5 h-5 flex items-center justify-center rounded hover:bg-red-100 transition-colors opacity-0 group-hover:opacity-100"
-                          >
-                            <svg
-                              className="w-3.5 h-3.5 text-red-600"
-                              fill="none"
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M6 18L18 6M6 6l12 12"
-                              />
-                            </svg>
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
               {/* Date Time */}
               <div className="space-y-1.5">
                 <Label

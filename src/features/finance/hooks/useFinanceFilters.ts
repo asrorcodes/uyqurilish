@@ -3,8 +3,8 @@ import { useState, useEffect } from "react";
 interface FinanceFilters {
   search: string;
   filterType: string | null;
-  filterMoneyTypeId: number | null;
-  filterBuildingId: number | null;
+  filterMoneyTypeIds: number[];
+  filterBuildingIds: number[];
   filterStatus: string | null;
   filterFrom: string;
   filterTo: string;
@@ -21,12 +21,16 @@ const getInitialFilters = (): FinanceFilters => {
       return {
         search: parsed.search || "",
         filterType: parsed.filterType || null,
-        filterMoneyTypeId: parsed.filterMoneyTypeId
-          ? Number(parsed.filterMoneyTypeId)
-          : null,
-        filterBuildingId: parsed.filterBuildingId
-          ? Number(parsed.filterBuildingId)
-          : null,
+        filterMoneyTypeIds: Array.isArray(parsed.filterMoneyTypeIds)
+          ? parsed.filterMoneyTypeIds.map(Number)
+          : parsed.filterMoneyTypeId
+            ? [Number(parsed.filterMoneyTypeId)]
+            : [],
+        filterBuildingIds: Array.isArray(parsed.filterBuildingIds)
+          ? parsed.filterBuildingIds.map(Number)
+          : parsed.filterBuildingId
+            ? [Number(parsed.filterBuildingId)]
+            : [],
         filterStatus: parsed.filterStatus || null,
         filterFrom: parsed.filterFrom || "",
         filterTo: parsed.filterTo || "",
@@ -41,8 +45,8 @@ const getInitialFilters = (): FinanceFilters => {
   return {
     search: "",
     filterType: null,
-    filterMoneyTypeId: null,
-    filterBuildingId: null,
+    filterMoneyTypeIds: [],
+    filterBuildingIds: [],
     filterStatus: null,
     filterFrom: "",
     filterTo: "",
@@ -56,11 +60,11 @@ export const useFinanceFilters = () => {
   const [filterType, setFilterType] = useState<string | null>(
     initialFilters.filterType,
   );
-  const [filterMoneyTypeId, setFilterMoneyTypeId] = useState<number | null>(
-    initialFilters.filterMoneyTypeId,
+  const [filterMoneyTypeIds, setFilterMoneyTypeIds] = useState<number[]>(
+    initialFilters.filterMoneyTypeIds,
   );
-  const [filterBuildingId, setFilterBuildingId] = useState<number | null>(
-    initialFilters.filterBuildingId,
+  const [filterBuildingIds, setFilterBuildingIds] = useState<number[]>(
+    initialFilters.filterBuildingIds,
   );
   const [filterStatus, setFilterStatus] = useState<string | null>(
     initialFilters.filterStatus,
@@ -77,8 +81,8 @@ export const useFinanceFilters = () => {
       const filtersToSave = {
         search,
         filterType,
-        filterMoneyTypeId,
-        filterBuildingId,
+        filterMoneyTypeIds,
+        filterBuildingIds,
         filterStatus,
         filterFrom,
         filterTo,
@@ -91,8 +95,8 @@ export const useFinanceFilters = () => {
   }, [
     search,
     filterType,
-    filterMoneyTypeId,
-    filterBuildingId,
+    filterMoneyTypeIds,
+    filterBuildingIds,
     filterStatus,
     filterFrom,
     filterTo,
@@ -101,8 +105,8 @@ export const useFinanceFilters = () => {
 
   const clearFilters = () => {
     setFilterType(null);
-    setFilterMoneyTypeId(null);
-    setFilterBuildingId(null);
+    setFilterMoneyTypeIds([]);
+    setFilterBuildingIds([]);
     setFilterStatus(null);
     setFilterFrom("");
     setFilterTo("");
@@ -111,8 +115,8 @@ export const useFinanceFilters = () => {
 
   const hasActiveFilters = !!(
     filterType ||
-    filterMoneyTypeId ||
-    filterBuildingId ||
+    (filterMoneyTypeIds && filterMoneyTypeIds.length > 0) ||
+    (filterBuildingIds && filterBuildingIds.length > 0) ||
     filterStatus ||
     filterFrom ||
     filterTo ||
@@ -124,10 +128,10 @@ export const useFinanceFilters = () => {
     setSearch,
     filterType,
     setFilterType,
-    filterMoneyTypeId,
-    setFilterMoneyTypeId,
-    filterBuildingId,
-    setFilterBuildingId,
+    filterMoneyTypeIds,
+    setFilterMoneyTypeIds,
+    filterBuildingIds,
+    setFilterBuildingIds,
     filterStatus,
     setFilterStatus,
     filterFrom,

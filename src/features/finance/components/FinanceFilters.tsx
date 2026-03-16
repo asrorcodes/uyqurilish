@@ -31,10 +31,10 @@ interface FinanceFiltersProps {
   onSearchChange: (value: string) => void;
   filterType: string | null;
   onFilterTypeChange: (value: string | null) => void;
-  filterMoneyTypeId: number | null;
-  onFilterMoneyTypeIdChange: (value: number | null) => void;
-  filterBuildingId: number | null;
-  onFilterBuildingIdChange: (value: number | null) => void;
+  filterMoneyTypeIds: number[];
+  onFilterMoneyTypeIdsChange: (values: number[]) => void;
+  filterBuildingIds: number[];
+  onFilterBuildingIdsChange: (values: number[]) => void;
   filterStatus: string | null;
   onFilterStatusChange: (value: string | null) => void;
   filterFrom: string;
@@ -65,10 +65,10 @@ export const FinanceFilters = ({
   onSearchChange,
   filterType,
   onFilterTypeChange,
-  filterMoneyTypeId,
-  onFilterMoneyTypeIdChange,
-  filterBuildingId,
-  onFilterBuildingIdChange,
+  filterMoneyTypeIds,
+  onFilterMoneyTypeIdsChange,
+  filterBuildingIds,
+  onFilterBuildingIdsChange,
   filterFrom,
   onFilterFromChange,
   filterTo,
@@ -201,44 +201,41 @@ export const FinanceFilters = ({
           </Select>
 
           {/* MoneyType Filter */}
-          <Select
-            value={filterMoneyTypeId?.toString() || "all"}
-            onValueChange={(value) =>
-              onFilterMoneyTypeIdChange(value === "all" ? null : Number(value))
-            }
-          >
-            <SelectTrigger className="h-9 w-[90px] flex-shrink-0">
-              <SelectValue placeholder="Валюта" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Валюта</SelectItem>
-              {moneyTypes.map((money) => (
-                <SelectItem key={money.id} value={money.id.toString()}>
-                  {money.code}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className="w-[120px] flex-shrink-0">
+            <MultiSelectEditableCombobox
+              values={filterMoneyTypeIds.map(String)}
+              options={moneyTypes.map((money) => ({
+                label: money.code,
+                value: String(money.id),
+              }))}
+              onChange={(values) =>
+                onFilterMoneyTypeIdsChange(values.map(Number))
+              }
+              placeholder="Валюта"
+              searchPlaceholder="Валюта қидириш..."
+              allowCustomValue={false}
+            />
+          </div>
 
           {/* Building Filter */}
-          <Select
-            value={filterBuildingId?.toString() || "all"}
-            onValueChange={(value) =>
-              onFilterBuildingIdChange(value === "all" ? null : Number(value))
-            }
-          >
-            <SelectTrigger className="h-9 w-[90px] flex-shrink-0">
-              <SelectValue placeholder="Объект" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Объект</SelectItem>
-              {buildings.map((building) => (
-                <SelectItem key={building.id} value={building.id.toString()}>
-                  {building.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className="w-[120px] flex-shrink-0">
+            <MultiSelectEditableCombobox
+              values={filterBuildingIds.map(String)}
+              options={[
+                { label: "Бошқа", value: "-1" },
+                ...buildings.map((building) => ({
+                  label: building.name,
+                  value: String(building.id),
+                })),
+              ]}
+              onChange={(values) =>
+                onFilterBuildingIdsChange(values.map(Number))
+              }
+              placeholder="Объект"
+              searchPlaceholder="Объект қидириш..."
+              allowCustomValue={false}
+            />
+          </div>
 
           {/* Tags Filter */}
           <div className="w-[180px] flex-shrink-0">

@@ -1,4 +1,11 @@
-import { useState, useEffect, useCallback, lazy, Suspense } from "react";
+import {
+  useState,
+  useEffect,
+  useCallback,
+  useRef,
+  lazy,
+  Suspense,
+} from "react";
 import {
   useParams,
   useNavigate,
@@ -12,12 +19,13 @@ import {
   Plus,
   Trash2,
   Edit,
-  Image as ImageIcon,
+  ImagePlus,
   LayoutGrid,
   Package,
   LogOut,
   BarChart2,
   FileStack,
+  Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAppToast } from "@/components/common/Toast";
@@ -27,6 +35,7 @@ import {
   buildingDelete,
   buildingUpdate,
   buildingGet,
+  uploadFiles,
 } from "../api/buildingApi";
 import type { BuildingItem, BuildingUpdateRequest } from "../types/building";
 import { getBuildingDocumentsByCategory } from "../types/building";
@@ -54,6 +63,7 @@ import TasksBoardPage from "@/features/tasks/pages/board/components/TasksBoardPa
 import WorkPlan from "@/features/tasks/pages/work-plan/components/WorkPlan";
 import { BuildingReportsTab } from "./BuildingReportsTab";
 import { BuildingDocumentsTab } from "./BuildingDocumentsTab";
+import { BuildingStatsHeader } from "./BuildingStatsHeader";
 import { useResourcesTab } from "@/features/resources/hooks/useResourcesTab";
 import { ResourcesPageLoadingState } from "@/features/resources/components/ResourcesPageLoadingState";
 import { cn } from "@/lib/utils";
@@ -84,14 +94,38 @@ const BuildingSectionCard = ({
   isAccountant,
   onEdit,
   onClick,
+  onUploadSuccess,
 }: {
   section: BuildingSection;
   isAccountant?: boolean;
   onEdit: (s: BuildingSection) => void;
   onClick: () => void;
+  onUploadSuccess?: () => void;
 }) => {
   const [activeSlide, setActiveSlide] = useState(0);
   const [api, setApi] = useState<CarouselApi>();
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleFileClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploading(true);
+    try {
+      await uploadFiles("BUILDING_SECTION", section.id, [file]);
+      onUploadSuccess?.();
+    } catch (error) {
+      console.error("Error uploading image:", error);
+    } finally {
+      setIsUploading(false);
+    }
+  };
 
   useEffect(() => {
     if (!api) return;
@@ -151,9 +185,25 @@ const BuildingSectionCard = ({
             </CarouselContent>
           </Carousel>
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center text-gray-400 bg-gray-50">
-            <ImageIcon className="w-10 h-10 opacity-20 mb-2" />
-            <span className="text-sm font-medium">Расм йўқ</span>
+          <div
+            className="w-full h-full flex flex-col items-center justify-center text-gray-400 bg-gray-50 hover:bg-gray-100 transition-colors"
+            onClick={handleFileClick}
+          >
+            <input
+              type="file"
+              ref={fileInputRef}
+              className="hidden"
+              accept="image/*"
+              onChange={handleFileChange}
+            />
+            {isUploading ? (
+              <Loader2 className="w-10 h-10 animate-spin text-blue-500" />
+            ) : (
+              <>
+                <ImagePlus className="w-10 h-10 opacity-20 mb-2" />
+                <span className="text-sm font-medium">Расм қўшиш</span>
+              </>
+            )}
           </div>
         )}
 
@@ -471,8 +521,16 @@ const BuildingDetailPage = () => {
       <div className="flex-1 py-2 px-6">
         {/* Sections / Board / Resources (PTO tabs) */}
         <div>
-          <div className="flex flex-wrap items-center justify-between gap-4 mb-1">
-            <div className="flex flex-wrap items-center gap-2">
+          <div
+            className={cn(
+              "flex flex-wrap items-center justify-between gap-4 mb-2 pb-1",
+              !isPTO && "border-b border-gray-200",
+            )}
+          >
+            <div className="flex flex-wrap items-center gap-2 flex-1">
+              {building && !isPTO && (
+                <BuildingStatsHeader building={building} className="w-full" />
+              )}
               {isPTO && (
                 <>
                   <Button
@@ -637,6 +695,7 @@ const BuildingDetailPage = () => {
                       section={section}
                       isAccountant={isAccountant}
                       onEdit={handleEditSection}
+                      onUploadSuccess={loadSections}
                       onClick={() =>
                         navigate(
                           `/objects/${buildingId}/sections/${section.id}`,

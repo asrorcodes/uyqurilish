@@ -66,32 +66,17 @@ export const useFinanceTableConfig = ({
         id: "type",
         label: "Тури",
         accessor: "type",
-        width: 5,
+        width: 2,
         sortable: true,
-        editable: true,
-        render: (value: string, row: TransactionItem) => {
-          const isEditing = modifiedRows.includes(row.id);
-
-          if (isEditing) {
-            return (
-              <select
-                value={value || "INCOME"}
-                onChange={(e) => onCellEdit(row.id, "type", e.target.value)}
-                className="w-full border rounded px-2 py-1 text-xs"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <option value="INCOME">Kirim</option>
-                <option value="EXPENSE">Chiqim</option>
-              </select>
-            );
-          }
-
+        editable: false,
+        resizable: false,
+        render: (value: string) => {
           return (
             <div className="flex items-center justify-center">
               {value === "INCOME" ? (
-                <ArrowUp className="w-5 h-5 text-green-600" />
+                <ArrowDown className="w-5 h-5 text-green-600 " />
               ) : (
-                <ArrowDown className="w-5 h-5 text-red-600" />
+                <ArrowUp className="w-5 h-5 text-red-600" />
               )}
             </div>
           );
