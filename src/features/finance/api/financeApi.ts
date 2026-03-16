@@ -255,3 +255,51 @@ export const confirmExcelImport = async (
   });
   return res.data;
 };
+// POST - Excel faylni yuklab olish
+export const transactionsExportExcel = async (
+  params: TransactionsParams,
+  fileName: string = "transactions.xlsx",
+): Promise<void> => {
+  const query = new URLSearchParams();
+
+  if (params.search && params.search.trim() !== "")
+    query.append("search", params.search);
+  if (params.type) query.append("type", params.type);
+  if (params.moneyTypeIds && params.moneyTypeIds.length > 0) {
+    params.moneyTypeIds.forEach((id) => {
+      query.append("moneyTypeId", String(id));
+    });
+  }
+  if (params.buildingIds && params.buildingIds.length > 0) {
+    params.buildingIds.forEach((id) => {
+      query.append("buildingId", String(id));
+    });
+  }
+  if (params.userId) query.append("userId", String(params.userId));
+  if (params.status) query.append("status", params.status);
+  if (params.from) query.append("from", params.from);
+  if (params.to) query.append("to", params.to);
+  if (params.tagIds && params.tagIds.length > 0) {
+    params.tagIds.forEach((id) => {
+      query.append("tagsId", String(id));
+    });
+  }
+  query.append("fileName", fileName);
+
+  const res = await api.post(
+    `/accountant/transactions/excel?${query.toString()}`,
+    {},
+    {
+      responseType: "blob",
+    },
+  );
+
+  // Faylni yuklab olish
+  const url = window.URL.createObjectURL(new Blob([res.data]));
+  const link = document.createElement("a");
+  link.href = url;
+  link.setAttribute("download", fileName);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+};
