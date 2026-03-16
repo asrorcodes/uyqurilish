@@ -58,6 +58,7 @@ interface FinanceFiltersProps {
   onPageChange?: (page: number) => void;
   onSizeChange?: (size: number) => void;
   onImportExcelClick?: () => void;
+  onExportExcelClick?: () => void;
 }
 
 export const FinanceFilters = ({
@@ -89,6 +90,7 @@ export const FinanceFilters = ({
   onPageChange,
   onSizeChange,
   onImportExcelClick,
+  onExportExcelClick,
 }: FinanceFiltersProps) => {
   const [dateRangeOpen, setDateRangeOpen] = useState(false);
 
@@ -332,6 +334,18 @@ export const FinanceFilters = ({
             >
               <Upload size={18} />
               <span className="hidden sm:inline">Excel импорт</span>
+            </Button>
+          )}
+
+          {/* Export Excel Button */}
+          {onExportExcelClick && (
+            <Button
+              variant="outline"
+              onClick={onExportExcelClick}
+              className="flex items-center gap-2 h-9 px-4 shadow-sm flex-shrink-0 text-[#107c10] border-[#107c10] hover:bg-green-50"
+            >
+              <Upload size={18} className="rotate-180" />
+              <span className="hidden sm:inline">Excel экспорт</span>
             </Button>
           )}
         </div>

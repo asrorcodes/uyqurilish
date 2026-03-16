@@ -39,6 +39,7 @@ import {
   transactionCreate,
   transactionUpdate,
   transactionDelete,
+  transactionsExportExcel,
 } from "../api/financeApi";
 
 const FinancePage = () => {
@@ -415,6 +416,30 @@ const FinancePage = () => {
     setDeleteDialog({ open: false });
   }, [deleteDialog, deleteTransaction, toast]);
 
+  const handleExportExcel = useCallback(async () => {
+    try {
+      await transactionsExportExcel({
+        search: filters.search,
+        type: filters.filterType as "INCOME" | "EXPENSE" | null,
+        moneyTypeIds: filters.filterMoneyTypeIds,
+        buildingIds: filters.filterBuildingIds,
+        status: filters.filterStatus as
+          | "ACCEPTED"
+          | "PENDING"
+          | "REJECTED"
+          | null,
+        from: filters.filterFrom || null,
+        to: filters.filterTo || null,
+        tagIds: filters.filterTagIds,
+        sorts: sorts.length > 0 ? sorts : undefined,
+      });
+      toast.success("Muvaffaqiyatli", "Excel fayl yuklab olindi");
+    } catch (err: any) {
+      console.error("Export Error:", err);
+      toast.error("Xatolik", "Excel exportda xatolik yuz berdi");
+    }
+  }, [filters, sorts, toast]);
+
   const handleSortChange = useCallback(
     (newSorts: Array<{ field: string; direction: "asc" | "desc" }>) => {
       setSorts(newSorts);
@@ -584,6 +609,7 @@ const FinancePage = () => {
           onPageChange={undefined}
           onSizeChange={undefined}
           onImportExcelClick={() => setImportExcelDialogOpen(true)}
+          onExportExcelClick={handleExportExcel}
         />
       </div>
 
