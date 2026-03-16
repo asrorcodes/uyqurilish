@@ -7,7 +7,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { useLocation, useNavigate } from "react-router-dom";
-import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { useNotificationBell } from "./hooks";
 import { markNotificationRead } from "./api";
 
@@ -16,8 +15,6 @@ export const NotificationBell = memo(function NotificationBell() {
     useNotificationBell();
   const navigate = useNavigate();
   const location = useLocation();
-  const { user } = useAuthStore();
-  const isPTO = user?.roles?.includes("PTO");
   const [popoverOpen, setPopoverOpen] = useState(false);
 
   const hasError = status === "error";
@@ -79,7 +76,8 @@ export const NotificationBell = memo(function NotificationBell() {
                   if (fromQuery) {
                     currentBuildingId = fromQuery;
                   } else {
-                    const match = location.pathname.match(/^\/objects\/(\d+)/);
+                    // App subpathda bo'lsa ham (masalan, /erp/objects/123) ishlashi uchun
+                    const match = location.pathname.match(/\/objects\/(\d+)/);
                     if (match) {
                       currentBuildingId = match[1] ?? null;
                     } else if (typeof window !== "undefined") {
@@ -94,16 +92,19 @@ export const NotificationBell = memo(function NotificationBell() {
                       }
                     }
                   }
+                  // Debug: obyekt kontekstidan buildingId aniqlash
+                  // eslint-disable-next-line no-console
+                  console.log("[NotificationBell] resolved currentBuildingId:", {
+                    fromQuery,
+                    pathname: location.pathname,
+                    currentBuildingId,
+                  });
                 } catch {
                   currentBuildingId = null;
                 }
 
-                const idForPatch =
-                  sourceId != null && Number.isFinite(sourceId)
-                    ? sourceId
-                    : typeof (n.raw as any)?.id === "number"
-                      ? (n.raw as any).id
-                      : Number(n.id);
+                // Notification'ni o'qilgan deb belgilash uchun faqat NotificationMessage.id dan foydalanamiz
+                const idForPatch = Number(n.id);
 
                 const handleClick = (e: React.MouseEvent) => {
                   e.preventDefault();
@@ -126,24 +127,49 @@ export const NotificationBell = memo(function NotificationBell() {
                     : undefined;
 
                   const doNavigate = () => {
+                    // Backend'dan kelgan buildingId (agar bo'lsa) — obyekt board'iga o'tish uchun ustuvor
+                    const payloadBuildingId = (n.raw as any)?.buildingId as
+                      | number
+                      | string
+                      | undefined;
+                    const targetBuildingId =
+                      payloadBuildingId != null
+                        ? String(payloadBuildingId)
+                        : currentBuildingId;
+
                     if (url.startsWith("/tasks/board/created-work") && sourceId) {
-                      if (isPTO && currentBuildingId) {
+                      if (targetBuildingId) {
+                        // eslint-disable-next-line no-console
+                        console.log(
+                          "[NotificationBell] navigating to objects board (created-work)",
+                          { targetBuildingId, sourceId, boardState },
+                        );
                         navigate(
-                          `/objects/${currentBuildingId}?tab=board&buildingId=${currentBuildingId}`,
+                          `/objects/${targetBuildingId}?tab=board&buildingId=${targetBuildingId}`,
                           {
                             state: boardState,
                           },
                         );
                       } else {
+                        // eslint-disable-next-line no-console
+                        console.log("[NotificationBell] navigating to /tasks/board (created-work)", {
+                          sourceId,
+                          boardState,
+                        });
                         navigate("/tasks/board", { state: boardState });
                       }
                       return;
                     }
 
                     if (url.startsWith("/tasks/board/movetoprogress") && sourceId) {
-                      if (isPTO && currentBuildingId) {
+                      if (targetBuildingId) {
+                        // eslint-disable-next-line no-console
+                        console.log(
+                          "[NotificationBell] navigating to objects board (movetoprogress)",
+                          { targetBuildingId, sourceId, boardState },
+                        );
                         navigate(
-                          `/objects/${currentBuildingId}?tab=board&buildingId=${currentBuildingId}`,
+                          `/objects/${targetBuildingId}?tab=board&buildingId=${targetBuildingId}`,
                           {
                             state: boardState,
                           },
@@ -155,14 +181,24 @@ export const NotificationBell = memo(function NotificationBell() {
                     }
 
                     if (url.startsWith("/tasks/board/closed-work") && sourceId) {
-                      if (isPTO && currentBuildingId) {
+                      if (targetBuildingId) {
+                        // eslint-disable-next-line no-console
+                        console.log(
+                          "[NotificationBell] navigating to objects board (closed-work)",
+                          { targetBuildingId, sourceId, boardState },
+                        );
                         navigate(
-                          `/objects/${currentBuildingId}?tab=board&buildingId=${currentBuildingId}`,
+                          `/objects/${targetBuildingId}?tab=board&buildingId=${targetBuildingId}`,
                           {
-                          state: boardState,
+                            state: boardState,
                           },
                         );
                       } else {
+                        // eslint-disable-next-line no-console
+                        console.log(
+                          "[NotificationBell] navigating to /tasks/board (closed-work)",
+                          { sourceId, boardState },
+                        );
                         navigate("/tasks/board", { state: boardState });
                       }
                       return;
