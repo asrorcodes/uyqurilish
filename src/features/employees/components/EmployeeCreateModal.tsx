@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/select";
 import { PhoneNumberInput } from "@/components/common/inputs/PhoneNumberInput";
 import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
+import { EditableCombobox } from "@/components/common/EditableCombobox";
 import type { EmployeeCreateRequest } from "../types";
 import FormattedNumberInput from "@/components/common/inputs/FormattedNumberInput";
 
@@ -96,14 +97,19 @@ const EmployeeCreateModalComponent = ({
     [modalData, onModalDataChange],
   );
 
-  const handleRolesChange = useCallback(
-    (vals: string[]) => {
+  const handleRoleChange = useCallback(
+    (val: string) => {
       onModalDataChange({
         ...modalData,
-        roles: vals.map((v) => ({
-          id: v,
-          name: roleOptions.find((role) => role.value === v)?.name || "",
-        })),
+        roles: val
+          ? [
+              {
+                id: val,
+                name:
+                  roleOptions.find((role) => role.value === val)?.name || "",
+              },
+            ]
+          : [],
       });
     },
     [modalData, onModalDataChange, roleOptions],
@@ -130,8 +136,8 @@ const EmployeeCreateModalComponent = ({
     setShowPassword((prev) => !prev);
   }, []);
 
-  const roleValues = useMemo(
-    () => modalData.roles.map((role) => String(role.id)),
+  const roleValue = useMemo(
+    () => (modalData.roles.length > 0 ? String(modalData.roles[0].id) : ""),
     [modalData.roles],
   );
 
@@ -139,6 +145,15 @@ const EmployeeCreateModalComponent = ({
     () => modalData.buildingIds.map((id) => String(id)),
     [modalData.buildingIds],
   );
+
+  const isFormValid = useMemo(() => {
+    return (
+      modalData.fullName?.trim() &&
+      modalData.phoneNumber?.trim() &&
+      modalData.roles.length > 0 &&
+      (isEditMode || modalData.password?.trim())
+    );
+  }, [modalData, isEditMode]);
 
   const handleSubmit = isEditMode && onEdit ? onEdit : onCreate;
 
@@ -167,13 +182,15 @@ const EmployeeCreateModalComponent = ({
             </div>
 
             <div>
-              <Label htmlFor="buildings">Роллар</Label>
+              <Label htmlFor="buildings">
+                Роллар <span className="text-red-500">*</span>
+              </Label>
               <div className="mt-1">
-                <MultiSelectEditableCombobox
-                  values={roleValues}
+                <EditableCombobox
+                  value={roleValue}
                   options={roleOptions}
-                  onChange={handleRolesChange}
-                  placeholder="Роллар"
+                  onChange={handleRoleChange}
+                  placeholder="Рол"
                   searchPlaceholder="Қидириш..."
                   allowCustomValue={false}
                 />
@@ -306,6 +323,7 @@ const EmployeeCreateModalComponent = ({
             </Button>
             <Button
               onClick={handleSubmit}
+              disabled={!isFormValid}
               className="bg-[#635bff] hover:bg-[#7200e0] text-white w-full sm:w-auto mb-2 sm:mb-0"
             >
               {isEditMode ? "Сақлаш" : "Қўшиш"}
