@@ -14,6 +14,8 @@ interface CreateWorkPlanDialogProps {
   buildingSections: BuildingSection[];
   categories: { label: string; value: string }[];
   units: { label: string; value: string }[];
+  initialBuildingSectionId?: number | null;
+  hideBuildingSectionSelect?: boolean;
   resources?: Array<{
     id: number;
     name: string;
@@ -45,6 +47,8 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
   buildingSections,
   categories,
   units,
+  initialBuildingSectionId = null,
+  hideBuildingSectionSelect = false,
   initialData = null,
 }) => {
   const isEditMode = !!initialData;
@@ -117,6 +121,13 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
       setNextId(-1); // Yangi qo'shiladigan itemlar uchun manfiy ID boshlanadi
     }
   }, [initialData]);
+
+  // Yangi ish yaratishda, agar tashqaridan bo'lim ID berilgan bo'lsa, shu bo'limni default sifatida o'rnatish
+  useEffect(() => {
+    if (!initialData && initialBuildingSectionId != null) {
+      setBuildingSectionId(initialBuildingSectionId);
+    }
+  }, [initialBuildingSectionId, initialData]);
 
   const handleAddRow = () => {
     const newResource: SubResource = {
@@ -276,23 +287,27 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
         <div className="flex-1 overflow-y-auto px-6 py-6">
           {/* First Row */}
           <div className="grid grid-cols-3 gap-4 mb-6">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Бино
-              </label>
-              <select
-                value={buildingSectionId}
-                onChange={(e) => setBuildingSectionId(Number(e.target.value))}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
-              >
-                <option value={0}>Бино танланг</option>
-                {buildingSections.map((section) => (
-                  <option key={section.id} value={section.id}>
-                    {section.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+            {!hideBuildingSectionSelect && (
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Бўлим
+                </label>
+                <select
+                  value={buildingSectionId}
+                  onChange={(e) =>
+                    setBuildingSectionId(Number(e.target.value))
+                  }
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
+                >
+                  <option value={0}>Бўлим танланг</option>
+                  {buildingSections.map((section) => (
+                    <option key={section.id} value={section.id}>
+                      {section.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">

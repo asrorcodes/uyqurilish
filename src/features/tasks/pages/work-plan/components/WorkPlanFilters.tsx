@@ -43,6 +43,7 @@ interface WorkPlanFiltersProps {
   handlePageChange?: (page: number) => void;
   handlePageSizeChange?: (size: number) => void;
   hideBuildingFilter?: boolean;
+  hideSectionFilter?: boolean;
 }
 
 export const WorkPlanFilters = ({
@@ -76,6 +77,7 @@ export const WorkPlanFilters = ({
   handlePageChange,
   handlePageSizeChange,
   hideBuildingFilter = false,
+  hideSectionFilter = false,
 }: WorkPlanFiltersProps) => {
   const [dateRangeOpen, setDateRangeOpen] = useState(false);
 
@@ -154,17 +156,19 @@ export const WorkPlanFilters = ({
           </div>
         )}
 
-        <div className="w-[130px]">
-          <MultiSelectEditableCombobox
-            values={selectedSection}
-            options={sectionOptions}
-            onChange={onSectionChange}
-            placeholder="Бўлим"
-            searchPlaceholder="Қидириш..."
-            emptyMessage="Натижа топилмади"
-            allowCustomValue={false}
-          />
-        </div>
+        {!hideSectionFilter && (
+          <div className="w-[130px]">
+            <MultiSelectEditableCombobox
+              values={selectedSection}
+              options={sectionOptions}
+              onChange={onSectionChange}
+              placeholder="Бўлим"
+              searchPlaceholder="Қидириш..."
+              emptyMessage="Натижа топилмади"
+              allowCustomValue={false}
+            />
+          </div>
+        )}
 
         <div className="w-[130px]">
           <MultiSelectEditableCombobox

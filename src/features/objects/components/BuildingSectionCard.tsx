@@ -85,19 +85,6 @@ export const BuildingSectionCard = ({
       className="bg-white rounded-2xl overflow-hidden cursor-pointer group shadow-sm hover:shadow-md transition-all border border-gray-100 flex flex-col h-full relative"
     >
       <div className="relative aspect-[4/3] bg-gray-100 w-full flex-shrink-0 group-hover:opacity-95 transition-opacity overflow-hidden">
-        {!isAccountant && (
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              onEdit(section);
-            }}
-            className="absolute top-3 right-3 z-10 p-2 bg-white/80 hover:bg-white text-gray-700 hover:text-[#635bff] rounded-full backdrop-blur-md transition-all shadow-sm opacity-0 group-hover:opacity-100"
-            title="Таҳрирlash"
-          >
-            <Edit className="w-4 h-4" />
-          </button>
-        )}
-
         {images.length > 0 ? (
           <Carousel
             setApi={setApi}
@@ -156,13 +143,26 @@ export const BuildingSectionCard = ({
       </div>
 
       <div className="p-4 flex flex-col flex-1">
-        <h3
-          className="font-semibold text-lg text-gray-900 line-clamp-1"
-          title={section.name}
-        >
-          {section.name}
-        </h3>
-
+        <div className="flex items-center justify-between">
+          <h3
+            className="font-semibold text-lg text-gray-900 line-clamp-1"
+            title={section.name}
+          >
+            {section.name}
+          </h3>
+          {!isAccountant && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onEdit(section);
+              }}
+              className=" p-2 bg-white/80  text-gray-700  r"
+              title="Таҳрирlash"
+            >
+              <Edit className="w-4 h-4" />
+            </button>
+          )}
+        </div>
         <div className="mt-auto">
           <div className="flex items-center justify-between text-sm">
             <span className="text-gray-500">Умумий сумма:</span>
