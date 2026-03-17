@@ -5,6 +5,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  AlertDialogDescription,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { useEffect } from 'react';
@@ -73,6 +74,9 @@ export const ImportStep2Dialog = ({
       <AlertDialogContent className="max-w-7xl overflow-x-auto">
         <AlertDialogHeader>
           <AlertDialogTitle>{titleText}</AlertDialogTitle>
+          <AlertDialogDescription>
+            Excel файлни танланг, юкланадиган қаторларни текшириб чиқинг ва тасдиқлаш учун &quot;Юклаш&quot; тугмасини босинг.
+          </AlertDialogDescription>
         </AlertDialogHeader>
 
         <div className="mt-4 border rounded-lg p-4 bg-gray-50 text-center">

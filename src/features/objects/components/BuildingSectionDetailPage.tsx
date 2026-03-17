@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { X, FileText, Trash2, Edit, Eye, LogOut } from "lucide-react";
+import { Trash2, Edit, LogOut, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAppToast } from "@/components/common/Toast";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
@@ -12,15 +12,14 @@ import {
   updateBuildingSection,
   type BuildingSectionUpdateRequest,
 } from "@/shared/common/buildingSectionApi";
-import { deleteFile } from "../api/buildingApi";
 import type { BuildingSection } from "@/types/buildSection";
 import { BuildingSectionDialog } from "./BuildingSectionDialog";
 import { useMoneyTypes } from "@/features/employees/hooks/useEmployees";
-import { ImagePreviewDialog } from "@/features/resources/components/ImagePreviewDialog";
 import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
 import { useBuildingSection } from "@/hooks/common/useBuildingSection";
 import { useWorkPlanExcel } from "@/features/tasks/pages/work-plan/hooks/useWorkPlanExcel";
+import WorkPlan from "@/features/tasks/pages/work-plan/components/WorkPlan";
 import { ImportStep2Dialog } from "@/features/tasks/pages/work-plan/components/ImportStep2Dialog";
 import { NotificationBell } from "@/components/websocket/NotificationBell";
 
@@ -44,13 +43,6 @@ const BuildingSectionDetailPage = () => {
   const [error, setError] = useState<string | null>(null);
   const [sectionDialogOpen, setSectionDialogOpen] = useState(false);
   const [deleteSectionOpen, setDeleteSectionOpen] = useState(false);
-  const [deleteImageOpen, setDeleteImageOpen] = useState(false);
-  const [imagePath, setImagePath] = useState<string>("");
-  const [imageName, setImageName] = useState<string>("");
-
-  // Image preview states
-  const [previewImage, setPreviewImage] = useState<string | null>(null);
-  const [previewImageName, setPreviewImageName] = useState<string>("");
 
   // Import (Смета) — obyekt va bo'lim URL dan ma'lum, faqat Step2
   const [openImportStep2, setOpenImportStep2] = useState(false);
@@ -63,7 +55,7 @@ const BuildingSectionDetailPage = () => {
   );
 
   const { buildings } = useUserBuildings();
-  const { buildingSection: allBuildingSections } = useBuildingSection(null);
+  const { buildingSection: allBuildingSections } = useBuildingSection(buildingId);
 
   const refetchAfterImport = useCallback(() => {
     if (!buildingId || !sectionIdNum) return;
@@ -95,14 +87,6 @@ const BuildingSectionDetailPage = () => {
     onFileSet: setImportFile,
     onRefetch: refetchAfterImport,
   });
-
-  // Obyekt va bo'lim avtomatik tanlangan — to'g'ridan-to'g'ri Step2
-  const openImportFlow = useCallback(() => {
-    setDialogSelectedSection(
-      sectionIdNum != null ? String(sectionIdNum) : null,
-    );
-    setOpenImportStep2(true);
-  }, [sectionIdNum]);
 
   // Load building and section
   useEffect(() => {
@@ -155,21 +139,6 @@ const BuildingSectionDetailPage = () => {
     loadData();
   }, [buildingId, sectionIdNum]);
 
-  const formatFileSize = (bytes: string) => {
-    const size = parseInt(bytes);
-    if (isNaN(size)) return bytes;
-
-    if (size < 1024) return size + " B";
-    if (size < 1024 * 1024) return (size / 1024).toFixed(1) + " KB";
-    return (size / (1024 * 1024)).toFixed(1) + " MB";
-  };
-
-  const handleDeleteImage = async (filePath: string, fileName: string) => {
-    setImagePath(filePath);
-    setImageName(fileName);
-    setDeleteImageOpen(true);
-  };
-
   const handleEditSection = () => {
     setSectionDialogOpen(true);
   };
@@ -191,19 +160,6 @@ const BuildingSectionDetailPage = () => {
           error?.response?.data?.message || "Ўчиришда хатолик",
         );
       }
-    }
-  };
-
-  const confirmDeleteImage = async () => {
-    try {
-      await deleteFile(imagePath);
-      toast.success("Муваффақиятли", "Расм ўчирилди");
-      await reloadSection();
-    } catch (error: any) {
-      toast.error(
-        "Хатолик",
-        error?.response?.data?.message || "Расмни ўчиришда хатолик",
-      );
     }
   };
 
@@ -251,9 +207,6 @@ const BuildingSectionDetailPage = () => {
     );
   }
 
-  const totalFiles =
-    (section.images?.length || 0) + (section.files?.length || 0);
-
   return (
     <div className="w-full h-full flex flex-col bg-white overflow-y-auto">
       {/* Header */}
@@ -261,12 +214,19 @@ const BuildingSectionDetailPage = () => {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Button
-              variant="ghost"
+              variant="outline"
               size="sm"
-              onClick={() => navigate(`/objects/${buildingId}`)}
-              className="p-2"
+              className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
+              onClick={() => {
+                if (buildingId != null) {
+                  navigate(`/objects/${buildingId}?tab=sections`);
+                } else {
+                  navigate("/objects");
+                }
+              }}
             >
-              <X size={20} />
+              <ArrowLeft className="size-4" />
+              Орқага
             </Button>
             <div className="flex items-center gap-2 text-sm text-gray-600">
               <Link to="/objects" className="hover:text-gray-900">
@@ -286,7 +246,7 @@ const BuildingSectionDetailPage = () => {
           <div className="flex items-center gap-2">
             {!isAccountant && (
               <>
-              <NotificationBell />
+                <NotificationBell />
                 <Button
                   variant="outline"
                   size="sm"
@@ -294,7 +254,7 @@ const BuildingSectionDetailPage = () => {
                   className="flex items-center gap-2"
                 >
                   <Edit size={16} />
-                  Таҳрирлаш 
+                  Таҳрирлаш
                 </Button>
                 <Button
                   variant="outline"
@@ -341,97 +301,15 @@ const BuildingSectionDetailPage = () => {
       )}
 
       {/* Content */}
-      <div className="flex-1 p-6 space-y-6">
-        {/* Title and Document Count */}
+      <div className="flex-1 px-2 space-y-6">
+        {/* Title and Actions */}
         {isPTO && (
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">
-              {section.name}
-            </h1>
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300 mr-2"
-              onClick={openImportFlow}
-            >
-              <FileText className="size-4" />
-              Смета файлларини юклаш
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300"
-              asChild
-            >
-              <Link
-                to={`/tasks/work-plan${buildingId != null && sectionIdNum != null ? `?buildingId=${buildingId}&buildingSectionId=${sectionIdNum}` : ""}`}
-              >
-                <FileText className="size-4" />
-                Смета
-              </Link>
-            </Button>
-            <p className="text-gray-600 mt-2">{totalFiles} файл</p>
-          </div>
+          <WorkPlan
+            hideBuildingFilter
+            initialBuildingId={buildingId}
+            initialSectionId={sectionIdNum}
+          />
         )}
-
-        {/* Images Section */}
-        <div>
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-semibold text-gray-900">Расмлар</h2>
-          </div>
-
-          {/* Images Grid */}
-          {section.images && section.images.length > 0 ? (
-            <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-              {section.images.map((image, index) => (
-                <div key={index} className="relative group">
-                  <img
-                    src={image.url}
-                    alt={image.name}
-                    className="w-full h-48 object-cover rounded-lg border border-gray-200"
-                  />
-                  <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 transition-all rounded-lg flex items-center justify-center gap-2">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        setPreviewImage(image.url);
-                        setPreviewImageName(image.name);
-                      }}
-                      className="opacity-0 group-hover:opacity-100 text-white hover:text-white hover:bg-white/20"
-                    >
-                      <Eye size={16} />
-                    </Button>
-                    {!isAccountant && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() =>
-                          handleDeleteImage(image.filePath, image.name)
-                        }
-                        className="opacity-0 group-hover:opacity-100 text-white hover:text-white hover:bg-white/20"
-                      >
-                        <Trash2 size={16} />
-                      </Button>
-                    )}
-                  </div>
-                  <div className="mt-2">
-                    <p className="text-xs text-gray-700 truncate">
-                      {image.name}
-                    </p>
-                    <p className="text-xs text-gray-500">
-                      {formatFileSize(image.size)}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="text-center py-8 text-gray-500">
-              Расмлар мавжуд эмас
-            </div>
-          )}
-        </div>
       </div>
 
       {/* Section Dialog */}
@@ -474,36 +352,12 @@ const BuildingSectionDetailPage = () => {
         moneyTypes={moneyTypes}
       />
 
-      {/* Image Preview Dialog */}
-      <ImagePreviewDialog
-        open={!!previewImage}
-        onOpenChange={(open) => {
-          if (!open) {
-            setPreviewImage(null);
-            setPreviewImageName("");
-          }
-        }}
-        imageUrl={previewImage || ""}
-        alt={previewImageName}
-      />
-
       <ConfirmDialog
         open={deleteSectionOpen}
         onOpenChange={setDeleteSectionOpen}
         onConfirm={confirmDeleteSection}
         title={`"${section?.name}" бўлимини ўчириш`}
         description="Бу амални ортга қайтариб бўлмайди. Бўлимни ўчиришни тасдиқлайсизми?"
-        confirmText="Тасдиқлаш"
-        cancelText="Бекор қилиш"
-        variant="destructive"
-      />
-
-      <ConfirmDialog
-        open={deleteImageOpen}
-        onOpenChange={setDeleteImageOpen}
-        onConfirm={confirmDeleteImage}
-        title={`"${imageName}" расмни ўчириш`}
-        description="Бу амални ортга қайтариб бўлмайди. Расмни ўчиришни тасдиқлайсизми?"
         confirmText="Тасдиқлаш"
         cancelText="Бекор қилиш"
         variant="destructive"

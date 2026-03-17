@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, useRef } from "react";
-import { useSearchParams, useNavigate } from "react-router-dom";
-import { Loader2, ArrowLeft } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import { Loader2 } from "lucide-react";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { DataTree } from "@/components/common/TreeTable";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
@@ -20,11 +20,9 @@ import { createWorkPlanTableConfig } from "../config/workPlanTableConfig";
 import { WorkPlanFilters } from "./WorkPlanFilters";
 import { ImportStep1Dialog } from "./ImportStep1Dialog";
 import { ImportStep2Dialog } from "./ImportStep2Dialog";
-import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 import type { TableWorkItem } from "../utils/workPlanUtils";
 import { useDynamicHeight } from "@/hooks/useDynamicHeight";
-import { useExcelImport } from "../hooks/useExcel";
 import { exportExcelBySection } from "../api/excelApi";
 import CreateWorkPlanDialog from "./CreateWorkPlanDialog";
 import type { TaskPayload, WorkPlanData } from "../types/workPlan";
@@ -35,18 +33,25 @@ import {
 
 interface WorkPlanProps {
   hideBuildingFilter?: boolean;
+  initialBuildingId?: number | null;
+  initialSectionId?: number | null;
 }
 
-const WorkPlan = ({ hideBuildingFilter = false }: WorkPlanProps) => {
+const WorkPlan = ({
+  hideBuildingFilter = false,
+  initialBuildingId = null,
+  initialSectionId = null,
+}: WorkPlanProps) => {
   const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
   const { user } = useAuthStore();
   const isPTO = user?.roles?.includes("PTO");
 
-  const urlBuildingId = searchParams.get("buildingId");
-  const urlSectionId = searchParams.get("buildingSectionId");
-  const showBackToSection =
-    isPTO && urlBuildingId && urlSectionId;
+  const urlBuildingId =
+    searchParams.get("buildingId") ??
+    (initialBuildingId != null ? String(initialBuildingId) : null);
+  const urlSectionId =
+    searchParams.get("buildingSectionId") ??
+    (initialSectionId != null ? String(initialSectionId) : null);
 
   // Basic state
   const [file, setFile] = useState<File | null>(null);
@@ -58,7 +63,9 @@ const WorkPlan = ({ hideBuildingFilter = false }: WorkPlanProps) => {
     row: TableWorkItem | null;
   }>({ open: false, row: null });
   const pageSize = 20; // Fixed size for lazy loading (infinite scroll)
-  const [selectedBuilding, setSelectedBuilding] = useState<string[]>([]);
+  const [selectedBuilding, setSelectedBuilding] = useState<string[]>(() =>
+    urlBuildingId ? [urlBuildingId] : [],
+  );
   const observerTarget = useRef<HTMLDivElement>(null);
   const [selectedSection, setSelectedSection] = useState<string[]>([]);
 
@@ -82,8 +89,6 @@ const WorkPlan = ({ hideBuildingFilter = false }: WorkPlanProps) => {
   );
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedWork, setselectedWork] = useState<WorkPlanData | null>(null);
-
-  const { setCells, reset } = useExcelImport();
 
   // Obyekt o'zgarganda, bo'lim tanlovini tozalash
   const handleBuildingChange = useCallback((value: string[]) => {
@@ -114,11 +119,10 @@ const WorkPlan = ({ hideBuildingFilter = false }: WorkPlanProps) => {
   // Hooks
   const toast = useAppToast();
   const { buildings } = useUserBuildings();
+  // Agar obyekt tanlangan bo'lsa, фақат шу obyekt бўлимлари; aks holda barcha бўлимлар
   const { buildingSection } = useBuildingSection(
-    selectedBuilding ? Number(selectedBuilding) : null,
+    selectedBuilding.length > 0 ? Number(selectedBuilding[0]) : null,
   );
-  // Dialog uchun barcha bo'limlarni olish
-  const { buildingSection: allBuildingSections } = useBuildingSection(null);
   const { categoriesAll } = useCategories();
   const { units } = useWorkTypeUnits();
 
@@ -290,16 +294,6 @@ const WorkPlan = ({ hideBuildingFilter = false }: WorkPlanProps) => {
     }
   };
 
-  // Excel error handling
-  useEffect(() => {
-    if (excelReadError) {
-      toast.error(
-        "Хатолик",
-        "Файлни юклашда хатолик. Яна бир бор уриниб кўринг.",
-      );
-    }
-  }, [excelReadError, toast]);
-
   const handleSubmit = async (payload: TaskPayload) => {
     if (selectedWork !== null) {
       const updateWorkData: WorkUpdateRequest = {
@@ -395,20 +389,6 @@ const WorkPlan = ({ hideBuildingFilter = false }: WorkPlanProps) => {
         ref={filtersRef}
         className="flex-shrink-0 flex items-center w-full gap-2 py-2 sticky top-0 z-10 bg-white border-b-2 border-gray-400"
       >
-        {showBackToSection && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="shrink-0 gap-1.5 h-9 border-gray-300"
-            onClick={() =>
-              navigate(`/objects/${urlBuildingId}/sections/${urlSectionId}`)
-            }
-          >
-            <ArrowLeft className="size-4" />
-            Орқага
-          </Button>
-        )}
         <WorkPlanFilters
           filterTo={dateTo}
           filterFrom={dateFrom}
@@ -429,7 +409,45 @@ const WorkPlan = ({ hideBuildingFilter = false }: WorkPlanProps) => {
           categoriesAll={categoriesAll}
           onImportClick={() => {
             if (!ensureCanModify()) return;
-            modals.setOpenImportStep1(true);
+            // Agar bo'lim sahifasidan kelgan bo'lsak yoki filtrlarda бўлим allaqachon tanlangan bo'lsa,
+            // Step1 dialogni tashlab, darhol Step2 ni очamiz.
+            const preselectedSectionId =
+              initialSectionId ??
+              (selectedSection.length > 0
+                ? Number(selectedSection[0])
+                : null);
+
+            if (preselectedSectionId != null) {
+              const preselectedBuildingId =
+                initialBuildingId ??
+                (selectedBuilding.length > 0
+                  ? Number(selectedBuilding[0])
+                  : null);
+
+              if (!preselectedBuildingId) {
+                // Qurilish ID'siz import xavfli — Step1 ни очамиз.
+                modals.setOpenImportStep1(true);
+                return;
+              }
+
+              setDialogSelectedBuilding(String(preselectedBuildingId));
+              setDialogSelectedSection(String(preselectedSectionId));
+              modals.setOpenImportStep2(true);
+            } else {
+              // Bo'lim tanlanmagan, lekin obyekt URL yoki filtrlardan ma'lum bo'lishi mumkin
+              if (!dialogSelectedBuilding) {
+                const preselectedBuildingId =
+                  initialBuildingId ??
+                  (selectedBuilding.length > 0
+                    ? Number(selectedBuilding[0])
+                    : null);
+
+                if (preselectedBuildingId != null) {
+                  setDialogSelectedBuilding(String(preselectedBuildingId));
+                }
+              }
+              modals.setOpenImportStep1(true);
+            }
           }}
           onExportClick={handleExport}
           onAddNewClick={() => {
@@ -444,6 +462,7 @@ const WorkPlan = ({ hideBuildingFilter = false }: WorkPlanProps) => {
           total={metadata?.total || 0}
           pageSize={pageSize}
           hideBuildingFilter={hideBuildingFilter}
+          hideSectionFilter={initialSectionId != null}
         />
       </div>
 
@@ -511,6 +530,7 @@ const WorkPlan = ({ hideBuildingFilter = false }: WorkPlanProps) => {
           }
         }}
         selectedBuilding={dialogSelectedBuilding}
+        hideBuildingSelect={dialogSelectedBuilding != null}
         onBuildingChange={(value) => {
           setDialogSelectedBuilding(value);
           // Obyekt o'zgarganda bo'lim tanlovini tozalash
@@ -520,7 +540,7 @@ const WorkPlan = ({ hideBuildingFilter = false }: WorkPlanProps) => {
         onSectionChange={setDialogSelectedSection}
         onContinue={handleContinueStep1}
         buildings={buildings}
-        buildingSection={allBuildingSections}
+        buildingSection={buildingSection}
       />
 
       <ImportStep2Dialog
@@ -533,10 +553,9 @@ const WorkPlan = ({ hideBuildingFilter = false }: WorkPlanProps) => {
           if (!open) {
             setDialogSelectedBuilding(null);
             setDialogSelectedSection(null);
-            setCells([]);
             setFile(null);
             setDialogKey(Date.now().toString());
-            reset();
+            resetExcel();
           }
         }}
         selectedSection={dialogSelectedSection}
@@ -546,7 +565,7 @@ const WorkPlan = ({ hideBuildingFilter = false }: WorkPlanProps) => {
         loading={excelReadLoading}
         error={excelReadError}
         onUpload={handleConfirmExcel}
-        buildingSection={allBuildingSections}
+        buildingSection={buildingSection}
         buildings={buildings}
       />
 
@@ -590,6 +609,11 @@ const WorkPlan = ({ hideBuildingFilter = false }: WorkPlanProps) => {
         buildingSections={buildingSection}
         categories={categoryOptions}
         units={unitOptions}
+        initialBuildingSectionId={
+          initialSectionId ??
+          (selectedSection.length > 0 ? Number(selectedSection[0]) : null)
+        }
+        hideBuildingSectionSelect={initialSectionId != null}
         initialData={selectedWork}
         resources={resources}
       />

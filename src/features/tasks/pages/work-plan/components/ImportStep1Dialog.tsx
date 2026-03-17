@@ -19,6 +19,7 @@ interface ImportStep1DialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   selectedBuilding: string | null;
+  hideBuildingSelect?: boolean;
   onBuildingChange: (building: string) => void;
   selectedSection: string | null;
   onSectionChange: (section: string) => void;
@@ -31,6 +32,7 @@ export const ImportStep1Dialog = ({
   open,
   onOpenChange,
   selectedBuilding,
+  hideBuildingSelect = false,
   onBuildingChange,
   selectedSection,
   onSectionChange,
@@ -63,28 +65,30 @@ export const ImportStep1Dialog = ({
           </AlertDialogDescription>
         </AlertDialogHeader>
 
-        <div className="mt-3">
-          <label className="text-sm font-medium">Объект</label>
-          <Select
-            value={selectedBuilding ?? ''}
-            onValueChange={(value) => {
-              onBuildingChange(value);
-              // Obyekt o'zgarganda bo'lim tanlovini tozalash
-              onSectionChange('');
-            }}
-          >
-            <SelectTrigger className="mt-2">
-              <SelectValue placeholder="Объектни танланг" />
-            </SelectTrigger>
-            <SelectContent>
-              {buildings.map((building) => (
-                <SelectItem key={building.id} value={building.id.toString()}>
-                  {building.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        {!hideBuildingSelect && (
+          <div className="mt-3">
+            <label className="text-sm font-medium">Объект</label>
+            <Select
+              value={selectedBuilding ?? ''}
+              onValueChange={(value) => {
+                onBuildingChange(value);
+                // Obyekt o'zgarganda bo'lim tanlovini tozalash
+                onSectionChange('');
+              }}
+            >
+              <SelectTrigger className="mt-2">
+                <SelectValue placeholder="Объектни танланг" />
+              </SelectTrigger>
+              <SelectContent>
+                {buildings.map((building) => (
+                  <SelectItem key={building.id} value={building.id.toString()}>
+                    {building.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
 
         <div className="mt-4">
           <label className="text-sm font-medium">Объект бўлими</label>
