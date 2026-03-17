@@ -93,7 +93,7 @@ const Materials = memo(function Materials({
   // Obyekt/объект detail sahifasidan kelganda URL dagi filterni qo'llash
   useEffect(() => {
     if (isPTO && buildingId) {
-      handleBuildingChange(buildingId);
+      handleBuildingChange([buildingId]);
     }
   }, [isPTO, buildingId, handleBuildingChange]);
 

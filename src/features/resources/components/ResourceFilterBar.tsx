@@ -1,14 +1,8 @@
-import { memo, useCallback } from "react";
+import { memo, useCallback, useMemo } from "react";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Search, Plus, Package, Settings2 } from "lucide-react";
+import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
 
 interface FilterOption {
   id: number;
@@ -24,12 +18,12 @@ interface ResourceFilterBarProps {
   isForeman: boolean;
 
   // Filters
-  selectedBuilding: string;
-  selectedCategory: string;
-  selectedUnit: string;
-  onBuildingChange: (value: string) => void;
-  onCategoryChange: (value: string) => void;
-  onUnitChange: (value: string) => void;
+  selectedBuilding: string[];
+  selectedCategory: string[];
+  selectedUnit: string[];
+  onBuildingChange: (values: string[]) => void;
+  onCategoryChange: (values: string[]) => void;
+  onUnitChange: (values: string[]) => void;
 
   // Options
   buildingOptions: FilterOption[];
@@ -96,6 +90,73 @@ export const ResourceFilterBar = memo(
       [onSearchChange],
     );
 
+    // Helpers for multiselect options
+    const buildingSelectOptions = useMemo(
+      () => [
+        { label: "Объектлар", value: "all" },
+        ...buildingOptions.map((opt) => ({
+          label: opt.name,
+          value: opt.value,
+        })),
+      ],
+      [buildingOptions],
+    );
+
+    const categorySelectOptions = useMemo(
+      () => [
+        { label: "Категориялар", value: "all" },
+        ...categoryOptions.map((opt) => ({
+          label: opt.name,
+          value: opt.value,
+        })),
+      ],
+      [categoryOptions],
+    );
+
+    const unitSelectOptions = useMemo(
+      () => [
+        { label: "Бирликлар", value: "all" },
+        ...unitOptions.map((opt) => ({
+          label: opt.name,
+          value: opt.value,
+        })),
+      ],
+      [unitOptions],
+    );
+
+    const handleMultiChange = useCallback(
+      (
+        currentValues: string[],
+        newValues: string[],
+        onChange: (vals: string[]) => void,
+      ) => {
+        // UI treats empty state as if "all" is selected
+        const hadAll =
+          currentValues.length === 0 || currentValues.includes("all");
+        const hasAllNow = newValues.includes("all");
+
+        if (hasAllNow && !hadAll) {
+          // User explicitly clicked "All" while other items were selected
+          onChange([]);
+          return;
+        }
+
+        if (hasAllNow && newValues.length > 1) {
+          // "All" was selected (or fallback) and user added specific items
+          onChange(newValues.filter((v) => v !== "all"));
+          return;
+        }
+
+        if (newValues.length === 1 && newValues[0] === "all") {
+          onChange([]);
+          return;
+        }
+
+        onChange(newValues);
+      },
+      [],
+    );
+
     return (
       <div className="flex-shrink-0 bg-white border-b shadow-sm">
         <div
@@ -120,54 +181,46 @@ export const ResourceFilterBar = memo(
           {/* Building select */}
           {!hideBuildingFilter && (
             <div className="w-[200px] flex-shrink-0">
-              <Select value={selectedBuilding} onValueChange={onBuildingChange}>
-                <SelectTrigger className="h-9">
-                  <SelectValue placeholder="Объект танланг" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Объектлар</SelectItem>
-                  {buildingOptions.map((item) => (
-                    <SelectItem key={item.id} value={item.value}>
-                      {item.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <MultiSelectEditableCombobox
+                values={
+                  selectedBuilding.length === 0 ? ["all"] : selectedBuilding
+                }
+                options={buildingSelectOptions}
+                onChange={(vals) =>
+                  handleMultiChange(selectedBuilding, vals, onBuildingChange)
+                }
+                placeholder="Объект"
+                allowCustomValue={false}
+              />
             </div>
           )}
 
           {/* Category select */}
           <div className="w-[180px] flex-shrink-0">
-            <Select value={selectedCategory} onValueChange={onCategoryChange}>
-              <SelectTrigger className="h-9">
-                <SelectValue placeholder="Категория танланг" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Категориялар</SelectItem>
-                {categoryOptions.map((cat) => (
-                  <SelectItem key={cat.id} value={cat.value}>
-                    {cat.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <MultiSelectEditableCombobox
+              values={
+                selectedCategory.length === 0 ? ["all"] : selectedCategory
+              }
+              options={categorySelectOptions}
+              onChange={(vals) =>
+                handleMultiChange(selectedCategory, vals, onCategoryChange)
+              }
+              placeholder="Категория"
+              allowCustomValue={false}
+            />
           </div>
 
           {/* Unit select */}
           <div className="w-[150px] flex-shrink-0">
-            <Select value={selectedUnit} onValueChange={onUnitChange}>
-              <SelectTrigger className="h-9">
-                <SelectValue placeholder="Бирлик танланг" />
-              </SelectTrigger>
-              <SelectContent className="max-h-[500px]">
-                <SelectItem value="all">Бирликлар</SelectItem>
-                {unitOptions.map((u) => (
-                  <SelectItem key={u.id} value={u.value}>
-                    {u.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <MultiSelectEditableCombobox
+              values={selectedUnit.length === 0 ? ["all"] : selectedUnit}
+              options={unitSelectOptions}
+              onChange={(vals) =>
+                handleMultiChange(selectedUnit, vals, onUnitChange)
+              }
+              placeholder="Бирлик"
+              allowCustomValue={false}
+            />
           </div>
 
           {/* Add button */}

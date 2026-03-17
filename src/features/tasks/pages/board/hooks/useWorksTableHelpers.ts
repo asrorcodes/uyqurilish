@@ -112,6 +112,9 @@ export function useWorksTableHelpers() {
           : item.amount > 0
             ? Math.round((completeAmount / item.amount) * 100)
             : 0;
+
+      console.log("item", item);
+
       return {
         id: item.id,
         workType: item.workType,

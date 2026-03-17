@@ -536,7 +536,7 @@ const Instruments = ({ hideBuildingFilter = false }: InstrumentsProps = {}) => {
   // Handle request button click
   const handleRequestButtonClick = useCallback(() => {
     (document.activeElement as HTMLElement | null)?.blur();
-    setRequestSource(selectedBuilding !== "all" ? selectedBuilding : "");
+    setRequestSource(selectedBuilding.length > 0 ? selectedBuilding[0] : "");
     // Build resourceTypeIds from selected rows
     const ids = allData
       .filter((item: any) => selectedIds.includes(Number(item.id)))

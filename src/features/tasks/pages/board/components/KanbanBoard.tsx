@@ -34,6 +34,7 @@ interface KanbanBoardProps {
   selectedIds?: number[];
   onToggleSelect?: (work: BoardWorkItem, selected: boolean) => void;
   selectedStatus?: BoardStatus | null;
+  selectedBuildingName?: string | null;
   searchQuery?: string;
   showArchived?: boolean;
   onShowArchivedChange?: (show: boolean) => void;
@@ -81,6 +82,7 @@ export const KanbanBoard = memo(
     selectedIds,
     onToggleSelect,
     selectedStatus,
+    selectedBuildingName,
     searchQuery,
     showArchived = false,
     onShowArchivedChange,
@@ -244,6 +246,7 @@ export const KanbanBoard = memo(
                 selectedIds={selectedIds}
                 onToggleSelect={onToggleSelect}
                 selectedStatus={selectedStatus}
+                selectedBuildingName={selectedBuildingName}
                 searchQuery={searchQuery}
                 showArchived={showArchived}
                 onShowArchivedChange={onShowArchivedChange}

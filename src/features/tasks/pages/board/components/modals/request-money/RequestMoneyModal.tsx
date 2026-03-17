@@ -19,6 +19,7 @@ import {
 } from "./api";
 import type { BoardWorkItem } from "./types";
 import { TruncatedTextWithTooltip } from "@/components/common/TruncatedTextWithTooltip";
+import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
 
 export interface RequestMoneyModalProps {
   open: boolean;
@@ -136,9 +137,7 @@ export const RequestMoneyModal = ({
         className="max-w-5xl max-h-[90vh] overflow-hidden flex flex-col"
       >
         <DialogHeader>
-          <DialogTitle className="text-xl font-semibold">
-            Пул сўраш
-          </DialogTitle>
+          <DialogTitle className="text-xl font-semibold">Пул сўраш</DialogTitle>
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto">
@@ -171,7 +170,7 @@ export const RequestMoneyModal = ({
                       <th className="px-4 py-3 text-right text-sm font-semibold">
                         ҚОЛГАН СУММА(сўм)
                       </th>
-                     
+
                       <th className="px-4 py-3 text-right text-sm font-semibold">
                         СЎРАЛАЁТГАН СУММА(сўм)
                       </th>
@@ -203,40 +202,21 @@ export const RequestMoneyModal = ({
                         <td className="px-4 py-3 text-right text-red-600 font-semibold">
                           {formatCurrency(d.rest ?? 0)}
                         </td>
-                      
+
                         <td className="px-4 py-3 text-right">
-                          <input
-                            type="text"
-                            inputMode="numeric"
+                          <FormattedNumberInput
                             className="w-full max-w-[160px] rounded-md border border-gray-300 px-2 py-1 text-sm text-right focus:outline-none focus:ring-2 focus:ring-[#635bff]"
-                            value={
-                              requestAmounts[d.id] != null &&
-                              requestAmounts[d.id] !== 0
-                                ? formatCurrency(requestAmounts[d.id])
-                                : ""
-                            }
-                            onChange={(e) => {
-                              const digitsOnly = e.target.value.replace(
-                                /\D/g,
-                                "",
-                              );
-                              if (!digitsOnly) {
-                                setRequestAmounts((prev) => ({
-                                  ...prev,
-                                  [d.id]: 0,
-                                }));
-                                return;
-                              }
-                              const parsed = Number(digitsOnly);
-                              if (Number.isNaN(parsed)) return;
+                            value={requestAmounts[d.id]}
+                            onChange={(val: number) => {
                               const max = d.rest ?? undefined;
                               const nextValue =
-                                max != null ? Math.min(parsed, max) : parsed;
+                                max != null ? Math.min(val, max) : val;
                               setRequestAmounts((prev) => ({
                                 ...prev,
                                 [d.id]: nextValue,
                               }));
                             }}
+                            allowDecimals={false}
                             placeholder="0"
                           />
                         </td>

@@ -36,6 +36,7 @@ interface KanbanColumnProps {
   selectedIds?: number[];
   onToggleSelect?: (work: BoardWorkItem, selected: boolean) => void;
   selectedStatus?: BoardStatus | null;
+  selectedBuildingName?: string | null;
   searchQuery?: string;
   showArchived?: boolean;
   onShowArchivedChange?: (show: boolean) => void;
@@ -65,6 +66,7 @@ export const KanbanColumn = memo(
     selectedIds,
     onToggleSelect,
     selectedStatus,
+    selectedBuildingName,
     searchQuery,
     showArchived = false,
     onShowArchivedChange,
@@ -284,7 +286,7 @@ export const KanbanColumn = memo(
             <span className="inline-flex items-center justify-center rounded-full bg-gray-200 text-gray-700 text-xs font-semibold min-w-[24px] h-6">
               {total != null ? `${works.length} / ${total}` : works.length}
             </span>
-           
+
             {status === "CREATED" && onAddNew && !isWarehouseman && (
               <button
                 onClick={(e) => {
@@ -313,9 +315,7 @@ export const KanbanColumn = memo(
                     ? "bg-[#635bff] text-white hover:bg-[#5548d9] shadow-sm"
                     : "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300"
                 }`}
-                title={
-                  showArchived ? "Архивни яшириш" : "Архивни кўрсатиш"
-                }
+                title={showArchived ? "Архивни яшириш" : "Архивни кўрсатиш"}
               >
                 <Archive className="h-3.5 w-3.5" />
                 <span className="whitespace-nowrap">
@@ -323,7 +323,7 @@ export const KanbanColumn = memo(
                 </span>
               </button>
             )}
-             {status === "CREATED" &&
+            {status === "CREATED" &&
               !isWarehouseman &&
               onCategoryFilterChange && (
                 <span className="ml-1 inline-flex items-center px-2 py-0.5 rounded-full bg-gray-100 border border-gray-200 text-[11px] text-gray-600">
@@ -492,14 +492,17 @@ export const KanbanColumn = memo(
                   isSelected={selectedIds?.includes(work.id)}
                   onToggleSelect={onToggleSelect}
                   isCheckboxDisabled={
-                    selectedStatus !== null &&
-                    selectedStatus !== status &&
-                    !(
-                      (isForeman || isAdmin) &&
-                      (selectedStatus === "IN_PROGRESS" ||
-                        selectedStatus === "FINISHED") &&
-                      (status === "IN_PROGRESS" || status === "FINISHED")
-                    )
+                    (selectedStatus !== null &&
+                      selectedStatus !== status &&
+                      !(
+                        (isForeman || isAdmin) &&
+                        (selectedStatus === "IN_PROGRESS" ||
+                          selectedStatus === "FINISHED") &&
+                        (status === "IN_PROGRESS" || status === "FINISHED")
+                      )) ||
+                    (selectedBuildingName !== null &&
+                      selectedBuildingName !==
+                        (work.buildingName || work.buildingSectionName))
                   }
                   searchQuery={searchQuery}
                 />

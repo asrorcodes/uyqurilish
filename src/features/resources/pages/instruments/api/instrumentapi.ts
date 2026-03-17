@@ -15,16 +15,15 @@ export interface InstrumentsParams {
   size?: number;
   search?: string;
   type?: "INSTRUMENT";
-  workCategoryId?: number;
-  categoryId?: number;
-  buildingId?: number;
-  unitId?: number;
-  sorts?: Array<{ field: string; direction: 'asc' | 'desc' }>;
+  workCategoryId?: string[];
+  buildingId?: string[];
+  unitId?: string[];
+  sorts?: Array<{ field: string; direction: "asc" | "desc" }>;
 }
 
 // GET - Barcha instrumentlarni olish
 export const instrumentsGet = async (
-  params: InstrumentsParams
+  params: InstrumentsParams,
 ): Promise<InstrumentResponse> => {
   const query = new URLSearchParams();
 
@@ -34,15 +33,25 @@ export const instrumentsGet = async (
 
   if (params.search && params.search.trim() !== "")
     query.append("search", params.search);
-  if (params.workCategoryId)
-    query.append("workCategoryId", String(params.workCategoryId));
-  if (params.categoryId)
-    query.append("categoryId", String(params.categoryId));
-  if (params.buildingId)
-    query.append("buildingId", String(params.buildingId));
-  if (params.unitId)
-    query.append("unitId", String(params.unitId));
-  
+
+  if (params.workCategoryId && params.workCategoryId.length > 0) {
+    params.workCategoryId.forEach((id) => {
+      if (id && id !== "all") query.append("workCategoryId", id);
+    });
+  }
+
+  if (params.buildingId && params.buildingId.length > 0) {
+    params.buildingId.forEach((id) => {
+      if (id && id !== "all") query.append("buildingId", id);
+    });
+  }
+
+  if (params.unitId && params.unitId.length > 0) {
+    params.unitId.forEach((id) => {
+      if (id && id !== "all") query.append("unitId", id);
+    });
+  }
+
   // Sort parameters
   if (params.sorts && params.sorts.length > 0) {
     params.sorts.forEach((sort) => {
@@ -51,14 +60,14 @@ export const instrumentsGet = async (
   }
 
   const res = await api.get<InstrumentResponse>(
-    `/resources/all?${query.toString()}`
+    `/resources/all?${query.toString()}`,
   );
   return res.data;
 };
 
 // POST - Yangi instrument qo'shish
 export const instrumentCreate = async (
-  data: InstrumentCreateRequest
+  data: InstrumentCreateRequest,
 ): Promise<InstrumentItem> => {
   const res = await api.post<InstrumentItem>("/resources/types", data);
   return res.data;
@@ -67,7 +76,7 @@ export const instrumentCreate = async (
 // PUT - Instrumentni tahrirlash
 export const instrumentUpdate = async (
   id: number,
-  data: InstrumentUpdateRequest
+  data: InstrumentUpdateRequest,
 ): Promise<InstrumentItem> => {
   const res = await api.put<InstrumentItem>(`/resources/types/${id}`, data);
   return res.data;

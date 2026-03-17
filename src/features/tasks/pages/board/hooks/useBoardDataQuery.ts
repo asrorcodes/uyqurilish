@@ -140,6 +140,7 @@ export const useBoardDataQuery = (
     return {
       ...apiParams,
       workCategoryIds: undefined,
+      bossIds: undefined,
     };
   }, [apiParams]);
 
