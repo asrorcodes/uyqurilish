@@ -15,7 +15,24 @@ export function useExcelImport() {
       setToken(res.token);
       setCells(res.cells);
     } catch (e: any) {
-      setError(e?.response?.data?.message || e.message || "Юклашда хатолик");
+      const status = e?.response?.status;
+      const data = e?.response?.data;
+      const message = data?.message;
+      const metadata = data?.metadata;
+
+      if (
+        status === 400 &&
+        message === "Row didnt match" &&
+        metadata != null &&
+        typeof metadata.order === "number" &&
+        typeof metadata.columnOrder === "number"
+      ) {
+        setError(
+          `${metadata.order} - қаторнинг ${metadata.columnOrder} - устуни мос келмади`
+        );
+      } else {
+        setError(message || e.message || "Юклашда хатолик");
+      }
       setToken(null);
       setCells([]);
     } finally {

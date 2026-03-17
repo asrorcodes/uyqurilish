@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, useRef } from "react";
-import { useSearchParams } from "react-router-dom";
-import { Loader2 } from "lucide-react";
+import { useSearchParams, useNavigate } from "react-router-dom";
+import { Loader2, ArrowLeft } from "lucide-react";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { DataTree } from "@/components/common/TreeTable";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
@@ -20,6 +20,7 @@ import { createWorkPlanTableConfig } from "../config/workPlanTableConfig";
 import { WorkPlanFilters } from "./WorkPlanFilters";
 import { ImportStep1Dialog } from "./ImportStep1Dialog";
 import { ImportStep2Dialog } from "./ImportStep2Dialog";
+import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 import type { TableWorkItem } from "../utils/workPlanUtils";
 import { useDynamicHeight } from "@/hooks/useDynamicHeight";
@@ -38,11 +39,14 @@ interface WorkPlanProps {
 
 const WorkPlan = ({ hideBuildingFilter = false }: WorkPlanProps) => {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const { user } = useAuthStore();
   const isPTO = user?.roles?.includes("PTO");
 
   const urlBuildingId = searchParams.get("buildingId");
   const urlSectionId = searchParams.get("buildingSectionId");
+  const showBackToSection =
+    isPTO && urlBuildingId && urlSectionId;
 
   // Basic state
   const [file, setFile] = useState<File | null>(null);
@@ -391,6 +395,20 @@ const WorkPlan = ({ hideBuildingFilter = false }: WorkPlanProps) => {
         ref={filtersRef}
         className="flex-shrink-0 flex items-center w-full gap-2 py-2 sticky top-0 z-10 bg-white border-b-2 border-gray-400"
       >
+        {showBackToSection && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="shrink-0 gap-1.5 h-9 border-gray-300"
+            onClick={() =>
+              navigate(`/objects/${urlBuildingId}/sections/${urlSectionId}`)
+            }
+          >
+            <ArrowLeft className="size-4" />
+            Орқага
+          </Button>
+        )}
         <WorkPlanFilters
           filterTo={dateTo}
           filterFrom={dateFrom}

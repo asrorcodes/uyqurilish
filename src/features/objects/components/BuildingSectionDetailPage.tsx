@@ -22,6 +22,7 @@ import { useUserBuildings } from "@/hooks/common/useBuildings";
 import { useBuildingSection } from "@/hooks/common/useBuildingSection";
 import { useWorkPlanExcel } from "@/features/tasks/pages/work-plan/hooks/useWorkPlanExcel";
 import { ImportStep2Dialog } from "@/features/tasks/pages/work-plan/components/ImportStep2Dialog";
+import { NotificationBell } from "@/components/websocket/NotificationBell";
 
 const BuildingSectionDetailPage = () => {
   const { id, sectionId } = useParams<{ id: string; sectionId: string }>();
@@ -285,6 +286,7 @@ const BuildingSectionDetailPage = () => {
           <div className="flex items-center gap-2">
             {!isAccountant && (
               <>
+              <NotificationBell />
                 <Button
                   variant="outline"
                   size="sm"
@@ -292,7 +294,7 @@ const BuildingSectionDetailPage = () => {
                   className="flex items-center gap-2"
                 >
                   <Edit size={16} />
-                  Таҳрирлаш
+                  Таҳрирлаш 
                 </Button>
                 <Button
                   variant="outline"
