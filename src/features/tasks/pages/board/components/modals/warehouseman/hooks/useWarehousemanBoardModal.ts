@@ -11,7 +11,7 @@ import {
   updateWorkStatus,
   consumeResourcesToWorkOrder,
   getResourceSelections,
-  getResourcesByTypeIds,
+  getSelectionsResources,
   putPlanResources,
   postResourceType,
   returnResources,
@@ -29,6 +29,7 @@ import { showRequisitionSuccessToast } from "@/components/common/RequisitionSucc
 import { useToast } from "@/hooks/use-toast";
 import { api } from "../api";
 import { usePermissions } from "@/shared/common/usePermissions";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
 
 export interface UseWarehousemanBoardModalProps {
   open: boolean;
@@ -49,6 +50,11 @@ export function useWarehousemanBoardModal({
   onSuccessRef.current = onSuccess;
   const workOrderFetchedKeyRef = useRef<string | null>(null);
   const { data: permissionsList } = usePermissions();
+  const { user } = useAuthStore();
+  const roles = (user?.roles ?? []).map((r) => String(r).toUpperCase());
+  const isWarehouseman = roles.includes("WAREHOUSEMAN");
+  const isAdmin = roles.includes("ADMIN");
+
   const [canRequestResource, setCanRequestResource] = useState(false);
   useEffect(() => {
     const item = permissionsList.find((p) => p?.name === "resourcerequest");
@@ -63,7 +69,7 @@ export function useWarehousemanBoardModal({
     useState<WorkOrderDetail | null>(null);
   const [fetching, setFetching] = useState(false);
   const [currentStatus, setCurrentStatus] = useState<
-    "IN_PROGRESS" | "PENDING" | "FINISHED" | "ARCHIVED" | null
+    "IN_PROGRESS" | "PENDING" | "FINISHED" | "COMPLETED" | "ARCHIVED" | null
   >(null);
   const [statusChanging, setStatusChanging] = useState(false);
 
@@ -164,6 +170,8 @@ export function useWarehousemanBoardModal({
     toggleSelect,
     updateQuantity,
     updateUnitPrice,
+    allSelected,
+    toggleSelectAll,
     ensureItemInSummary,
     removeItemFromSummary,
     getAllSelectedItems,
@@ -429,23 +437,33 @@ export function useWarehousemanBoardModal({
     setRequestDate(new Date().toISOString().split("T")[0]);
     setRequestOpen(true);
     try {
-      const res = await getResourcesByTypeIds(selectedIds);
+      const res = await getSelectionsResources([work!.id], tab, selectedIds);
       const list = res.data ?? [];
-      const itemsMap = list.map((row: any) => ({
-        id: row.resourceTypeId,
-        resourceTypeId: row.resourceTypeId,
-        materialType: row.materialType,
-        name: row.materialType,
-        code: row.code,
-        unit: row.unit,
-        planAmount: row.planAmount,
-        usedAmount: row.usedAmount,
-        planRestAmount: row.planRestAmount,
-      }));
+      const itemsMap = list.map((row: any) => {
+        const planAmount = row.planAmount || 0;
+        const usedAmount = row.usedAmount || 0;
+        const planRestAmount = Math.max(0, planAmount - usedAmount);
+
+        return {
+          id: row.resourceTypeId,
+          resourceTypeId: row.resourceTypeId,
+          materialType: row.materialType,
+          name: row.materialType,
+          code: row.code,
+          unit: row.unit,
+          planAmount: planAmount,
+          usedAmount: usedAmount,
+          planRestAmount: planRestAmount,
+        };
+      });
       const qty: Record<number, number> = {};
       list.forEach((row: any) => {
+        const planAmount = row.planAmount || 0;
+        const usedAmount = row.usedAmount || 0;
+        const planRestAmount = Math.max(0, planAmount - usedAmount);
+
         qty[row.resourceTypeId] =
-          quantities[row.resourceTypeId] ?? row.planRestAmount ?? 0;
+          quantities[row.resourceTypeId] ?? planRestAmount;
       });
       setRequestItems(itemsMap);
       setRequestQty(qty);
@@ -751,6 +769,7 @@ export function useWarehousemanBoardModal({
           work!.id,
           file,
           work!.status,
+          isWarehouseman || isAdmin ? "WORK_ORDER" : undefined,
         );
         toast.success("Муваффақиятли", "Файл юкланди");
         const isImage =
@@ -855,6 +874,8 @@ export function useWarehousemanBoardModal({
     selectedIds,
     quantities,
     unitPrices,
+    allSelected,
+    toggleSelectAll,
     quantityExceededId,
     clearQuantityExceeded,
     toggleSelect,

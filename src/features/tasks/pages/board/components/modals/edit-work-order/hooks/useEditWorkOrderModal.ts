@@ -19,7 +19,7 @@ import {
   returnResources,
   consumeResourcesToWorkOrder,
   getResourceSelections,
-  getResourcesByTypeIds,
+  getSelectionsResources,
   putPlanResources,
   postResourceType,
   uploadWorkOrderDocument,
@@ -109,7 +109,7 @@ export function useEditWorkOrderModal({
     useState<WorkOrderDetail | null>(null);
   const [requiredWorkId, setRequiredWorkId] = useState<number | null>(null);
   const [currentStatus, setCurrentStatus] = useState<
-    "IN_PROGRESS" | "FINISHED" | "ARCHIVED" | null
+    "IN_PROGRESS" | "FINISHED" | "ARCHIVED" | "COMPLETED" | null
   >(null);
   const [statusChanging, setStatusChanging] = useState(false);
   const [imageModalOpen, setImageModalOpen] = useState(false);
@@ -259,6 +259,8 @@ export function useEditWorkOrderModal({
     toggleSelect,
     updateQuantity,
     updateUnitPrice,
+    allSelected,
+    toggleSelectAll,
     ensureItemInSummary,
     removeItemFromSummary,
     getAllSelectedItems,
@@ -347,10 +349,15 @@ export function useEditWorkOrderModal({
           if (
             work.status === "IN_PROGRESS" ||
             work.status === "FINISHED" ||
-            (work.status as any) === "ARCHIVED"
+            work.status === "ARCHIVED" ||
+            work.status === "COMPLETED"
           ) {
             setCurrentStatus(
-              work.status as "IN_PROGRESS" | "FINISHED" | "ARCHIVED",
+              work.status as
+                | "IN_PROGRESS"
+                | "FINISHED"
+                | "ARCHIVED"
+                | "COMPLETED",
             );
           }
         } catch (error: any) {
@@ -466,23 +473,33 @@ export function useEditWorkOrderModal({
     setRequestDate(new Date().toISOString().split("T")[0]);
     setRequestOpen(true);
     try {
-      const res = await getResourcesByTypeIds(selectedIds);
+      const res = await getSelectionsResources([work!.id], tab, selectedIds);
       const list = res.data ?? [];
-      const itemsList = list.map((row) => ({
-        id: row.resourceTypeId,
-        resourceTypeId: row.resourceTypeId,
-        materialType: row.materialType,
-        name: row.materialType,
-        code: row.code,
-        unit: row.unit,
-        planAmount: row.planAmount,
-        usedAmount: row.usedAmount,
-        planRestAmount: row.planRestAmount,
-      }));
+      const itemsList = list.map((row) => {
+        const planAmount = row.planAmount || 0;
+        const usedAmount = row.usedAmount || 0;
+        const planRestAmount = Math.max(0, planAmount - usedAmount);
+
+        return {
+          id: row.resourceTypeId,
+          resourceTypeId: row.resourceTypeId,
+          materialType: row.materialType,
+          name: row.materialType,
+          code: row.code,
+          unit: row.unit,
+          planAmount: planAmount,
+          usedAmount: usedAmount,
+          planRestAmount: planRestAmount,
+        };
+      });
       const qty: Record<number, number> = {};
       list.forEach((row) => {
+        const planAmount = row.planAmount || 0;
+        const usedAmount = row.usedAmount || 0;
+        const planRestAmount = Math.max(0, planAmount - usedAmount);
+
         qty[row.resourceTypeId] =
-          quantities[row.resourceTypeId] ?? row.planRestAmount ?? 0;
+          quantities[row.resourceTypeId] ?? planRestAmount;
       });
       setRequestItems(itemsList);
       setRequestQty(qty);
@@ -1358,6 +1375,8 @@ export function useEditWorkOrderModal({
     toggleSelect,
     quantities,
     updateQuantity,
+    allSelected,
+    toggleSelectAll,
     ensureItemInSummary,
     removeItemFromSummary,
     unitPrices,

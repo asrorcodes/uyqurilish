@@ -488,6 +488,7 @@ export function useViewCreatedWorkModal({
           work!.id,
           file,
           work!.status,
+          isWarehouseman ? "WORK_ORDER" : undefined,
         );
         setFiles((prev) => [...prev, uploaded]);
         toast.success("Муваффақиятли", "Файл юкланди");

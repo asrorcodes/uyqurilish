@@ -1044,6 +1044,7 @@ export const uploadWorkOrderDocument = async (
   workOrderId: number,
   file: File,
   status: BoardStatus,
+  typeOverride?: "REQUIRED_WORK" | "WORK_ORDER",
 ): Promise<Files> => {
   const formData = new FormData();
   formData.append("files", file);
@@ -1054,7 +1055,8 @@ export const uploadWorkOrderDocument = async (
     metadata?: unknown;
   }>(`/files`, formData, {
     params: {
-      type: status === "CREATED" ? "REQUIRED_WORK" : "WORK_ORDER",
+      type:
+        typeOverride || (status === "CREATED" ? "REQUIRED_WORK" : "WORK_ORDER"),
       id: workOrderId,
     },
     headers: { "Content-Type": "multipart/form-data" },
@@ -1580,6 +1582,7 @@ export interface SelectionsResourceItem {
   url?: string;
   planAmount: number;
   usedAmount: number;
+  isPlan: boolean;
 }
 
 export interface SelectionsResourcesResponse {
@@ -1593,7 +1596,8 @@ export interface SelectionsResourcesResponse {
 
 export const getSelectionsResources = async (
   workOrderIds: number[],
-  type?: "MATERIAL" | "INSTRUMENT" | "TECHNIQUE",
+  type?: "WORK" | "MATERIAL" | "INSTRUMENT" | "TECHNIQUE" | "SALARY" | "OTHER",
+  resourceTypeIds?: number[],
 ): Promise<SelectionsResourcesResponse> => {
   if (workOrderIds.length === 0) {
     return { data: [], message: null, statusCode: 200 };
@@ -1601,6 +1605,11 @@ export const getSelectionsResources = async (
   const query = new URLSearchParams();
   workOrderIds.forEach((id) => query.append("workOrderIds", String(id)));
   if (type) query.append("type", type);
+  if (resourceTypeIds && resourceTypeIds.length > 0) {
+    resourceTypeIds.forEach((id) =>
+      query.append("resourceTypeIds", String(id)),
+    );
+  }
   const res = await api.get<SelectionsResourcesResponse>(
     `/works/boards/orders/selections/resources?${query.toString()}`,
   );

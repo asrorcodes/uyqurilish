@@ -58,6 +58,8 @@ export const WarehousemanBoardContent = ({
     updateUnitPrice,
     ensureItemInSummary,
     removeItemFromSummary,
+    allSelected,
+    toggleSelectAll,
     refetchResources,
     summaryItems,
     addResourcePopoverOpen,
@@ -122,6 +124,7 @@ export const WarehousemanBoardContent = ({
     (workOrderDetail as any)?.bossName || (work as any).bossName || "—";
   const start = workOrderDetail?.start || startDate || "";
   const end = workOrderDetail?.end || endDate || "";
+  console.log("work", work);
 
   return (
     <div className="overflow-y-auto">
@@ -336,6 +339,8 @@ export const WarehousemanBoardContent = ({
             removeItemFromSummary={removeItemFromSummary}
             unitPrices={unitPrices}
             updateUnitPrice={updateUnitPrice}
+            allSelected={allSelected}
+            toggleSelectAll={toggleSelectAll}
             work={work}
             currentStatus={state.currentStatus}
             isWarehouseman
