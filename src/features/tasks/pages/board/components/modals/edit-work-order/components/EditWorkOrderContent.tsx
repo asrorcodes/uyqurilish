@@ -88,6 +88,8 @@ export interface EditWorkOrderContentProps {
   loading: boolean;
   quantityExceededId: number | null | undefined;
   clearQuantityExceeded: () => void;
+  allSelected: boolean;
+  toggleSelectAll: () => void;
   historyItems: WorkOrderResourceHistoryItem[] | undefined;
   handleOpenReturnModal:
     | ((item: WorkOrderResourceHistoryItem) => void)
@@ -219,6 +221,8 @@ export const EditWorkOrderContent = memo(function EditWorkOrderContent(
     handleSpendResources,
     handleRequestResourcesClick,
     loading,
+    allSelected,
+    toggleSelectAll,
     quantityExceededId,
     clearQuantityExceeded,
     historyItems,
@@ -417,6 +421,8 @@ export const EditWorkOrderContent = memo(function EditWorkOrderContent(
             submitLoading={loading}
             quantityExceededId={quantityExceededId ?? undefined}
             onClearQuantityExceeded={clearQuantityExceeded}
+            allSelected={allSelected}
+            toggleSelectAll={toggleSelectAll}
             historyItems={historyItems}
             onOpenReturnModal={handleOpenReturnModal}
           />

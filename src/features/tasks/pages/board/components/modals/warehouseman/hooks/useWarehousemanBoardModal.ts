@@ -69,7 +69,7 @@ export function useWarehousemanBoardModal({
     useState<WorkOrderDetail | null>(null);
   const [fetching, setFetching] = useState(false);
   const [currentStatus, setCurrentStatus] = useState<
-    "IN_PROGRESS" | "PENDING" | "FINISHED" | "ARCHIVED" | null
+    "IN_PROGRESS" | "PENDING" | "FINISHED" | "COMPLETED" | "ARCHIVED" | null
   >(null);
   const [statusChanging, setStatusChanging] = useState(false);
 
@@ -170,6 +170,8 @@ export function useWarehousemanBoardModal({
     toggleSelect,
     updateQuantity,
     updateUnitPrice,
+    allSelected,
+    toggleSelectAll,
     ensureItemInSummary,
     removeItemFromSummary,
     getAllSelectedItems,
@@ -872,6 +874,8 @@ export function useWarehousemanBoardModal({
     selectedIds,
     quantities,
     unitPrices,
+    allSelected,
+    toggleSelectAll,
     quantityExceededId,
     clearQuantityExceeded,
     toggleSelect,

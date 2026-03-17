@@ -20,7 +20,7 @@ export interface EditWorkOrderModalHeaderProps {
   unit: string;
   work: BoardWorkItem;
   workOrderDetail: WorkOrderDetail | null;
-  currentStatus: "IN_PROGRESS" | "FINISHED" | "ARCHIVED" | null;
+  currentStatus: "IN_PROGRESS" | "FINISHED" | "ARCHIVED" | "COMPLETED" | null;
   statusChanging: boolean;
   isForeman: boolean;
   permissions:

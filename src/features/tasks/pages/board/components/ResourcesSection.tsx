@@ -107,6 +107,8 @@ export interface ResourcesSectionProps {
   /** WAREHOUSEMAN: тарихдаги ишлатилган ресурслар — "Қайтариб олиш" учун */
   historyItems?: WorkOrderResourceHistoryItem[];
   onOpenReturnModal?: (item: WorkOrderResourceHistoryItem) => void;
+  allSelected?: boolean;
+  toggleSelectAll?: () => void;
 }
 
 export const ResourcesSection = memo(function ResourcesSection({
@@ -159,6 +161,8 @@ export const ResourcesSection = memo(function ResourcesSection({
   historyItems = [],
   onOpenReturnModal,
   work,
+  allSelected = false,
+  toggleSelectAll,
 }: ResourcesSectionProps) {
   const { categoriesAll } = useCategories();
   const { unit: unitsList } = useUnits();
@@ -566,8 +570,21 @@ export const ResourcesSection = memo(function ResourcesSection({
                 <thead className="sticky top-0 bg-gray-100 border-b z-10">
                   <tr>
                     {showCheckboxes && (
-                      <th className="w-10 py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap text-center">
-                        <span className="sr-only">Танлаш</span>
+                      <th className="w-10 py-2 px-2 border-b text-center">
+                        <input
+                          type="checkbox"
+                          checked={allSelected}
+                          onChange={() => {
+                            if (!(isArchived || isFinished)) {
+                              toggleSelectAll?.();
+                            }
+                          }}
+                          disabled={
+                            isArchived || isFinished || items.length === 0
+                          }
+                          className="size-4 cursor-pointer rounded border-gray-300 text-[#635bff] focus:ring-[#635bff] disabled:opacity-50 disabled:cursor-not-allowed"
+                        />
+                        <span className="sr-only">Танlash</span>
                       </th>
                     )}
                     <th className="text-left py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap">

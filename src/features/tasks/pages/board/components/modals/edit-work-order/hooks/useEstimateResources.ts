@@ -1,9 +1,6 @@
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { api } from "@/shared/lib/axios";
-import {
-  getSelectionsResources,
-  type SelectionsResourceItem,
-} from "../api";
+import { getSelectionsResources, type SelectionsResourceItem } from "../api";
 
 // API'dan keladigan estimate resource item tipi
 export type EstimateResourceItem = {
@@ -182,7 +179,11 @@ export const useEstimateResources = ({
           const fetchKey = `${open}-sel-${workOrderId}-${tab}`;
           hasFetchedRef.current = fetchKey;
         } catch (e: unknown) {
-          const err = e as { name?: string; response?: { data?: { message?: string } }; message?: string };
+          const err = e as {
+            name?: string;
+            response?: { data?: { message?: string } };
+            message?: string;
+          };
           if (err.name === "CanceledError" || err.name === "AbortError") return;
           setError(
             err?.response?.data?.message || err.message || "Юклашда хатолик",
@@ -243,7 +244,11 @@ export const useEstimateResources = ({
         const fetchKey = `${open}-${requiredWorkId}-${tab}-${page}-${size}-${search}-${finalWorkAmount}`;
         hasFetchedRef.current = fetchKey;
       } catch (e: unknown) {
-        const err = e as { name?: string; response?: { data?: { message?: string } }; message?: string };
+        const err = e as {
+          name?: string;
+          response?: { data?: { message?: string } };
+          message?: string;
+        };
         if (err.name === "CanceledError" || err.name === "AbortError") return;
         setError(
           err?.response?.data?.message || err.message || "Юклашда хатолик",
@@ -298,9 +303,7 @@ export const useEstimateResources = ({
         return newState;
       });
     } else {
-      setSelectedIds((prev) =>
-        prev.includes(id) ? prev : [...prev, id],
-      );
+      setSelectedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
       setAllSelectedItems((prev) =>
         prev[id] ? prev : { ...prev, [id]: { item, tab } },
       );
@@ -308,6 +311,8 @@ export const useEstimateResources = ({
   };
 
   const toggleSelectAll = () => {
+    if (items.length === 0) return;
+
     if (allSelected) {
       const currentPageIds = items.map((i) => i.resourceTypeId);
       setSelectedIds((prev) =>
@@ -320,21 +325,33 @@ export const useEstimateResources = ({
       });
     } else {
       const currentPageIds = items.map((i) => i.resourceTypeId);
+
       setSelectedIds((prev) => {
-        const newIds = [...prev];
+        const next = [...prev];
         currentPageIds.forEach((id) => {
-          if (!newIds.includes(id)) {
-            newIds.push(id);
-            setQuantities((p) =>
-              p[id] !== undefined ? p : { ...p, [id]: 0 },
-            );
-            setAllSelectedItems((p) => ({
-              ...p,
-              [id]: { item: items.find((i) => i.resourceTypeId === id)!, tab },
-            }));
+          if (!next.includes(id)) next.push(id);
+        });
+        return next;
+      });
+
+      setQuantities((prev) => {
+        const next = { ...prev };
+        items.forEach((item) => {
+          if (next[item.resourceTypeId] === undefined) {
+            next[item.resourceTypeId] = 0;
           }
         });
-        return newIds;
+        return next;
+      });
+
+      setAllSelectedItems((prev) => {
+        const next = { ...prev };
+        items.forEach((item) => {
+          if (!next[item.resourceTypeId]) {
+            next[item.resourceTypeId] = { item, tab };
+          }
+        });
+        return next;
       });
     }
   };

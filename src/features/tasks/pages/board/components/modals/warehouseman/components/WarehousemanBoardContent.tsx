@@ -58,6 +58,8 @@ export const WarehousemanBoardContent = ({
     updateUnitPrice,
     ensureItemInSummary,
     removeItemFromSummary,
+    allSelected,
+    toggleSelectAll,
     refetchResources,
     summaryItems,
     addResourcePopoverOpen,
@@ -337,6 +339,8 @@ export const WarehousemanBoardContent = ({
             removeItemFromSummary={removeItemFromSummary}
             unitPrices={unitPrices}
             updateUnitPrice={updateUnitPrice}
+            allSelected={allSelected}
+            toggleSelectAll={toggleSelectAll}
             work={work}
             currentStatus={state.currentStatus}
             isWarehouseman
