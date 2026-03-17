@@ -15,6 +15,7 @@ interface EditableComboboxProps {
   allowCustomValue?: boolean;
   disabled?: boolean;
   searchEnabled?: boolean;
+  onSearch?: (value: string) => void;
 }
 
 export function EditableCombobox({
@@ -27,6 +28,7 @@ export function EditableCombobox({
   allowCustomValue = true,
   disabled = false,
   searchEnabled = true,
+  onSearch,
 }: EditableComboboxProps) {
   const [open, setOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
@@ -105,7 +107,7 @@ export function EditableCombobox({
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          className="w-full justify-between h-10 text-sm"
+          className="w-full justify-between h-9 text-sm"
           disabled={disabled}
         >
           <span className="truncate">{displayValue}</span>
@@ -129,7 +131,11 @@ export function EditableCombobox({
               ref={searchInputRef}
               placeholder={searchPlaceholder}
               value={searchValue}
-              onChange={(e) => setSearchValue(e.target.value)}
+              onChange={(e) => {
+                const val = e.target.value;
+                setSearchValue(val);
+                onSearch?.(val);
+              }}
               className="h-8"
             />
           </div>

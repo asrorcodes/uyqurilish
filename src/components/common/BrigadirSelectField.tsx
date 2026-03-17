@@ -93,7 +93,10 @@ export function BrigadirSelectField({
             variant="outline"
             role="combobox"
             aria-expanded={open}
-            className="w-full justify-between h-9 text-sm"
+            className={cn(
+              "w-full justify-between h-9 text-sm",
+              !bossId && "border-2 border-red-500",
+            )}
           >
             {selectedBrigadir ? (
               <span className="truncate">
@@ -279,4 +282,3 @@ export function BrigadirSelectField({
     </div>
   );
 }
-

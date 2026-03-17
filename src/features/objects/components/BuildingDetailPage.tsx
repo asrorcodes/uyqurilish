@@ -517,7 +517,7 @@ const BuildingDetailPage = () => {
 
         {/* PTO embedded views */}
         {isPTO && activePtoTab === "board" && (
-          <div className="mt-8 border-t pt-6">
+          <div className="border-t">
             <TasksBoardPage />
           </div>
         )}

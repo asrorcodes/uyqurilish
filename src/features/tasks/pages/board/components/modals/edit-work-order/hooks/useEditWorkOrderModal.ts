@@ -3,6 +3,7 @@
  */
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useBrigadirs } from "../../../../../work-plan/hooks/useWorkPlan";
+import { useWorkOrderTags } from "../../../../hooks/useBoardDataQuery";
 import { useEstimateResources } from "./useEstimateResources";
 import { chiefCreate } from "@/features/chiefs/api/chiefApi";
 import { useRoles } from "@/features/chiefs/hooks/useChiefs";
@@ -100,6 +101,8 @@ export function useEditWorkOrderModal({
   const [startDate, setStartDate] = useState<string>("");
   const [endDate, setEndDate] = useState<string>("");
   const [comment, setComment] = useState<string>("");
+  const [tag, setTag] = useState<string>("");
+  const [tagSearch, setTagSearch] = useState("");
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(false);
   const [workOrderDetail, setWorkOrderDetail] =
@@ -233,6 +236,14 @@ export function useEditWorkOrderModal({
     });
   }, [brigadirs, brigadirSearch]);
 
+  const { data: tagsData } = useWorkOrderTags(tagSearch);
+  const tagOptions = useMemo(() => {
+    return (tagsData?.data ?? []).map((t: string) => ({
+      label: t,
+      value: t,
+    }));
+  }, [tagsData]);
+
   const {
     tab,
     loading: resourcesLoading,
@@ -328,6 +339,7 @@ export function useEditWorkOrderModal({
           setStartDate(detail.start || "");
           setEndDate(detail.end || "");
           setComment(detail.comment || "");
+          setTag(detail.tag || "");
           setRequiredWorkId(
             detail.requiredWorkId || work.requiredWorkId || work.id || null,
           );
@@ -395,6 +407,8 @@ export function useEditWorkOrderModal({
       setStartDate("");
       setEndDate("");
       setComment("");
+      setTag("");
+      setTagSearch("");
       setFiles([]);
       setImages([]);
       setRequiredWorkId(null);
@@ -789,7 +803,9 @@ export function useEditWorkOrderModal({
         isForeman && workOrderDetail?.status === "PENDING"
           ? "PENDING"
           : work.status === "FINISHED"
-            ? "COMPLETED"
+            ? isForeman
+              ? "PENDING"
+              : "COMPLETED"
             : work.status === "IN_PROGRESS"
               ? "IN_PROGRESS"
               : "CREATED";
@@ -809,6 +825,7 @@ export function useEditWorkOrderModal({
         status,
         comment: comment || null,
         resources,
+        tag: tag || undefined,
       };
 
       await updateWorkOrder(work.id, requestData);
@@ -1273,7 +1290,9 @@ export function useEditWorkOrderModal({
     workCode,
     unit,
     amount,
+    setAmount,
     unitPrice,
+    setUnitPrice,
     moneyTypeId,
     bossId,
     setBossId,
@@ -1283,6 +1302,11 @@ export function useEditWorkOrderModal({
     setEndDate,
     comment,
     setComment,
+    tag,
+    setTag,
+    tagSearch,
+    setTagSearch,
+    tagOptions,
     loading,
     fetching,
     workOrderDetail,

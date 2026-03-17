@@ -10,7 +10,7 @@ type FormattedNumberInputProps = {
   emptyWhenZero?: boolean;
   disabled?: boolean;
   maxDigits?: number; // Maximum number of digits (integer part)
-   /** Kasr raqamlar soni (default: 2) */
+  /** Kasr raqamlar soni (default: 4) */
   fractionDigits?: number;
   onKeyDown?: (e: React.KeyboardEvent) => void;
   inputProps?: React.InputHTMLAttributes<HTMLInputElement>;
@@ -93,7 +93,7 @@ export const FormattedNumberInput: React.FC<FormattedNumberInputProps> = ({
   emptyWhenZero = true,
   disabled = false,
   maxDigits,
-  fractionDigits = 2,
+  fractionDigits = 4,
   onKeyDown,
   inputProps,
 }) => {

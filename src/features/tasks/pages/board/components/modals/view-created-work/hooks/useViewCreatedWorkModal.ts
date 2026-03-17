@@ -370,10 +370,9 @@ export function useViewCreatedWorkModal({
         return "0";
       }
       const num = Number(value);
-      const rounded = Math.round(num * 1000) / 1000;
-      return rounded.toLocaleString("ru-RU", {
+      return num.toLocaleString("en-US", {
         minimumFractionDigits: 0,
-        maximumFractionDigits: 3,
+        maximumFractionDigits: 4,
       });
     },
     [],
@@ -384,9 +383,9 @@ export function useViewCreatedWorkModal({
       if (value === null || value === undefined || Number.isNaN(value)) {
         return "0";
       }
-      return Number(value).toLocaleString("ru-RU", {
+      return Number(value).toLocaleString("en-US", {
         minimumFractionDigits: 0,
-        maximumFractionDigits: 3,
+        maximumFractionDigits: 4,
       });
     },
     [],
