@@ -1,5 +1,9 @@
 import { api } from "@/shared/lib/axios";
-import type { StaffsResponse, StaffHistoryResponse } from "../types";
+import type {
+  StaffsResponse,
+  StaffHistoryResponse,
+  StaffSelectionsResponse,
+} from "../types";
 
 export const getAccountantStaffs = async (params: {
   page: number;
@@ -26,6 +30,15 @@ export const payStaffs = async (
   payload: import("../types").StaffPayPayload,
 ): Promise<{ message: string; statusCode: number }> => {
   const { data } = await api.post("/accountants/staffs/pay", payload);
+  return data;
+};
+
+export const getSelectedStaffs = async (
+  ids: number[],
+): Promise<StaffSelectionsResponse> => {
+  const { data } = await api.get("/accountants/staffs/selections", {
+    params: { ids },
+  });
   return data;
 };
 

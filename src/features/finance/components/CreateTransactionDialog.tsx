@@ -163,12 +163,12 @@ export const TransactionDialog = ({
   const handleSubmit = async () => {
     // Validation
     if (!amount || amount <= 0) {
-      alert("Miqdorni kiriting");
+      alert("Миқдорни киритинг");
       return;
     }
 
     if (!moneyTypeId) {
-      alert("Valyutani tanlang");
+      alert("Валютани танланг");
       return;
     }
 
@@ -241,7 +241,9 @@ export const TransactionDialog = ({
         <DialogContent className="sm:max-w-[450px] max-h-[85vh] overflow-y-auto p-0">
           <DialogHeader className="px-5 py-3.5 border-b flex flex-row items-center justify-start gap-2 space-y-0">
             <DialogTitle className="text-base font-semibold m-0 leading-none">
-              {isEditMode ? "Operatsiyani tahrirlash" : "Operatsiya qo'shish"}
+              {isEditMode
+                ? "Операцияни таҳрирлаш"
+                : "Операция қўшиш"}
             </DialogTitle>
             {initialData?.type === "INCOME" && onConvert && (
               <Button
@@ -263,7 +265,7 @@ export const TransactionDialog = ({
             {/* Transaction Type Toggle */}
             <div className="space-y-1.5">
               <Label className="text-xs font-medium text-gray-600">
-                Operatsiya turi <span className="text-red-500">*</span>
+                Операция тури <span className="text-red-500">*</span>
               </Label>
               <div className="grid grid-cols-2 gap-2 p-0.5 bg-gray-100 rounded-lg">
                 <button
@@ -304,7 +306,7 @@ export const TransactionDialog = ({
                   htmlFor="amount"
                   className="text-xs font-medium text-gray-600"
                 >
-                  Miqdor <span className="text-red-500">*</span>
+                  Миқдор <span className="text-red-500">*</span>
                 </Label>
                 <FormattedNumberInput
                   value={amount}
@@ -320,7 +322,7 @@ export const TransactionDialog = ({
                   htmlFor="moneyType"
                   className="text-xs font-medium text-gray-600"
                 >
-                  Valyuta
+                  Валюта
                 </Label>
                 <Select
                   value={moneyTypeId?.toString() || ""}
@@ -347,7 +349,7 @@ export const TransactionDialog = ({
                   htmlFor="building"
                   className="text-xs font-medium text-gray-600"
                 >
-                  Obyekt
+                  Объект
                 </Label>
                 <EditableCombobox
                   value={buildingId !== null ? buildingId.toString() : ""}
@@ -358,7 +360,7 @@ export const TransactionDialog = ({
                   onChange={(value) =>
                     setBuildingId(value ? Number(value) : null)
                   }
-                  placeholder="Tanlang"
+                  placeholder="Танланг"
                   allowCustomValue={false}
                 />
               </div>
@@ -368,7 +370,7 @@ export const TransactionDialog = ({
                   htmlFor="responsible"
                   className="text-xs font-medium text-gray-600"
                 >
-                  Mas'ul shaxs
+                  Масъул шахс
                 </Label>
                 <EditableCombobox
                   value={
@@ -383,21 +385,21 @@ export const TransactionDialog = ({
                   onChange={(value) =>
                     setResponsiblePersonId(value ? Number(value) : null)
                   }
-                  placeholder="Tanlang"
+                  placeholder="Танланг"
                   allowCustomValue={false}
                 />
               </div>
             </div>
 
             <div className="max-w-[400px] space-y-1.5">
-              <Label className="text-xs font-medium text-gray-600">Manba</Label>
+              <Label className="text-xs font-medium text-gray-600">Манба</Label>
               <EditableCombobox
                 value={selectedSource}
                 options={sourceOptions}
                 onChange={setSelectedSource}
-                placeholder="Manbani tanlang yoki kiriting"
-                searchPlaceholder="Manba qidirish..."
-                emptyMessage="Manba topilmadi"
+                placeholder="Манбани танланг ёки киритинг"
+                searchPlaceholder="Манба қидириш..."
+                emptyMessage="Манба топилмади"
                 allowCustomValue={true}
               />
             </div>
@@ -405,15 +407,15 @@ export const TransactionDialog = ({
             {/* Tags - Multi Select */}
             <div className="max-w-[400px] space-y-1.5">
               <Label className="text-xs font-medium text-gray-600">
-                Teglar
+                Теглар
               </Label>
               <MultiSelectEditableCombobox
                 values={selectedTags}
                 options={tagOptions}
                 onChange={setSelectedTags}
-                placeholder="Teglarni tanlang"
-                searchPlaceholder="Teg qidirish..."
-                emptyMessage="Teg topilmadi"
+                placeholder="Тегларни танланг"
+                searchPlaceholder="Тег қидириш..."
+                emptyMessage="Тег топилмади"
                 allowCustomValue={true}
               />
             </div>
@@ -424,13 +426,13 @@ export const TransactionDialog = ({
                 htmlFor="notes"
                 className="text-xs font-medium text-gray-600"
               >
-                Izoh
+                Изоҳ
               </Label>
               <Textarea
                 id="notes"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Qisqacha izoh..."
+                placeholder="Қисқача изоҳ..."
                 className="min-h-[60px] resize-none text-sm"
               />
             </div>
@@ -442,7 +444,7 @@ export const TransactionDialog = ({
                   htmlFor="datetime"
                   className="text-xs font-medium text-gray-600"
                 >
-                  Sana va vaqt <span className="text-red-500">*</span>
+                  Сана ва вақт <span className="text-red-500">*</span>
                 </Label>
                 <Input
                   id="datetime"
@@ -476,7 +478,7 @@ export const TransactionDialog = ({
                 disabled={submitting}
                 className="flex-1 h-8 text-sm"
               >
-                Bekor qilish
+                Бекор қилиш
               </Button>
               <Button
                 type="button"
@@ -485,7 +487,7 @@ export const TransactionDialog = ({
                 className="flex-1 h-8 text-sm bg-[#635bff] hover:bg-[#5248e6] text-white"
               >
                 {submitting
-                  ? "Saqlanmoqda..."
+                  ? "Сақланмоқда..."
                   : isEditMode
                     ? "Сақлаш"
                     : "Қўшиш"}
@@ -500,8 +502,8 @@ export const TransactionDialog = ({
           open={deleteConfirmOpen}
           onOpenChange={setDeleteConfirmOpen}
           onConfirm={handleDelete}
-          title="Operatsiyani o'chirish"
-          description="Haqiqatan ham bu operatsiyani o'chirmoqchimisiz? Bu amalni qaytarib bo'lmaydi."
+            title="Операцияни ўчириш"
+          description="Ростан ҳам ушбу операцияни ўчирмоқчимисиз? Бу амални қайтариб бўлмайди."
           confirmText="Ўчириш"
           cancelText="Бекор қилиш"
           variant="destructive"

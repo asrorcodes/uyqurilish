@@ -9,8 +9,13 @@ import {
 import { Button } from "@/components/ui/button";
 import FormattedNumberInput from "@/components/common/inputs/FormattedNumberInput";
 import { useAppToast } from "@/components/common/Toast";
-import { payStaffs } from "../api/accountantsApi";
-import type { StaffItem, StaffPayPayload, StaffPayItem } from "../types";
+import { payStaffs, getSelectedStaffs } from "../api/accountantsApi";
+import type {
+  StaffItem,
+  StaffPayPayload,
+  StaffPayItem,
+  StaffSelectionItem,
+} from "../types";
 import {
   Select,
   SelectContent,
@@ -72,6 +77,9 @@ export const PayStaffsModal = ({
     Array<{ id: number; amount: string; comment: string }>
   >([]);
   const [loading, setLoading] = useState(false);
+  const [selectedStaffs, setSelectedStaffs] = useState<StaffSelectionItem[]>(
+    [],
+  );
   const [selectedMonth, setSelectedMonth] = useState<string>(
     new Date().getMonth().toString(),
   );
@@ -82,15 +90,51 @@ export const PayStaffsModal = ({
 
   useEffect(() => {
     if (open) {
-      setRows(
-        staffs.map((s) => ({
-          id: s.id,
-          amount: s.salary ? String(s.salary) : "",
-          comment: "",
-        })),
-      );
+      const loadSelected = async () => {
+        try {
+          const ids = staffs.map((s) => s.id);
+          if (ids.length === 0) {
+            setSelectedStaffs([]);
+            setRows([]);
+            return;
+          }
+          const res = await getSelectedStaffs(ids);
+          setSelectedStaffs(res.data || []);
+          setRows(
+            (res.data || []).map((s) => ({
+              id: s.id,
+              amount: String(s.salary ?? 0),
+              comment: "",
+            })),
+          );
+        } catch (error: any) {
+          toast.error(
+            "Хатолик",
+            error?.response?.data?.message ||
+              "Ходимлар ҳақидаги маълумотларни юклашда хатолик юз берди",
+          );
+          // Zaxira sifatida eski staffs prop'dan foydalanamiz
+          setSelectedStaffs(
+            staffs.map((s) => ({
+              id: s.id,
+              fullName: s.fullName,
+              roles: s.roles,
+              salary: s.salary ?? null,
+            })),
+          );
+          setRows(
+            staffs.map((s) => ({
+              id: s.id,
+              amount: String(s.salary ?? 0),
+              comment: "",
+            })),
+          );
+        }
+      };
+      loadSelected();
     } else {
       setRows([]);
+      setSelectedStaffs([]);
     }
   }, [open, staffs]);
 
@@ -242,7 +286,7 @@ export const PayStaffsModal = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {staffs.map((staff, index) => {
+                {selectedStaffs.map((staff, index) => {
                   const rowData = rows.find((r) => r.id === staff.id) || {
                     amount: "",
                     comment: "",
@@ -258,7 +302,7 @@ export const PayStaffsModal = ({
                         {staff.fullName}
                       </td>
                       <td className="px-2 py-1 text-sm text-gray-600 text-start">
-                        {roleName || staff.job}
+                        {roleName}
                       </td>
                       <td className="px-2 py-1 text-sm text-gray-600 text-center">
                         {new Intl.NumberFormat("uz-UZ", {
@@ -270,13 +314,15 @@ export const PayStaffsModal = ({
                           placeholder="Миқдор"
                           className="h-9 w-full rounded-lg"
                           value={
-                            rowData.amount ? Number(rowData.amount) : undefined
+                            rowData.amount !== ""
+                              ? Number(rowData.amount)
+                              : undefined
                           }
                           onChange={(val) =>
                             handleAmountChange(staff.id, String(val))
                           }
                           allowDecimals={false}
-                          emptyWhenZero={true}
+                          emptyWhenZero={false}
                         />
                       </td>
                       <td className="px-2 py-1">
