@@ -196,10 +196,12 @@ export function useViewCreatedWorkModal({
         if (workDetailFetchedRef.current !== fetchKey) return;
         // eslint-disable-next-line no-console
         console.error("Error fetching created work detail:", error);
-        toast.error(
-          "Хатолик",
-          error?.response?.data?.message || "Маълумот юклашда хатолик",
-        );
+
+        const apiMessage = error?.response?.data?.message;
+        const localMessage = error?.message;
+        const fallback = "Маълумот юклашда хатолик";
+
+        toast.error("Хатолик", apiMessage || localMessage || fallback);
       } finally {
         if (workDetailFetchedRef.current === fetchKey) setFetching(false);
       }

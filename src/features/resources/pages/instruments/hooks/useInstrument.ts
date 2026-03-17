@@ -1,7 +1,16 @@
 import { useEffect, useState } from "react";
-import { instrumentCreate, instrumentDelete, instrumentsGet, instrumentUpdate, type InstrumentsParams } from "../api/instrumentapi";
-import type { InstrumentCreateRequest, InstrumentItem, InstrumentUpdateRequest } from "../types/instrumentTypes";
-
+import {
+  instrumentCreate,
+  instrumentDelete,
+  instrumentsGet,
+  instrumentUpdate,
+  type InstrumentsParams,
+} from "../api/instrumentapi";
+import type {
+  InstrumentCreateRequest,
+  InstrumentItem,
+  InstrumentUpdateRequest,
+} from "../types/instrumentTypes";
 
 // ======================================
 // INSTRUMENTS HOOK
@@ -46,7 +55,6 @@ export const useInstruments = (params: InstrumentsParams) => {
     params.size,
     params.search,
     params.workCategoryId,
-    params.categoryId,
     params.buildingId,
     params.unitId,
     params.sorts,
@@ -67,7 +75,10 @@ export const useInstruments = (params: InstrumentsParams) => {
     }
   };
 
-  const updateInstrument = async (id: number, data: InstrumentUpdateRequest) => {
+  const updateInstrument = async (
+    id: number,
+    data: InstrumentUpdateRequest,
+  ) => {
     try {
       await instrumentUpdate(id, data);
       await fetchInstruments();

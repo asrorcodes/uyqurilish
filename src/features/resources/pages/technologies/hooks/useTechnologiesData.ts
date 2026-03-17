@@ -14,9 +14,9 @@ export const useTechnologiesData = (
   const { scrollRootRef } = options;
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("");
-  const [selectedBuilding, setSelectedBuilding] = useState<string>("all");
-  const [selectedCategory, setSelectedCategory] = useState<string>("all");
-  const [selectedUnit, setSelectedUnit] = useState<string>("all");
+  const [selectedBuilding, setSelectedBuilding] = useState<string[]>([]);
+  const [selectedCategory, setSelectedCategory] = useState<string[]>([]);
+  const [selectedUnit, setSelectedUnit] = useState<string[]>([]);
   const [sorts, setSorts] = useState<
     Array<{ field: string; direction: "asc" | "desc" }>
   >([]);
@@ -44,11 +44,10 @@ export const useTechnologiesData = (
         size: PAGE_SIZE,
         search: debouncedSearchQuery.trim() || undefined,
         type: "TECHNIQUE",
-        buildingId:
-          selectedBuilding !== "all" ? Number(selectedBuilding) : undefined,
-        categoryId:
-          selectedCategory !== "all" ? Number(selectedCategory) : undefined,
-        unitId: selectedUnit !== "all" ? Number(selectedUnit) : undefined,
+        buildingId: selectedBuilding.length > 0 ? selectedBuilding : undefined,
+        workCategoryId:
+          selectedCategory.length > 0 ? selectedCategory : undefined,
+        unitId: selectedUnit.length > 0 ? selectedUnit : undefined,
         sorts: sorts.length > 0 ? sorts : undefined,
       });
       const dataWithId = (res.data || []).map((item) => ({
@@ -135,17 +134,17 @@ export const useTechnologiesData = (
     });
   }, []);
 
-  const handleBuildingChange = useCallback((value: string) => {
+  const handleBuildingChange = useCallback((value: string[]) => {
     setSelectedBuilding(value);
     setPage(0);
   }, []);
 
-  const handleCategoryChange = useCallback((value: string) => {
+  const handleCategoryChange = useCallback((value: string[]) => {
     setSelectedCategory(value);
     setPage(0);
   }, []);
 
-  const handleUnitChange = useCallback((value: string) => {
+  const handleUnitChange = useCallback((value: string[]) => {
     setSelectedUnit(value);
     setPage(0);
   }, []);

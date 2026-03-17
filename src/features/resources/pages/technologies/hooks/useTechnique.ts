@@ -1,6 +1,16 @@
 import { useEffect, useState } from "react";
-import { techniquesGet, techniqueCreate, techniqueUpdate, techniqueDelete, type TechniquesParams } from "../api/techniqueapi";
-import type { TechniqueCreateRequest, TechniqueItem, TechniqueUpdateRequest } from "../types/techniqueTypes";
+import {
+  techniquesGet,
+  techniqueCreate,
+  techniqueUpdate,
+  techniqueDelete,
+  type TechniquesParams,
+} from "../api/techniqueapi";
+import type {
+  TechniqueCreateRequest,
+  TechniqueItem,
+  TechniqueUpdateRequest,
+} from "../types/techniqueTypes";
 
 export const useTechniques = (params: TechniquesParams) => {
   const [techniques, setTechniques] = useState<TechniqueItem[]>([]);
@@ -13,7 +23,10 @@ export const useTechniques = (params: TechniquesParams) => {
     setError(null);
     try {
       const res = await techniquesGet(params);
-      const dataWithId = (res.data || []).map((item) => ({ ...item, id: item.resourceTypeId }));
+      const dataWithId = (res.data || []).map((item) => ({
+        ...item,
+        id: item.resourceTypeId,
+      }));
       setTechniques(dataWithId);
       setMetadata(res.metadata);
     } catch (err: any) {
@@ -33,28 +46,49 @@ export const useTechniques = (params: TechniquesParams) => {
     params.size,
     params.search,
     params.workCategoryId,
-    params.categoryId,
     params.buildingId,
     params.unitId,
     params.sorts,
   ]);
 
   const createTechnique = async (data: TechniqueCreateRequest) => {
-    try { await techniqueCreate(data); await fetchTechniques(); return { success: true }; }
-    catch (err: any) { return { success: false, error: err.message }; }
+    try {
+      await techniqueCreate(data);
+      await fetchTechniques();
+      return { success: true };
+    } catch (err: any) {
+      return { success: false, error: err.message };
+    }
   };
 
   const updateTechnique = async (id: number, data: TechniqueUpdateRequest) => {
-    try { await techniqueUpdate(id, data); await fetchTechniques(); return { success: true }; }
-    catch (err: any) { return { success: false, error: err.message }; }
+    try {
+      await techniqueUpdate(id, data);
+      await fetchTechniques();
+      return { success: true };
+    } catch (err: any) {
+      return { success: false, error: err.message };
+    }
   };
 
   const deleteTechnique = async (id: number) => {
-    try { await techniqueDelete(id); await fetchTechniques(); return { success: true }; }
-    catch (err: any) { return { success: false, error: err.message }; }
+    try {
+      await techniqueDelete(id);
+      await fetchTechniques();
+      return { success: true };
+    } catch (err: any) {
+      return { success: false, error: err.message };
+    }
   };
 
-  return { techniques, loading, error, metadata, createTechnique, updateTechnique, deleteTechnique, refetch: fetchTechniques };
+  return {
+    techniques,
+    loading,
+    error,
+    metadata,
+    createTechnique,
+    updateTechnique,
+    deleteTechnique,
+    refetch: fetchTechniques,
+  };
 };
-
-

@@ -1,9 +1,9 @@
 import { api } from "@/shared/lib/axios";
+import type { MaterialResponse, MaterialItem } from "../types/material";
 import type {
-  MaterialResponse,
-  MaterialItem,
+  MaterialCreateRequest,
+  MaterialUpdateRequest,
 } from "../types/material";
-import type { MaterialCreateRequest, MaterialUpdateRequest } from "../types/material";
 
 // Re-export types for convenience
 export type { MaterialCreateRequest, MaterialUpdateRequest };
@@ -17,16 +17,16 @@ export interface MaterialsParams {
   size?: number;
   search?: string;
   type?: "MATERIAL";
-  workCategoryId?: number;
-  sourceId?: number;
-  unitId?: number;
-  sorts?: Array<{ field: string; direction: 'asc' | 'desc' }>;
+  workCategoryId?: string[];
+  sourceId?: string[];
+  unitId?: string[];
+  sorts?: Array<{ field: string; direction: "asc" | "desc" }>;
 }
 
 // GET - Barcha materiallarni olish
 export const materialsGet = async (
   params: MaterialsParams,
-  signal?: AbortSignal
+  signal?: AbortSignal,
 ): Promise<MaterialResponse> => {
   const query = new URLSearchParams();
 
@@ -36,13 +36,25 @@ export const materialsGet = async (
 
   if (params.search && params.search.trim() !== "")
     query.append("search", params.search);
-  if (params.workCategoryId)
-    query.append("workCategoryId", String(params.workCategoryId));
-  if (params.sourceId)
-    query.append("sourceId", String(params.sourceId));
-  if (params.unitId)
-    query.append("unitId", String(params.unitId));
-  
+
+  if (params.workCategoryId && params.workCategoryId.length > 0) {
+    params.workCategoryId.forEach((id) => {
+      if (id && id !== "all") query.append("workCategoryId", id);
+    });
+  }
+
+  if (params.sourceId && params.sourceId.length > 0) {
+    params.sourceId.forEach((id) => {
+      if (id && id !== "all") query.append("sourceId", id);
+    });
+  }
+
+  if (params.unitId && params.unitId.length > 0) {
+    params.unitId.forEach((id) => {
+      if (id && id !== "all") query.append("unitId", id);
+    });
+  }
+
   // Sort parameters
   if (params.sorts && params.sorts.length > 0) {
     params.sorts.forEach((sort) => {
@@ -52,14 +64,14 @@ export const materialsGet = async (
 
   const res = await api.get<MaterialResponse>(
     `/resources/all?${query.toString()}`,
-    { signal }
+    { signal },
   );
   return res.data;
 };
 
 // POST - Yangi material qo'shish
 export const materialCreate = async (
-  data: MaterialCreateRequest
+  data: MaterialCreateRequest,
 ): Promise<MaterialItem> => {
   const res = await api.post<MaterialItem>("/resources/types", data);
   return res.data;
@@ -68,7 +80,7 @@ export const materialCreate = async (
 // PUT - Materialni tahrirlash
 export const materialUpdate = async (
   id: number,
-  data: MaterialUpdateRequest
+  data: MaterialUpdateRequest,
 ): Promise<MaterialItem> => {
   const res = await api.put<MaterialItem>(`/resources/types/${id}`, data);
   return res.data;
@@ -79,8 +91,9 @@ export const materialDelete = async (id: number): Promise<void> => {
   await api.delete(`/resources/types/${id}`);
 };
 
-
 export const requestMaterials = async (size: number = 10) => {
-  const res = await api.get(`/requisitions?page=0&size=${size}&type=REQUEST_MATERIAL`);
+  const res = await api.get(
+    `/requisitions?page=0&size=${size}&type=REQUEST_MATERIAL`,
+  );
   return res.data;
-}
+};

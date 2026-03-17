@@ -1,15 +1,6 @@
-import {
-  useState,
-  useMemo,
-  useCallback,
-  useEffect,
-  useRef,
-} from "react";
+import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { useAppToast } from "@/components/common/Toast";
-import {
-  archiveCreatedWorks,
-  updateOrdersStatusBulk,
-} from "../api/boardApi";
+import { archiveCreatedWorks, updateOrdersStatusBulk } from "../api/boardApi";
 import type { BoardWorkItem, BoardStatus } from "../types";
 import type { BoardHeaderContextType } from "../context/BoardHeaderContext";
 
@@ -49,7 +40,12 @@ export function useBoardSelection({
   const toast = useAppToast();
   const canMixProgressFinished = isForeman || isAdmin;
   const [selectedWorkIds, setSelectedWorkIds] = useState<number[]>([]);
-  const [selectedStatus, setSelectedStatus] = useState<BoardStatus | null>(null);
+  const [selectedStatus, setSelectedStatus] = useState<BoardStatus | null>(
+    null,
+  );
+  const [selectedBuildingName, setSelectedBuildingName] = useState<
+    string | null
+  >(null);
 
   const selectedWorkIdsRef = useRef<number[]>([]);
   const selectedStatusRef = useRef<BoardStatus | null>(null);
@@ -62,9 +58,7 @@ export function useBoardSelection({
     const fromInProgress = inProgress.filter((w) =>
       selectedWorkIds.includes(w.id),
     );
-    const fromFinished = finished.filter((w) =>
-      selectedWorkIds.includes(w.id),
-    );
+    const fromFinished = finished.filter((w) => selectedWorkIds.includes(w.id));
     return [...fromCreated, ...fromInProgress, ...fromFinished];
   }, [selectedWorkIds, created, inProgress, finished]);
 
@@ -79,26 +73,50 @@ export function useBoardSelection({
   const handleToggleSelectWork = useCallback(
     (work: BoardWorkItem, selected: boolean) => {
       setSelectedWorkIds((prev) => {
-        if (selected) {
-          const allowMix =
-            canMixProgressFinished &&
-            (work.status === "IN_PROGRESS" || work.status === "FINISHED");
-          const sameOrAllowed =
-            !selectedStatus ||
-            selectedStatus === work.status ||
-            (allowMix &&
-              (selectedStatus === "IN_PROGRESS" || selectedStatus === "FINISHED"));
-          if (!sameOrAllowed) return prev;
-          if (prev.includes(work.id)) return prev;
-          return [...prev, work.id];
+        if (!selected) {
+          return prev.filter((id) => id !== work.id);
         }
-        return prev.filter((id) => id !== work.id);
+
+        if (prev.includes(work.id)) return prev;
+
+        // Agar allaqachon tanlangan ishlar bo'lsa, birinchisi bilan solishtiramiz
+        if (prev.length > 0) {
+          const firstId = prev[0];
+          const allItems = [...created, ...inProgress, ...finished];
+          const firstWork = allItems.find((w) => w.id === firstId);
+
+          if (firstWork) {
+            // 1. Objekt (Building) bo'yicha cheklov
+            // Eslatma: Ba'zi joylarda buildingName bo'sh, shuning uchun sectionName ni ham tekshiramiz
+            const firstB =
+              firstWork.buildingName || firstWork.buildingSectionName;
+            const currentB = work.buildingName || work.buildingSectionName;
+
+            if (firstB !== currentB) {
+              return prev;
+            }
+
+            // 2. Status bo'yicha cheklov
+            const allowMix =
+              canMixProgressFinished &&
+              (work.status === "IN_PROGRESS" || work.status === "FINISHED");
+
+            const sameStatus = firstWork.status === work.status;
+            const bothActive =
+              (firstWork.status === "IN_PROGRESS" ||
+                firstWork.status === "FINISHED") &&
+              (work.status === "IN_PROGRESS" || work.status === "FINISHED");
+
+            const sameOrAllowed = sameStatus || (allowMix && bothActive);
+
+            if (!sameOrAllowed) return prev;
+          }
+        }
+
+        return [...prev, work.id];
       });
-      if (selected && !selectedStatus) {
-        setSelectedStatus(work.status);
-      }
     },
-    [selectedStatus, canMixProgressFinished],
+    [created, inProgress, finished, canMixProgressFinished],
   );
 
   const handleCompleteSelected = useCallback(async () => {
@@ -208,12 +226,36 @@ export function useBoardSelection({
     if (boardHeader.clearSelectionToken) {
       setSelectedWorkIds([]);
       setSelectedStatus(null);
+      setSelectedBuildingName(null);
     }
   }, [boardHeader?.clearSelectionToken]);
 
   useEffect(() => {
+    if (selectedWorkIds.length === 0) {
+      if (selectedStatus !== null) setSelectedStatus(null);
+      if (selectedBuildingName !== null) setSelectedBuildingName(null);
+    }
+  }, [selectedWorkIds, selectedStatus, selectedBuildingName]);
+
+  useEffect(() => {
     const header = boardHeaderRef.current;
     if (!header) return;
+
+    if (selectedWorkIds.length > 0) {
+      const firstId = selectedWorkIds[0];
+      const allItems = [...created, ...inProgress, ...finished];
+      const firstWork = allItems.find((w) => w.id === firstId);
+      if (firstWork) {
+        setSelectedStatus(firstWork.status);
+        setSelectedBuildingName(
+          firstWork.buildingName || firstWork.buildingSectionName || "",
+        );
+      }
+    } else {
+      setSelectedStatus(null);
+      setSelectedBuildingName(null);
+    }
+
     header.setSelectedCount(selectedWorkIds.length);
     header.setSelectedStatus(selectedStatus);
     header.setHasMixedProgressFinished(hasMixedProgressFinished);
@@ -280,6 +322,7 @@ export function useBoardSelection({
   return {
     selectedWorkIds,
     selectedStatus,
+    selectedBuildingName,
     selectedWorks,
     handleToggleSelectWork,
     handleCompleteSelected,

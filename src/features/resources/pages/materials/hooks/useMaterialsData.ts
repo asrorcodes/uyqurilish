@@ -13,9 +13,9 @@ export const useMaterialsData = (options: UseMaterialsDataOptions = {}) => {
   const { scrollRootRef } = options;
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("");
-  const [selectedBuilding, setSelectedBuilding] = useState<string>("all");
-  const [selectedCategory, setSelectedCategory] = useState<string>("all");
-  const [selectedUnit, setSelectedUnit] = useState<string>("all");
+  const [selectedBuilding, setSelectedBuilding] = useState<string[]>([]);
+  const [selectedCategory, setSelectedCategory] = useState<string[]>([]);
+  const [selectedUnit, setSelectedUnit] = useState<string[]>([]);
   const [sorts, setSorts] = useState<
     Array<{ field: string; direction: "asc" | "desc" }>
   >([]);
@@ -45,11 +45,10 @@ export const useMaterialsData = (options: UseMaterialsDataOptions = {}) => {
           size: PAGE_SIZE,
           search: debouncedSearchQuery.trim() || undefined,
           type: "MATERIAL",
-          sourceId:
-            selectedBuilding !== "all" ? Number(selectedBuilding) : undefined,
+          sourceId: selectedBuilding.length > 0 ? selectedBuilding : undefined,
           workCategoryId:
-            selectedCategory !== "all" ? Number(selectedCategory) : undefined,
-          unitId: selectedUnit !== "all" ? Number(selectedUnit) : undefined,
+            selectedCategory.length > 0 ? selectedCategory : undefined,
+          unitId: selectedUnit.length > 0 ? selectedUnit : undefined,
           sorts: sorts.length > 0 ? sorts : undefined,
         },
         signal,
@@ -116,7 +115,7 @@ export const useMaterialsData = (options: UseMaterialsDataOptions = {}) => {
             : status === 403
               ? "Рухсат йўқ."
               : status === 404
-                ? "Маълумот топилмади."
+                ? "Маълумот топилмаdi."
                 : "Тармоқ хатоси. Интернетни текширинг.");
 
         if (page === 0) {
@@ -187,17 +186,17 @@ export const useMaterialsData = (options: UseMaterialsDataOptions = {}) => {
     }
   }, [loadingMore, error]);
 
-  const handleBuildingChange = useCallback((value: string) => {
+  const handleBuildingChange = useCallback((value: string[]) => {
     setSelectedBuilding(value);
     setPage(0);
   }, []);
 
-  const handleCategoryChange = useCallback((value: string) => {
+  const handleCategoryChange = useCallback((value: string[]) => {
     setSelectedCategory(value);
     setPage(0);
   }, []);
 
-  const handleUnitChange = useCallback((value: string) => {
+  const handleUnitChange = useCallback((value: string[]) => {
     setSelectedUnit(value);
     setPage(0);
   }, []);

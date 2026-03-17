@@ -365,48 +365,16 @@ export const getCreatedWorks = async (
 };
 
 // Get CREATED work detail by ID
-// Note: Individual endpoint doesn't exist, so we fetch from list and filter by ID
 export const getCreatedWorkDetail = async (
   id: number,
 ): Promise<CreatedWorkDetail> => {
-  // Try to find by ID in the list endpoint
-  // First, try with a reasonable page size
-  let page = 0;
-  let size = 100;
-  let found = false;
-  let item: CreatedBoardApiItem | null = null;
+  const response = await api.get<{
+    data: CreatedBoardApiItem;
+    statusCode: number;
+    message: string | null;
+  }>(`/works/boards/requires/${id}`);
 
-  while (!found) {
-    const response = await api.get<{
-      data: CreatedBoardApiItem[];
-      statusCode: number;
-      message: string | null;
-      metadata?: { page: number; size: number; total: number };
-    }>("/works/boards/requires", {
-      params: {
-        status: "CREATED",
-        page,
-        size,
-      },
-    });
-
-    const items = response.data.data || [];
-    const foundItem = items.find((i) => i.id === id);
-
-    if (foundItem) {
-      item = foundItem;
-      found = true;
-      break;
-    }
-
-    // Check if we've reached the end
-    const metadata = response.data.metadata;
-    if (!metadata || (page + 1) * size >= metadata.total) {
-      break;
-    }
-
-    page++;
-  }
+  const item = response.data.data;
 
   if (!item) {
     throw new Error(`Work with id ${id} not found`);
