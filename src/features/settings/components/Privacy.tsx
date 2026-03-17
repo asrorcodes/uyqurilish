@@ -274,7 +274,7 @@ const Privacy = () => {
       },
       {
         id: 'canDelete',
-        label: "O'chirish",
+        label: "Ўчириш",
         accessor: 'canDelete',
         render: (_value, row) => {
           const isEditing = modifiedRows.includes(row.id);
@@ -358,7 +358,7 @@ const Privacy = () => {
         show: (row) => modifiedRows.includes(row.id),
       },
       {
-        label: "O'chirish",
+        label: "Ўчириш",
         icon: <Trash2 className="w-4 h-4" />,
         onClick: (row) =>
           setDeleteDialog({ open: true, type: 'single', id: row.id }),

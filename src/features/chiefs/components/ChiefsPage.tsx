@@ -147,12 +147,12 @@ const ChiefsPage = () => {
       };
       const result = await updateChief(editingData.id!, updateData);
       if (result.success) {
-        toast.success("Muvaffaqiyatli", "Birgador yangilandi");
+        toast.success("Муваффақиятли", "Биргадор янгиланди");
         setEditingData({});
         setOriginalData(null);
         modal.closeModal();
       } else {
-        toast.error("Xatolik", result.error || "Yangilashda xatolik");
+        toast.error("Хатолик", result.error || "Янгилашда хатолик");
       }
     } else {
       const success = await handlers.handleCreate(modal.modalData);

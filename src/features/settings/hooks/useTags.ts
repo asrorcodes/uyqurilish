@@ -36,7 +36,7 @@ export const useTags = (params: TagsParams = {}) => {
       const errorMessage =
         err?.response?.data?.message ||
         err.message ||
-        "Ma'lumot yuklashda xatolik yuz berdi";
+        "Маълумот юклашда хатолик юз берди";
       setError(errorMessage);
       setTags([]);
     } finally {
@@ -59,7 +59,7 @@ export const useTags = (params: TagsParams = {}) => {
       const errorMessage =
         err?.response?.data?.message ||
         err.message ||
-        "Tag qo'shishda xatolik";
+        "Тег қўшишда хатолик";
       return { success: false, error: errorMessage };
     }
   };
@@ -74,7 +74,7 @@ export const useTags = (params: TagsParams = {}) => {
       const errorMessage =
         err?.response?.data?.message ||
         err.message ||
-        "Tag yangilashda xatolik";
+        "Тег янгилашда хатолик";
       return { success: false, error: errorMessage };
     }
   };
@@ -89,7 +89,7 @@ export const useTags = (params: TagsParams = {}) => {
       const errorMessage =
         err?.response?.data?.message ||
         err.message ||
-        "Tag o'chirishda xatolik";
+        "Тег ўчиришда хатолик";
       return { success: false, error: errorMessage };
     }
   };

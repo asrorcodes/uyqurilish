@@ -38,7 +38,7 @@ export const useBuildings = () => {
     buildings,
     loading,
     error: queryError
-      ? ((queryError as Error)?.message ?? "Xatolik yuz berdi")
+      ? ((queryError as Error)?.message ?? "Хатолик юз берди")
       : null,
   };
 };
@@ -53,7 +53,7 @@ export const useUserBuildings = () => {
     buildings,
     loading,
     error: queryError
-      ? ((queryError as Error)?.message ?? "Xatolik yuz berdi")
+      ? ((queryError as Error)?.message ?? "Хатолик юз берди")
       : null,
   };
 };

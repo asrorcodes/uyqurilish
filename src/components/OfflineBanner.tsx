@@ -33,8 +33,8 @@ export function OfflineBanner() {
     >
       <WifiOff className="h-5 w-5 shrink-0" />
       <span>
-        Internet aloqasi yo&apos;q. Iltimos, internetni tekshirib qayta urinib
-        ko&apos;ring.
+        Интернет алоқаси йўқ. Илтимос, интернетни текшириб қайта уриниб
+        кўринг.
       </span>
     </div>
   );

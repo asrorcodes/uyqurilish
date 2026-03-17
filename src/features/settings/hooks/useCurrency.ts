@@ -35,7 +35,7 @@ export const useCurrency = (params: MoneyTypesParams) => {
       const errorMessage =
         err?.response?.data?.message ||
         err.message ||
-        "Ma'lumot yuklashda xatolik yuz berdi";
+        "Маълумот юклашда хатолик юз берди";
       setError(errorMessage);
       setCurrency([]);
     } finally {
@@ -56,7 +56,7 @@ export const useCurrency = (params: MoneyTypesParams) => {
       const errorMessage =
         err?.response?.data?.message ||
         err.message ||
-        "Pul turi qo'shishda xatolik";
+        "Пул тури қўшишда хатолик";
       return { success: false, error: errorMessage };
     }
   };
@@ -70,7 +70,7 @@ export const useCurrency = (params: MoneyTypesParams) => {
       const errorMessage =
         err?.response?.data?.message ||
         err.message ||
-        'Pul turini yangilashda xatolik';
+        'Пул турини янгилашда хатолик';
       return { success: false, error: errorMessage };
     }
   };
@@ -84,7 +84,7 @@ export const useCurrency = (params: MoneyTypesParams) => {
       const errorMessage =
         err?.response?.data?.message ||
         err.message ||
-        "Pul turini o'chirishda xatolik";
+        "Пул турини ўчиришда хатолик";
       return { success: false, error: errorMessage };
     }
   };

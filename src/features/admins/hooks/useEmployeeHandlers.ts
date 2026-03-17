@@ -109,10 +109,10 @@ export const useEmployeeHandlers = ({
       const success = await copyToClipboard(textToCopy);
       if (success) {
         setCopiedPhone(employeeId);
-        toast.success('Nusxalandi', textToCopy);
+        toast.success('Нусхаланди', textToCopy);
         setTimeout(() => setCopiedPhone(null), 2000);
       } else {
-        toast.error('Xatolik', 'Nusxalashda xatolik yuz berdi');
+        toast.error('Хатолик', 'Нусхалашда хатолик юз берди');
       }
     },
     [toast]
@@ -154,8 +154,8 @@ export const useEmployeeHandlers = ({
     setEditingData((prev) => ({ ...prev, [newId]: newEmployee }));
     setModifiedRows((prev) => [...prev, newId]);
     toast.success(
-      "Yangi qator qo'shildi",
-      "Ma'lumotlarni to'ldiring va saqlang"
+      "Янги қатор қўшилди",
+      "Маълумотларни тўлдиринг ва сақланг"
     );
   }, [employees, toast, setEditingData, setModifiedRows]);
 
@@ -164,14 +164,14 @@ export const useEmployeeHandlers = ({
       const editedData = editingData[id];
       const originalEmployee = employees.find((e) => e.id === id);
       if (!editedData) {
-        toast.error('Xatolik', "O'zgarishlar topilmadi");
+        toast.error('Хатолик', "Ўзгаришлар топилмади");
         return;
       }
 
       const mergedData = { ...originalEmployee, ...editedData };
       const validation = validateAdmin(mergedData, id < 0);
       if (!validation.isValid) {
-        toast.error('Xatolik', validation.error || 'Validatsiya xatosi');
+        toast.error('Хатолик', validation.error || 'Валидация хатоси');
         return;
       }
 
@@ -179,7 +179,7 @@ export const useEmployeeHandlers = ({
         const createData = prepareCreateRequest(mergedData);
         const result = await createEmployee(createData);
         if (result.success) {
-          toast.success('Muvaffaqiyatli', "Xodim qo'shildi");
+          toast.success('Муваффақиятли', "Ҳодим қўшилди");
           setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
           setEditingData((prev) => {
             const newData = { ...prev };
@@ -187,13 +187,13 @@ export const useEmployeeHandlers = ({
             return newData;
           });
         } else {
-          toast.error('Xatolik', result.error || "Qo'shishda xatolik");
+          toast.error('Хатолик', result.error || "Қўшишда хатолик");
         }
       } else {
         const updateData = prepareUpdateRequest(mergedData, editedData);
         const result = await updateEmployee(id, updateData);
         if (result.success) {
-          toast.success('Muvaffaqiyatli', 'Xodim yangilandi');
+          toast.success('Муваффақиятли', 'Ҳодим янгиланди');
           setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
           setEditingData((prev) => {
             const newData = { ...prev };
@@ -201,7 +201,7 @@ export const useEmployeeHandlers = ({
             return newData;
           });
         } else {
-          toast.error('Xatolik', result.error || 'Yangilashda xatolik');
+          toast.error('Хатолик', result.error || 'Янгилашда хатолик');
         }
       }
     },
@@ -235,7 +235,7 @@ export const useEmployeeHandlers = ({
     (id: number) => {
       if (id < 0) {
         handleCancelEdit(id);
-        toast.success("O'chirildi", 'Yangi qator bekor qilindi');
+        toast.success("Ўчирилди", 'Янги қатор бекор қилинди');
         return;
       }
       setDeleteDialog({ open: true, id });
@@ -247,9 +247,9 @@ export const useEmployeeHandlers = ({
     if (deleteDialog.id) {
       const result = await deleteEmployee(deleteDialog.id);
       if (result.success) {
-        toast.success('Muvaffaqiyatli', "Xodim o'chirildi");
+        toast.success('Муваффақиятли', "Ҳодим ўчирилди");
       } else {
-        toast.error('Xatolik', result.error || "O'chirishda xatolik");
+        toast.error('Хатолик', result.error || "Ўчиришда хатолик");
       }
     }
     setDeleteDialog({ open: false });

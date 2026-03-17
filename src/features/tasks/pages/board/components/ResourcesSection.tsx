@@ -393,7 +393,7 @@ export const ResourcesSection = memo(function ResourcesSection({
                                     className="w-full"
                                     onClick={() => setShowNewResourceForm(true)}
                                   >
-                                    Янги ресурс qo'shish
+                                    Янги ресурс қўшиш
                                   </Button>
                                 ) : (
                                   <>
@@ -407,9 +407,9 @@ export const ResourcesSection = memo(function ResourcesSection({
                                           setShowNewResourceForm(false)
                                         }
                                         className="text-gray-500 hover:text-gray-700 text-sm"
-                                        aria-label="Yopish"
+                                        aria-label="Ёпиш"
                                       >
-                                        Yopish
+                                        Ёпиш
                                       </button>
                                     </div>
                                     <div className="grid grid-cols-2 gap-2">
@@ -527,7 +527,7 @@ export const ResourcesSection = memo(function ResourcesSection({
                         >
                           {addResourceSubmitLoading
                             ? "Юкланмоқда..."
-                            : "Qo'shish"}
+                            : "Қўшиш"}
                         </Button>
                       </div>
                     </div>

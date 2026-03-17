@@ -210,7 +210,7 @@ export const deleteCreatedOrder = async (id: Number) => {
   } catch (error: any) {
     return {
       success: false,
-      message: error?.response?.data?.message || "Xatolik yuz berdi",
+      message: error?.response?.data?.message || "Хатолик юз берди",
       status: error?.response?.status,
     };
   }
@@ -225,7 +225,7 @@ export const deleteWorkOrder = async (id: Number) => {
   } catch (error: any) {
     return {
       success: false,
-      message: error?.response?.data?.message || "Xatolik yuz berdi",
+      message: error?.response?.data?.message || "Хатолик юз берди",
       status: error?.response?.status,
     };
   }
@@ -816,7 +816,7 @@ export const createWorkOrder = async (data: CreateWorkOrderRequest) => {
     // fail
     return {
       success: false,
-      message: error?.response?.data?.message || "Xatolik yuz berdi",
+      message: error?.response?.data?.message || "Хатолик юз берди",
       status: error?.response?.status,
     };
   }

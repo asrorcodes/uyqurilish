@@ -112,12 +112,12 @@ export const useMaterialsData = (options: UseMaterialsDataOptions = {}) => {
         const message =
           serverMessage ||
           (status === 500
-            ? "Server xatosi. Iltimos, keyinroq urinib ko'ring."
+            ? "Сервер хатоси. Илтимос, кейинроқ уриниб кўринг."
             : status === 403
-              ? "Ruxsat yo'q."
+              ? "Рухсат йўқ."
               : status === 404
-                ? "Ma'lumot topilmadi."
-                : "Tarmoq xatosi. Internetni tekshiring.");
+                ? "Маълумот топилмади."
+                : "Тармоқ хатоси. Интернетни текширинг.");
 
         if (page === 0) {
           setError(message);

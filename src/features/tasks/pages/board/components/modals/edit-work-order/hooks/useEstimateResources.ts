@@ -185,7 +185,7 @@ export const useEstimateResources = ({
           const err = e as { name?: string; response?: { data?: { message?: string } }; message?: string };
           if (err.name === "CanceledError" || err.name === "AbortError") return;
           setError(
-            err?.response?.data?.message || err.message || "Yuklashda xatolik",
+            err?.response?.data?.message || err.message || "Юклашда хатолик",
           );
         } finally {
           setLoading(false);
@@ -246,7 +246,7 @@ export const useEstimateResources = ({
         const err = e as { name?: string; response?: { data?: { message?: string } }; message?: string };
         if (err.name === "CanceledError" || err.name === "AbortError") return;
         setError(
-          err?.response?.data?.message || err.message || "Yuklashda xatolik",
+          err?.response?.data?.message || err.message || "Юклашда хатолик",
         );
       } finally {
         setLoading(false);

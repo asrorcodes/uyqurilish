@@ -159,7 +159,7 @@ const WorksPage = () => {
         if (result.success) {
           toast.success("Муваффақиятли", "Иш муваффақиятли ўчирилди");
         } else {
-          toast.error("Xatolik", result.error || "Ўчиришда хатолик");
+          toast.error("Хатолик", result.error || "Ўчиришда хатолик");
         }
       }
     },

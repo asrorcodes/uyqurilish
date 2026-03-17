@@ -159,7 +159,7 @@ export const ChangePasswordDialog = ({
     } catch (error: any) {
       const errorMessage = error.response?.data?.message || "Парол туғри эмас";
       setErrors({ currentPassword: errorMessage });
-      toast.error('Xatolik', errorMessage);
+      toast.error('Хатолик', errorMessage);
     } finally {
       setLoading(false);
     }

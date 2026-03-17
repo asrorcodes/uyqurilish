@@ -102,7 +102,7 @@ export const useFinanceTransactions = (
   const totalCount = metadata?.total ?? 0;
 
   const error = queryError
-    ? ((queryError as Error)?.message ?? "Ma'lumot yuklashda xatolik yuz berdi")
+    ? ((queryError as Error)?.message ?? "Маълумот юклашда хатолик юз берди")
     : null;
 
   const refetch = useCallback(() => {

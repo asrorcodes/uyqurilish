@@ -22,7 +22,7 @@ const getInitialFilters = (): EmployeeFilters => {
       };
     }
   } catch (error) {
-    console.error("Filterlarni yuklashda xatolik:", error);
+    console.error("Филтерларни юклашда хатолик:", error);
   }
   return {
     searchText: "",
@@ -50,7 +50,7 @@ export const useEmployeeFilters = () => {
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(filtersToSave));
     } catch (error) {
-      console.error("Filterlarni saqlashda xatolik:", error);
+      console.error("Филтерларни сақлашда хатолик:", error);
     }
   }, [searchText, filterStatus, filterBuildingId, filterRoleId]);
 

@@ -22,6 +22,6 @@ export const useRoles = () => {
   return {
     roles: rolesAll,
     loading,
-    error: queryError ? (queryError as Error)?.message ?? "Xatolik yuz berdi" : null,
+    error: queryError ? (queryError as Error)?.message ?? "Хатолик юз берди" : null,
   };
 };

@@ -32,10 +32,10 @@ export const MaterialDeleteDialog = memo(
         if (result.success) {
           onClose();
         } else {
-          setError(result.error || "O'chirishda xatolik yuz berdi");
+          setError(result.error || "Ўчиришда хатолик юз берди");
         }
       } catch (err: any) {
-        setError(err.message || "O'chirishda xatolik yuz berdi");
+        setError(err.message || "Ўчиришда хатолик юз берди");
       } finally {
         setLoading(false);
       }

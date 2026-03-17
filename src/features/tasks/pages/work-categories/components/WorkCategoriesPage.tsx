@@ -72,8 +72,8 @@ const WorkCategoriesPage = () => {
     setEditingData((prev) => ({ ...prev, [newId]: newWorkCategory }));
     setModifiedRows((prev) => [...prev, newId]);
     toast.success(
-      "Yangi qator qo'shildi",
-      "Ma'lumotlarni to'ldiring va saqlang"
+      "Янги қатор қўшилди",
+      "Маълумотларни тўлдиринг ва сақланг"
     );
   }, [workCategories, toast]);
 
@@ -102,7 +102,7 @@ const WorkCategoriesPage = () => {
       const originalWorkCategory = workCategories.find((wc) => wc.id === id);
 
       if (!editedData) {
-        toast.error('Xatolik', "O'zgarishlar topilmadi");
+        toast.error('Хатолик', "Ўзгаришлар топилмади");
         return;
       }
 
@@ -110,7 +110,7 @@ const WorkCategoriesPage = () => {
 
       // Validation
       if (!mergedData.name?.trim()) {
-        toast.error('Xatolik', "Bo'lim nomi majburiy");
+        toast.error('Хатолик', "Бўлим номи мажбурий");
         return;
       }
 
@@ -124,7 +124,7 @@ const WorkCategoriesPage = () => {
 
         const result = await createWorkCategory(createData);
         if (result.success) {
-          toast.success('Muvaffaqiyatli', "Ish bo'limi qo'shildi");
+          toast.success('Муваффақиятли', "Иш бўлими қўшилди");
           setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
           setEditingData((prev) => {
             const newData = { ...prev };
@@ -132,7 +132,7 @@ const WorkCategoriesPage = () => {
             return newData;
           });
         } else {
-          toast.error('Xatolik', result.error || "Qo'shishda xatolik");
+          toast.error('Хатолик', result.error || "Қўшишда хатолик");
         }
       } else {
         // Update existing work category
@@ -143,7 +143,7 @@ const WorkCategoriesPage = () => {
 
         const result = await updateWorkCategory(id, updateData);
         if (result.success) {
-          toast.success('Muvaffaqiyatli', "Ish bo'limi yangilandi");
+          toast.success('Муваффақиятли', "Иш бўлими янгиланди");
           setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
           setEditingData((prev) => {
             const newData = { ...prev };
@@ -151,7 +151,7 @@ const WorkCategoriesPage = () => {
             return newData;
           });
         } else {
-          toast.error('Xatolik', result.error || 'Yangilashda xatolik');
+          toast.error('Хатолик', result.error || 'Янгилашда хатолик');
         }
       }
     },
@@ -178,7 +178,7 @@ const WorkCategoriesPage = () => {
     (id: number) => {
       if (id < 0) {
         handleCancelEdit(id);
-        toast.success("O'chirildi", 'Yangi qator bekor qilindi');
+        toast.success("Ўчирилди", 'Янги қатор бекор қилинди');
         return;
       }
       setDeleteDialog({ open: true, id });
@@ -192,7 +192,7 @@ const WorkCategoriesPage = () => {
       if (result.success) {
         toast.success('Muvaffaqiyatli', `Ish bo'limi o'chirildi`);
       } else {
-        toast.error('Xatolik', result.error || "O'chirishda xatolik");
+        toast.error('Хатолик', result.error || "Ўчиришда хатолик");
       }
     }
     setDeleteDialog({ open: false });
@@ -307,21 +307,21 @@ const WorkCategoriesPage = () => {
       ],
       actions: [
         {
-          label: 'Saqlash',
+          label: 'Сақлаш',
           icon: <Save size={16} className="text-green-600" />,
           variant: 'default',
           onClick: (row) => handleSaveRow(row.id),
           show: (row) => modifiedRows.includes(row.id),
         },
         {
-          label: 'Bekor qilish',
+          label: 'Бекор қилиш',
           icon: <X size={16} className="text-red-600" />,
           variant: 'outline',
           onClick: (row) => handleCancelEdit(row.id),
           show: (row) => modifiedRows.includes(row.id),
         },
         {
-          label: "O'chirish",
+          label: "Ўчириш",
           icon: <Trash2 size={16} className="text-red-600" />,
           variant: 'destructive',
           onClick: (row) => handleDeleteClick(row.id),
@@ -372,7 +372,7 @@ const WorkCategoriesPage = () => {
       <div className="w-full h-96 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Yuklanmoqda...</p>
+          <p className="text-gray-600">Юкланмоқда...</p>
         </div>
       </div>
     );
@@ -382,10 +382,10 @@ const WorkCategoriesPage = () => {
     return (
       <div className="w-full h-96 flex items-center justify-center">
         <div className="text-center text-red-600">
-          <p className="text-lg font-semibold mb-2">Xatolik yuz berdi</p>
+          <p className="text-lg font-semibold mb-2">Хатолик юз берди</p>
           <p>{error}</p>
           <Button onClick={refetch} className="mt-4">
-            Qayta yuklash
+            Қайта юклаш
           </Button>
         </div>
       </div>
@@ -492,10 +492,10 @@ const WorkCategoriesPage = () => {
         open={deleteDialog.open}
         onOpenChange={(open) => setDeleteDialog({ ...deleteDialog, open })}
         onConfirm={confirmDelete}
-        title="Ishonchingiz komilmi?"
-        description="Ish bo'limi o'chiriladi. Bu amalni qaytarib bo'lmaydi."
-        confirmText="O'chirish"
-        cancelText="Bekor qilish"
+        title="Ишончингиз комилми?"
+        description="Иш бўлими ўчирилади. Бу амални қайтариб бўлмайди."
+        confirmText="Ўчириш"
+        cancelText="Бекор қилиш"
         variant="destructive"
       />
     </div>

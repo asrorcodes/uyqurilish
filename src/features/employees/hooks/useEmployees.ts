@@ -50,7 +50,7 @@ export const useEmployees = (params: EmployeesParams) => {
   const employees = data?.data ?? [];
   const metadata = data?.metadata ?? { page: 0, size: 10, total: 0 };
   const error = queryError
-    ? ((queryError as Error)?.message ?? "Ma'lumot yuklashda xatolik yuz berdi")
+    ? ((queryError as Error)?.message ?? "Маълумот юклашда хатолик юз берди")
     : null;
 
   const invalidate = useCallback(() => {
@@ -74,7 +74,7 @@ export const useEmployees = (params: EmployeesParams) => {
           message:
             err?.response?.data?.message ||
             err?.message ||
-            "Xodim qo'shishda xatolik",
+            "Ҳодим қўшишда хатолик",
           status: err?.response?.status,
         };
       }
@@ -93,7 +93,7 @@ export const useEmployees = (params: EmployeesParams) => {
         const errorMessage =
           err?.response?.data?.message ||
           err.message ||
-          "Xodim yangilashda xatolik";
+          "Ҳодим янгилашда хатолик";
         return { success: false, error: errorMessage };
       }
     },
@@ -111,7 +111,7 @@ export const useEmployees = (params: EmployeesParams) => {
         const errorMessage =
           err?.response?.data?.message ||
           err.message ||
-          "Xodim o'chirishda xatolik";
+          "Ҳодим ўчиришда хатолик";
         return { success: false, error: errorMessage };
       }
     },
@@ -165,7 +165,7 @@ export const useMoneyTypes = () => {
         const errorMessage =
           err?.response?.data?.message ||
           err.message ||
-          "Pul birliklari yuklashda xatolik";
+          "Пул бирликлари юклашда хатолик";
         setError(errorMessage);
         setMoneyTypes([]);
       } finally {

@@ -743,7 +743,7 @@ const Materials = memo(function Materials({
   // Handle image upload
   const handleImageUpload = useCallback(async () => {
     if (!selectedImageRow || !imageFile) {
-      toast.error("Xatolik", "Rasm tanlang");
+      toast.error("Хатолик", "Расмни танланг");
       return;
     }
 
@@ -760,7 +760,7 @@ const Materials = memo(function Materials({
           },
         },
       );
-      toast.success("Muvaffaqiyatli", "Rasm yuklandi");
+      toast.success("Муваффақиятли", "Расм юкланди");
       setImageUploadDialogOpen(false);
       setImageFile(null);
       setSelectedImageRow(null);
@@ -768,8 +768,8 @@ const Materials = memo(function Materials({
     } catch (error: any) {
       console.error("Upload error:", error);
       toast.error(
-        "Xatolik",
-        error?.response?.data?.message ?? "Rasm yuklashda xatolik",
+        "Хатолик",
+        error?.response?.data?.message ?? "Расм юклашда хатолик",
       );
     }
   }, [selectedImageRow, imageFile, toast, refetch]);
@@ -779,7 +779,7 @@ const Materials = memo(function Materials({
     (file: File | null) => {
       if (file) {
         if (file.size > 1024 * 1024) {
-          toast.error("Xatolik", "Rasm hajmi 1MB dan katta bo'lmasligi kerak");
+          toast.error("Хатолик", "Расм ҳажми 1MB дан катта бўлмаслиги керак");
           return;
         }
         setImageFile(file);
@@ -859,7 +859,7 @@ const Materials = memo(function Materials({
                   onClick={refetch}
                   className="text-xs underline hover:no-underline"
                 >
-                  Qayta yuklash
+                  Қайта юклаш
                 </button>
               </div>
             </div>

@@ -174,7 +174,7 @@ const FinancePage = () => {
         const errorMessage =
           err?.response?.data?.message ||
           err.message ||
-          "Transaction qo'shishda xatolik";
+          "Транзакция қўшишда хатолик";
         return { success: false, error: errorMessage };
       }
     },
@@ -192,7 +192,7 @@ const FinancePage = () => {
         const errorMessage =
           err?.response?.data?.message ||
           err.message ||
-          "Transaction yangilashda xatolik";
+          "Транзакция янгилашда хатолик";
         return { success: false, error: errorMessage };
       }
     },
@@ -210,7 +210,7 @@ const FinancePage = () => {
         const errorMessage =
           err?.response?.data?.message ||
           err.message ||
-          "Transaction o'chirishda xatolik";
+          "Транзакция ўчиришда хатолик";
         return { success: false, error: errorMessage };
       }
     },
@@ -301,7 +301,7 @@ const FinancePage = () => {
       const validation = validateTransaction(mergedData);
 
       if (!validation.isValid) {
-        toast.error("Xatolik", validation.error || "Валидация хатолиги");
+        toast.error("Хатолик", validation.error || "Валидация хатолиги");
         return;
       }
 
@@ -322,7 +322,7 @@ const FinancePage = () => {
 
         const result = await createTransaction(createData);
         if (result.success) {
-          toast.success("Muvaffaqiyatli", "Transaction qo'shildi");
+          toast.success("Муваффақиятли", "Транзакция қўшилди");
           if (refetchTags) {
             refetchTags();
           }
@@ -351,7 +351,7 @@ const FinancePage = () => {
 
         const result = await updateTransaction(id, updateData);
         if (result.success) {
-          toast.success("Muvaffaqiyatli", "Transaction yangilandi");
+          toast.success("Муваффақиятли", "Транзакция янгиланди");
           if (refetchTags) {
             refetchTags();
           }
@@ -362,7 +362,7 @@ const FinancePage = () => {
             return newData;
           });
         } else {
-          toast.error("Xatolik", result.error || "Yangilashda xatolik");
+          toast.error("Хатолик", result.error || "Янгилашда хатолик");
         }
       }
     },
@@ -396,7 +396,7 @@ const FinancePage = () => {
     (id: number) => {
       if (id < 0) {
         handleCancelEdit(id);
-        toast.success("O'chirildi", "Yangi qator bekor qilindi");
+        toast.success("Ўчирилди", "Янги қатор бекор қилинди");
         return;
       }
       setDeleteDialog({ open: true, id });
@@ -408,7 +408,7 @@ const FinancePage = () => {
     if (deleteDialog.id) {
       const result = await deleteTransaction(deleteDialog.id);
       if (result.success) {
-        toast.success("Muvaffaqiyatli", `Transaction o'chirildi`);
+        toast.success("Муваффақиятли", "Транзакция ўчирилди");
       } else {
         toast.error("Хатолик", result.error || "Ўчиришда хатолик");
       }
@@ -433,10 +433,10 @@ const FinancePage = () => {
         tagIds: filters.filterTagIds,
         sorts: sorts.length > 0 ? sorts : undefined,
       });
-      toast.success("Muvaffaqiyatli", "Excel fayl yuklab olindi");
+      toast.success("Муваффақиятли", "Excel файл юклаб олинди");
     } catch (err: any) {
       console.error("Export Error:", err);
-      toast.error("Xatolik", "Excel exportda xatolik yuz berdi");
+      toast.error("Хатолик", "Excel экспортда хатолик юз берди");
     }
   }, [filters, sorts, toast]);
 
@@ -501,21 +501,21 @@ const FinancePage = () => {
   const actions: DataTableAction<TransactionItem>[] = useMemo(
     () => [
       {
-        label: "Saqlash",
+        label: "Сақлаш",
         icon: <Save size={16} className="text-green-600" />,
         variant: "default",
         onClick: (row) => handleSaveRow(row.id),
         show: (row) => modifiedRows.includes(row.id),
       },
       {
-        label: "Bekor qilish",
+        label: "Бекор қилиш",
         icon: <X size={16} className="text-red-600" />,
         variant: "outline",
         onClick: (row) => handleCancelEdit(row.id),
         show: (row) => modifiedRows.includes(row.id),
       },
       {
-        label: "O'chirish",
+        label: "Ўчириш",
         icon: <Trash2 size={16} className="text-red-600" />,
         variant: "destructive",
         onClick: (row) => handleDeleteClick(row.id),
@@ -734,7 +734,7 @@ const FinancePage = () => {
               payload,
             );
             if (result.success) {
-              toast.success("Muvaffaqiyatli", "Transaction yangilandi");
+              toast.success("Муваффақиятли", "Транзакция янгиланди");
               if (refetchTags) {
                 refetchTags();
               }
@@ -742,7 +742,7 @@ const FinancePage = () => {
           } else {
             const result = await createTransaction(payload);
             if (result.success) {
-              toast.success("Muvaffaqiyatli", "Transaction qo'shildi");
+              toast.success("Муваффақиятли", "Транзакция қўшилди");
               refetch();
               refetchTags();
               refetchSources();

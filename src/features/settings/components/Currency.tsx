@@ -104,7 +104,7 @@ const Currency = () => {
     const { name, code } = editingRow.data;
 
     if (!name?.trim() || !code?.trim()) {
-      toast.error("Barcha maydonlarni to'ldiring");
+      toast.error("Барча майдонларни тўлдиринг");
       return;
     }
 
@@ -116,7 +116,7 @@ const Currency = () => {
       setEditingRow(null);
       setEditingRowId(null);
       toast.success(
-        editingRow.isNew ? "Valyuta qo'shildi" : 'Valyuta yangilandi'
+        editingRow.isNew ? "Валюта қўшилди" : 'Валюта янгиланди'
       );
     } else {
       toast.error(result.error);
@@ -135,12 +135,12 @@ const Currency = () => {
       if (result.success) {
         setSelectedRows(selectedRows.filter((rowId) => rowId !== id));
         setDeleteDialog({ open: false, type: 'single' });
-        toast.success("Valyuta o'chirildi");
+        toast.success("Валюта ўчирилди");
       } else {
-        toast.error(result.error || "O'chirishda xatolik");
+        toast.error(result.error || "Ўчиришда хатолик");
       }
     } catch (err: any) {
-      toast.error(err.message || "O'chirishda xatolik");
+      toast.error(err.message || "Ўчиришда хатолик");
     }
   };
 
@@ -149,7 +149,7 @@ const Currency = () => {
       columns: [
         {
           id: 'name',
-          label: 'Nomi',
+          label: 'Номи',
           accessor: 'name',
           render: (_value, row) => {
             const isEditing = row.id === editingRowId;
@@ -167,7 +167,7 @@ const Currency = () => {
         },
         {
           id: 'code',
-          label: 'Kod',
+          label: 'Код',
           accessor: 'code',
           render: (_value, row) => {
             const isEditing = row.id === editingRowId;
@@ -187,20 +187,20 @@ const Currency = () => {
       ],
       actions: [
         {
-          label: 'Saqlash',
+          label: 'Сақлаш',
           icon: <Save className="w-4 h-4 text-green-600" />,
           onClick: handleSave,
           show: (row) => row.id === editingRowId,
         },
         {
-          label: 'Bekor qilish',
+          label: 'Бекор қилиш',
           icon: <X className="w-4 h-4 text-red-500" />,
           onClick: handleCancel,
           variant: 'outline',
           show: (row) => row.id === editingRowId,
         },
         {
-          label: "O'chirish",
+          label: "Ўчириш",
           icon: <Trash2 className="w-4 h-4 text-red-500" />,
           onClick: (row) =>
             setDeleteDialog({ open: true, type: 'single', id: row.id }),
@@ -224,7 +224,7 @@ const Currency = () => {
       <div className="w-full h-full flex items-center justify-center bg-white">
         <div className="text-center">
           <p className="text-red-500 mb-4">{error}</p>
-          <Button onClick={refetch}>Qayta urinish</Button>
+          <Button onClick={refetch}>Қайта уриниш</Button>
         </div>
       </div>
     );
@@ -246,7 +246,7 @@ const Currency = () => {
         <div className="flex items-center gap-2">
           <Button onClick={handleAddNew} size="sm" className='bg-[#635bff] text-white'>
             <Plus className="w-4 h-4 mr-2" />
-            Valyuta qo'shish
+            Валюта қўшиш
           </Button>
         </div>
       </div>
@@ -257,11 +257,11 @@ const Currency = () => {
       >
         {loading ? (
           <div className="flex items-center justify-center h-full">
-            <div className="text-gray-500">Yuklanmoqda...</div>
+            <div className="text-gray-500">Юкланмоқда...</div>
           </div>
         ) : displayData.length === 0 ? (
           <div className="flex items-center justify-center h-full">
-            <div className="text-gray-500">Ma'lumot yo'q</div>
+            <div className="text-gray-500">Маълумот йўқ</div>
           </div>
         ) : (
           <DataTable

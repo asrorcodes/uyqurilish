@@ -175,27 +175,27 @@ const AdminsPage = () => {
 
   const handleCreateSubmit = useCallback(async () => {
     if (!modalData.fullName?.trim()) {
-      toast.error('Xatolik', 'F.I.SH majburiy');
+      toast.error('Хатолик', 'Ф.И.Ш мажбурий');
       return;
     }
 
     if (!modalData.phoneNumber?.trim()) {
-      toast.error('Xatolik', 'Telefon raqam majburiy');
+      toast.error('Хатолик', 'Телефон рақам мажбурий');
       return;
     }
 
     if (!/^\+998\d{9}$/.test(modalData.phoneNumber)) {
-      toast.error('Xatolik', 'Telefon raqam formati: +998XXXXXXXXX');
+      toast.error('Хатолик', 'Телефон рақам формати: +998XXXXXXXXX');
       return;
     }
 
     if (!modalData.password?.trim()) {
-      toast.error('Xatolik', 'Parol majburiy');
+      toast.error('Хатолик', 'Парол мажбурий');
       return;
     }
 
     if (!modalData.orgId) {
-      toast.error('Xatolik', 'Tashkilot majburiy');
+      toast.error('Хатолик', 'Ташкилот мажбурий');
       return;
     }
     const success = isEditing
@@ -203,7 +203,7 @@ const AdminsPage = () => {
       : await createAdmin(modalData.orgId, modalData);
     if (success) {
       handleCloseModal();
-      toast.success('Muvaffaqiyatli', 'Yangi xodim yaratildi');
+      toast.success('Муваффақиятли', 'Янги ҳодим яратилди');
       refetch();
     }
   }, [modalData, createAdmin, handleCloseModal]);
@@ -269,10 +269,10 @@ const AdminsPage = () => {
     return (
       <div className="w-full h-96 flex items-center justify-center">
         <div className="text-center text-red-600">
-          <p className="text-lg font-semibold mb-2">Xatolik yuz berdi</p>
+          <p className="text-lg font-semibold mb-2">Хатолик юз берди</p>
           <p>{error}</p>
           <Button onClick={refetch} className="mt-4">
-            Qayta yuklash
+            Қайта юклаш
           </Button>
         </div>
       </div>

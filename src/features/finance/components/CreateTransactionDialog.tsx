@@ -209,7 +209,7 @@ export const TransactionDialog = ({
       onOpenChange(false);
     } catch (error) {
       console.error("Error submitting transaction:", error);
-      alert("Operatsiyani saqlashda xatolik yuz berdi");
+      alert("Операцияни сақлашда хатолик юз берди");
     } finally {
       setSubmitting(false);
     }
@@ -487,8 +487,8 @@ export const TransactionDialog = ({
                 {submitting
                   ? "Saqlanmoqda..."
                   : isEditMode
-                    ? "Saqlash"
-                    : "Qo'shish"}
+                    ? "Сақлаш"
+                    : "Қўшиш"}
               </Button>
             </div>
           </DialogFooter>
@@ -502,8 +502,8 @@ export const TransactionDialog = ({
           onConfirm={handleDelete}
           title="Operatsiyani o'chirish"
           description="Haqiqatan ham bu operatsiyani o'chirmoqchimisiz? Bu amalni qaytarib bo'lmaydi."
-          confirmText="O'chirish"
-          cancelText="Bekor qilish"
+          confirmText="Ўчириш"
+          cancelText="Бекор қилиш"
           variant="destructive"
         />
       )}

@@ -33,7 +33,7 @@ export const useOrganizations = (params: OrganizationsParams) => {
       setMetadata(res.metadata);
     } catch (err: any) {
       console.error('API Error:', err);
-      setError(err.message || "Ma'lumot yuklashda xatolik yuz berdi");
+      setError(err.message || "Маълумот юклашда хатолик юз берди");
       setOrganizations([]);
     } finally {
       setLoading(false);

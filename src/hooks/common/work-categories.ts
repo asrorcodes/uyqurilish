@@ -12,7 +12,7 @@ export const useWorkCategory = () => {
         const res = await workCategories();
         setWorkCategory(res.data);
       } catch (err: any) {
-        setError(err.message || "Xatolik yuz berdi");
+        setError(err.message || "Хатолик юз берди");
       } finally {
         setLoading(false);
       }

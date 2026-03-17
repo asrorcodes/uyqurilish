@@ -143,7 +143,7 @@ const BuildingDetailPage = () => {
         }
       } catch (error: any) {
         console.error("Error loading building:", error);
-        setBuildingError(error?.message || "Obyekt yuklashda xatolik");
+        setBuildingError(error?.message || "Объект юклашда хатолик");
       } finally {
         if (showLoadingIndicator) setBuildingLoading(false);
       }
@@ -170,7 +170,7 @@ const BuildingDetailPage = () => {
       setSections(response.data || []);
     } catch (error) {
       console.error("Error loading sections:", error);
-      toast.error("Xatolik", "Bo'limlarni yuklashda xatolik");
+      toast.error("Хатолик", "Бўлимларни юклашда хатолик");
     } finally {
       setSectionsLoading(false);
     }
@@ -199,7 +199,7 @@ const BuildingDetailPage = () => {
       navigate("/objects");
     } catch (error: any) {
       toast.error(
-        "Xatolik",
+        "Хатолик",
         error?.response?.data?.message || "Ўчиришда хатолик",
       );
     }
@@ -236,7 +236,7 @@ const BuildingDetailPage = () => {
     return (
       <div className="w-full h-96 flex items-center justify-center">
         <div className="text-center text-red-600">
-          <p className="text-lg font-semibold mb-2">Xatolik yuz berdi</p>
+          <p className="text-lg font-semibold mb-2">Хатолик юз берди</p>
           <p>{buildingError || "Obyekt topilmadi"}</p>
           <Button onClick={() => navigate("/objects")} className="mt-4">
             Orqaga
@@ -646,7 +646,7 @@ const BuildingDetailPage = () => {
         }}
         onSubmit={async (data) => {
           if (!buildingId)
-            return { success: false, error: "Building ID topilmadi" };
+            return { success: false, error: "Building ID топилмади" };
 
           try {
             if (editingSection) {
@@ -682,7 +682,7 @@ const BuildingDetailPage = () => {
             console.error("Section save error:", error);
             return {
               success: false,
-              error: error?.response?.data?.message || "Saqlashda xatolik",
+              error: error?.response?.data?.message || "Сақлашда хатолик",
             };
           }
         }}
@@ -698,7 +698,7 @@ const BuildingDetailPage = () => {
         }}
         onSubmit={async (data) => {
           if (!buildingId)
-            return { success: false, error: "Building ID topilmadi" };
+            return { success: false, error: "Building ID топилмади" };
 
           try {
             const updateData: BuildingUpdateRequest = {
@@ -715,14 +715,14 @@ const BuildingDetailPage = () => {
               color: data.color,
             };
             await buildingUpdate(buildingId, updateData);
-            toast.success("Муваффақиятли", "Obyekt yangilandi");
+            toast.success("Муваффақиятли", "Объект янгиланди");
             await reloadBuilding();
             return { success: true };
           } catch (error: any) {
             console.error("Building update error:", error);
             return {
               success: false,
-              error: error?.response?.data?.message || "Yangilashda xatolik",
+              error: error?.response?.data?.message || "Янгилашда хатолик",
             };
           }
         }}

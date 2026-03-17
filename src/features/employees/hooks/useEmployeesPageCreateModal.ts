@@ -87,35 +87,35 @@ export const useEmployeesPageCreateModal = ({
 
   const submitCreate = useCallback(async () => {
     if (!modalData.fullName?.trim()) {
-      toast.error("Xatolik", "F.I.SH majburiy");
+      toast.error("Хатолик", "Ф.И.Ш мажбурий");
       return;
     }
     if (!modalData.phoneNumber?.trim()) {
-      toast.error("Xatolik", "Telefon raqam majburiy");
+      toast.error("Хатолик", "Телефон рақам мажбурий");
       return;
     }
     if (!/^\+998\d{9}$/.test(modalData.phoneNumber)) {
-      toast.error("Xatolik", "Telefon raqam formati: +998XXXXXXXXX");
+      toast.error("Хатолик", "Телефон рақам формати: +998XXXXXXXXX");
       return;
     }
     if (!modalData.password?.trim()) {
-      toast.error("Xatolik", "Parol majburiy");
+      toast.error("Хатолик", "Парол мажбурий");
       return;
     }
     if (!modalData.roles?.length) {
-      toast.error("Xatolik", "Kamida bitta rol majburiy");
+      toast.error("Хатолик", "Камида битта рол мажбурий");
       return;
     }
 
     const result = await createEmployee(modalData);
     if (result.success) {
       closeModal();
-      toast.success("Muvaffaqiyatli", "Yangi xodim yaratildi");
+      toast.success("Муваффақиятли", "Янги ҳодим яратилди");
       refetch();
     } else {
       toast.error(
-        "Xatolik",
-        `Xodim yaratishda xatolik! ${result.message ?? ""}`,
+        "Хатолик",
+        `Ҳодим яратишда хатолик! ${result.message ?? ""}`,
       );
     }
   }, [modalData, createEmployee, closeModal, refetch, toast]);
@@ -124,19 +124,19 @@ export const useEmployeesPageCreateModal = ({
     if (editingEmployeeId === null) return;
 
     if (!modalData.fullName?.trim()) {
-      toast.error("Xatolik", "F.I.SH majburiy");
+      toast.error("Хатолик", "Ф.И.Ш мажбурий");
       return;
     }
     if (!modalData.phoneNumber?.trim()) {
-      toast.error("Xatolik", "Telefon raqam majburiy");
+      toast.error("Хатолик", "Телефон рақам мажбурий");
       return;
     }
     if (!/^\+998\d{9}$/.test(modalData.phoneNumber)) {
-      toast.error("Xatolik", "Telefon raqam formati: +998XXXXXXXXX");
+      toast.error("Хатолик", "Телефон рақам формати: +998XXXXXXXXX");
       return;
     }
     if (!modalData.roles?.length) {
-      toast.error("Xatolik", "Kamida bitta rol majburiy");
+      toast.error("Хатолик", "Камида битта рол мажбурий");
       return;
     }
 
@@ -158,10 +158,10 @@ export const useEmployeesPageCreateModal = ({
     const result = await updateEmployee(editingEmployeeId, updateData);
     if (result.success) {
       closeModal();
-      toast.success("Muvaffaqiyatli", "Xodim yangilandi");
+      toast.success("Муваффақиятли", "Ҳодим янгиланди");
       refetch();
     } else {
-      toast.error("Xatolik", result.error || "Yangilashda xatolik");
+      toast.error("Хатолик", result.error || "Янгилашда хатолик");
     }
   }, [
     editingEmployeeId,

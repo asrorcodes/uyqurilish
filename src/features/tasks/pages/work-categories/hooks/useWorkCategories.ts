@@ -31,7 +31,7 @@ export const useWorkCategories = (params: WorkCategoriesParams) => {
       setMetadata(res.metadata);
     } catch (err: any) {
       console.error("API Error:", err);
-      setError(err.message || "Ma'lumot yuklashda xatolik yuz berdi");
+      setError(err.message || "Маълумот юклашда хатолик юз берди");
       setWorkCategories([]);
     } finally {
       setLoading(false);

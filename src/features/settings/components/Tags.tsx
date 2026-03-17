@@ -155,7 +155,7 @@ const Tags = () => {
           await refetch();
           toast.success("Tag qo'shildi");
         } else {
-          toast.error(result.error || "Tag qo'shishda xatolik");
+          toast.error(result.error || "Тег қўшишда хатолик");
           return;
         }
       } else {
@@ -177,7 +177,7 @@ const Tags = () => {
           await refetch();
           toast.success('Tag yangilandi');
         } else {
-          toast.error(result.error || 'Tag yangilashda xatolik');
+          toast.error(result.error || 'Тег янгилашда хатолик');
           return;
         }
       }
@@ -188,7 +188,7 @@ const Tags = () => {
       setEditingData(newEditingData);
     } catch (err) {
       console.error('Save error:', err);
-      toast.error('Xatolik yuz berdi');
+      toast.error('Хатолик юз берди');
     }
   };
 
@@ -218,11 +218,11 @@ const Tags = () => {
         setDeleteDialog({ open: false, type: 'single' });
         toast.success("Tag o'chirildi");
       } else {
-        toast.error(result.error || "Tag o'chirishda xatolik");
+        toast.error(result.error || "Тег ўчиришда хатолик");
       }
     } catch (err) {
       console.error('Delete error:', err);
-      toast.error('Xatolik yuz berdi');
+      toast.error('Хатолик юз берди');
     }
   };
 
@@ -233,7 +233,7 @@ const Tags = () => {
 
       const failed = results.filter((r) => !r.success);
       if (failed.length > 0) {
-        toast.error(`${failed.length} ta tag o'chirishda xatolik`);
+        toast.error(`${failed.length} та тег ўчиришда хатолик`);
       } else {
         // Remove UI data from localStorage
         const stored = localStorage.getItem('tags-ui-data');
@@ -249,7 +249,7 @@ const Tags = () => {
       }
     } catch (err) {
       console.error('Delete multiple error:', err);
-      toast.error('Xatolik yuz berdi');
+      toast.error('Хатолик юз берди');
     }
   };
 
@@ -318,7 +318,7 @@ const Tags = () => {
         show: (row) => modifiedRows.includes(row.id),
       },
       {
-        label: "O'chirish",
+        label: "Ўчириш",
         icon: <Trash2 className="w-4 h-4" />,
         onClick: (row) =>
           setDeleteDialog({ open: true, type: 'single', id: row.id }),

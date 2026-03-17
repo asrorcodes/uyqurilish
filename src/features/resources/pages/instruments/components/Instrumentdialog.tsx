@@ -101,10 +101,10 @@ export const InstrumentDialog = ({
       if (result.success) {
         onClose();
       } else {
-        setErrors({ submit: result.error || "Xatolik yuz berdi" });
+        setErrors({ submit: result.error || "Хатолик юз берди" });
       }
     } catch (error: any) {
-      setErrors({ submit: error.message || "Xatolik yuz berdi" });
+      setErrors({ submit: error.message || "Хатолик юз берди" });
     } finally {
       setLoading(false);
     }
@@ -128,7 +128,7 @@ export const InstrumentDialog = ({
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle>
-            {instrument ? "Instrumentni tahrirlash" : "Yangi instrument qo'shish"}
+            {instrument ? "Асбобни таҳрирлаш" : "Янги асбоб қўшиш"}
           </DialogTitle>
         </DialogHeader>
 
@@ -136,11 +136,11 @@ export const InstrumentDialog = ({
           {/* Instrument nomi */}
           <div className="space-y-2">
             <Label htmlFor="name">
-              Instrument nomi <span className="text-red-500">*</span>
+              Асбоб номи <span className="text-red-500">*</span>
             </Label>
             <Input
               id="name"
-              placeholder="Masalan: БЕТОНОМЕШАЛКА"
+              placeholder="Масалан: БЕТОНОМЕШАЛКА"
               value={formData.name}
               onChange={(e) => handleChange("name", e.target.value)}
               className={errors.name ? "border-red-500" : ""}
@@ -153,11 +153,11 @@ export const InstrumentDialog = ({
           {/* Kod */}
           <div className="space-y-2">
             <Label htmlFor="code">
-              Kod <span className="text-red-500">*</span>
+              Код <span className="text-red-500">*</span>
             </Label>
             <Input
               id="code"
-              placeholder="Masalan: I12303"
+              placeholder="Масалан: I12303"
               value={formData.code}
               onChange={(e) => handleChange("code", e.target.value)}
               className={errors.code ? "border-red-500" : ""}
@@ -170,14 +170,14 @@ export const InstrumentDialog = ({
           {/* Kategoriya */}
           <div className="space-y-2">
             <Label htmlFor="category">
-              Kategoriya <span className="text-red-500">*</span>
+              Категория <span className="text-red-500">*</span>
             </Label>
             <Select
               value={formData.category}
               onValueChange={(value) => handleChange("category", value)}
             >
               <SelectTrigger className={errors.category ? "border-red-500" : ""}>
-                <SelectValue placeholder="Kategoriya tanlang" />
+                <SelectValue placeholder="Категорияни танланг" />
               </SelectTrigger>
               <SelectContent>
                 {categories?.map((cat) => (
@@ -195,19 +195,19 @@ export const InstrumentDialog = ({
           {/* Birlik */}
           <div className="space-y-2">
             <Label htmlFor="unit">
-              O'lchov birligi <span className="text-red-500">*</span>
+              Ўлчов бирлиги <span className="text-red-500">*</span>
             </Label>
             <Select
               value={formData.unit}
               onValueChange={(value) => handleChange("unit", value)}
             >
               <SelectTrigger className={errors.unit ? "border-red-500" : ""}>
-                <SelectValue placeholder="Birlik tanlang" />
+                <SelectValue placeholder="Бирликни танланг" />
               </SelectTrigger>
               <SelectContent>
                 {units?.map((unit) => (
                   <SelectItem key={unit.id} value={unit.id.toString()}>
-                    {unit.code} - {unit.name || "Nomi yo'q"}
+                    {unit.code} - {unit.name || "Номи йўқ"}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -231,18 +231,18 @@ export const InstrumentDialog = ({
               onClick={onClose}
               disabled={loading}
             >
-              Bekor qilish
+              Бекор қилиш
             </Button>
             <Button type="submit" disabled={loading}>
               {loading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Saqlanmoqda...
+                  Сақланмоқда...
                 </>
               ) : instrument ? (
-                "Saqlash"
+                "Сақлаш"
               ) : (
-                "Qo'shish"
+                "Қўшиш"
               )}
             </Button>
           </DialogFooter>

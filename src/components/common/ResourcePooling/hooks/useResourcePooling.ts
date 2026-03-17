@@ -95,7 +95,7 @@ export const useResourcePooling = ({ open, requiredWorkId, initialTab = "MATERIA
         setItems(data);
         setTotal(meta.total || data.length);
       } catch (e: any) {
-        setError(e?.response?.data?.message || e.message || "Yuklashda xatolik");
+        setError(e?.response?.data?.message || e.message || "Юклашда хатолик");
       } finally {
         setLoading(false);
       }

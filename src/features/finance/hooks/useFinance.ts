@@ -43,7 +43,7 @@ export const useTransactions = (params: TransactionsParams) => {
       const errorMessage =
         err?.response?.data?.message ||
         err.message ||
-        "Ma'lumot yuklashda xatolik yuz berdi";
+        "Маълумот юклашда хатолик юз берди";
       setError(errorMessage);
       setTransactions([]);
     } finally {
@@ -81,7 +81,7 @@ export const useTransactions = (params: TransactionsParams) => {
       const errorMessage =
         err?.response?.data?.message ||
         err.message ||
-        "Transaction qo'shishda xatolik";
+        "Транзакция қўшишда хатолик";
       return { success: false, error: errorMessage };
     }
   };
@@ -99,7 +99,7 @@ export const useTransactions = (params: TransactionsParams) => {
       const errorMessage =
         err?.response?.data?.message ||
         err.message ||
-        "Transaction yangilashda xatolik";
+        "Транзакция янгилашда хатолик";
       return { success: false, error: errorMessage };
     }
   };
@@ -114,7 +114,7 @@ export const useTransactions = (params: TransactionsParams) => {
       const errorMessage =
         err?.response?.data?.message ||
         err.message ||
-        "Transaction o'chirishda xatolik";
+        "Транзакция ўчиришда хатолик";
       return { success: false, error: errorMessage };
     }
   };
@@ -160,7 +160,7 @@ export const useTags = () => {
     tags,
     loading,
     error: queryError
-      ? ((queryError as Error)?.message ?? "Taglar yuklashda xatolik")
+      ? ((queryError as Error)?.message ?? "Теглар юклашда хатолик")
       : null,
     refetch,
   };
@@ -195,7 +195,7 @@ export const useTransactionSources = () => {
     sources,
     loading,
     error: queryError
-      ? ((queryError as Error)?.message ?? "Manbalarni yuklashda xatolik")
+      ? ((queryError as Error)?.message ?? "Манбаларни юклашда хатолик")
       : null,
     refetch,
   };

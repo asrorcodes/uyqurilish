@@ -549,8 +549,8 @@ const WorkPlan = ({ hideBuildingFilter = false }: WorkPlanProps) => {
               }" ni o'chirmoqchimisiz? Bu amalni qaytarib bo'lmaydi.`
             : "Bu amalni qaytarib bo'lmaydi."
         }
-        confirmText="O'chirish"
-        cancelText="Bekor qilish"
+        confirmText="Ўчириш"
+        cancelText="Бекор қилиш"
         variant="destructive"
       />
 

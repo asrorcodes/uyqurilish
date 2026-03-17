@@ -14,7 +14,7 @@ export const useUnits = () => {
         const res = await units();
         setUnit(res.data);
       } catch (err: any) {
-        setError(err.message || "Xatolik yuz berdi");
+        setError(err.message || "Хатолик юз берди");
       } finally {
         setLoading(false);
       }

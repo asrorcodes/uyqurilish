@@ -154,14 +154,14 @@ export function useMoveToProgressSubmit({
         }),
       );
       await consumeResourcesToWorkOrder(payload);
-      toast.success("Muvaffaqiyatli", "Ресурслар сарфланди");
+      toast.success("Муваффақиятли", "Ресурслар сарфланди");
       await refetchResources();
       onOpenChange(false);
     } catch (error: unknown) {
       const err = error as { response?: { data?: { message?: string } } };
       console.error("Error consuming resources:", error);
       toast.error(
-        "Xatolik",
+        "Хатолик",
         err?.response?.data?.message || "Ресурсларни сарфлашда хатолик",
       );
     } finally {
