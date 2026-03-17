@@ -197,8 +197,8 @@ export function useViewCreatedWorkModal({
         // eslint-disable-next-line no-console
         console.error("Error fetching created work detail:", error);
         toast.error(
-          "Xatolik",
-          error?.response?.data?.message || "Ma'lumot yuklashda xatolik",
+          "Хатолик",
+          error?.response?.data?.message || "Маълумот юклашда хатолик",
         );
       } finally {
         if (workDetailFetchedRef.current === fetchKey) setFetching(false);
@@ -438,7 +438,7 @@ export function useViewCreatedWorkModal({
 
       await consumeResourcesToWorkOrder(payload);
 
-      toast.success("Muvaffaqiyatli", "Ресурслар сарфланди");
+      toast.success("Муваффақиятли", "Ресурслар сарфланди");
       summaryResourceItems.forEach((item) => {
         toggleResourceSelect(item.resourceTypeId, item);
         updateResourceQuantity(item.resourceTypeId, 0);
@@ -448,7 +448,7 @@ export function useViewCreatedWorkModal({
       // eslint-disable-next-line no-console
       console.error("Error consuming resources:", error);
       toast.error(
-        "Xatolik",
+        "Хатолик",
         error?.response?.data?.message || "Ресурсларни сарфлашда хатолик",
       );
     } finally {
@@ -478,7 +478,7 @@ export function useViewCreatedWorkModal({
       e.target.value = "";
       if (!file || !work?.id) return;
       if (file.size > 10 * 1024 * 1024) {
-        toast.error("Xatolik", "Файл ҳажми 10MB дан катта бўлмаслиги керак");
+        toast.error("Хатолик", "Файл ҳажми 10MB дан катта бўлмаслиги керак");
         return;
       }
       setFileUploading(true);
@@ -489,10 +489,10 @@ export function useViewCreatedWorkModal({
           work!.status,
         );
         setFiles((prev) => [...prev, uploaded]);
-        toast.success("Muvaffaqiyatli", "Файл юкланди");
+        toast.success("Муваффақиятли", "Файл юкланди");
       } catch (error: any) {
         toast.error(
-          "Xatolik",
+          "Хатолик",
           error?.response?.data?.message || "Файл юклашда хатолик",
         );
       } finally {

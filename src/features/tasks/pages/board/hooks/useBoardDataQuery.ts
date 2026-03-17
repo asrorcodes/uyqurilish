@@ -395,7 +395,7 @@ export const useBoardDataQuery = (
       (showArchived && archivedBaseQuery.error) ||
       (showArchived && hasFilters && archivedQuery.error) ||
       categoriesQuery.error
-      ? "Ma'lumot yuklashda xatolik"
+      ? "Маълумот юклашда хатолик"
       : null;
   }, [
     createdInfiniteQuery.error,

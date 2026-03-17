@@ -34,7 +34,7 @@ export const validateEmployee = (
   }
 
   if (isNew && !data.password?.trim()) {
-    return { isValid: false, error: "Yangi xodim uchun parol majburiy" };
+    return { isValid: false, error: "Янги ҳодим учун парол мажбурий" };
   }
 
   return { isValid: true };

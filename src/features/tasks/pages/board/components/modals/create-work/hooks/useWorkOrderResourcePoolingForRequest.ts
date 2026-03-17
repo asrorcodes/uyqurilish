@@ -152,7 +152,7 @@ export const useWorkOrderResourcePoolingForRequest = ({
       setError(
         e?.response?.data?.message ||
           e?.message ||
-          "Ma'lumot yuklashda xatolik yuz berdi",
+          "Маълумот юклашда хатолик юз берди",
       );
       setItems([]);
       setMetadata((prev) => ({ ...prev, total: 0 }));

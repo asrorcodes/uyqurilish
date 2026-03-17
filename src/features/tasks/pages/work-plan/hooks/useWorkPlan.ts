@@ -101,7 +101,7 @@ export const useWorksRequired = (
       } catch (err: any) {
         if (err?.name === "AbortError" || err?.name === "CanceledError") return;
         console.error("API Error:", err);
-        setError(err.message || "Ma'lumot yuklashda xatolik yuz berdi");
+        setError(err.message || "Маълумот юклашда хатолик юз берди");
         if (!append) {
           setWorks([]);
           if (infiniteScroll) setAllData([]);
@@ -145,7 +145,7 @@ export const useWorksRequired = (
       });
       setResources(res);
     } catch (err: any) {
-      setError(err.message || "Ma'lumot yuklashda xatolik yuz berdi");
+      setError(err.message || "Маълумот юклашда хатолик юз берди");
     }
   };
 
@@ -357,7 +357,7 @@ export const useWorkTypeUnits = () => {
         setUnits(res.data || []);
       } catch (err: any) {
         console.error("Units API Error:", err);
-        setError(err.message || "Birliklar yuklashda xatolik");
+        setError(err.message || "Бирликлар юклашда хатолик");
         setUnits([]);
       } finally {
         setLoading(false);
@@ -388,7 +388,7 @@ export const useMoneyTypes = () => {
         setMoneyTypes(res.data || []);
       } catch (err: any) {
         console.error("Money Types API Error:", err);
-        setError(err.message || "Pul birliklari yuklashda xatolik");
+        setError(err.message || "Пул бирликлари юклашда хатолик");
         setMoneyTypes([]);
       } finally {
         setLoading(false);
@@ -414,7 +414,7 @@ export const useBrigadirs = (requiredWorkId?: number) => {
       setBrigadirs(res.data || []);
     } catch (err: any) {
       console.error("Brigadirs API Error:", err);
-      setError(err.message || "Brigadirlar yuklashda xatolik");
+      setError(err.message || "Биргадорлар юклашда хатолик");
       setBrigadirs([]);
     } finally {
       setLoading(false);

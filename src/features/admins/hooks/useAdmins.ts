@@ -43,7 +43,7 @@ export const useAdmins = (params: AdminsParams) => {
       const errorMessage =
         err?.response?.data?.message ||
         err.message ||
-        "Ma'lumot yuklashda xatolik yuz berdi";
+        "Маълумот юклашда хатолик юз берди";
       setError(errorMessage);
       setAdmins([]);
     } finally {
@@ -60,7 +60,7 @@ export const useAdmins = (params: AdminsParams) => {
       setMetadata(res.metadata);
     } catch (err: any) {
       console.error('API Error:', err);
-      setError(err.message || "Ma'lumot yuklashda xatolik yuz berdi");
+      setError(err.message || "Маълумот юклашда хатолик юз берди");
       setOrganizations([]);
     } finally {
       setLoading(false);
@@ -94,7 +94,7 @@ export const useAdmins = (params: AdminsParams) => {
       const errorMessage =
         err?.response?.data?.message ||
         err.message ||
-        "Xodim qo'shishda xatolik";
+        "Ҳодим қўшишда хатолик";
       return { success: false, error: errorMessage };
     }
   };
@@ -109,7 +109,7 @@ export const useAdmins = (params: AdminsParams) => {
       const errorMessage =
         err?.response?.data?.message ||
         err.message ||
-        'Xodim yangilashda xatolik';
+        'Ҳодим янгилашда хатолик';
       return { success: false, error: errorMessage };
     }
   };
@@ -124,7 +124,7 @@ export const useAdmins = (params: AdminsParams) => {
       const errorMessage =
         err?.response?.data?.message ||
         err.message ||
-        "Xodim o'chirishda xatolik";
+        "Ҳодим ўчиришда хатолик";
       return { success: false, error: errorMessage };
     }
   };
@@ -164,7 +164,7 @@ export const useMoneyTypes = () => {
         const errorMessage =
           err?.response?.data?.message ||
           err.message ||
-          'Pul birliklari yuklashda xatolik';
+          'Пул бирликлари юклашда хатолик';
         setError(errorMessage);
         setMoneyTypes([]);
       } finally {

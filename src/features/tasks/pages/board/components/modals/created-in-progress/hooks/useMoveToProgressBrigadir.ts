@@ -72,19 +72,19 @@ export function useMoveToProgressBrigadir({
 
   const handleCreateBrigadir = useCallback(async () => {
     if (!newBrigadirData.fullName?.trim()) {
-      toast.error("Xatolik", "F.I.SH majburiy");
+      toast.error("Хатолик", "Ф.И.Ш мажбурий");
       return;
     }
     if (!newBrigadirData.phoneNumber?.trim()) {
-      toast.error("Xatolik", "Telefon raqam majburiy");
+      toast.error("Хатолик", "Телефон рақам мажбурий");
       return;
     }
     if (!/^\+998\d{9}$/.test(newBrigadirData.phoneNumber)) {
-      toast.error("Xatolik", "Telefon raqam formati: +998XXXXXXXXX");
+      toast.error("Хатолик", "Телефон рақам формати: +998XXXXXXXXX");
       return;
     }
     if (!newBrigadirData.jobTitle?.trim()) {
-      toast.error("Xatolik", "Kasbi majburiy");
+      toast.error("Хатолик", "Касби мажбурий");
       return;
     }
 
@@ -94,7 +94,7 @@ export function useMoveToProgressBrigadir({
         ...newBrigadirData,
         roles: chiefRole ? [chiefRole] : [],
       });
-      toast.success("Muvaffaqiyatli", "Birгадир қўшилди");
+      toast.success("Муваффақиятли", "Биргадир қўшилди");
       // Yangi birгадирни tanlangan qilish
       setBossId(createdChief.id);
       // Create formni yopib, asosiy ro'yxatga qaytamiz, lekin popoverni yopmaymiz
@@ -108,8 +108,8 @@ export function useMoveToProgressBrigadir({
     } catch (error: unknown) {
       const err = error as { response?: { data?: { message?: string } } };
       toast.error(
-        "Xatolik",
-        err?.response?.data?.message || "Birgador qo'shishda xatolik",
+        "Хатолик",
+        err?.response?.data?.message || "Биргадор қўшишда хатолик",
       );
     } finally {
       setCreatingBrigadir(false);

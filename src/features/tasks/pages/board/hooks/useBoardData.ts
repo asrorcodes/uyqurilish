@@ -61,9 +61,9 @@ export const useBoardData = (filters: BoardFilters, showArchived = false) => {
         const errorMessage =
           err?.response?.data?.message ||
           err.message ||
-          "Ma'lumot yuklashda xatolik";
+          "Маълумот юклашда хатолик";
         if (showLoading) {
-          toast.error('Xatolik', errorMessage);
+          toast.error('Хатолик', errorMessage);
         }
       }
     },
@@ -84,7 +84,7 @@ export const useBoardData = (filters: BoardFilters, showArchived = false) => {
         queryRefetch(false).catch(() => {});
         const errorMessage =
           err?.response?.data?.message || err.message || 'Олиб келишда хатолик';
-        toast.error('Xatolik', errorMessage);
+        toast.error('Хатолик', errorMessage);
         throw err;
       }
     },
@@ -196,7 +196,7 @@ export const useBoardData = (filters: BoardFilters, showArchived = false) => {
           err?.response?.data?.message ||
           err.message ||
           'Статусни ўзгартиришда хатолик';
-        toast.error('Xatolik', errorMessage);
+        toast.error('Хатолик', errorMessage);
       }
     },
     [toast, queryClient, queryRefetch, isWarehouseman, isForeman, inProgress, finished]

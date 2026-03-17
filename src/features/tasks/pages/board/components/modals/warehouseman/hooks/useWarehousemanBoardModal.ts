@@ -262,8 +262,8 @@ export function useWarehousemanBoardModal({
         }
       } catch (error: any) {
         toastRef.current.error(
-          "Xatolik",
-          error?.response?.data?.message || "Ma'lumot yuklashda xatolik",
+          "Хатолик",
+          error?.response?.data?.message || "Маълумот юклашда хатолик",
         );
       } finally {
         setFetching(false);
@@ -411,7 +411,7 @@ export function useWarehousemanBoardModal({
         onSuccessRef.current?.();
       } catch (error: any) {
         toastRef.current.error(
-          "Xatolik",
+          "Хатолик",
           error?.response?.data?.message || "Статусни ўзгартиришда хатолик",
         );
       } finally {
@@ -531,7 +531,7 @@ export function useWarehousemanBoardModal({
     if (!work?.id) return;
     const selectedResources = getAllSelectedItems();
     if (selectedResources.length === 0) {
-      toast.error("Xatolik", "Ресурслар танланмаган");
+      toast.error("Хатолик", "Ресурслар танланмаган");
       return;
     }
     setSpendResourcesLoading(true);
@@ -550,7 +550,7 @@ export function useWarehousemanBoardModal({
         };
       });
       await consumeResourcesToWorkOrder(payload);
-      toastRef.current.success("Muvaffaqiyatli", "Ресурслар сарфланди");
+      toastRef.current.success("Муваффақиятли", "Ресурслар сарфланди");
       selectedResources.forEach((item: ResourceItemWithTab) => {
         updateQuantity(item.resourceTypeId, 0);
         removeItemFromSummary(item.resourceTypeId);
@@ -566,7 +566,7 @@ export function useWarehousemanBoardModal({
       // eslint-disable-next-line no-console
       console.error("Error spending resources:", error);
       toastRef.current.error(
-        "Xatolik",
+        "Хатолик",
         error?.response?.data?.message || "Ресурсларни сарфлашда хатолик",
       );
     } finally {
@@ -593,13 +593,13 @@ export function useWarehousemanBoardModal({
         typeof id === "number" && Number.isFinite(id) && id > 0,
     );
     if (!work?.id || allIds.length === 0) {
-      toast.error("Xatolik", "Кам та битта ресурс танланги");
+      toast.error("Хатолик", "Кам та битта ресурс танланги");
       return;
     }
     setAddResourceSubmitLoading(true);
     try {
       await putPlanResources(work.id, allIds);
-      toast.success("Muvaffaqiyatli", "Ресурслар режага қўшилди");
+      toast.success("Муваффақиятли", "Ресурслар режага қўшилди");
       setAddResourceQuantities({});
       setAddResourceUnitPrices({});
       setNewResourceIdsForPlan([]);
@@ -615,7 +615,7 @@ export function useWarehousemanBoardModal({
       if (refetchResources) await refetchResources();
     } catch (e: any) {
       toast.error(
-        "Xatolik",
+        "Хатолик",
         e?.response?.data?.message || "Ресурсларни қўшишда хатолик",
       );
     } finally {
@@ -632,7 +632,7 @@ export function useWarehousemanBoardModal({
   const handleAddNewResource = useCallback(
     async (data: CreateResourceTypeRequest) => {
       if (!data.name?.trim() || !data.code?.trim() || !data.unit?.trim()) {
-        toast.error("Xatolik", "Номи, код ва бирлик мажбурий");
+        toast.error("Хатолик", "Номи, код ва бирлик мажбурий");
         return;
       }
       setNewResourceCreating(true);
@@ -654,7 +654,7 @@ export function useWarehousemanBoardModal({
         if (typeof newId === "number" && newId > 0) {
           setNewResourceIdsForPlan((prev) => [...prev, newId]);
         }
-        toast.success("Muvaffaqiyatli", "Янги ресурс яратилди");
+        toast.success("Муваффақиятли", "Янги ресурс яратилди");
         setNewResourceForm({
           name: "",
           code: "",
@@ -678,7 +678,7 @@ export function useWarehousemanBoardModal({
         }
       } catch (e: any) {
         toast.error(
-          "Xatolik",
+          "Хатолик",
           e?.response?.data?.message || "Ресурс яратишда хатолик",
         );
       } finally {
@@ -699,11 +699,11 @@ export function useWarehousemanBoardModal({
 
   const handleReturnResource = useCallback(async () => {
     if (!work?.id || !selectedReturnItem || returnAmount <= 0) {
-      toast.error("Xatolik", "Миқдор киритилмади");
+      toast.error("Хатолик", "Миқдор киритилмади");
       return;
     }
     if (returnAmount > selectedReturnItem.usedAmount) {
-      toast.error("Xatolik", "Қайтариш миқдори жами миқдордан ошмаслиги керак");
+      toast.error("Хатолик", "Қайтариш миқдори жами миқдордан ошмаслиги керак");
       return;
     }
     setReturning(true);
@@ -712,7 +712,7 @@ export function useWarehousemanBoardModal({
         { id: selectedReturnItem.resourceTypeId, amount: returnAmount },
       ];
       await returnResources(work.id, requestData);
-      toast.success("Muvaffaqiyatli", "Ресурс қайтарилди");
+      toast.success("Муваффақиятли", "Ресурс қайтарилди");
       setReturnModalOpen(false);
       setSelectedReturnItem(null);
       setReturnAmount(0);
@@ -725,7 +725,7 @@ export function useWarehousemanBoardModal({
       }
     } catch (error: any) {
       toast.error(
-        "Xatolik",
+        "Хатолик",
         error?.response?.data?.message || "Қайтаришда хатолик",
       );
     } finally {
@@ -736,12 +736,12 @@ export function useWarehousemanBoardModal({
   const handleImageUpload = useCallback(
     async (file: File): Promise<Files | null> => {
       if (!file) {
-        toast.error("Xatolik", "Файл танланмаган");
+        toast.error("Хатолик", "Файл танланмаган");
         return null;
       }
       // 1MB limit
       if (file.size > 1 * 1024 * 1024) {
-        toast.error("Xatolik", "Файл ҳажми 1MB дан катта бўлмаслиги керак");
+        toast.error("Хатолик", "Файл ҳажми 1MB дан катта бўлмаслиги керак");
         return null;
       }
 
@@ -752,7 +752,7 @@ export function useWarehousemanBoardModal({
           file,
           work!.status,
         );
-        toast.success("Muvaffaqiyatli", "Файл юкланди");
+        toast.success("Муваффақиятли", "Файл юкланди");
         const isImage =
           file.type === "image/png" ||
           file.type === "image/jpeg" ||
@@ -766,7 +766,7 @@ export function useWarehousemanBoardModal({
         return uploaded;
       } catch (error: any) {
         toast.error(
-          "Xatolik",
+          "Хатолик",
           error?.response?.data?.message || "Файл юклашда хатолик",
         );
         return null;

@@ -172,7 +172,7 @@ const OrganizationsPage = () => {
       if (result.success) {
         toast.success('Muvaffaqiyatli', `Obyekt o'chirildi`);
       } else {
-        toast.error('Xatolik', result.message || "O'chirishda xatolik");
+        toast.error('Хатолик', result.message || "Ўчиришда хатолик");
       }
     }
     setDeleteDialog({ open: false });
@@ -211,14 +211,14 @@ const OrganizationsPage = () => {
 
     // Validate file type
     if (!file.type.startsWith('image/')) {
-      toast.error('Xatolik', 'Faqat rasm fayllari yuklash mumkin');
+      toast.error('Хатолик', 'Фақат расм файллари юклаш мумкин');
       setUploadingBuildingId(null);
       return;
     }
 
     // Validate file size (max 10MB)
     if (file.size > 10 * 1024 * 1024) {
-      toast.error('Xatolik', "Rasm hajmi 10MB dan katta bo'lmasligi kerak");
+      toast.error('Хатолик', "Расм ҳажми 10MB дан катта бўлмаслиги керак");
       setUploadingBuildingId(null);
       return;
     }
@@ -233,8 +233,8 @@ const OrganizationsPage = () => {
       const errorMessage =
         error?.response?.data?.message ||
         error.message ||
-        'Rasm yuklashda xatolik';
-      toast.error('Xatolik', errorMessage);
+        'Расм юклашда хатолик';
+      toast.error('Хатолик', errorMessage);
     } finally {
       setUploadingBuildingId(null);
       currentUploadingBuildingIdRef.current = null;
@@ -303,7 +303,7 @@ const OrganizationsPage = () => {
         show: (_row) => true,
       },
       {
-        label: "O'chirish",
+        label: "Ўчириш",
         icon: <Trash2 size={16} className="text-red-600" />,
         variant: 'destructive',
         onClick: (row) => {
@@ -351,10 +351,10 @@ const OrganizationsPage = () => {
     return (
       <div className="w-full h-96 flex items-center justify-center">
         <div className="text-center text-red-600">
-          <p className="text-lg font-semibold mb-2">Xatolik yuz berdi</p>
+          <p className="text-lg font-semibold mb-2">Хатолик юз берди</p>
           <p>{error}</p>
           <Button onClick={refetch} className="mt-4">
-            Qayta yuklash
+            Қайта юклаш
           </Button>
         </div>
       </div>
@@ -474,8 +474,8 @@ const OrganizationsPage = () => {
         onConfirm={confirmDelete}
         title="Ishonchingiz komilmi?"
         description="Tashkilot o'chiriladi. Bu amalni qaytarib bo'lmaydi."
-        confirmText="O'chirish"
-        cancelText="Bekor qilish"
+        confirmText="Ўчириш"
+        cancelText="Бекор қилиш"
         variant="destructive"
       />
     </div>

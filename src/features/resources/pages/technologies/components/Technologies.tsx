@@ -523,7 +523,7 @@ const Technologies = ({
 
   const handleImageUpload = useCallback(async () => {
     if (!selectedImageRow || !imageFile) {
-      toast.error("Xatolik", "Rasm tanlang");
+      toast.error("Хатолик", "Расмни танланг");
       return;
     }
     const formData = new FormData();
@@ -534,7 +534,7 @@ const Technologies = ({
         formData,
         { headers: { "Content-Type": "multipart/form-data" } },
       );
-      toast.success("Muvaffaqiyatli", "Rasm yuklandi");
+      toast.success("Муваффақиятли", "Расм юкланди");
       setImageUploadDialogOpen(false);
       setImageFile(null);
       setSelectedImageRow(null);
@@ -542,8 +542,8 @@ const Technologies = ({
     } catch (error: any) {
       console.error("Upload error:", error);
       toast.error(
-        "Xatolik",
-        error?.response?.data?.message ?? "Rasm yuklashda xatolik",
+        "Хатолик",
+        error?.response?.data?.message ?? "Расм юклашда хатолик",
       );
     }
   }, [selectedImageRow, imageFile, toast, refetch]);
@@ -552,7 +552,7 @@ const Technologies = ({
     (file: File | null) => {
       if (file) {
         if (file.size > 1024 * 1024) {
-          toast.error("Xatolik", "Rasm hajmi 1MB dan katta bo'lmasligi kerak");
+          toast.error("Хатолик", "Расм ҳажми 1MB дан катта бўлмаслиги керак");
           return;
         }
         setImageFile(file);

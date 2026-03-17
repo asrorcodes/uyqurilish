@@ -35,7 +35,7 @@ export const useResourceImageHandlers = <T extends { url?: string }>({
 
   const handleImageUpload = useCallback(async () => {
     if (!selectedImageRow || !imageFile) {
-      toast.error('Xatolik', 'Rasm tanlang');
+      toast.error('Хатолик', 'Расмни танланг');
       return;
     }
 
@@ -61,8 +61,8 @@ export const useResourceImageHandlers = <T extends { url?: string }>({
     } catch (error: any) {
       console.error('Upload error:', error);
       const errorMessage =
-        error?.response?.data?.message || 'Rasm yuklashda xatolik';
-      toast.error('Xatolik', errorMessage);
+        error?.response?.data?.message || 'Расм юклашда хатолик';
+      toast.error('Хатолик', errorMessage);
     }
   }, [selectedImageRow, imageFile, toast, onUploaded, getResourceTypeId]);
 
@@ -71,7 +71,7 @@ export const useResourceImageHandlers = <T extends { url?: string }>({
       if (file) {
         if (file.size > 1024 * 1024) {
           toast.error(
-            'Xatolik',
+            'Хатолик',
             "Rasm hajmi 1MB dan katta bo'lmasligi kerak"
           );
           return;

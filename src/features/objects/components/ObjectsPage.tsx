@@ -97,13 +97,13 @@ const ObjectsPage = () => {
     if (!deletingBuilding) return;
     try {
       await buildingDelete(deletingBuilding.id);
-      toast.success("Muvaffaqiyatli", "Obyekt o'chirildi");
+      toast.success("Муваффақиятли", "Объект ўчирилди");
       await refetch();
     } catch (err: unknown) {
       const e = err as { response?: { data?: { message?: string } } };
       toast.error(
-        "Xatolik",
-        e?.response?.data?.message ?? "O'chirishda xatolik",
+        "Хатолик",
+        e?.response?.data?.message ?? "Ўчиришда хатолик",
       );
     } finally {
       setDeletingBuilding(null);
@@ -125,19 +125,19 @@ const ObjectsPage = () => {
       if (editingBuilding) {
         const result = await buildingUpdate(editingBuilding.id, data);
         if (result) {
-          toast.success("Muvaffaqiyatli", "Obyekt yangilandi");
+          toast.success("Муваффақиятли", "Объект янгиланди");
           await refetch();
           return { success: true };
         }
-        return { success: false, error: "Yangilashda xatolik" };
+        return { success: false, error: "Янгилашда хатолик" };
       }
       const result = await buildingCreate(data);
       if (result) {
-        toast.success("Muvaffaqiyatli", "Obyekt qo'shildi");
+        toast.success("Муваффақиятли", "Объект қўшилди");
         await refetch();
         return { success: true };
       }
-      return { success: false, error: "Qo'shishda xatolik" };
+      return { success: false, error: "Қўшишда хатолик" };
     },
     [editingBuilding, toast, refetch],
   );

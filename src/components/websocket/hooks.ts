@@ -137,7 +137,7 @@ export function useWebSocketNotifications() {
       } catch (err) {
         console.error("WebSocket connection error:", err);
         setStatus("error");
-        setError("WebSocket ulanishda xatolik");
+        setError("WebSocket уланишда хатолик");
         connectedToken = null;
       }
     };

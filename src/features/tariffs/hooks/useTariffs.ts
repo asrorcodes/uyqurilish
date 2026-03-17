@@ -65,7 +65,7 @@ export const useTariffs = () => {
       return { success: true, data: res };
     } catch (error: any) {
       console.error('API Error:', error);
-      setError(error.message || "Ma'lumot yuklashda xatolik yuz berdi");
+      setError(error.message || "Маълумот юклашда хатолик юз берди");
       setTariffs([]);
       return { success: false, message: error.message };
     } finally {

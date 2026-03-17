@@ -61,7 +61,7 @@ export const useChiefs = (params: ChiefsParams) => {
   const chiefs: ChiefDisplayItem[] = data?.data?.items ?? [];
   const header: ChiefsHeader = data?.data?.header ?? DEFAULT_HEADER;
   const error = queryError
-    ? ((queryError as Error)?.message ?? "Ma'lumot yuklashda xatolik yuz berdi")
+    ? ((queryError as Error)?.message ?? "Маълумот юклашда хатолик юз берди")
     : null;
 
   const invalidate = useCallback(() => {
@@ -79,7 +79,7 @@ export const useChiefs = (params: ChiefsParams) => {
         const errorMessage =
           err?.response?.data?.message ||
           err?.message ||
-          "Birgador qo'shishda xatolik";
+          "Биргадор қўшишда хатолик";
         return { success: false, error: errorMessage };
       }
     },
@@ -97,7 +97,7 @@ export const useChiefs = (params: ChiefsParams) => {
         const errorMessage =
           err?.response?.data?.message ||
           err?.message ||
-          "Birgador yangilashda xatolik";
+          "Биргадор янгилашда хатолик";
         return { success: false, error: errorMessage };
       }
     },
@@ -115,7 +115,7 @@ export const useChiefs = (params: ChiefsParams) => {
         const errorMessage =
           err?.response?.data?.message ||
           err?.message ||
-          "Birgador o'chirishda xatolik";
+          "Биргадор ўчиришда хатолик";
         return { success: false, error: errorMessage };
       }
     },
@@ -150,7 +150,7 @@ export const useMoneyTypes = () => {
     moneyTypes,
     loading,
     error: queryError
-      ? ((queryError as Error)?.message ?? "Pul birliklari yuklashda xatolik")
+      ? ((queryError as Error)?.message ?? "Пул бирликлари юклашда хатолик")
       : null,
   };
 };
@@ -174,7 +174,7 @@ export const useRoles = () => {
     chiefRole,
     loading,
     error: queryError
-      ? ((queryError as Error)?.message ?? "Rollarni yuklashda xatolik")
+      ? ((queryError as Error)?.message ?? "Ролларни юклашда хатолик")
       : null,
   };
 };

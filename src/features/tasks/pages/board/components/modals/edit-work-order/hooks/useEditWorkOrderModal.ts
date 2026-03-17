@@ -275,11 +275,11 @@ export function useEditWorkOrderModal({
         if (res.status < 400 && res.data?.data) {
           setReportData(res.data.data);
         } else {
-          toast.error("Xatolik", "Hisobot yuklashda xatolik");
+          toast.error("Хатолик", "Ҳисобот юклашда хатолик");
         }
       } catch (e) {
         setReportData(null);
-        toast.error("Xatolik", "Hisobot yuklashda xatolik");
+        toast.error("Хатолик", "Ҳисобот юклашда хатолик");
       } finally {
         setReportLoading(false);
       }
@@ -344,8 +344,8 @@ export function useEditWorkOrderModal({
         } catch (error: any) {
           console.error("Error fetching work order:", error);
           toast.error(
-            "Xatolik",
-            error?.response?.data?.message || "Ma'lumot yuklashda xatolik",
+            "Хатолик",
+            error?.response?.data?.message || "Маълумот юклашда хатолик",
           );
         } finally {
           setFetching(false);
@@ -640,13 +640,13 @@ export function useEditWorkOrderModal({
         typeof id === "number" && Number.isFinite(id) && id > 0,
     );
     if (!work?.id || allIds.length === 0) {
-      toast.error("Xatolik", "Кам та битта ресурс танланги");
+      toast.error("Хатолик", "Кам та битта ресурс танланги");
       return;
     }
     setAddResourceSubmitLoading(true);
     try {
       await putPlanResources(work.id, allIds);
-      toast.success("Muvaffaqiyatli", "Ресурслар режага қўшилди");
+      toast.success("Муваффақиятли", "Ресурслар режага қўшилди");
       setAddResourceQuantities({});
       setAddResourceUnitPrices({});
       setNewResourceIdsForPlan([]);
@@ -662,7 +662,7 @@ export function useEditWorkOrderModal({
       if (refetchResources) await refetchResources();
     } catch (e: any) {
       toast.error(
-        "Xatolik",
+        "Хатолик",
         e?.response?.data?.message || "Ресурсларни қўшишда хатолик",
       );
     } finally {
@@ -693,7 +693,7 @@ export function useEditWorkOrderModal({
   const handleAddNewResource = useCallback(
     async (data: CreateResourceTypeRequest) => {
       if (!data.name?.trim() || !data.code?.trim() || !data.unit?.trim()) {
-        toast.error("Xatolik", "Номи, код ва бирлик мажбурий");
+        toast.error("Хатолик", "Номи, код ва бирлик мажбурий");
         return;
       }
       setNewResourceCreating(true);
@@ -713,7 +713,7 @@ export function useEditWorkOrderModal({
         if (typeof newId === "number" && newId > 0) {
           setNewResourceIdsForPlan((prev) => [...prev, newId]);
         }
-        toast.success("Muvaffaqiyatli", "Янги ресурс яратилди");
+        toast.success("Муваффақиятли", "Янги ресурс яратилди");
         setNewResourceForm({
           name: "",
           code: "",
@@ -737,7 +737,7 @@ export function useEditWorkOrderModal({
         }
       } catch (e: any) {
         toast.error(
-          "Xatolik",
+          "Хатолик",
           e?.response?.data?.message || "Ресурс яратишда хатолик",
         );
       } finally {
@@ -812,13 +812,13 @@ export function useEditWorkOrderModal({
       };
 
       await updateWorkOrder(work.id, requestData);
-      toast.success("Muvaffaqiyatli", "Иш янгиланди");
+      toast.success("Муваффақиятли", "Иш янгиланди");
       onSuccessRef.current?.();
       onOpenChangeRef.current(false);
     } catch (error: any) {
       console.error("Error updating work order:", error);
       toast.error(
-        "Xatolik",
+        "Хатолик",
         error?.response?.data?.message || "Янгилашда хатолик",
       );
     } finally {
@@ -859,11 +859,11 @@ export function useEditWorkOrderModal({
 
   const handleReturnResource = useCallback(async () => {
     if (!work?.id || !selectedReturnItem || returnAmount <= 0) {
-      toast.error("Xatolik", "Миқдор киритилмади");
+      toast.error("Хатолик", "Миқдор киритилмади");
       return;
     }
     if (returnAmount > selectedReturnItem.amount) {
-      toast.error("Xatolik", "Қайтариш миқдори жами миқдордан ошмаслиги керак");
+      toast.error("Хатолик", "Қайтариш миқдори жами миқдордан ошмаслиги керак");
       return;
     }
 
@@ -873,7 +873,7 @@ export function useEditWorkOrderModal({
         { id: selectedReturnItem.resourceTypeId, amount: returnAmount },
       ];
       await returnResources(work.id, requestData);
-      toast.success("Muvaffaqiyatli", "Ресурс қайтарилди");
+      toast.success("Муваффақиятли", "Ресурс қайтарилди");
       setReturnModalOpen(false);
       setSelectedReturnItem(null);
       setReturnAmount(0);
@@ -884,7 +884,7 @@ export function useEditWorkOrderModal({
     } catch (error: any) {
       console.error("Error returning resource:", error);
       toast.error(
-        "Xatolik",
+        "Хатолик",
         error?.response?.data?.message || "Қайтаришда хатолик",
       );
     } finally {
@@ -957,12 +957,12 @@ export function useEditWorkOrderModal({
   const handleImageUpload = useCallback(
     async (file: File): Promise<Files | null> => {
       if (!file) {
-        toast.error("Xatolik", "Файл танланмаган");
+        toast.error("Хатолик", "Файл танланмаган");
         return null;
       }
       // 1MB limit
       if (file.size > 1 * 1024 * 1024) {
-        toast.error("Xatolik", "Файл ҳажми 1MB дан катта бўлмаслиги керак");
+        toast.error("Хатолик", "Файл ҳажми 1MB дан катта бўлмаслиги керак");
         return null;
       }
 
@@ -973,7 +973,7 @@ export function useEditWorkOrderModal({
           file,
           work!.status,
         );
-        toast.success("Muvaffaqiyatli", "Файл юкланди");
+        toast.success("Муваффақиятли", "Файл юкланди");
         const isImage =
           file.type === "image/png" ||
           file.type === "image/jpeg" ||
@@ -987,7 +987,7 @@ export function useEditWorkOrderModal({
         return uploaded;
       } catch (error: any) {
         toast.error(
-          "Xatolik",
+          "Хатолик",
           error?.response?.data?.message || "Файл юклашда хатолик",
         );
         return null;
@@ -1072,7 +1072,7 @@ export function useEditWorkOrderModal({
 
     const selectedResources = getAllSelectedItems();
     if (selectedResources.length === 0) {
-      toast.error("Xatolik", "Ресурслар танланмаган");
+      toast.error("Хатолик", "Ресурслар танланмаган");
       return;
     }
 
@@ -1093,7 +1093,7 @@ export function useEditWorkOrderModal({
       });
 
       await consumeResourcesToWorkOrder(payload);
-      toast.success("Muvaffaqiyatli", "Ресурслар сарфланди");
+      toast.success("Муваффақиятли", "Ресурслар сарфланди");
 
       selectedResources.forEach((item) => {
         updateQuantity(item.resourceTypeId, 0);
@@ -1105,7 +1105,7 @@ export function useEditWorkOrderModal({
     } catch (error: any) {
       console.error("Error spending resources:", error);
       toast.error(
-        "Xatolik",
+        "Хатолик",
         error?.response?.data?.message || "Ресурсларни сарфлашда хатолик",
       );
     } finally {
@@ -1147,11 +1147,11 @@ export function useEditWorkOrderModal({
               ? "ARCHIVED"
               : "IN_PROGRESS";
         setCurrentStatus(mappedStatus);
-        toast.success("Muvaffaqiyatli", "Статус ўзгартирилди");
+        toast.success("Муваффақиятли", "Статус ўзгартирилди");
         onSuccessRef.current?.();
       } catch (error: any) {
         toast.error(
-          "Xatolik",
+          "Хатолик",
           error?.response?.data?.message || "Статусни ўзгартиришда хатолик",
         );
       } finally {
@@ -1163,19 +1163,19 @@ export function useEditWorkOrderModal({
 
   const handleCreateBrigadir = useCallback(async () => {
     if (!newBrigadirData.fullName?.trim()) {
-      toast.error("Xatolik", "F.I.SH majburiy");
+      toast.error("Хатолик", "Ф.И.Ш мажбурий");
       return;
     }
     if (!newBrigadirData.phoneNumber?.trim()) {
-      toast.error("Xatolik", "Telefon raqam majburiy");
+      toast.error("Хатолик", "Телефон рақам мажбурий");
       return;
     }
     if (!/^\+998\d{9}$/.test(newBrigadirData.phoneNumber)) {
-      toast.error("Xatolik", "Telefon raqam formati: +998XXXXXXXXX");
+      toast.error("Хатолик", "Телефон рақам формати: +998XXXXXXXXX");
       return;
     }
     if (!newBrigadirData.jobTitle?.trim()) {
-      toast.error("Xatolik", "Kasbi majburiy");
+      toast.error("Хатолик", "Касби мажбурий");
       return;
     }
 
@@ -1185,7 +1185,7 @@ export function useEditWorkOrderModal({
         ...newBrigadirData,
         roles: chiefRole ? [chiefRole] : [],
       });
-      toast.success("Muvaffaqiyatli", "Биргадир қўшилди");
+      toast.success("Муваффақиятли", "Биргадир қўшилди");
       // Yangi биргадирни tanlangan qilish
       setBossId(createdChief.id);
       // Create formni yopamiz, popover ochiq qoladi
@@ -1206,8 +1206,8 @@ export function useEditWorkOrderModal({
       await refetchBrigadirs();
     } catch (error: any) {
       toast.error(
-        "Xatolik",
-        error?.response?.data?.message || "Birgador qo'shishda xatolik",
+        "Хатолик",
+        error?.response?.data?.message || "Биргадор қўшишда хатолик",
       );
     } finally {
       setCreatingBrigadir(false);

@@ -35,7 +35,7 @@ export const useWorkTypes = (params: WorkTypesParams) => {
       setMetadata(res.metadata);
     } catch (err: any) {
       console.error("API Error:", err);
-      setError(err.message || "Ma'lumot yuklashda xatolik yuz berdi");
+      setError(err.message || "Маълумот юклашда хатолик юз берди");
       setWorkTypes([]);
     } finally {
       setLoading(false);
@@ -123,7 +123,7 @@ export const useUnits = () => {
         setUnits(res.data || []);
       } catch (err: any) {
         console.error("Units API Error:", err);
-        setError(err.message || "O'lchov birliklarini yuklashda xatolik");
+        setError(err.message || "Ўлчов бирликларини юклашда хатолик");
         setUnits([]);
       } finally {
         setLoading(false);
@@ -154,7 +154,7 @@ export const useCategories = () => {
         setCategories(res.data || []);
       } catch (err: any) {
         console.error("Categories API Error:", err);
-        setError(err.message || "Kategoriyalarni yuklashda xatolik");
+        setError(err.message || "Категорияларни юклашда хатолик");
         setCategories([]);
       } finally {
         setLoading(false);

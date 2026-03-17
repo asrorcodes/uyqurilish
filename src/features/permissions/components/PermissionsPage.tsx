@@ -704,7 +704,7 @@ const PermissionsPage = () => {
           variant: 'ghost',
         },
         {
-          label: "O'chirish",
+          label: "Ўчириш",
           icon: <Trash2 className="w-4 h-4 text-red-600" />,
           onClick: (row) => handleDeleteClick(row.id),
           show: (row) =>

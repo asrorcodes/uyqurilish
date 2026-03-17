@@ -31,7 +31,7 @@ export const useInstruments = (params: InstrumentsParams) => {
       setMetadata(res.metadata);
     } catch (err: any) {
       console.error("API Error:", err);
-      setError(err.message || "Ma'lumot yuklashda xatolik yuz berdi");
+      setError(err.message || "Маълумот юклашда хатолик юз берди");
       setInstruments([]);
     } finally {
       setLoading(false);

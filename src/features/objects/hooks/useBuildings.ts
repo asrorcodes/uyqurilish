@@ -47,7 +47,7 @@ export const useBuildings = (params: BuildingsParams) => {
   const buildings = data?.data ?? [];
   const metadata = data?.metadata ?? { page: 0, size: 10, total: 0 };
   const error = queryError
-    ? (queryError as Error)?.message ?? "Ma'lumot yuklashda xatolik yuz berdi"
+    ? (queryError as Error)?.message ?? "Маълумот юклашда хатолик юз берди"
     : null;
 
   const invalidate = useCallback(() => {

@@ -221,12 +221,12 @@ export function useCreateWorkForm({
         path: "/tasks/board/created-work",
       };
       await createWork(payload);
-      toast.success("Muvaffaqiyatli", "Иш муваффақиятли яратилди");
+      toast.success("Муваффақиятли", "Иш муваффақиятли яратилди");
       onOpenChange(false);
       onSuccess?.();
     } catch (err: unknown) {
       const e = err as { response?: { data?: { message?: string } } };
-      toast.error("Xatolik", e?.response?.data?.message || "Иш яратишда хатолик");
+      toast.error("Хатолик", e?.response?.data?.message || "Иш яратишда хатолик");
     } finally {
       setSubmitting(false);
     }

@@ -64,9 +64,9 @@ export const useChiefHandlers = ({
     if (deleteDialog.id) {
       const result = await deleteChief(deleteDialog.id);
       if (result.success) {
-        toast.success('Muvaffaqiyatli', `Birgador o'chirildi`);
+        toast.success('Муваффақиятли', "Биргадор ўчирилди");
       } else {
-        toast.error('Xatolik', result.error || "O'chirishda xatolik");
+        toast.error('Хатолик', result.error || "Ўчиришда хатолик");
       }
     }
     setDeleteDialog({ open: false });
@@ -92,15 +92,15 @@ export const useChiefHandlers = ({
       if (success) {
         setCopiedPhone(chiefId);
         if (password) {
-          toast.success('Nusxalandi', `${phoneNumber} ${password}`);
+          toast.success('Нусхаланди', `${phoneNumber} ${password}`);
         } else {
-          toast.success('Nusxalandi', phoneNumber);
+          toast.success('Нусхаланди', phoneNumber);
         }
         setTimeout(() => {
           setCopiedPhone(null);
         }, 2000);
       } else {
-        toast.error('Xatolik', 'Nusxalashda xatolik yuz berdi');
+        toast.error('Хатолик', 'Нусхалашда хатолик юз берди');
       }
     },
     [toast]
@@ -115,7 +115,7 @@ export const useChiefHandlers = ({
         setOriginalData(res);
         setEditingData(res);
       } catch (error) {
-        toast.error('Xatolik', 'Nusxalashda xatolik yuz berdi');
+        toast.error('Хатолик', 'Нусхалашда хатолик юз берди');
       }
       setShowPasswordEdit(false);
     },
@@ -140,12 +140,12 @@ export const useChiefHandlers = ({
     if (!editingRowId || !originalData) return;
 
     if (!editingData.fullName) {
-      toast.error('Xatolik', 'To‘liq ism majburiy');
+      toast.error('Хатолик', 'Тўлиқ исм мажбурий');
       return;
     }
 
     if (!editingData.phone) {
-      toast.error('Xatolik', 'Telefon raqam majburiy');
+      toast.error('Хатолик', 'Телефон рақам мажбурий');
       return;
     }
 
@@ -176,12 +176,12 @@ export const useChiefHandlers = ({
 
     const result = await updateChief(editingRowId, updateData);
     if (result.success) {
-      toast.success('Muvaffaqiyatli', 'Birgador yangilandi');
+      toast.success('Муваффақиятли', 'Биргадор янгиланди');
       setEditingRowId(null);
       setEditingData({});
       setOriginalData(null);
     } else {
-      toast.error('Xatolik', result.error || 'Yangilashda xatolik');
+      toast.error('Хатолик', result.error || 'Янгилашда хатолик');
     }
   }, [
     editingRowId,
@@ -204,32 +204,32 @@ export const useChiefHandlers = ({
   const handleCreate = useCallback(
     async (modalData: ChiefCreateRequest) => {
       if (!modalData.fullName?.trim()) {
-        toast.error('Xatolik', 'F.I.SH majburiy');
+        toast.error('Хатолик', 'Ф.И.Ш мажбурий');
         return;
       }
 
       if (!modalData.phoneNumber?.trim()) {
-        toast.error('Xatolik', 'Telefon raqam majburiy');
+        toast.error('Хатолик', 'Телефон рақам мажбурий');
         return;
       }
 
       if (!/^\+998\d{9}$/.test(modalData.phoneNumber)) {
-        toast.error('Xatolik', 'Telefon raqam formati: +998XXXXXXXXX');
+        toast.error('Хатолик', 'Телефон рақам формати: +998XXXXXXXXX');
         return;
       }
 
       if (!modalData.jobTitle?.trim()) {
-        toast.error('Xatolik', 'Kasbi majburiy');
+        toast.error('Хатолик', 'Касби мажбурий');
         return;
       }
 
       if (!modalData.password?.trim()) {
-        toast.error('Xatolik', 'Parol majburiy');
+        toast.error('Хатолик', 'Парол мажбурий');
         return;
       }
 
       if (!chiefRole) {
-        toast.error('Xatolik', 'Chief roli topilmadi');
+        toast.error('Хатолик', 'Биргадор роли топилмади');
         return;
       }
 
@@ -239,10 +239,10 @@ export const useChiefHandlers = ({
       });
 
       if (result.success) {
-        toast.success('Muvaffaqiyatli', "Birgador qo'shildi");
+        toast.success('Муваффақиятли', "Биргадор қўшилди");
         return true;
       } else {
-        toast.error('Xatolik', result.error || "Qo'shishda xatolik");
+        toast.error('Хатолик', result.error || "Қўшишда хатолик");
         return false;
       }
     },

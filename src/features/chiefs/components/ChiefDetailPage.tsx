@@ -106,7 +106,7 @@ const ChiefDetailPage = () => {
       setTxDialog((prev) => ({ ...prev, transactions: data, loading: false }));
     } catch {
       setTxDialog((prev) => ({ ...prev, loading: false }));
-      toast.error("Xatolik", "To'lovlarni yuklashda xatolik");
+      toast.error("Хатолик", "Тўловларни юклашда хатолик");
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -166,7 +166,7 @@ const ChiefDetailPage = () => {
         setHeader(res.data?.header ?? EMPTY_HEADER);
       })
       .catch(() => {
-        if (!cancelled) toast.error("Xatolik", "Ishlarni yuklashda xatolik");
+        if (!cancelled) toast.error("Хатолик", "Ишларни юклашда хатолик");
       })
       .finally(() => {
         if (!cancelled) setWorksLoading(false);
@@ -198,7 +198,7 @@ const ChiefDetailPage = () => {
       })
       .catch(() => {
         if (!cancelled)
-          toast.error("Xatolik", "Instrumentlarni yuklashda xatolik");
+          toast.error("Хатолик", "Асбобларни юклашда хатолик");
       })
       .finally(() => {
         if (!cancelled) setInstrLoading(false);
@@ -233,7 +233,7 @@ const ChiefDetailPage = () => {
       });
       setEditModalOpen(true);
     } catch {
-      toast.error("Xatolik", "Ma'lumotni yuklashda xatolik");
+      toast.error("Хатолик", "Маълумотни юклашда хатолик");
     }
   }, [chiefId, chiefItem, locationState, chiefRole, toast]);
 
@@ -253,7 +253,7 @@ const ChiefDetailPage = () => {
         status: modalData.status,
       };
       await chiefUpdate(chiefId, updateData);
-      toast.success("Muvaffaqiyatli", "Birgadir yangilandi");
+      toast.success("Муваффақиятли", "Биргадир янгиланди");
       setEditModalOpen(false);
       navigate(`/chiefs/${chiefId}`, {
         replace: true,
@@ -265,8 +265,8 @@ const ChiefDetailPage = () => {
       });
     } catch (err: any) {
       toast.error(
-        "Xatolik",
-        err?.response?.data?.message || "Yangilashda xatolik",
+        "Хатолик",
+        err?.response?.data?.message || "Янгилашда хатолик",
       );
     }
   }, [chiefId, chiefItem, modalData, toast, navigate]);
@@ -276,12 +276,12 @@ const ChiefDetailPage = () => {
     if (!chiefId) return;
     try {
       await chiefDelete(chiefId);
-      toast.success("Muvaffaqiyatli", "Birgadir o'chirildi");
+      toast.success("Муваффақиятли", "Биргадир ўчирилди");
       navigate("/chiefs");
     } catch (err: any) {
       toast.error(
-        "Xatolik",
-        err?.response?.data?.message || "O'chirishda xatolik",
+        "Хатолик",
+        err?.response?.data?.message || "Ўчиришда хатолик",
       );
     }
   };
@@ -338,7 +338,7 @@ const ChiefDetailPage = () => {
               className="h-8 px-3 gap-1.5 text-xs text-red-600 hover:text-red-700 hover:bg-red-50"
             >
               <Trash2 size={13} />
-              O'chirish
+              Ўчириш
             </Button>
           </div>
 
@@ -616,7 +616,7 @@ const ChiefDetailPage = () => {
         title={`"${displayName}" birgadirni o'chirish`}
         description="Bu amalni ortga qaytarib bo'lmaydi. Birgadirni o'chirishni tasdiqlaysizmi?"
         confirmText="Tasdiqlash"
-        cancelText="Bekor qilish"
+        cancelText="Бекор қилиш"
         variant="destructive"
       />
 

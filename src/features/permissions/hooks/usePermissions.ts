@@ -35,7 +35,7 @@ export const usePermissions = () => {
   const permissions = data?.data ?? [];
   const metadata = data?.metadata ?? { page: 0, size: 10, total: 0 };
   const error = queryError
-    ? (queryError as Error)?.message ?? "Ma'lumot yuklashda xatolik yuz berdi"
+    ? (queryError as Error)?.message ?? "Маълумот юклашда хатолик юз берди"
     : null;
 
   const invalidate = useCallback(() => {
@@ -51,7 +51,7 @@ export const usePermissions = () => {
         return { success: true };
       } catch (err: any) {
         const errorMessage =
-          err?.response?.data?.message || err?.message || "Qo'shishda xatolik";
+          err?.response?.data?.message || err?.message || "Қўшишда хатолик";
         return { success: false, error: errorMessage };
       }
     },
@@ -67,7 +67,7 @@ export const usePermissions = () => {
         return { success: true };
       } catch (err: any) {
         const errorMessage =
-          err?.response?.data?.message || err?.message || "Yangilashda xatolik";
+          err?.response?.data?.message || err?.message || "Янгилашда хатолик";
         return { success: false, error: errorMessage };
       }
     },
@@ -83,7 +83,7 @@ export const usePermissions = () => {
         return { success: true };
       } catch (err: any) {
         const errorMessage =
-          err?.response?.data?.message || err?.message || "O'chirishda xatolik";
+          err?.response?.data?.message || err?.message || "Ўчиришда хатолик";
         return { success: false, error: errorMessage };
       }
     },

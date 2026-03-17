@@ -145,7 +145,7 @@ const BuildingSectionDetailPage = () => {
         setSection(foundSection);
       } catch (error: any) {
         console.error("Error loading data:", error);
-        setError(error?.message || "Ma'lumot yuklashda xatolik");
+        setError(error?.message || "Маълумот юклашда хатолик");
       } finally {
         setLoading(false);
       }
@@ -181,13 +181,13 @@ const BuildingSectionDetailPage = () => {
     ) {
       try {
         await deleteBuildingSection(sectionIdNum);
-        toast.success("Муваффақиятли", "Bo'lim o'chirildi");
+        toast.success("Муваффақиятли", "Бўлим ўчирилди");
         navigate(`/objects/${buildingId}`);
       } catch (error: any) {
         console.error("Section delete error:", error);
         toast.error(
-          "Xatolik",
-          error?.response?.data?.message || "O'chirishda xatolik",
+          "Хатолик",
+          error?.response?.data?.message || "Ўчиришда хатолик",
         );
       }
     }
@@ -457,14 +457,14 @@ const BuildingSectionDetailPage = () => {
               endedDate: data.endedDate || null,
             };
             await updateBuildingSection(sectionIdNum, updateData);
-            toast.success("Муваффақиятли", "Bo'lim yangilandi");
+            toast.success("Муваффақиятли", "Бўлим янгиланди");
             await reloadSection();
             return { success: true };
           } catch (error: any) {
             console.error("Section update error:", error);
             return {
               success: false,
-              error: error?.response?.data?.message || "Yangilashda xatolik",
+              error: error?.response?.data?.message || "Янгилашда хатолик",
             };
           }
         }}

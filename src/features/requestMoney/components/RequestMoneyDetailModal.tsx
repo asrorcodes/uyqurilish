@@ -102,7 +102,7 @@ export const RequestMoneyDetailModal = ({
           };
           console.error("Error fetching request money details:", error);
           toast.error(
-            "Xatolik",
+            "Хатолик",
             err?.response?.data?.message || "Маълумот юклашда хатолик",
           );
           setItems([]);

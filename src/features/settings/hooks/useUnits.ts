@@ -42,7 +42,7 @@ export const useUnits = (params: UnitsParams) => {
       const errorMessage =
         err?.response?.data?.message ||
         err.message ||
-        "Ma'lumot yuklashda xatolik yuz berdi";
+        "Маълумот юклашда хатолик юз берди";
       setError(errorMessage);
       setUnits([]);
     } finally {
@@ -75,7 +75,7 @@ export const useUnits = (params: UnitsParams) => {
       const errorMessage =
         err?.response?.data?.message ||
         err.message ||
-        "O'lchov birligi qo'shishda xatolik";
+        "Ўлчов бирлиги қўшишда хатолик";
       return { success: false, error: errorMessage };
     }
   };
@@ -90,7 +90,7 @@ export const useUnits = (params: UnitsParams) => {
       const errorMessage =
         err?.response?.data?.message ||
         err.message ||
-        "O'lchov birligini yangilashda xatolik";
+        "Ўлчов бирлигини янгилашда хатолик";
       return { success: false, error: errorMessage };
     }
   };
@@ -105,7 +105,7 @@ export const useUnits = (params: UnitsParams) => {
       const errorMessage =
         err?.response?.data?.message ||
         err.message ||
-        "O'lchov birligini o'chirishda xatolik";
+        "Ўлчов бирлигини ўчиришда хатолик";
       return { success: false, error: errorMessage };
     }
   };

@@ -129,8 +129,8 @@ const WorkTypesPage = () => {
     setEditingData((prev) => ({ ...prev, [newId]: newWorkType }));
     setModifiedRows((prev) => [...prev, newId]);
     toast.success(
-      "Yangi qator qo'shildi",
-      "Ma'lumotlarni to'ldiring va saqlang",
+      "Янги қатор қўшилди",
+      "Маълумотларни тўлдиринг ва сақланг",
     );
   }, [workTypes, toast]);
 
@@ -181,7 +181,7 @@ const WorkTypesPage = () => {
       const originalWorkType = workTypes.find((wt) => wt.id === id);
 
       if (!editedData) {
-        toast.error("Xatolik", "O'zgarishlar topilmadi");
+        toast.error("Хатолик", "Ўзгаришлар топилмади");
         return;
       }
 
@@ -189,22 +189,22 @@ const WorkTypesPage = () => {
 
       // Validation
       if (!mergedData.name?.trim()) {
-        toast.error("Xatolik", "Ish turi nomi majburiy");
+        toast.error("Хатолик", "Иш тури номи мажбурий");
         return;
       }
 
       if (!mergedData.code?.trim()) {
-        toast.error("Xatolik", "Kod majburiy");
+        toast.error("Хатолик", "Код мажбурий");
         return;
       }
 
       if (!mergedData.category) {
-        toast.error("Xatolik", "Kategoriya tanlang");
+        toast.error("Хатолик", "Категорияни танланг");
         return;
       }
 
       if (!mergedData.unitCode) {
-        toast.error("Xatolik", "O'lchov birligi tanlang");
+        toast.error("Хатолик", "Ўлчов бирлигини танланг");
         return;
       }
 
@@ -223,7 +223,7 @@ const WorkTypesPage = () => {
           createData as WorkTypeCreateRequest,
         );
         if (result.success) {
-          toast.success("Muvaffaqiyatli", "Ish turi qo'shildi");
+          toast.success("Муваффақиятли", "Иш тури қўшилди");
           setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
           setEditingData((prev) => {
             const newData = { ...prev };
@@ -231,7 +231,7 @@ const WorkTypesPage = () => {
             return newData;
           });
         } else {
-          toast.error("Xatolik", result.error || "Qo'shishda xatolik");
+          toast.error("Хатолик", result.error || "Қўшишда хатолик");
         }
       } else {
         // Update existing work type
@@ -248,7 +248,7 @@ const WorkTypesPage = () => {
           updateData as WorkTypeUpdateRequest,
         );
         if (result.success) {
-          toast.success("Muvaffaqiyatli", "Ish turi yangilandi");
+          toast.success("Муваффақиятли", "Иш тури янгиланди");
           setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
           setEditingData((prev) => {
             const newData = { ...prev };
@@ -256,7 +256,7 @@ const WorkTypesPage = () => {
             return newData;
           });
         } else {
-          toast.error("Xatolik", result.error || "Yangilashda xatolik");
+          toast.error("Хатолик", result.error || "Янгилашда хатолик");
         }
       }
     },
@@ -283,7 +283,7 @@ const WorkTypesPage = () => {
     (id: number) => {
       if (id < 0) {
         handleCancelEdit(id);
-        toast.success("O'chirildi", "Yangi qator bekor qilindi");
+        toast.success("Ўчирилди", "Янги қатор бекор қилинди");
         return;
       }
       setDeleteDialog({ open: true, id });
@@ -295,9 +295,9 @@ const WorkTypesPage = () => {
     if (deleteDialog.id) {
       const result = await deleteWorkType(deleteDialog.id);
       if (result.success) {
-        toast.success("Muvaffaqiyatli", `Ish turi o'chirildi`);
+        toast.success("Муваффақиятли", "Иш тури ўчирилди");
       } else {
-        toast.error("Xatolik", result.error || "O'chirishda xatolik");
+        toast.error("Хатолик", result.error || "Ўчиришда хатолик");
       }
     }
     setDeleteDialog({ open: false });
@@ -507,21 +507,21 @@ const WorkTypesPage = () => {
       ],
       actions: [
         {
-          label: "Saqlash",
+          label: "Сақлаш",
           icon: <Save size={16} className="text-green-600" />,
           variant: "default",
           onClick: (row) => handleSaveRow(row.id),
           show: (row) => modifiedRows.includes(row.id),
         },
         {
-          label: "Bekor qilish",
+          label: "Бекор қилиш",
           icon: <X size={16} className="text-red-600" />,
           variant: "outline",
           onClick: (row) => handleCancelEdit(row.id),
           show: (row) => modifiedRows.includes(row.id),
         },
         {
-          label: "O'chirish",
+          label: "Ўчириш",
           icon: <Trash2 size={16} className="text-red-600" />,
           variant: "destructive",
           onClick: (row) => handleDeleteClick(row.id),
@@ -579,7 +579,7 @@ const WorkTypesPage = () => {
       <div className="w-full h-96 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Yuklanmoqda...</p>
+          <p className="text-gray-600">Юкланмоқда...</p>
         </div>
       </div>
     );
@@ -589,10 +589,10 @@ const WorkTypesPage = () => {
     return (
       <div className="w-full h-96 flex items-center justify-center">
         <div className="text-center text-red-600">
-          <p className="text-lg font-semibold mb-2">Xatolik yuz berdi</p>
+          <p className="text-lg font-semibold mb-2">Хатолик юз берди</p>
           <p>{error}</p>
           <Button onClick={refetch} className="mt-4">
-            Qayta yuklash
+            Қайта юклаш
           </Button>
         </div>
       </div>
@@ -731,8 +731,8 @@ const WorkTypesPage = () => {
         onConfirm={confirmDelete}
         title="Ishonchingiz komilmi?"
         description="Ish turi o'chiriladi. Bu amalni qaytarib bo'lmaydi."
-        confirmText="O'chirish"
-        cancelText="Bekor qilish"
+        confirmText="Ўчириш"
+        cancelText="Бекор қилиш"
         variant="destructive"
       />
     </div>

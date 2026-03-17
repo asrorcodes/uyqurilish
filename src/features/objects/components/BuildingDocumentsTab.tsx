@@ -273,7 +273,7 @@ function DocumentSectionBlock({
                             size="sm"
                             className="h-8 w-8 p-0 text-red-400 hover:text-red-600 hover:bg-red-50"
                             onClick={() => handleDeleteClick(f)}
-                            title="O'chirish"
+                            title="Ўчириш"
                           >
                             <Trash2 className="w-4 h-4" />
                           </Button>
@@ -307,7 +307,7 @@ function DocumentSectionBlock({
                           type="button"
                           onClick={() => handleDeleteClick(f)}
                           className="p-1.5 bg-white rounded-full text-red-600 hover:text-red-700 hover:bg-red-50 shadow-lg transform translate-y-2 group-hover:translate-y-0 transition-all"
-                          title="O'chirish"
+                          title="Ўчириш"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>

@@ -52,7 +52,7 @@ export const ObjectCard = memo(
               size="sm"
               onClick={(e) => onDelete(building, e)}
               className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
-              title="O'chirish"
+              title="Ўчириш"
             >
               <Trash2 size={16} />
             </Button>

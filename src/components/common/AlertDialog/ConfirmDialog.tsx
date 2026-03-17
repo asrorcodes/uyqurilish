@@ -30,7 +30,7 @@ export function ConfirmDialog({
   description = "Bu amalni qaytarib bo'lmaydi.",
   extraContent,
   confirmText = "Tasdiqlash",
-  cancelText = "Bekor qilish",
+  cancelText = "Бекор қилиш",
   variant = 'default',
 }: ConfirmDialogProps) {
   return (

@@ -22,7 +22,7 @@ export const useBuildingSection = (buildingId?: number | null) => {
         }
         setBuildingSection(res.data);
       } catch (err: any) {
-        setError(err.message || "Xatolik yuz berdi");
+        setError(err.message || "Хатолик юз берди");
         setBuildingSection([]);
       } finally {
         setLoading(false);

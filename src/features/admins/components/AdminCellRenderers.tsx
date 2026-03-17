@@ -134,7 +134,7 @@ export const PasswordCell = ({
         type="text"
         value={editingData[row.id]?.password ?? value ?? ''}
         onChange={(e) => onCellEdit(row.id, 'password', e.target.value)}
-        placeholder={isNew ? 'Parol kiriting' : 'Yangi parol (ixtiyoriy)'}
+        placeholder={isNew ? 'Парол киритинг' : 'Янги парол (ихтиёрий)'}
         className="w-full h-8 text-xs"
         onClick={(e) => e.stopPropagation()}
       />

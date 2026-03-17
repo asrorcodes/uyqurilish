@@ -40,7 +40,7 @@ const getInitialFilters = (): FinanceFilters => {
       };
     }
   } catch (error) {
-    console.error("Filterlarni yuklashda xatolik:", error);
+    console.error("Филтерларни юклашда хатолик:", error);
   }
   return {
     search: "",
@@ -90,7 +90,7 @@ export const useFinanceFilters = () => {
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(filtersToSave));
     } catch (error) {
-      console.error("Filterlarni saqlashda xatolik:", error);
+      console.error("Филтерларни сақлашда хатолик:", error);
     }
   }, [
     search,
