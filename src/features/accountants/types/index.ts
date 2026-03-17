@@ -77,6 +77,21 @@ export interface StaffPayPayload {
   };
 }
 
+export interface StaffSelectionItem {
+  id: number;
+  fullName: string;
+  roles: string[];
+  salary: number | null;
+}
+
+export interface StaffSelectionsResponse {
+  data: StaffSelectionItem[];
+  message: string | null;
+  statusCode: number;
+  metadata: any | null;
+  time: string;
+}
+
 export interface CreateWorkerPayload {
   fullName: string;
   phoneNumber: string;
