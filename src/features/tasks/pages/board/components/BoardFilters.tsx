@@ -32,6 +32,7 @@ export const BoardFilters = memo(
   }: BoardFiltersProps) => {
     const { user } = useAuthStore();
     const isWarehouseman = user?.roles?.includes("WAREHOUSEMAN");
+    const isPTO = user?.roles?.includes("PTO");
 
     // Local search state for immediate UI feedback
     const [localSearch, setLocalSearch] = useState(filters.search || "");
@@ -133,49 +134,51 @@ export const BoardFilters = memo(
             </div>
           </div>
 
-          {/* Obyektlar (bir nechta tanlash mumkin) */}
-          <div className="flex flex-col w-[160px] min-w-[160px]">
-            <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-              Объектлар
-            </label>
-            <MultiSelectEditableCombobox
-              values={
-                !filters.buildingIds || filters.buildingIds.length === 0
-                  ? ["__ALL__"]
-                  : filters.buildingIds
-              }
-              options={buildingOptions}
-              onChange={(vals) => {
-                if (!vals || vals.length === 0) {
-                  updateFilter("buildingIds", []);
-                  return;
+          {/* Obyektlar (bir nechta tanlash mumkin) — PTO uchun yashiriladi, chunki obyekt konteksti BuildingDetailPage orqali beriladi */}
+          {!isPTO && (
+            <div className="flex flex-col w-[160px] min-w-[160px]">
+              <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                Объектлар
+              </label>
+              <MultiSelectEditableCombobox
+                values={
+                  !filters.buildingIds || filters.buildingIds.length === 0
+                    ? ["__ALL__"]
+                    : filters.buildingIds
                 }
-
-                if (vals.includes("__ALL__")) {
-                  const hadPrev =
-                    !!filters.buildingIds && filters.buildingIds.length > 0;
-
-                  // Agar oldin hech narsa tanlanmagan bo'lsa ([], "Барчаси" default),
-                  // foydalanuvchi endi haqiqiy qiymat tanlayapti → '__ALL__' ni olib tashlaymiz.
-                  if (!hadPrev) {
-                    const clean = vals.filter((v) => v !== "__ALL__");
-                    updateFilter("buildingIds", clean);
+                options={buildingOptions}
+                onChange={(vals) => {
+                  if (!vals || vals.length === 0) {
+                    updateFilter("buildingIds", []);
                     return;
                   }
 
-                  // Agar oldin qiymatlar bor bo'lgan bo'lsa,
-                  // foydalanuvchi "Барчаси" ni tanlab, filterni tozalamoqchi.
-                  updateFilter("buildingIds", []);
-                  return;
-                }
+                  if (vals.includes("__ALL__")) {
+                    const hadPrev =
+                      !!filters.buildingIds && filters.buildingIds.length > 0;
 
-                // Oddiy holat: massivni to'g'ridan-to'g'ri saqlaymiz
-                updateFilter("buildingIds", vals);
-              }}
-              placeholder={buildingsLoading ? "Юкланмоқда..." : "Объект"}
-              allowCustomValue={false}
-            />
-          </div>
+                    // Agar oldin hech narsa tanlanmagan bo'lsa ([], "Барчаси" default),
+                    // foydalanuvchi endi haqiqiy qiymat tanlayapti → '__ALL__'ni olib tashlaymiz.
+                    if (!hadPrev) {
+                      const clean = vals.filter((v) => v !== "__ALL__");
+                      updateFilter("buildingIds", clean);
+                      return;
+                    }
+
+                    // Agar oldin qiymatlar bor bo'lgan bo'lsa,
+                    // foydalanuvchi "Барчаси"ni tanlab, filterni tozalamoqчи.
+                    updateFilter("buildingIds", []);
+                    return;
+                  }
+
+                  // Oddiy holat: massivni to'g'ridan-to'g'ri saqlaymiz
+                  updateFilter("buildingIds", vals);
+                }}
+                placeholder={buildingsLoading ? "Юкланмоқда..." : "Объект"}
+                allowCustomValue={false}
+              />
+            </div>
+          )}
 
           {/* Kategoriyalar (bir nechta tanlash mumkin) */}
           <div className="flex flex-col w-[160px] min-w-[160px]">

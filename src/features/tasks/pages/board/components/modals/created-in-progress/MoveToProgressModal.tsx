@@ -301,7 +301,11 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
                           setUnitPrice(parsed);
                         }}
                         placeholder="0"
-                        className="h-9 text-sm"
+                        className={cn(
+                          "h-9 text-sm",
+                          (!unitPrice || unitPrice === 0) &&
+                            "border-2 border-red-500 rounded-md",
+                        )}
                       />
                     ) : (
                       <div className="text-sm font-medium text-gray-900">
