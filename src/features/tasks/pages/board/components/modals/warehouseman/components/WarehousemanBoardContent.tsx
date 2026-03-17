@@ -122,6 +122,7 @@ export const WarehousemanBoardContent = ({
     (workOrderDetail as any)?.bossName || (work as any).bossName || "—";
   const start = workOrderDetail?.start || startDate || "";
   const end = workOrderDetail?.end || endDate || "";
+  console.log("work", work);
 
   return (
     <div className="overflow-y-auto">

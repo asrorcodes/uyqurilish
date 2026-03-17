@@ -348,7 +348,12 @@ export const ResourceRequestDialog = memo(
                   />
                 </div>
               ) : (
-                <span className="font-bold text-base">{currentQty}</span>
+                <span className="font-bold text-base">
+                  {currentQty.toLocaleString("en-US", {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 3,
+                  })}
+                </span>
               )}
             </td>
           </tr>

@@ -34,7 +34,13 @@ import type { BoardWorkItem } from "../types";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 
 type ResourceTab = "MATERIAL" | "INSTRUMENT" | "TECHNIQUE";
-type WorkStatus = "IN_PROGRESS" | "PENDING" | "FINISHED" | "ARCHIVED" | null;
+type WorkStatus =
+  | "IN_PROGRESS"
+  | "PENDING"
+  | "FINISHED"
+  | "ARCHIVED"
+  | "COMPLETED"
+  | null;
 
 export interface ResourcesSectionProps {
   open: boolean;
@@ -183,8 +189,13 @@ export const ResourcesSection = memo(function ResourcesSection({
     [unitsList],
   );
 
-  const isArchived = currentStatus === "ARCHIVED";
-  const isFinished = currentStatus === "FINISHED";
+  const isArchived =
+    currentStatus === "ARCHIVED" || work?.status === "ARCHIVED";
+  const isFinished =
+    currentStatus === "FINISHED" ||
+    currentStatus === "COMPLETED" ||
+    work?.status === "FINISHED" ||
+    work?.status === "COMPLETED";
   const showCheckboxes = (isWarehouseman || canRequestResource) && !isFinished;
   const [showNewResourceForm, setShowNewResourceForm] = useState(false);
   useEffect(() => {
@@ -206,6 +217,17 @@ export const ResourcesSection = memo(function ResourcesSection({
   const inputFinishedClass = isFinished
     ? "text-black placeholder:text-black"
     : "";
+
+  const canShowQuantityInput =
+    (canEditResources || isForeman || isWarehouseman) &&
+    !isFinished &&
+    !isArchived &&
+    !isACCOUNTANT &&
+    !isPTO &&
+    (isWarehouseman ||
+      (work?.status !== "IN_PROGRESS" &&
+        work?.status !== "FINISHED" &&
+        work?.status !== "COMPLETED"));
 
   return (
     <div className="border rounded-lg overflow-hidden">
@@ -525,9 +547,7 @@ export const ResourcesSection = memo(function ResourcesSection({
                               newResourceIdsForPlan.length === 0)
                           }
                         >
-                          {addResourceSubmitLoading
-                            ? "Юкланмоқда..."
-                            : "Қўшиш"}
+                          {addResourceSubmitLoading ? "Юкланмоқда..." : "Қўшиш"}
                         </Button>
                       </div>
                     </div>
@@ -586,16 +606,11 @@ export const ResourcesSection = memo(function ResourcesSection({
                         Бирлик нарх (база)
                       </th>
                     )}
-                    {(canEditResources || isForeman || isWarehouseman) &&
-                      work?.status !== "FINISHED" &&
-                      work?.status !== "ARCHIVED" &&
-                      !isACCOUNTANT &&
-                      !isPTO &&
-                      (isWarehouseman || work?.status !== "IN_PROGRESS") && (
-                        <th className="text-right py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap min-w-[90px]">
-                          Миқдор
-                        </th>
-                      )}
+                    {canShowQuantityInput && (
+                      <th className="text-right py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap min-w-[90px]">
+                        Миқдор
+                      </th>
+                    )}
                     {tab === "TECHNIQUE" && (canEditResources || isForeman) && (
                       <th className="text-right py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap min-w-[90px]">
                         Бирлик нарх (киритиш)
@@ -699,9 +714,7 @@ export const ResourcesSection = memo(function ResourcesSection({
                         <tr
                           key={`${item.resourceTypeId}-${item.code}`}
                           className={`border-b border-gray-100 ${
-                            checked
-                              ? "bg-blue-50/40"
-                              : "hover:bg-gray-50/50"
+                            checked ? "bg-blue-50/40" : "hover:bg-gray-50/50"
                           }`}
                         >
                           {showCheckboxes && (
@@ -818,50 +831,44 @@ export const ResourcesSection = memo(function ResourcesSection({
                               {formatNumber(item?.price)}
                             </td>
                           )}
-                          {(canEditResources || isForeman || isWarehouseman) &&
-                            work?.status !== "ARCHIVED" &&
-                            !isACCOUNTANT &&
-                            !isPTO &&
-                            (isWarehouseman || work?.status !== "IN_PROGRESS") &&
-                            !(isForeman && work?.status === "FINISHED") && (
-                              <td className="py-1 px-2">
-                                {(canEditQuantity || isWarehouseman) ? (
-                                  <>
-                                    <FormattedNumberInput
-                                      value={
-                                        typeof qty === "number"
-                                          ? Number(qty.toFixed(3))
-                                          : qty
-                                      }
-                                      onChange={handleQtyChange}
-                                      disabled={isQuantityDisabled}
-                                      className={`h-8 text-right w-full min-w-[70px] ${inputFinishedClass} ${
-                                        isQuantityExceeded
-                                          ? "border-2 border-red-500 focus-visible:ring-red-500"
-                                          : ""
-                                      }`}
-                                      allowDecimals
-                                      emptyWhenZero
-                                      fractionDigits={3}
-                                      inputProps={{
-                                        onBlur: () =>
-                                          onClearQuantityExceeded?.(),
-                                      }}
-                                    />
-                                    {isQuantityExceeded && (
-                                      <p className="text-xs text-red-600 mt-0.5">
-                                        Омбордадан ошмаслиги керак (макс:{" "}
-                                        {formatNumber(warehouseAmount)})
-                                      </p>
-                                    )}
-                                  </>
-                                ) : (
-                                  <span className="text-sm text-gray-700">
-                                    {formatNumber(qty)}
-                                  </span>
-                                )}
-                              </td>
-                            )}
+                          {canShowQuantityInput && (
+                            <td className="py-1 px-2">
+                              {canEditQuantity || isWarehouseman ? (
+                                <>
+                                  <FormattedNumberInput
+                                    value={
+                                      typeof qty === "number"
+                                        ? Number(qty.toFixed(3))
+                                        : qty
+                                    }
+                                    onChange={handleQtyChange}
+                                    disabled={isQuantityDisabled}
+                                    className={`h-8 text-right w-full min-w-[70px] ${inputFinishedClass} ${
+                                      isQuantityExceeded
+                                        ? "border-2 border-red-500 focus-visible:ring-red-500"
+                                        : ""
+                                    }`}
+                                    allowDecimals
+                                    emptyWhenZero
+                                    fractionDigits={3}
+                                    inputProps={{
+                                      onBlur: () => onClearQuantityExceeded?.(),
+                                    }}
+                                  />
+                                  {isQuantityExceeded && (
+                                    <p className="text-xs text-red-600 mt-0.5">
+                                      Омбордадан ошмаслиги керак (макс:{" "}
+                                      {formatNumber(warehouseAmount)})
+                                    </p>
+                                  )}
+                                </>
+                              ) : (
+                                <span className="text-sm text-gray-700">
+                                  {formatNumber(qty)}
+                                </span>
+                              )}
+                            </td>
+                          )}
                           {tab === "TECHNIQUE" &&
                             (canEditResources || isForeman) && (
                               <td className="py-1 px-2">
@@ -915,10 +922,7 @@ export const ResourcesSection = memo(function ResourcesSection({
             // (IN_PROGRESS / PENDING) ishlar uchun ko'rsatamiz.
             if (isWarehouseman) {
               const columnStatus = work?.status;
-              if (
-                columnStatus === "FINISHED" ||
-                columnStatus === "ARCHIVED"
-              ) {
+              if (columnStatus === "FINISHED" || columnStatus === "ARCHIVED") {
                 return null;
               }
             } else if (isForeman) {

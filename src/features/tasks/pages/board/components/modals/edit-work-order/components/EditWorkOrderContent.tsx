@@ -80,7 +80,7 @@ export interface EditWorkOrderContentProps {
   removeItemFromSummary: (id: number) => void;
   unitPrices: Record<number, number>;
   updateUnitPrice: (id: number, value: number) => void;
-  currentStatus: "IN_PROGRESS" | "FINISHED" | "ARCHIVED" | null;
+  currentStatus: "IN_PROGRESS" | "FINISHED" | "ARCHIVED" | "COMPLETED" | null;
   canRequestResource: boolean;
   summaryItems: any[];
   handleSpendResources: () => Promise<void>;
