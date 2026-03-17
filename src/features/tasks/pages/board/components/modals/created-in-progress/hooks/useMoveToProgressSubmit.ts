@@ -30,6 +30,7 @@ export interface UseMoveToProgressSubmitParams {
     comment: string;
     createdWorkOrderId: number | null;
     setCreatedWorkOrderId: (id: number | null) => void;
+    tag: string;
   };
   summaryConsumeItems: ResourceItem[];
   quantities: Record<number, number>;
@@ -98,6 +99,7 @@ export function useMoveToProgressSubmit({
         comment: form.comment || null,
         resources: [],
         path: "/tasks/board/movetoprogress",
+        tag: form.tag,
       };
 
       const res = await createWorkOrder(requestData);

@@ -281,7 +281,7 @@ export const ResourcesSection = memo(function ResourcesSection({
                   {selectedIds.length})
                 </Button>
               )}
-              {canShowAddResource && buildingId != null && (
+              {canShowAddResource && buildingId != null && !isArchived && (
                 <Popover
                   open={addResourcePopoverOpen}
                   onOpenChange={(open) =>
@@ -701,9 +701,7 @@ export const ResourcesSection = memo(function ResourcesSection({
                           className={`border-b border-gray-100 ${
                             checked
                               ? "bg-blue-50/40"
-                              : isDisabled
-                                ? "bg-gray-50 opacity-60"
-                                : "hover:bg-gray-50/50"
+                              : "hover:bg-gray-50/50"
                           }`}
                         >
                           {showCheckboxes && (

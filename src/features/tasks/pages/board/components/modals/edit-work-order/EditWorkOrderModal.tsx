@@ -150,7 +150,9 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
                     handleAddNewResource={state.handleAddNewResource}
                     newResourceCreating={state.newResourceCreating}
                     newResourceIdsForPlan={state.newResourceIdsForPlan}
-                    handleAddResourceFromTypes={state.handleAddResourceFromTypes}
+                    handleAddResourceFromTypes={
+                      state.handleAddResourceFromTypes
+                    }
                     resourcesLoading={state.resourcesLoading}
                     resourcesError={state.resourcesError}
                     items={state.items}
@@ -217,7 +219,9 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
                     categoryName={state.categoryName}
                     unit={state.unit}
                     amount={state.amount}
+                    setAmount={state.setAmount}
                     unitPrice={state.unitPrice}
+                    setUnitPrice={state.setUnitPrice}
                     workOrderDetail={state.workOrderDetail}
                     brigadirOpen={state.brigadirOpen}
                     setBrigadirOpen={state.setBrigadirOpen}
@@ -240,6 +244,10 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
                     setEndDate={state.setEndDate}
                     comment={state.comment}
                     setComment={state.setComment}
+                    tag={state.tag}
+                    onTagChange={state.setTag}
+                    onTagSearchChange={state.setTagSearch}
+                    tagOptions={state.tagOptions}
                   />
                   <EditWorkOrderModalFooter
                     onClose={() => onOpenChange(false)}
@@ -272,9 +280,7 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
         setReturnAmount={state.setReturnAmount}
         handleReturnResource={state.handleReturnResource}
         returning={state.returning}
-        showResourceRequest={
-          isWarehouseman && state.canRequestResource
-        }
+        showResourceRequest={isWarehouseman && state.canRequestResource}
         requestOpen={state.requestOpen}
         handleRequestDialogClose={state.handleRequestDialogClose}
         requestSource={state.requestSource}

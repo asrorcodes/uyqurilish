@@ -4,6 +4,7 @@ import {
   getCreatedWorks,
   getArchivedWorks,
   getOrdersByStatus,
+  getWorkOrderTags,
 } from "../api/boardApi";
 import type { BoardFilters, BoardWorkItem } from "../types";
 import { workCategoriesGet } from "@/features/tasks/pages/work-categories/api/workCategoryApi";
@@ -124,7 +125,6 @@ export const useBoardDataQuery = (
         : undefined;
     const bossIds =
       filters.bossId && filters.bossId.length > 0 ? filters.bossId : undefined;
-
     return {
       buildingIds,
       buildingSectionIds,
@@ -136,22 +136,29 @@ export const useBoardDataQuery = (
     };
   }, [filters]);
 
+  const createdApiParams = useMemo(() => {
+    return {
+      ...apiParams,
+      workCategoryIds: undefined,
+    };
+  }, [apiParams]);
+
   const PAGE_SIZE = 20;
 
   // CREATED ustuni: infinite scroll
   const createdInfiniteQuery = useInfiniteQuery({
-    queryKey: [...boardDataKeys.createdBase(isWarehouseman), apiParams],
+    queryKey: [...boardDataKeys.createdBase(isWarehouseman), createdApiParams],
     queryFn: async ({ pageParam = 0 }) => {
       if (isWarehouseman) {
         const res = await getOrdersByStatus(
-          { ...apiParams, page: pageParam, size: PAGE_SIZE },
+          { ...createdApiParams, page: pageParam, size: PAGE_SIZE },
           "IN_PROGRESS",
           "CREATED",
         );
         return { data: res.data, total: res.total };
       }
       const res = await getCreatedWorks({
-        ...apiParams,
+        ...createdApiParams,
         page: pageParam,
         size: PAGE_SIZE,
       });
@@ -474,4 +481,11 @@ export const useBoardDataQuery = (
         : archivedBaseQuery
       : null,
   };
+};
+
+export const useWorkOrderTags = (search?: string) => {
+  return useQuery({
+    queryKey: ["workOrderTags", search],
+    queryFn: () => getWorkOrderTags(search),
+  });
 };

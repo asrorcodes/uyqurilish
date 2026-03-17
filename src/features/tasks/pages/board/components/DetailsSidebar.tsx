@@ -3,6 +3,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { BrigadirSelectField } from "@/components/common/BrigadirSelectField";
+import { EditableCombobox } from "@/components/common/EditableCombobox";
+import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
 import { formatDate } from "../utils/editWorkOrderModalUtils";
 import type { WorkOrderDetail } from "../api/boardApi";
 import type { BoardWorkItem } from "../types";
@@ -61,6 +63,10 @@ export interface DetailsSidebarProps {
   onCommentChange: (v: string) => void;
   onAmountChange: (v: number) => void;
   onUnitPriceChange: (v: number) => void;
+  tag: string;
+  onTagChange: (v: string) => void;
+  onTagSearchChange: (v: string) => void;
+  tagOptions: { label: string; value: string }[];
   className?: string;
   /** Collapsible section da ishlatilganda sarlavha кўрсатилмасин */
   hideTitle?: boolean;
@@ -80,9 +86,9 @@ function formatNumberLocal(value: number | null | undefined): string {
 
 function formatNumberWithDecimalsLocal(value: number): string {
   const num = Number(value || 0);
-  return num.toLocaleString("ru-RU", {
+  return num.toLocaleString("en-US", {
     minimumFractionDigits: 0,
-    maximumFractionDigits: 3,
+    maximumFractionDigits: 4,
   });
 }
 
@@ -121,11 +127,14 @@ export const DetailsSidebar = memo(function DetailsSidebar({
   onCommentChange,
   onAmountChange,
   onUnitPriceChange,
+  tag,
+  onTagChange,
+  onTagSearchChange,
+  tagOptions,
   className,
   hideTitle = false,
 }: DetailsSidebarProps) {
-  const progress =
-    workOrderDetail?.completedPercent ?? work.progress ?? 0;
+  const progress = workOrderDetail?.completedPercent ?? work.progress ?? 0;
   const completedAmount =
     workOrderDetail?.completedAmount ?? work.completedAmount ?? 0;
   const planAmount =
@@ -183,27 +192,25 @@ export const DetailsSidebar = memo(function DetailsSidebar({
           <div className="text-xs text-gray-600 mb-1">
             Иш миқдори <span className="text-red-500">*</span>
           </div>
-          <Input
-            type="number"
+          <FormattedNumberInput
             value={amount}
-            onChange={(e) => {
-              const value = Number(e.target.value || 0);
+            onChange={(value) => {
               onAmountChange(value);
               onDetailsDirty();
             }}
+            allowDecimals={true}
             className="h-9 text-sm"
           />
         </div>
         <div>
           <div className="text-xs text-gray-600 mb-1">Бирлик нархи</div>
-          <Input
-            type="number"
+          <FormattedNumberInput
             value={unitPrice}
-            onChange={(e) => {
-              const value = Number(e.target.value || 0);
+            onChange={(value) => {
               onUnitPriceChange(value);
               onDetailsDirty();
             }}
+            allowDecimals={true}
             className="h-9 text-sm"
           />
         </div>
@@ -220,7 +227,7 @@ export const DetailsSidebar = memo(function DetailsSidebar({
       </div>
 
       {/* Row 2 — Объект бўлими | Бригадир | Бошланиш сана | Тугаш сана */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
         <div>
           <div className="text-xs text-gray-600 mb-1">
             Объект бўлими <span className="text-red-500">*</span>
@@ -277,10 +284,23 @@ export const DetailsSidebar = memo(function DetailsSidebar({
             className="h-9 text-sm"
           />
         </div>
+        <div>
+          <div className="text-xs text-gray-600 mb-1">Тэг</div>
+          <EditableCombobox
+            value={tag}
+            options={tagOptions}
+            onChange={onTagChange}
+            onSearch={onTagSearchChange}
+            placeholder="Тэг танланг ёки киритинг"
+            searchPlaceholder="Қидириш..."
+            emptyMessage="Топилмади"
+            allowCustomValue={true}
+          />
+        </div>
       </div>
 
-      {/* Row 3 — Progress va Изоҳ бир қаторда (flex, MoveToProgressModal га мос) */}
-      <div className="flex flex-col md:flex-row gap-3">
+      {/* Row 3 — Tag va İzoҳ */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div className="flex-1 min-w-0 space-y-3 border-2 border-gray-200 rounded-md p-3">
           <div>
             <div className="flex items-center justify-between">
@@ -335,7 +355,7 @@ export const DetailsSidebar = memo(function DetailsSidebar({
             </div>
           </div>
         </div>
-        <div className="flex-1 min-w-0">
+        <div>
           <div className="text-xs text-gray-600 mb-1">Изоҳ</div>
           <Textarea
             value={comment}
@@ -344,7 +364,7 @@ export const DetailsSidebar = memo(function DetailsSidebar({
               onDetailsDirty();
             }}
             placeholder="Изоҳ қолдиринг..."
-            className="min-h-[100px] text-sm w-full"
+            className="min-h-[80px] text-sm w-full resize-none"
           />
         </div>
       </div>

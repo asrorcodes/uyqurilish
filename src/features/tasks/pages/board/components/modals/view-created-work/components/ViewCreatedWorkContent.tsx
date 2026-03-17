@@ -133,7 +133,10 @@ export const ViewCreatedWorkContent = ({
                 <div>
                   <div className="text-xs text-gray-600 mb-1">Иш миқдори</div>
                   <div className="text-sm font-medium text-gray-900">
-                    {formatNumber(workDetail?.amount ?? work.amount ?? 0)}{" "}
+                    {(workDetail?.amount ?? work.amount ?? 0).toLocaleString(
+                      "en-US",
+                      { maximumFractionDigits: 4 },
+                    )}{" "}
                     {workDetail?.unit || work.unit || ""}
                   </div>
                 </div>
@@ -141,7 +144,7 @@ export const ViewCreatedWorkContent = ({
                   <div className="text-xs text-gray-600 mb-1">Бирлик нархи</div>
                   <div className="text-sm font-medium text-gray-900">
                     {workDetail?.unitPrice
-                      ? `${formatNumber(workDetail.unitPrice)} UZS`
+                      ? `${workDetail.unitPrice.toLocaleString("en-US", { maximumFractionDigits: 4 })} UZS`
                       : fetching
                         ? "Юкланмоқда..."
                         : "—"}
@@ -151,7 +154,7 @@ export const ViewCreatedWorkContent = ({
                   <div className="text-xs text-gray-600 mb-1">Умумий сумма</div>
                   <div className="text-sm font-semibold text-gray-900">
                     {workDetail
-                      ? `${formatNumberWithDecimals(totalSum)} UZS`
+                      ? `${totalSum.toLocaleString("en-US", { maximumFractionDigits: 4 })} UZS`
                       : fetching
                         ? "Юкланмоқда..."
                         : "—"}

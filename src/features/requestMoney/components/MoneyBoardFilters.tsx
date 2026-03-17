@@ -18,6 +18,7 @@ import { useRequestMoneyStaffs } from "../hooks/useRequestMoneyLookups";
 import type { MoneyBoardFiltersType } from "../types";
 import type { MoneyRequisitionStatus } from "../types";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
 
 /**
  * MoneyBoardFilters – пул сўровлари борди/жадвали учун фильтрлар панели.
@@ -87,8 +88,13 @@ export const MoneyBoardFilters = memo(function MoneyBoardFilters({
 
   // const { data: buildings = [], isLoading: buildingsLoading } = useRequestMoneyBuildings();
   const { buildings } = useUserBuildings();
+  const { user } = useAuthStore();
   const { data: employees = [], isLoading: employeesLoading } =
     useRequestMoneyStaffs();
+
+  const isForeman = (user?.roles ?? []).some(
+    (r) => String(r).toUpperCase() === "FOREMAN",
+  );
 
   // Ташқаридан filters.search ўзгарганда – localSearch'ни синхронлаш
   useEffect(() => {
@@ -191,7 +197,7 @@ export const MoneyBoardFilters = memo(function MoneyBoardFilters({
           </div>
         )}
 
-        {filters.type !== "COUNTER_PARTY" && (
+        {filters.type !== "COUNTER_PARTY" && !isForeman && (
           <div className="flex flex-col w-[200px] min-w-[200px]">
             <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
               Фойдаланувчилар

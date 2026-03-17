@@ -76,6 +76,7 @@ interface ActiveBoardApiItem {
   buildingColor: string | null;
   files: Files[];
   images: Files[];
+  tag?: string;
 }
 
 // "Яратилди" ustuni uchun query parametrlari
@@ -698,6 +699,7 @@ export interface CreateWorkOrderRequest {
   }>;
   /** WebSocket notification path (e.g. /tasks/board/movetoprogress) */
   path?: string;
+  tag: string;
 }
 
 // Update work order (PUT request to /works/boards/orders/{id})
@@ -722,6 +724,7 @@ export interface UpdateWorkOrderRequest {
     amount: number;
     moneyTypeId: number;
   }>;
+  tag?: string;
 }
 
 // GET work order response
@@ -752,6 +755,7 @@ export interface WorkOrderDetail {
   status?: "CREATED" | "IN_PROGRESS" | "COMPLETED" | "PENDING" | "ARCHIVED";
   files: Files[];
   images?: Files[];
+  tag?: string;
 }
 
 export interface Files {
@@ -1668,5 +1672,26 @@ export const postResourceType = async (
     "/resources/types",
     data,
   );
+  return res.data;
+};
+
+export interface TagsResponse {
+  data: string[];
+  message: string;
+  statusCode: number;
+  metadata: any;
+  time: string;
+}
+
+export const getWorkOrderTags = async (
+  search?: string,
+): Promise<TagsResponse> => {
+  const params: any = {};
+  if (search && search.trim()) {
+    params.search = search.trim();
+  }
+  const res = await api.get<TagsResponse>("/foreman/works/orders/tags", {
+    params,
+  });
   return res.data;
 };

@@ -2,10 +2,16 @@
  * MoveToProgressModal — CREATED → IN_PROGRESS (ишни жараёнга олиш).
  * Мантик useMoveToProgress* hookларда; UI — MoveToProgressResourcesSection, Details Sidebar, MoveToProgressModalFooter.
  */
-import { useState, useEffect, memo } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useState, useMemo, memo } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
 import type { BoardWorkItem, MoveToProgressRequest } from "./types";
 import {
   useMoveToProgressPermissions,
@@ -19,37 +25,23 @@ import {
   MoveToProgressModalFooter,
 } from "./components";
 import { cn } from "@/lib/utils";
-import { getDisplayName, formatDate } from "../../../utils/editWorkOrderModalUtils";
+import {
+  getDisplayName,
+  formatDate,
+} from "../../../utils/editWorkOrderModalUtils";
+import { EditableCombobox } from "@/components/common/EditableCombobox";
+import { useWorkOrderTags } from "@/features/tasks/pages/board/hooks/useBoardDataQuery";
 
 /** MoveToProgressModal: mingliklar bo'sh joy, kasr vergul (,) bilan, max 3 xona (xxx xxx xxx / 2,61) */
 function formatNumberSpace(value: number | null | undefined): string {
   if (value === null || value === undefined || isNaN(value)) return "0";
   const num = Number(value);
-  const rounded = Math.round(num * 1000) / 1000;
-  return rounded.toLocaleString("ru-RU", {
+  return num.toLocaleString("en-US", {
     minimumFractionDigits: 0,
-    maximumFractionDigits: 3,
+    maximumFractionDigits: 4,
   });
 }
 
-function formatNumberWithDecimalsSpace(value: number): string {
-  const num = Number(value || 0);
-  return num.toLocaleString("ru-RU", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 3,
-  });
-}
-
-// Foydalanuvchi kiritgan matndan raqamga parse: bo'sh joylarni olib tashlaydi, vergulni nuqtaga almashtiradi
-function parseLocalizedNumber(raw: string): number {
-  if (!raw) return 0;
-  const normalized = raw
-    .replace(/\s+/g, "")
-    .replace(",", ".")
-    .replace(/[^0-9.\-]/g, "");
-  const n = parseFloat(normalized);
-  return Number.isNaN(n) ? 0 : n;
-}
 import { BrigadirSelectField } from "@/components/common/BrigadirSelectField";
 import { ChevronDown, ChevronUp, FileText } from "lucide-react";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
@@ -78,12 +70,19 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
 }: MoveToProgressModalProps) {
   const [resourcesOpen, setResourcesOpen] = useState(true);
   const [detailsOpen, setDetailsOpen] = useState(true);
-  const [amountInput, setAmountInput] = useState("");
-  const [unitPriceInput, setUnitPriceInput] = useState("");
+  const [tag, setTag] = useState("");
+  const [tagSearch, setTagSearch] = useState("");
+
+  const { data: tagsData } = useWorkOrderTags(tagSearch);
+  const tagOptions = useMemo(() => {
+    return (tagsData?.data || []).map((t: string) => ({ value: t, label: t }));
+  }, [tagsData]);
 
   const { user } = useAuthStore();
   const canEditDetails = (user?.roles ?? []).some(
-    (r) => String(r).toUpperCase() === "ADMIN" || String(r).toUpperCase() === "FOREMAN",
+    (r) =>
+      String(r).toUpperCase() === "ADMIN" ||
+      String(r).toUpperCase() === "FOREMAN",
   );
 
   const form = useMoveToProgressForm({ work, open });
@@ -109,7 +108,7 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
     onConfirm,
     onOpenChange,
     effectivePermissions,
-    form: form.formForSubmit,
+    form: { ...form.formForSubmit, tag },
     summaryConsumeItems: resources.summaryConsumeItems,
     quantities: resources.quantities,
     unitPrices: resources.unitPrices,
@@ -169,15 +168,6 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
     handleCreateBrigadir,
   } = brigadir;
 
-  // Sync local input strings with numeric values when modal ochiladi yoki tashqi qiymatlar o'zgaradi
-  useEffect(() => {
-    setAmountInput(amount ? formatNumberSpace(amount) : "");
-  }, [amount, open]);
-
-  useEffect(() => {
-    setUnitPriceInput(unitPrice ? formatNumberSpace(unitPrice) : "");
-  }, [unitPrice, open]);
-
   const { handleSubmit, handleConsumeResources, loading, consumeLoading } =
     submit;
 
@@ -204,9 +194,7 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
     buildingSection.find((s) => s.id === buildingSectionId)?.name ||
     "Танланмаган";
 
-  const totalSum =
-    (amount || 0) *
-    (unitPrice || 0);
+  const totalSum = (amount || 0) * (unitPrice || 0);
 
   return (
     <>
@@ -217,7 +205,11 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
         >
           <DialogHeader>
             <DialogTitle className="text-xl truncate">
-            <button className="text-blue-500 border border-blue-500 rounded-md px-2 py-1 text-sm mr-2"> {work.categoryName}</button> {work.workType} ({work.unit})
+              <button className="text-blue-500 border border-blue-500 rounded-md px-2 py-1 text-sm mr-2">
+                {" "}
+                {work.categoryName}
+              </button>{" "}
+              {work.workType} ({work.unit})
             </DialogTitle>
           </DialogHeader>
 
@@ -245,241 +237,252 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
 
                 {detailsOpen && (
                   <div className="p-4 bg-white space-y-4">
-                {/* Row 1 */}
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-                  <div>
-                    <div className="text-xs text-gray-600 mb-1">
-                      Объект номи <span className="text-red-500">*</span>
-                    </div>
-                    <div className="text-sm font-medium text-gray-900 truncate">
-                      {buildingName}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-xs text-gray-600 mb-1">
-                      Иш миқдори
-                    </div>
-                    {canEditDetails ? (
-                      <Input
-                        type="text"
-                        inputMode="decimal"
-                        value={amountInput}
-                        onChange={(e) => {
-                          const raw = e.target.value;
-                          // faqat raqam, bo'sh joy, vergul va nuqta qoldiramiz
-                          const cleaned = raw.replace(/[^\d,\.\s-]/g, "");
-                          setAmountInput(cleaned);
-                          const parsed = parseLocalizedNumber(cleaned);
-                          setAmount(parsed);
-                        }}
-                        placeholder="0"
-                        className={cn(
-                          "h-9 text-sm",
-                          (!amount || amount === 0) && "border-2 border-red-500 rounded-md",
-                        )}
-                      />
-                    ) : (
-                      <div className="text-sm font-medium text-gray-900">
-                        {formatNumberSpace(amount)} {unit || work.unit || ""}
+                    {/* Row 1 */}
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                      <div>
+                        <div className="text-xs text-gray-600 mb-1">
+                          Объект номи <span className="text-red-500">*</span>
+                        </div>
+                        <div className="text-sm font-medium text-gray-900 truncate">
+                          {buildingName}
+                        </div>
                       </div>
-                    )}
-                  </div>
-                  <div>
-                    <div className="text-xs text-gray-600 mb-1">
-                      Бирлик нархи
-                    </div>
-                    {canEditDetails ? (
-                      <Input
-                        type="text"
-                        inputMode="decimal"
-                        value={unitPriceInput}
-                        onChange={(e) => {
-                          const raw = e.target.value;
-                          const cleaned = raw.replace(/[^\d,\.\s-]/g, "");
-                          setUnitPriceInput(cleaned);
-                          const parsed = parseLocalizedNumber(cleaned);
-                          setUnitPrice(parsed);
-                        }}
-                        placeholder="0"
-                        className={cn(
-                          "h-9 text-sm",
-                          (!unitPrice || unitPrice === 0) &&
-                            "border-2 border-red-500 rounded-md",
-                        )}
-                      />
-                    ) : (
-                      <div className="text-sm font-medium text-gray-900">
-                        {unitPrice
-                          ? `${formatNumberSpace(unitPrice)} UZS`
-                          : "—"}
-                      </div>
-                    )}
-                  </div>
-                  <div>
-                    <div className="text-xs text-gray-600 mb-1">Умумий сумма</div>
-                    <div className="text-sm font-semibold text-gray-900">
-                      {totalSum
-                        ? `${formatNumberWithDecimalsSpace(totalSum)} UZS`
-                        : "—"}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Row 2 */}
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-                <div>
-                    <div className="text-xs text-gray-600 mb-1">
-                      Объект бўлими <span className="text-red-500">*</span>
-                    </div>
-                    <div className="text-sm font-medium text-gray-900 truncate">
-                      {sectionName}
-                    </div>
-                  </div>
-                
-                  <div
-                    className={cn(
-                      "rounded-md p-1",
-                      !bossId && "border-2 border-red-500",
-                    )}
-                  >
-                    {/* <div className="text-xs text-gray-600 mb-1">Бригадир</div> */}
-                    {canEditDetails ? (
-                      <BrigadirSelectField
-                        open={brigadirOpen}
-                        onOpenChange={setBrigadirOpen}
-                        search={brigadirSearch}
-                        onSearchChange={setBrigadirSearch}
-                        filteredBrigadirs={filteredBrigadirs}
-                        bossId={bossId}
-                        onBossIdChange={setBossId}
-                        selectedBrigadir={selectedBrigadir}
-                        showCreateBrigadir={showCreateBrigadir}
-                        onShowCreateBrigadirChange={setShowCreateBrigadir}
-                        newBrigadirData={newBrigadirData}
-                        onNewBrigadirDataChange={setNewBrigadirData}
-                        creatingBrigadir={creatingBrigadir}
-                        onCreateBrigadir={handleCreateBrigadir}
-                        buildingId={buildingId}
-                      />
-                    ) : (
-                      <div className="text-sm font-medium text-gray-900">
-                        {selectedBrigadir?.name ?? "—"}
-                      </div>
-                    )}
-                  </div>
-                  <div>
-                    <div className="text-xs text-gray-600 mb-1">
-                      Бошланиш сана <span className="text-red-500">*</span>
-                    </div>
-                    {canEditDetails ? (
-                      <Input
-                        type="date"
-                        value={startDate ? formatDate(startDate) : ""}
-                        onChange={(e) => setStartDate(e.target.value)}
-                        className="h-9 text-sm"
-                      />
-                    ) : (
-                      <div className="text-sm font-medium text-gray-900">
-                        {startDate ? formatDate(startDate) : "—"}
-                      </div>
-                    )}
-                  </div>
-                  <div>
-                    <div className="text-xs text-gray-600 mb-1">
-                      Тугаш сана <span className="text-red-500">*</span>
-                    </div>
-                    {canEditDetails ? (
-                      <Input
-                        type="date"
-                        value={endDate ? formatDate(endDate) : ""}
-                        onChange={(e) => setEndDate(e.target.value)}
-                        min={new Date().toISOString().split("T")[0]}
-                        className={cn(
-                          "h-9 text-sm rounded-md",
-                          !endDate && "border-2 border-red-500",
-                        )}
-                      />
-                    ) : (
-                      <div className="text-sm font-medium text-gray-900">
-                        {endDate ? formatDate(endDate) : "—"}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Row 3: Progress va Изоҳ бир қаторда (flex) */}
-                <div className="flex flex-col md:flex-row gap-3">
-                  <div className="flex-1 min-w-0 space-y-3 border-2 border-gray-200 rounded-md p-3">
-                    <div>
-                      <div className="flex items-center justify-between">
-                      <label className="block text-sm font-bold text-gray-600 mb-2">
-                        Бажарилиш
-                      </label>
-                       <span className="flex items-center gap-2">
-                       <span className="text-gray-500 text-xs">Бажарилган фоиз:</span>
-                        <span className="font-semibold text-gray-900 text-xs">
-                          {formatNumberSpace(progress)}%
-                        </span>
-                       </span>
-                      </div>
-                     
-                      <div className="mb-3">
-                        <div
-                          className={cn(
-                            "h-2 bg-gray-100 rounded-full overflow-hidden border-2 transition-all",
-                            progress >= 100 && "border-green-500",
-                            progress >= 20 && progress < 100 && "border-yellow-500",
-                            progress < 20 && "border-red-500",
-                          )}
-                        >
-                          <div
-                            className={cn(
-                              "h-full transition-all",
-                              progress >= 100 && "bg-green-500",
-                              progress >= 20 && progress < 100 && "bg-yellow-500",
-                              progress < 20 && "bg-red-500",
-                            )}
-                            style={{
-                              width: `${Math.min(100, Math.max(0, progress))}%`,
+                      <div>
+                        <div className="text-xs text-gray-600 mb-1">
+                          Иш миқдори
+                        </div>
+                        {canEditDetails ? (
+                          <FormattedNumberInput
+                            value={amount}
+                            onChange={(value) => {
+                              setAmount(value);
                             }}
+                            placeholder="0"
+                            className={cn(
+                              "h-9 text-sm",
+                              (!amount || amount === 0) &&
+                                "border-2 border-red-500 rounded-md",
+                            )}
                           />
-                        </div>
+                        ) : (
+                          <div className="text-sm font-medium text-gray-900">
+                            {formatNumberSpace(amount)}{" "}
+                            {unit || work.unit || ""}
+                          </div>
+                        )}
                       </div>
-                      <div className="mt-2 pt-2 border-t border-gray-100">
-                        <div className="flex justify-between text-xs">
-                        
-                          <div className="flex items-center gap-2">
-                            <span className="text-gray-500">Бажарилган миқдор:</span>
-                            <span className="font-semibold text-gray-900">
-                              {formatNumberSpace(completedAmount)} {unit || work.unit || ""}
-                            </span>
+                      <div>
+                        <div className="text-xs text-gray-600 mb-1">
+                          Бирлик нархи
+                        </div>
+                        {canEditDetails ? (
+                          <FormattedNumberInput
+                            value={unitPrice}
+                            onChange={(value) => {
+                              setUnitPrice(value);
+                            }}
+                            placeholder="0"
+                            className={cn(
+                              "h-9 text-sm",
+                              (!unitPrice || unitPrice === 0) &&
+                                "border-2 border-red-500 rounded-md",
+                            )}
+                          />
+                        ) : (
+                          <div className="text-sm font-medium text-gray-900">
+                            {unitPrice
+                              ? `${formatNumberSpace(unitPrice)} UZS`
+                              : "—"}
                           </div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-gray-500">Режа бўйича миқдор:</span>
-                            <span className="font-semibold text-gray-900">
-                              {formatNumberSpace(plannedAmount)} {unit || work.unit || ""}
-                            </span>
-                          </div>
+                        )}
+                      </div>
+                      <div>
+                        <div className="text-xs text-gray-600 mb-1">
+                          Умумий сумма
+                        </div>
+                        <div className="text-sm font-semibold text-gray-900">
+                          {totalSum
+                            ? `${totalSum.toLocaleString("en-US", { maximumFractionDigits: 4 })} UZS`
+                            : "—"}
                         </div>
                       </div>
                     </div>
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-xs text-gray-600 mb-1">Изоҳ</div>
-                    {canEditDetails ? (
-                      <Textarea
-                        value={comment}
-                        onChange={(e) => setComment(e.target.value)}
-                        placeholder="Изоҳ қолдиринг..."
-                        className="min-h-[100px] text-sm w-full"
-                      />
-                    ) : (
-                      <div className="text-sm font-medium text-gray-900 min-h-[100px] p-3 rounded-md border border-gray-200 bg-gray-50 whitespace-pre-wrap">
-                        {comment || "—"}
+
+                    {/* Row 2 */}
+                    <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
+                      <div>
+                        <div className="text-xs text-gray-600 mb-1">
+                          Объект бўлими <span className="text-red-500">*</span>
+                        </div>
+                        <div className="text-sm font-medium text-gray-900 truncate">
+                          {sectionName}
+                        </div>
                       </div>
-                    )}
-                  </div>
-                </div>
+
+                      <div className={cn("rounded-md")}>
+                        {/* <div className="text-xs text-gray-600 mb-1">Бригадир</div> */}
+                        {canEditDetails ? (
+                          <BrigadirSelectField
+                            open={brigadirOpen}
+                            onOpenChange={setBrigadirOpen}
+                            search={brigadirSearch}
+                            onSearchChange={setBrigadirSearch}
+                            filteredBrigadirs={filteredBrigadirs}
+                            bossId={bossId}
+                            onBossIdChange={setBossId}
+                            selectedBrigadir={selectedBrigadir}
+                            showCreateBrigadir={showCreateBrigadir}
+                            onShowCreateBrigadirChange={setShowCreateBrigadir}
+                            newBrigadirData={newBrigadirData}
+                            onNewBrigadirDataChange={setNewBrigadirData}
+                            creatingBrigadir={creatingBrigadir}
+                            onCreateBrigadir={handleCreateBrigadir}
+                            buildingId={buildingId}
+                          />
+                        ) : (
+                          <div className="text-sm font-medium text-gray-900">
+                            {selectedBrigadir?.name ?? "—"}
+                          </div>
+                        )}
+                      </div>
+                      <div>
+                        <div className="text-xs text-gray-600 mb-1">
+                          Бошланиш сана <span className="text-red-500">*</span>
+                        </div>
+                        {canEditDetails ? (
+                          <Input
+                            type="date"
+                            value={startDate ? formatDate(startDate) : ""}
+                            onChange={(e) => setStartDate(e.target.value)}
+                            className="h-9 text-sm"
+                          />
+                        ) : (
+                          <div className="text-sm font-medium text-gray-900">
+                            {startDate ? formatDate(startDate) : "—"}
+                          </div>
+                        )}
+                      </div>
+                      <div>
+                        <div className="text-xs text-gray-600 mb-1">
+                          Тугаш сана <span className="text-red-500">*</span>
+                        </div>
+                        {canEditDetails ? (
+                          <Input
+                            type="date"
+                            value={endDate ? formatDate(endDate) : ""}
+                            onChange={(e) => setEndDate(e.target.value)}
+                            min={new Date().toISOString().split("T")[0]}
+                            className={cn(
+                              "h-9 text-sm rounded-md",
+                              !endDate && "border-2 border-red-500",
+                            )}
+                          />
+                        ) : (
+                          <div className="text-sm font-medium text-gray-900">
+                            {endDate ? formatDate(endDate) : "—"}
+                          </div>
+                        )}
+                      </div>
+                      <div>
+                        <div className="text-xs text-gray-600 mb-1">Тэг</div>
+                        <EditableCombobox
+                          value={tag}
+                          options={tagOptions}
+                          onChange={setTag}
+                          onSearch={setTagSearch}
+                          placeholder="Тэг танланг..."
+                          searchPlaceholder="Қидириш..."
+                          allowCustomValue={true}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Row 3: Progress va Изоҳ бир қаторда (flex) */}
+                    <div className="flex flex-col md:flex-row gap-3">
+                      <div className="flex-1 min-w-0 space-y-3 border-2 border-gray-200 rounded-md p-3">
+                        <div>
+                          <div className="flex items-center justify-between">
+                            <label className="block text-sm font-bold text-gray-600 mb-2">
+                              Бажарилиш
+                            </label>
+                            <span className="flex items-center gap-2">
+                              <span className="text-gray-500 text-xs">
+                                Бажарилган фоиз:
+                              </span>
+                              <span className="font-semibold text-gray-900 text-xs">
+                                {formatNumberSpace(progress)}%
+                              </span>
+                            </span>
+                          </div>
+
+                          <div className="mb-3">
+                            <div
+                              className={cn(
+                                "h-2 bg-gray-100 rounded-full overflow-hidden border-2 transition-all",
+                                progress >= 100 && "border-green-500",
+                                progress >= 20 &&
+                                  progress < 100 &&
+                                  "border-yellow-500",
+                                progress < 20 && "border-red-500",
+                              )}
+                            >
+                              <div
+                                className={cn(
+                                  "h-full transition-all",
+                                  progress >= 100 && "bg-green-500",
+                                  progress >= 20 &&
+                                    progress < 100 &&
+                                    "bg-yellow-500",
+                                  progress < 20 && "bg-red-500",
+                                )}
+                                style={{
+                                  width: `${Math.min(100, Math.max(0, progress))}%`,
+                                }}
+                              />
+                            </div>
+                          </div>
+                          <div className="mt-2 pt-2 border-t border-gray-100">
+                            <div className="flex justify-between text-xs">
+                              <div className="flex items-center gap-2">
+                                <span className="text-gray-500">
+                                  Бажарилган миқдор:
+                                </span>
+                                <span className="font-semibold text-gray-900">
+                                  {formatNumberSpace(completedAmount)}{" "}
+                                  {unit || work.unit || ""}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <span className="text-gray-500">
+                                  Режа бўйича миқдор:
+                                </span>
+                                <span className="font-semibold text-gray-900">
+                                  {formatNumberSpace(plannedAmount)}{" "}
+                                  {unit || work.unit || ""}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex-1 min-w-0 space-y-3">
+                        <div>
+                          <div className="text-xs text-gray-600 mb-1">Изоҳ</div>
+                          {canEditDetails ? (
+                            <Textarea
+                              value={comment}
+                              onChange={(e) => setComment(e.target.value)}
+                              placeholder="Изоҳ қолдиринг..."
+                              className="min-h-[100px] text-sm w-full"
+                            />
+                          ) : (
+                            <div className="text-sm font-medium text-gray-900 min-h-[100px] p-3 rounded-md border border-gray-200 bg-gray-50 whitespace-pre-wrap">
+                              {comment || "—"}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>
