@@ -9,6 +9,7 @@ import { Download, Upload, Plus, Settings2, Calendar } from "lucide-react";
 import { STATUS_OPTIONS } from "../utils/statusUtils";
 import { TablePagination } from "@/components/common/TablePagination";
 import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
+import { EditableCombobox } from "@/components/common/EditableCombobox";
 import { useState, useMemo } from "react";
 
 interface WorkPlanFiltersProps {
@@ -144,10 +145,10 @@ export const WorkPlanFilters = ({
 
         {!hideBuildingFilter && (
           <div className="w-[130px]">
-            <MultiSelectEditableCombobox
-              values={selectedBuilding}
+            <EditableCombobox
+              value={selectedBuilding[0] || ""}
               options={buildingOptions}
-              onChange={onBuildingChange}
+              onChange={(val) => onBuildingChange(val ? [val] : [])}
               placeholder="Объект"
               searchPlaceholder="Қидириш..."
               emptyMessage="Натижа топилмади"
