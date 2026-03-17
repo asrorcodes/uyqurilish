@@ -73,6 +73,12 @@ export const KanbanCard = memo(
       [user?.roles],
     );
 
+    const isAdmin = useMemo(
+      () =>
+        (user?.roles ?? []).some((r) => String(r).toUpperCase() === "ADMIN"),
+      [user?.roles],
+    );
+
     // COMPLETED statusli kartalar uchun yashil background
     const isCompleted = work.originalStatus === "COMPLETED";
 
@@ -281,7 +287,7 @@ export const KanbanCard = memo(
                     <Archive className="size-4" />
                   </button>
                 )
-              ) : work.status !== "IN_PROGRESS" &&
+              ) : (work.status !== "IN_PROGRESS" || isAdmin) &&
                 !isForeman &&
                 !(isWarehouseman && work.status === "CREATED") ? (
                 <Popover open={menuOpen} onOpenChange={setMenuOpen}>
@@ -295,15 +301,16 @@ export const KanbanCard = memo(
                   </PopoverTrigger>
                   <PopoverContent className="w-48 p-1" align="end">
                     <div className="flex flex-col">
-                      {(canArchive === undefined || canArchive(work)) && (
-                        <button
-                          onClick={handleArchive}
-                          className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded transition-colors"
-                        >
-                          <Archive className="h-4 w-4 text-gray-500" />
-                          <span>Архивлаш</span>
-                        </button>
-                      )}
+                      {work.status !== "IN_PROGRESS" &&
+                        (canArchive === undefined || canArchive(work)) && (
+                          <button
+                            onClick={handleArchive}
+                            className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded transition-colors"
+                          >
+                            <Archive className="h-4 w-4 text-gray-500" />
+                            <span>Архивлаш</span>
+                          </button>
+                        )}
                       <button
                         onClick={handleDelete}
                         className="flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded transition-colors"

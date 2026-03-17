@@ -45,7 +45,6 @@ export const WorksTable = memo(function WorksTable({
 
   const {
     allData,
-    total,
     loading,
     error,
     isError,
@@ -158,7 +157,7 @@ export const WorksTable = memo(function WorksTable({
               <Package className="h-4 w-4 " />
             </div>
             <div>
-              <h1 className="font-bold">Жами: {total}</h1>
+              <h1 className="font-bold">Кўрсатилмоқда: {allData.filter((item) => item.status === "CREATED").length}</h1>
             </div>
           </div>
           {isFetching && (
@@ -208,7 +207,7 @@ export const WorksTable = memo(function WorksTable({
                 emptyState
               ) : (
                 <>
-                  {allData.map((item, index) => {
+                  {allData.filter((item) => item.status === "CREATED").map((item, index) => {
                     const progress = calculateProgress(item);
                     const progressColor = getProgressColor(progress);
                     const completePercentage =
@@ -330,25 +329,6 @@ export const WorksTable = memo(function WorksTable({
           </Table>
         </div>
       </div>
-
-      {total > 0 && (
-        <div className="border-t border-gray-200 bg-white/80 backdrop-blur-sm px-6 py-4">
-          <div className="flex items-center justify-between">
-            <div className="text-sm text-gray-600">
-              Кўрсатилмоқда:{" "}
-              <span className="font-semibold text-gray-900">
-                {allData.length}
-              </span>{" "}
-              / <span className="font-semibold text-gray-900">{total}</span>
-            </div>
-            {!hasNextPage && allData.length > 0 && (
-              <div className="text-xs text-gray-500">
-                Барча маълумотлар кўрсатилди
-              </div>
-            )}
-          </div>
-        </div>
-      )}
 
       {selectedWork && (
         <ViewCreatedWorkModal
