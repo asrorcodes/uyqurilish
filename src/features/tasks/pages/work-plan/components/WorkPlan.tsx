@@ -413,9 +413,7 @@ const WorkPlan = ({
             // Step1 dialogni tashlab, darhol Step2 ni очamiz.
             const preselectedSectionId =
               initialSectionId ??
-              (selectedSection.length > 0
-                ? Number(selectedSection[0])
-                : null);
+              (selectedSection.length > 0 ? Number(selectedSection[0]) : null);
 
             if (preselectedSectionId != null) {
               const preselectedBuildingId =
@@ -474,7 +472,7 @@ const WorkPlan = ({
           modifiedRows={Array.from(modifiedRows)}
           startIndex={0}
           onExpand={loadChildren}
-          storageKey="work-plan-table-widths"
+          storageKey="work-plan-table-widths-v3"
           visibleColumns={
             visibleColumns.length > 0 ? visibleColumns : undefined
           }
@@ -514,7 +512,7 @@ const WorkPlan = ({
           columnOrder={columnOrder}
           onVisibleColumnsChange={onVisibleColumnsChange}
           onColumnOrderChange={onColumnOrderChange}
-          storageKey="work-plan-table-columns"
+          storageKey="work-plan-table-columns-v3"
         />
       )}
 
