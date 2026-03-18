@@ -55,9 +55,17 @@ export const createWorkPlanTableConfig = ({
         id: "workTypeName",
         label: "Иш тури номи",
         accessor: "workTypeName" as keyof TableWorkItem,
-        width: 180,
+        width: 200,
         editable: false,
-        maxLength: 20,
+        render: (value: string) => {
+          return (
+            <div className="w-full block truncate" title={value || ""}>
+              <span className="text-sm text-gray-700">
+                {value || <span className="text-gray-400 italic">-</span>}
+              </span>
+            </div>
+          );
+        },
       },
       {
         id: "workTypeUnit",

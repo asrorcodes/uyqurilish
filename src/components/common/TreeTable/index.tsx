@@ -255,16 +255,17 @@ export function DataTree<
   useEffect(() => {
     const initialWidths: Record<string, number> = {};
     displayColumns.forEach((col) => {
+      const defaultWidth = col.width ? col.width : 150;
       // Load from localStorage if available
       try {
         const saved = localStorage.getItem(`${storageKey}-${col.id}`);
         if (saved) {
           initialWidths[col.id] = Number(saved);
         } else {
-          initialWidths[col.id] = col.width || 150;
+          initialWidths[col.id] = defaultWidth;
         }
       } catch {
-        initialWidths[col.id] = col.width || 150;
+        initialWidths[col.id] = defaultWidth;
       }
     });
     setColumnWidths((prev) => ({ ...prev, ...initialWidths }));
@@ -278,18 +279,21 @@ export function DataTree<
     e.preventDefault();
     e.stopPropagation();
 
-    const currentWidth =
-      columnWidths[columnId] ||
-      displayColumns.find((c) => c.id === columnId)?.width ||
-      150;
+    const colConfig = displayColumns.find((c) => c.id === columnId);
+    const defaultWidth = colConfig?.width ? colConfig.width : 150;
+    const currentWidth = columnWidths[columnId] || defaultWidth;
+
     const nextColumnId =
       columnIndex < displayColumns.length - 1
         ? displayColumns[columnIndex + 1].id
         : null;
+
+    const nextColConfig = nextColumnId
+      ? displayColumns.find((c) => c.id === nextColumnId)
+      : null;
+    const nextDefaultWidth = nextColConfig?.width ? nextColConfig.width : 150;
     const nextWidth = nextColumnId
-      ? columnWidths[nextColumnId] ||
-        displayColumns.find((c) => c.id === nextColumnId)?.width ||
-        150
+      ? columnWidths[nextColumnId] || nextDefaultWidth
       : 0;
 
     resizingRef.current = {
@@ -674,237 +678,244 @@ export function DataTree<
               ref={tableRef}
               noWrapper={scrollHeight != null}
               className="border-collapse w-full overflow-x-auto"
-              style={{ tableLayout: "auto", minWidth: "100%" }}
+              style={{ tableLayout: "fixed", minWidth: "100%" }}
             >
-            <colgroup>
-              <col style={{ width: "60px" }} />
-              {displayColumns.map((col) => (
-                <col
-                  key={col.id}
-                  style={{
-                    width: `${columnWidths[col.id] || col.width || 150}px`,
-                  }}
-                />
-              ))}
-              {actions.length > 0 && <col style={{ width: "120px" }} />}
-            </colgroup>
-            <TableHeader className="sticky top-0 z-10 bg-white">
-              <TableRow className="bg-gray-100 sticky top-0 z-10">
-                <TableHead className="border border-gray-200 text-center text-black font-bold ">
-                  #
-                </TableHead>
-                {displayColumns.map((col, index) => (
-                  <TableHead
-                    key={col.id}
-                    className="border border-gray-200 font-bold text-black text-left pl-3 relative select-none"
-                    style={{
-                      maxWidth: `${columnWidths[col.id] || col.width || 150}px`,
-                      minWidth: `${columnWidths[col.id] || col.width || 150}px`,
-                    }}
-                  >
-                    <div className="flex items-center justify-between pr-2">
-                      <div className="flex items-center gap-2 flex-1 min-w-0">
-                        <span className="truncate" title={col.label}>
-                          {col.label}
-                        </span>{" "}
-                        {/* title qo'shish */}
-                        {col.sortable !== false && onSortChange && (
-                          <button
-                            onClick={() => handleSort(col.id)}
-                            className="flex items-center justify-center p-1 hover:bg-gray-100 rounded transition-colors flex-shrink-0"
-                            title="Sort"
-                          >
-                            {getSortIcon(col.id)}
-                          </button>
-                        )}
-                      </div>
-                      <div
-                        onMouseDown={(e) => handleResizeStart(e, col.id, index)}
-                        className="absolute right-0 top-0 bottom-0 flex items-center justify-center w-3 cursor-col-resize hover:bg-blue-100 transition-colors z-10"
-                        style={{ userSelect: "none" }}
-                      >
-                        <GripVertical
-                          size={14}
-                          className="text-gray-400 hover:text-blue-500 transition-colors"
-                        />
-                      </div>
-                    </div>
-                  </TableHead>
-                ))}
-                {actions.length > 0 && (
-                  <TableHead className="border border-gray-200 font-bold text-black text-center">
-                    Амаллар
-                  </TableHead>
-                )}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={
-                      displayColumns.length + (actions.length > 0 ? 1 : 0) + 1
-                    }
-                    className="text-center py-12 border border-gray-200"
-                  >
-                    <div className="flex items-center justify-center gap-2 text-gray-500">
-                      <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600" />
-                      <span>Юкланмоқда...</span>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ) : currentData.length === 0 ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={
-                      displayColumns.length + (actions.length > 0 ? 1 : 0) + 1
-                    }
-                    className="text-center py-8 text-gray-500 border border-gray-200"
-                  >
-                    {emptyMessage}
-                  </TableCell>
-                </TableRow>
-              ) : (
-                currentData.map((row, index) => {
-                  const isExpanded = expandedRows.includes(row.id);
-                  const hasPotentialChildren = !row.isResource; // YANGI: Faqat isResource bo'lmaganlarda children bo'ladi
-                  const isModified = modifiedRows.includes(row.id);
-
+              <colgroup>
+                <col style={{ width: "60px" }} />
+                {displayColumns.map((col) => {
+                  const defaultWidth = col.width ? col.width : 150;
                   return (
-                    <React.Fragment key={row.id}>
-                      <TableRow
-                        className={`hover:bg-blue-50/50 border-b border-gray-200 font-semibold text-gray-900 bg-blue-50/30 ${
-                          // O'ZGARTIRILDI: bg-white dan bg-blue-50/30 ga
-                          isModified ? "bg-yellow-50 hover:bg-yellow-100" : ""
-                        } ${
-                          selectedRows.includes(row.id) ? "bg-blue-50" : ""
-                        } ${(row as any).isFavorite ? "bg-amber-50" : ""} ${onRowClick ? "cursor-pointer" : ""}`}
-                        onClick={() => onRowClick?.(row)}
+                    <col
+                      key={col.id}
+                      style={{
+                        width: `${columnWidths[col.id] || defaultWidth}px`,
+                      }}
+                    />
+                  );
+                })}
+                {actions.length > 0 && <col style={{ width: "120px" }} />}
+              </colgroup>
+              <TableHeader className="sticky top-0 z-10 bg-white">
+                <TableRow className="bg-gray-100 sticky top-0 z-10">
+                  <TableHead className="border border-gray-200 text-center text-black font-bold ">
+                    #
+                  </TableHead>
+                  {displayColumns.map((col, index) => {
+                    const defaultWidth = col.width ? col.width : 150;
+                    return (
+                      <TableHead
+                        key={col.id}
+                        className="border border-gray-200 font-bold text-black text-left pl-3 relative select-none"
+                        style={{
+                          width: `${columnWidths[col.id] || defaultWidth}px`,
+                        }}
                       >
-                        <TableCell className="border border-gray-200 text-center font-medium">
-                          <div className="flex items-center justify-center">
-                            {hasPotentialChildren && (
+                        <div className="flex items-center justify-between pr-2">
+                          <div className="flex items-center gap-2 flex-1 min-w-0">
+                            <span className="truncate" title={col.label}>
+                              {col.label}
+                            </span>{" "}
+                            {/* title qo'shish */}
+                            {col.sortable !== false && onSortChange && (
                               <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  toggleRowExpand(row.id);
-                                }}
-                                className="p-1 hover:bg-gray-200 rounded transition-colors mr-1"
+                                onClick={() => handleSort(col.id)}
+                                className="flex items-center justify-center p-1 hover:bg-gray-100 rounded transition-colors flex-shrink-0"
+                                title="Sort"
                               >
-                                {isExpanded ? (
-                                  <ChevronDown size={14} />
-                                ) : (
-                                  <ChevronRight size={14} />
-                                )}
+                                {getSortIcon(col.id)}
                               </button>
                             )}
-                            {startIndex + index + 1}
                           </div>
-                        </TableCell>
+                          <div
+                            onMouseDown={(e) =>
+                              handleResizeStart(e, col.id, index)
+                            }
+                            className="absolute right-0 top-0 bottom-0 flex items-center justify-center w-3 cursor-col-resize hover:bg-blue-100 transition-colors z-10"
+                            style={{ userSelect: "none" }}
+                          >
+                            <GripVertical
+                              size={14}
+                              className="text-gray-400 hover:text-blue-500 transition-colors"
+                            />
+                          </div>
+                        </div>
+                      </TableHead>
+                    );
+                  })}
+                  {actions.length > 0 && (
+                    <TableHead className="border border-gray-200 font-bold text-black text-center">
+                      Амаллар
+                    </TableHead>
+                  )}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {loading ? (
+                  <TableRow>
+                    <TableCell
+                      colSpan={
+                        displayColumns.length + (actions.length > 0 ? 1 : 0) + 1
+                      }
+                      className="text-center py-12 border border-gray-200"
+                    >
+                      <div className="flex items-center justify-center gap-2 text-gray-500">
+                        <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600" />
+                        <span>Юкланмоқда...</span>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ) : currentData.length === 0 ? (
+                  <TableRow>
+                    <TableCell
+                      colSpan={
+                        displayColumns.length + (actions.length > 0 ? 1 : 0) + 1
+                      }
+                      className="text-center py-8 text-gray-500 border border-gray-200"
+                    >
+                      {emptyMessage}
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  currentData.map((row, index) => {
+                    const isExpanded = expandedRows.includes(row.id);
+                    const hasPotentialChildren = !row.isResource; // YANGI: Faqat isResource bo'lmaganlarda children bo'ladi
+                    const isModified = modifiedRows.includes(row.id);
 
-                        {displayColumns.map((col) => {
-                          // Check if column should be shown for this row
-                          // @ts-ignore
-                          if (col.show && !col.show(row)) {
-                            return null;
-                          }
-
-                          const cellValue = String(row[col.accessor] || "");
-                          const maxLength = col.maxLength || 50;
-                          const displayValue =
-                            cellValue.length > maxLength
-                              ? cellValue.slice(0, maxLength) + "..."
-                              : cellValue;
-                          const isEditable =
-                            typeof col.editable === "function"
-                              ? col.editable(row)
-                              : col.editable;
-
-                          return (
-                            <TableCell
-                              key={col.id}
-                              className="border border-gray-200"
-                            >
-                              {col.render ? (
-                                col.render(row[col.accessor], row)
-                              ) : editingCell?.rowId === row.id &&
-                                editingCell?.field === col.accessor &&
-                                isEditable ? (
-                                <input
-                                  type="text"
-                                  value={cellValue}
-                                  onChange={(e) =>
-                                    handleInputChange(
-                                      row.id,
-                                      col.accessor,
-                                      e.target.value,
-                                    )
-                                  }
-                                  onBlur={handleInputBlur}
-                                  className="w-full px-2 border border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
-                                  autoFocus
-                                />
-                              ) : (
-                                <div
-                                  onClick={() =>
-                                    handleCellClick(
-                                      row.id,
-                                      col.accessor,
-                                      isEditable,
-                                    )
-                                  }
-                                  className={`w-full px-2 min-h-[10px] ${
-                                    isEditable
-                                      ? "cursor-text hover:bg-blue-50"
-                                      : ""
-                                  } truncate`}
-                                  title={cellValue}
+                    return (
+                      <React.Fragment key={row.id}>
+                        <TableRow
+                          className={`hover:bg-blue-50/50 border-b border-gray-200 font-semibold text-gray-900 bg-blue-50/30 ${
+                            // O'ZGARTIRILDI: bg-white dan bg-blue-50/30 ga
+                            isModified ? "bg-yellow-50 hover:bg-yellow-100" : ""
+                          } ${
+                            selectedRows.includes(row.id) ? "bg-blue-50" : ""
+                          } ${(row as any).isFavorite ? "bg-amber-50" : ""} ${onRowClick ? "cursor-pointer" : ""}`}
+                          onClick={() => onRowClick?.(row)}
+                        >
+                          <TableCell className="border border-gray-200 text-center font-medium">
+                            <div className="flex items-center justify-center">
+                              {hasPotentialChildren && (
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    toggleRowExpand(row.id);
+                                  }}
+                                  className="p-1 hover:bg-gray-200 rounded transition-colors mr-1"
                                 >
-                                  {displayValue || (
-                                    <span className="text-gray-400 italic">
-                                      Bo'sh
-                                    </span>
+                                  {isExpanded ? (
+                                    <ChevronDown size={14} />
+                                  ) : (
+                                    <ChevronRight size={14} />
                                   )}
-                                </div>
+                                </button>
                               )}
-                            </TableCell>
-                          );
-                        })}
-
-                        {actions.length > 0 && (
-                          <TableCell className="border border-gray-200">
-                            <div className="flex gap-1 justify-center">
-                              {actions.map((action, idx) => {
-                                const shouldShow = action.show
-                                  ? action.show(row)
-                                  : true;
-                                if (!shouldShow) return null;
-                                return (
-                                  <Button
-                                    key={idx}
-                                    size="sm"
-                                    variant="ghost"
-                                    onClick={() => action.onClick(row)}
-                                    title={action.label}
-                                    className="bg-transparent hover:bg-transparent text-black hover:text-blue-600 p-1"
-                                  >
-                                    {action.icon}
-                                  </Button>
-                                );
-                              })}
+                              {startIndex + index + 1}
                             </div>
                           </TableCell>
-                        )}
-                      </TableRow>
 
-                      {isExpanded &&
-                        renderChildRows(row, 1, startIndex + index)}
-                    </React.Fragment>
-                  );
-                })
-              )}
-            </TableBody>
-          </Table>
+                          {displayColumns.map((col) => {
+                            // Check if column should be shown for this row
+                            // @ts-ignore
+                            if (col.show && !col.show(row)) {
+                              return null;
+                            }
+
+                            const cellValue = String(row[col.accessor] || "");
+                            const maxLength = col.maxLength || 50;
+                            const displayValue =
+                              cellValue.length > maxLength
+                                ? cellValue.slice(0, maxLength) + "..."
+                                : cellValue;
+                            const isEditable =
+                              typeof col.editable === "function"
+                                ? col.editable(row)
+                                : col.editable;
+
+                            return (
+                              <TableCell
+                                key={col.id}
+                                className="border border-gray-200"
+                              >
+                                {col.render ? (
+                                  col.render(row[col.accessor], row)
+                                ) : editingCell?.rowId === row.id &&
+                                  editingCell?.field === col.accessor &&
+                                  isEditable ? (
+                                  <input
+                                    type="text"
+                                    value={cellValue}
+                                    onChange={(e) =>
+                                      handleInputChange(
+                                        row.id,
+                                        col.accessor,
+                                        e.target.value,
+                                      )
+                                    }
+                                    onBlur={handleInputBlur}
+                                    className="w-full px-2 border border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
+                                    autoFocus
+                                  />
+                                ) : (
+                                  <div
+                                    onClick={() =>
+                                      handleCellClick(
+                                        row.id,
+                                        col.accessor,
+                                        isEditable,
+                                      )
+                                    }
+                                    className={`w-full px-2 min-h-[10px] ${
+                                      isEditable
+                                        ? "cursor-text hover:bg-blue-50"
+                                        : ""
+                                    } truncate`}
+                                    title={cellValue}
+                                  >
+                                    {displayValue || (
+                                      <span className="text-gray-400 italic">
+                                        Bo'sh
+                                      </span>
+                                    )}
+                                  </div>
+                                )}
+                              </TableCell>
+                            );
+                          })}
+
+                          {actions.length > 0 && (
+                            <TableCell className="border border-gray-200">
+                              <div className="flex gap-1 justify-center">
+                                {actions.map((action, idx) => {
+                                  const shouldShow = action.show
+                                    ? action.show(row)
+                                    : true;
+                                  if (!shouldShow) return null;
+                                  return (
+                                    <Button
+                                      key={idx}
+                                      size="sm"
+                                      variant="ghost"
+                                      onClick={() => action.onClick(row)}
+                                      title={action.label}
+                                      className="bg-transparent hover:bg-transparent text-black hover:text-blue-600 p-1"
+                                    >
+                                      {action.icon}
+                                    </Button>
+                                  );
+                                })}
+                              </div>
+                            </TableCell>
+                          )}
+                        </TableRow>
+
+                        {isExpanded &&
+                          renderChildRows(row, 1, startIndex + index)}
+                      </React.Fragment>
+                    );
+                  })
+                )}
+              </TableBody>
+            </Table>
             {footer}
           </div>
         </div>
