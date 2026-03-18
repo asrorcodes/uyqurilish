@@ -1,5 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useMemo, useState, useEffect } from "react";
+import {
+  useInfiniteQuery,
+  useQueryClient,
+  useQuery,
+} from "@tanstack/react-query";
 import {
   employeesGet,
   employeeCreate,
@@ -15,11 +19,10 @@ import type {
   EmployeeUpdateRequest,
 } from "../types/index";
 
-// Query key – stabil key uchun (params ob'ekt har render yangi bo'lsa ham)
-const employeesQueryKey = (params: EmployeesParams) =>
+// Query key – filters only (page excluded since infinite query handles pages internally)
+const employeesQueryKey = (params: Omit<EmployeesParams, "page">) =>
   [
-    "employees",
-    params.page ?? 0,
+    "employees-infinite",
     params.size ?? 10,
     params.search ?? "",
     params.status ?? "",
@@ -29,7 +32,7 @@ const employeesQueryKey = (params: EmployeesParams) =>
   ] as const;
 
 // ======================================
-// EMPLOYEES HOOK (React Query – bitta so'rov, cache)
+// EMPLOYEES HOOK (Infinite scroll – useInfiniteQuery)
 // ======================================
 
 export const useEmployees = (params: EmployeesParams) => {
@@ -39,22 +42,40 @@ export const useEmployees = (params: EmployeesParams) => {
   const {
     data,
     isLoading: loading,
+    isFetchingNextPage: loadingMore,
+    hasNextPage: hasMore,
+    fetchNextPage,
     error: queryError,
     refetch: queryRefetch,
-  } = useQuery<EmployeeResponse>({
+  } = useInfiniteQuery<EmployeeResponse>({
     queryKey,
-    queryFn: () => employeesGet(params),
+    queryFn: ({ pageParam }) =>
+      employeesGet({ ...params, page: pageParam as number }),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, allPages) => {
+      const total = lastPage?.metadata?.total ?? 0;
+      const loadedCount = allPages.reduce(
+        (sum, page) => sum + (page.data?.length ?? 0),
+        0,
+      );
+      return loadedCount < total ? allPages.length : undefined;
+    },
     staleTime: 60 * 1000,
   });
 
-  const employees = data?.data ?? [];
-  const metadata = data?.metadata ?? { page: 0, size: 10, total: 0 };
+  const employees = useMemo(
+    () => data?.pages.flatMap((p) => p.data ?? []) ?? [],
+    [data],
+  );
+
+  const metadata = data?.pages[0]?.metadata ?? { page: 0, size: 10, total: 0 };
+
   const error = queryError
     ? ((queryError as Error)?.message ?? "Маълумот юклашда хатолик юз берди")
     : null;
 
   const invalidate = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: ["employees"] });
+    queryClient.invalidateQueries({ queryKey: ["employees-infinite"] });
   }, [queryClient]);
 
   const createEmployee = useCallback(
@@ -123,6 +144,9 @@ export const useEmployees = (params: EmployeesParams) => {
   return {
     employees,
     loading,
+    loadingMore,
+    hasMore: !!hasMore,
+    fetchNextPage,
     error,
     metadata,
     createEmployee,

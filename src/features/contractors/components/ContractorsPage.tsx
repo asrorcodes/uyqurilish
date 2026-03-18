@@ -1,25 +1,25 @@
-import { Plus, Search, Eye } from 'lucide-react';
-import { useState, useMemo, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Checkbox } from '@/components/ui/checkbox';
-import { useAuthStore } from '@/features/auth/store/useAuthStore';
-import { useContractors } from '../hooks/useContractors';
-import { useAppToast } from '@/components/common/Toast';
-import { useDynamicHeight } from '@/hooks/useDynamicHeight';
-import { RequestMoneyModal } from './RequestMoneyModal';
-import { CreateContractorModal } from './CreateContractorModal';
-import { PaymentHistoryModal } from './PaymentHistoryModal';
+import { Plus, Search, Eye } from "lucide-react";
+import { useState, useMemo, useRef } from "react";
+import { useNavigate } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
+import { useContractors } from "../hooks/useContractors";
+import { useAppToast } from "@/components/common/Toast";
+import { useDynamicHeight } from "@/hooks/useDynamicHeight";
+import { RequestMoneyModal } from "./RequestMoneyModal";
+import { CreateContractorModal } from "./CreateContractorModal";
+import { PaymentHistoryModal } from "./PaymentHistoryModal";
 
 const ContractorsPage = () => {
   const toast = useAppToast();
   const navigate = useNavigate();
   const { user } = useAuthStore();
-  const isWarehouseman = user?.roles?.includes('WAREHOUSEMAN');
-  const isAccountant = user?.roles?.includes('ACCOUNTANT');
-  const isAdmin = user?.roles?.includes('ADMIN');
-  const isSupplier = user?.roles?.includes('SUPPLIER');
+  const isWarehouseman = user?.roles?.includes("WAREHOUSEMAN");
+  const isAccountant = user?.roles?.includes("ACCOUNTANT");
+  const isAdmin = user?.roles?.includes("ADMIN");
+  const isSupplier = user?.roles?.includes("SUPPLIER");
 
   const [page] = useState(0);
   const [size] = useState(20);
@@ -35,36 +35,36 @@ const ContractorsPage = () => {
 
   // Format phone number for display: +998XXXXXXXXX -> +998 (XX) XXX-XX-XX
   const formatPhoneDisplay = (phone: string): string => {
-    if (!phone) return '';
-    const digits = phone.replace(/\D/g, '');
+    if (!phone) return "";
+    const digits = phone.replace(/\D/g, "");
     if (digits.length < 4) return phone;
 
     let digitsAfter998 = digits;
-    if (digits.startsWith('998')) {
+    if (digits.startsWith("998")) {
       digitsAfter998 = digits.slice(3);
     }
 
-    if (digitsAfter998.length === 0) return '+998 ';
+    if (digitsAfter998.length === 0) return "+998 ";
 
-    let formatted = '+998 ';
+    let formatted = "+998 ";
 
     if (digitsAfter998.length > 0) {
-      formatted += '(' + digitsAfter998.slice(0, 2);
+      formatted += "(" + digitsAfter998.slice(0, 2);
     }
     if (digitsAfter998.length >= 2) {
-      formatted += ') ';
+      formatted += ") ";
     }
     if (digitsAfter998.length > 2) {
       formatted += digitsAfter998.slice(2, 5);
     }
     if (digitsAfter998.length >= 5) {
-      formatted += '-';
+      formatted += "-";
     }
     if (digitsAfter998.length > 5) {
       formatted += digitsAfter998.slice(5, 7);
     }
     if (digitsAfter998.length >= 7) {
-      formatted += '-';
+      formatted += "-";
     }
     if (digitsAfter998.length > 7) {
       formatted += digitsAfter998.slice(7, 9);
@@ -73,13 +73,13 @@ const ContractorsPage = () => {
     return formatted;
   };
 
-  const [searchText, setSearchText] = useState('');
+  const [searchText, setSearchText] = useState("");
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [formData, setFormData] = useState({
-    name: '',
-    responsiblePerson: '',
-    phone: '',
+    name: "",
+    responsiblePerson: "",
+    phone: "",
     moneyTypeId: null as number | null,
   });
   const [requestMoneyModalOpen, setRequestMoneyModalOpen] = useState(false);
@@ -87,7 +87,7 @@ const ContractorsPage = () => {
   const [paymentHistoryContractorId, setPaymentHistoryContractorId] = useState<
     number | null
   >(null);
-  const [paymentHistoryLabel, setPaymentHistoryLabel] = useState<string>('');
+  const [paymentHistoryLabel, setPaymentHistoryLabel] = useState<string>("");
 
   const handleCreateContractor = () => {
     setCreateModalOpen(true);
@@ -95,19 +95,19 @@ const ContractorsPage = () => {
 
   const handleSaveContractor = async () => {
     if (!formData.name.trim()) {
-      toast.error('Хатолик', 'Номи киритилиши керак');
+      toast.error("Хатолик", "Номи киритилиши керак");
       return;
     }
     if (!formData.responsiblePerson.trim()) {
-      toast.error('Хатолик', 'Контакт шахс киритилиши керак');
+      toast.error("Хатолик", "Контакт шахс киритилиши керак");
       return;
     }
     if (!formData.phone.trim()) {
-      toast.error('Хатолик', 'Телефон киритилиши керак');
+      toast.error("Хатолик", "Телефон киритилиши керак");
       return;
     }
     if (formData.moneyTypeId == null) {
-      toast.error('Хатолик', 'Пул тури танланиши керак');
+      toast.error("Хатолик", "Пул тури танланиши керак");
       return;
     }
     const data = {
@@ -118,16 +118,16 @@ const ContractorsPage = () => {
     };
     const result = await createContractor(data);
     if (result.success) {
-      toast.success('Муваффақиятли', 'Контрагент қўшилди');
+      toast.success("Муваффақиятли", "Контрагент қўшилди");
       setCreateModalOpen(false);
       setFormData({
-        name: '',
-        responsiblePerson: '',
-        phone: '',
+        name: "",
+        responsiblePerson: "",
+        phone: "",
         moneyTypeId: null,
       });
     } else {
-      toast.error('Хатолик', result.error || 'Контрагент қўшишда хатолик');
+      toast.error("Хатолик", result.error || "Контрагент қўшишда хатолик");
     }
   };
 
@@ -138,33 +138,40 @@ const ContractorsPage = () => {
       (c) =>
         c.name?.toLowerCase().includes(q) ||
         (c.contact ?? c.contact)?.toLowerCase().includes(q) ||
-        c.phone?.includes(searchText)
+        c.phone?.includes(searchText),
     );
   }, [contractors, searchText]);
 
+  const hasSelection = selectedIds.length > 0;
+  const selectedMoneyType = useMemo(() => {
+    if (!hasSelection) return undefined;
+    const firstSelected = contractors.find((c) => c.id === selectedIds[0]);
+    return firstSelected?.moneyType;
+  }, [selectedIds, contractors, hasSelection]);
+
   const toggleSelect = (id: number) => {
     setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
     );
   };
 
   // Устунлар: N#, Checkbox, Номи, Тўлов тури, Сўровлар, Контакт, Телефон, Жами, Берилган, Баланс, Қарз
   const tableColumns = useMemo(
     () => [
-      { id: 'name', label: 'Номи', width: 180 },
-      { id: 'moneyType', label: 'Тўлов тури', width: 100 },
-      { id: 'requestCount', label: 'Сўровлар', width: 90 },
-      { id: 'contact', label: 'Контакт', width: 140 },
-      { id: 'phone', label: 'Телефон', width: 140 },
-      { id: 'total', label: 'Жами (UZS)', width: 120 },
-      { id: 'made', label: 'Берилган', width: 120 },
+      { id: "name", label: "Номи", width: 180 },
+      { id: "moneyType", label: "Тўлов тури", width: 100 },
+      { id: "requestCount", label: "Сўровлар", width: 90 },
+      { id: "contact", label: "Контакт", width: 140 },
+      { id: "phone", label: "Телефон", width: 140 },
+      { id: "total", label: "Жами (UZS)", width: 120 },
+      { id: "made", label: "Берилган", width: 120 },
       ...(!isAccountant
-        ? [{ id: 'balance', label: 'Баланс', width: 120 }]
+        ? [{ id: "balance", label: "Баланс", width: 120 }]
         : []),
-      { id: 'loan', label: 'Қарз', width: 120 },
-      ...(isAccountant ? [{ id: 'eye', label: '', width: 48 }] : []),
+      { id: "loan", label: "Қарз", width: 120 },
+      ...(isAccountant ? [{ id: "eye", label: "", width: 48 }] : []),
     ],
-    [isAccountant]
+    [isAccountant],
   );
 
   const filtersRef = useRef<HTMLDivElement>(null);
@@ -173,7 +180,7 @@ const ContractorsPage = () => {
     {
       minHeight: 400,
       topOffset: 0,
-    }
+    },
   );
 
   return (
@@ -215,7 +222,7 @@ const ContractorsPage = () => {
             <div className="text-center">
               <div className="text-xs text-gray-500">Жами тўланган</div>
               <div className="font-medium text-gray-900">
-                {totalAmount.toLocaleString('en-US', {
+                {totalAmount.toLocaleString("en-US", {
                   minimumFractionDigits: 0,
                   maximumFractionDigits: 0,
                 })}
@@ -224,7 +231,7 @@ const ContractorsPage = () => {
             <div className="text-center">
               <div className="text-xs text-gray-500">Кутилмоқда</div>
               <div className="font-medium text-amber-600">
-                {totalMade.toLocaleString('en-US', {
+                {totalMade.toLocaleString("en-US", {
                   minimumFractionDigits: 0,
                   maximumFractionDigits: 0,
                 })}
@@ -234,7 +241,7 @@ const ContractorsPage = () => {
               <div className="text-center">
                 <div className="text-xs text-gray-500">Баланс</div>
                 <div className="font-medium text-emerald-600">
-                  {balance.toLocaleString('en-US', {
+                  {balance.toLocaleString("en-US", {
                     minimumFractionDigits: 0,
                     maximumFractionDigits: 0,
                   })}
@@ -244,7 +251,7 @@ const ContractorsPage = () => {
             <div className="text-center">
               <div className="text-xs text-gray-500">Қарз</div>
               <div className="font-medium text-red-600">
-                {loan.toLocaleString('en-US', {
+                {loan.toLocaleString("en-US", {
                   minimumFractionDigits: 0,
                   maximumFractionDigits: 0,
                 })}
@@ -269,10 +276,10 @@ const ContractorsPage = () => {
         <div className="bg-white border rounded-lg m-4 overflow-x-auto">
           <table
             className="w-full"
-            style={{ tableLayout: 'fixed', minWidth: '100%' }}
+            style={{ tableLayout: "fixed", minWidth: "100%" }}
           >
             <colgroup>
-              <col style={{ width: '64px' }} />
+              <col style={{ width: "64px" }} />
               {tableColumns.map((col) => (
                 <col key={col.id} style={{ width: `${col.width || 150}px` }} />
               ))}
@@ -287,19 +294,37 @@ const ContractorsPage = () => {
                         <Checkbox
                           checked={
                             filteredContractors.length > 0 &&
-                            selectedIds.length === filteredContractors.length
+                            hasSelection &&
+                            filteredContractors
+                              .filter(
+                                (c) =>
+                                  c.moneyType ===
+                                  (hasSelection
+                                    ? selectedMoneyType
+                                    : filteredContractors[0]?.moneyType),
+                              )
+                              .every((c) => selectedIds.includes(c.id))
                           }
                           onCheckedChange={(checked) => {
                             if (checked) {
+                              const targetType = hasSelection
+                                ? selectedMoneyType
+                                : filteredContractors[0]?.moneyType;
+                              const validIds = filteredContractors
+                                .filter((c) => c.moneyType === targetType)
+                                .map((c) => c.id);
                               setSelectedIds(
-                                filteredContractors.map((c) => c.id)
+                                Array.from(
+                                  new Set([...selectedIds, ...validIds]),
+                                ),
                               );
                             } else {
                               setSelectedIds([]);
                             }
                           }}
+                          disabled={filteredContractors.length === 0}
                           aria-label="Барчасини танлаш"
-                          className="h-4 w-4 border-2 border-gray-400 data-[state=checked]:bg-[#635bff] data-[state=checked]:border-[#635bff] text-white"
+                          className="h-4 w-4 border-2 border-gray-400 data-[state=checked]:bg-[#635bff] data-[state=checked]:border-[#635bff] text-white disabled:opacity-40"
                         />
                         <div className="w-8 h-8" />
                       </>
@@ -351,7 +376,7 @@ const ContractorsPage = () => {
                 filteredContractors.map((contractor, index) => (
                   <tr
                     key={contractor.id}
-                    className={`border-b ${!isAccountant ? 'hover:bg-gray-50 cursor-pointer' : ''}`}
+                    className={`border-b ${!isAccountant ? "hover:bg-gray-50 cursor-pointer" : ""}`}
                     onClick={() => {
                       navigate(`/contractors/${contractor.id}`, {
                         state: { contractor },
@@ -360,7 +385,7 @@ const ContractorsPage = () => {
                     role="button"
                     tabIndex={0}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
+                      if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();
                         if (!isAccountant) {
                           navigate(`/contractors/${contractor.id}`, {
@@ -382,8 +407,13 @@ const ContractorsPage = () => {
                               onCheckedChange={() =>
                                 toggleSelect(contractor.id)
                               }
+                              disabled={
+                                hasSelection &&
+                                contractor.moneyType !== selectedMoneyType &&
+                                !selectedIds.includes(contractor.id)
+                              }
                               aria-label={`${contractor.name} ни танлаш`}
-                              className="h-4 w-4 border-2 border-gray-400 data-[state=checked]:bg-[#635bff] data-[state=checked]:border-[#635bff] text-white"
+                              className="h-4 w-4 border-2 border-gray-400 data-[state=checked]:bg-[#635bff] data-[state=checked]:border-[#635bff] text-white disabled:opacity-40 outline-none"
                             />
                             <button
                               type="button"
@@ -408,7 +438,7 @@ const ContractorsPage = () => {
                       </div>
                     </td>
                     <td className="py-2 px-4 text-gray-600">
-                      {contractor.moneyType ?? '—'}
+                      {contractor.moneyType ?? "—"}
                     </td>
                     <td className="py-2 px-4 text-gray-600">
                       {contractor.requestCount ?? 0}
@@ -416,33 +446,33 @@ const ContractorsPage = () => {
                     <td className="py-2 px-4 text-gray-600 truncate">
                       {contractor.contact ??
                         contractor.responsiblePerson ??
-                        '-'}
+                        "-"}
                     </td>
                     <td className="py-2 px-4 text-gray-600 truncate">
                       {formatPhoneDisplay(contractor.phone)}
                     </td>
                     <td className="py-2 px-4 tabular-nums">
-                      {(contractor.total ?? 0).toLocaleString('en-US', {
+                      {(contractor.total ?? 0).toLocaleString("en-US", {
                         minimumFractionDigits: 0,
                         maximumFractionDigits: 0,
                       })}
                     </td>
                     <td className="py-2 px-4 tabular-nums">
-                      {(contractor.made ?? 0).toLocaleString('en-US', {
+                      {(contractor.made ?? 0).toLocaleString("en-US", {
                         minimumFractionDigits: 0,
                         maximumFractionDigits: 0,
                       })}
                     </td>
                     {!isAccountant && (
                       <td className="py-2 px-4 tabular-nums">
-                        {(contractor.balance ?? 0).toLocaleString('en-US', {
+                        {(contractor.balance ?? 0).toLocaleString("en-US", {
                           minimumFractionDigits: 0,
                           maximumFractionDigits: 0,
                         })}
                       </td>
                     )}
                     <td className="py-2 px-4 tabular-nums">
-                      {(contractor.loan ?? 0).toLocaleString('en-US', {
+                      {(contractor.loan ?? 0).toLocaleString("en-US", {
                         minimumFractionDigits: 0,
                         maximumFractionDigits: 0,
                       })}
@@ -454,7 +484,7 @@ const ContractorsPage = () => {
                           e.stopPropagation();
                           setPaymentHistoryContractorId(contractor.id);
                           setPaymentHistoryLabel(
-                            contractor.name ?? `#${contractor.id}`
+                            contractor.name ?? `#${contractor.id}`,
                           );
                           setPaymentHistoryModalOpen(true);
                         }}

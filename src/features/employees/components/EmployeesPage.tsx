@@ -2,13 +2,13 @@
  * Xodimlar sahifasi – xodimlar ro'yxati, filterlar, jadval, yaratish modali.
  *
  * Struktura:
- * - EmployeeFilters: qidiruv, status, bino, rol, sahifa/hajm, "Ustunlar", "Yangi xodim"
+ * - EmployeeFilters: qidiruv, status, bino, rol, "Ustunlar", "Yangi xodim"
  * - DataTable: jadval (tahrirlash, o'chirish, ustunlar visibility)
  * - ColumnVisibilityDialog: ustunlarni yashirish/tartiblash
  * - EmployeeCreateModal: yangi xodim yaratish
  * - EmployeeDeleteConfirmDialog: o'chirish tasdiqlash
  */
-import { useState, useMemo, useCallback, useRef } from "react";
+import { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import { DataTable } from "@/components/common/DataTable";
 import { useEmployees, useMoneyTypesQuery } from "../hooks/useEmployees";
 import { useRoles } from "@/hooks/common/useRoles";
@@ -34,13 +34,13 @@ import { useUserBuildings } from "@/hooks/common/useBuildings";
 /** Rol dropdown da ko'rsatilmaydigan rollar */
 const EXCLUDED_ROLES = ["app_chief"];
 
+const PAGE_SIZE = 20;
+
 const EmployeesPage = () => {
   // ========== Filterlar (localStorage bilan) ==========
   const filters = useEmployeeFilters();
 
-  // ========== Pagination & Sort ==========
-  const [page, setPage] = useState(0);
-  const [size, setSize] = useState(10);
+  // ========== Sort ==========
   const [sorts, setSorts] = useState<
     Array<{ field: string; direction: "asc" | "desc" }>
   >([]);
@@ -65,10 +65,13 @@ const EmployeesPage = () => {
     },
   );
 
-  // ========== Ma'lumotlar ==========
+  // ========== Ma'lumotlar (infinite scroll) ==========
   const {
     employees,
     loading,
+    loadingMore,
+    hasMore,
+    fetchNextPage,
     error,
     metadata,
     createEmployee,
@@ -76,14 +79,33 @@ const EmployeesPage = () => {
     deleteEmployee,
     refetch,
   } = useEmployees({
-    page,
-    size,
+    size: PAGE_SIZE,
     search: filters.searchText.trim() || undefined,
     status: filters.filterStatus as "ACTIVE" | "DISABLED" | "DELETED" | null,
     buildingId: filters.filterBuildingId,
     role: filters.filterRole,
     sorts: sorts.length > 0 ? sorts : undefined,
   });
+
+  // ========== Infinite scroll observer ==========
+  const observerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = observerRef.current;
+    if (!el || !hasMore || loading || loadingMore) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && hasMore && !loadingMore) {
+          fetchNextPage();
+        }
+      },
+      { threshold: 0.1 },
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasMore, loading, loadingMore, fetchNextPage]);
 
   const { buildings } = useUserBuildings();
   const { data: moneyTypes = [] } = useMoneyTypesQuery();
@@ -117,7 +139,7 @@ const EmployeesPage = () => {
 
   const filteredEmployees = useMemo(
     () =>
-      employees.filter((emp) => {
+      employees.filter((emp: EmployeeItem) => {
         if (!chiefRole) return true;
         return !emp.roles?.some((r) => String(r.id) === String(chiefRole.id));
       }),
@@ -126,7 +148,11 @@ const EmployeesPage = () => {
 
   // ========== Dropdown options ==========
   const moneyTypeOptions = useMemo(
-    () => moneyTypes.map((m) => ({ label: m.code, value: String(m.id) })),
+    () =>
+      moneyTypes.map((m) => ({
+        label: m.code,
+        value: String(m.id),
+      })),
     [moneyTypes],
   );
 
@@ -164,7 +190,6 @@ const EmployeesPage = () => {
   const handleSortChange = useCallback(
     (newSorts: Array<{ field: string; direction: "asc" | "desc" }>) => {
       setSorts(newSorts);
-      setPage(0);
     },
     [],
   );
@@ -216,7 +241,7 @@ const EmployeesPage = () => {
   // ========== Jadvalga chiqadigan ma'lumot (tahrirlangan + yangi qatorlar) ==========
   const displayData = useMemo(
     () =>
-      filteredEmployees.map((emp) => {
+      filteredEmployees.map((emp: EmployeeItem) => {
         const edited = editingData[emp.id];
         return edited ? { ...emp, ...edited } : emp;
       }),
@@ -236,8 +261,6 @@ const EmployeesPage = () => {
     [newRows, displayData],
   );
 
-  // ========== Loading / error are now handled within the container ==========
-
   // ========== Asosiy render ==========
   return (
     <div className="w-full flex flex-col">
@@ -256,11 +279,11 @@ const EmployeesPage = () => {
           onRoleChange={filters.setFilterRole}
           buildings={buildings}
           roles={filteredRoles}
-          page={page}
-          size={size}
+          page={0}
+          size={PAGE_SIZE}
           total={metadata.total}
-          onPageChange={setPage}
-          onSizeChange={setSize}
+          onPageChange={() => {}}
+          onSizeChange={() => {}}
           onAddNew={createModal.openModal}
           onColumnSettingsClick={() => setColumnVisibilityDialogOpen(true)}
           onClearFilters={filters.clearFilters}
@@ -277,20 +300,29 @@ const EmployeesPage = () => {
         ) : loading && allDisplayData.length === 0 ? (
           <EmployeesPageLoadingState />
         ) : (
-          <DataTable
-            data={allDisplayData}
-            config={tableConfig}
-            onCellEdit={handlers.handleCellEdit}
-            modifiedRows={modifiedRows}
-            storageKey="employees-table-widths"
-            visibleColumns={
-              visibleColumns.length > 0 ? visibleColumns : undefined
-            }
-            columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
-            onVisibleColumnsChange={onVisibleColumnsChange}
-            onColumnOrderChange={onColumnOrderChange}
-            currentSorts={sorts}
-          />
+          <>
+            <DataTable
+              data={allDisplayData}
+              config={tableConfig}
+              onCellEdit={handlers.handleCellEdit}
+              modifiedRows={modifiedRows}
+              storageKey="employees-table-widths"
+              visibleColumns={
+                visibleColumns.length > 0 ? visibleColumns : undefined
+              }
+              columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
+              onVisibleColumnsChange={onVisibleColumnsChange}
+              onColumnOrderChange={onColumnOrderChange}
+              currentSorts={sorts}
+            />
+            {/* Infinite scroll trigger */}
+            <div ref={observerRef} className="h-4" />
+            {loadingMore && (
+              <div className="flex justify-center py-4">
+                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-[#635bff]" />
+              </div>
+            )}
+          </>
         )}
       </div>
 
