@@ -76,7 +76,9 @@ export const MoveToProgressResourcesSection = memo(
                 <button
                   type="button"
                   className={`flex items-center gap-2 px-4 py-2 rounded-full ${
-                    tab === "MATERIAL" ? "bg-white shadow border" : "text-gray-600"
+                    tab === "MATERIAL"
+                      ? "bg-white shadow border"
+                      : "text-gray-600"
                   }`}
                   onClick={() => setTab("MATERIAL")}
                 >
@@ -85,7 +87,9 @@ export const MoveToProgressResourcesSection = memo(
                 <button
                   type="button"
                   className={`flex items-center gap-2 px-4 py-2 rounded-full ${
-                    tab === "INSTRUMENT" ? "bg-white shadow border" : "text-gray-600"
+                    tab === "INSTRUMENT"
+                      ? "bg-white shadow border"
+                      : "text-gray-600"
                   }`}
                   onClick={() => setTab("INSTRUMENT")}
                 >
@@ -133,9 +137,6 @@ export const MoveToProgressResourcesSection = memo(
                           Бирлик нарх
                         </th>
                       )}
-                      <th className="text-right py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap min-w-[90px]">
-                        Миқдор
-                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -143,7 +144,10 @@ export const MoveToProgressResourcesSection = memo(
                       <tr>
                         <td colSpan={12} className="p-0">
                           <div className="min-h-[140px] flex w-full justify-center">
-                            <BoardLoadingState title="Юкланмоқда..." subtitle="" />
+                            <BoardLoadingState
+                              title="Юкланмоқда..."
+                              subtitle=""
+                            />
                           </div>
                         </td>
                       </tr>
@@ -173,14 +177,15 @@ export const MoveToProgressResourcesSection = memo(
                       !resourcesError &&
                       items.length > 0 &&
                       items.map((item) => {
-                        const checked = selectedIds.includes(item.resourceTypeId);
+                        const checked = selectedIds.includes(
+                          item.resourceTypeId,
+                        );
                         const isDisabled =
                           tab === "TECHNIQUE" ? false : item.amount === 0;
                         const remaining =
                           (Number(item?.planAmount) ?? 0) -
                           (Number(item?.usedAmount) ?? 0);
-                        const name =
-                          getDisplayName(item.materialType) || "—";
+                        const name = getDisplayName(item.materialType) || "—";
                         const displayName =
                           name.length > 20 ? `${name.slice(0, 20)}…` : name;
 
@@ -250,9 +255,6 @@ export const MoveToProgressResourcesSection = memo(
                                 />
                               </td>
                             )}
-                            <td className="py-1.5 px-2 text-right whitespace-nowrap font-medium text-gray-900">
-                              {formatNumber(item.estimateAmount)}
-                            </td>
                           </tr>
                         );
                       })}

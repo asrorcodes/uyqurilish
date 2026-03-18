@@ -225,7 +225,7 @@ const WorksPage = () => {
       actions,
       enablePagination: false,
       emptyMessage: "Маълумот топилмади",
-      onRowClick: handleRowClick,
+      onRowClick: () => {},
       onSortChange: handleSortChange,
     }),
     [columns, actions, handleRowClick, handleSortChange],
