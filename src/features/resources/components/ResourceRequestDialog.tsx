@@ -178,15 +178,6 @@ export const ResourceRequestDialog = memo(
       [onOpenChange],
     );
 
-    // Get today's date in YYYY-MM-DD format
-    const getTodayDate = useCallback(() => {
-      const today = new Date();
-      const year = today.getFullYear();
-      const month = String(today.getMonth() + 1).padStart(2, "0");
-      const day = String(today.getDate()).padStart(2, "0");
-      return `${year}-${month}-${day}`;
-    }, []);
-
     // Validation: Check if all required fields are filled
     const isFormValid = useMemo(() => {
       // Check if source is selected
@@ -414,7 +405,6 @@ export const ResourceRequestDialog = memo(
                 type="date"
                 value={requestDate}
                 onChange={(e) => onDateChange(e.target.value)}
-                min={getTodayDate()}
                 className="w-60 h-8 disabled:opacity-100"
                 disabled={step === 2}
               />
