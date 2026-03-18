@@ -69,7 +69,6 @@ export function useWebSocketNotifications() {
     const token = tokenFromStore || tokenFromStorage || "";
 
     if (!token) {
-      console.log("[WS] Token yo'q — socket yopiladi va notificationlar tozalanadi");
       closeSocket(reset);
       setError("WebSocket token topilmadi");
       return;
@@ -77,12 +76,10 @@ export function useWebSocketNotifications() {
 
     // Boshqa foydalanuvchi/role bilan ulangan bo'lsa — yopib, yangi token bilan qayta ulanish
     if (socket && socket.readyState === WebSocket.OPEN && connectedToken !== token) {
-      console.log("[WS] Token o'zgardi (boshqa role/foydalanuvchi) — qayta ulanamiz");
       closeSocket(reset);
     }
 
     if (socket && socket.readyState === WebSocket.OPEN && connectedToken === token) {
-      console.log("[WS] Socket allaqachon shu token bilan ochiq");
       return;
     }
 
@@ -92,35 +89,23 @@ export function useWebSocketNotifications() {
         setError(null);
         connectedToken = token;
         const url = buildSocketUrl(token);
-        console.log("[WS] Connecting...");
         socket = new WebSocket(url);
 
         socket.onopen = () => {
-          console.log("[WS] Connected. Server xabar yuborganida [WS] NotificationMessage log'da chiqadi.");
           setStatus("connected");
         };
 
         socket.onmessage = (event) => {
           const msg = safeParse(event.data);
-          console.log("[WS] NotificationMessage:", {
-            id: msg.id,
-            type: msg.type,
-            title: msg.title,
-            message: msg.message,
-            createdAt: msg.createdAt,
-            url: msg.url,
-          });
           addNotification(msg);
         };
 
         socket.onerror = () => {
-          console.error("[WS] Error event");
           setStatus("error");
           setError("WebSocket xatosi yuz berdi");
         };
 
         socket.onclose = () => {
-          console.log("[WS] Closed");
           setStatus("closed");
           connectedToken = null;
           if (reconnectTimer) {
@@ -129,13 +114,11 @@ export function useWebSocketNotifications() {
           reconnectTimer = window.setTimeout(() => {
             reconnectTimer = null;
             if (socket == null && useAuthStore.getState().accessToken) {
-              console.log("[WS] Reconnecting...");
               connect();
             }
           }, 5000);
         };
       } catch (err) {
-        console.error("WebSocket connection error:", err);
         setStatus("error");
         setError("WebSocket уланишда хатолик");
         connectedToken = null;
@@ -156,6 +139,7 @@ export function useNotificationBell() {
     lastMessage,
     status,
     notifications,
+    markRead,
     markAllRead: markAllReadStore,
   } = useWebSocketStore();
 
@@ -174,6 +158,7 @@ export function useNotificationBell() {
     status,
     notifications,
     markAllRead,
+    markRead,
   };
 }
 

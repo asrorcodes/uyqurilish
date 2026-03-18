@@ -1,4 +1,4 @@
-import { memo, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { Bell, BellOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,13 +11,23 @@ import { useNotificationBell } from "./hooks";
 import { markNotificationRead } from "./api";
 
 export const NotificationBell = memo(function NotificationBell() {
-  const { unreadCount, notifications, status, markAllRead } =
+  const { unreadCount, notifications, status, markAllRead, markRead } =
     useNotificationBell();
   const navigate = useNavigate();
   const location = useLocation();
   const [popoverOpen, setPopoverOpen] = useState(false);
 
   const hasError = status === "error";
+
+  useEffect(() => {
+    if (import.meta.env.DEV) {
+      console.log("[WS] bell state", {
+        unreadCount,
+        notificationsCount: notifications.length,
+        status,
+      });
+    }
+  }, [unreadCount, notifications.length, status]);
 
   return (
     <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
@@ -114,6 +124,7 @@ export const NotificationBell = memo(function NotificationBell() {
 
                   if (Number.isFinite(idForPatch)) {
                     markNotificationRead(idForPatch).catch(() => {});
+                    markRead(String(idForPatch));
                   }
 
                   if (!url) return;
