@@ -275,17 +275,50 @@ export const KanbanCard = memo(
                 </div>
               )}
               {work.status === "FINISHED" ? (
-                (canArchive === undefined || canArchive(work)) && (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onArchive?.(work);
-                    }}
-                    className="ml-2 rounded-full p-1 text-gray-400 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-gray-100 hover:text-gray-600 shrink-0"
-                    title="Архивлаш"
-                  >
-                    <Archive className="size-4" />
-                  </button>
+                isAdmin ? (
+                  <Popover open={menuOpen} onOpenChange={setMenuOpen}>
+                    <PopoverTrigger asChild>
+                      <button
+                        onClick={handleMenuClick}
+                        className="ml-2 rounded-full p-1 text-gray-400 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-gray-100 hover:text-gray-600 shrink-0"
+                      >
+                        <MoreVertical className="size-4" />
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-48 p-1" align="end">
+                      <div className="flex flex-col">
+                        {(canArchive === undefined || canArchive(work)) && (
+                          <button
+                            onClick={handleArchive}
+                            className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded transition-colors"
+                          >
+                            <Archive className="h-4 w-4 text-gray-500" />
+                            <span>Архивлаш</span>
+                          </button>
+                        )}
+                        <button
+                          onClick={handleDelete}
+                          className="flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded transition-colors"
+                        >
+                          <Trash2 className="h-4 w-4 text-red-600" />
+                          <span>Ўчириш</span>
+                        </button>
+                      </div>
+                    </PopoverContent>
+                  </Popover>
+                ) : (
+                  (canArchive === undefined || canArchive(work)) && (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onArchive?.(work);
+                      }}
+                      className="ml-2 rounded-full p-1 text-gray-400 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-gray-100 hover:text-gray-600 shrink-0"
+                      title="Архивлаш"
+                    >
+                      <Archive className="size-4" />
+                    </button>
+                  )
                 )
               ) : (work.status !== "IN_PROGRESS" || isAdmin) &&
                 !isForeman &&

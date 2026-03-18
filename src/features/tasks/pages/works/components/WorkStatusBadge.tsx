@@ -9,6 +9,8 @@ const STATUS_OPTIONS = [
   { value: 'IN_PROGRESS', label: 'Жараёнда' },
   { value: 'COMPLETED', label: 'Якунланди' },
   { value: 'ARCHIVED', label: 'Архивланди' },
+  { value: 'REJECTED', label: 'Рад этилди' },
+  { value: 'PENDING', label: 'Кутилмоқда' },
 ];
 
 const getStatusColor = (status: string) => {
@@ -23,6 +25,8 @@ const getStatusColor = (status: string) => {
       return 'bg-[#F44336] text-white';
     case 'ARCHIVED':
       return 'bg-gray-500 text-white';
+    case 'PENDING':
+      return 'bg-[#FF9800] text-white';
     default:
       return 'bg-gray-100 text-gray-800';
   }
