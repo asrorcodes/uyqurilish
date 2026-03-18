@@ -184,6 +184,10 @@ const ContractorDetailPage = () => {
   const paid = other?.totalMade != null ? Number(other.totalMade) : 0;
   const pending = other?.pending != null ? Number(other.pending) : 0;
 
+  const selectableItems = items.filter(
+    (item) => !(Number(item.total) === 0 && Number(item.rest) === 0),
+  );
+
   const [editLoading, setEditLoading] = useState(false);
 
   const handleEditContractor = useCallback(async () => {
@@ -448,17 +452,21 @@ const ContractorDetailPage = () => {
                           <>
                             <Checkbox
                               checked={
-                                items.length > 0 &&
-                                selectedIds.length === items.length
+                                selectableItems.length > 0 &&
+                                selectedIds.length === selectableItems.length
                               }
                               onCheckedChange={(checked) => {
                                 if (checked) {
-                                  setSelectedIds(items.map((i) => i.id));
+                                  setSelectedIds(
+                                    selectableItems.map((i) => i.id),
+                                  );
                                 } else {
                                   setSelectedIds([]);
                                 }
                               }}
-                              disabled={balance === 0 || items.length === 0}
+                              disabled={
+                                balance === 0 || selectableItems.length === 0
+                              }
                               aria-label="Барчасини танлаш"
                               className="h-5 w-5 border-2 border-gray-400 text-white data-[state=checked]:bg-[#635bff] data-[state=checked]:border-[#635bff] disabled:opacity-40 disabled:cursor-not-allowed"
                             />
@@ -496,12 +504,19 @@ const ContractorDetailPage = () => {
                     const isExpanded = expandedIndex === index;
                     const resources = resourcesByRequisitionId[item.id] ?? [];
                     const resourcesLoading = loadingResourcesId === item.id;
+                    const isDisabled =
+                      balance === 0 ||
+                      (Number(item.total) === 0 && Number(item.rest) === 0);
 
                     return (
                       <Fragment key={item.id}>
                         <tr
                           className="border-b hover:bg-gray-50 cursor-pointer"
-                          onClick={() => handleExpandRow(index, item)}
+                          onClick={() => {
+                            if (!isDisabled && !isAccountant) {
+                              toggleSelect(item.id);
+                            }
+                          }}
                         >
                           <td className="py-2 px-2">
                             <div className="flex items-center justify-center gap-2">
@@ -515,7 +530,7 @@ const ContractorDetailPage = () => {
                                     onCheckedChange={() =>
                                       toggleSelect(item.id)
                                     }
-                                    disabled={balance === 0}
+                                    disabled={isDisabled}
                                     aria-label={`Requisition ${item.id} ni tanlash`}
                                     className="h-5 w-5 border-2 border-gray-400 text-white data-[state=checked]:bg-[#635bff] data-[state=checked]:border-[#635bff] disabled:opacity-40 disabled:cursor-not-allowed"
                                   />
@@ -524,7 +539,11 @@ const ContractorDetailPage = () => {
                               <ChevronRight
                                 size={16}
                                 strokeWidth={2.5}
-                                className={`shrink-0 text-gray-600 ${isExpanded ? "rotate-90" : ""}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleExpandRow(index, item);
+                                }}
+                                className={`shrink-0 text-gray-600 cursor-pointer hover:bg-gray-200 rounded p-0.5 ${isExpanded ? "rotate-90" : ""}`}
                               />
                             </div>
                           </td>
