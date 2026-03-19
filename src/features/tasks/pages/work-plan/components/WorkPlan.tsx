@@ -224,6 +224,7 @@ const WorkPlan = ({
   // Excel handlers
   const {
     excelReadLoading,
+    excelUploadLoading,
     excelReadError,
     excelCells,
     handleContinueStep1,
@@ -237,7 +238,13 @@ const WorkPlan = ({
     onImportStep2Open: () => {
       modals.setOpenImportStep2(true);
     },
-    onImportStep2Close: () => modals.setOpenImportStep2(false),
+    onImportStep2Close: () => {
+      modals.setOpenImportStep2(false);
+      setDialogSelectedBuilding(null);
+      setDialogSelectedSection(null);
+      setFile(null);
+      setDialogKey(Date.now().toString());
+    },
     onFileSet: setFile,
     onRefetch: refetch,
   });
@@ -561,6 +568,7 @@ const WorkPlan = ({
         onFileChange={handleFileChange}
         cells={excelCells}
         loading={excelReadLoading}
+        uploadLoading={excelUploadLoading}
         error={excelReadError}
         onUpload={handleConfirmExcel}
         buildingSection={buildingSection}

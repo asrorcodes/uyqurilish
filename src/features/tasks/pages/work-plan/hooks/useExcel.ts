@@ -1,8 +1,13 @@
 import { useState } from "react";
-import { readExcelFile, confirmExcelImport, type ExcelReadResponse } from "../api/excelApi";
+import {
+  readExcelFile,
+  confirmExcelImport,
+  type ExcelReadResponse,
+} from "../api/excelApi";
 
 export function useExcelImport() {
   const [loading, setLoading] = useState(false);
+  const [uploadLoading, setUploadLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [cells, setCells] = useState<any[][]>([]);
@@ -28,7 +33,7 @@ export function useExcelImport() {
         typeof metadata.columnOrder === "number"
       ) {
         setError(
-          `${metadata.order} - қаторнинг ${metadata.columnOrder} - устуни мос келмади`
+          `${metadata.order} - қаторнинг ${metadata.columnOrder} - устуни мос келмади`,
         );
       } else {
         setError(message || e.message || "Юклашда хатолик");
@@ -42,17 +47,31 @@ export function useExcelImport() {
 
   const confirm = async (sectionId: number) => {
     if (!token) throw new Error("Token is not available");
-    await confirmExcelImport({ token, sectionId });
+    setUploadLoading(true);
+    try {
+      await confirmExcelImport({ token, sectionId });
+    } finally {
+      setUploadLoading(false);
+    }
   };
 
   const reset = () => {
     setToken(null);
     setCells([]);
     setLoading(false);
+    setUploadLoading(false);
     setError(null);
   };
 
-  return { loading, error, token, cells, read, confirm, reset, setCells };
+  return {
+    loading,
+    uploadLoading,
+    error,
+    token,
+    cells,
+    read,
+    confirm,
+    reset,
+    setCells,
+  };
 }
-
-

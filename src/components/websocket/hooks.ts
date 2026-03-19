@@ -9,7 +9,18 @@ let reconnectTimer: number | null = null;
 /** Hozirgi socket qaysi token bilan ochilgani — role/foydalanuvchi almashganda qayta ulanish uchun */
 let connectedToken: string | null = null;
 
-const WS_URL = "ws://84.247.139.7:8081/ws/notifications";
+const getWsUrl = () => {
+  const base = import.meta.env.VITE_API_URL;
+
+  return (
+    base
+      .replace("https://", "wss://")
+      .replace("http://", "ws://")
+      .replace("/api/v1", "") + "/ws/notifications"
+  );
+};
+
+const WS_URL = getWsUrl();
 
 function closeSocket(resetStore: () => void) {
   if (reconnectTimer != null) {
@@ -21,7 +32,10 @@ function closeSocket(resetStore: () => void) {
     socket.onerror = null;
     socket.onmessage = null;
     socket.onopen = null;
-    if (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING) {
+    if (
+      socket.readyState === WebSocket.OPEN ||
+      socket.readyState === WebSocket.CONNECTING
+    ) {
       socket.close();
     }
     socket = null;
@@ -40,7 +54,9 @@ function safeParse(data: string): NotificationMessage {
   try {
     const parsed = JSON.parse(data);
     return {
-      id: String(parsed.id ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`),
+      id: String(
+        parsed.id ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      ),
       type: parsed.type,
       title: parsed.title,
       message: parsed.message ?? parsed.text ?? parsed.body,
@@ -75,11 +91,19 @@ export function useWebSocketNotifications() {
     }
 
     // Boshqa foydalanuvchi/role bilan ulangan bo'lsa — yopib, yangi token bilan qayta ulanish
-    if (socket && socket.readyState === WebSocket.OPEN && connectedToken !== token) {
+    if (
+      socket &&
+      socket.readyState === WebSocket.OPEN &&
+      connectedToken !== token
+    ) {
       closeSocket(reset);
     }
 
-    if (socket && socket.readyState === WebSocket.OPEN && connectedToken === token) {
+    if (
+      socket &&
+      socket.readyState === WebSocket.OPEN &&
+      connectedToken === token
+    ) {
       return;
     }
 
@@ -161,4 +185,3 @@ export function useNotificationBell() {
     markRead,
   };
 }
-
