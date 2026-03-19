@@ -1,5 +1,11 @@
 import { memo, useMemo, useCallback } from "react";
-import { ChevronRight, ChevronDown, Archive, Loader2 } from "lucide-react";
+import {
+  ChevronRight,
+  ChevronDown,
+  Archive,
+  Loader2,
+  Trash2,
+} from "lucide-react";
 import type {
   ResourceRequisitionWithUI,
   ColumnStatus,
@@ -36,6 +42,9 @@ interface RequisitionCardProps {
     item: ResourceRequisitionItem,
   ) => void;
   onArchive?: (requisitionId: number) => void;
+  onDelete?: (requisitionId: number) => void;
+  isAdmin?: boolean;
+  isWarehouseman?: boolean;
   canMoveToPending?: boolean;
   draggedItem: {
     item: ResourceRequisitionItem;
@@ -67,6 +76,9 @@ export const RequisitionCard = memo(function RequisitionCard({
   onRejectPending,
   onEditInProgress,
   onArchive,
+  onDelete,
+  isAdmin = false,
+  isWarehouseman = false,
   canMoveToPending = true,
   draggedItem,
   dragOverColumn,
@@ -99,6 +111,16 @@ export const RequisitionCard = memo(function RequisitionCard({
       }
     },
     [onArchive, requisition.id],
+  );
+
+  const handleDelete = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (onDelete) {
+        onDelete(requisition.id);
+      }
+    },
+    [onDelete, requisition.id],
   );
 
   const handleToggle = useCallback(() => {
@@ -181,15 +203,26 @@ export const RequisitionCard = memo(function RequisitionCard({
           className="py-2 px-2 align-middle text-center w-24"
           onClick={(e) => e.stopPropagation()}
         >
-          {requisition.status === "ACCEPTED" && onArchive && (
-            <button
-              onClick={handleArchive}
-              className="p-1.5 rounded-md bg-amber-50 hover:bg-amber-100 transition-colors group"
-              title="Архивга ўтказиш"
-            >
-              <Archive className="size-4 text-amber-600 group-hover:text-amber-700" />
-            </button>
-          )}
+          <div className="flex items-center justify-center gap-1">
+            {requisition.status === "ACCEPTED" && onArchive && (
+              <button
+                onClick={handleArchive}
+                className="p-1.5 rounded-md bg-amber-50 hover:bg-amber-100 transition-colors group"
+                title="Архивга ўтказиш"
+              >
+                <Archive className="size-4 text-amber-600 group-hover:text-amber-700" />
+              </button>
+            )}
+            {requisition.status === "REQUEST" && (isAdmin || isWarehouseman) && onDelete && (
+              <button
+                onClick={handleDelete}
+                className="p-1.5 rounded-md bg-red-50 hover:bg-red-100 transition-colors group"
+                title="Ўчириш"
+              >
+                <Trash2 className="size-4 text-red-600 group-hover:text-red-700" />
+              </button>
+            )}
+          </div>
         </td>
       </tr>
 

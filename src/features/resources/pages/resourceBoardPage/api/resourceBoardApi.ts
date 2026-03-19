@@ -129,3 +129,8 @@ export const archiveRequisitionItem = async (
     `/resource-requisitions/${requisitionId}/status?status=ARCHIVED`,
   );
 };
+
+// DELETE - Delete a ResourceRequisition by ID
+export const deleteRequisition = async (id: number): Promise<void> => {
+  await api.delete(`/resource-requisitions/${id}`);
+};
