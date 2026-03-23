@@ -30,6 +30,7 @@ import {
   AdminsPage,
   TariffsPage,
   StaffsPage,
+  InventarTarixiPage,
 } from "../../features/index";
 import HomeRedirect from "@/components/common/HomeRedirect";
 
@@ -87,6 +88,7 @@ export const router = createBrowserRouter(
             { path: "contractors", element: <ContractorsPage /> },
             { path: "contractors/:id", element: <ContractorDetailPage /> },
             { path: "settings", element: <SettingsPage /> },
+            { path: "inventory-history", element: <InventarTarixiPage /> },
           ],
         },
       ],

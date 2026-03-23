@@ -24,6 +24,7 @@ import {
   LayoutDashboard,
   UserCog,
   Columns3,
+  History,
 } from "lucide-react";
 
 import {
@@ -88,6 +89,7 @@ const allMenuItems = [
   { title: "Ишлар", url: "/tasks/works", icon: ClipboardList },
   { title: "Ресурслар", url: "/resources", icon: Database },
   { title: "Кирим-чиқим", url: "/finance", icon: ArrowLeftRight },
+  { title: "Инвентар тарихи", url: "/inventory-history", icon: History },
   { title: "Рухсатлар", url: "/permissions", icon: Shield },
   { title: "Контрагентлар", url: "/contractors", icon: Handshake },
   { title: "Ишчилар", url: "/accountants", icon: Users },
