@@ -121,13 +121,13 @@ const InventarTarixiPage = () => {
       },
       {
         id: "amount",
-        label: "Ҳажми",
+        label: "Миқдори",
         accessor: "amount",
         width: 7,
         sortable: true,
         editable: false,
         render: (value: number) => (
-          <span className="text-sm text-gray-700 text-right block">
+          <span className="text-sm text-green-700 text-right font-bold block">
             {fmt(value)}
           </span>
         ),
