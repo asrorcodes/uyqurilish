@@ -34,11 +34,9 @@ export const payStaffs = async (
 };
 
 export const getSelectedStaffs = async (
-  ids: number[],
+  staffs: { id: number; type: string }[],
 ): Promise<StaffSelectionsResponse> => {
-  const { data } = await api.get("/accountants/staffs/selections", {
-    params: { ids },
-  });
+  const { data } = await api.post("/accountants/staffs/selections", staffs);
   return data;
 };
 

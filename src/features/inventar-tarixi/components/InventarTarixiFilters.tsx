@@ -2,12 +2,16 @@ import { Search, X, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
 
 interface InventarTarixiFiltersProps {
   search: string;
   onSearchChange: (value: string) => void;
   filterBuildingIds: number[];
   onFilterBuildingIdsChange: (values: number[]) => void;
+  filterCounterPartyIds: number[];
+  onFilterCounterPartyIdsChange: (values: number[]) => void;
+  counterparties: Array<{ id: number; name: string }>;
   filterFrom: string;
   onFilterFromChange: (value: string) => void;
   filterTo: string;
@@ -24,6 +28,9 @@ export const InventarTarixiFilters = ({
   onSearchChange,
   filterBuildingIds,
   onFilterBuildingIdsChange,
+  filterCounterPartyIds,
+  onFilterCounterPartyIdsChange,
+  counterparties,
   filterFrom,
   onFilterFromChange,
   filterTo,
@@ -34,6 +41,9 @@ export const InventarTarixiFilters = ({
   onImportExcelClick,
   onExportExcelClick,
 }: InventarTarixiFiltersProps) => {
+  const { user } = useAuthStore();
+  const isAdmin = user?.roles?.includes("ADMIN");
+
   return (
     <div className="bg-white border-b shadow-sm pb-1">
       <div className="px-1">
@@ -85,6 +95,22 @@ export const InventarTarixiFilters = ({
             />
           </div>
 
+          <div className="w-[140px] flex-shrink-0">
+            <MultiSelectEditableCombobox
+              values={filterCounterPartyIds.map(String)}
+              options={counterparties.map((c) => ({
+                label: c.name,
+                value: String(c.id),
+              }))}
+              onChange={(values) =>
+                onFilterCounterPartyIdsChange(values.map(Number))
+              }
+              placeholder="Контрагент"
+              searchPlaceholder="Контрагент қидириш..."
+              allowCustomValue={false}
+            />
+          </div>
+
           {hasActiveFilters && (
             <Button
               variant="ghost"
@@ -98,7 +124,7 @@ export const InventarTarixiFilters = ({
 
           <div className="flex-1" />
 
-          {onImportExcelClick && (
+          {isAdmin && onImportExcelClick && (
             <Button
               variant="outline"
               onClick={onImportExcelClick}
@@ -109,7 +135,7 @@ export const InventarTarixiFilters = ({
             </Button>
           )}
 
-          {onExportExcelClick && (
+          {isAdmin && onExportExcelClick && (
             <Button
               variant="outline"
               onClick={onExportExcelClick}

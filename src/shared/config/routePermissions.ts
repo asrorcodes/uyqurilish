@@ -66,7 +66,7 @@ export const routePermissions: Record<string, RoleType[]> = {
   "/finance": ["ADMIN", "ACCOUNTANT"],
 
   // Инвентар тарихи
-  "/inventory-history": ["ADMIN", "ACCOUNTANT"],
+  "/inventory-history": ["ADMIN", "WAREHOUSEMAN", "SUPPLIER"],
 
   // Рухсатлар
   "/permissions": ["ADMIN"],

@@ -10,6 +10,7 @@ import type {
 } from "@/components/common/DataTable/types";
 import { useInventarTarixiFilters } from "../hooks/useInventarTarixiFilters";
 import { InventarTarixiFilters } from "./InventarTarixiFilters";
+import { useContractors } from "@/features/contractors/hooks/useContractors";
 import { InventarTarixiImportExcelDialog } from "./InventarTarixiImportExcelDialog";
 import {
   inventarTarixiGet,
@@ -50,6 +51,7 @@ const InventarTarixiPage = () => {
 
   const filters = useInventarTarixiFilters();
   const { buildings } = useUserBuildings();
+  const { contractors } = useContractors({ size: 1000 });
 
   const [items, setItems] = useState<InventarTarixiItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -230,6 +232,10 @@ const InventarTarixiPage = () => {
             filters.filterBuildingIds.length > 0
               ? filters.filterBuildingIds
               : undefined,
+          counterPartyIds:
+            filters.filterCounterPartyIds.length > 0
+              ? filters.filterCounterPartyIds
+              : undefined,
           from: filters.filterFrom || undefined,
           to: filters.filterTo || undefined,
         });
@@ -263,6 +269,7 @@ const InventarTarixiPage = () => {
     [
       filters.search,
       filters.filterBuildingIds,
+      filters.filterCounterPartyIds,
       filters.filterFrom,
       filters.filterTo,
     ],
@@ -298,6 +305,10 @@ const InventarTarixiPage = () => {
           filters.filterBuildingIds.length > 0
             ? filters.filterBuildingIds
             : undefined,
+        counterPartyIds:
+          filters.filterCounterPartyIds.length > 0
+            ? filters.filterCounterPartyIds
+            : undefined,
         from: filters.filterFrom || undefined,
         to: filters.filterTo || undefined,
       });
@@ -318,6 +329,9 @@ const InventarTarixiPage = () => {
           onSearchChange={filters.setSearch}
           filterBuildingIds={filters.filterBuildingIds}
           onFilterBuildingIdsChange={filters.setFilterBuildingIds}
+          filterCounterPartyIds={filters.filterCounterPartyIds}
+          onFilterCounterPartyIdsChange={filters.setFilterCounterPartyIds}
+          counterparties={contractors}
           filterFrom={filters.filterFrom}
           onFilterFromChange={filters.setFilterFrom}
           filterTo={filters.filterTo}
