@@ -236,7 +236,8 @@ export function useEditWorkOrderModal({
     });
   }, [brigadirs, brigadirSearch]);
 
-  const { data: tagsData } = useWorkOrderTags(tagSearch);
+  // Modal yopiq bo‘lganda teglar API chaqirilmaydi (useWorkOrderTags — useBoardDataQuery)
+  const { data: tagsData } = useWorkOrderTags(tagSearch, { enabled: open });
   const tagOptions = useMemo(() => {
     return (tagsData?.data ?? []).map((t: string) => ({
       label: t,

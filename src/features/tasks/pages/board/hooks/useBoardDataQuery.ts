@@ -484,9 +484,20 @@ export const useBoardDataQuery = (
   };
 };
 
-export const useWorkOrderTags = (search?: string) => {
+/**
+ * Ish buyurtmasi teglarini API dan oladi.
+ * @param search — qidiruv qatori (backend ga uzatiladi)
+ * @param options.enabled — `false` bo‘lsa so‘rov yuborilmaydi. Modallar yopiq bo‘lganda
+ *   (masalan MoveToProgressModal `open === false`) keraksiz GET larni oldini olish uchun ishlatiladi.
+ *   Berilmasa yoki `true` — standart React Query xatti-harakati (enabled).
+ */
+export const useWorkOrderTags = (
+  search?: string,
+  options?: { enabled?: boolean },
+) => {
   return useQuery({
     queryKey: ["workOrderTags", search],
     queryFn: () => getWorkOrderTags(search),
+    enabled: options?.enabled !== false,
   });
 };

@@ -34,6 +34,8 @@ interface KanbanColumnProps {
   onDelete?: (work: BoardWorkItem) => void;
   color?: string;
   selectedIds?: number[];
+  /** Bo‘lsa, kartada tanlanganlik `selectedIdSet.has(id)` bilan (tezroq); yo‘q bo‘lsa `selectedIds?.includes(id)` */
+  selectedIdSet?: ReadonlySet<number>;
   onToggleSelect?: (work: BoardWorkItem, selected: boolean) => void;
   selectedStatus?: BoardStatus | null;
   selectedBuildingName?: string | null;
@@ -64,6 +66,7 @@ export const KanbanColumn = memo(
     onDelete,
     color,
     selectedIds,
+    selectedIdSet,
     onToggleSelect,
     selectedStatus,
     selectedBuildingName,
@@ -482,6 +485,7 @@ export const KanbanColumn = memo(
                   draggedWorkId === work.id ? "opacity-50" : "opacity-100"
                 }`}
               >
+                {/* isSelected: selectedIdSet bo‘lsa .has() O(1), aks holda massiv .includes() O(tanlov) */}
                 <KanbanCard
                   work={work}
                   onCardClick={onCardClick}
@@ -489,7 +493,11 @@ export const KanbanColumn = memo(
                   onArchive={onArchive}
                   canArchive={canArchive}
                   onDelete={onDelete}
-                  isSelected={selectedIds?.includes(work.id)}
+                  isSelected={
+                    selectedIdSet
+                      ? selectedIdSet.has(work.id)
+                      : (selectedIds?.includes(work.id) ?? false)
+                  }
                   onToggleSelect={onToggleSelect}
                   isCheckboxDisabled={
                     (selectedStatus !== null &&

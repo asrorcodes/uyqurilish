@@ -31,7 +31,13 @@ interface KanbanBoardProps {
   finishedLoading?: boolean;
   archivedLoading?: boolean;
   isFetching?: boolean; // Background fetch indicator (for filters)
+  /** Tanlangan ish ID lari (massiv). `selectedIdSet` berilmasa KanbanColumn kartada shundan `includes` ishlatadi. */
   selectedIds?: number[];
+  /**
+   * Ixtiyoriy: tanlangan ID larning `Set` ko‘rinishi.
+   * Ko‘p kartada checkbox holatini tekshirishda `includes` har kartada O(tanlov soni) — Set esa `has` bilan O(1).
+   */
+  selectedIdSet?: ReadonlySet<number>;
   onToggleSelect?: (work: BoardWorkItem, selected: boolean) => void;
   selectedStatus?: BoardStatus | null;
   selectedBuildingName?: string | null;
@@ -80,6 +86,7 @@ export const KanbanBoard = memo(
     canArchive,
     onDelete,
     selectedIds,
+    selectedIdSet,
     onToggleSelect,
     selectedStatus,
     selectedBuildingName,
@@ -244,6 +251,7 @@ export const KanbanBoard = memo(
                 canArchive={canArchive}
                 onDelete={onDelete}
                 selectedIds={selectedIds}
+                selectedIdSet={selectedIdSet}
                 onToggleSelect={onToggleSelect}
                 selectedStatus={selectedStatus}
                 selectedBuildingName={selectedBuildingName}

@@ -10,14 +10,44 @@
  *
  * Барча рухсатлар useBoardPermissions, танлов useBoardSelection, модал useWorkModal,
  * фильтр useBoardFiltersState / useBoardCategoryFilter, амаллар useBoardWorkActions да.
+ *
+ * Перформанс (юклаш / модаллар / танлов):
+ * - Оғир модаллар (WorkModal, CreateWorkModal, RequestMoneyModal) lazy + Suspense — биринчи
+ *   юкланишда asosiy JS кичикроқ; модал ochilganda алоҳида chunk юкланади.
+ * - Tanlangan ishlar uchun `selectedIdSet` (Set) — har kartada `includes` O(n) ўрнига `has` O(1).
+ * - `WorksTable` фақат ViewCreatedWorkModal ни `./modals/view-created-work` дан олади — `./modals`
+ *   barrel бутун модалларни асосий bundlega tortmasин (Vite алоҳида chunk учун; import yo‘li muhim).
  */
-import { useState, useMemo, useCallback, useEffect, useRef } from "react";
+import {
+  useState,
+  useMemo,
+  useCallback,
+  useEffect,
+  useRef,
+  lazy,
+  Suspense,
+} from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { BoardFilters, type ViewMode } from "./BoardFilters";
 import { KanbanBoard } from "./KanbanBoard";
 import { WorksTable } from "./WorksTable";
-import { WorkModal, CreateWorkModal, RequestMoneyModal } from "./modals";
+
+/**
+ * Lazy modallar: sahifa birinchi marta ochilganda bu modullar yuklanmaydi — faqat kerak bo‘lganda
+ * (chunk yuklanishi). Suspense fallback=null: foydalanuvchi modaldan oldin qisqa vaqt “bo‘sh” ko‘rishi mumkin,
+ * lekin birinchi paint tezroq bo‘ladi.
+ */
+const WorkModal = lazy(() =>
+  import("./modals/WorkModal").then((m) => ({ default: m.WorkModal })),
+);
+const CreateWorkModal = lazy(() =>
+  import("./modals/create-work").then((m) => ({ default: m.CreateWorkModal })),
+);
+const RequestMoneyModal = lazy(() =>
+  import("./modals/request-money").then((m) => ({
+    default: m.RequestMoneyModal,
+  })),
+);
 import type {
   BoardWorkItem,
   BoardStatus,
@@ -80,7 +110,6 @@ const TasksBoardPage = () => {
   const toast = useAppToast();
   const navigate = useNavigate();
   const location = useLocation();
-  useAuthStore();
   const boardHeader = useBoardHeader();
   const {
     workRequestPermissions,
@@ -402,6 +431,16 @@ const TasksBoardPage = () => {
     }
   }, [refetch]);
 
+  /**
+   * Tanlangan ish ID lari — Set ko‘rinishida. KanbanColumn har kartada `selectedIds.includes(id)`
+   * qilsa, har bir karta uchun massiv bo‘ylab qidirish O(n) bo‘ladi; Set.has(id) esa O(1).
+   * Buxgalterda checkbox yo‘q — undefined qaytaramiz.
+   */
+  const selectedIdSet = useMemo(
+    () => (isAccountant ? undefined : new Set(selectedWorkIds)),
+    [isAccountant, selectedWorkIds],
+  );
+
   /** Ролга қараб устун номларини ўзгартириш: омборчида CREATED/IN_PROGRESS номи бошқача, фореманда FINISHED "ЯКУНЛАНДИ" */
   const columnTitleOverrides = useMemo(() => {
     if (isWarehouseman) {
@@ -479,6 +518,7 @@ const TasksBoardPage = () => {
             onDelete={handleDelete}
             onAddNew={handleAddNew}
             selectedIds={isAccountant ? undefined : selectedWorkIds}
+            selectedIdSet={isAccountant ? undefined : selectedIdSet}
             onToggleSelect={isAccountant ? undefined : handleToggleSelectWork}
             selectedStatus={selectedStatus}
             selectedBuildingName={selectedBuildingName}
@@ -500,32 +540,33 @@ const TasksBoardPage = () => {
         )}
       </div>
 
-      {/* Yakka ish modali: mode bo‘yicha MoveToProgress / Warehouseman / Edit / ViewCreated */}
-      <WorkModal
-        work={activeWork}
-        mode={activeWorkMode}
-        onClose={closeActiveWorkModal}
-        permissions={workRequestPermissions}
-        isForeman={!!isForeman}
-        isWarehouseman={!!isWarehouseman}
-        onMoveToProgressConfirm={handleMoveToProgress}
-        onEditSuccess={handleEditSuccess}
-      />
+      {/* lazy modallar — yuqoridagi izoh; bir vaqtning o‘zida bitta Suspense yetarli */}
+      <Suspense fallback={null}>
+        {/* Yakka ish modali: MoveToProgress / Warehouseman / Edit / ViewCreated */}
+        <WorkModal
+          work={activeWork}
+          mode={activeWorkMode}
+          onClose={closeActiveWorkModal}
+          permissions={workRequestPermissions}
+          isForeman={!!isForeman}
+          isWarehouseman={!!isWarehouseman}
+          onMoveToProgressConfirm={handleMoveToProgress}
+          onEditSuccess={handleEditSuccess}
+        />
 
-      {/* CreateWorkModal */}
-      <CreateWorkModal
-        open={createWorkModalOpen}
-        onOpenChange={setCreateWorkModalOpen}
-        onSuccess={handleCreateWorkSuccess}
-      />
+        <CreateWorkModal
+          open={createWorkModalOpen}
+          onOpenChange={setCreateWorkModalOpen}
+          onSuccess={handleCreateWorkSuccess}
+        />
 
-      {/* RequestMoneyModal */}
-      <RequestMoneyModal
-        open={requestMoneyModalOpen}
-        onOpenChange={setRequestMoneyModalOpen}
-        selectedWorks={selectedWorks}
-        onSuccess={handleRequestMoneySuccess}
-      />
+        <RequestMoneyModal
+          open={requestMoneyModalOpen}
+          onOpenChange={setRequestMoneyModalOpen}
+          selectedWorks={selectedWorks}
+          onSuccess={handleRequestMoneySuccess}
+        />
+      </Suspense>
     </div>
   );
 };

@@ -21,7 +21,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ViewCreatedWorkModal } from "./modals";
+// Barrel `./modals` barcha modallarni (WorkModal, CreateWorkModal, …) bir vaqtda import qiladi —
+// asosiy bundle kattalashadi va Vite lazy chunk ajratmaydi. Faqat kerakli modul yo‘li.
+import { ViewCreatedWorkModal } from "./modals/view-created-work";
 import { useAppToast } from "@/components/common/Toast";
 import { useWorksTableData } from "../hooks/useWorksTableData";
 import { useWorksTableHelpers } from "../hooks/useWorksTableHelpers";

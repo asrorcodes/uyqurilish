@@ -73,7 +73,8 @@ export const MoveToProgressModal = memo(function MoveToProgressModal({
   const [tag, setTag] = useState("");
   const [tagSearch, setTagSearch] = useState("");
 
-  const { data: tagsData } = useWorkOrderTags(tagSearch);
+  // Modal yopiq bo‘lganda teglar so‘rovi ketmaydi — yuklanish va tarmoq yuki kamayadi
+  const { data: tagsData } = useWorkOrderTags(tagSearch, { enabled: open });
   const tagOptions = useMemo(() => {
     return (tagsData?.data || []).map((t: string) => ({ value: t, label: t }));
   }, [tagsData]);
