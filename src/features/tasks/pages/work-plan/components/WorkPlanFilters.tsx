@@ -261,7 +261,7 @@ export const WorkPlanFilters = ({
           className="h-9 px-2 flex items-center gap-1"
         >
           <Upload className="h-4 w-4" />
-          Импорт
+          Экспорт
         </Button>
 
         <Button
@@ -271,7 +271,7 @@ export const WorkPlanFilters = ({
           className="h-9 px-2 flex items-center gap-1"
         >
           <Download className="h-4 w-4" />
-          Экспорт
+          Импорт
         </Button>
 
         <Button

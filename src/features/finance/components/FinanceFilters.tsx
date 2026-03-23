@@ -333,7 +333,7 @@ export const FinanceFilters = ({
               className="flex items-center gap-2 h-9 px-4 shadow-sm flex-shrink-0 text-[#635bff] border-[#635bff] hover:bg-blue-50"
             >
               <Upload size={18} />
-              <span className="hidden sm:inline">Excel импорт</span>
+              <span className="hidden sm:inline">Excel экспорт</span>
             </Button>
           )}
 
@@ -345,7 +345,7 @@ export const FinanceFilters = ({
               className="flex items-center gap-2 h-9 px-4 shadow-sm flex-shrink-0 text-[#107c10] border-[#107c10] hover:bg-green-50"
             >
               <Upload size={18} className="rotate-180" />
-              <span className="hidden sm:inline">Excel экспорт</span>
+              <span className="hidden sm:inline">Excel импорт</span>
             </Button>
           )}
         </div>
