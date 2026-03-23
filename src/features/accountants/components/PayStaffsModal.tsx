@@ -92,7 +92,7 @@ export const PayStaffsModal = ({
     if (open) {
       const loadSelected = async () => {
         try {
-          const ids = staffs.map((s) => s.id);
+          const ids = staffs.map((s) => ({ id: s.id, type: s.type }));
           if (ids.length === 0) {
             setSelectedStaffs([]);
             setRows([]);
@@ -120,6 +120,7 @@ export const PayStaffsModal = ({
               fullName: s.fullName,
               roles: s.roles,
               salary: s.salary ?? null,
+              job: s.job ?? null,
             })),
           );
           setRows(
@@ -291,8 +292,6 @@ export const PayStaffsModal = ({
                     amount: "",
                     comment: "",
                   };
-                  const role = staff.roles?.[0] || "";
-                  const roleName = getRoleNameUz(role);
                   return (
                     <tr key={staff.id} className="hover:bg-gray-50/50">
                       <td className="px-2 py-1 text-sm text-gray-500 text-center">
@@ -302,7 +301,9 @@ export const PayStaffsModal = ({
                         {staff.fullName}
                       </td>
                       <td className="px-2 py-1 text-sm text-gray-600 text-start">
-                        {roleName}
+                        {staff.roles?.[0]
+                          ? getRoleNameUz(staff.roles[0])
+                          : staff.job}
                       </td>
                       <td className="px-2 py-1 text-sm text-gray-600 text-center">
                         {new Intl.NumberFormat("uz-UZ", {

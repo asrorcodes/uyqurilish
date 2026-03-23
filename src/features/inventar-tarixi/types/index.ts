@@ -34,6 +34,7 @@ export interface InventarTarixiParams {
   size?: number;
   search?: string;
   buildingIds?: number[];
+  counterPartyIds?: number[];
   from?: string | null;
   to?: string | null;
   sort?: string[];

@@ -80,8 +80,9 @@ export interface StaffPayPayload {
 export interface StaffSelectionItem {
   id: number;
   fullName: string;
-  roles: string[];
+  roles: string[] | null;
   salary: number | null;
+  job: string | null;
 }
 
 export interface StaffSelectionsResponse {

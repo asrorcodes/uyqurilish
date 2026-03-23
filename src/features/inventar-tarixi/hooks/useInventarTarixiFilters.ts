@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 interface InventarTarixiFiltersState {
   search: string;
   filterBuildingIds: number[];
+  filterCounterPartyIds: number[];
   filterFrom: string;
   filterTo: string;
 }
@@ -19,6 +20,9 @@ const getInitialFilters = (): InventarTarixiFiltersState => {
         filterBuildingIds: Array.isArray(p.filterBuildingIds)
           ? p.filterBuildingIds.map(Number)
           : [],
+        filterCounterPartyIds: Array.isArray(p.filterCounterPartyIds)
+          ? p.filterCounterPartyIds.map(Number)
+          : [],
         filterFrom: p.filterFrom || "",
         filterTo: p.filterTo || "",
       };
@@ -26,7 +30,13 @@ const getInitialFilters = (): InventarTarixiFiltersState => {
   } catch (e) {
     console.error("Филтерларни юклашда хатолик:", e);
   }
-  return { search: "", filterBuildingIds: [], filterFrom: "", filterTo: "" };
+  return {
+    search: "",
+    filterBuildingIds: [],
+    filterCounterPartyIds: [],
+    filterFrom: "",
+    filterTo: "",
+  };
 };
 
 export const useInventarTarixiFilters = () => {
@@ -36,6 +46,9 @@ export const useInventarTarixiFilters = () => {
   const [filterBuildingIds, setFilterBuildingIds] = useState<number[]>(
     initial.filterBuildingIds,
   );
+  const [filterCounterPartyIds, setFilterCounterPartyIds] = useState<number[]>(
+    initial.filterCounterPartyIds,
+  );
   const [filterFrom, setFilterFrom] = useState(initial.filterFrom);
   const [filterTo, setFilterTo] = useState(initial.filterTo);
 
@@ -43,16 +56,23 @@ export const useInventarTarixiFilters = () => {
     try {
       localStorage.setItem(
         STORAGE_KEY,
-        JSON.stringify({ search, filterBuildingIds, filterFrom, filterTo }),
+        JSON.stringify({
+          search,
+          filterBuildingIds,
+          filterCounterPartyIds,
+          filterFrom,
+          filterTo,
+        }),
       );
     } catch (e) {
       console.error("Филтерларни сақлашда хатолик:", e);
     }
-  }, [search, filterBuildingIds, filterFrom, filterTo]);
+  }, [search, filterBuildingIds, filterCounterPartyIds, filterFrom, filterTo]);
 
   const clearFilters = () => {
     setSearch("");
     setFilterBuildingIds([]);
+    setFilterCounterPartyIds([]);
     setFilterFrom("");
     setFilterTo("");
   };
@@ -60,6 +80,7 @@ export const useInventarTarixiFilters = () => {
   const hasActiveFilters = !!(
     search ||
     filterBuildingIds.length > 0 ||
+    filterCounterPartyIds.length > 0 ||
     filterFrom ||
     filterTo
   );
@@ -69,6 +90,8 @@ export const useInventarTarixiFilters = () => {
     setSearch,
     filterBuildingIds,
     setFilterBuildingIds,
+    filterCounterPartyIds,
+    setFilterCounterPartyIds,
     filterFrom,
     setFilterFrom,
     filterTo,

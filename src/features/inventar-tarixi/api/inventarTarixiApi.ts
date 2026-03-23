@@ -23,6 +23,12 @@ export const inventarTarixiGet = async (
     params.buildingIds.forEach((id) => query.append("buildingIds", String(id)));
   }
 
+  if (params.counterPartyIds && params.counterPartyIds.length > 0) {
+    params.counterPartyIds.forEach((id) =>
+      query.append("counterPartyIds", String(id)),
+    );
+  }
+
   if (params.from) query.append("from", params.from);
   if (params.to) query.append("to", params.to);
 
@@ -50,6 +56,11 @@ export const inventarTarixiExportExcel = async (
     query.append("search", params.search);
   if (params.buildingIds && params.buildingIds.length > 0) {
     params.buildingIds.forEach((id) => query.append("buildingIds", String(id)));
+  }
+  if (params.counterPartyIds && params.counterPartyIds.length > 0) {
+    params.counterPartyIds.forEach((id) =>
+      query.append("counterPartyIds", String(id)),
+    );
   }
   if (params.from) query.append("from", params.from);
   if (params.to) query.append("to", params.to);
