@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/popover";
 import { KanbanCard } from "./KanbanCard";
 import type { BoardWorkItem, BoardStatus } from "../types";
-import type { WorkCategoryItem } from "../../work-categories/types/workCategory";
+import type { WorkCategoryItem } from "@/types/categories";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 
 interface KanbanColumnProps {
@@ -484,7 +484,7 @@ export const KanbanColumn = memo(
               {isLoading ? (
                 <div className="flex items-center gap-2 text-xs text-gray-500">
                   <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-500" />
-                  <span>Қидирилмоқда...</span>
+                  <span>Юкланмоқда...</span>
                 </div>
               ) : (
                 <span className="text-xs text-gray-400">

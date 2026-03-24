@@ -10,7 +10,7 @@ import { useWorkCategoryColumns } from '../hooks/useWorkCategoryColumns';
 import type {
   WorkCategoryItem,
   WorkCategoryUpdateRequest,
-} from '../types/workCategory';
+} from '@/types/categories';
 import type { DataTableConfig } from '@/components/common/DataTable/types';
 import { TablePagination } from '@/components/common/TablePagination';
 import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';

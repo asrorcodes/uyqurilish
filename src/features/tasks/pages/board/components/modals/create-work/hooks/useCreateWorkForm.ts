@@ -8,12 +8,23 @@ import {
 import { getWorkTypes, type WorkType } from "../api";
 import { createWork, type CreateWorkRequest } from "../api";
 import { getBuildingSectionsByBuildingId } from "@/shared/common/buildingSectionApi";
-import { workCategories } from "@/shared/common/work-categories";
+import { getWorkCategories } from "@/shared/common/categoriesApi";
 import { useUnitsQuery } from "./index";
 import { useWorkOrderResourcePoolingForRequest } from "./useWorkOrderResourcePoolingForRequest";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
 import { useAppToast } from "@/components/common/Toast";
 import type { BuildingSection } from "../types";
+
+const LOOKUP_CACHE_TTL_MS = 5 * 60 * 1000;
+const WORK_TYPES_FETCH_SIZE = 10;
+
+let createWorkLookupCache:
+  | {
+      categories: Array<{ id: number; name: string }>;
+      workTypes: WorkType[];
+      fetchedAt: number;
+    }
+  | null = null;
 
 export interface UseCreateWorkFormParams {
   open: boolean;
@@ -85,16 +96,39 @@ export function useCreateWorkForm({
 
   useEffect(() => {
     if (!open) return;
+
+    const now = Date.now();
+    const cachedLookup = createWorkLookupCache;
+    const cacheIsFresh =
+      cachedLookup && now - cachedLookup.fetchedAt < LOOKUP_CACHE_TTL_MS;
+
+    if (cacheIsFresh && cachedLookup) {
+      setCategories(cachedLookup.categories);
+      setWorkTypes(cachedLookup.workTypes);
+      setTempWorkTypes(cachedLookup.workTypes);
+      setStart("");
+      return;
+    }
+
     const fetchLookup = async () => {
       setLoading(true);
       try {
         const [catRes, wtRes] = await Promise.all([
-          workCategories(1000),
-          getWorkTypes({ size: 1000 }),
+          getWorkCategories({ page: 0, size: 1000 }),
+          getWorkTypes({ size: WORK_TYPES_FETCH_SIZE }),
         ]);
-        setCategories(catRes.data || []);
-        setWorkTypes(wtRes.data || []);
-        setTempWorkTypes(wtRes.data || []);
+        const nextCategories = catRes.data || [];
+        const nextWorkTypes = wtRes.data || [];
+
+        createWorkLookupCache = {
+          categories: nextCategories,
+          workTypes: nextWorkTypes,
+          fetchedAt: Date.now(),
+        };
+
+        setCategories(nextCategories);
+        setWorkTypes(nextWorkTypes);
+        setTempWorkTypes(nextWorkTypes);
         setStart("");
       } catch (err) {
         console.error("Error fetching lookup:", err);

@@ -38,7 +38,7 @@ Treemap: `dist/stats.html`. Batafsil: [bundle-analyze.md](./bundle-analyze.md).
 
 - **Router**: sahifalar `React.lazy` + `Suspense` (`src/app/router/lazyPages.tsx`).
 - **Board ma’lumoti** (`useBoardDataQuery`): `staleTime` / `gcTime`; filtrlar uchun **cache kaliti** — `apiParams` (ID massivlari tartiblangan, `search` trim qilingan). **`keepPreviousData` ishlatilmaydi** — filtr o‘zgarganda eski ro‘yxat ko‘rinib qolmasin; yangi so‘rov `isLoading` / spinner bilan.
-- **Kanban**: `isFetching` paytida (lekin pastga scroll — keyingi sahifa emas) **yengil overlay** + «Yangilanmoqda…» — filtr yangilanayotgani vizual seziladi.
+- **Kanban yuklanishi**: **Яратилди**, **Жараёнда**, **Якунланди** — uchta alohida **`useInfiniteQuery`** (oldingi bitta “active” o‘rniga); tez javob bergan ustun darhol to‘ldiriladi, sekinlari o‘z `KanbanColumn` loader’ida. **Kategoriyalar** alohida `useQuery` — kanban qatorini bloklamaydi. Sahifada **to‘liq ekran** `BoardLoadingState` yo‘q; **umumiy xato** faqat uchala asosiy so‘rov ham muvaffaqiyatsiz bo‘lsa (`BoardErrorState`). Filtr yangilanishi **BoardFilters** dagi `isFetching` indikatori orqali ko‘rinadi.
 - **Kanban**: drag `dragover` ichida layout o‘qishlar `requestAnimationFrame` bilan cheklangan.
 - **Rasmlar**: mos joylarda `loading="lazy"`.
 

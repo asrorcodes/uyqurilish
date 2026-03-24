@@ -13,7 +13,7 @@ import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { DataTree } from "@/components/common/TreeTable";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
 import { useBuildingSection } from "@/hooks/common/useBuildingSection";
-import { useCategories } from "@/hooks/common/useCategories";
+import { useWorkCategoriesCommon } from "@/hooks/common/useWorkCategoriesCommon";
 import { useWorksRequired, useWorkTypeUnits } from "../hooks/useWorkPlan";
 import { useAppToast } from "@/components/common/Toast";
 import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
@@ -148,7 +148,7 @@ const WorkPlan = ({
   const { buildingSection } = useBuildingSection(
     selectedBuilding.length > 0 ? Number(selectedBuilding[0]) : null,
   );
-  const { categoriesAll } = useCategories();
+  const { categoriesAll } = useWorkCategoriesCommon();
   const { units } = useWorkTypeUnits();
 
   // Custom hooks

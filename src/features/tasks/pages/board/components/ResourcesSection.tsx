@@ -2,7 +2,7 @@ import { memo, useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { EditableCombobox } from "@/components/common/EditableCombobox";
-import { useCategories } from "@/hooks/common/useCategories";
+import { useWorkCategoriesCommon } from "@/hooks/common/useWorkCategoriesCommon";
 import { useUnits } from "@/hooks/common/useUnits";
 import {
   Popover,
@@ -164,7 +164,7 @@ export const ResourcesSection = memo(function ResourcesSection({
   allSelected = false,
   toggleSelectAll,
 }: ResourcesSectionProps) {
-  const { categoriesAll } = useCategories();
+  const { categoriesAll } = useWorkCategoriesCommon();
   const { unit: unitsList } = useUnits();
   const { user } = useAuthStore();
   const isPTO = useMemo(

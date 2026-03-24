@@ -1,11 +1,11 @@
 import { memo, useCallback, useMemo, useState, useEffect } from "react";
-import { Search, LayoutGrid, Table2, Loader2, RefreshCw } from "lucide-react";
+import { Search, LayoutGrid, Table2, RefreshCw } from "lucide-react";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import type { BoardFilters as BoardFiltersType } from "../types";
 import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
-import { useWorkCategories, useBrigadirsQuery } from "../hooks/useBoardFilters";
+import { useWorkCategoriesInfinite, useBrigadirsQuery } from "../hooks/useBoardFilters";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
 
 export type ViewMode = "board" | "table";
@@ -15,7 +15,6 @@ interface BoardFiltersProps {
   onFiltersChange: (filters: BoardFiltersType) => void;
   viewMode?: ViewMode;
   onViewModeChange?: (mode: ViewMode) => void;
-  isFetching?: boolean; // Background fetch indicator
   onRefresh?: () => void; // Refresh callback
   isRefreshing?: boolean; // Refresh loading state
 }
@@ -26,7 +25,6 @@ export const BoardFilters = memo(
     onFiltersChange,
     viewMode = "board",
     onViewModeChange,
-    isFetching = false,
     onRefresh,
     isRefreshing = false,
   }: BoardFiltersProps) => {
@@ -36,9 +34,8 @@ export const BoardFilters = memo(
 
     // Local search state for immediate UI feedback
     const [localSearch, setLocalSearch] = useState(filters.search || "");
-
-    // Pending state: localSearch !== filters.search (debouncing)
-    const isPending = localSearch !== (filters.search || "");
+    const [categorySearch, setCategorySearch] = useState("");
+    const [categorySearchDebounced, setCategorySearchDebounced] = useState("");
 
     // Sync local search with filters when filters.search changes externally
     useEffect(() => {
@@ -57,11 +54,23 @@ export const BoardFilters = memo(
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [localSearch]); // Only depend on localSearch for debouncing, filters and onFiltersChange are stable
 
+    useEffect(() => {
+      const timer = setTimeout(() => {
+        setCategorySearchDebounced(categorySearch.trim());
+      }, 300);
+      return () => clearTimeout(timer);
+    }, [categorySearch]);
+
     // React Query hooks
     const { buildings, loading: buildingsLoading } = useUserBuildings();
 
-    const { data: categories = [], isLoading: categoriesLoading } =
-      useWorkCategories();
+    const {
+      data: categoriesPages,
+      isLoading: categoriesLoading,
+      hasNextPage: categoriesHasNextPage,
+      fetchNextPage: fetchCategoriesNextPage,
+      isFetchingNextPage: categoriesFetchingNextPage,
+    } = useWorkCategoriesInfinite(categorySearchDebounced);
 
     const { data: brigadirs = [] } = useBrigadirsQuery(
       undefined,
@@ -85,6 +94,12 @@ export const BoardFilters = memo(
         })),
       ],
       [buildings],
+    );
+
+    const categories = useMemo(
+      () =>
+        categoriesPages?.pages.flatMap((page) => page.data ?? []) ?? [],
+      [categoriesPages],
     );
 
     const categoryOptions = useMemo(
@@ -125,12 +140,6 @@ export const BoardFilters = memo(
                 onChange={(e) => setLocalSearch(e.target.value)}
                 className="pl-10 pr-10 h-9 text-sm"
               />
-              {/* Loading indicator - debouncing yoki fetching */}
-              {(isPending || isFetching) && (
-                <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                  <Loader2 className="size-4 animate-spin text-[#635bff]" />
-                </div>
-              )}
             </div>
           </div>
 
@@ -217,6 +226,15 @@ export const BoardFilters = memo(
               }}
               placeholder={categoriesLoading ? "Юкланмоқда..." : "Категория"}
               allowCustomValue={false}
+              onSearchChange={setCategorySearch}
+              enableClientFilter={false}
+              hasMore={Boolean(categoriesHasNextPage)}
+              isLoadingMore={categoriesFetchingNextPage}
+              onLoadMore={() => {
+                if (categoriesHasNextPage && !categoriesFetchingNextPage) {
+                  void fetchCategoriesNextPage();
+                }
+              }}
             />
           </div>
 

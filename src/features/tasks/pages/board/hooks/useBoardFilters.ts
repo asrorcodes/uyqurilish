@@ -1,10 +1,9 @@
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { buildingsGet } from '@/features/objects/api/buildingApi';
-import { workCategoriesGet } from '@/features/tasks/pages/work-categories/api/workCategoryApi';
+import { getWorkCategories } from '@/shared/common/categoriesApi';
 import { getBrigadirs } from '../../work-plan/api/workplanApi';
 import { units } from '@/shared/common/unitsApi';
 import type { BuildingItem } from '@/features/employees/types';
-import type { WorkCategoryItem } from '../../work-categories/types/workCategory';
 import {
   getBuildingsForWarehouseman,
 } from '../api/boardApi';
@@ -34,15 +33,23 @@ export const useBuildings = (forWarehouseman?: boolean) => {
   });
 };
 
-// Categories hook
-export const useWorkCategories = () => {
-  return useQuery<WorkCategoryItem[]>({
-    queryKey: boardFilterKeys.categories(),
-    queryFn: async () => {
-      const res = await workCategoriesGet({ page: 0, size: 1000 });
-      return res.data;
+export const useWorkCategoriesInfinite = (search?: string) => {
+  return useInfiniteQuery({
+    queryKey: [...boardFilterKeys.categories(), 'infinite', search?.trim() || ''],
+    initialPageParam: 0,
+    queryFn: async ({ pageParam }) => {
+      const res = await getWorkCategories({
+        page: pageParam,
+        search: search?.trim() || undefined,
+      });
+      return res;
     },
-    staleTime: 10 * 60 * 1000, // 10 minut - categories kam o'zgaradi
+    getNextPageParam: (lastPage) => {
+      const { page, size, total } = lastPage.metadata;
+      const nextPage = page + 1;
+      return nextPage * size < total ? nextPage : undefined;
+    },
+    staleTime: 10 * 60 * 1000,
   });
 };
 

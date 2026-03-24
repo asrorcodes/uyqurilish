@@ -5,12 +5,12 @@ import {
   workTypeUpdate,
   workTypeDelete,
   getUnits,
-  getCategories,
   type WorkTypesParams,
   type WorkTypeCreateRequest,
   type WorkTypeUpdateRequest,
 } from "../api/workTypeApi";
 import type { WorkTypeItem, UnitItem, CategoryItem } from "../types/workType";
+import { getWorkCategories } from "@/shared/common/categoriesApi";
 
 // ======================================
 // WORK TYPES HOOK
@@ -150,7 +150,10 @@ export const useCategories = () => {
       setLoading(true);
       setError(null);
       try {
-        const res = await getCategories();
+        const res = await getWorkCategories({
+          page: 0,
+          size: 10,
+        });
         setCategories(res.data || []);
       } catch (err: any) {
         console.error("Categories API Error:", err);

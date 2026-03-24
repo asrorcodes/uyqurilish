@@ -1,9 +1,8 @@
 import { memo, useCallback, useMemo, useRef, useEffect } from "react";
-import { Loader2 } from "lucide-react";
 import { KanbanColumn } from "./KanbanColumn";
 import type { BoardWorkItem, BoardStatus } from "../types";
 import { COLUMN_CONFIG } from "../utils/constants";
-import type { WorkCategoryItem } from "../../work-categories/types/workCategory";
+import type { WorkCategoryItem } from "@/types/categories";
 
 interface KanbanBoardProps {
   created: BoardWorkItem[];
@@ -31,7 +30,6 @@ interface KanbanBoardProps {
   inProgressLoading?: boolean;
   finishedLoading?: boolean;
   archivedLoading?: boolean;
-  isFetching?: boolean; // Background fetch indicator (for filters)
   /** Tanlangan ish ID lari (massiv). `selectedIdSet` berilmasa KanbanColumn kartada shundan `includes` ishlatadi. */
   selectedIds?: number[];
   /**
@@ -75,7 +73,6 @@ export const KanbanBoard = memo(
     inProgressLoading,
     finishedLoading,
     archivedLoading,
-    isFetching,
     onCardClick,
     onMoveToProgress,
     onStatusChange,
@@ -206,13 +203,6 @@ export const KanbanBoard = memo(
       return COLUMN_CONFIG.filter((col) => col.status !== "ARCHIVED");
     }, [showArchived]);
 
-    /** Filtr / refetch: pastga scroll (keyingi sahifa) emas — faqat shunda yengil overlay */
-    const isFilterRefetching = Boolean(
-      isFetching &&
-        !loadingMoreCreated &&
-        !loadingMoreActive,
-    );
-
     return (
       <div className="flex flex-col gap-4 h-full">
         {/* Barcha ko'rinadigan ustunlar bitta qatorda; ARCHIVED bo'lsa, o'ng tomonda scroll bilan ko'rinadi */}
@@ -223,16 +213,16 @@ export const KanbanBoard = memo(
             const isCreated = status === "CREATED" && !isWarehouseman;
             const works = columnData[status] || [];
             const total = columnTotals[status];
-            // Initial loading yoki background fetching
+            // Faqat shu ustun API si — tez yuklangan ustun darhol ko‘rinadi
             const isLoading =
               status === "CREATED"
-                ? createdLoading || isFetching
+                ? !!createdLoading
                 : status === "IN_PROGRESS"
-                  ? inProgressLoading || isFetching
+                  ? !!inProgressLoading
                   : status === "FINISHED"
-                    ? finishedLoading || isFetching
+                    ? !!finishedLoading
                     : status === "ARCHIVED"
-                      ? archivedLoading || isFetching
+                      ? !!archivedLoading
                       : false;
 
             return (
@@ -272,28 +262,6 @@ export const KanbanBoard = memo(
             );
           })}
           </div>
-
-          {isFilterRefetching && (
-            <div
-              className="absolute inset-0 z-10 pointer-events-none"
-              aria-busy="true"
-              aria-label="Filtr bo‘yicha ma’lumot yangilanmoqda"
-            >
-              <div
-                className="absolute inset-0 bg-slate-50/50 backdrop-blur-[1px]"
-                aria-hidden
-              />
-              <div className="relative flex justify-center pt-10">
-                <div className="rounded-full border border-gray-200/90 bg-white/95 px-3 py-1.5 shadow-sm flex items-center gap-2 text-xs font-medium text-gray-700">
-                  <Loader2
-                    className="h-3.5 w-3.5 shrink-0 animate-spin text-[#635bff]"
-                    aria-hidden
-                  />
-                  Yangilanmoqda…
-                </div>
-              </div>
-            </div>
-          )}
         </div>
 
         {/* Infinite scroll: pastga scroll qilganda keyingi sahifani yuklash */}
@@ -302,7 +270,7 @@ export const KanbanBoard = memo(
           className="flex items-center justify-center py-3 min-h-[48px]"
         >
           {(loadingMoreCreated || loadingMoreActive) && (
-            <span className="text-muted-foreground text-sm">Yuklanmoqda…</span>
+            <span className="text-muted-foreground text-sm">Юкланмоқда…</span>
           )}
         </div>
       </div>

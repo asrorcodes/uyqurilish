@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, type UIEvent } from "react";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,11 @@ interface MultiSelectEditableComboboxProps {
   emptyMessage?: string;
   allowCustomValue?: boolean;
   badgeColors?: Array<{ bg: string; text: string }>;
+  hasMore?: boolean;
+  isLoadingMore?: boolean;
+  onLoadMore?: () => void;
+  onSearchChange?: (value: string) => void;
+  enableClientFilter?: boolean;
 }
 
 export function MultiSelectEditableCombobox({
@@ -24,6 +29,11 @@ export function MultiSelectEditableCombobox({
   searchPlaceholder = "Қидириш...",
   emptyMessage = "Натижа топилмади",
   allowCustomValue = true,
+  hasMore = false,
+  isLoadingMore = false,
+  onLoadMore,
+  onSearchChange,
+  enableClientFilter = true,
 }: MultiSelectEditableComboboxProps) {
   const [open, setOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
@@ -38,6 +48,10 @@ export function MultiSelectEditableCombobox({
       setTimeout(() => searchInputRef.current?.focus(), 0);
     }
   }, [open]);
+
+  useEffect(() => {
+    onSearchChange?.(searchValue);
+  }, [onSearchChange, searchValue]);
 
   const handleToggle = (selectedValue: string) => {
     const isSelected = values.includes(selectedValue);
@@ -71,9 +85,22 @@ export function MultiSelectEditableCombobox({
             .join(", ");
 
   // Filtered options (exclude already selected ones from suggestions, but keep them in list)
-  const filteredOptions = options.filter((option) =>
-    (option.label ?? "").toLowerCase().includes(searchValue.toLowerCase()),
-  );
+  const filteredOptions = enableClientFilter
+    ? options.filter((option) =>
+        (option.label ?? "").toLowerCase().includes(searchValue.toLowerCase()),
+      )
+    : options;
+
+  const handleListScroll = (e: UIEvent<HTMLDivElement>) => {
+    if (!hasMore || isLoadingMore || !onLoadMore) return;
+    const target = e.currentTarget;
+    const thresholdPx = 24;
+    const isNearBottom =
+      target.scrollTop + target.clientHeight >= target.scrollHeight - thresholdPx;
+    if (isNearBottom) {
+      onLoadMore();
+    }
+  };
 
   return (
     <div className="w-full">
@@ -117,7 +144,10 @@ export function MultiSelectEditableCombobox({
             </div>
 
             {/* Options List */}
-            <div className="max-h-64 overflow-y-auto overscroll-contain pointer-events-auto">
+            <div
+              className="max-h-64 overflow-y-auto overscroll-contain pointer-events-auto"
+              onScroll={handleListScroll}
+            >
               {filteredOptions.length === 0 ? (
                 <div className="p-4 text-sm text-center text-gray-500">
                   <div>{emptyMessage}</div>
@@ -179,6 +209,9 @@ export function MultiSelectEditableCombobox({
                       </div>
                     )}
                 </div>
+              )}
+              {isLoadingMore && (
+                <div className="px-3 py-2 text-xs text-gray-500">Юкланмоқда...</div>
               )}
             </div>
           </div>

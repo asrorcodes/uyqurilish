@@ -57,11 +57,7 @@ import { useBoardNotificationDeepLinks } from "../hooks/useBoardNotificationDeep
 import { boardWorkItemToTableItem } from "../utils/boardTableUtils";
 import { useAppToast } from "@/components/common/Toast";
 import { useBoardHeader } from "../context/BoardHeaderContext";
-import {
-  BoardLoadingState,
-  BoardErrorState,
-  BoardModalChunkFallback,
-} from "./ui";
+import { BoardErrorState, BoardModalChunkFallback } from "./ui";
 
 const TABLE_SIZE = 20;
 
@@ -92,8 +88,6 @@ const TasksBoardPage = () => {
     finished,
     archived,
     categories,
-    loading,
-    isFetching,
     createdLoading,
     inProgressLoading,
     finishedLoading,
@@ -362,7 +356,6 @@ const TasksBoardPage = () => {
           onFiltersChange={handleFiltersChange}
           viewMode={viewMode}
           onViewModeChange={setViewMode}
-          isFetching={isFetching || isRefreshing}
           onRefresh={handleRefresh}
           isRefreshing={isRefreshing}
         />
@@ -375,8 +368,6 @@ const TasksBoardPage = () => {
             searchQuery={filters.search}
             dataFromBoard={tableDataFromBoard}
           />
-        ) : loading ? (
-          <BoardLoadingState />
         ) : error ? (
           <BoardErrorState message={error} onRetry={() => refetch()} />
         ) : (
@@ -390,7 +381,6 @@ const TasksBoardPage = () => {
             inProgressLoading={inProgressLoading}
             finishedLoading={finishedLoading}
             archivedLoading={archivedLoading}
-            isFetching={isFetching}
             onCardClick={handleCardClick}
             onStatusChange={handleStatusChange}
             selectedCategoryIds={selectedCategoryIds}

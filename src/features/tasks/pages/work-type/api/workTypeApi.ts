@@ -3,7 +3,6 @@ import type {
   WorkTypeResponse,
   WorkTypeItem,
   UnitsResponse,
-  CategoriesResponse,
 } from "../types/workType";
 import type {
   WorkTypeCreateRequest,
@@ -97,15 +96,3 @@ export const getUnits = async (size: number = 10): Promise<UnitsResponse> => {
   return res.data;
 };
 
-// ======================================
-// CATEGORIES API
-// ======================================
-
-export const getCategories = async (
-  size: number = 10,
-): Promise<CategoriesResponse> => {
-  const res = await api.get<CategoriesResponse>(
-    `/works/categories?page=0&size=${size}`,
-  );
-  return res.data;
-};

@@ -1,9 +1,9 @@
 import { categories } from "@/shared/common/categoriesApi";
-import type { Categories } from "@/types/categories";
+import type { WorkCategoryItem } from "@/types/categories";
 import { useEffect, useState } from "react";
 
-export const useCategories = () => {
-  const [categoriesAll, setCategoriesAll] = useState<Categories[]>([]);
+export const useWorkCategoriesCommon = () => {
+  const [categoriesAll, setCategoriesAll] = useState<WorkCategoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 

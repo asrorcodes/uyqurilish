@@ -2,7 +2,7 @@ import { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import { useWorks } from "../hooks/useWorks";
 import { useBuildings } from "@/hooks/common/useBuildings";
 import { useUnits } from "@/hooks/common/useUnits";
-import { useCategories } from "@/hooks/common/useCategories";
+import { useWorkCategoriesCommon } from "@/hooks/common/useWorkCategoriesCommon";
 import { useAppToast } from "@/components/common/Toast";
 import { DataTable } from "@/components/common/DataTable";
 import type { WorkItem } from "../types/works";
@@ -85,7 +85,7 @@ const WorksPage = () => {
 
   const { buildings } = useBuildings();
   const { unit: units } = useUnits();
-  const { categoriesAll: categories } = useCategories();
+  const { categoriesAll: categories } = useWorkCategoriesCommon();
   const { data: brigadirsData } = useBrigadirsQuery();
   const brigadirs = brigadirsData || [];
 

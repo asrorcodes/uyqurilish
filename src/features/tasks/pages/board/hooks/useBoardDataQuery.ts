@@ -7,8 +7,8 @@ import {
   getWorkOrderTags,
 } from "../api/boardApi";
 import type { BoardFilters, BoardWorkItem } from "../types";
-import { workCategoriesGet } from "@/features/tasks/pages/work-categories/api/workCategoryApi";
-import type { WorkCategoryItem } from "../../work-categories/types/workCategory";
+import { getWorkCategories } from "@/shared/common/categoriesApi";
+import type { WorkCategoryItem } from "@/types/categories";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { boardFilterKeys } from "./useBoardFilters";
 
@@ -177,65 +177,100 @@ export const useBoardDataQuery = (
      */
   });
 
-  const activeInfiniteQuery = useInfiniteQuery({
+  /** Жараёнда — alohida so‘rov: tez yuklangan ustun darhol ko‘rinadi */
+  const inProgressInfiniteQuery = useInfiniteQuery({
     queryKey: [
       ...boardDataKeys.activeBase(isWarehouseman, isForeman),
+      "inProgress",
       apiParams,
     ],
     queryFn: async ({ pageParam = 0 }) => {
       if (isWarehouseman) {
-        const [r1, r2] = await Promise.all([
-          getOrdersByStatus(
-            { ...apiParams, page: pageParam, size: PAGE_SIZE },
-            "PENDING",
-            "IN_PROGRESS",
-          ),
-          getOrdersByStatus(
-            { ...apiParams, page: pageParam, size: PAGE_SIZE },
-            "COMPLETED",
-            "FINISHED",
-          ),
-        ]);
+        const r1 = await getOrdersByStatus(
+          { ...apiParams, page: pageParam, size: PAGE_SIZE },
+          "PENDING",
+          "IN_PROGRESS",
+        );
         return {
           inProgress: r1.data,
-          finished: r2.data,
           inProgressTotal: r1.total,
-          finishedTotal: r2.total,
         };
       }
-
       if (isForeman) {
-        const [r1, r2, r3] = await Promise.all([
-          getOrdersByStatus(
-            { ...apiParams, page: pageParam, size: PAGE_SIZE },
-            "IN_PROGRESS",
-            "IN_PROGRESS",
-          ),
-          getOrdersByStatus(
-            { ...apiParams, page: pageParam, size: PAGE_SIZE },
-            "PENDING",
-            "FINISHED",
-          ),
-          getOrdersByStatus(
-            { ...apiParams, page: pageParam, size: PAGE_SIZE },
-            "COMPLETED",
-            "FINISHED",
-          ),
-        ]);
-        return {
-          inProgress: r1.data,
-          finished: [...r2.data, ...r3.data],
-          inProgressTotal: r1.total,
-          finishedTotal: r2.total + r3.total,
-        };
-      }
-
-      const [r1, r2, r3] = await Promise.all([
-        getOrdersByStatus(
+        const r1 = await getOrdersByStatus(
           { ...apiParams, page: pageParam, size: PAGE_SIZE },
           "IN_PROGRESS",
           "IN_PROGRESS",
-        ),
+        );
+        return {
+          inProgress: r1.data,
+          inProgressTotal: r1.total,
+        };
+      }
+      const r1 = await getOrdersByStatus(
+        { ...apiParams, page: pageParam, size: PAGE_SIZE },
+        "IN_PROGRESS",
+        "IN_PROGRESS",
+      );
+      return {
+        inProgress: r1.data,
+        inProgressTotal: r1.total,
+      };
+    },
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, allPages) => {
+      const loaded = allPages.reduce((s, p) => s + p.inProgress.length, 0);
+      if (
+        lastPage.inProgressTotal !== undefined &&
+        loaded < lastPage.inProgressTotal
+      ) {
+        return allPages.length;
+      }
+      if (lastPage.inProgress.length === PAGE_SIZE) return allPages.length;
+      return undefined;
+    },
+    staleTime: 2 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+  });
+
+  /** Якунланди — alohida so‘rov */
+  const finishedInfiniteQuery = useInfiniteQuery({
+    queryKey: [
+      ...boardDataKeys.activeBase(isWarehouseman, isForeman),
+      "finished",
+      apiParams,
+    ],
+    queryFn: async ({ pageParam = 0 }) => {
+      if (isWarehouseman) {
+        const r2 = await getOrdersByStatus(
+          { ...apiParams, page: pageParam, size: PAGE_SIZE },
+          "COMPLETED",
+          "FINISHED",
+        );
+        return {
+          finished: r2.data,
+          finishedTotal: r2.total,
+        };
+      }
+      if (isForeman) {
+        const [r2, r3] = await Promise.all([
+          getOrdersByStatus(
+            { ...apiParams, page: pageParam, size: PAGE_SIZE },
+            "PENDING",
+            "FINISHED",
+          ),
+          getOrdersByStatus(
+            { ...apiParams, page: pageParam, size: PAGE_SIZE },
+            "COMPLETED",
+            "FINISHED",
+          ),
+        ]);
+        return {
+          finished: [...r2.data, ...r3.data],
+          finishedTotal: (r2.total ?? 0) + (r3.total ?? 0),
+        };
+      }
+      const [r2, r3] = await Promise.all([
         getOrdersByStatus(
           { ...apiParams, page: pageParam, size: PAGE_SIZE },
           "PENDING",
@@ -248,31 +283,20 @@ export const useBoardDataQuery = (
         ),
       ]);
       return {
-        inProgress: r1.data,
         finished: [...r2.data, ...r3.data],
-        inProgressTotal: r1.total,
-        finishedTotal: r2.total + r3.total,
+        finishedTotal: (r2.total ?? 0) + (r3.total ?? 0),
       };
     },
     initialPageParam: 0,
     getNextPageParam: (lastPage, allPages) => {
-      const loadedInProgress = allPages.reduce(
-        (s, p) => s + p.inProgress.length,
-        0,
-      );
-      const loadedFinished = allPages.reduce(
-        (s, p) => s + p.finished.length,
-        0,
-      );
-      const hasMoreInProgress =
-        lastPage.inProgressTotal !== undefined
-          ? loadedInProgress < lastPage.inProgressTotal
-          : lastPage.inProgress.length === PAGE_SIZE;
-      const hasMoreFinished =
-        lastPage.finishedTotal !== undefined
-          ? loadedFinished < lastPage.finishedTotal
-          : lastPage.finished.length === PAGE_SIZE;
-      if (hasMoreInProgress || hasMoreFinished) return allPages.length;
+      const loaded = allPages.reduce((s, p) => s + p.finished.length, 0);
+      if (
+        lastPage.finishedTotal !== undefined &&
+        loaded < lastPage.finishedTotal
+      ) {
+        return allPages.length;
+      }
+      if (lastPage.finished.length === PAGE_SIZE) return allPages.length;
       return undefined;
     },
     staleTime: 2 * 60 * 1000,
@@ -298,7 +322,10 @@ export const useBoardDataQuery = (
   const categoriesQuery = useQuery<WorkCategoryItem[]>({
     queryKey: boardFilterKeys.categories(),
     queryFn: async () => {
-      const res = await workCategoriesGet({ page: 0, size: 1000 });
+      const res = await getWorkCategories({
+        page: 0,
+        size: 1000,
+      });
       return res.data;
     },
     staleTime: 10 * 60 * 1000,
@@ -339,25 +366,33 @@ export const useBoardDataQuery = (
     [createdInfiniteQuery.data],
   );
 
-  const active = useMemo(() => {
-    const pages = activeInfiniteQuery.data?.pages ?? [];
-    return {
-      inProgress: pages.flatMap((p) => p.inProgress),
-      finished: pages.flatMap((p) => p.finished),
-    };
-  }, [activeInfiniteQuery.data]);
+  const inProgress = useMemo(
+    () =>
+      inProgressInfiniteQuery.data?.pages.flatMap((p) => p.inProgress) ?? [],
+    [inProgressInfiniteQuery.data],
+  );
+
+  const finished = useMemo(
+    () => finishedInfiniteQuery.data?.pages.flatMap((p) => p.finished) ?? [],
+    [finishedInfiniteQuery.data],
+  );
+
+  const active = useMemo(
+    () => ({ inProgress, finished }),
+    [inProgress, finished],
+  );
 
   const createdTotal = useMemo(
     () => createdInfiniteQuery.data?.pages[0]?.total ?? null,
     [createdInfiniteQuery.data],
   );
   const inProgressTotal = useMemo(
-    () => activeInfiniteQuery.data?.pages[0]?.inProgressTotal ?? null,
-    [activeInfiniteQuery.data],
+    () => inProgressInfiniteQuery.data?.pages[0]?.inProgressTotal ?? null,
+    [inProgressInfiniteQuery.data],
   );
   const finishedTotal = useMemo(
-    () => activeInfiniteQuery.data?.pages[0]?.finishedTotal ?? null,
-    [activeInfiniteQuery.data],
+    () => finishedInfiniteQuery.data?.pages[0]?.finishedTotal ?? null,
+    [finishedInfiniteQuery.data],
   );
 
   const archived = useMemo(() => {
@@ -378,41 +413,52 @@ export const useBoardDataQuery = (
     filters,
   ]);
 
+  /** Eski API: spinner — kategoriyalar alohida, sahifani bloklamaydi */
   const loading = useMemo(
     () =>
       createdInfiniteQuery.isLoading ||
-      activeInfiniteQuery.isLoading ||
-      categoriesQuery.isLoading,
+      inProgressInfiniteQuery.isLoading ||
+      finishedInfiniteQuery.isLoading,
     [
       createdInfiniteQuery.isLoading,
-      activeInfiniteQuery.isLoading,
-      categoriesQuery.isLoading,
+      inProgressInfiniteQuery.isLoading,
+      finishedInfiniteQuery.isLoading,
     ],
   );
 
+  /** Faqat uchala asosiy so‘rov ham muvaffaqiyatsiz — to‘liq xato */
   const error = useMemo(() => {
-    return createdInfiniteQuery.error ||
-      activeInfiniteQuery.error ||
-      (showArchived && archivedBaseQuery.error) ||
-      (showArchived && hasFilters && archivedQuery.error) ||
-      categoriesQuery.error
-      ? "Маълумот юклашда хатолик"
-      : null;
+    if (
+      createdInfiniteQuery.isError &&
+      inProgressInfiniteQuery.isError &&
+      finishedInfiniteQuery.isError
+    ) {
+      return "Маълумот юклашда хатолик";
+    }
+    return null;
   }, [
-    createdInfiniteQuery.error,
-    activeInfiniteQuery.error,
-    showArchived,
-    archivedBaseQuery.error,
-    archivedQuery.error,
-    hasFilters,
-    categoriesQuery.error,
+    createdInfiniteQuery.isError,
+    inProgressInfiniteQuery.isError,
+    finishedInfiniteQuery.isError,
   ]);
+
+  const loadMoreActive = useCallback(async () => {
+    await Promise.all([
+      ...(inProgressInfiniteQuery.hasNextPage
+        ? [inProgressInfiniteQuery.fetchNextPage()]
+        : []),
+      ...(finishedInfiniteQuery.hasNextPage
+        ? [finishedInfiniteQuery.fetchNextPage()]
+        : []),
+    ]);
+  }, [inProgressInfiniteQuery, finishedInfiniteQuery]);
 
   const refetch = useCallback(
     async (_showLoading = true) => {
       const results = await Promise.all([
         createdInfiniteQuery.refetch(),
-        activeInfiniteQuery.refetch(),
+        inProgressInfiniteQuery.refetch(),
+        finishedInfiniteQuery.refetch(),
         categoriesQuery.refetch(),
         ...(showArchived ? [archivedBaseQuery.refetch()] : []),
         ...(showArchived && hasFilters ? [archivedQuery.refetch()] : []),
@@ -421,7 +467,8 @@ export const useBoardDataQuery = (
     },
     [
       createdInfiniteQuery,
-      activeInfiniteQuery,
+      inProgressInfiniteQuery,
+      finishedInfiniteQuery,
       categoriesQuery,
       showArchived,
       hasFilters,
@@ -433,12 +480,16 @@ export const useBoardDataQuery = (
   const isFetching = useMemo(
     () =>
       createdInfiniteQuery.isFetching ||
-      activeInfiniteQuery.isFetching ||
+      inProgressInfiniteQuery.isFetching ||
+      finishedInfiniteQuery.isFetching ||
+      categoriesQuery.isFetching ||
       (showArchived && archivedBaseQuery.isFetching) ||
       (showArchived && hasFilters && archivedQuery.isFetching),
     [
       createdInfiniteQuery.isFetching,
-      activeInfiniteQuery.isFetching,
+      inProgressInfiniteQuery.isFetching,
+      finishedInfiniteQuery.isFetching,
+      categoriesQuery.isFetching,
       showArchived,
       hasFilters,
       archivedBaseQuery.isFetching,
@@ -464,11 +515,16 @@ export const useBoardDataQuery = (
     hasMoreCreated: createdInfiniteQuery.hasNextPage ?? false,
     loadMoreCreated: createdInfiniteQuery.fetchNextPage,
     loadingMoreCreated: createdInfiniteQuery.isFetchingNextPage,
-    hasMoreActive: activeInfiniteQuery.hasNextPage ?? false,
-    loadMoreActive: activeInfiniteQuery.fetchNextPage,
-    loadingMoreActive: activeInfiniteQuery.isFetchingNextPage,
+    hasMoreActive:
+      (inProgressInfiniteQuery.hasNextPage ?? false) ||
+      (finishedInfiniteQuery.hasNextPage ?? false),
+    loadMoreActive,
+    loadingMoreActive:
+      (inProgressInfiniteQuery.isFetchingNextPage ?? false) ||
+      (finishedInfiniteQuery.isFetchingNextPage ?? false),
     createdQuery: createdInfiniteQuery,
-    activeQuery: activeInfiniteQuery,
+    inProgressQuery: inProgressInfiniteQuery,
+    finishedQuery: finishedInfiniteQuery,
     archivedQuery: showArchived
       ? hasFilters
         ? archivedQuery
