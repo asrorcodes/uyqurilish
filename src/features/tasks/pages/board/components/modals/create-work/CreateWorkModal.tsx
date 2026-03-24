@@ -280,6 +280,7 @@ export const CreateWorkModal = memo(function CreateWorkModal({
                                               alt={
                                                 item.name || item.materialType
                                               }
+                                              loading="lazy"
                                               className="w-7 h-7 rounded object-cover border flex-shrink-0"
                                               onError={(e) => {
                                                 (e.target as HTMLImageElement).style.display =

@@ -50,8 +50,9 @@ export const boardDataKeys = {
       ...(isForeman ? ["foreman"] : []),
     ] as const,
   archivedBase: () => [...boardDataKeys.all, "archived", "base"] as const,
-  archived: (filters: BoardFilters) =>
-    [...boardDataKeys.all, "archived", filters] as const,
+  /** Server filtri — `apiParams` bilan (tartiblangan ID lar) barqaror cache kaliti */
+  archivedFiltered: (params: unknown) =>
+    [...boardDataKeys.all, "archived", "filtered", params] as const,
   categories: () => [...boardDataKeys.all, "categories"] as const,
 };
 
@@ -96,6 +97,12 @@ const filterItems = <T extends BoardWorkItem>(
   return filtered;
 };
 
+/** Bir xil filtr uchun barqaror React Query kaliti (massiv tartibi farqi alohida cache yaratmasin) */
+const sortIds = (ids?: string[]) =>
+  ids && ids.length > 0
+    ? [...ids].sort((a, b) => String(a).localeCompare(String(b), "uz"))
+    : undefined;
+
 // Hook for board data with React Query
 export const useBoardDataQuery = (
   filters: BoardFilters,
@@ -105,32 +112,20 @@ export const useBoardDataQuery = (
   const isWarehouseman = user?.roles?.includes("WAREHOUSEMAN");
   const isForeman = user?.roles?.includes("FOREMAN");
 
-  // Prepare API params
+  // Prepare API params (ID larni tartiblab — cache kaliti va API ikkalasi uchun barqaror)
   const apiParams = useMemo(() => {
-    const buildingIds =
-      filters.buildingIds && filters.buildingIds.length > 0
-        ? filters.buildingIds
-        : undefined;
-    const buildingSectionIds =
-      filters.buildingSectionIds && filters.buildingSectionIds.length > 0
-        ? filters.buildingSectionIds
-        : undefined;
-    const workCategoryIds =
-      filters.workCategoryIds && filters.workCategoryIds.length > 0
-        ? filters.workCategoryIds
-        : undefined;
-    const categoryIds =
-      filters.categoryIds && filters.categoryIds.length > 0
-        ? filters.categoryIds
-        : undefined;
-    const bossIds =
-      filters.bossId && filters.bossId.length > 0 ? filters.bossId : undefined;
+    const buildingIds = sortIds(filters.buildingIds);
+    const buildingSectionIds = sortIds(filters.buildingSectionIds);
+    const workCategoryIds = sortIds(filters.workCategoryIds);
+    const categoryIds = sortIds(filters.categoryIds);
+    const bossIds = sortIds(filters.bossId);
+    const mergedCategories = categoryIds || workCategoryIds;
     return {
       buildingIds,
       buildingSectionIds,
-      workCategoryIds: categoryIds || workCategoryIds,
+      workCategoryIds: mergedCategories,
       bossIds,
-      search: filters.search || undefined,
+      search: filters.search?.trim() || undefined,
       startDate: filters.startDate || undefined,
       endDate: filters.endDate || undefined,
     };
@@ -176,6 +171,10 @@ export const useBoardDataQuery = (
     },
     staleTime: 2 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
+    /**
+     * `keepPreviousData` qo‘ymaymiz: filtr o‘zgarganda eski natija ko‘rinib qolardi
+     * (noto‘g‘ri obyekt / qidiruv), `isLoading` ham ko‘pincha false bo‘lardi.
+     */
   });
 
   const activeInfiniteQuery = useInfiniteQuery({
@@ -318,7 +317,7 @@ export const useBoardDataQuery = (
   }, [apiParams]);
 
   const archivedQuery = useQuery<BoardWorkItem[]>({
-    queryKey: boardDataKeys.archived(filters),
+    queryKey: boardDataKeys.archivedFiltered(apiParams),
     queryFn: async () => {
       const data = await getArchivedWorks({
         ...apiParams,
@@ -328,12 +327,6 @@ export const useBoardDataQuery = (
       return data;
     },
     enabled: showArchived && hasFilters,
-    placeholderData: (previousData) => {
-      if (archivedBaseQuery.data) {
-        return filterItems(archivedBaseQuery.data, filters);
-      }
-      return previousData;
-    },
     staleTime: 30 * 1000,
     gcTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
@@ -499,5 +492,7 @@ export const useWorkOrderTags = (
     queryKey: ["workOrderTags", search],
     queryFn: () => getWorkOrderTags(search),
     enabled: options?.enabled !== false,
+    staleTime: 60 * 1000,
+    gcTime: 10 * 60 * 1000,
   });
 };

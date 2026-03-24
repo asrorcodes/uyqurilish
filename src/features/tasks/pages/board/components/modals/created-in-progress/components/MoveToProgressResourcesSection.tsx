@@ -209,6 +209,7 @@ export const MoveToProgressResourcesSection = memo(
                                   <img
                                     src={item.url}
                                     alt=""
+                                    loading="lazy"
                                     className="w-6 h-6 rounded object-cover border"
                                   />
                                 ) : null}

@@ -10,7 +10,7 @@ import { STATUS_OPTIONS } from "../utils/statusUtils";
 import { TablePagination } from "@/components/common/TablePagination";
 import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
 import { EditableCombobox } from "@/components/common/EditableCombobox";
-import { useState, useMemo } from "react";
+import { useState, useMemo, memo } from "react";
 
 interface WorkPlanFiltersProps {
   searchText: string;
@@ -47,7 +47,7 @@ interface WorkPlanFiltersProps {
   hideSectionFilter?: boolean;
 }
 
-export const WorkPlanFilters = ({
+const WorkPlanFiltersInner = ({
   searchText,
   onSearchChange,
   selectedBuilding,
@@ -315,3 +315,5 @@ export const WorkPlanFilters = ({
     </div>
   );
 };
+
+export const WorkPlanFilters = memo(WorkPlanFiltersInner);

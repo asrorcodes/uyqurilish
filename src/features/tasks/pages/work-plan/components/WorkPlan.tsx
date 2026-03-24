@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useState, useRef } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useRef,
+} from "react";
 import { useSearchParams } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
@@ -18,13 +26,23 @@ import { useWorkPlanData } from "../hooks/useWorkPlanData";
 import { useWorkPlanModals } from "../hooks/useWorkPlanModals";
 import { createWorkPlanTableConfig } from "../config/workPlanTableConfig";
 import { WorkPlanFilters } from "./WorkPlanFilters";
-import { ImportStep1Dialog } from "./ImportStep1Dialog";
-import { ImportStep2Dialog } from "./ImportStep2Dialog";
 import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
 import type { TableWorkItem } from "../utils/workPlanUtils";
 import { useDynamicHeight } from "@/hooks/useDynamicHeight";
 import { exportExcelBySection } from "../api/excelApi";
-import CreateWorkPlanDialog from "./CreateWorkPlanDialog";
+import { useDebounce } from "@/hooks/useDebounce";
+
+const ImportStep1Dialog = lazy(() =>
+  import("./ImportStep1Dialog").then((m) => ({
+    default: m.ImportStep1Dialog,
+  })),
+);
+const ImportStep2Dialog = lazy(() =>
+  import("./ImportStep2Dialog").then((m) => ({
+    default: m.ImportStep2Dialog,
+  })),
+);
+const CreateWorkPlanDialog = lazy(() => import("./CreateWorkPlanDialog"));
 import type { TaskPayload, WorkPlanData } from "../types/workPlan";
 import {
   type WorkCreateRequest,
@@ -62,6 +80,11 @@ const WorkPlan = ({
     open: boolean;
     row: TableWorkItem | null;
   }>({ open: false, row: null });
+
+  const modifiedRowIds = useMemo(
+    () => Array.from(modifiedRows),
+    [modifiedRows],
+  );
   const pageSize = 20; // Fixed size for lazy loading (infinite scroll)
   const [selectedBuilding, setSelectedBuilding] = useState<string[]>(() =>
     urlBuildingId ? [urlBuildingId] : [],
@@ -98,6 +121,8 @@ const WorkPlan = ({
   const [selectedCategory, setSelectedCategory] = useState<string[]>([]);
   const [selectedStatus, setSelectedStatus] = useState<string[]>([]);
   const [search, setSearch] = useState<string>("");
+  /** API uchun — har tugma bosilishida emas, 400ms keyin */
+  const debouncedSearch = useDebounce(search, 400);
   const [dateFrom, setDateFrom] = useState<string>("");
   const [dateTo, setDateTo] = useState<string>("");
   // Dialog uchun alohida state'lar (sahifadagi filterlarga ta'sir qilmasligi uchun)
@@ -163,35 +188,46 @@ const WorkPlan = ({
     workCategoryId:
       selectedCategory.length > 0 ? selectedCategory.map(Number) : undefined,
     status: selectedStatus.length > 0 ? selectedStatus : undefined,
-    search,
+    search: debouncedSearch,
     dateTo,
     dateFrom,
   });
 
-  // Intersection Observer for infinite scroll
+  /** Infinite scroll: effect qayta ulanmasin — holat ref orqali */
+  const scrollLoadRef = useRef({
+    hasMore,
+    loading,
+    loadingMore,
+    loadMore,
+  });
+  scrollLoadRef.current = { hasMore, loading, loadingMore, loadMore };
+
+  const infiniteFooterVisible =
+    hasMore && !loading && works.length > 0 && Boolean(loadMore);
+
   useEffect(() => {
-    if (!observerTarget.current || !hasMore || loading || !loadMore) return;
+    if (!infiniteFooterVisible) return;
+    const el = observerTarget.current;
+    if (!el) return;
     const observer = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
+        const r = scrollLoadRef.current;
         if (
           entry.isIntersecting &&
-          hasMore &&
-          !loading &&
-          !loadingMore &&
-          loadMore
+          r.hasMore &&
+          !r.loading &&
+          !r.loadingMore &&
+          r.loadMore
         ) {
-          loadMore();
+          r.loadMore();
         }
       },
       { threshold: 0.1 },
     );
-    const currentTarget = observerTarget.current;
-    observer.observe(currentTarget);
-    return () => {
-      if (currentTarget) observer.unobserve(currentTarget);
-    };
-  }, [hasMore, loading, loadingMore, loadMore, works.length]);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [infiniteFooterVisible]);
 
   // Data management
   const { data, setData, loadChildren } = useWorkPlanData({
@@ -249,7 +285,7 @@ const WorkPlan = ({
     onRefetch: refetch,
   });
   // ('CREATED' | 'IN_PROGRESS' | 'COMPLETED' | 'ARCHIVED')
-  const handleExport = async () => {
+  const handleExport = useCallback(async () => {
     try {
       const query = new URLSearchParams();
 
@@ -299,63 +335,84 @@ const WorkPlan = ({
         err?.response?.data?.message || err.message || "Экспортда хатолик";
       toast.error("Хатолик", msg);
     }
-  };
+  }, [
+    selectedBuilding,
+    selectedSection,
+    selectedStatus,
+    selectedCategory,
+    dateFrom,
+    dateTo,
+    toast,
+  ]);
 
-  const handleSubmit = async (payload: TaskPayload) => {
-    if (selectedWork !== null) {
-      const updateWorkData: WorkUpdateRequest = {
-        categoryName: payload.categoryName,
-        workCode: payload.workCode,
-        workTypeName: payload.workTypeName,
-        workTypeUnit: payload.workTypeUnit,
-        amount: payload.amount,
-        buildingSectionId: payload.buildingSectionId,
-        start: payload.start,
-        end: payload.end,
-        comment: payload.comment,
-        items: payload.items,
-      };
-      const result = await updateWork(selectedWork.id, updateWorkData);
+  const handleSubmit = useCallback(
+    async (payload: TaskPayload) => {
+      if (selectedWork !== null) {
+        const updateWorkData: WorkUpdateRequest = {
+          categoryName: payload.categoryName,
+          workCode: payload.workCode,
+          workTypeName: payload.workTypeName,
+          workTypeUnit: payload.workTypeUnit,
+          amount: payload.amount,
+          buildingSectionId: payload.buildingSectionId,
+          start: payload.start,
+          end: payload.end,
+          comment: payload.comment,
+          items: payload.items,
+        };
+        const result = await updateWork(selectedWork.id, updateWorkData);
+        if (result.success) {
+          toast.success("Муффақиятли", "Иш янгиланди");
+          setselectedWork(null);
+          setIsDialogOpen(false);
+        } else {
+          toast.error("Хатолик", result.error);
+        }
+      } else {
+        const createData: WorkCreateRequest = {
+          categoryName: payload.categoryName,
+          workCode: payload.workCode,
+          workTypeName: payload.workTypeName,
+          workTypeUnit: payload.workTypeUnit,
+          amount: payload.amount,
+          buildingSectionId: payload.buildingSectionId,
+          start: null,
+          end: null,
+          comment: null,
+          items: payload.items,
+        };
+        const result = await createWork(createData);
+        if (result.success) {
+          toast.success("Муффақиятли", "Иш яратилди");
+          setIsDialogOpen(false);
+        } else {
+          toast.error("Хатолик", result.error);
+        }
+      }
+    },
+    [selectedWork, updateWork, createWork, toast],
+  );
+
+  const handleEditWork = useCallback(
+    async (id: number) => {
+      const result = await fetchWorkById(id);
       if (result.success) {
-        toast.success("Муффақиятли", "Иш янгиланди");
+        setselectedWork(result.data);
+        setIsDialogOpen(true);
+      } else {
+        toast.error("Хатолик", result.error);
         setselectedWork(null);
-        setIsDialogOpen(false);
-      } else {
-        toast.error("Хатолик", result.error);
       }
-    } else {
-      const createData: WorkCreateRequest = {
-        categoryName: payload.categoryName,
-        workCode: payload.workCode,
-        workTypeName: payload.workTypeName,
-        workTypeUnit: payload.workTypeUnit,
-        amount: payload.amount,
-        buildingSectionId: payload.buildingSectionId,
-        start: null,
-        end: null,
-        comment: null,
-        items: payload.items,
-      };
-      const result = await createWork(createData);
-      if (result.success) {
-        toast.success("Муффақиятли", "Иш яратилди");
-        setIsDialogOpen(false);
-      } else {
-        toast.error("Хатолик", result.error);
-      }
-    }
-  };
+    },
+    [fetchWorkById, toast],
+  );
 
-  const handleEditWork = async (id: number) => {
-    const result = await fetchWorkById(id);
-    if (result.success) {
-      setselectedWork(result.data);
-      setIsDialogOpen(true);
-    } else {
-      toast.error("Хатолик", result.error);
-      setselectedWork(null);
-    }
-  };
+  const handleRowClick = useCallback(
+    (row: TableWorkItem) => {
+      void handleEditWork(row.id);
+    },
+    [handleEditWork],
+  );
 
   // Table config
   const tableConfig = useMemo(
@@ -476,7 +533,7 @@ const WorkPlan = ({
           data={data}
           config={tableConfig}
           onCellEdit={handleCellEdit}
-          modifiedRows={Array.from(modifiedRows)}
+          modifiedRows={modifiedRowIds}
           startIndex={0}
           onExpand={loadChildren}
           storageKey="work-plan-table-widths-v3"
@@ -487,13 +544,12 @@ const WorkPlan = ({
           onVisibleColumnsChange={onVisibleColumnsChange}
           onColumnOrderChange={onColumnOrderChange}
           fullWidth={isPTO}
-          onRowClick={(row: TableWorkItem) => {
-            handleEditWork(row.id);
-          }}
+          onRowClick={handleRowClick}
           loading={loading}
           scrollHeight={tableHeight}
+          optimizeOffscreenRows
           footer={
-            hasMore && !loading && works.length > 0 ? (
+            infiniteFooterVisible ? (
               <div
                 ref={observerTarget}
                 className="flex items-center justify-center py-4 min-h-[60px]"
@@ -523,57 +579,61 @@ const WorkPlan = ({
         />
       )}
 
-      <ImportStep1Dialog
-        open={modals.openImportStep1}
-        onOpenChange={(open) => {
-          if (open && !ensureCanModify()) return;
-          modals.setOpenImportStep1(open);
-          if (!open) {
-            setDialogSelectedBuilding(null);
+      <Suspense fallback={null}>
+        <ImportStep1Dialog
+          open={modals.openImportStep1}
+          onOpenChange={(open) => {
+            if (open && !ensureCanModify()) return;
+            modals.setOpenImportStep1(open);
+            if (!open) {
+              setDialogSelectedBuilding(null);
+              setDialogSelectedSection(null);
+              resetExcel();
+            }
+          }}
+          selectedBuilding={dialogSelectedBuilding}
+          hideBuildingSelect={dialogSelectedBuilding != null}
+          onBuildingChange={(value) => {
+            setDialogSelectedBuilding(value);
+            // Obyekt o'zgarganda bo'lim tanlovini tozalash
             setDialogSelectedSection(null);
-            resetExcel();
-          }
-        }}
-        selectedBuilding={dialogSelectedBuilding}
-        hideBuildingSelect={dialogSelectedBuilding != null}
-        onBuildingChange={(value) => {
-          setDialogSelectedBuilding(value);
-          // Obyekt o'zgarganda bo'lim tanlovini tozalash
-          setDialogSelectedSection(null);
-        }}
-        selectedSection={dialogSelectedSection}
-        onSectionChange={setDialogSelectedSection}
-        onContinue={handleContinueStep1}
-        buildings={buildings}
-        buildingSection={buildingSection}
-      />
+          }}
+          selectedSection={dialogSelectedSection}
+          onSectionChange={setDialogSelectedSection}
+          onContinue={handleContinueStep1}
+          buildings={buildings}
+          buildingSection={buildingSection}
+        />
+      </Suspense>
 
-      <ImportStep2Dialog
-        key={dialogKey}
-        open={modals.openImportStep2}
-        onOpenChange={(open) => {
-          if (open && !ensureCanModify()) return;
-          modals.setOpenImportStep2(open);
-          // Dialog yopilganda state'larni tozalash
-          if (!open) {
-            setDialogSelectedBuilding(null);
-            setDialogSelectedSection(null);
-            setFile(null);
-            setDialogKey(Date.now().toString());
-            resetExcel();
-          }
-        }}
-        selectedSection={dialogSelectedSection}
-        file={file}
-        onFileChange={handleFileChange}
-        cells={excelCells}
-        loading={excelReadLoading}
-        uploadLoading={excelUploadLoading}
-        error={excelReadError}
-        onUpload={handleConfirmExcel}
-        buildingSection={buildingSection}
-        buildings={buildings}
-      />
+      <Suspense fallback={null}>
+        <ImportStep2Dialog
+          key={dialogKey}
+          open={modals.openImportStep2}
+          onOpenChange={(open) => {
+            if (open && !ensureCanModify()) return;
+            modals.setOpenImportStep2(open);
+            // Dialog yopilganda state'larni tozalash
+            if (!open) {
+              setDialogSelectedBuilding(null);
+              setDialogSelectedSection(null);
+              setFile(null);
+              setDialogKey(Date.now().toString());
+              resetExcel();
+            }
+          }}
+          selectedSection={dialogSelectedSection}
+          file={file}
+          onFileChange={handleFileChange}
+          cells={excelCells}
+          loading={excelReadLoading}
+          uploadLoading={excelUploadLoading}
+          error={excelReadError}
+          onUpload={handleConfirmExcel}
+          buildingSection={buildingSection}
+          buildings={buildings}
+        />
+      </Suspense>
 
       <ConfirmDialog
         open={deleteDialog.open}
@@ -597,32 +657,35 @@ const WorkPlan = ({
         variant="destructive"
       />
 
-      <CreateWorkPlanDialog
-        isOpen={isDialogOpen}
-        onClose={() => {
-          setIsDialogOpen(false);
-          setselectedWork(null);
-        }}
-        onSubmit={handleSubmit}
-        onDelete={
-          selectedWork
-            ? () => {
-                const row = data.find((r) => r.id === selectedWork.id) ?? null;
-                setDeleteDialog({ open: true, row });
-              }
-            : undefined
-        }
-        buildingSections={buildingSection}
-        categories={categoryOptions}
-        units={unitOptions}
-        initialBuildingSectionId={
-          initialSectionId ??
-          (selectedSection.length > 0 ? Number(selectedSection[0]) : null)
-        }
-        hideBuildingSectionSelect={initialSectionId != null}
-        initialData={selectedWork}
-        resources={resources}
-      />
+      <Suspense fallback={null}>
+        <CreateWorkPlanDialog
+          isOpen={isDialogOpen}
+          onClose={() => {
+            setIsDialogOpen(false);
+            setselectedWork(null);
+          }}
+          onSubmit={handleSubmit}
+          onDelete={
+            selectedWork
+              ? () => {
+                  const row =
+                    data.find((r) => r.id === selectedWork.id) ?? null;
+                  setDeleteDialog({ open: true, row });
+                }
+              : undefined
+          }
+          buildingSections={buildingSection}
+          categories={categoryOptions}
+          units={unitOptions}
+          initialBuildingSectionId={
+            initialSectionId ??
+            (selectedSection.length > 0 ? Number(selectedSection[0]) : null)
+          }
+          hideBuildingSectionSelect={initialSectionId != null}
+          initialData={selectedWork}
+          resources={resources}
+        />
+      </Suspense>
     </div>
   );
 };

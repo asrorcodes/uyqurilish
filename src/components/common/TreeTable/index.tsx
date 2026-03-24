@@ -49,6 +49,11 @@ type DataTableProps<
   scrollHeight?: number | string;
   /** Scroll ichidagi pastki kontent (masalan infinite scroll trigger) */
   footer?: React.ReactNode;
+  /**
+   * Katta ro‘yxat: brauzer off-screen qatorlarni kechiktiradi (content-visibility).
+   * To‘liq virtualizatsiya emas — kengaytirilgan qatorlar bilan ham ishlaydi.
+   */
+  optimizeOffscreenRows?: boolean;
 };
 function findRowById<T extends { id: number | string; children?: T[] }>(
   data: T[],
@@ -90,6 +95,7 @@ export function DataTree<
   loading = false,
   scrollHeight,
   footer,
+  optimizeOffscreenRows = false,
 }: DataTableProps<T>) {
   // Sidebar holatini aniqlash (agar SidebarProvider ichida bo'lsa)
   let sidebarState: "expanded" | "collapsed" = "expanded";
@@ -791,6 +797,14 @@ export function DataTree<
                             selectedRows.includes(row.id) ? "bg-blue-50" : ""
                           } ${(row as any).isFavorite ? "bg-amber-50" : ""} ${onRowClick ? "cursor-pointer" : ""}`}
                           onClick={() => onRowClick?.(row)}
+                          style={
+                            optimizeOffscreenRows
+                              ? {
+                                  contentVisibility: "auto",
+                                  containIntrinsicSize: "auto 48px",
+                                }
+                              : undefined
+                          }
                         >
                           <TableCell className="border border-gray-200 text-center font-medium">
                             <div className="flex items-center justify-center">

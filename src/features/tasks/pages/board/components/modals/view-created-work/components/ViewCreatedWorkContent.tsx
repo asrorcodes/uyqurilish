@@ -448,6 +448,7 @@ export const ViewCreatedWorkContent = ({
                                       <img
                                         src={item.url}
                                         alt={item.name}
+                                        loading="lazy"
                                         className="w-7 h-7 rounded object-cover border flex-shrink-0"
                                         onError={(e) => {
                                           e.currentTarget.style.display =
@@ -1035,6 +1036,7 @@ export const ViewCreatedWorkContent = ({
                                   <img
                                     src={item.url}
                                     alt={item.name ?? ""}
+                                    loading="lazy"
                                     className="w-full h-full object-cover transition-transform group-hover:scale-105"
                                   />
                                   <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-40 flex items-center justify-center transition-all opacity-0 group-hover:opacity-100">

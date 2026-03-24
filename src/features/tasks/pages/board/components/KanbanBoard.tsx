@@ -1,4 +1,5 @@
 import { memo, useCallback, useMemo, useRef, useEffect } from "react";
+import { Loader2 } from "lucide-react";
 import { KanbanColumn } from "./KanbanColumn";
 import type { BoardWorkItem, BoardStatus } from "../types";
 import { COLUMN_CONFIG } from "../utils/constants";
@@ -205,11 +206,19 @@ export const KanbanBoard = memo(
       return COLUMN_CONFIG.filter((col) => col.status !== "ARCHIVED");
     }, [showArchived]);
 
+    /** Filtr / refetch: pastga scroll (keyingi sahifa) emas — faqat shunda yengil overlay */
+    const isFilterRefetching = Boolean(
+      isFetching &&
+        !loadingMoreCreated &&
+        !loadingMoreActive,
+    );
+
     return (
       <div className="flex flex-col gap-4 h-full">
         {/* Barcha ko'rinadigan ustunlar bitta qatorda; ARCHIVED bo'lsa, o'ng tomonda scroll bilan ko'rinadi */}
-        <div className="flex gap-4 flex-1 pb-4">
-          {visibleColumns.map(({ status, title, color }) => {
+        <div className="relative flex-1 min-h-0">
+          <div className="flex gap-4 flex-1 pb-4">
+            {visibleColumns.map(({ status, title, color }) => {
             const displayTitle = columnTitleOverrides?.[status] ?? title;
             const isCreated = status === "CREATED" && !isWarehouseman;
             const works = columnData[status] || [];
@@ -262,6 +271,29 @@ export const KanbanBoard = memo(
               />
             );
           })}
+          </div>
+
+          {isFilterRefetching && (
+            <div
+              className="absolute inset-0 z-10 pointer-events-none"
+              aria-busy="true"
+              aria-label="Filtr bo‘yicha ma’lumot yangilanmoqda"
+            >
+              <div
+                className="absolute inset-0 bg-slate-50/50 backdrop-blur-[1px]"
+                aria-hidden
+              />
+              <div className="relative flex justify-center pt-10">
+                <div className="rounded-full border border-gray-200/90 bg-white/95 px-3 py-1.5 shadow-sm flex items-center gap-2 text-xs font-medium text-gray-700">
+                  <Loader2
+                    className="h-3.5 w-3.5 shrink-0 animate-spin text-[#635bff]"
+                    aria-hidden
+                  />
+                  Yangilanmoqda…
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Infinite scroll: pastga scroll qilganda keyingi sahifani yuklash */}
