@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useCallback, useMemo, useState, useEffect } from "react";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import {
   workTypesGet,
   workTypeCreate,
@@ -9,99 +10,135 @@ import {
   type WorkTypeCreateRequest,
   type WorkTypeUpdateRequest,
 } from "../api/workTypeApi";
-import type { WorkTypeItem, UnitItem, CategoryItem } from "../types/workType";
+import type {
+  WorkTypeResponse,
+  UnitItem,
+  CategoryItem,
+} from "../types/workType";
 import { getWorkCategories } from "@/shared/common/categoriesApi";
+
+const workTypesQueryKey = (params: Omit<WorkTypesParams, "page">) =>
+  [
+    "workTypes-infinite",
+    params.size ?? 10,
+    params.type ?? "WORK",
+    params.categoryId ?? "",
+    JSON.stringify(params.unitIds ?? []),
+    params.search ?? "",
+    JSON.stringify(params.sorts ?? []),
+  ] as const;
 
 // ======================================
 // WORK TYPES HOOK
 // ======================================
 
 export const useWorkTypes = (params: WorkTypesParams) => {
-  const [workTypes, setWorkTypes] = useState<WorkTypeItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [metadata, setMetadata] = useState({
-    page: 0,
-    size: 10,
-    total: 0,
+  const queryClient = useQueryClient();
+  const queryKey = workTypesQueryKey(params);
+
+  const {
+    data,
+    isLoading: loading,
+    isFetchingNextPage: loadingMore,
+    hasNextPage: hasMore,
+    fetchNextPage,
+    error: queryError,
+    refetch: queryRefetch,
+  } = useInfiniteQuery<WorkTypeResponse>({
+    queryKey,
+    queryFn: ({ pageParam }) =>
+      workTypesGet({ ...params, page: pageParam as number }),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, allPages) => {
+      const total = lastPage?.metadata?.total ?? 0;
+      const loadedCount = allPages.reduce(
+        (sum, page) => sum + (page.data?.length ?? 0),
+        0,
+      );
+      return loadedCount < total ? allPages.length : undefined;
+    },
+    staleTime: 60 * 1000,
   });
 
-  const fetchWorkTypes = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await workTypesGet(params);
-      setWorkTypes(res.data || []);
-      setMetadata(res.metadata);
-    } catch (err: any) {
-      console.error("API Error:", err);
-      setError(err.message || "Маълумот юклашда хатолик юз берди");
-      setWorkTypes([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const workTypes = useMemo(
+    () => data?.pages.flatMap((p) => p.data ?? []) ?? [],
+    [data],
+  );
 
-  useEffect(() => {
-    fetchWorkTypes();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    params.page,
-    params.size,
-    params.type,
-    params.categoryId,
-    params.unitIds,
-    params.search,
-    params.sorts,
-  ]);
+  const metadata = data?.pages[0]?.metadata ?? { page: 0, size: 10, total: 0 };
+
+  const error = queryError
+    ? ((queryError as Error)?.message ?? "Маълумот юклашда хатолик юз берди")
+    : null;
+
+  const invalidate = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: ["workTypes-infinite"] });
+  }, [queryClient]);
 
   // ======================================
   // CRUD OPERATIONS
   // ======================================
 
-  const createWorkType = async (data: WorkTypeCreateRequest) => {
-    try {
-      await workTypeCreate(data);
-      await fetchWorkTypes();
-      return { success: true };
-    } catch (err: any) {
-      console.error("Create Error:", err);
-      return { success: false, error: err.message };
-    }
-  };
+  const createWorkType = useCallback(
+    async (data: WorkTypeCreateRequest) => {
+      try {
+        await workTypeCreate(data);
+        await invalidate();
+        await queryRefetch();
+        return { success: true };
+      } catch (err: any) {
+        console.error("Create Error:", err);
+        return { success: false, error: err.message };
+      }
+    },
+    [invalidate, queryRefetch],
+  );
 
-  const updateWorkType = async (id: number, data: WorkTypeUpdateRequest) => {
-    try {
-      await workTypeUpdate(id, data);
-      await fetchWorkTypes();
-      return { success: true };
-    } catch (err: any) {
-      console.error("Update Error:", err);
-      return { success: false, error: err.message };
-    }
-  };
+  const updateWorkType = useCallback(
+    async (id: number, data: WorkTypeUpdateRequest) => {
+      try {
+        await workTypeUpdate(id, data);
+        await invalidate();
+        await queryRefetch();
+        return { success: true };
+      } catch (err: any) {
+        console.error("Update Error:", err);
+        return { success: false, error: err.message };
+      }
+    },
+    [invalidate, queryRefetch],
+  );
 
-  const deleteWorkType = async (id: number) => {
-    try {
-      await workTypeDelete(id);
-      await fetchWorkTypes();
-      return { success: true };
-    } catch (err: any) {
-      console.error("Delete Error:", err);
-      return { success: false, error: err.message };
-    }
-  };
+  const deleteWorkType = useCallback(
+    async (id: number) => {
+      try {
+        await workTypeDelete(id);
+        await invalidate();
+        await queryRefetch();
+        return { success: true };
+      } catch (err: any) {
+        console.error("Delete Error:", err);
+        return { success: false, error: err.message };
+      }
+    },
+    [invalidate, queryRefetch],
+  );
+
+  const refetch = useCallback(() => queryRefetch(), [queryRefetch]);
 
   return {
     workTypes,
     loading,
+    loadingMore,
+    hasMore: !!hasMore,
+    fetchNextPage,
     error,
     metadata,
     // CRUD
     createWorkType,
     updateWorkType,
     deleteWorkType,
-    refetch: fetchWorkTypes,
+    refetch,
   };
 };
 
