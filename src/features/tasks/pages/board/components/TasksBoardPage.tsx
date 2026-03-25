@@ -58,6 +58,7 @@ import { boardWorkItemToTableItem } from "../utils/boardTableUtils";
 import { useAppToast } from "@/components/common/toast";
 import { useBoardHeader } from "../context/BoardHeaderContext";
 import { BoardErrorState, BoardModalChunkFallback } from "./ui";
+import { prefetchCreateWorkLookup } from "./modals/create-work/hooks";
 
 const TABLE_SIZE = 20;
 
@@ -294,8 +295,12 @@ const TasksBoardPage = () => {
   }, [refetch, closeActiveWorkModal, toast]);
 
   const handleAddNew = useCallback(() => {
+    // Modal lazy chunk'ini va lookup'ni fon rejimida oldindan yuklab,
+    // open bo'lgandagi kechikishni kamaytiramiz.
+    void import("./modals/create-work");
+    void prefetchCreateWorkLookup();
     setCreateWorkModalOpen(true);
-  }, []);
+  }, [setCreateWorkModalOpen]);
 
   const handleCreateWorkSuccess = useCallback(() => {
     refetch();

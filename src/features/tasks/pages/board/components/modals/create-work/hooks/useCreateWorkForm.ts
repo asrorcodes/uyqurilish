@@ -26,6 +26,39 @@ let createWorkLookupCache:
     }
   | null = null;
 
+let createWorkLookupFetchPromise: Promise<void> | null = null;
+
+/**
+ * Modal ochilishidan oldin lookup ma'lumotlarni oldindan yuklab qo'yadi.
+ * Maqsad: birinchi open dagi tarmoq kutishini kamaytirish.
+ */
+export const prefetchCreateWorkLookup = async (): Promise<void> => {
+  const now = Date.now();
+  const cachedLookup = createWorkLookupCache;
+  const cacheIsFresh =
+    cachedLookup && now - cachedLookup.fetchedAt < LOOKUP_CACHE_TTL_MS;
+
+  if (cacheIsFresh && cachedLookup) return;
+  if (createWorkLookupFetchPromise) return createWorkLookupFetchPromise;
+
+  createWorkLookupFetchPromise = (async () => {
+    const [catRes, wtRes] = await Promise.all([
+      getAllWorkCategories(),
+      getWorkTypes({ size: WORK_TYPES_FETCH_SIZE }),
+    ]);
+
+    createWorkLookupCache = {
+      categories: catRes || [],
+      workTypes: wtRes.data || [],
+      fetchedAt: Date.now(),
+    };
+  })().finally(() => {
+    createWorkLookupFetchPromise = null;
+  });
+
+  return createWorkLookupFetchPromise;
+};
+
 export interface UseCreateWorkFormParams {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -110,33 +143,22 @@ export function useCreateWorkForm({
       return;
     }
 
-    const fetchLookup = async () => {
-      setLoading(true);
-      try {
-        const [catRes, wtRes] = await Promise.all([
-          getAllWorkCategories(),
-          getWorkTypes({ size: WORK_TYPES_FETCH_SIZE }),
-        ]);
-        const nextCategories = catRes || [];
-        const nextWorkTypes = wtRes.data || [];
-
-        createWorkLookupCache = {
-          categories: nextCategories,
-          workTypes: nextWorkTypes,
-          fetchedAt: Date.now(),
-        };
-
-        setCategories(nextCategories);
-        setWorkTypes(nextWorkTypes);
-        setTempWorkTypes(nextWorkTypes);
+    setLoading(true);
+    void prefetchCreateWorkLookup()
+      .then(() => {
+        const latest = createWorkLookupCache;
+        if (!latest) return;
+        setCategories(latest.categories);
+        setWorkTypes(latest.workTypes);
+        setTempWorkTypes(latest.workTypes);
         setStart("");
-      } catch (err) {
+      })
+      .catch((err) => {
         console.error("Error fetching lookup:", err);
-      } finally {
+      })
+      .finally(() => {
         setLoading(false);
-      }
-    };
-    fetchLookup();
+      });
   }, [open]);
 
   useEffect(() => {

@@ -9,3 +9,4 @@ export {
 } from "./useWorkOrderResourcePoolingForRequest";
 export { useCreateWorkForm } from "./useCreateWorkForm";
 export type { UseCreateWorkFormParams } from "./useCreateWorkForm";
+export { prefetchCreateWorkLookup } from "./useCreateWorkForm";
