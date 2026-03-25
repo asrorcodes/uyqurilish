@@ -131,10 +131,9 @@ export function DataTree<
   const columnOrder = externalColumnOrder ?? internalColumnOrder;
   const resizingRef = useRef<{
     columnId: string;
-    nextColumnId: string | null;
     startX: number;
     startWidth: number;
-    nextStartWidth: number;
+    currentWidth?: number;
   } | null>(null);
 
   const {
@@ -277,11 +276,7 @@ export function DataTree<
     setColumnWidths((prev) => ({ ...prev, ...initialWidths }));
   }, [displayColumns, storageKey]);
 
-  const handleResizeStart = (
-    e: React.MouseEvent,
-    columnId: string,
-    columnIndex: number,
-  ) => {
+  const handleResizeStart = (e: React.MouseEvent, columnId: string) => {
     e.preventDefault();
     e.stopPropagation();
 
@@ -289,25 +284,10 @@ export function DataTree<
     const defaultWidth = colConfig?.width ? colConfig.width : 150;
     const currentWidth = columnWidths[columnId] || defaultWidth;
 
-    const nextColumnId =
-      columnIndex < displayColumns.length - 1
-        ? displayColumns[columnIndex + 1].id
-        : null;
-
-    const nextColConfig = nextColumnId
-      ? displayColumns.find((c) => c.id === nextColumnId)
-      : null;
-    const nextDefaultWidth = nextColConfig?.width ? nextColConfig.width : 150;
-    const nextWidth = nextColumnId
-      ? columnWidths[nextColumnId] || nextDefaultWidth
-      : 0;
-
     resizingRef.current = {
       columnId,
-      nextColumnId,
       startX: e.clientX,
       startWidth: currentWidth,
-      nextStartWidth: nextWidth,
     };
 
     document.addEventListener("mousemove", handleMouseMove);
@@ -317,44 +297,48 @@ export function DataTree<
   const handleMouseMove = (e: MouseEvent) => {
     if (!resizingRef.current) return;
 
-    const { columnId, nextColumnId, startX, startWidth, nextStartWidth } =
-      resizingRef.current;
+    const { columnId, startX, startWidth } = resizingRef.current;
     const diff = e.clientX - startX;
+    const MIN_WIDTH = 40;
 
-    const newWidth = Math.max(80, startWidth + diff);
-    const newNextWidth = nextColumnId ? Math.max(80, nextStartWidth - diff) : 0;
+    const newWidth = Math.max(MIN_WIDTH, startWidth + diff);
 
-    const updates: Record<string, number> = {
-      [columnId]: newWidth,
-    };
+    requestAnimationFrame(() => {
+      if (!resizingRef.current) return;
+      resizingRef.current.currentWidth = newWidth;
 
-    if (nextColumnId) {
-      updates[nextColumnId] = newNextWidth;
-    }
-
-    setColumnWidths((prev) => ({
-      ...prev,
-      ...updates,
-    }));
+      const table = tableRef.current;
+      if (table) {
+        const col = table.querySelector(
+          `col[data-col-id="${columnId}"]`,
+        ) as HTMLElement;
+        const th = table.querySelector(
+          `th[data-col-id="${columnId}"]`,
+        ) as HTMLElement;
+        if (col) col.style.width = `${newWidth}px`;
+        if (th) th.style.width = `${newWidth}px`;
+      }
+    });
   };
 
   const handleMouseUp = () => {
     if (resizingRef.current) {
-      // Save column widths to localStorage
-      const { columnId, nextColumnId } = resizingRef.current;
-      try {
-        localStorage.setItem(
-          `${storageKey}-${columnId}`,
-          String(columnWidths[columnId]),
-        );
-        if (nextColumnId) {
-          localStorage.setItem(
-            `${storageKey}-${nextColumnId}`,
-            String(columnWidths[nextColumnId]),
-          );
-        }
-      } catch (error) {
-        console.error("Failed to save column widths:", error);
+      const { columnId, currentWidth } = resizingRef.current;
+
+      if (currentWidth !== undefined) {
+        // State'ni faqat drag tugaganda bir marta yangilaymiz
+        setColumnWidths((prev) => {
+          const newWidths = { ...prev, [columnId]: currentWidth };
+          try {
+            localStorage.setItem(
+              `${storageKey}-${columnId}`,
+              String(currentWidth),
+            );
+          } catch (error) {
+            console.error("Failed to save column widths:", error);
+          }
+          return newWidths;
+        });
       }
     }
     resizingRef.current = null;
@@ -570,12 +554,15 @@ export function DataTree<
               return (
                 <TableCell
                   key={col.id}
-                  className={`border border-gray-200 ${
+                  className={`border border-gray-200 overflow-hidden relative ${
                     level > 0 ? "bg-blue-50/20" : ""
                   }`}
+                  style={{ maxWidth: "0px" }}
                 >
                   {col.render ? (
-                    col.render(childRow[col.accessor], childRow)
+                    <div className="w-full overflow-hidden truncate">
+                      {col.render(childRow[col.accessor], childRow)}
+                    </div>
                   ) : editingCell?.rowId === childRow.id &&
                     editingCell?.field === col.accessor &&
                     isEditable ? (
@@ -693,6 +680,7 @@ export function DataTree<
                   return (
                     <col
                       key={col.id}
+                      data-col-id={col.id}
                       style={{
                         width: `${columnWidths[col.id] || defaultWidth}px`,
                       }}
@@ -711,6 +699,7 @@ export function DataTree<
                     return (
                       <TableHead
                         key={col.id}
+                        data-col-id={col.id}
                         className="border border-gray-200 font-bold text-black text-left pl-3 relative select-none"
                         style={{
                           width: `${columnWidths[col.id] || defaultWidth}px`,
@@ -733,9 +722,7 @@ export function DataTree<
                             )}
                           </div>
                           <div
-                            onMouseDown={(e) =>
-                              handleResizeStart(e, col.id, index)
-                            }
+                            onMouseDown={(e) => handleResizeStart(e, col.id)}
                             className="absolute right-0 top-0 bottom-0 flex items-center justify-center w-3 cursor-col-resize hover:bg-blue-100 transition-colors z-10"
                             style={{ userSelect: "none" }}
                           >
@@ -848,10 +835,13 @@ export function DataTree<
                             return (
                               <TableCell
                                 key={col.id}
-                                className="border border-gray-200"
+                                className="border border-gray-200 overflow-hidden relative"
+                                style={{ maxWidth: "0px" }}
                               >
                                 {col.render ? (
-                                  col.render(row[col.accessor], row)
+                                  <div className="w-full overflow-hidden truncate">
+                                    {col.render(row[col.accessor], row)}
+                                  </div>
                                 ) : editingCell?.rowId === row.id &&
                                   editingCell?.field === col.accessor &&
                                   isEditable ? (
