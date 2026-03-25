@@ -103,10 +103,9 @@ export function DataTable<
   const tableRef = useRef<HTMLTableElement>(null);
   const resizingRef = useRef<{
     columnId: string;
-    nextColumnId: string | null;
     startX: number;
     startWidth: number;
-    nextStartWidth: number;
+    currentWidth?: number;
   } | null>(null);
 
   const {
@@ -298,39 +297,42 @@ export function DataTable<
   const handleMouseMove = useCallback((e: MouseEvent) => {
     if (!resizingRef.current) return;
 
-    const { columnId, nextColumnId, startX, startWidth, nextStartWidth } =
-      resizingRef.current;
+    const { columnId, startX, startWidth } = resizingRef.current;
     const diff = e.clientX - startX;
+    const MIN_WIDTH = 40;
 
-    // Calculate new widths
-    const newWidth = Math.max(40, startWidth + diff);
-    const newNextWidth = nextColumnId ? Math.max(40, nextStartWidth - diff) : 0;
+    // Yangi kenglik kamida 40px bo'lishini ta'minlaymiz
+    const newWidth = Math.max(MIN_WIDTH, startWidth + diff);
 
-    // Update widths
-    const updates: Record<string, number> = {
-      [columnId]: newWidth,
-    };
+    // React state'ni o'zgartirmasdan, to'g'ridan-to'g'ri DOM'ni o'zgartiramiz
+    // Bu jadval qayta render bo'lishini va qotishni (lag) oldini oladi
+    requestAnimationFrame(() => {
+      if (!resizingRef.current) return;
+      resizingRef.current.currentWidth = newWidth;
 
-    if (nextColumnId) {
-      updates[nextColumnId] = newNextWidth;
-    }
-
-    // Update state immediately for smooth resizing
-    setColumnWidths((prev) => {
-      const newWidths = { ...prev, ...updates };
-      return newWidths;
+      const table = tableRef.current;
+      if (table) {
+        const col = table.querySelector(
+          `col[data-col-id="${columnId}"]`,
+        ) as HTMLElement;
+        const th = table.querySelector(
+          `th[data-col-id="${columnId}"]`,
+        ) as HTMLElement;
+        if (col) col.style.width = `${newWidth}px`;
+        if (th) th.style.width = `${newWidth}px`;
+      }
     });
   }, []);
 
   // Mouse up handler - must be defined before handleResizeStart
   const handleMouseUp = useCallback(() => {
     if (resizingRef.current) {
-      // Save all widths to localStorage (including hidden columns)
-      // Use functional update to get the latest state
-      setColumnWidths((currentWidths) => {
-        saveWidths(currentWidths);
-        return currentWidths;
-      });
+      const { columnId, currentWidth } = resizingRef.current;
+
+      if (currentWidth !== undefined) {
+        // State'ni faqat drag tugaganda bir marta yangilaymiz
+        saveWidths({ [columnId]: currentWidth });
+      }
       resizingRef.current = null;
     }
 
@@ -340,7 +342,7 @@ export function DataTable<
 
   // Start resize
   const handleResizeStart = useCallback(
-    (e: React.MouseEvent, columnId: string, columnIndex: number) => {
+    (e: React.MouseEvent, columnId: string) => {
       e.preventDefault();
       e.stopPropagation();
 
@@ -349,34 +351,16 @@ export function DataTable<
       const defaultWidth = column?.width ? (column.width / 100) * 1000 : 150;
       const currentWidth = columnWidths[columnId] || defaultWidth;
 
-      // Keyingi column'ni displayColumns dan topamiz (faqat ko'rinadigan column'lar)
-      const nextColumnId =
-        columnIndex < displayColumns.length - 1
-          ? displayColumns[columnIndex + 1].id
-          : null;
-      // Get next column width or default
-      const nextColumn = nextColumnId
-        ? columns.find((col) => col.id === nextColumnId)
-        : null;
-      const nextDefaultWidth = nextColumn?.width
-        ? (nextColumn.width / 100) * 1000
-        : 150;
-      const nextWidth = nextColumnId
-        ? columnWidths[nextColumnId] || nextDefaultWidth
-        : 0;
-
       resizingRef.current = {
         columnId,
-        nextColumnId,
         startX: e.clientX,
         startWidth: currentWidth,
-        nextStartWidth: nextWidth,
       };
 
       document.addEventListener("mousemove", handleMouseMove);
       document.addEventListener("mouseup", handleMouseUp);
     },
-    [columns, columnWidths, displayColumns, handleMouseMove, handleMouseUp],
+    [columns, columnWidths, handleMouseMove, handleMouseUp],
   );
 
   // Cleanup
@@ -554,6 +538,7 @@ export function DataTable<
                   return (
                     <col
                       key={col.id}
+                      data-col-id={col.id}
                       style={{
                         width: `${columnWidths[col.id] || defaultWidth}px`,
                       }}
@@ -584,7 +569,7 @@ export function DataTable<
                     </TableHead>
                   )}
 
-                  {displayColumns.map((col, index) => {
+                  {displayColumns.map((col, _index) => {
                     const defaultWidth = col.width
                       ? (col.width / 100) * 1000
                       : 150;
@@ -614,9 +599,7 @@ export function DataTable<
                           </div>
                           {col.resizable !== false && (
                             <div
-                              onMouseDown={(e) =>
-                                handleResizeStart(e, col.id, index)
-                              }
+                              onMouseDown={(e) => handleResizeStart(e, col.id)}
                               className="absolute right-0 top-0 bottom-0 flex items-center justify-center cursor-col-resize hover:bg-blue-100 transition-colors z-20 group"
                               style={{
                                 userSelect: "none",
@@ -762,10 +745,13 @@ export function DataTable<
                                 )
                                   e.stopPropagation();
                               }}
-                              className="border border-gray-200"
+                              className="border border-gray-200 overflow-hidden relative"
+                              style={{ maxWidth: "0px" }}
                             >
                               {col.render ? (
-                                col.render(row[col.accessor], row)
+                                <div className="w-full overflow-hidden truncate">
+                                  {col.render(row[col.accessor], row)}
+                                </div>
                               ) : editingCell?.rowId === row.id &&
                                 editingCell?.field === col.accessor &&
                                 isEditable ? (
