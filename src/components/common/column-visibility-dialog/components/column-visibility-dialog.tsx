@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import type { DataTableColumn } from "@/components/common/DataTable/types";
+import type { DataTableColumn } from "@/components/common/data-table/types";
 
 interface ColumnVisibilityDialogProps<T> {
   open: boolean;

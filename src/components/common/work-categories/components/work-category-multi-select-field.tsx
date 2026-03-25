@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
+import { MultiSelectEditableCombobox } from "@/components/common/multi-select-editable-combobox";
 import type { WorkCategoryItem } from "@/types/categories";
 
 const ALL_VALUE = "__ALL__";

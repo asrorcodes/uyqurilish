@@ -1,13 +1,13 @@
 import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import { Loader2 } from "lucide-react";
-import { useAppToast } from "@/components/common/Toast";
+import { useAppToast } from "@/components/common/toast";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
 import { useDynamicHeight } from "@/hooks/useDynamicHeight";
-import { DataTable } from "@/components/common/DataTable";
+import { DataTable } from "@/components/common/data-table";
 import type {
   DataTableColumn,
   DataTableConfig,
-} from "@/components/common/DataTable/types";
+} from "@/components/common/data-table/types";
 import { useInventarTarixiFilters } from "../hooks/useInventarTarixiFilters";
 import { InventarTarixiFilters } from "./InventarTarixiFilters";
 import { useContractors } from "@/features/contractors/hooks/useContractors";

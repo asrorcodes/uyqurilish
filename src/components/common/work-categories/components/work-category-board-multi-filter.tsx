@@ -1,6 +1,6 @@
 import { useMemo, useState, useEffect, useCallback } from "react";
 import { useWorkCategoriesInfiniteQuery } from "../hooks/useWorkCategoriesInfiniteQuery";
-import { WorkCategoryMultiSelectField } from "./WorkCategoryMultiSelectField";
+import { WorkCategoryMultiSelectField } from "./work-category-multi-select-field";
 
 const ALL_VALUE = "__ALL__";
 

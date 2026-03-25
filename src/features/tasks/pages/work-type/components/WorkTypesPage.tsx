@@ -17,20 +17,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { DataTable } from "@/components/common/DataTable";
-import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
-import { useAppToast } from "@/components/common/Toast";
-import { EditableCombobox } from "@/components/common/EditableCombobox";
+import { DataTable } from "@/components/common/data-table";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
+import { useAppToast } from "@/components/common/toast";
+import { EditableCombobox } from "@/components/common/editable-combobox";
 import { useWorkTypes, useUnits, useCategories } from "../hooks/useWorkTypes";
 import { useWorkTypeColumns } from "../hooks/useWorkTypeColumns";
-import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
+import { MultiSelectEditableCombobox } from "@/components/common/multi-select-editable-combobox";
 import type {
   WorkTypeCreateRequest,
   WorkTypeItem,
   WorkTypeUpdateRequest,
 } from "../types/workType";
-import type { DataTableConfig } from "@/components/common/DataTable/types";
-import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
+import type { DataTableConfig } from "@/components/common/data-table/types";
+import { ColumnVisibilityDialog } from "@/components/common/column-visibility-dialog";
 import { useDynamicHeight } from "@/hooks/useDynamicHeight";
 
 const WorkTypesPage = () => {

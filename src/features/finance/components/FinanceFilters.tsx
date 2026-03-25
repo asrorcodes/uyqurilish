@@ -21,8 +21,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { TablePagination } from "@/components/common/TablePagination";
-import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
+import { TablePagination } from "@/components/common/table-pagination";
+import { MultiSelectEditableCombobox } from "@/components/common/multi-select-editable-combobox";
 import type { TagItem } from "../types/index";
 import { useState } from "react";
 

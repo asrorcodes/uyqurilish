@@ -11,7 +11,7 @@ import {
   Clock,
   AlertCircle,
 } from "lucide-react";
-import { TruncatedTextWithTooltip } from "@/components/common/TruncatedTextWithTooltip";
+import { TruncatedTextWithTooltip } from "@/components/common/truncated-text-with-tooltip";
 import type { WorksTableItem } from "../api/boardApi";
 import {
   Table,
@@ -24,7 +24,7 @@ import {
 // Barrel `./modals` barcha modallarni (WorkModal, CreateWorkModal, …) bir vaqtda import qiladi —
 // asosiy bundle kattalashadi va Vite lazy chunk ajratmaydi. Faqat kerakli modul yo‘li.
 import { ViewCreatedWorkModal } from "./modals/view-created-work";
-import { useAppToast } from "@/components/common/Toast";
+import { useAppToast } from "@/components/common/toast";
 import { useWorksTableData } from "../hooks/useWorksTableData";
 import { useWorksTableHelpers } from "../hooks/useWorksTableHelpers";
 import { useWorksTableModal } from "../hooks/useWorksTableModal";

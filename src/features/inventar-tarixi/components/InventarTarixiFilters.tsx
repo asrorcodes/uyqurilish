@@ -1,7 +1,7 @@
 import { Search, X, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
+import { MultiSelectEditableCombobox } from "@/components/common/multi-select-editable-combobox";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 
 interface InventarTarixiFiltersProps {

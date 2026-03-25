@@ -1,6 +1,6 @@
 import { Eye, EyeOff } from 'lucide-react';
 import { Input } from '@/components/ui/input';
-import { PhoneNumberInput } from '@/components/common/inputs/PhoneNumberInput';
+import { PhoneNumberInput } from '@/components/common/phone-number-input';
 import type { ChiefDisplayItem, ChiefItem } from '../types/index';
 import { formatPhoneDisplay } from '../utils/chiefUtils';
 

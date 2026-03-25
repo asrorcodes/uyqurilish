@@ -8,27 +8,9 @@ import {
 } from "@/components/ui/popover";
 import { Search, ChevronsUpDown, Check, Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { PhoneNumberInput } from "@/components/common/inputs/PhoneNumberInput";
-import type { ChiefCreateRequest } from "@/features/chiefs/types";
-
-interface BrigadirSelectFieldProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  search: string;
-  onSearchChange: (value: string) => void;
-  filteredBrigadirs: any[];
-  bossId: number | null;
-  onBossIdChange: (id: number) => void;
-  selectedBrigadir: any | null;
-  showCreateBrigadir: boolean;
-  onShowCreateBrigadirChange: (show: boolean) => void;
-  newBrigadirData: ChiefCreateRequest;
-  onNewBrigadirDataChange: (data: ChiefCreateRequest) => void;
-  creatingBrigadir: boolean;
-  onCreateBrigadir: () => void;
-  buildingId: number | null;
-  onAfterSelect?: () => void;
-}
+import { PhoneNumberInput } from "@/components/common/phone-number-input";
+import type { BrigadirSelectFieldProps } from "../types";
+import { createEmptyChiefCreateForBrigadirSelect } from "../utils";
 
 export function BrigadirSelectField({
   open,
@@ -48,7 +30,6 @@ export function BrigadirSelectField({
   buildingId,
   onAfterSelect,
 }: BrigadirSelectFieldProps) {
-  // Dialog ichida scroll eventlarini to'g'ri yo'naltirish (EditableCombobox pattern)
   useEffect(() => {
     const dialogContent = document.querySelector('[role="dialog"]');
     if (!dialogContent) return;
@@ -69,17 +50,7 @@ export function BrigadirSelectField({
 
   const handleCloseCreate = () => {
     onShowCreateBrigadirChange(false);
-    onNewBrigadirDataChange({
-      fullName: "",
-      phoneNumber: "",
-      password: "default123@",
-      buildingIds: buildingId ? [buildingId] : [],
-      salary: null,
-      moneyTypeId: 1,
-      jobTitle: "",
-      roles: [],
-      comment: null,
-    });
+    onNewBrigadirDataChange(createEmptyChiefCreateForBrigadirSelect(buildingId));
   };
 
   return (
@@ -100,8 +71,7 @@ export function BrigadirSelectField({
           >
             {selectedBrigadir ? (
               <span className="truncate">
-                {(selectedBrigadir as any).fullName ||
-                  (selectedBrigadir as any).name}
+                {selectedBrigadir.fullName || selectedBrigadir.name}
               </span>
             ) : (
               <span className="text-gray-500">Танланг</span>
@@ -113,7 +83,6 @@ export function BrigadirSelectField({
           className="w-[400px] p-0 flex flex-col"
           style={{ maxHeight: "400px" }}
           align="start"
-          // Scroll eventini dialogga yubormaslik
           onWheel={(e) => e.stopPropagation()}
         >
           <div className="flex flex-col" style={{ height: "400px" }}>
@@ -135,7 +104,7 @@ export function BrigadirSelectField({
               {!showCreateBrigadir ? (
                 <>
                   {filteredBrigadirs.length > 0 ? (
-                    filteredBrigadirs.map((chief: any) => {
+                    filteredBrigadirs.map((chief) => {
                       const name = chief.fullName || chief.name || "";
                       const jobTitle = chief.jobTitle || "";
                       const phone = chief.phoneNumber || "";

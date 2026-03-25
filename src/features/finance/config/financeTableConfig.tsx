@@ -1,12 +1,12 @@
 import { useMemo } from "react";
 import { ArrowUp, ArrowDown } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import FormattedNumberInput from "@/components/common/inputs/FormattedNumberInput";
-import { EditableCombobox } from "@/components/common/EditableCombobox";
+import FormattedNumberInput from "@/components/common/formatted-number-input";
+import { EditableCombobox } from "@/components/common/editable-combobox";
 import type {
   DataTableColumn,
   DataTableConfig,
-} from "@/components/common/DataTable/types";
+} from "@/components/common/data-table/types";
 import type { TransactionItem, TagItem } from "../types/index";
 import { FileUploadCell } from "../components/FileUploadCell";
 import { TagCell } from "../components/TagCell";

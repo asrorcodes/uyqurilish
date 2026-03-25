@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { useContractors } from "../hooks/useContractors";
-import { useAppToast } from "@/components/common/Toast";
+import { useAppToast } from "@/components/common/toast";
 import { useDynamicHeight } from "@/hooks/useDynamicHeight";
 import { RequestMoneyModal } from "./RequestMoneyModal";
 import { CreateContractorModal } from "./CreateContractorModal";

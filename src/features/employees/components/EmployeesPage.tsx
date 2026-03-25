@@ -9,7 +9,7 @@
  * - EmployeeDeleteConfirmDialog: o'chirish tasdiqlash
  */
 import { useState, useMemo, useCallback, useRef, useEffect } from "react";
-import { DataTable } from "@/components/common/DataTable";
+import { DataTable } from "@/components/common/data-table";
 import { useEmployees, useMoneyTypesQuery } from "../hooks/useEmployees";
 import { useRoles } from "@/hooks/common/useRoles";
 import { useEmployeeFilters } from "../hooks/useEmployeeFilters";
@@ -26,7 +26,7 @@ import { EmployeeCreateModal } from "./EmployeeCreateModal";
 import { EmployeesPageLoadingState } from "./EmployeesPageLoadingState";
 import { EmployeesPageErrorState } from "./EmployeesPageErrorState";
 import { EmployeeDeleteConfirmDialog } from "./EmployeeDeleteConfirmDialog";
-import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
+import { ColumnVisibilityDialog } from "@/components/common/column-visibility-dialog";
 import { useDynamicHeight } from "@/hooks/useDynamicHeight";
 import type { EmployeeItem } from "../types/index";
 import { useUserBuildings } from "@/hooks/common/useBuildings";

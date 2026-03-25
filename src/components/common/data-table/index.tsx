@@ -33,7 +33,7 @@ import {
   PaginationLink,
   PaginationNext,
   PaginationPrevious,
-} from "@/components/common/Pagination";
+} from "@/components/common/pagination";
 import type { DataTableConfig } from "./types";
 
 type DataTableProps<T extends { id: number | string; isFavorite?: boolean }> = {

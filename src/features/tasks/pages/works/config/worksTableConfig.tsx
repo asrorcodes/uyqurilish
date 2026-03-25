@@ -3,7 +3,7 @@ import { Trash2 } from "lucide-react";
 import type {
   DataTableColumn,
   DataTableAction,
-} from "@/components/common/DataTable/types";
+} from "@/components/common/data-table/types";
 import type { WorkItem } from "../types/works";
 import {
   WorkStatusBadge,

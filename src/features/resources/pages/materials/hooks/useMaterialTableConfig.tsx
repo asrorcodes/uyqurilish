@@ -3,9 +3,9 @@
  */
 import { useMemo } from "react";
 import { Input } from "@/components/ui/input";
-import { EditableCombobox } from "@/components/common/EditableCombobox";
+import { EditableCombobox } from "@/components/common/editable-combobox";
 import { Star, Eye, Upload } from "lucide-react";
-import type { DataTableConfig } from "@/components/common/DataTable/types";
+import type { DataTableConfig } from "@/components/common/data-table/types";
 import type { MaterialItem, MaterialCreateRequest } from "../types/material";
 
 const NUM_CELL = (v: unknown) => (

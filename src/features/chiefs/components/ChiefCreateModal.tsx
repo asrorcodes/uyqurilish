@@ -17,8 +17,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { PhoneNumberInput } from "@/components/common/inputs/PhoneNumberInput";
-import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
+import { PhoneNumberInput } from "@/components/common/phone-number-input";
+import { MultiSelectEditableCombobox } from "@/components/common/multi-select-editable-combobox";
 import type { ChiefCreateRequest } from "../types";
 
 interface ChiefCreateModalProps {

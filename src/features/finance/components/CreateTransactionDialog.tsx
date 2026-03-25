@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import {
   Dialog,
   DialogContent,
@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
+import { FormattedNumberInput } from "@/components/common/formatted-number-input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -20,8 +20,8 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Trash2 } from "lucide-react";
-import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
-import { EditableCombobox } from "@/components/common/EditableCombobox";
+import { MultiSelectEditableCombobox } from "@/components/common/multi-select-editable-combobox";
+import { EditableCombobox } from "@/components/common/editable-combobox";
 import type { TransactionItem } from "../types";
 
 interface Building {

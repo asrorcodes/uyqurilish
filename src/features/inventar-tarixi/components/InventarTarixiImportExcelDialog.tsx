@@ -14,7 +14,7 @@ import {
   inventarTarixiConfirmExcel,
   type InventarExcelImportReadResponse,
 } from "../api/inventarTarixiApi";
-import { useAppToast } from "@/components/common/Toast";
+import { useAppToast } from "@/components/common/toast";
 import {
   Table,
   TableBody,

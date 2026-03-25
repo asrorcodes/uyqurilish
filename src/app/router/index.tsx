@@ -3,8 +3,8 @@ import MainLayout from "../layouts/MainLayout";
 import AuthLayout from "../layouts/AuthLayout";
 import { BoardHeaderProvider } from "@/features/tasks/pages/board/context/BoardHeaderContext";
 
-import ProtectedRoute from "@/components/common/ProtectedRoute";
-import HomeRedirect from "@/components/common/HomeRedirect";
+import ProtectedRoute from "@/components/common/protected-route";
+import HomeRedirect from "@/components/common/home-redirect";
 import {
   RouteSuspense,
   LazyOrganizationsPage,

@@ -51,7 +51,7 @@ import {
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { filterMenuItemsByRole } from "@/shared/config/routePermissions";
 import { useMemo, useState, useCallback, memo, useEffect } from "react";
-import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { ChangePasswordDialog } from "@/features/auth/components/ChangePasswordDialog";
 // Rol nomlarini o'zbek tiliga tarjima qilish
 const getRoleNameUz = (role: string): string => {

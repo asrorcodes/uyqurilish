@@ -24,8 +24,8 @@ import {
   type Files,
 } from "../../../../api/boardApi";
 import type { BoardWorkItem } from "../types";
-import { useAppToast } from "@/components/common/Toast";
-import { showRequisitionSuccessToast } from "@/components/common/RequisitionSuccessToastContent";
+import { useAppToast } from "@/components/common/toast";
+import { showRequisitionSuccessToast } from "@/components/common/requisition-success-toast-content";
 import { useToast } from "@/hooks/use-toast";
 import { api } from "../api";
 import { usePermissions } from "@/shared/common/usePermissions";

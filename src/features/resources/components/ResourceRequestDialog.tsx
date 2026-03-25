@@ -18,7 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
-import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
+import { FormattedNumberInput } from "@/components/common/formatted-number-input";
 
 interface FilterOption {
   id: number;

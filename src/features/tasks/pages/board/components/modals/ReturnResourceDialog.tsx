@@ -6,7 +6,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
+import { FormattedNumberInput } from "@/components/common/formatted-number-input";
 import { X } from "lucide-react";
 import type { WorkOrderResourceHistoryItem } from "../../api/boardApi";
 import { formatNumber } from "../../utils/editWorkOrderModalUtils";

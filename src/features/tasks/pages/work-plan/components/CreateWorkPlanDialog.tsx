@@ -2,8 +2,8 @@ import React, { useState, useEffect } from "react";
 import { X, Trash2 } from "lucide-react";
 import type { BuildingSection } from "@/types/buildSection";
 import type { SubResource, TaskPayload, WorkPlanData } from "../types/workPlan";
-import { EditableCombobox } from "@/components/common/EditableCombobox";
-import FormattedNumberInput from "@/components/common/inputs/FormattedNumberInput";
+import { EditableCombobox } from "@/components/common/editable-combobox";
+import FormattedNumberInput from "@/components/common/formatted-number-input";
 import { getResourceTypes, type ResourceType } from "../api/workplanApi";
 
 interface CreateWorkPlanDialogProps {

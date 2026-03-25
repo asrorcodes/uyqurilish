@@ -5,7 +5,7 @@ import {
   type CreateWorkOrderRequest,
   type ConsumeResourceItem,
 } from "../api";
-import { useAppToast } from "@/components/common/Toast";
+import { useAppToast } from "@/components/common/toast";
 import type { BoardWorkItem, MoveToProgressRequest, MoveToProgressPermissions } from "../types";
 import type { ResourceItem } from "../../../../hooks/useEstimateResources";
 

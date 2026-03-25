@@ -1,19 +1,19 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { useDynamicHeight } from "@/hooks/useDynamicHeight";
 import { History, Loader2, AlertCircle, Settings2 } from "lucide-react";
-import { DataTable } from "@/components/common/DataTable";
+import { DataTable } from "@/components/common/data-table";
 import { useStaffs } from "../hooks/useStaffs";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
-import type { DataTableConfig } from "@/components/common/DataTable/types";
+import type { DataTableConfig } from "@/components/common/data-table/types";
 import type { StaffItem } from "../types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
+import { MultiSelectEditableCombobox } from "@/components/common/multi-select-editable-combobox";
 import { StaffHistoryModal } from "./StaffHistoryModal";
 import { PayStaffsModal } from "./PayStaffsModal";
 import { CreateWorkerDialog } from "./CreateWorkerDialog";
 import { useStaffColumns } from "../hooks/useStaffColumns";
-import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
+import { ColumnVisibilityDialog } from "@/components/common/column-visibility-dialog";
 
 // const getRoleNameUz = (role: string): string => {
 //   const roleMap: Record<string, string> = {

@@ -7,10 +7,10 @@ import {
 } from "@/components/ui/popover";
 import { Download, Upload, Plus, Settings2, Calendar } from "lucide-react";
 import { STATUS_OPTIONS } from "../utils/statusUtils";
-import { TablePagination } from "@/components/common/TablePagination";
-import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
+import { TablePagination } from "@/components/common/table-pagination";
+import { MultiSelectEditableCombobox } from "@/components/common/multi-select-editable-combobox";
 import { WorkCategoryMultiSelectField } from "@/components/common/work-categories";
-import { EditableCombobox } from "@/components/common/EditableCombobox";
+import { EditableCombobox } from "@/components/common/editable-combobox";
 import { useState, useMemo, memo } from "react";
 
 interface WorkPlanFiltersProps {

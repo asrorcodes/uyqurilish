@@ -5,15 +5,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-
-export interface TruncatedTextWithTooltipProps {
-  text: string;
-  className?: string;
-  side?: "top" | "right" | "bottom" | "left";
-  contentClassName?: string;
-  sideOffset?: number;
-  translateX?: number;
-}
+import type { TruncatedTextWithTooltipProps } from "../types";
 
 export function TruncatedTextWithTooltip({
   text,

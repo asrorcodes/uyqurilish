@@ -12,7 +12,7 @@ import { getAllWorkCategories } from "@/components/common/work-categories";
 import { useUnitsQuery } from "./index";
 import { useWorkOrderResourcePoolingForRequest } from "./useWorkOrderResourcePoolingForRequest";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
-import { useAppToast } from "@/components/common/Toast";
+import { useAppToast } from "@/components/common/toast";
 import type { BuildingSection } from "../types";
 
 const LOOKUP_CACHE_TTL_MS = 5 * 60 * 1000;

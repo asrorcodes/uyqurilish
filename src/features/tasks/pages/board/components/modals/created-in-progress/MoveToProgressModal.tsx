@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
+import { FormattedNumberInput } from "@/components/common/formatted-number-input";
 import type { BoardWorkItem, MoveToProgressRequest } from "./types";
 import {
   useMoveToProgressPermissions,
@@ -29,7 +29,7 @@ import {
   getDisplayName,
   formatDate,
 } from "../../../utils/editWorkOrderModalUtils";
-import { EditableCombobox } from "@/components/common/EditableCombobox";
+import { EditableCombobox } from "@/components/common/editable-combobox";
 import { useWorkOrderTags } from "@/features/tasks/pages/board/hooks/useBoardDataQuery";
 
 /** MoveToProgressModal: mingliklar bo'sh joy, kasr vergul (,) bilan, max 3 xona (xxx xxx xxx / 2,61) */
@@ -42,7 +42,7 @@ function formatNumberSpace(value: number | null | undefined): string {
   });
 }
 
-import { BrigadirSelectField } from "@/components/common/BrigadirSelectField";
+import { BrigadirSelectField } from "@/components/common/brigadir-select";
 import { ChevronDown, ChevronUp, FileText } from "lucide-react";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 

@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Package, Wrench, Search, ChevronDown, ChevronUp, X, FileText } from "lucide-react";
-import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
+import { FormattedNumberInput } from "@/components/common/formatted-number-input";
 import { BoardLoadingState, BoardErrorState } from "../../ui";
 import { useCreateWorkForm } from "./hooks";
 import { CreateWorkDetailsSidebar } from "./components/CreateWorkDetailsSidebar";

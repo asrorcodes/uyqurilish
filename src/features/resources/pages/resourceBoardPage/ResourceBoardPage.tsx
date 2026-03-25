@@ -10,7 +10,7 @@
  */
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
-import { useAppToast } from "@/components/common/Toast";
+import { useAppToast } from "@/components/common/toast";
 import { useResourceBoard } from "./hooks/useResourceBoard";
 import { useDebounce } from "./hooks/useDebounce";
 import { useResourceBoardPermissions } from "./hooks/useResourceBoardPermissions";

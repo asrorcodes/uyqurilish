@@ -9,17 +9,17 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
+import { MultiSelectEditableCombobox } from "@/components/common/multi-select-editable-combobox";
 import {
   createWorker,
   deleteWorker,
   updateWorker,
 } from "../api/accountantsApi";
-import { useAppToast } from "@/components/common/Toast";
+import { useAppToast } from "@/components/common/toast";
 import { Loader2 } from "lucide-react";
-import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
+import { FormattedNumberInput } from "@/components/common/formatted-number-input";
 import type { StaffItem, UpdateWorkerPayload } from "../types";
-import PhoneNumberInput from "@/components/common/inputs/PhoneNumberInput";
+import PhoneNumberInput from "@/components/common/phone-number-input";
 
 interface CreateWorkerDialogProps {
   open: boolean;

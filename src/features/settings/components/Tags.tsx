@@ -10,10 +10,10 @@ import {
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { DataTable } from '@/components/common/DataTable';
-import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
-import { useAppToast } from '@/components/common/Toast';
-import type { DataTableConfig } from '@/components/common/DataTable/types';
+import { DataTable } from '@/components/common/data-table';
+import { ConfirmDialog } from '@/components/common/confirm-dialog';
+import { useAppToast } from '@/components/common/toast';
+import type { DataTableConfig } from '@/components/common/data-table/types';
 import {
   Select,
   SelectContent,

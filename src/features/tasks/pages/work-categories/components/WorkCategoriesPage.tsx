@@ -2,18 +2,18 @@ import { Plus, Trash2, Save, X, Search, Settings2 } from 'lucide-react';
 import { useState, useMemo, useCallback, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { DataTable } from '@/components/common/DataTable';
-import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
-import { useAppToast } from '@/components/common/Toast';
+import { DataTable } from '@/components/common/data-table';
+import { ConfirmDialog } from '@/components/common/confirm-dialog';
+import { useAppToast } from '@/components/common/toast';
 import { useWorkCategories } from '../hooks/useWorkCategories';
 import { useWorkCategoryColumns } from '../hooks/useWorkCategoryColumns';
 import type {
   WorkCategoryItem,
   WorkCategoryUpdateRequest,
 } from '@/types/categories';
-import type { DataTableConfig } from '@/components/common/DataTable/types';
-import { TablePagination } from '@/components/common/TablePagination';
-import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
+import type { DataTableConfig } from '@/components/common/data-table/types';
+import { TablePagination } from '@/components/common/table-pagination';
+import { ColumnVisibilityDialog } from '@/components/common/column-visibility-dialog';
 import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 
 const WorkCategoriesPage = () => {

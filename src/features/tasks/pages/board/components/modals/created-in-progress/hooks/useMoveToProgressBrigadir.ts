@@ -3,7 +3,7 @@ import { useBrigadirs } from "../../../../../work-plan/hooks/useWorkPlan";
 import { chiefCreate } from "@/features/chiefs/api/chiefApi";
 import { useRoles } from "@/features/chiefs/hooks/useChiefs";
 import type { ChiefCreateRequest } from "@/features/chiefs/types";
-import { useAppToast } from "@/components/common/Toast";
+import { useAppToast } from "@/components/common/toast";
 import type { BoardWorkItem, BrigadirItem } from "../types";
 
 export interface UseMoveToProgressBrigadirParams {

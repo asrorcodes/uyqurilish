@@ -5,7 +5,7 @@
  * - View (faqat ko'rish)
  */
 import { useState, useCallback } from "react";
-import { useAppToast } from "@/components/common/Toast";
+import { useAppToast } from "@/components/common/toast";
 import {
   moveItemToPending,
   getResourceRequisitionItemDetail,

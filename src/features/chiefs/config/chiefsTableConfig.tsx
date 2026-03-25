@@ -1,4 +1,4 @@
-import type { DataTableConfig } from "@/components/common/DataTable/types";
+import type { DataTableConfig } from "@/components/common/data-table/types";
 import type { ChiefDisplayItem, ChiefItem } from "../types/index";
 import { FullNameCell, PhoneCell } from "../components/ChiefCellRenderers";
 

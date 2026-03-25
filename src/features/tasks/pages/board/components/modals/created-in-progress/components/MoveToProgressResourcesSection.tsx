@@ -3,7 +3,7 @@
  */
 import { memo } from "react";
 import { Package, Wrench, ChevronDown, ChevronUp } from "lucide-react";
-import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
+import { FormattedNumberInput } from "@/components/common/formatted-number-input";
 import { BoardLoadingState, BoardErrorState } from "../../../ui";
 
 export interface MoveToProgressResourceItem {

@@ -1,4 +1,4 @@
-import type { DataTableConfig } from "@/components/common/DataTable/types";
+import type { DataTableConfig } from "@/components/common/data-table/types";
 import type { TableWorkItem } from "../utils/workPlanUtils";
 import { getStatusDisplayConfig } from "../utils/statusUtils";
 import { parseNumericValue } from "../utils/workPlanUtils";

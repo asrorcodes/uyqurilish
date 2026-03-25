@@ -1,7 +1,7 @@
 import { memo, useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { EditableCombobox } from "@/components/common/EditableCombobox";
+import { EditableCombobox } from "@/components/common/editable-combobox";
 import { useWorkCategoriesResourceList } from "@/components/common/work-categories";
 import { useUnits } from "@/hooks/common/useUnits";
 import {
@@ -18,7 +18,7 @@ import {
   Plus,
   Undo2,
 } from "lucide-react";
-import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
+import { FormattedNumberInput } from "@/components/common/formatted-number-input";
 import {
   formatNumber,
   formatNumberWithDecimals,

@@ -18,10 +18,10 @@ import {
   techniqueUpdate,
   techniqueDelete,
 } from "../api/techniqueapi";
-import { DataTable } from "@/components/common/DataTable";
-import { useAppToast } from "@/components/common/Toast";
+import { DataTable } from "@/components/common/data-table";
+import { useAppToast } from "@/components/common/toast";
 import { api } from "@/shared/lib/axios";
-import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
+import { ColumnVisibilityDialog } from "@/components/common/column-visibility-dialog";
 import { useTechniqueColumns } from "../hooks/useTechniqueColumns";
 import { useTechniqueTableConfig } from "../hooks/useTechniqueTableConfig";
 import { useTechnologiesData } from "../hooks/useTechnologiesData";

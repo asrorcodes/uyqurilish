@@ -22,7 +22,7 @@ import {
   confirmExcelImport,
   type ExcelImportReadResponse,
 } from "../api/financeApi";
-import { useAppToast } from "@/components/common/Toast";
+import { useAppToast } from "@/components/common/toast";
 import {
   Table,
   TableBody,

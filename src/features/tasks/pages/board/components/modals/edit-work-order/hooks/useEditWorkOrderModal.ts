@@ -34,7 +34,7 @@ import {
 } from "../api";
 import type { BoardWorkItem } from "../types";
 import { api } from "../api";
-import { useAppToast } from "@/components/common/Toast";
+import { useAppToast } from "@/components/common/toast";
 import { usePermissions } from "@/shared/common/usePermissions";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 

@@ -10,7 +10,7 @@ import { useState, useEffect, useRef, useCallback, Fragment } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import {
   getCounterPartyRequisitions,
   getRequisitionResources,
@@ -21,7 +21,7 @@ import type {
   CounterPartyRequisitionItem,
   RequisitionResourceItem,
 } from "../api/contractorsApi";
-import { useAppToast } from "@/components/common/Toast";
+import { useAppToast } from "@/components/common/toast";
 import { useContractors } from "../hooks/useContractors";
 import { RequestMoneyModal } from "./RequestMoneyModal";
 import { GiveMoneyModal } from "./GiveMoneyModal";

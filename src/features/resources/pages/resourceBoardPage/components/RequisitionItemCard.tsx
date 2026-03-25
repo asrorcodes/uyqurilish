@@ -1,6 +1,6 @@
 import { memo, useMemo, useCallback } from "react";
 import { CheckCircle2, Check, X, Eye } from "lucide-react";
-import { TruncatedTextWithTooltip } from "@/components/common/TruncatedTextWithTooltip";
+import { TruncatedTextWithTooltip } from "@/components/common/truncated-text-with-tooltip";
 import type { ResourceRequisitionItem, ColumnStatus } from "../types";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { formatCurrencyMln } from "@/features/requestMoney/utils/format";

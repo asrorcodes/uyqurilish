@@ -55,7 +55,7 @@ import { useBoardSelection } from "../hooks/useBoardSelection";
 import { useBoardWorkActions } from "../hooks/useBoardWorkActions";
 import { useBoardNotificationDeepLinks } from "../hooks/useBoardNotificationDeepLinks";
 import { boardWorkItemToTableItem } from "../utils/boardTableUtils";
-import { useAppToast } from "@/components/common/Toast";
+import { useAppToast } from "@/components/common/toast";
 import { useBoardHeader } from "../context/BoardHeaderContext";
 import { BoardErrorState, BoardModalChunkFallback } from "./ui";
 

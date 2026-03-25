@@ -4,7 +4,7 @@
 import { useMemo } from "react";
 import { Input } from "@/components/ui/input";
 import { Star, Eye, Upload, Check, X, Trash2 } from "lucide-react";
-import type { DataTableConfig } from "@/components/common/DataTable/types";
+import type { DataTableConfig } from "@/components/common/data-table/types";
 import type { TechniqueItem, TechniqueCreateRequest } from "../types/techniqueTypes";
 
 const NUM_CELL = (v: unknown) => (

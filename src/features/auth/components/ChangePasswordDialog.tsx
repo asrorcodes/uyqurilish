@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { authApi } from '../api/authApi';
-import { useAppToast } from '@/components/common/Toast';
+import { useAppToast } from '@/components/common/toast';
 
 interface ChangePasswordDialogProps {
   open: boolean;

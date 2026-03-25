@@ -14,7 +14,7 @@ import type {
   BoardStatus,
   MoveToProgressRequest,
 } from "../types";
-import { useAppToast } from "@/components/common/Toast";
+import { useAppToast } from "@/components/common/toast";
 import { useBoardDataQuery, boardDataKeys } from "./useBoardDataQuery";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 

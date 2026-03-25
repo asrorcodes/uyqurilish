@@ -1,8 +1,8 @@
 import { memo } from "react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { EditableCombobox } from "@/components/common/EditableCombobox";
-import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
+import { EditableCombobox } from "@/components/common/editable-combobox";
+import { FormattedNumberInput } from "@/components/common/formatted-number-input";
 
 export interface CreateWorkDetailsSidebarForm {
   buildingId: string;
