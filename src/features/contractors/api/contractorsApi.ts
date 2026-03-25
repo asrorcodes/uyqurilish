@@ -288,13 +288,14 @@ export const getCounterPartyRequisitions = async (
 // GET - Requisition resources (dropdown ochilganda)
 export const getRequisitionResources = async (
   requisitionId: number,
+  counterpartyId: number,
   params: RequisitionResourcesParams = {},
 ): Promise<RequisitionResourcesResponse> => {
   const query = new URLSearchParams();
   if (params.page !== undefined) query.append("page", String(params.page));
   if (params.size !== undefined) query.append("size", String(params.size));
   const res = await api.get<RequisitionResourcesResponse>(
-    `/supplier/counterparties/requisitions/${requisitionId}/resources?${query.toString()}`,
+    `/supplier/counterparties/${counterpartyId}/requisitions/${requisitionId}/resources?${query.toString()}`,
   );
   return res.data;
 };
