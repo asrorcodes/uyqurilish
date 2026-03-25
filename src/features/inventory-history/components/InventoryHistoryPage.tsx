@@ -8,15 +8,15 @@ import type {
   DataTableColumn,
   DataTableConfig,
 } from "@/components/common/data-table/types";
-import { useInventarTarixiFilters } from "../hooks/useInventarTarixiFilters";
-import { InventarTarixiFilters } from "./InventarTarixiFilters";
+import { useInventoryHistoryFilters } from "../hooks/useInventoryHistoryFilters";
+import { InventoryHistoryFilters } from "./InventoryHistoryFilters";
 import { useContractors } from "@/features/contractors/hooks/useContractors";
-import { InventarTarixiImportExcelDialog } from "./InventarTarixiImportExcelDialog";
+import { InventoryHistoryImportExcelDialog } from "./InventoryHistoryImportExcelDialog";
 import {
-  inventarTarixiGet,
-  inventarTarixiExportExcel,
-} from "../api/inventarTarixiApi";
-import type { InventarTarixiItem } from "../types/index";
+  inventoryHistoryGet,
+  inventoryHistoryExportExcel,
+} from "../api/inventoryHistoryApi";
+import type { InventoryHistoryItem } from "../types/index";
 
 const fmt = (v: number | null | undefined) => {
   if (v == null) return "-";
@@ -41,7 +41,7 @@ const fmtDate = (v: string | null | undefined) => {
 
 const PAGE_SIZE = 30;
 
-const InventarTarixiPage = () => {
+const InventoryHistoryPage = () => {
   const toast = useAppToast();
   const filtersRef = useRef<HTMLDivElement>(null);
   const tableHeight = useDynamicHeight(
@@ -49,18 +49,18 @@ const InventarTarixiPage = () => {
     { minHeight: 400, topOffset: 30 },
   );
 
-  const filters = useInventarTarixiFilters();
+  const filters = useInventoryHistoryFilters();
   const { buildings } = useUserBuildings();
   const { contractors } = useContractors({ size: 1000 });
 
-  const [items, setItems] = useState<InventarTarixiItem[]>([]);
+  const [items, setItems] = useState<InventoryHistoryItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const observerRef = useRef<HTMLDivElement>(null);
-  const itemsRef = useRef<InventarTarixiItem[]>([]);
+  const itemsRef = useRef<InventoryHistoryItem[]>([]);
 
   useEffect(() => {
     itemsRef.current = items;
@@ -68,8 +68,8 @@ const InventarTarixiPage = () => {
 
   const [importDialogOpen, setImportDialogOpen] = useState(false);
 
-  const tableConfig = useMemo((): DataTableConfig<InventarTarixiItem> => {
-    const cols: DataTableColumn<InventarTarixiItem>[] = [
+  const tableConfig = useMemo((): DataTableConfig<InventoryHistoryItem> => {
+    const cols: DataTableColumn<InventoryHistoryItem>[] = [
       {
         id: "date",
         label: "Сана",
@@ -224,7 +224,7 @@ const InventarTarixiPage = () => {
       }
 
       try {
-        const res = await inventarTarixiGet({
+        const res = await inventoryHistoryGet({
           page: pageNum,
           size: PAGE_SIZE,
           search: filters.search || undefined,
@@ -299,7 +299,7 @@ const InventarTarixiPage = () => {
 
   const handleExportExcel = useCallback(async () => {
     try {
-      await inventarTarixiExportExcel({
+      await inventoryHistoryExportExcel({
         search: filters.search || undefined,
         buildingIds:
           filters.filterBuildingIds.length > 0
@@ -324,7 +324,7 @@ const InventarTarixiPage = () => {
         ref={filtersRef}
         className="flex-shrink-0 w-full sticky top-0 z-10 bg-white"
       >
-        <InventarTarixiFilters
+        <InventoryHistoryFilters
           search={filters.search}
           onSearchChange={filters.setSearch}
           filterBuildingIds={filters.filterBuildingIds}
@@ -369,7 +369,7 @@ const InventarTarixiPage = () => {
             <DataTable
               data={items}
               config={tableConfig}
-              storageKey="inventar-tarixi-table-widths"
+              storageKey="inventory-history-table-widths"
             />
 
             {hasMore && (
@@ -389,13 +389,19 @@ const InventarTarixiPage = () => {
         )}
       </div>
 
-      <InventarTarixiImportExcelDialog
+      <InventoryHistoryImportExcelDialog
         open={importDialogOpen}
         onOpenChange={setImportDialogOpen}
         onSuccess={refetch}
+        buildings={buildings}
+        defaultBuildingId={
+          filters.filterBuildingIds.length > 0
+            ? filters.filterBuildingIds[0]
+            : null
+        }
       />
     </div>
   );
 };
 
-export default InventarTarixiPage;
+export default InventoryHistoryPage;

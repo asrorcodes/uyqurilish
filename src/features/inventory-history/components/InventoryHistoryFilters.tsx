@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { MultiSelectEditableCombobox } from "@/components/common/multi-select-editable-combobox";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 
-interface InventarTarixiFiltersProps {
+interface InventoryHistoryFiltersProps {
   search: string;
   onSearchChange: (value: string) => void;
   filterBuildingIds: number[];
@@ -23,7 +23,7 @@ interface InventarTarixiFiltersProps {
   onExportExcelClick?: () => void;
 }
 
-export const InventarTarixiFilters = ({
+export const InventoryHistoryFilters = ({
   search,
   onSearchChange,
   filterBuildingIds,
@@ -40,7 +40,7 @@ export const InventarTarixiFilters = ({
   buildings,
   onImportExcelClick,
   onExportExcelClick,
-}: InventarTarixiFiltersProps) => {
+}: InventoryHistoryFiltersProps) => {
   const { user } = useAuthStore();
   const isAdmin = user?.roles?.includes("ADMIN");
 
@@ -66,7 +66,7 @@ export const InventarTarixiFilters = ({
               type="date"
               value={filterFrom}
               onChange={(e) => onFilterFromChange(e.target.value)}
-              className="h-9 text-xs w-[130px]"
+              className="h-9 text-xs w-[140px]"
               title="Дан"
             />
             <span className="text-gray-400">-</span>
@@ -74,7 +74,7 @@ export const InventarTarixiFilters = ({
               type="date"
               value={filterTo}
               onChange={(e) => onFilterToChange(e.target.value)}
-              className="h-9 text-xs w-[130px]"
+              className="h-9 text-xs w-[140px]"
               title="Гача"
             />
           </div>
@@ -95,7 +95,7 @@ export const InventarTarixiFilters = ({
             />
           </div>
 
-          <div className="w-[140px] flex-shrink-0">
+          <div className="w-[150px] flex-shrink-0">
             <MultiSelectEditableCombobox
               values={filterCounterPartyIds.map(String)}
               options={counterparties.map((c) => ({
@@ -123,8 +123,7 @@ export const InventarTarixiFilters = ({
           )}
 
           <div className="flex-1" />
-
-          {isAdmin && onImportExcelClick && (
+          {isAdmin && onExportExcelClick && (
             <Button
               variant="outline"
               onClick={onImportExcelClick}
@@ -134,17 +133,19 @@ export const InventarTarixiFilters = ({
               <span className="hidden sm:inline">Excel экспорт</span>
             </Button>
           )}
-
-          {isAdmin && onExportExcelClick && (
+          {isAdmin && onImportExcelClick && (
             <Button
               variant="outline"
               onClick={onExportExcelClick}
+              
               className="flex items-center gap-2 h-9 px-4 shadow-sm flex-shrink-0 text-[#107c10] border-[#107c10] hover:bg-green-50"
             >
               <Upload size={18} className="rotate-180" />
               <span className="hidden sm:inline">Excel импорт</span>
             </Button>
           )}
+
+         
         </div>
       </div>
     </div>

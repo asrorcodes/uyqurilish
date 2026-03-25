@@ -1,16 +1,16 @@
 import { api } from "@/shared/lib/axios";
 import type {
-  InventarTarixiResponse,
-  InventarTarixiParams,
+  InventoryHistoryResponse,
+  InventoryHistoryParams,
 } from "../types/index";
 
 // ======================================
 // INVENTAR TARIXI API — GET /inventories/resources
 // ======================================
 
-export const inventarTarixiGet = async (
-  params: InventarTarixiParams,
-): Promise<InventarTarixiResponse> => {
+export const inventoryHistoryGet = async (
+  params: InventoryHistoryParams,
+): Promise<InventoryHistoryResponse> => {
   const query = new URLSearchParams();
 
   query.append("page", String(params.page ?? 0));
@@ -36,7 +36,7 @@ export const inventarTarixiGet = async (
     params.sort.forEach((s) => query.append("sort", s));
   }
 
-  const res = await api.get<InventarTarixiResponse>(
+  const res = await api.get<InventoryHistoryResponse>(
     `/inventories/resources?${query.toString()}`,
   );
   return res.data;
@@ -46,9 +46,9 @@ export const inventarTarixiGet = async (
 // EXCEL EXPORT
 // ======================================
 
-export const inventarTarixiExportExcel = async (
-  params: InventarTarixiParams,
-  fileName: string = "inventar-tarixi.xlsx",
+export const inventoryHistoryExportExcel = async (
+  params: InventoryHistoryParams,
+  fileName: string = "inventory-history.xlsx",
 ): Promise<void> => {
   const query = new URLSearchParams();
 
@@ -85,7 +85,7 @@ export const inventarTarixiExportExcel = async (
 // EXCEL IMPORT
 // ======================================
 
-export interface InventarExcelImportReadResponse {
+export interface InventoryHistoryExcelImportReadResponse {
   data: {
     token: string;
     cells: any[][];
@@ -96,12 +96,12 @@ export interface InventarExcelImportReadResponse {
   time: string;
 }
 
-export const inventarTarixiReadExcel = async (
+export const inventoryHistoryReadExcel = async (
   file: File,
-): Promise<InventarExcelImportReadResponse> => {
+): Promise<InventoryHistoryExcelImportReadResponse> => {
   const formData = new FormData();
   formData.append("file", file);
-  const res = await api.post<InventarExcelImportReadResponse>(
+  const res = await api.post<InventoryHistoryExcelImportReadResponse>(
     "/inventories/resources/excels/reads",
     formData,
     { headers: { "Content-Type": "multipart/form-data" } },
@@ -109,9 +109,15 @@ export const inventarTarixiReadExcel = async (
   return res.data;
 };
 
-export const inventarTarixiConfirmExcel = async (
+export const inventoryHistoryConfirmExcel = async (
   token: string,
+  sourceId: number,
 ): Promise<any> => {
-  const res = await api.post("/inventories/resources/excel/confirm", { token });
+  // Back-end a'zgarishlari bo'lmasligi uchun bir vaqtning o'zida ikkala formatni ham jo'natyapmiz.
+  const res = await api.post("/inventories/resources/excel/confirm", {
+    token,
+    sourceId,
+    buildingId: sourceId,
+  });
   return res.data;
 };

@@ -25,4 +25,4 @@ export { default as AdminsPage } from "@/features/admins/components/AdminsPage";
 export { default as TariffsPage } from "@/features/tariffs/components/TariffsPage";
 export { default as StaffsPage } from "@/features/accountants/components/StaffsPage";
 export { default as RequestMoneyPage } from "@/features/requestMoney/components/RequestMoney";
-export { default as InventarTarixiPage } from "@/features/inventar-tarixi/components/InventarTarixiPage";
+export { default as InventoryHistoryPage } from "@/features/inventory-history/components/InventoryHistoryPage";

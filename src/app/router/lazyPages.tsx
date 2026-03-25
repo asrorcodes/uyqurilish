@@ -86,8 +86,8 @@ export const LazyContractorDetailPage = lazy(
 export const LazySettingsPage = lazy(
   () => import("@/features/settings/components/SettingsPage"),
 );
-export const LazyInventarTarixiPage = lazy(
-  () => import("@/features/inventar-tarixi/components/InventarTarixiPage"),
+export const LazyInventoryHistoryPage = lazy(
+  () => import("@/features/inventory-history/components/InventoryHistoryPage"),
 );
 export const LazyLoginPage = lazy(
   () => import("@/features/auth/components/LoginPage"),

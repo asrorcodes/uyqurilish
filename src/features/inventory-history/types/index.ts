@@ -1,6 +1,6 @@
-// InventarTarixi - haqiqiy API response tipiga qarab
+// Types aligned with the inventory history API response.
 
-export interface InventarTarixiItem {
+export interface InventoryHistoryItem {
   id: number;
   date: string;
   resourceType: string;
@@ -14,22 +14,22 @@ export interface InventarTarixiItem {
   counterparty: string | null;
 }
 
-export interface InventarTarixiMetadata {
+export interface InventoryHistoryMetadata {
   page?: number;
   size?: number;
   total?: number;
   [key: string]: any;
 }
 
-export interface InventarTarixiResponse {
-  data: InventarTarixiItem[];
+export interface InventoryHistoryResponse {
+  data: InventoryHistoryItem[];
   message: string | null;
   statusCode: number;
-  metadata: InventarTarixiMetadata;
+  metadata: InventoryHistoryMetadata;
   time?: string;
 }
 
-export interface InventarTarixiParams {
+export interface InventoryHistoryParams {
   page?: number;
   size?: number;
   search?: string;

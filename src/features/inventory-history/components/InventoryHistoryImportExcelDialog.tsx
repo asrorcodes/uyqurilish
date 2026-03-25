@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -9,11 +9,19 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Loader2, Upload, File as FileIcon } from "lucide-react";
+import { Label } from "@/components/ui/label";
 import {
-  inventarTarixiReadExcel,
-  inventarTarixiConfirmExcel,
-  type InventarExcelImportReadResponse,
-} from "../api/inventarTarixiApi";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  inventoryHistoryReadExcel,
+  inventoryHistoryConfirmExcel,
+  type InventoryHistoryExcelImportReadResponse,
+} from "../api/inventoryHistoryApi";
 import { useAppToast } from "@/components/common/toast";
 import {
   Table,
@@ -26,42 +34,54 @@ import {
 
 const EXCEL_COLUMNS = [
   "Сана",
-  "Tovar nomi",
-  "SKU",
-  "Birligi",
-  "Hajmi",
-  "Narxi",
-  "Summa",
-  "Izoh",
-  "Ta'minotchi",
-  "Kontragent",
+  "Товар номи",
+  "Код",
+  "Бирлиги",
+  "Миқдори",
+  "Нархи",
+  "Сумма",
+  "Изоҳ",
+  "Таъминотчи",
+  "Контрагент",
 ];
 
-interface InventarTarixiImportExcelDialogProps {
+interface InventoryHistoryImportExcelDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess: () => void;
+  buildings: Array<{ id: number; name: string }>;
+  defaultBuildingId?: number | null;
 }
 
-export const InventarTarixiImportExcelDialog = ({
+export const InventoryHistoryImportExcelDialog = ({
   open,
   onOpenChange,
   onSuccess,
-}: InventarTarixiImportExcelDialogProps) => {
+  buildings,
+  defaultBuildingId = null,
+}: InventoryHistoryImportExcelDialogProps) => {
   const toast = useAppToast();
   const [file, setFile] = useState<File | null>(null);
   const [isReading, setIsReading] = useState(false);
   const [readResult, setReadResult] = useState<
-    InventarExcelImportReadResponse["data"] | null
+    InventoryHistoryExcelImportReadResponse["data"] | null
   >(null);
   const [isConfirming, setIsConfirming] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [buildingId, setBuildingId] = useState<number | null>(
+    defaultBuildingId,
+  );
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (open) setBuildingId(defaultBuildingId);
+  }, [open, defaultBuildingId]);
 
   const handleOpenChange = (newOpen: boolean) => {
     if (!newOpen) {
       setFile(null);
       setReadResult(null);
+      setBuildingId(null);
     }
     onOpenChange(newOpen);
   };
@@ -102,9 +122,13 @@ export const InventarTarixiImportExcelDialog = ({
       toast.error("Хатолик", "Илтимос, файлни танланг");
       return;
     }
+    if (!buildingId) {
+      toast.error("Хатолик", "Илтимос, объектни танланг");
+      return;
+    }
     setIsReading(true);
     try {
-      const response = await inventarTarixiReadExcel(file);
+      const response = await inventoryHistoryReadExcel(file);
       setReadResult(response.data);
       toast.success("Муваффақиятли", "Файл муваффақиятли ўқилди");
     } catch (error: any) {
@@ -119,10 +143,10 @@ export const InventarTarixiImportExcelDialog = ({
   };
 
   const handleConfirmExcel = async () => {
-    if (!readResult?.token) return;
+    if (!readResult?.token || !buildingId) return;
     setIsConfirming(true);
     try {
-      await inventarTarixiConfirmExcel(readResult.token);
+      await inventoryHistoryConfirmExcel(readResult.token, buildingId);
       toast.success("Муваффақиятли", "Маълумотлар сақланди");
       onSuccess();
       handleOpenChange(false);
@@ -149,7 +173,8 @@ export const InventarTarixiImportExcelDialog = ({
         <DialogHeader>
           <DialogTitle>Excel файлни импорт қилиш</DialogTitle>
           <DialogDescription>
-            Excel файлни танланг, сўнг «Ўқиш» тугмасини босинг.
+            Объектни ва Excel файлни танланг, сўнг "Ўқиш" тугмасини
+            босинг.
           </DialogDescription>
         </DialogHeader>
 
@@ -158,6 +183,25 @@ export const InventarTarixiImportExcelDialog = ({
             readResult ? "flex-1 min-h-0 space-y-4 pr-2" : "space-y-4"
           }`}
         >
+          <div className="space-y-2 shrink-0">
+            <Label>Объект</Label>
+            <Select
+              value={buildingId?.toString()}
+              onValueChange={(val) => setBuildingId(Number(val))}
+            >
+              <SelectTrigger className="w-full h-10">
+                <SelectValue placeholder="Объектни танланг" />
+              </SelectTrigger>
+              <SelectContent>
+                {buildings.map((b) => (
+                  <SelectItem key={b.id} value={b.id.toString()}>
+                    {b.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
           {!readResult ? (
             <div className="space-y-2">
               <div

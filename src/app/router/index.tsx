@@ -31,7 +31,7 @@ import {
   LazyContractorsPage,
   LazyContractorDetailPage,
   LazySettingsPage,
-  LazyInventarTarixiPage,
+  LazyInventoryHistoryPage,
   LazyLoginPage,
 } from "./lazyPages";
 
@@ -267,7 +267,7 @@ export const router = createBrowserRouter(
               path: "inventory-history",
               element: (
                 <RouteSuspense>
-                  <LazyInventarTarixiPage />
+                  <LazyInventoryHistoryPage />
                 </RouteSuspense>
               ),
             },

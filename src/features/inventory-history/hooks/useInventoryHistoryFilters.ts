@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 
-interface InventarTarixiFiltersState {
+interface InventoryHistoryFiltersState {
   search: string;
   filterBuildingIds: number[];
   filterCounterPartyIds: number[];
@@ -8,9 +8,9 @@ interface InventarTarixiFiltersState {
   filterTo: string;
 }
 
-const STORAGE_KEY = "inventar-tarixi-filters";
+const STORAGE_KEY = "inventory-history-filters";
 
-const getInitialFilters = (): InventarTarixiFiltersState => {
+const getInitialFilters = (): InventoryHistoryFiltersState => {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
@@ -39,7 +39,7 @@ const getInitialFilters = (): InventarTarixiFiltersState => {
   };
 };
 
-export const useInventarTarixiFilters = () => {
+export const useInventoryHistoryFilters = () => {
   const initial = getInitialFilters();
 
   const [search, setSearch] = useState(initial.search);
