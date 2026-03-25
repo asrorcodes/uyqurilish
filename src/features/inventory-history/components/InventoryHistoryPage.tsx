@@ -59,6 +59,9 @@ const InventoryHistoryPage = () => {
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sorts, setSorts] = useState<
+    Array<{ field: string; direction: "asc" | "desc" }>
+  >([]);
   const observerRef = useRef<HTMLDivElement>(null);
   const itemsRef = useRef<InventoryHistoryItem[]>([]);
 
@@ -88,7 +91,7 @@ const InventoryHistoryPage = () => {
         label: "Товар номи",
         accessor: "resourceType",
         width: 18,
-        sortable: true,
+        sortable: false,
         editable: false,
         render: (value: string) => (
           <div
@@ -104,6 +107,7 @@ const InventoryHistoryPage = () => {
         label: "Код",
         accessor: "code",
         width: 9,
+        sortable: false,
         editable: false,
         render: (value: string) => (
           <span className="text-sm text-gray-600 whitespace-nowrap">
@@ -116,6 +120,7 @@ const InventoryHistoryPage = () => {
         label: "Бирлиги",
         accessor: "unit",
         width: 6,
+        sortable: false,
         editable: false,
         render: (value: string) => (
           <span className="text-sm text-gray-600">{value || "-"}</span>
@@ -165,6 +170,7 @@ const InventoryHistoryPage = () => {
         label: "Изоҳ",
         accessor: "comment",
         width: 12,
+        sortable: false,
         editable: false,
         render: (value: string) => (
           <div
@@ -180,6 +186,7 @@ const InventoryHistoryPage = () => {
         label: "Таъминотчи",
         accessor: "supplier",
         width: 12,
+        sortable: false,
         editable: false,
         render: (value: string) => (
           <div
@@ -195,6 +202,7 @@ const InventoryHistoryPage = () => {
         label: "Контрагент",
         accessor: "counterparty",
         width: 12,
+        sortable: false,
         editable: false,
         render: (value: string) => (
           <div
@@ -212,6 +220,7 @@ const InventoryHistoryPage = () => {
       actions: [],
       enableSelection: false,
       enablePagination: false,
+      onSortChange: setSorts,
     };
   }, []);
 
@@ -238,6 +247,10 @@ const InventoryHistoryPage = () => {
               : undefined,
           from: filters.filterFrom || undefined,
           to: filters.filterTo || undefined,
+          sort:
+            sorts.length > 0
+              ? sorts.map((s) => `${s.field},${s.direction}`)
+              : undefined,
         });
 
         const newItems = res.data || [];
@@ -272,6 +285,7 @@ const InventoryHistoryPage = () => {
       filters.filterCounterPartyIds,
       filters.filterFrom,
       filters.filterTo,
+      sorts,
     ],
   );
 
@@ -369,6 +383,7 @@ const InventoryHistoryPage = () => {
             <DataTable
               data={items}
               config={tableConfig}
+              currentSorts={sorts}
               storageKey="inventory-history-table-widths"
             />
 
