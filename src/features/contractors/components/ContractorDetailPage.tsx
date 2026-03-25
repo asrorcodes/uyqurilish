@@ -146,7 +146,7 @@ const ContractorDetailPage = () => {
       setExpandedIndex(index);
       const rid = item.id;
       setLoadingResourcesId(rid);
-      getRequisitionResources(rid, { page: 0, size: 500 })
+      getRequisitionResources(rid, Number(id), { page: 0, size: 500 })
         .then((res) => {
           setResourcesByRequisitionId((prev) => ({
             ...prev,

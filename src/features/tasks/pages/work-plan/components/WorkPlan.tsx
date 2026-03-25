@@ -146,9 +146,11 @@ const WorkPlan = ({
   // Hooks
   const toast = useAppToast();
   const { buildings } = useUserBuildings();
-  // Agar obyekt tanlangan bo'lsa, фақат шу obyekt бўлимлари; aks holda barcha бўлимлар
   const { buildingSection } = useBuildingSection(
     selectedBuilding.length > 0 ? Number(selectedBuilding[0]) : null,
+  );
+  const { buildingSection: dialogBuildingSection } = useBuildingSection(
+    dialogSelectedBuilding ? Number(dialogSelectedBuilding) : null,
   );
   const {
     categories: categoriesForOptions,
@@ -609,7 +611,6 @@ const WorkPlan = ({
             }
           }}
           selectedBuilding={dialogSelectedBuilding}
-          hideBuildingSelect={dialogSelectedBuilding != null}
           onBuildingChange={(value) => {
             setDialogSelectedBuilding(value);
             // Obyekt o'zgarganda bo'lim tanlovini tozalash
@@ -619,7 +620,7 @@ const WorkPlan = ({
           onSectionChange={setDialogSelectedSection}
           onContinue={handleContinueStep1}
           buildings={buildings}
-          buildingSection={buildingSection}
+          buildingSection={dialogBuildingSection}
         />
       </Suspense>
 
@@ -647,7 +648,7 @@ const WorkPlan = ({
           uploadLoading={excelUploadLoading}
           error={excelReadError}
           onUpload={handleConfirmExcel}
-          buildingSection={buildingSection}
+          buildingSection={dialogBuildingSection}
           buildings={buildings}
         />
       </Suspense>
