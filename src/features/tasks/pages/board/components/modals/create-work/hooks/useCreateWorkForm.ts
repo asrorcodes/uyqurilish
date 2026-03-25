@@ -8,7 +8,7 @@ import {
 import { getWorkTypes, type WorkType } from "../api";
 import { createWork, type CreateWorkRequest } from "../api";
 import { getBuildingSectionsByBuildingId } from "@/shared/common/buildingSectionApi";
-import { getWorkCategories } from "@/shared/common/categoriesApi";
+import { getAllWorkCategories } from "@/components/common/work-categories";
 import { useUnitsQuery } from "./index";
 import { useWorkOrderResourcePoolingForRequest } from "./useWorkOrderResourcePoolingForRequest";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
@@ -114,10 +114,10 @@ export function useCreateWorkForm({
       setLoading(true);
       try {
         const [catRes, wtRes] = await Promise.all([
-          getWorkCategories({ page: 0, size: 1000 }),
+          getAllWorkCategories(),
           getWorkTypes({ size: WORK_TYPES_FETCH_SIZE }),
         ]);
-        const nextCategories = catRes.data || [];
+        const nextCategories = catRes || [];
         const nextWorkTypes = wtRes.data || [];
 
         createWorkLookupCache = {

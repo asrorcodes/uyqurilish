@@ -1,7 +1,7 @@
 import {
-  getWorkCategories,
+  getAllWorkCategories,
   type WorkCategoryItem,
-} from "@/shared/common/categoriesApi";
+} from "@/components/common/work-categories";
 import { useEffect, useState } from "react";
 
 export const useWorkCategory = () => {
@@ -12,11 +12,8 @@ export const useWorkCategory = () => {
   useEffect(() => {
     const fetchWorkCategories = async () => {
       try {
-        const res = await getWorkCategories({
-          page: 0,
-          size: 10,
-        });
-        setWorkCategory(res.data);
+        const res = await getAllWorkCategories();
+        setWorkCategory(res);
       } catch (err: any) {
         setError(err.message || "Хатолик юз берди");
       } finally {

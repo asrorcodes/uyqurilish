@@ -13,7 +13,7 @@ import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { DataTree } from "@/components/common/TreeTable";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
 import { useBuildingSection } from "@/hooks/common/useBuildingSection";
-import { useWorkCategoriesCommon } from "@/hooks/common/useWorkCategoriesCommon";
+import { useWorkCategoriesInfiniteCommon } from "@/hooks/common/useWorkCategoriesCommon";
 import { useWorksRequired, useWorkTypeUnits } from "../hooks/useWorkPlan";
 import { useAppToast } from "@/components/common/Toast";
 import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
@@ -121,8 +121,10 @@ const WorkPlan = ({
   const [selectedCategory, setSelectedCategory] = useState<string[]>([]);
   const [selectedStatus, setSelectedStatus] = useState<string[]>([]);
   const [search, setSearch] = useState<string>("");
+  const [categoryFilterSearch, setCategoryFilterSearch] = useState("");
   /** API uchun — har tugma bosilishida emas, 400ms keyin */
   const debouncedSearch = useDebounce(search, 400);
+  const debouncedCategoryFilterSearch = useDebounce(categoryFilterSearch, 400);
   const [dateFrom, setDateFrom] = useState<string>("");
   const [dateTo, setDateTo] = useState<string>("");
   // Dialog uchun alohida state'lar (sahifadagi filterlarga ta'sir qilmasligi uchun)
@@ -148,14 +150,25 @@ const WorkPlan = ({
   const { buildingSection } = useBuildingSection(
     selectedBuilding.length > 0 ? Number(selectedBuilding[0]) : null,
   );
-  const { categoriesAll } = useWorkCategoriesCommon();
+  const {
+    categories: categoriesForOptions,
+    hasNextPage: categoriesHasMore,
+    isFetchingNextPage: categoriesLoadingMore,
+    fetchNextPage: fetchCategoriesNextPage,
+  } = useWorkCategoriesInfiniteCommon(debouncedCategoryFilterSearch);
   const { units } = useWorkTypeUnits();
+
+  const handleCategoriesLoadMore = useCallback(() => {
+    if (categoriesHasMore && !categoriesLoadingMore) {
+      void fetchCategoriesNextPage();
+    }
+  }, [categoriesHasMore, categoriesLoadingMore, fetchCategoriesNextPage]);
 
   // Custom hooks
   const { isPtoUser, isForemanUser, isAdmin, isReadOnly, ensureCanModify } =
     useWorkPlanRoles();
   const { categoryOptions, unitOptions } = useWorkPlanOptions({
-    categoriesAll,
+    categoriesAll: categoriesForOptions,
     units,
   });
   const modals = useWorkPlanModals();
@@ -470,7 +483,11 @@ const WorkPlan = ({
           onStatusChange={setSelectedStatus}
           buildings={buildings}
           buildingSection={buildingSection}
-          categoriesAll={categoriesAll}
+          categoriesAll={categoriesForOptions}
+          categoriesHasMore={Boolean(categoriesHasMore)}
+          categoriesLoadingMore={categoriesLoadingMore}
+          onCategoriesLoadMore={handleCategoriesLoadMore}
+          onCategorySearchChange={setCategoryFilterSearch}
           onImportClick={() => {
             if (!ensureCanModify()) return;
             // Agar bo'lim sahifasidan kelgan bo'lsak yoki filtrlarda бўлим allaqachon tanlangan bo'lsa,

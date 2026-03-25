@@ -38,6 +38,7 @@ export function MultiSelectEditableCombobox({
   const [open, setOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const lastLoadMoreAtRef = useRef(0);
 
   // Reset search when closing
   useEffect(() => {
@@ -93,13 +94,20 @@ export function MultiSelectEditableCombobox({
 
   const handleListScroll = (e: UIEvent<HTMLDivElement>) => {
     if (!hasMore || isLoadingMore || !onLoadMore) return;
-    const target = e.currentTarget;
+    const target =
+      e.target instanceof HTMLElement ? e.target : e.currentTarget;
     const thresholdPx = 24;
+    const hasScrollableArea = target.scrollHeight > target.clientHeight + 1;
+    if (!hasScrollableArea) return;
+
     const isNearBottom =
       target.scrollTop + target.clientHeight >= target.scrollHeight - thresholdPx;
-    if (isNearBottom) {
-      onLoadMore();
-    }
+    // Scroll hali boshlanmagan (0) holatda auto-trigger bo'lmasin
+    if (!isNearBottom || target.scrollTop < 8) return;
+    const now = Date.now();
+    if (now - lastLoadMoreAtRef.current < 450) return;
+    lastLoadMoreAtRef.current = now;
+    onLoadMore();
   };
 
   return (

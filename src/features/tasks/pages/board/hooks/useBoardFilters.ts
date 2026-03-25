@@ -1,6 +1,5 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { buildingsGet } from '@/features/objects/api/buildingApi';
-import { getWorkCategories } from '@/shared/common/categoriesApi';
 import { getBrigadirs } from '../../work-plan/api/workplanApi';
 import { units } from '@/shared/common/unitsApi';
 import type { BuildingItem } from '@/features/employees/types';
@@ -30,26 +29,6 @@ export const useBuildings = (forWarehouseman?: boolean) => {
       return res.data;
     },
     staleTime: 10 * 60 * 1000, // 10 minut - buildings kam o'zgaradi
-  });
-};
-
-export const useWorkCategoriesInfinite = (search?: string) => {
-  return useInfiniteQuery({
-    queryKey: [...boardFilterKeys.categories(), 'infinite', search?.trim() || ''],
-    initialPageParam: 0,
-    queryFn: async ({ pageParam }) => {
-      const res = await getWorkCategories({
-        page: pageParam,
-        search: search?.trim() || undefined,
-      });
-      return res;
-    },
-    getNextPageParam: (lastPage) => {
-      const { page, size, total } = lastPage.metadata;
-      const nextPage = page + 1;
-      return nextPage * size < total ? nextPage : undefined;
-    },
-    staleTime: 10 * 60 * 1000,
   });
 };
 

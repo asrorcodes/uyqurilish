@@ -5,7 +5,7 @@
 import { useState, useMemo, useCallback, useRef, useEffect, memo } from "react";
 import { Loader2 } from "lucide-react";
 import { updateFavorite } from "@/features/resources/api/favoritesApi";
-import { useWorkCategoriesCommon } from "@/hooks/common/useWorkCategoriesCommon";
+import { useWorkCategoriesResourceList } from "@/components/common/work-categories";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
 import { useUnits } from "@/hooks/common/useUnits";
 import type {
@@ -97,7 +97,7 @@ const Materials = memo(function Materials({
     }
   }, [isPTO, buildingId, handleBuildingChange]);
 
-  const { categoriesAll } = useWorkCategoriesCommon();
+  const { categoriesAll } = useWorkCategoriesResourceList();
   const { buildings } = useUserBuildings();
   const { unit } = useUnits();
 

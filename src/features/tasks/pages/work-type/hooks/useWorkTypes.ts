@@ -15,7 +15,7 @@ import type {
   UnitItem,
   CategoryItem,
 } from "../types/workType";
-import { getWorkCategories } from "@/shared/common/categoriesApi";
+import { getAllWorkCategories } from "@/components/common/work-categories";
 
 const workTypesQueryKey = (params: Omit<WorkTypesParams, "page">) =>
   [
@@ -187,11 +187,8 @@ export const useCategories = () => {
       setLoading(true);
       setError(null);
       try {
-        const res = await getWorkCategories({
-          page: 0,
-          size: 10,
-        });
-        setCategories(res.data || []);
+        const res = await getAllWorkCategories();
+        setCategories(res || []);
       } catch (err: any) {
         console.error("Categories API Error:", err);
         setError(err.message || "Категорияларни юклашда хатолик");

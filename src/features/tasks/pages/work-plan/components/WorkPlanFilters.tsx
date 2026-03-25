@@ -9,6 +9,7 @@ import { Download, Upload, Plus, Settings2, Calendar } from "lucide-react";
 import { STATUS_OPTIONS } from "../utils/statusUtils";
 import { TablePagination } from "@/components/common/TablePagination";
 import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
+import { WorkCategoryMultiSelectField } from "@/components/common/work-categories";
 import { EditableCombobox } from "@/components/common/EditableCombobox";
 import { useState, useMemo, memo } from "react";
 
@@ -30,6 +31,10 @@ interface WorkPlanFiltersProps {
   buildings: any[];
   buildingSection: any[];
   categoriesAll: any[];
+  categoriesHasMore?: boolean;
+  categoriesLoadingMore?: boolean;
+  onCategoriesLoadMore?: () => void;
+  onCategorySearchChange?: (value: string) => void;
   onImportClick: () => void;
   onExportClick: () => void;
   onAddNewClick: () => void;
@@ -65,6 +70,10 @@ const WorkPlanFiltersInner = ({
   buildings,
   buildingSection,
   categoriesAll,
+  categoriesHasMore = false,
+  categoriesLoadingMore = false,
+  onCategoriesLoadMore,
+  onCategorySearchChange,
   onImportClick,
   onExportClick,
   onAddNewClick,
@@ -115,15 +124,6 @@ const WorkPlanFiltersInner = ({
     [buildingSection],
   );
 
-  const categoryOptions = useMemo(
-    () =>
-      categoriesAll.map((category: any) => ({
-        label: category.name,
-        value: String(category.id),
-      })),
-    [categoriesAll],
-  );
-
   const statusOptions = useMemo(
     () =>
       STATUS_OPTIONS.map((status) => ({
@@ -171,17 +171,17 @@ const WorkPlanFiltersInner = ({
           </div>
         )}
 
-        <div className="w-[130px]">
-          <MultiSelectEditableCombobox
-            values={selectedCategory}
-            options={categoryOptions}
-            onChange={onCategoryChange}
-            placeholder="Категория"
-            searchPlaceholder="Қидириш..."
-            emptyMessage="Натижа топилмади"
-            allowCustomValue={false}
-          />
-        </div>
+        <WorkCategoryMultiSelectField
+          className="w-[130px]"
+          values={selectedCategory}
+          onChange={onCategoryChange}
+          categories={categoriesAll}
+          hasMore={Boolean(categoriesHasMore)}
+          isLoadingMore={categoriesLoadingMore ?? false}
+          onLoadMore={onCategoriesLoadMore ?? (() => {})}
+          onSearchChange={onCategorySearchChange}
+          placeholder="Категория"
+        />
 
         <div className="w-[110px]">
           <MultiSelectEditableCombobox

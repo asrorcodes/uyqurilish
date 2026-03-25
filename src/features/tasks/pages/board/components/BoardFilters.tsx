@@ -5,7 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import type { BoardFilters as BoardFiltersType } from "../types";
 import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
-import { useWorkCategoriesInfinite, useBrigadirsQuery } from "../hooks/useBoardFilters";
+import { WorkCategoryBoardMultiFilter } from "@/components/common/work-categories";
+import { useBrigadirsQuery } from "../hooks/useBoardFilters";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
 
 export type ViewMode = "board" | "table";
@@ -34,8 +35,6 @@ export const BoardFilters = memo(
 
     // Local search state for immediate UI feedback
     const [localSearch, setLocalSearch] = useState(filters.search || "");
-    const [categorySearch, setCategorySearch] = useState("");
-    const [categorySearchDebounced, setCategorySearchDebounced] = useState("");
 
     // Sync local search with filters when filters.search changes externally
     useEffect(() => {
@@ -54,23 +53,8 @@ export const BoardFilters = memo(
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [localSearch]); // Only depend on localSearch for debouncing, filters and onFiltersChange are stable
 
-    useEffect(() => {
-      const timer = setTimeout(() => {
-        setCategorySearchDebounced(categorySearch.trim());
-      }, 300);
-      return () => clearTimeout(timer);
-    }, [categorySearch]);
-
     // React Query hooks
     const { buildings, loading: buildingsLoading } = useUserBuildings();
-
-    const {
-      data: categoriesPages,
-      isLoading: categoriesLoading,
-      hasNextPage: categoriesHasNextPage,
-      fetchNextPage: fetchCategoriesNextPage,
-      isFetchingNextPage: categoriesFetchingNextPage,
-    } = useWorkCategoriesInfinite(categorySearchDebounced);
 
     const { data: brigadirs = [] } = useBrigadirsQuery(
       undefined,
@@ -94,23 +78,6 @@ export const BoardFilters = memo(
         })),
       ],
       [buildings],
-    );
-
-    const categories = useMemo(
-      () =>
-        categoriesPages?.pages.flatMap((page) => page.data ?? []) ?? [],
-      [categoriesPages],
-    );
-
-    const categoryOptions = useMemo(
-      () => [
-        { label: "Барчаси", value: "__ALL__" },
-        ...categories.map((c: any) => ({
-          label: c.name,
-          value: String(c.id),
-        })),
-      ],
-      [categories],
     );
 
     const brigadirOptions = useMemo(
@@ -194,47 +161,11 @@ export const BoardFilters = memo(
             <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
               Категориялар
             </label>
-            <MultiSelectEditableCombobox
-              values={
-                !filters.workCategoryIds || filters.workCategoryIds.length === 0
-                  ? ["__ALL__"]
-                  : filters.workCategoryIds
+            <WorkCategoryBoardMultiFilter
+              workCategoryIds={filters.workCategoryIds}
+              onWorkCategoryIdsChange={(ids) =>
+                updateFilter("workCategoryIds", ids)
               }
-              options={categoryOptions}
-              onChange={(vals) => {
-                if (!vals || vals.length === 0) {
-                  updateFilter("workCategoryIds", []);
-                  return;
-                }
-
-                if (vals.includes("__ALL__")) {
-                  const hadPrev =
-                    !!filters.workCategoryIds &&
-                    filters.workCategoryIds.length > 0;
-
-                  if (!hadPrev) {
-                    const clean = vals.filter((v) => v !== "__ALL__");
-                    updateFilter("workCategoryIds", clean);
-                    return;
-                  }
-
-                  updateFilter("workCategoryIds", []);
-                  return;
-                }
-
-                updateFilter("workCategoryIds", vals);
-              }}
-              placeholder={categoriesLoading ? "Юкланмоқда..." : "Категория"}
-              allowCustomValue={false}
-              onSearchChange={setCategorySearch}
-              enableClientFilter={false}
-              hasMore={Boolean(categoriesHasNextPage)}
-              isLoadingMore={categoriesFetchingNextPage}
-              onLoadMore={() => {
-                if (categoriesHasNextPage && !categoriesFetchingNextPage) {
-                  void fetchCategoriesNextPage();
-                }
-              }}
             />
           </div>
 

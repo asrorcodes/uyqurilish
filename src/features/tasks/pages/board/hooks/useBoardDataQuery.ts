@@ -7,7 +7,7 @@ import {
   getWorkOrderTags,
 } from "../api/boardApi";
 import type { BoardFilters, BoardWorkItem } from "../types";
-import { getWorkCategories } from "@/shared/common/categoriesApi";
+import { getAllWorkCategories } from "@/components/common/work-categories";
 import type { WorkCategoryItem } from "@/types/categories";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { boardFilterKeys } from "./useBoardFilters";
@@ -322,11 +322,8 @@ export const useBoardDataQuery = (
   const categoriesQuery = useQuery<WorkCategoryItem[]>({
     queryKey: boardFilterKeys.categories(),
     queryFn: async () => {
-      const res = await getWorkCategories({
-        page: 0,
-        size: 1000,
-      });
-      return res.data;
+      const res = await getAllWorkCategories();
+      return res;
     },
     staleTime: 10 * 60 * 1000,
   });

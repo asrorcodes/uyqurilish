@@ -5,7 +5,7 @@ import {
   updateWorkCategory as updateWorkCategoryApi,
   deleteWorkCategory as deleteWorkCategoryApi,
   type WorkCategoriesQueryParams,
-} from "@/shared/common/categoriesApi";
+} from "@/components/common/work-categories";
 import type {
   WorkCategoryCreateRequest,
   WorkCategoryItem,

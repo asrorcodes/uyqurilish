@@ -1,30 +1,26 @@
 import { api } from "@/shared/lib/axios";
 import type {
+  WorkCategoriesQueryParams,
   WorkCategoryCreateRequest,
   WorkCategoryItem,
   WorkCategoryResponse,
   WorkCategoryUpdateRequest,
-} from "@/types/categories";
-export type {
-  WorkCategoryCreateRequest,
-  WorkCategoryItem,
-  WorkCategoryResponse,
-  WorkCategoryUpdateRequest,
-} from "@/types/categories";
+} from "./types";
 
-export interface WorkCategoriesQueryParams {
-  page?: number;
-  size?: number;
-  search?: string;
-  sorts?: Array<{ field: string; direction: "asc" | "desc" }>;
-}
+export type {
+  WorkCategoriesQueryParams,
+  WorkCategoryCreateRequest,
+  WorkCategoryItem,
+  WorkCategoryResponse,
+  WorkCategoryUpdateRequest,
+} from "./types";
 
 export const getWorkCategories = async (
   params: WorkCategoriesQueryParams = {},
 ): Promise<WorkCategoryResponse> => {
   const query = new URLSearchParams();
   query.append("page", String(params.page ?? 0));
-  query.append("size", "10");
+  query.append("size", String(params.size ?? 10));
 
   if (params.search) {
     query.append("search", params.search);
@@ -40,6 +36,31 @@ export const getWorkCategories = async (
     `/works/categories?${query.toString()}`,
   );
   return res.data;
+};
+
+export const getAllWorkCategories = async (
+  params: Omit<WorkCategoriesQueryParams, "page" | "size"> = {},
+): Promise<WorkCategoryItem[]> => {
+  const allItems: WorkCategoryItem[] = [];
+  let page = 0;
+
+  while (true) {
+    const res = await getWorkCategories({
+      ...params,
+      page,
+    });
+    const items = res.data ?? [];
+    allItems.push(...items);
+
+    const { size, total } = res.metadata;
+    const nextPage = page + 1;
+    if (nextPage * size >= total || items.length === 0) {
+      break;
+    }
+    page = nextPage;
+  }
+
+  return allItems;
 };
 
 export const createWorkCategory = async (
@@ -61,5 +82,16 @@ export const deleteWorkCategory = async (id: number): Promise<void> => {
   await api.delete(`/works/categories/${id}`);
 };
 
-export const categories = async (size: number = 10): Promise<WorkCategoryResponse> =>
-  getWorkCategories({ page: 0, size });
+export const categories = async (): Promise<WorkCategoryResponse> => {
+  const data = await getAllWorkCategories();
+  return {
+    data,
+    message: null,
+    statusCode: 200,
+    metadata: {
+      page: 0,
+      size: 10,
+      total: data.length,
+    },
+  };
+};
