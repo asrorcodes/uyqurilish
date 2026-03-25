@@ -694,7 +694,7 @@ export function DataTree<
                   <TableHead className="border border-gray-200 text-center text-black font-bold ">
                     #
                   </TableHead>
-                  {displayColumns.map((col, index) => {
+                  {displayColumns.map((col, _index) => {
                     const defaultWidth = col.width ? col.width : 150;
                     return (
                       <TableHead
