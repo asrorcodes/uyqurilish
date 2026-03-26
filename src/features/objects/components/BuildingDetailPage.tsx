@@ -498,11 +498,13 @@ const BuildingDetailPage = () => {
                       isAccountant={isAccountant}
                       onEdit={handleEditSection}
                       onUploadSuccess={loadSections}
-                      onClick={() =>
-                        navigate(
-                          `/objects/${buildingId}/sections/${section.id}`,
-                        )
-                      }
+                      onClick={() => {
+                        if (!isAccountant) {
+                          navigate(
+                            `/objects/${buildingId}/sections/${section.id}`,
+                          );
+                        }
+                      }}
                     />
                   ))}
                 </div>
