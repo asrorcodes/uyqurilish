@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/popover";
 import { KanbanCard } from "./KanbanCard";
 import type { BoardWorkItem, BoardStatus } from "../types";
-import type { WorkCategoryItem } from "../../work-categories/types/workCategory";
+import type { WorkCategoryItem } from "@/types/categories";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 
 interface KanbanColumnProps {
@@ -34,6 +34,8 @@ interface KanbanColumnProps {
   onDelete?: (work: BoardWorkItem) => void;
   color?: string;
   selectedIds?: number[];
+  /** Bo‘lsa, kartada tanlanganlik `selectedIdSet.has(id)` bilan (tezroq); yo‘q bo‘lsa `selectedIds?.includes(id)` */
+  selectedIdSet?: ReadonlySet<number>;
   onToggleSelect?: (work: BoardWorkItem, selected: boolean) => void;
   selectedStatus?: BoardStatus | null;
   selectedBuildingName?: string | null;
@@ -64,6 +66,7 @@ export const KanbanColumn = memo(
     onDelete,
     color,
     selectedIds,
+    selectedIdSet,
     onToggleSelect,
     selectedStatus,
     selectedBuildingName,
@@ -77,6 +80,10 @@ export const KanbanColumn = memo(
     const isForeman = roles.includes("FOREMAN");
     const isAdmin = roles.includes("ADMIN");
     const containerRef = useRef<HTMLDivElement>(null);
+    const dragOverRafRef = useRef<number | null>(null);
+    const pendingClientYRef = useRef(0);
+    const lastInsertIndexRef = useRef<number | null>(null);
+    const lastGhostHeightRef = useRef<number | null>(null);
     const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
     const [draggedWorkId, setDraggedWorkId] = useState<number | null>(null);
     const [ghostHeight, setGhostHeight] = useState<number | null>(null);
@@ -128,36 +135,48 @@ export const KanbanColumn = memo(
           }
         }
 
-        // Find the drop position
-        const cards = Array.from(
-          container.querySelectorAll("[data-card-index]"),
-        );
-        let insertIndex = cards.length;
+        pendingClientYRef.current = e.clientY;
 
-        for (let i = 0; i < cards.length; i++) {
-          const card = cards[i] as HTMLElement;
-          const rect = card.getBoundingClientRect();
-          const cardMiddle = rect.top + rect.height / 2;
+        // Bir frame ichida bitta layout o‘qish — har mousemove da forced reflow kamayadi
+        if (dragOverRafRef.current !== null) return;
+        dragOverRafRef.current = requestAnimationFrame(() => {
+          dragOverRafRef.current = null;
+          const clientY = pendingClientYRef.current;
+          const el = containerRef.current;
+          if (!el) return;
 
-          if (e.clientY < cardMiddle) {
-            insertIndex = i;
-            break;
+          const cards = Array.from(el.querySelectorAll("[data-card-index]"));
+          let insertIndex = cards.length;
+
+          for (let i = 0; i < cards.length; i++) {
+            const card = cards[i] as HTMLElement;
+            const rect = card.getBoundingClientRect();
+            const cardMiddle = rect.top + rect.height / 2;
+
+            if (clientY < cardMiddle) {
+              insertIndex = i;
+              break;
+            }
           }
-        }
 
-        // Ghost-card balandligini haqiqiy kartadan o'lchaymiz
-        if (cards.length > 0) {
-          const refCardEl =
-            insertIndex < cards.length
-              ? (cards[insertIndex] as HTMLElement)
-              : (cards[cards.length - 1] as HTMLElement);
-          const rect = refCardEl.getBoundingClientRect();
-          setGhostHeight(rect.height);
-        } else {
-          setGhostHeight(null);
-        }
+          let nextGhost: number | null = null;
+          if (cards.length > 0) {
+            const refCardEl =
+              insertIndex < cards.length
+                ? (cards[insertIndex] as HTMLElement)
+                : (cards[cards.length - 1] as HTMLElement);
+            nextGhost = refCardEl.getBoundingClientRect().height;
+          }
 
-        setDragOverIndex(insertIndex);
+          if (insertIndex !== lastInsertIndexRef.current) {
+            lastInsertIndexRef.current = insertIndex;
+            setDragOverIndex(insertIndex);
+          }
+          if (nextGhost !== lastGhostHeightRef.current) {
+            lastGhostHeightRef.current = nextGhost;
+            setGhostHeight(nextGhost);
+          }
+        });
       },
       [canDrop, status, works],
     );
@@ -172,6 +191,8 @@ export const KanbanColumn = memo(
       const y = e.clientY;
 
       if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) {
+        lastInsertIndexRef.current = null;
+        lastGhostHeightRef.current = null;
         setDragOverIndex(null);
         setDraggedWorkId(null);
         setGhostHeight(null);
@@ -183,6 +204,8 @@ export const KanbanColumn = memo(
         e.preventDefault();
         e.stopPropagation();
 
+        lastInsertIndexRef.current = null;
+        lastGhostHeightRef.current = null;
         setDragOverIndex(null);
         setDraggedWorkId(null);
         setGhostHeight(null);
@@ -250,6 +273,8 @@ export const KanbanColumn = memo(
     );
 
     const handleDragEnd = useCallback((e: React.DragEvent) => {
+      lastInsertIndexRef.current = null;
+      lastGhostHeightRef.current = null;
       setDragOverIndex(null);
       setDraggedWorkId(null);
       setGhostHeight(null);
@@ -264,6 +289,8 @@ export const KanbanColumn = memo(
 
     useEffect(() => {
       const onDocumentDragEnd = () => {
+        lastInsertIndexRef.current = null;
+        lastGhostHeightRef.current = null;
         setDragOverIndex(null);
         setDraggedWorkId(null);
         setGhostHeight(null);
@@ -273,6 +300,14 @@ export const KanbanColumn = memo(
       };
       document.addEventListener("dragend", onDocumentDragEnd);
       return () => document.removeEventListener("dragend", onDocumentDragEnd);
+    }, []);
+
+    useEffect(() => {
+      return () => {
+        if (dragOverRafRef.current !== null) {
+          cancelAnimationFrame(dragOverRafRef.current);
+        }
+      };
     }, []);
 
     return (
@@ -449,7 +484,7 @@ export const KanbanColumn = memo(
               {isLoading ? (
                 <div className="flex items-center gap-2 text-xs text-gray-500">
                   <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-500" />
-                  <span>Қидирилмоқда...</span>
+                  <span>Юкланмоқда...</span>
                 </div>
               ) : (
                 <span className="text-xs text-gray-400">
@@ -482,6 +517,7 @@ export const KanbanColumn = memo(
                   draggedWorkId === work.id ? "opacity-50" : "opacity-100"
                 }`}
               >
+                {/* isSelected: selectedIdSet bo‘lsa .has() O(1), aks holda massiv .includes() O(tanlov) */}
                 <KanbanCard
                   work={work}
                   onCardClick={onCardClick}
@@ -489,7 +525,11 @@ export const KanbanColumn = memo(
                   onArchive={onArchive}
                   canArchive={canArchive}
                   onDelete={onDelete}
-                  isSelected={selectedIds?.includes(work.id)}
+                  isSelected={
+                    selectedIdSet
+                      ? selectedIdSet.has(work.id)
+                      : (selectedIds?.includes(work.id) ?? false)
+                  }
                   onToggleSelect={onToggleSelect}
                   isCheckboxDisabled={
                     (selectedStatus !== null &&

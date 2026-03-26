@@ -3,7 +3,7 @@
  * Submit (create/update) sahifada qoladi, chunki handleCreate va updateChief kerak.
  */
 import { useState, useCallback } from 'react';
-import { useAppToast } from '@/components/common/Toast';
+import { useAppToast } from '@/components/common/toast';
 import { getOneChief } from '../api/chiefApi';
 import type { ChiefCreateRequest, ChiefDisplayItem, ChiefItem } from '../types';
 

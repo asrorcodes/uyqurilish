@@ -1,10 +1,10 @@
 import { Copy, Check, Eye, EyeOff } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { PhoneNumberInput } from '@/components/common/inputs/PhoneNumberInput';
-import FormattedNumberInput from '@/components/common/inputs/FormattedNumberInput';
-import { EditableCombobox } from '@/components/common/EditableCombobox';
-import { MultiSelectEditableCombobox } from '@/components/common/MultiSelectEditableCombobox';
+import { PhoneNumberInput } from '@/components/common/phone-number-input';
+import FormattedNumberInput from '@/components/common/formatted-number-input';
+import { EditableCombobox } from '@/components/common/editable-combobox';
+import { MultiSelectEditableCombobox } from '@/components/common/multi-select-editable-combobox';
 import {
   Popover,
   PopoverContent,

@@ -43,6 +43,9 @@ interface ResourceBoardContentProps {
     item: ResourceRequisitionItem,
   ) => void;
   onArchive: (requisitionId: number) => void;
+  onDelete?: (requisitionId: number) => void;
+  isAdmin?: boolean;
+  isWarehouseman?: boolean;
   onViewItem: (requisitionId: number, item: ResourceRequisitionItem) => void;
   onImageClick: (imageUrl: string) => void;
   canMoveToPending: boolean;
@@ -82,6 +85,9 @@ export const ResourceBoardContent = memo(function ResourceBoardContent({
   onRejectPending,
   onEditInProgress,
   onArchive,
+  onDelete,
+  isAdmin = false,
+  isWarehouseman = false,
   onViewItem,
   onImageClick,
   canMoveToPending,
@@ -184,6 +190,9 @@ export const ResourceBoardContent = memo(function ResourceBoardContent({
               }
               onEditInProgress={showArchived ? undefined : onEditInProgress}
               onArchive={showArchived ? undefined : onArchive}
+              onDelete={showArchived ? undefined : onDelete}
+              isAdmin={isAdmin}
+              isWarehouseman={isWarehouseman}
               onViewItem={onViewItem}
               canMoveToPending={showArchived ? false : canMoveToPending}
               draggedItem={showArchived ? null : draggedItem}

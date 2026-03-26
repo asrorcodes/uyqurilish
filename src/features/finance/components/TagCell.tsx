@@ -1,4 +1,4 @@
-import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
+import { MultiSelectEditableCombobox } from "@/components/common/multi-select-editable-combobox";
 import type { TagItem } from "../types/index";
 
 interface TagCellProps {

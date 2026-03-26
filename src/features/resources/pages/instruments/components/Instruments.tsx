@@ -5,7 +5,7 @@
 import { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import { Loader2 } from "lucide-react";
 import { updateFavorite } from "@/features/resources/api/favoritesApi";
-import { useCategories } from "@/hooks/common/useCategories";
+import { useWorkCategoriesResourceList } from "@/components/common/work-categories";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
 import { useUnits } from "@/hooks/common/useUnits";
 import type {
@@ -20,10 +20,10 @@ import {
 } from "../api/instrumentapi";
 import { InstrumentDeleteDialog } from "./Instrumentdeletedialog";
 import { InstrumentsLoadingState } from "./InstrumentsLoadingState";
-import { DataTable } from "@/components/common/DataTable";
+import { DataTable } from "@/components/common/data-table";
 import { api } from "@/shared/lib/axios";
-import { useAppToast } from "@/components/common/Toast";
-import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
+import { useAppToast } from "@/components/common/toast";
+import { ColumnVisibilityDialog } from "@/components/common/column-visibility-dialog";
 import { useInstrumentColumns } from "../hooks/useInstrumentColumns";
 import { useInstrumentTableConfig } from "../hooks/useInstrumentTableConfig";
 import { useInstrumentsData } from "../hooks/useInstrumentsData";
@@ -40,7 +40,7 @@ import {
 } from "../../materials/components/MaterialDialog";
 import { getResourceTypeById } from "@/features/resources/api/resourceBoardApi";
 import { useToast } from "@/hooks/use-toast";
-import { showRequisitionSuccessToast } from "@/components/common/RequisitionSuccessToastContent";
+import { showRequisitionSuccessToast } from "@/components/common/requisition-success-toast-content";
 
 function getTodayDate() {
   const today = new Date();
@@ -81,7 +81,7 @@ const Instruments = ({ hideBuildingFilter = false }: InstrumentsProps = {}) => {
     handleSortChange,
   } = data;
 
-  const { categoriesAll } = useCategories();
+  const { categoriesAll } = useWorkCategoriesResourceList();
   const { buildings } = useUserBuildings();
   const { unit } = useUnits();
 

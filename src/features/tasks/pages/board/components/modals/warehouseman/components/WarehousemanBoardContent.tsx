@@ -78,6 +78,9 @@ export const WarehousemanBoardContent = ({
     setNewResourceForm,
     newResourceCreating,
     newResourceIdsForPlan,
+    addResourceHasNextPage,
+    addResourceFetchNextPage,
+    addResourceIsFetchingNextPage,
     imageUploading,
     historyTab,
     setHistoryTab,
@@ -326,6 +329,9 @@ export const WarehousemanBoardContent = ({
             onAddNewResource={handleAddNewResource}
             newResourceCreating={newResourceCreating}
             newResourceIdsForPlan={newResourceIdsForPlan}
+            addResourceHasNextPage={addResourceHasNextPage}
+            addResourceFetchNextPage={addResourceFetchNextPage}
+            addResourceIsFetchingNextPage={addResourceIsFetchingNextPage}
             onAddResourceFromTypes={() => {}}
             resourcesLoading={resourcesLoading}
             resourcesError={resourcesError}

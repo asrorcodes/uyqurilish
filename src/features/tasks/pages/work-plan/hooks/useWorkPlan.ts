@@ -1,4 +1,9 @@
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useCallback, useMemo, useEffect, useState } from "react";
+import {
+  useQuery,
+  useInfiniteQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import {
   worksRequiredGet,
   worksRequiredCreate,
@@ -26,7 +31,43 @@ import type {
   MoneyTypeItem,
   ResourceItem,
   WorkPlanData,
+  WorkResponse,
 } from "../types/workPlan";
+
+/** React Query — ish reja ro‘yxati (board `boardDataKeys` ga o‘xshash) */
+export const workPlanQueryKeys = {
+  all: ["workPlan", "worksRequired"] as const,
+  infinite: (filterKey: string, pageSize: number) =>
+    [...workPlanQueryKeys.all, "infinite", filterKey, pageSize] as const,
+  paged: (filterKey: string, pageSize: number) =>
+    [...workPlanQueryKeys.all, "paged", filterKey, pageSize] as const,
+};
+
+/** Filtrlar uchun barqaror cache/so‘rov kaliti (massiv tartibi farqi — ortiqcha refetch yo‘q) */
+function sortNumIds(ids?: number[]) {
+  if (!ids?.length) return undefined;
+  return [...ids].sort((a, b) => a - b);
+}
+
+function worksRequiredFiltersStableKey(
+  rest: Partial<WorksRequiredParams>,
+  infiniteScroll: boolean,
+  page?: number,
+): string {
+  const base = {
+    buildingId: sortNumIds(rest.buildingId),
+    buildingSectionId: sortNumIds(rest.buildingSectionId),
+    workCategoryId: sortNumIds(rest.workCategoryId),
+    status: rest.status?.length ? [...rest.status].sort() : undefined,
+    search: rest.search?.trim() || undefined,
+    dateFrom: rest.dateFrom || undefined,
+    dateTo: rest.dateTo || undefined,
+  };
+  if (!infiniteScroll) {
+    return JSON.stringify({ ...base, page: page ?? 0 });
+  }
+  return JSON.stringify(base);
+}
 
 // ======================================
 // WORKS REQUIRED HOOK
@@ -42,135 +83,119 @@ export const useWorksRequired = (
   } = params;
   const size = infiniteScroll ? (params.size ?? 20) : paramSize;
 
-  const [works, setWorks] = useState<WorkItem[]>([]);
-  const [allData, setAllData] = useState<WorkItem[]>([]);
-  const [currentPage, setCurrentPage] = useState(0);
-  const [hasMore, setHasMore] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [resources, setResources] = useState<ResourceType[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [metadata, setMetadata] = useState({
-    page: 0,
-    size: 10,
-    total: 0,
-  });
-  const paramsRef = useRef(restParams);
-  paramsRef.current = restParams;
+  const queryClient = useQueryClient();
 
-  const fetchWorksPage = useCallback(
-    async (pageNum: number, append: boolean, signal?: AbortSignal) => {
-      const p = {
-        ...paramsRef.current,
-        page: pageNum,
-        size,
-      };
-      if (append) {
-        setLoadingMore(true);
-        setLoading(false);
-      } else {
-        setLoading(true);
-        setLoadingMore(false);
-      }
-      setError(null);
-      try {
-        const res = await worksRequiredGet(p);
-        if (signal?.aborted) return;
-        const data = res.data || [];
-        const total = res.metadata?.total ?? 0;
-        setMetadata(res.metadata ?? { page: pageNum, size, total });
-
-        if (infiniteScroll) {
-          if (append) {
-            setAllData((prev) => {
-              const updated = [...prev, ...data];
-              setHasMore(updated.length < total);
-              return updated;
-            });
-            setLoadingMore(false);
-          } else {
-            setAllData(data);
-            setHasMore(data.length < total);
-            setLoading(false);
-          }
-          setCurrentPage(pageNum);
-        } else {
-          setWorks(data);
-          setLoading(false);
-        }
-      } catch (err: any) {
-        if (err?.name === "AbortError" || err?.name === "CanceledError") return;
-        console.error("API Error:", err);
-        setError(err.message || "Маълумот юклашда хатолик юз берди");
-        if (!append) {
-          setWorks([]);
-          if (infiniteScroll) setAllData([]);
-          setLoading(false);
-        } else {
-          setLoadingMore(false);
-        }
-      }
-    },
-    [size, infiniteScroll],
+  const listFiltersKey = useMemo(
+    () =>
+      worksRequiredFiltersStableKey(
+        restParams,
+        infiniteScroll,
+        params.page,
+      ),
+    [restParams, infiniteScroll, params.page],
   );
 
-  const fetchWorks = useCallback(() => {
-    if (infiniteScroll) {
-      setAllData([]);
-      setCurrentPage(0);
-      setHasMore(true);
-      fetchWorksPage(0, false);
-    } else {
-      fetchWorksPage(paramsRef.current.page ?? 0, false);
-    }
-  }, [infiniteScroll, fetchWorksPage]);
+  const { data: resources } = useQuery<ResourceType[]>({
+    queryKey: ["workPlan", "resourceTypes"] as const,
+    queryFn: () => getResourceTypes({ page: 0, size: 100 }),
+    staleTime: 10 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,
+  });
 
-  const loadMore = useCallback(() => {
-    if (!infiniteScroll || !hasMore || loading || loadingMore) return;
-    fetchWorksPage(currentPage + 1, true);
-  }, [
-    infiniteScroll,
-    hasMore,
-    loading,
-    loadingMore,
-    currentPage,
-    fetchWorksPage,
-  ]);
+  const invalidateWorksList = useCallback(async () => {
+    await queryClient.invalidateQueries({ queryKey: workPlanQueryKeys.all });
+  }, [queryClient]);
 
-  const fetchResources = async () => {
-    try {
-      const res = await getResourceTypes({
-        page: 0,
-        size: 100,
+  const infiniteQuery = useInfiniteQuery({
+    queryKey: workPlanQueryKeys.infinite(listFiltersKey, size),
+    queryFn: async ({ pageParam }): Promise<WorkResponse> => {
+      return worksRequiredGet({
+        ...restParams,
+        page: pageParam as number,
+        size,
       });
-      setResources(res);
-    } catch (err: any) {
-      setError(err.message || "Маълумот юклашда хатолик юз берди");
-    }
-  };
+    },
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, allPages) => {
+      const loaded = allPages.reduce(
+        (acc, p) => acc + (p.data?.length ?? 0),
+        0,
+      );
+      const total = lastPage.metadata?.total ?? 0;
+      if (total > 0 && loaded < total) {
+        return allPages.length;
+      }
+      if (lastPage.data.length === size) return allPages.length;
+      return undefined;
+    },
+    enabled: infiniteScroll,
+    staleTime: 2 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+  });
 
-  useEffect(() => {
-    fetchResources();
-  }, []);
+  const pageQuery = useQuery({
+    queryKey: workPlanQueryKeys.paged(listFiltersKey, size),
+    queryFn: () =>
+      worksRequiredGet({
+        ...restParams,
+        page: params.page ?? 0,
+        size,
+      }),
+    enabled: !infiniteScroll,
+    staleTime: 2 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+  });
 
-  useEffect(() => {
+  const works = useMemo(() => {
     if (infiniteScroll) {
-      setAllData([]);
-      setCurrentPage(0);
-      setHasMore(true);
-      const abort = new AbortController();
-      fetchWorksPage(0, false, abort.signal);
-      return () => abort.abort();
-    } else {
-      fetchWorksPage(params.page ?? 0, false);
+      return (
+        infiniteQuery.data?.pages.flatMap((p) => p.data ?? []) ?? []
+      );
     }
-  }, [
-    JSON.stringify({
-      ...restParams,
-      page: infiniteScroll ? undefined : params.page,
-    }),
-    infiniteScroll,
-  ]);
+    return pageQuery.data?.data ?? [];
+  }, [infiniteScroll, infiniteQuery.data, pageQuery.data]);
+
+  const loading = infiniteScroll ? infiniteQuery.isLoading : pageQuery.isLoading;
+
+  const loadingMore = infiniteScroll
+    ? infiniteQuery.isFetchingNextPage
+    : false;
+
+  const hasMore = infiniteScroll
+    ? (infiniteQuery.hasNextPage ?? false)
+    : false;
+
+  const loadMore = infiniteScroll
+    ? () => infiniteQuery.fetchNextPage()
+    : undefined;
+
+  const error = useMemo(() => {
+    const err = infiniteScroll ? infiniteQuery.error : pageQuery.error;
+    return err ? String((err as Error).message ?? err) : null;
+  }, [infiniteScroll, infiniteQuery.error, pageQuery.error]);
+
+  const metadata = useMemo(() => {
+    if (infiniteScroll) {
+      return (
+        infiniteQuery.data?.pages[0]?.metadata ?? {
+          page: 0,
+          size,
+          total: 0,
+        }
+      );
+    }
+    return (
+      pageQuery.data?.metadata ?? {
+        page: params.page ?? 0,
+        size,
+        total: 0,
+      }
+    );
+  }, [infiniteScroll, infiniteQuery.data, pageQuery.data, size, params.page]);
+
+  const refetch = useCallback(async () => {
+    await invalidateWorksList();
+  }, [invalidateWorksList]);
 
   // ======================================
   // PARENT WORKS CRUD
@@ -179,7 +204,7 @@ export const useWorksRequired = (
   const createWork = async (data: WorkCreateRequest) => {
     try {
       await worksRequiredCreate(data);
-      await fetchWorks();
+      await invalidateWorksList();
       return { success: true };
     } catch (err: any) {
       console.error("Create Error:", err);
@@ -190,7 +215,7 @@ export const useWorksRequired = (
   const updateWork = async (id: number, data: WorkUpdateRequest) => {
     try {
       await worksRequiredUpdate(id, data);
-      await fetchWorks();
+      await invalidateWorksList();
       return { success: true };
     } catch (err: any) {
       console.error("Update Error:", err);
@@ -198,26 +223,27 @@ export const useWorksRequired = (
     }
   };
 
-  const fetchWorkById = async (
-    id: number,
-  ): Promise<
-    { success: true; data: WorkPlanData } | { success: false; error: string }
-  > => {
-    try {
-      const data = await getWorkRequiredById(id);
-      console.log("data", data);
-
-      return { success: true, data: data as WorkPlanData };
-    } catch (err: any) {
-      console.error("Fetch Work Error:", err);
-      return { success: false, error: err.message };
-    }
-  };
+  const fetchWorkById = useCallback(
+    async (
+      id: number,
+    ): Promise<
+      { success: true; data: WorkPlanData } | { success: false; error: string }
+    > => {
+      try {
+        const data = await getWorkRequiredById(id);
+        return { success: true, data: data as WorkPlanData };
+      } catch (err: any) {
+        console.error("Fetch Work Error:", err);
+        return { success: false, error: err.message };
+      }
+    },
+    [],
+  );
 
   const deleteWork = async (id: number) => {
     try {
       await worksRequiredDelete(id);
-      await fetchWorks();
+      await invalidateWorksList();
       return { success: true };
     } catch (err: any) {
       console.error("Delete Error:", err);
@@ -229,57 +255,54 @@ export const useWorksRequired = (
   // RESOURCES (CHILDREN) CRUD
   // ======================================
 
-  // GET Resources
-  const getResources = async (
-    requiredWorkId: number,
-    start?: string,
-    end?: string,
-  ) => {
-    try {
-      const res = await getRequiredResources(
-        requiredWorkId,
-        0,
-        100,
-        start,
-        end,
-      );
-      return ((res.data as ResourceItem[]) || []).map(
-        (resource: ResourceItem) =>
-          ({
-            id: resource.id,
-            categoryName: resource.type,
-            workCode: resource.resourceCode,
-            workTypeName: resource.resourceName,
-            workTypeUnit: resource.unit || "",
-            amount: resource.amount,
-            moneyType: resource.moneyType,
-            moneyTypeId: resource.moneyTypeId,
-            unitPrice: resource.unitPrice,
-            total: resource.amount * resource.unitPrice,
-            status: "",
-            buildingSectionName: "",
-            buildingSectionId: 0,
-            start: "",
-            end: "",
-            comment: null,
-            isResource: true,
-            requiredWorkId: resource.requiredWorkId,
-            usedAmount: resource.usedAmount,
-            totalUsedPrice: resource.totalUsedPrice,
-            diffTotalPrice: resource.diffTotalPrice,
-          }) as WorkItem,
-      );
-    } catch (err: any) {
-      console.error("Resources Error:", err);
-      return [];
-    }
-  };
+  const getResources = useCallback(
+    async (requiredWorkId: number, start?: string, end?: string) => {
+      try {
+        const res = await getRequiredResources(
+          requiredWorkId,
+          0,
+          100,
+          start,
+          end,
+        );
+        return ((res.data as ResourceItem[]) || []).map(
+          (resource: ResourceItem) =>
+            ({
+              id: resource.id,
+              categoryName: resource.type,
+              workCode: resource.resourceCode,
+              workTypeName: resource.resourceName,
+              workTypeUnit: resource.unit || "",
+              amount: resource.amount,
+              moneyType: resource.moneyType,
+              moneyTypeId: resource.moneyTypeId,
+              unitPrice: resource.unitPrice,
+              total: resource.amount * resource.unitPrice,
+              status: "",
+              buildingSectionName: "",
+              buildingSectionId: 0,
+              start: "",
+              end: "",
+              comment: null,
+              isResource: true,
+              requiredWorkId: resource.requiredWorkId,
+              usedAmount: resource.usedAmount,
+              totalUsedPrice: resource.totalUsedPrice,
+              diffTotalPrice: resource.diffTotalPrice,
+            }) as WorkItem,
+        );
+      } catch (err: any) {
+        console.error("Resources Error:", err);
+        return [];
+      }
+    },
+    [],
+  );
 
-  // 🆕 CREATE Resource
   const createResourceItem = async (data: ResourceCreateRequest) => {
     try {
       await createResource(data);
-      await fetchWorks(); // Refresh parent works
+      await invalidateWorksList();
       return { success: true };
     } catch (err: any) {
       console.error("Create Resource Error:", err);
@@ -287,14 +310,13 @@ export const useWorksRequired = (
     }
   };
 
-  // 🆕 UPDATE Resource
   const updateResourceItem = async (
     id: number,
     data: ResourceUpdateRequest,
   ) => {
     try {
       await updateResource(id, data);
-      await fetchWorks(); // Refresh parent works
+      await invalidateWorksList();
       return { success: true };
     } catch (err: any) {
       console.error("Update Resource Error:", err);
@@ -302,11 +324,10 @@ export const useWorksRequired = (
     }
   };
 
-  // 🆕 DELETE Resource
   const deleteResourceItem = async (id: number) => {
     try {
       await deleteResource(id);
-      await fetchWorks(); // Refresh parent works
+      await invalidateWorksList();
       return { success: true };
     } catch (err: any) {
       console.error("Delete Resource Error:", err);
@@ -314,28 +335,24 @@ export const useWorksRequired = (
     }
   };
 
-  const displayWorks = infiniteScroll ? allData : works;
-
   return {
-    works: displayWorks,
+    works,
     loading,
-    loadingMore: infiniteScroll ? loadingMore : false,
-    hasMore: infiniteScroll ? hasMore : false,
-    loadMore: infiniteScroll ? loadMore : undefined,
+    loadingMore,
+    hasMore,
+    loadMore,
     error,
     metadata,
-    // Parent CRUD
     createWork,
     updateWork,
     deleteWork,
-    // Resources CRUD
     getResources,
     createResourceItem,
     updateResourceItem,
     deleteResourceItem,
-    refetch: fetchWorks,
+    refetch,
     fetchWorkById,
-    resources,
+    resources: resources ?? [],
   };
 };
 
@@ -344,30 +361,23 @@ export const useWorksRequired = (
 // ======================================
 
 export const useWorkTypeUnits = () => {
-  const [units, setUnits] = useState<UnitItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const query = useQuery({
+    queryKey: ["workPlan", "workTypeUnits"] as const,
+    queryFn: async () => {
+      const res = await getWorkTypeUnits();
+      return (res.data || []) as UnitItem[];
+    },
+    staleTime: 10 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,
+  });
 
-  useEffect(() => {
-    const fetchUnits = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const res = await getWorkTypeUnits();
-        setUnits(res.data || []);
-      } catch (err: any) {
-        console.error("Units API Error:", err);
-        setError(err.message || "Бирликлар юклашда хатолик");
-        setUnits([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchUnits();
-  }, []);
-
-  return { units, loading, error };
+  return {
+    units: query.data ?? [],
+    loading: query.isLoading,
+    error: query.error
+      ? String((query.error as Error)?.message ?? query.error)
+      : null,
+  };
 };
 
 // ======================================

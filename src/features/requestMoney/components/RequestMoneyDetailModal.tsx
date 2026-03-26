@@ -6,7 +6,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { useAppToast } from "@/components/common/Toast";
+import { useAppToast } from "@/components/common/toast";
 import {
   getRequestMoneyDetails,
   payRequestMoneyDetails,
@@ -16,8 +16,8 @@ import {
   type RequestMoneyDetailItemWorkOrder,
 } from "../api/requestMoneyApi";
 import { formatPhoneDisplay } from "@/features/employees/utils/employeeUtils";
-import { TruncatedTextWithTooltip } from "@/components/common/TruncatedTextWithTooltip";
-import FormattedNumberInput from "@/components/common/inputs/FormattedNumberInput";
+import { TruncatedTextWithTooltip } from "@/components/common/truncated-text-with-tooltip";
+import FormattedNumberInput from "@/components/common/formatted-number-input";
 
 /**
  * RequestMoneyDetailModal
@@ -174,7 +174,7 @@ export const RequestMoneyDetailModal = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-5xl max-h-[90vh] overflow-hidden flex flex-col">
+      <DialogContent className="max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
         <DialogHeader>
           <DialogTitle className="text-xl font-semibold">
             Пул сўрови деталлари
@@ -195,38 +195,38 @@ export const RequestMoneyDetailModal = ({
             </div>
           ) : (
             <>
-              <div className="border rounded-lg overflow-hidden">
-                <table className="w-full">
+              <div className="border rounded-lg overflow-x-auto overflow-y-hidden">
+                <table className="w-full min-w-[900px] table-fixed">
                   <thead className="bg-[#635bff] text-white">
                     <tr>
                       {detailType === "WORK_ORDER" ? (
                         <>
-                          <th className="px-1 py-3 text-center text-sm font-semibold">
+                          <th className="w-[150px] ps-2 py-1 text-left text-sm font-semibold">
                             МАСЪУЛ ШАХС
                           </th>
-                          <th className="px-1 py-3 text-center text-sm font-semibold">
+                          <th className="w-auto py-1 text-left text-sm font-semibold">
                             ИШ НОМИ
                           </th>
                         </>
                       ) : (
-                        <th className="px-1 py-3 text-center text-sm font-semibold">
+                        <th className="w-auto py-1 text-left text-sm font-semibold">
                           НОМИ
                         </th>
                       )}
-                      <th className="px-1 py-3 text-center text-sm font-semibold">
+                      <th className="w-[140px] py-1 text-center text-sm font-semibold">
                         УМУМИЙ СУММА
                       </th>
-                      <th className="px-1 py-3 text-center text-sm font-semibold">
+                      <th className="w-[130px] py-1 text-center text-sm font-semibold">
                         БЕРИЛГАН ПУЛ
                       </th>
-                      <th className="px-1 py-3 text-center text-sm font-semibold">
+                      <th className="w-[130px] py-1 text-center text-sm font-semibold">
                         ҚОЛГАН ПУЛ
                       </th>
-                      <th className="px-1 py-3 text-center text-sm font-semibold">
+                      <th className="w-[140px] py-1 text-center text-sm font-semibold">
                         СЎРАЛАЁТГАН СУММА
                       </th>
                       {!hidePayments && (
-                        <th className="px-1 py-3 text-center text-sm font-semibold">
+                        <th className="w-[160px] py-1 pe-2 text-center text-sm font-semibold">
                           БЕРИЛАДИГАН СУММА
                         </th>
                       )}
@@ -238,21 +238,24 @@ export const RequestMoneyDetailModal = ({
                         {detailType === "WORK_ORDER" &&
                         isWorkOrderItem(item) ? (
                           <>
-                            <td className="px-1 py-3">
+                            <td className="ps-2 py-1">
                               <div>
                                 <div className="font-medium text-gray-900">
                                   {item.username}
                                 </div>
                                 <div className="text-sm text-gray-500 mt-1">
-                                  {formatPhoneDisplay(item.phoneNumber)}
+                                  {formatPhoneDisplay(item.phoneNumber).replace(
+                                    "+998 ",
+                                    "",
+                                  )}
                                 </div>
                               </div>
                             </td>
-                            <td className="px-1 py-3 text-gray-900">
+                            <td className="py-1 text-gray-900 max-w-0">
                               {item.workType ? (
                                 <TruncatedTextWithTooltip
                                   text={item.workType}
-                                  className="block max-w-xs"
+                                  className="block truncate w-full"
                                   side="top"
                                 />
                               ) : (
@@ -261,24 +264,32 @@ export const RequestMoneyDetailModal = ({
                             </td>
                           </>
                         ) : (
-                          <td className="px-1 py-3 text-gray-900">
-                            {"name" in item ? item.name : "—"}
+                          <td className="py-1 text-gray-900 max-w-0">
+                            {"name" in item && item.name ? (
+                              <TruncatedTextWithTooltip
+                                text={item.name}
+                                className="block truncate w-full"
+                                side="top"
+                              />
+                            ) : (
+                              "—"
+                            )}
                           </td>
                         )}
-                        <td className="px-1 py-3 text-right text-gray-900">
-                          {formatCurrency(item.totalAmount)} {item.moneyType}
+                        <td className="py-1 text-center text-gray-900">
+                          {formatCurrency(item.totalAmount)}
                         </td>
-                        <td className="px-1 py-3 text-right text-gray-900">
+                        <td className="py-1 text-center text-gray-900">
                           {formatCurrency(item.madeAmount ?? 0)}
                         </td>
-                        <td className="px-1 py-3 text-right text-red-600 font-semibold">
+                        <td className="py-1 text-center text-red-600 font-semibold">
                           {formatCurrency(item.restAmount)}
                         </td>
-                        <td className="px-1 py-3 text-right text-gray-900">
+                        <td className="py-1 text-center text-gray-900">
                           {formatCurrency(item.requestAmount)}
                         </td>
                         {!hidePayments && (
-                          <td className="px-1 py-3 text-right text-gray-900">
+                          <td className="py-1 pe-2 text-right text-gray-900">
                             <FormattedNumberInput
                               disabled={disableSave}
                               className={`w-32 border rounded px-2 py-1 text-sm text-right ${

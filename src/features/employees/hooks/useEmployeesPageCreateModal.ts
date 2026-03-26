@@ -3,7 +3,7 @@
  * Modal ochish/yopish va create submit (validatsiya + API) boshqaruvi.
  */
 import { useState, useCallback } from "react";
-import { useAppToast } from "@/components/common/Toast";
+import { useAppToast } from "@/components/common/toast";
 import type { EmployeeCreateRequest, EmployeeItem } from "../types";
 
 const INITIAL_MODAL_DATA: EmployeeCreateRequest = {

@@ -2,6 +2,7 @@
  * EditWorkOrderModal uchun barcha state, effect va handlerlar.
  */
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { useBrigadirs } from "../../../../../work-plan/hooks/useWorkPlan";
 import { useWorkOrderTags } from "../../../../hooks/useBoardDataQuery";
 import { useEstimateResources } from "./useEstimateResources";
@@ -29,12 +30,11 @@ import {
   type PrePaymentItem,
   type Files,
   type ReturnResourceRequest,
-  type ResourceSelectionItem,
   type CreateResourceTypeRequest,
 } from "../api";
 import type { BoardWorkItem } from "../types";
 import { api } from "../api";
-import { useAppToast } from "@/components/common/Toast";
+import { useAppToast } from "@/components/common/toast";
 import { usePermissions } from "@/shared/common/usePermissions";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 
@@ -128,13 +128,6 @@ export function useEditWorkOrderModal({
   const [brigadirSearch, setBrigadirSearch] = useState("");
   const [addResourcePopoverOpen, setAddResourcePopoverOpen] = useState(false);
   const [addResourceSearch, setAddResourceSearch] = useState("");
-  const [addResourceList, setAddResourceList] = useState<
-    ResourceSelectionItem[]
-  >([]);
-  const [addResourceListLoading, setAddResourceListLoading] = useState(false);
-  const [addResourceListError, setAddResourceListError] = useState<
-    string | null
-  >(null);
   const [addResourceQuantities, setAddResourceQuantities] = useState<
     Record<number, number>
   >({});
@@ -236,7 +229,8 @@ export function useEditWorkOrderModal({
     });
   }, [brigadirs, brigadirSearch]);
 
-  const { data: tagsData } = useWorkOrderTags(tagSearch);
+  // Modal yopiq bo‘lganda teglar API chaqirilmaydi (useWorkOrderTags — useBoardDataQuery)
+  const { data: tagsData } = useWorkOrderTags(tagSearch, { enabled: open });
   const tagOptions = useMemo(() => {
     return (tagsData?.data ?? []).map((t: string) => ({
       label: t,
@@ -275,6 +269,44 @@ export function useEditWorkOrderModal({
     workAmount: amount || 0,
     restrictQuantityToWarehouse: isWarehouseman,
   });
+
+  const {
+    data: addResourceData,
+    fetchNextPage: addResourceFetchNextPage,
+    hasNextPage: addResourceHasNextPage,
+    isFetchingNextPage: addResourceIsFetchingNextPage,
+    isLoading: addResourceListLoading,
+    error: _addResourceQueryError,
+    refetch: refetchAddResourceList,
+  } = useInfiniteQuery({
+    queryKey: ["resource-selections", buildingId, tab, addResourceSearch],
+    initialPageParam: 0,
+    queryFn: async ({ pageParam = 0 }) => {
+      if (buildingId == null) return { data: [], metadata: { total: 0 } };
+      const res = await getResourceSelections(buildingId, {
+        type: tab,
+        page: pageParam as number,
+        size: 30,
+        search: addResourceSearch.trim() || undefined,
+      });
+      return res;
+    },
+    getNextPageParam: (lastPage: any, allPages: any[]) => {
+      const currentLoaded = allPages.flatMap((p) => p.data).length;
+      const total = lastPage.metadata?.total ?? 0;
+      return currentLoaded < total ? allPages.length : undefined;
+    },
+    enabled: addResourcePopoverOpen && buildingId != null,
+  });
+
+  const addResourceListError = _addResourceQueryError
+    ? ((_addResourceQueryError as Error)?.message ?? "Юкланмади")
+    : null;
+
+  const addResourceList = useMemo(() => {
+    if (!addResourceData) return [];
+    return addResourceData.pages.flatMap((page: any) => page.data);
+  }, [addResourceData]);
 
   const handleViewReport = useCallback(
     async (id: number, boosId: number, bossNameStr: string) => {
@@ -576,40 +608,6 @@ export function useEditWorkOrderModal({
     }
   }, []);
 
-  useEffect(() => {
-    if (!addResourcePopoverOpen || buildingId == null) {
-      if (!addResourcePopoverOpen) {
-        setAddResourceList([]);
-        setAddResourceListError(null);
-      }
-      return;
-    }
-    let cancelled = false;
-    setAddResourceListLoading(true);
-    setAddResourceListError(null);
-    getResourceSelections(buildingId, {
-      type: tab,
-      page: 0,
-      size: 100,
-      search: addResourceSearch.trim() || undefined,
-    })
-      .then((res) => {
-        if (!cancelled) setAddResourceList(res.data || []);
-      })
-      .catch((err: any) => {
-        if (!cancelled) {
-          setAddResourceListError(err?.response?.data?.message || "Юкланмади");
-          setAddResourceList([]);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setAddResourceListLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [addResourcePopoverOpen, buildingId, tab, addResourceSearch]);
-
   const filteredAddResources = useMemo(() => {
     if (!addResourceSearch.trim()) return addResourceList;
     const q = addResourceSearch.trim().toLowerCase();
@@ -753,19 +751,7 @@ export function useEditWorkOrderModal({
           type: "WORK",
         });
         // Refresh the list so the newly created resource appears immediately
-        if (buildingId != null) {
-          try {
-            const refreshed = await getResourceSelections(buildingId, {
-              type: tab,
-              page: 0,
-              size: 100,
-              search: addResourceSearch.trim() || undefined,
-            });
-            setAddResourceList(refreshed.data || []);
-          } catch {
-            // silently ignore refresh error
-          }
-        }
+        refetchAddResourceList();
       } catch (e: any) {
         toast.error(
           "Хатолик",
@@ -1365,6 +1351,9 @@ export function useEditWorkOrderModal({
     setNewResourceForm,
     newResourceCreating,
     newResourceIdsForPlan,
+    addResourceHasNextPage,
+    addResourceFetchNextPage,
+    addResourceIsFetchingNextPage,
     handleAddResourceFromTypes,
     refetchResources,
     resourcesLoading,

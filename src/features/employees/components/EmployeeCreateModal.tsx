@@ -18,11 +18,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { PhoneNumberInput } from "@/components/common/inputs/PhoneNumberInput";
-import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
-import { EditableCombobox } from "@/components/common/EditableCombobox";
+import { PhoneNumberInput } from "@/components/common/phone-number-input";
+import { MultiSelectEditableCombobox } from "@/components/common/multi-select-editable-combobox";
+import { EditableCombobox } from "@/components/common/editable-combobox";
 import type { EmployeeCreateRequest } from "../types";
-import FormattedNumberInput from "@/components/common/inputs/FormattedNumberInput";
+import FormattedNumberInput from "@/components/common/formatted-number-input";
 
 interface EmployeeCreateModalProps {
   open: boolean;

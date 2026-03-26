@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { useAppToast } from '@/components/common/Toast';
+import { useAppToast } from '@/components/common/toast';
 import { copyToClipboard } from '../utils/clipboardUtils';
 import type {
   ChiefItem,

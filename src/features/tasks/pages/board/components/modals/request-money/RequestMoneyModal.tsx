@@ -11,15 +11,15 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { useAppToast } from "@/components/common/Toast";
+import { useAppToast } from "@/components/common/toast";
 import {
   requestMoneyForSelectedWorks,
   getSelectionsRequests,
   type SelectionRequestItem,
 } from "./api";
 import type { BoardWorkItem } from "./types";
-import { TruncatedTextWithTooltip } from "@/components/common/TruncatedTextWithTooltip";
-import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
+import { TruncatedTextWithTooltip } from "@/components/common/truncated-text-with-tooltip";
+import { FormattedNumberInput } from "@/components/common/formatted-number-input";
 
 export interface RequestMoneyModalProps {
   open: boolean;

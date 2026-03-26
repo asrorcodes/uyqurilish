@@ -1,10 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { buildingsGet } from '@/features/objects/api/buildingApi';
-import { workCategoriesGet } from '@/features/tasks/pages/work-categories/api/workCategoryApi';
 import { getBrigadirs } from '../../work-plan/api/workplanApi';
 import { units } from '@/shared/common/unitsApi';
 import type { BuildingItem } from '@/features/employees/types';
-import type { WorkCategoryItem } from '../../work-categories/types/workCategory';
 import {
   getBuildingsForWarehouseman,
 } from '../api/boardApi';
@@ -31,18 +29,6 @@ export const useBuildings = (forWarehouseman?: boolean) => {
       return res.data;
     },
     staleTime: 10 * 60 * 1000, // 10 minut - buildings kam o'zgaradi
-  });
-};
-
-// Categories hook
-export const useWorkCategories = () => {
-  return useQuery<WorkCategoryItem[]>({
-    queryKey: boardFilterKeys.categories(),
-    queryFn: async () => {
-      const res = await workCategoriesGet({ page: 0, size: 1000 });
-      return res.data;
-    },
-    staleTime: 10 * 60 * 1000, // 10 minut - categories kam o'zgaradi
   });
 };
 

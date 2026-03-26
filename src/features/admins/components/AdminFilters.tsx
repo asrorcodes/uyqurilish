@@ -2,7 +2,7 @@ import { Search, Plus } from 'lucide-react';
 import { forwardRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { TablePagination } from '@/components/common/TablePagination';
+import { TablePagination } from '@/components/common/table-pagination';
 
 interface AdminFiltersProps {
   searchText: string;

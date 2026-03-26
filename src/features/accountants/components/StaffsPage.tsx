@@ -1,19 +1,19 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { useDynamicHeight } from "@/hooks/useDynamicHeight";
 import { History, Loader2, AlertCircle, Settings2 } from "lucide-react";
-import { DataTable } from "@/components/common/DataTable";
+import { DataTable } from "@/components/common/data-table";
 import { useStaffs } from "../hooks/useStaffs";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
-import type { DataTableConfig } from "@/components/common/DataTable/types";
+import type { DataTableConfig } from "@/components/common/data-table/types";
 import type { StaffItem } from "../types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
+import { MultiSelectEditableCombobox } from "@/components/common/multi-select-editable-combobox";
 import { StaffHistoryModal } from "./StaffHistoryModal";
 import { PayStaffsModal } from "./PayStaffsModal";
 import { CreateWorkerDialog } from "./CreateWorkerDialog";
 import { useStaffColumns } from "../hooks/useStaffColumns";
-import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
+import { ColumnVisibilityDialog } from "@/components/common/column-visibility-dialog";
 
 // const getRoleNameUz = (role: string): string => {
 //   const roleMap: Record<string, string> = {
@@ -195,72 +195,84 @@ export const StaffsPage = () => {
           id: "january",
           accessor: "january",
           label: "Январь",
+          width: 3,
           render: (value: any) => <div>{formatCurrency(value)}</div>,
         },
         {
           id: "february",
           accessor: "february",
           label: "Февраль",
+          width: 3,
           render: (value: any) => <div>{formatCurrency(value)}</div>,
         },
         {
           id: "march",
           accessor: "march",
           label: "Март",
+          width: 3,
           render: (value: any) => <div>{formatCurrency(value)}</div>,
         },
         {
           id: "april",
           accessor: "april",
           label: "Апрель",
+          width: 3,
           render: (value: any) => <div>{formatCurrency(value)}</div>,
         },
         {
           id: "may",
           accessor: "may",
           label: "Май",
+          width: 3,
           render: (value: any) => <div>{formatCurrency(value)}</div>,
         },
         {
           id: "june",
           accessor: "june",
           label: "Июнь",
+          width: 3,
           render: (value: any) => <div>{formatCurrency(value)}</div>,
         },
         {
           id: "july",
           accessor: "july",
           label: "Июль",
+          width: 3,
           render: (value: any) => <div>{formatCurrency(value)}</div>,
         },
         {
           id: "august",
           accessor: "august",
           label: "Август",
+          width: 3,
           render: (value: any) => <div>{formatCurrency(value)}</div>,
         },
         {
           id: "september",
           accessor: "september",
           label: "Сентябрь",
+          width: 3,
           render: (value: any) => <div>{formatCurrency(value)}</div>,
         },
         {
           id: "october",
           accessor: "october",
           label: "Октябрь",
+          width: 3,
           render: (value: any) => <div>{formatCurrency(value)}</div>,
         },
         {
           id: "november",
           accessor: "november",
           label: "Ноябрь",
+          width: 3,
           render: (value: any) => <div>{formatCurrency(value)}</div>,
         },
         {
           id: "december",
           accessor: "december",
           label: "Декабрь",
+          width: 3,
           render: (value: any) => <div>{formatCurrency(value)}</div>,
         },
       ],

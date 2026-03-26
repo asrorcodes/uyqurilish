@@ -2,18 +2,18 @@ import { Plus, Trash2, Search, Pencil } from 'lucide-react';
 import { useState, useCallback, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
-import { useAppToast } from '@/components/common/Toast';
-import { TablePagination } from '@/components/common/TablePagination';
+import { ConfirmDialog } from '@/components/common/confirm-dialog';
+import { useAppToast } from '@/components/common/toast';
+import { TablePagination } from '@/components/common/table-pagination';
 import { useOrganizations } from '../hooks/useOrganizations';
-import type { DataTableConfig } from '@/components/common/DataTable/types';
+import type { DataTableConfig } from '@/components/common/data-table/types';
 import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 import type {
   OrganizationCreateRequest,
   OrganizationItem,
   OrganizationUpdateRequest,
 } from '../types';
-import { DataTable } from '@/components/common/DataTable';
+import { DataTable } from '@/components/common/data-table';
 import { OrganizationCreateModal } from './OrgCreateModal';
 
 const OrganizationsPage = () => {

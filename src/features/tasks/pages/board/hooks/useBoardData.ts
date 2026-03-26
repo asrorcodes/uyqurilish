@@ -14,7 +14,7 @@ import type {
   BoardStatus,
   MoveToProgressRequest,
 } from "../types";
-import { useAppToast } from "@/components/common/Toast";
+import { useAppToast } from "@/components/common/toast";
 import { useBoardDataQuery, boardDataKeys } from "./useBoardDataQuery";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 
@@ -41,7 +41,8 @@ export const useBoardData = (filters: BoardFilters, showArchived = false) => {
     error,
     refetch: queryRefetch,
     createdQuery,
-    activeQuery,
+    inProgressQuery,
+    finishedQuery,
     archivedQuery,
     hasMoreCreated,
     loadMoreCreated,
@@ -286,8 +287,8 @@ export const useBoardData = (filters: BoardFilters, showArchived = false) => {
     // Column-level loading (faqat initial loading uchun, background refetch uchun emas)
     // isFetching background refetch paytida true bo'lib qoladi, shuning uchun isLoading ishlatamiz
     createdLoading: createdQuery?.isLoading ?? false,
-    inProgressLoading: activeQuery?.isLoading ?? false,
-    finishedLoading: activeQuery?.isLoading ?? false,
+    inProgressLoading: inProgressQuery?.isLoading ?? false,
+    finishedLoading: finishedQuery?.isLoading ?? false,
     archived,
     archivedLoading: archivedQuery?.isLoading ?? false,
     refetch,

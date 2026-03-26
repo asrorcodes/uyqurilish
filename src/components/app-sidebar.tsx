@@ -24,6 +24,7 @@ import {
   LayoutDashboard,
   UserCog,
   Columns3,
+  History,
 } from "lucide-react";
 
 import {
@@ -50,7 +51,7 @@ import {
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { filterMenuItemsByRole } from "@/shared/config/routePermissions";
 import { useMemo, useState, useCallback, memo, useEffect } from "react";
-import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { ChangePasswordDialog } from "@/features/auth/components/ChangePasswordDialog";
 // Rol nomlarini o'zbek tiliga tarjima qilish
 const getRoleNameUz = (role: string): string => {
@@ -88,6 +89,7 @@ const allMenuItems = [
   { title: "Ишлар", url: "/tasks/works", icon: ClipboardList },
   { title: "Ресурслар", url: "/resources", icon: Database },
   { title: "Кирим-чиқим", url: "/finance", icon: ArrowLeftRight },
+  { title: "Инвентар тарихи", url: "/inventory-history", icon: History },
   { title: "Рухсатлар", url: "/permissions", icon: Shield },
   { title: "Контрагентлар", url: "/contractors", icon: Handshake },
   { title: "Ишчилар", url: "/accountants", icon: Users },
@@ -188,7 +190,7 @@ export const AppSidebar = memo(function AppSidebar({
               </div>
               <div className="flex flex-col leading-tight flex-1 min-w-0">
                 <span className="font-semibold truncate">Build ERP</span>
-                <span className="text-xs text-muted-foreground">v1.0.3</span>
+                <span className="text-xs text-muted-foreground">v1.0.4</span>
               </div>
             </SidebarMenuButton>
           </SidebarMenuItem>

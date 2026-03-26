@@ -1,5 +1,13 @@
-import { Plus, Trash2, Save, X, Search, Settings2 } from "lucide-react";
-import { useState, useMemo, useCallback, useRef } from "react";
+import {
+  Plus,
+  Trash2,
+  Save,
+  X,
+  Search,
+  Settings2,
+  Loader2,
+} from "lucide-react";
+import { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -9,29 +17,27 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { DataTable } from "@/components/common/DataTable";
-import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
-import { useAppToast } from "@/components/common/Toast";
-import { EditableCombobox } from "@/components/common/EditableCombobox";
+import { DataTable } from "@/components/common/data-table";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
+import { useAppToast } from "@/components/common/toast";
+import { EditableCombobox } from "@/components/common/editable-combobox";
 import { useWorkTypes, useUnits, useCategories } from "../hooks/useWorkTypes";
 import { useWorkTypeColumns } from "../hooks/useWorkTypeColumns";
-import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
+import { MultiSelectEditableCombobox } from "@/components/common/multi-select-editable-combobox";
 import type {
   WorkTypeCreateRequest,
   WorkTypeItem,
   WorkTypeUpdateRequest,
 } from "../types/workType";
-import type { DataTableConfig } from "@/components/common/DataTable/types";
-import { TablePagination } from "@/components/common/TablePagination";
-import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
+import type { DataTableConfig } from "@/components/common/data-table/types";
+import { ColumnVisibilityDialog } from "@/components/common/column-visibility-dialog";
 import { useDynamicHeight } from "@/hooks/useDynamicHeight";
 
 const WorkTypesPage = () => {
   const toast = useAppToast();
 
   // States
-  const [page, setPage] = useState(0);
-  const [size, setSize] = useState(10);
+  const size = 20;
   const [searchQuery, setSearchQuery] = useState("");
   const [filterCategoryId, setFilterCategoryId] = useState<number | undefined>(
     undefined,
@@ -57,14 +63,15 @@ const WorkTypesPage = () => {
   const {
     workTypes,
     loading,
+    loadingMore,
+    hasMore,
+    fetchNextPage,
     error,
-    metadata,
     createWorkType,
     updateWorkType,
     deleteWorkType,
     refetch,
   } = useWorkTypes({
-    page,
     size,
     type: "WORK",
     categoryId: filterCategoryId,
@@ -75,6 +82,29 @@ const WorkTypesPage = () => {
 
   const { units } = useUnits();
   const { categories } = useCategories();
+
+  // ======================================
+  // Infinite Scroll Observer
+  // ======================================
+
+  const observerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = observerRef.current;
+    if (!el || !hasMore || loading || loadingMore) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && hasMore && !loadingMore) {
+          fetchNextPage();
+        }
+      },
+      { threshold: 0.1 },
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasMore, loading, loadingMore, fetchNextPage]);
 
   // ======================================
   // OPTIONS
@@ -128,10 +158,7 @@ const WorkTypesPage = () => {
 
     setEditingData((prev) => ({ ...prev, [newId]: newWorkType }));
     setModifiedRows((prev) => [...prev, newId]);
-    toast.success(
-      "Янги қатор қўшилди",
-      "Маълумотларни тўлдиринг ва сақланг",
-    );
+    toast.success("Янги қатор қўшилди", "Маълумотларни тўлдиринг ва сақланг");
   }, [workTypes, toast]);
 
   //   const handleCellEdit = useCallback(
@@ -349,7 +376,6 @@ const WorkTypesPage = () => {
   const handleSortChange = useCallback(
     (newSorts: Array<{ field: string; direction: "asc" | "desc" }>) => {
       setSorts(newSorts);
-      setPage(0); // Reset to first page when sorting changes
     },
     [],
   );
@@ -401,38 +427,6 @@ const WorkTypesPage = () => {
           editable: true,
           maxLength: 100,
           sortable: true,
-        },
-        {
-          id: "category",
-          label: "Категория",
-          accessor: "category",
-          width: 15,
-          editable: true,
-          sortable: false,
-          render: (value, row) => {
-            const isEditing = modifiedRows.includes(row.id);
-
-            if (isEditing) {
-              return (
-                <EditableCombobox
-                  value={editingData[row.id]?.category || row.category || ""}
-                  options={categoryOptions}
-                  onChange={(newValue) => {
-                    handleCellEdit(row.id, "category", newValue);
-                  }}
-                  placeholder="Категория танланг"
-                  searchPlaceholder="Категория қидириш..."
-                  allowCustomValue={true}
-                />
-              );
-            }
-
-            return (
-              <span className="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs">
-                {value || "-"}
-              </span>
-            );
-          },
         },
         {
           id: "unitCode",
@@ -529,7 +523,7 @@ const WorkTypesPage = () => {
         },
       ],
       enableSelection: false,
-      enablePagination: true,
+      enablePagination: false,
       itemsPerPage: size,
       onRowClick: handleRowClick,
       onSortChange: handleSortChange,
@@ -628,7 +622,6 @@ const WorkTypesPage = () => {
             value={filterCategoryId ? String(filterCategoryId) : "all"}
             onValueChange={(value) => {
               setFilterCategoryId(value === "all" ? undefined : Number(value));
-              setPage(0);
             }}
           >
             <SelectTrigger>
@@ -650,7 +643,6 @@ const WorkTypesPage = () => {
             options={unitFilterOptions}
             onChange={(values) => {
               setFilterUnitIds(values.map(Number));
-              setPage(0);
             }}
             placeholder="Барча бирлик"
             searchPlaceholder="Бирлик қидириш..."
@@ -675,18 +667,6 @@ const WorkTypesPage = () => {
             <Settings2 size={16} />
             Устунлар
           </Button>
-
-          <TablePagination
-            className="col-span-2"
-            page={page}
-            size={size}
-            total={metadata.total}
-            onPageChange={setPage}
-            onSizeChange={(newSize) => {
-              setSize(newSize);
-              setPage(0);
-            }}
-          />
         </div>
       </div>
 
@@ -695,20 +675,35 @@ const WorkTypesPage = () => {
         className="overflow-y-auto overflow-x-hidden flex-shrink-0"
         style={{ height: tableHeight }}
       >
-        <DataTable
-          data={allDisplayData}
-          config={tableConfig}
-          onCellEdit={handleCellEdit}
-          modifiedRows={modifiedRows}
-          storageKey="work-types-table-widths"
-          visibleColumns={
-            visibleColumns.length > 0 ? visibleColumns : undefined
-          }
-          columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
-          onVisibleColumnsChange={onVisibleColumnsChange}
-          onColumnOrderChange={onColumnOrderChange}
-          currentSorts={sorts}
-        />
+        <div className="overflow-auto border rounded-md h-full">
+          <DataTable
+            data={allDisplayData}
+            config={tableConfig}
+            onCellEdit={handleCellEdit}
+            modifiedRows={modifiedRows}
+            storageKey="work-types-table-widths"
+            visibleColumns={
+              visibleColumns.length > 0 ? visibleColumns : undefined
+            }
+            columnOrder={columnOrder.length > 0 ? columnOrder : undefined}
+            onVisibleColumnsChange={onVisibleColumnsChange}
+            onColumnOrderChange={onColumnOrderChange}
+            currentSorts={sorts}
+          />
+          {hasMore && (
+            <div
+              ref={observerRef}
+              className="flex items-center justify-center py-4 min-h-[60px]"
+            >
+              {loadingMore && (
+                <div className="flex items-center gap-2">
+                  <Loader2 className="h-4 w-4 animate-spin text-[#635bff]" />
+                  <span className="text-sm text-gray-600">Юкланмоқда...</span>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
       {visibleColumns.length > 0 && columnOrder.length > 0 && (

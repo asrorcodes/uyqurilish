@@ -3,7 +3,7 @@
  */
 import { memo } from "react";
 import { Package, Wrench, ChevronDown, ChevronUp } from "lucide-react";
-import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
+import { FormattedNumberInput } from "@/components/common/formatted-number-input";
 import { BoardLoadingState, BoardErrorState } from "../../../ui";
 
 export interface MoveToProgressResourceItem {
@@ -209,6 +209,7 @@ export const MoveToProgressResourcesSection = memo(
                                   <img
                                     src={item.url}
                                     alt=""
+                                    loading="lazy"
                                     className="w-6 h-6 rounded object-cover border"
                                   />
                                 ) : null}

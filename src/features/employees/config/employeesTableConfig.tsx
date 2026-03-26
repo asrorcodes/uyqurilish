@@ -1,4 +1,4 @@
-import type { DataTableConfig } from "@/components/common/DataTable/types";
+import type { DataTableConfig } from "@/components/common/data-table/types";
 import type { EmployeeItem, RoleItem } from "../types/index";
 import {
   FullNameCell,

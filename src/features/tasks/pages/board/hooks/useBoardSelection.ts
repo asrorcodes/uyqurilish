@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
-import { useAppToast } from "@/components/common/Toast";
+import { useAppToast } from "@/components/common/toast";
 import { archiveCreatedWorks, updateOrdersStatusBulk } from "../api/boardApi";
 import type { BoardWorkItem, BoardStatus } from "../types";
 import type { BoardHeaderContextType } from "../context/BoardHeaderContext";

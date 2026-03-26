@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from "react";
-import type { DataTableColumn } from "@/components/common/DataTable/types";
+import type { DataTableColumn } from "@/components/common/data-table/types";
 
 const STORAGE_KEY = "works-table-columns";
 

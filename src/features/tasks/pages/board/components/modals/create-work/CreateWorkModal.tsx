@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Package, Wrench, Search, ChevronDown, ChevronUp, X, FileText } from "lucide-react";
-import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
+import { FormattedNumberInput } from "@/components/common/formatted-number-input";
 import { BoardLoadingState, BoardErrorState } from "../../ui";
 import { useCreateWorkForm } from "./hooks";
 import { CreateWorkDetailsSidebar } from "./components/CreateWorkDetailsSidebar";
@@ -280,6 +280,7 @@ export const CreateWorkModal = memo(function CreateWorkModal({
                                               alt={
                                                 item.name || item.materialType
                                               }
+                                              loading="lazy"
                                               className="w-7 h-7 rounded object-cover border flex-shrink-0"
                                               onError={(e) => {
                                                 (e.target as HTMLImageElement).style.display =

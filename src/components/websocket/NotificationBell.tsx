@@ -1,5 +1,5 @@
-import { memo, useEffect, useState } from "react";
-import { Bell, BellOff } from "lucide-react";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
+import { Bell, BellOff, CheckSquare, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -8,7 +8,8 @@ import {
 } from "@/components/ui/popover";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useNotificationBell } from "./hooks";
-import { markNotificationRead } from "./api";
+import { getNotifications, markNotificationRead } from "./api";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 
 export const NotificationBell = memo(function NotificationBell() {
   const { unreadCount, notifications, status, markAllRead, markRead } =
@@ -16,8 +17,64 @@ export const NotificationBell = memo(function NotificationBell() {
   const navigate = useNavigate();
   const location = useLocation();
   const [popoverOpen, setPopoverOpen] = useState(false);
+  const [tab, setTab] = useState<"unread" | "history">("unread");
+  const queryClient = useQueryClient();
 
   const hasError = status === "error";
+
+  const HISTORY_PAGE_SIZE = 20;
+
+  const historyQuery = useInfiniteQuery({
+    queryKey: ["notifications", "history"],
+    initialPageParam: 0,
+    enabled: popoverOpen && tab === "history",
+    queryFn: ({ pageParam }) =>
+      getNotifications({ page: pageParam, size: HISTORY_PAGE_SIZE }),
+    getNextPageParam: (lastPage) => {
+      const nextPage = (lastPage?.metadata?.page ?? 0) + 1;
+      const total = lastPage?.metadata?.total ?? 0;
+      const size = lastPage?.metadata?.size ?? HISTORY_PAGE_SIZE;
+      const loaded = nextPage * size;
+      return loaded < total ? nextPage : undefined;
+    },
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
+  const historyItems = useMemo(() => {
+    return historyQuery.data?.pages.flatMap((p) => p.data ?? []) ?? [];
+  }, [historyQuery.data]);
+
+  const markAsRead = useCallback(
+    async (id: number | string) => {
+      const numericId = Number(id);
+      if (!Number.isFinite(numericId)) return;
+
+      try {
+        await markNotificationRead(numericId);
+      } catch {
+        // backend xato bersa ham lokal UI ni yangilaymiz
+      }
+
+      // WS list (unread) dan olib tashlash
+      markRead(String(numericId));
+
+      // History listda read=true qilib qo'yish
+      queryClient.setQueryData(["notifications", "history"], (old: any) => {
+        if (!old?.pages) return old;
+        return {
+          ...old,
+          pages: old.pages.map((page: any) => ({
+            ...page,
+            data: (page.data ?? []).map((n: any) =>
+              n.id === numericId ? { ...n, read: true } : n,
+            ),
+          })),
+        };
+      });
+    },
+    [markRead, queryClient],
+  );
 
   useEffect(() => {
     if (import.meta.env.DEV) {
@@ -51,10 +108,37 @@ export const NotificationBell = memo(function NotificationBell() {
       </PopoverTrigger>
       <PopoverContent className="w-80 p-0" align="end">
         <div className="flex items-center justify-between px-3 py-2 border-b bg-gray-50">
-          <span className="text-sm font-semibold text-gray-800">
-            Билдиришномалар
-          </span>
-          {unreadCount > 0 && (
+          <div className="flex items-center gap-2">
+            {/* <span className="text-sm font-semibold text-gray-800">
+              Билдиришномалар
+            </span> */}
+            <div className="flex items-center gap-1 rounded-md border bg-white p-0.5">
+              <button
+                type="button"
+                onClick={() => setTab("unread")}
+                className={`px-2 py-1 text-xs rounded ${
+                  tab === "unread"
+                    ? "bg-[#635bff] text-white"
+                    : "text-gray-600 hover:bg-gray-50"
+                }`}
+              >
+                Янги
+              </button>
+              <button
+                type="button"
+                onClick={() => setTab("history")}
+                className={`px-2 py-1 text-xs rounded ${
+                  tab === "history"
+                    ? "bg-[#635bff] text-white"
+                    : "text-gray-600 hover:bg-gray-50"
+                }`}
+              >
+                Тарих
+              </button>
+            </div>
+          </div>
+
+          {tab === "unread" && unreadCount > 0 && (
             <button
               type="button"
               onClick={markAllRead}
@@ -65,13 +149,14 @@ export const NotificationBell = memo(function NotificationBell() {
           )}
         </div>
         <div className="max-h-80 overflow-y-auto">
-          {notifications.length === 0 ? (
-            <div className="px-3 py-4 text-sm text-gray-500 text-center">
-              Билдиришномалар йўқ
-            </div>
-          ) : (
-            <ul className="divide-y">
-              {notifications.map((n, index) => {
+          {tab === "unread" ? (
+            notifications.length === 0 ? (
+              <div className="px-3 py-4 text-sm text-gray-500 text-center">
+                Билдиришномалар йўқ
+              </div>
+            ) : (
+              <ul className="divide-y">
+                {notifications.map((n, index) => {
                 const url = n.url || (n.raw as any)?.url;
                 const sourceId = (n.raw as any)?.sourceId as number | undefined;
 
@@ -122,10 +207,7 @@ export const NotificationBell = memo(function NotificationBell() {
 
                   setPopoverOpen(false);
 
-                  if (Number.isFinite(idForPatch)) {
-                    markNotificationRead(idForPatch).catch(() => {});
-                    markRead(String(idForPatch));
-                  }
+                  void markAsRead(idForPatch);
 
                   if (!url) return;
 
@@ -260,7 +342,7 @@ export const NotificationBell = memo(function NotificationBell() {
                     key={`${n.id}-${index}`}
                     role="button"
                     tabIndex={0}
-                    className="px-3 py-2 text-sm space-y-1 cursor-pointer hover:bg-gray-50"
+                    className="px-3 py-2 text-sm cursor-pointer hover:bg-gray-50"
                     onClick={handleClick}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") {
@@ -269,25 +351,128 @@ export const NotificationBell = memo(function NotificationBell() {
                       }
                     }}
                   >
-                    {n.message && (
-                      <div className="text-gray-900 text-xs font-medium">
-                        {n.message}
+                    <div className="flex items-start gap-2">
+                      <button
+                        type="button"
+                        className="mt-0.5 text-gray-500 hover:text-gray-800"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          void markAsRead(idForPatch);
+                        }}
+                        aria-label="Ўқилган деб белгилаш"
+                        title="Ўқилган деб белгилаш"
+                      >
+                        <Square className="w-4 h-4" />
+                      </button>
+                      <div className="min-w-0 flex-1 space-y-1">
+                        {n.message && (
+                          <div className="text-gray-900 text-xs font-medium">
+                            {n.message}
+                          </div>
+                        )}
+                        {n.createdAt && (
+                          <div className="text-[10px] text-gray-400">
+                            {new Date(n.createdAt).toLocaleString("uz-UZ")}
+                          </div>
+                        )}
                       </div>
-                    )}
-                    {url && (
+                    </div>
+                    {/* {url && (
                       <div className="text-[11px] text-blue-600 break-all">
                         {url}
                       </div>
-                    )}
-                    {n.createdAt && (
-                      <div className="text-[10px] text-gray-400">
-                        {new Date(n.createdAt).toLocaleString("uz-UZ")}
-                      </div>
-                    )}
+                    )} */}
                   </li>
                 );
-              })}
-            </ul>
+                })}
+              </ul>
+            )
+          ) : historyQuery.isLoading ? (
+            <div className="px-3 py-4 text-sm text-gray-500 text-center">
+              Юкланмоқда...
+            </div>
+          ) : historyItems.length === 0 ? (
+            <div className="px-3 py-4 text-sm text-gray-500 text-center">
+              Тарих йўқ
+            </div>
+          ) : (
+            <div>
+              <ul className="divide-y">
+                {historyItems.map((n) => (
+                  <li
+                    key={n.id}
+                    className={`px-3 py-2 text-sm hover:bg-gray-50 ${
+                      n.read ? "opacity-70" : ""
+                    }`}
+                    role="button"
+                    tabIndex={0}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setPopoverOpen(false);
+                      void markAsRead(n.id);
+                      if (n.url) navigate(n.url);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setPopoverOpen(false);
+                        void markAsRead(n.id);
+                        if (n.url) navigate(n.url);
+                      }
+                    }}
+                  >
+                    <div className="flex items-start gap-2">
+                      <button
+                        type="button"
+                        className="mt-0.5 text-gray-500 hover:text-gray-800"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          void markAsRead(n.id);
+                        }}
+                        aria-label="Ўқилган деб белгилаш"
+                        title="Ўқилган деб белгилаш"
+                      >
+                        {n.read ? (
+                          <CheckSquare className="w-4 h-4" />
+                        ) : (
+                          <Square className="w-4 h-4" />
+                        )}
+                      </button>
+
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="text-gray-900 text-xs font-medium">
+                          {n.message}
+                        </div>
+                        <div className="text-[10px] text-gray-400">
+                          {new Date(n.createdAt).toLocaleString("uz-UZ")}
+                        </div>
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="p-2 border-t bg-white">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="w-full"
+                  onClick={() => historyQuery.fetchNextPage()}
+                  disabled={
+                    !historyQuery.hasNextPage || historyQuery.isFetchingNextPage
+                  }
+                >
+                  {historyQuery.isFetchingNextPage
+                    ? "Юкланмоқда..."
+                    : historyQuery.hasNextPage
+                      ? "Яна кўрсатиш"
+                      : "Ҳаммаси кўрсатилди"}
+                </Button>
+              </div>
+            </div>
           )}
         </div>
       </PopoverContent>

@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { useAppToast } from "@/components/common/Toast";
+import { useAppToast } from "@/components/common/toast";
 import { updateWorkStatus, archiveCreatedWorks } from "../api/boardApi";
 import type { BoardWorkItem } from "../types";
 

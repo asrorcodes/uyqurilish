@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/dialog";
 import type { BoardWorkItem } from "../types";
 import { formatDate, getUserInitial } from "../utils/kanbanCardUtils";
-import { TruncatedTextWithTooltip } from "@/components/common/TruncatedTextWithTooltip";
+import { TruncatedTextWithTooltip } from "@/components/common/truncated-text-with-tooltip";
 import { Separator } from "@radix-ui/react-separator";
 import { formatCurrencyMln } from "@/features/requestMoney/utils/format";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";

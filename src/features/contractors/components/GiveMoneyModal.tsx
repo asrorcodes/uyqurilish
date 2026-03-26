@@ -7,8 +7,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { FormattedNumberInput } from '@/components/common/inputs/FormattedNumberInput';
-import { useAppToast } from '@/components/common/Toast';
+import { FormattedNumberInput } from '@/components/common/formatted-number-input';
+import { useAppToast } from '@/components/common/toast';
 import {
   getCounterPartyRequisitionsSelections,
   postCounterPartyRequisitionsPay,

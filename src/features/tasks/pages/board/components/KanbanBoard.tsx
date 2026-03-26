@@ -2,7 +2,7 @@ import { memo, useCallback, useMemo, useRef, useEffect } from "react";
 import { KanbanColumn } from "./KanbanColumn";
 import type { BoardWorkItem, BoardStatus } from "../types";
 import { COLUMN_CONFIG } from "../utils/constants";
-import type { WorkCategoryItem } from "../../work-categories/types/workCategory";
+import type { WorkCategoryItem } from "@/types/categories";
 
 interface KanbanBoardProps {
   created: BoardWorkItem[];
@@ -30,8 +30,13 @@ interface KanbanBoardProps {
   inProgressLoading?: boolean;
   finishedLoading?: boolean;
   archivedLoading?: boolean;
-  isFetching?: boolean; // Background fetch indicator (for filters)
+  /** Tanlangan ish ID lari (massiv). `selectedIdSet` berilmasa KanbanColumn kartada shundan `includes` ishlatadi. */
   selectedIds?: number[];
+  /**
+   * Ixtiyoriy: tanlangan ID larning `Set` ko‘rinishi.
+   * Ko‘p kartada checkbox holatini tekshirishda `includes` har kartada O(tanlov soni) — Set esa `has` bilan O(1).
+   */
+  selectedIdSet?: ReadonlySet<number>;
   onToggleSelect?: (work: BoardWorkItem, selected: boolean) => void;
   selectedStatus?: BoardStatus | null;
   selectedBuildingName?: string | null;
@@ -68,7 +73,6 @@ export const KanbanBoard = memo(
     inProgressLoading,
     finishedLoading,
     archivedLoading,
-    isFetching,
     onCardClick,
     onMoveToProgress,
     onStatusChange,
@@ -80,6 +84,7 @@ export const KanbanBoard = memo(
     canArchive,
     onDelete,
     selectedIds,
+    selectedIdSet,
     onToggleSelect,
     selectedStatus,
     selectedBuildingName,
@@ -201,22 +206,23 @@ export const KanbanBoard = memo(
     return (
       <div className="flex flex-col gap-4 h-full">
         {/* Barcha ko'rinadigan ustunlar bitta qatorda; ARCHIVED bo'lsa, o'ng tomonda scroll bilan ko'rinadi */}
-        <div className="flex gap-4 flex-1 pb-4">
-          {visibleColumns.map(({ status, title, color }) => {
+        <div className="relative flex-1 min-h-0">
+          <div className="flex gap-4 flex-1 pb-4">
+            {visibleColumns.map(({ status, title, color }) => {
             const displayTitle = columnTitleOverrides?.[status] ?? title;
             const isCreated = status === "CREATED" && !isWarehouseman;
             const works = columnData[status] || [];
             const total = columnTotals[status];
-            // Initial loading yoki background fetching
+            // Faqat shu ustun API si — tez yuklangan ustun darhol ko‘rinadi
             const isLoading =
               status === "CREATED"
-                ? createdLoading || isFetching
+                ? !!createdLoading
                 : status === "IN_PROGRESS"
-                  ? inProgressLoading || isFetching
+                  ? !!inProgressLoading
                   : status === "FINISHED"
-                    ? finishedLoading || isFetching
+                    ? !!finishedLoading
                     : status === "ARCHIVED"
-                      ? archivedLoading || isFetching
+                      ? !!archivedLoading
                       : false;
 
             return (
@@ -244,6 +250,7 @@ export const KanbanBoard = memo(
                 canArchive={canArchive}
                 onDelete={onDelete}
                 selectedIds={selectedIds}
+                selectedIdSet={selectedIdSet}
                 onToggleSelect={onToggleSelect}
                 selectedStatus={selectedStatus}
                 selectedBuildingName={selectedBuildingName}
@@ -254,6 +261,7 @@ export const KanbanBoard = memo(
               />
             );
           })}
+          </div>
         </div>
 
         {/* Infinite scroll: pastga scroll qilganda keyingi sahifani yuklash */}
@@ -262,7 +270,7 @@ export const KanbanBoard = memo(
           className="flex items-center justify-center py-3 min-h-[48px]"
         >
           {(loadingMoreCreated || loadingMoreActive) && (
-            <span className="text-muted-foreground text-sm">Yuklanmoqda…</span>
+            <span className="text-muted-foreground text-sm">Юкланмоқда…</span>
           )}
         </div>
       </div>

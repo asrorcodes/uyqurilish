@@ -16,7 +16,7 @@ import { ChiefsPageErrorState } from "./ChiefsPageErrorState";
 import { ChiefDeleteConfirmDialog } from "./ChiefDeleteConfirmDialog";
 import { FullNameCell, PhoneCell } from "./ChiefCellRenderers";
 import { useDynamicHeight } from "@/hooks/useDynamicHeight";
-import { useAppToast } from "@/components/common/Toast";
+import { useAppToast } from "@/components/common/toast";
 
 const fmt = (value: number | null | undefined) =>
   value

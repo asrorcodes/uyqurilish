@@ -14,8 +14,8 @@ import {
   Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useAppToast } from "@/components/common/Toast";
-import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
+import { useAppToast } from "@/components/common/toast";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import {
   Dialog,
   DialogContent,

@@ -1,11 +1,12 @@
 import { memo, useCallback, useMemo, useState, useEffect } from "react";
-import { Search, LayoutGrid, Table2, Loader2, RefreshCw } from "lucide-react";
+import { Search, LayoutGrid, Table2, RefreshCw, X } from "lucide-react";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import type { BoardFilters as BoardFiltersType } from "../types";
-import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
-import { useWorkCategories, useBrigadirsQuery } from "../hooks/useBoardFilters";
+import { MultiSelectEditableCombobox } from "@/components/common/multi-select-editable-combobox";
+import { WorkCategoryBoardMultiFilter } from "@/components/common/work-categories";
+import { useBrigadirsQuery } from "../hooks/useBoardFilters";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
 
 export type ViewMode = "board" | "table";
@@ -15,7 +16,6 @@ interface BoardFiltersProps {
   onFiltersChange: (filters: BoardFiltersType) => void;
   viewMode?: ViewMode;
   onViewModeChange?: (mode: ViewMode) => void;
-  isFetching?: boolean; // Background fetch indicator
   onRefresh?: () => void; // Refresh callback
   isRefreshing?: boolean; // Refresh loading state
 }
@@ -26,7 +26,6 @@ export const BoardFilters = memo(
     onFiltersChange,
     viewMode = "board",
     onViewModeChange,
-    isFetching = false,
     onRefresh,
     isRefreshing = false,
   }: BoardFiltersProps) => {
@@ -36,9 +35,6 @@ export const BoardFilters = memo(
 
     // Local search state for immediate UI feedback
     const [localSearch, setLocalSearch] = useState(filters.search || "");
-
-    // Pending state: localSearch !== filters.search (debouncing)
-    const isPending = localSearch !== (filters.search || "");
 
     // Sync local search with filters when filters.search changes externally
     useEffect(() => {
@@ -54,14 +50,49 @@ export const BoardFilters = memo(
       }, 500);
 
       return () => clearTimeout(timer);
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [localSearch]); // Only depend on localSearch for debouncing, filters and onFiltersChange are stable
+    }, [localSearch, filters, onFiltersChange]);
+
+    const hasActiveFilters = useMemo(() => {
+      const searchActive = localSearch.trim().length > 0;
+      const buildingActive = (filters.buildingIds?.length ?? 0) > 0;
+      const buildingSectionActive =
+        (filters.buildingSectionIds?.length ?? 0) > 0;
+      const workCategoryActive =
+        (filters.workCategoryIds?.length ?? 0) > 0;
+      const categoryActive = (filters.categoryIds?.length ?? 0) > 0;
+      const bossActive = (filters.bossId?.length ?? 0) > 0;
+      const startActive = Boolean(filters.startDate);
+      const endActive = Boolean(filters.endDate);
+
+      return (
+        searchActive ||
+        buildingActive ||
+        buildingSectionActive ||
+        workCategoryActive ||
+        categoryActive ||
+        bossActive ||
+        startActive ||
+        endActive
+      );
+    }, [localSearch, filters]);
+
+    const handleClearFilters = useCallback(() => {
+      setLocalSearch("");
+      onFiltersChange({
+        ...filters,
+        search: undefined,
+        buildingIds: [],
+        buildingSectionIds: [],
+        workCategoryIds: [],
+        categoryIds: [],
+        bossId: [],
+        startDate: null,
+        endDate: null,
+      });
+    }, [filters, onFiltersChange]);
 
     // React Query hooks
     const { buildings, loading: buildingsLoading } = useUserBuildings();
-
-    const { data: categories = [], isLoading: categoriesLoading } =
-      useWorkCategories();
 
     const { data: brigadirs = [] } = useBrigadirsQuery(
       undefined,
@@ -85,17 +116,6 @@ export const BoardFilters = memo(
         })),
       ],
       [buildings],
-    );
-
-    const categoryOptions = useMemo(
-      () => [
-        { label: "Барчаси", value: "__ALL__" },
-        ...categories.map((c: any) => ({
-          label: c.name,
-          value: String(c.id),
-        })),
-      ],
-      [categories],
     );
 
     const brigadirOptions = useMemo(
@@ -125,12 +145,6 @@ export const BoardFilters = memo(
                 onChange={(e) => setLocalSearch(e.target.value)}
                 className="pl-10 pr-10 h-9 text-sm"
               />
-              {/* Loading indicator - debouncing yoki fetching */}
-              {(isPending || isFetching) && (
-                <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                  <Loader2 className="size-4 animate-spin text-[#635bff]" />
-                </div>
-              )}
             </div>
           </div>
 
@@ -185,38 +199,11 @@ export const BoardFilters = memo(
             <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
               Категориялар
             </label>
-            <MultiSelectEditableCombobox
-              values={
-                !filters.workCategoryIds || filters.workCategoryIds.length === 0
-                  ? ["__ALL__"]
-                  : filters.workCategoryIds
+            <WorkCategoryBoardMultiFilter
+              workCategoryIds={filters.workCategoryIds}
+              onWorkCategoryIdsChange={(ids) =>
+                updateFilter("workCategoryIds", ids)
               }
-              options={categoryOptions}
-              onChange={(vals) => {
-                if (!vals || vals.length === 0) {
-                  updateFilter("workCategoryIds", []);
-                  return;
-                }
-
-                if (vals.includes("__ALL__")) {
-                  const hadPrev =
-                    !!filters.workCategoryIds &&
-                    filters.workCategoryIds.length > 0;
-
-                  if (!hadPrev) {
-                    const clean = vals.filter((v) => v !== "__ALL__");
-                    updateFilter("workCategoryIds", clean);
-                    return;
-                  }
-
-                  updateFilter("workCategoryIds", []);
-                  return;
-                }
-
-                updateFilter("workCategoryIds", vals);
-              }}
-              placeholder={categoriesLoading ? "Юкланмоқда..." : "Категория"}
-              allowCustomValue={false}
             />
           </div>
 
@@ -288,6 +275,21 @@ export const BoardFilters = memo(
               className="h-9 text-sm"
             />
           </div>
+
+          {/* Clear Filters */}
+          {hasActiveFilters && (
+            <div className="flex items-center shrink-0">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleClearFilters}
+                className="h-9 px-2 text-gray-600 hover:text-gray-900"
+                aria-label="Фильтрларни тозалаш"
+              >
+                <X size={16} />
+              </Button>
+            </div>
+          )}
 
           {/* Refresh Button */}
           {onRefresh && (

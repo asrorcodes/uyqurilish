@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { DataTableConfig } from '@/components/common/DataTable/types';
+import type { DataTableConfig } from '@/components/common/data-table/types';
 import { Trash2, X, Check } from 'lucide-react';
 import {
   FavoriteColumnRenderer,

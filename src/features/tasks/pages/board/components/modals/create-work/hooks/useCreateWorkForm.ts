@@ -8,12 +8,56 @@ import {
 import { getWorkTypes, type WorkType } from "../api";
 import { createWork, type CreateWorkRequest } from "../api";
 import { getBuildingSectionsByBuildingId } from "@/shared/common/buildingSectionApi";
-import { workCategories } from "@/shared/common/work-categories";
+import { getAllWorkCategories } from "@/components/common/work-categories";
 import { useUnitsQuery } from "./index";
 import { useWorkOrderResourcePoolingForRequest } from "./useWorkOrderResourcePoolingForRequest";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
-import { useAppToast } from "@/components/common/Toast";
+import { useAppToast } from "@/components/common/toast";
 import type { BuildingSection } from "../types";
+
+const LOOKUP_CACHE_TTL_MS = 5 * 60 * 1000;
+const WORK_TYPES_FETCH_SIZE = 10;
+
+let createWorkLookupCache:
+  | {
+      categories: Array<{ id: number; name: string }>;
+      workTypes: WorkType[];
+      fetchedAt: number;
+    }
+  | null = null;
+
+let createWorkLookupFetchPromise: Promise<void> | null = null;
+
+/**
+ * Modal ochilishidan oldin lookup ma'lumotlarni oldindan yuklab qo'yadi.
+ * Maqsad: birinchi open dagi tarmoq kutishini kamaytirish.
+ */
+export const prefetchCreateWorkLookup = async (): Promise<void> => {
+  const now = Date.now();
+  const cachedLookup = createWorkLookupCache;
+  const cacheIsFresh =
+    cachedLookup && now - cachedLookup.fetchedAt < LOOKUP_CACHE_TTL_MS;
+
+  if (cacheIsFresh && cachedLookup) return;
+  if (createWorkLookupFetchPromise) return createWorkLookupFetchPromise;
+
+  createWorkLookupFetchPromise = (async () => {
+    const [catRes, wtRes] = await Promise.all([
+      getAllWorkCategories(),
+      getWorkTypes({ size: WORK_TYPES_FETCH_SIZE }),
+    ]);
+
+    createWorkLookupCache = {
+      categories: catRes || [],
+      workTypes: wtRes.data || [],
+      fetchedAt: Date.now(),
+    };
+  })().finally(() => {
+    createWorkLookupFetchPromise = null;
+  });
+
+  return createWorkLookupFetchPromise;
+};
 
 export interface UseCreateWorkFormParams {
   open: boolean;
@@ -85,24 +129,36 @@ export function useCreateWorkForm({
 
   useEffect(() => {
     if (!open) return;
-    const fetchLookup = async () => {
-      setLoading(true);
-      try {
-        const [catRes, wtRes] = await Promise.all([
-          workCategories(1000),
-          getWorkTypes({ size: 1000 }),
-        ]);
-        setCategories(catRes.data || []);
-        setWorkTypes(wtRes.data || []);
-        setTempWorkTypes(wtRes.data || []);
+
+    const now = Date.now();
+    const cachedLookup = createWorkLookupCache;
+    const cacheIsFresh =
+      cachedLookup && now - cachedLookup.fetchedAt < LOOKUP_CACHE_TTL_MS;
+
+    if (cacheIsFresh && cachedLookup) {
+      setCategories(cachedLookup.categories);
+      setWorkTypes(cachedLookup.workTypes);
+      setTempWorkTypes(cachedLookup.workTypes);
+      setStart("");
+      return;
+    }
+
+    setLoading(true);
+    void prefetchCreateWorkLookup()
+      .then(() => {
+        const latest = createWorkLookupCache;
+        if (!latest) return;
+        setCategories(latest.categories);
+        setWorkTypes(latest.workTypes);
+        setTempWorkTypes(latest.workTypes);
         setStart("");
-      } catch (err) {
+      })
+      .catch((err) => {
         console.error("Error fetching lookup:", err);
-      } finally {
+      })
+      .finally(() => {
         setLoading(false);
-      }
-    };
-    fetchLookup();
+      });
   }, [open]);
 
   useEffect(() => {

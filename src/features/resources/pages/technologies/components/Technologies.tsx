@@ -5,7 +5,7 @@
 import { useState, useMemo, useCallback, useRef } from "react";
 import { Loader2 } from "lucide-react";
 import { updateFavorite } from "@/features/resources/api/favoritesApi";
-import { useCategories } from "@/hooks/common/useCategories";
+import { useWorkCategoriesResourceList } from "@/components/common/work-categories";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
 import { useUnits } from "@/hooks/common/useUnits";
 import type {
@@ -18,10 +18,10 @@ import {
   techniqueUpdate,
   techniqueDelete,
 } from "../api/techniqueapi";
-import { DataTable } from "@/components/common/DataTable";
-import { useAppToast } from "@/components/common/Toast";
+import { DataTable } from "@/components/common/data-table";
+import { useAppToast } from "@/components/common/toast";
 import { api } from "@/shared/lib/axios";
-import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
+import { ColumnVisibilityDialog } from "@/components/common/column-visibility-dialog";
 import { useTechniqueColumns } from "../hooks/useTechniqueColumns";
 import { useTechniqueTableConfig } from "../hooks/useTechniqueTableConfig";
 import { useTechnologiesData } from "../hooks/useTechnologiesData";
@@ -72,7 +72,7 @@ const Technologies = ({
     handleSortChange,
   } = data;
 
-  const { categoriesAll } = useCategories();
+  const { categoriesAll } = useWorkCategoriesResourceList();
   const { buildings } = useUserBuildings();
   const { unit } = useUnits();
 

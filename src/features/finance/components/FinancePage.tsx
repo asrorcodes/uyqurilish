@@ -5,8 +5,8 @@
  */
 import { Trash2, Save, X, Loader2 } from "lucide-react";
 import { useState, useMemo, useCallback, useRef, useEffect } from "react";
-import { DataTable } from "@/components/common/DataTable";
-import { useAppToast } from "@/components/common/Toast";
+import { DataTable } from "@/components/common/data-table";
+import { useAppToast } from "@/components/common/toast";
 import { useTags, useTransactionSources } from "../hooks/useFinance";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
 import { useMoneyTypesQuery } from "@/features/employees/hooks/useEmployees";
@@ -29,8 +29,8 @@ import { useFinanceTransactions } from "../hooks/useFinanceTransactions";
 import { useFinanceTableConfig } from "../config/financeTableConfig";
 import { validateTransaction } from "../utils/transactionValidation";
 import { processTagChange } from "../utils/tagUtils";
-import type { DataTableAction } from "@/components/common/DataTable/types";
-import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
+import type { DataTableAction } from "@/components/common/data-table/types";
+import { ColumnVisibilityDialog } from "@/components/common/column-visibility-dialog";
 import { useFinanceColumns } from "../hooks/useFinanceColumns";
 import { useDynamicHeight } from "@/hooks/useDynamicHeight";
 import { useEmployees } from "@/features/employees/hooks/useEmployees";

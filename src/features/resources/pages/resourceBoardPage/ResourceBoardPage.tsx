@@ -10,7 +10,7 @@
  */
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
-import { useAppToast } from "@/components/common/Toast";
+import { useAppToast } from "@/components/common/toast";
 import { useResourceBoard } from "./hooks/useResourceBoard";
 import { useDebounce } from "./hooks/useDebounce";
 import { useResourceBoardPermissions } from "./hooks/useResourceBoardPermissions";
@@ -20,6 +20,7 @@ import {
   moveItemToDone,
   acceptPendingItem,
   rejectPendingItem,
+  deleteRequisition,
 } from "./api/resourceBoardApi";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { useContractors } from "@/features/contractors/hooks/useContractors";
@@ -28,6 +29,7 @@ import { SummaryCards } from "./components/SummaryCards";
 import { ResourceBoardContent } from "./components/ResourceBoardContent";
 import { MoveToPendingModal } from "./components/MoveToPendingModal";
 import { ArchiveConfirmDialog } from "./components/ArchiveConfirmDialog";
+import { DeleteConfirmDialog } from "./components/DeleteConfirmDialog";
 import { ImagePreviewDialog } from "../../components/ImagePreviewDialog";
 import type {
   ResourceRequisitionWithUI,
@@ -40,6 +42,7 @@ const ResourceBoardPage = () => {
   const toast = useAppToast();
   const { user } = useAuthStore();
   const isWarehouseman = user?.roles?.includes("WAREHOUSEMAN");
+  const isAdmin = user?.roles?.includes("ADMIN") ?? false;
 
   // ========== Pagination & Search ==========
   const [page, setPage] = useState(0);
@@ -79,6 +82,11 @@ const ResourceBoardPage = () => {
   // ========== Image Preview Modal ==========
   const [imageModalOpen, setImageModalOpen] = useState(false);
   const [imagePreviewUrl, setImagePreviewUrl] = useState("");
+
+  // ========== Delete Dialog ==========
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   // ========== Permissions ==========
   const { canMoveToPending, canUpdateChildStatus } =
@@ -304,6 +312,30 @@ const ResourceBoardPage = () => {
     setImageModalOpen(true);
   }, []);
 
+  /** So'rovni o'chirish – faqat REQUEST statusida */
+  const handleOpenDeleteDialog = useCallback((requisitionId: number) => {
+    setDeleteTargetId(requisitionId);
+    setDeleteDialogOpen(true);
+  }, []);
+
+  const handleConfirmDelete = useCallback(async () => {
+    if (deleteTargetId == null) return;
+    setDeleting(true);
+    try {
+      await deleteRequisition(deleteTargetId);
+      toast.success("Муваффақиятли", "Сўров ўчирилди");
+      setDeleteDialogOpen(false);
+      setDeleteTargetId(null);
+      await fetchRequisitions(true);
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { message?: string } } };
+      const msg = err?.response?.data?.message || "Сўровни ўчиришда хатолик";
+      toast.error("Хатолик", msg);
+    } finally {
+      setDeleting(false);
+    }
+  }, [deleteTargetId, fetchRequisitions, toast]);
+
   // ========== Render ==========
 
   return (
@@ -345,6 +377,9 @@ const ResourceBoardPage = () => {
             onRejectPending={handleRejectPending}
             onEditInProgress={modals.openEditModal}
             onArchive={handleArchive}
+            onDelete={handleOpenDeleteDialog}
+            isAdmin={isAdmin}
+            isWarehouseman={isWarehouseman}
             onViewItem={isWarehouseman ? () => {} : modals.openViewModal}
             onImageClick={handleImageClick}
             canMoveToPending={canMoveToPending}
@@ -443,6 +478,18 @@ const ResourceBoardPage = () => {
         itemName={modals.itemToArchive?.item?.name}
         archiving={modals.archiving}
         onConfirm={modals.confirmArchive}
+      />
+
+      <DeleteConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDeleteDialogOpen(false);
+            setDeleteTargetId(null);
+          }
+        }}
+        deleting={deleting}
+        onConfirm={handleConfirmDelete}
       />
 
       <ImagePreviewDialog
