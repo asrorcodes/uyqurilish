@@ -1,13 +1,13 @@
-import { useQuery } from '@tanstack/react-query';
-import { buildingsGet } from '@/features/objects/api/buildingApi';
-import { employeesGet } from '@/features/employees/api/employeeApi';
-import type { BuildingItem } from '@/features/objects/types/building';
-import type { EmployeeItem } from '@/features/employees/types';
+import { useQuery } from "@tanstack/react-query";
+import { buildingsGet } from "@/features/objects/api/buildingApi";
+import { employeesGet } from "@/features/employees/api/employeeApi";
+import type { BuildingItem } from "@/features/objects/types/building";
+import type { EmployeeItem } from "@/features/employees/types";
 
 const REQUEST_MONEY_KEYS = {
-  all: ['requestMoney'] as const,
-  buildings: () => [...REQUEST_MONEY_KEYS.all, 'buildings'] as const,
-  staffs: () => [...REQUEST_MONEY_KEYS.all, 'staffs'] as const,
+  all: ["requestMoney"] as const,
+  buildings: () => [...REQUEST_MONEY_KEYS.all, "buildings"] as const,
+  staffs: () => [...REQUEST_MONEY_KEYS.all, "staffs"] as const,
 };
 
 /** Buildings – bitta so'rov, RequestMoney va MoneyBoardFilters cache'dan foydalanadi */
@@ -23,7 +23,7 @@ export function useRequestMoneyBuildings() {
 }
 
 /** Staffs (xodimlar) – bitta so'rov, MoneyBoardFilters filter uchun */
-export function useRequestMoneyStaffs() {
+export function useRequestMoneyStaffs(options?: { enabled?: boolean }) {
   return useQuery<EmployeeItem[]>({
     queryKey: REQUEST_MONEY_KEYS.staffs(),
     queryFn: async () => {
@@ -31,5 +31,6 @@ export function useRequestMoneyStaffs() {
       return res.data ?? [];
     },
     staleTime: 10 * 60 * 1000,
+    ...options,
   });
 }

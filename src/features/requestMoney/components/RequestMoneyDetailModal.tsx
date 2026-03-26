@@ -201,32 +201,32 @@ export const RequestMoneyDetailModal = ({
                     <tr>
                       {detailType === "WORK_ORDER" ? (
                         <>
-                          <th className="px-1 py-3 text-center text-sm font-semibold">
+                          <th className="w-[200px] px-4 py-3 text-left text-sm font-semibold">
                             МАСЪУЛ ШАХС
                           </th>
-                          <th className="px-1 py-3 text-center text-sm font-semibold">
+                          <th className="w-auto px-4 py-3 text-left text-sm font-semibold">
                             ИШ НОМИ
                           </th>
                         </>
                       ) : (
-                        <th className="px-1 py-3 text-center text-sm font-semibold">
+                        <th className="w-auto px-4 py-3 text-left text-sm font-semibold">
                           НОМИ
                         </th>
                       )}
-                      <th className="px-1 py-3 text-center text-sm font-semibold">
+                      <th className="w-[200px] px-1 py-3 text-center text-sm font-semibold">
                         УМУМИЙ СУММА
                       </th>
-                      <th className="px-1 py-3 text-center text-sm font-semibold">
+                      <th className="w-[150px] px-1 py-3 text-center text-sm font-semibold">
                         БЕРИЛГАН ПУЛ
                       </th>
-                      <th className="px-1 py-3 text-center text-sm font-semibold">
+                      <th className="w-[150px] px-1 py-3 text-center text-sm font-semibold">
                         ҚОЛГАН ПУЛ
                       </th>
-                      <th className="px-1 py-3 text-center text-sm font-semibold">
+                      <th className="w-[160px] px-1 py-3 text-center text-sm font-semibold">
                         СЎРАЛАЁТГАН СУММА
                       </th>
                       {!hidePayments && (
-                        <th className="px-1 py-3 text-center text-sm font-semibold">
+                        <th className="w-[180px] px-1 py-3 text-center text-sm font-semibold">
                           БЕРИЛАДИГАН СУММА
                         </th>
                       )}
@@ -238,17 +238,20 @@ export const RequestMoneyDetailModal = ({
                         {detailType === "WORK_ORDER" &&
                         isWorkOrderItem(item) ? (
                           <>
-                            <td className="px-1 py-3">
+                            <td className="px-4 py-3">
                               <div>
                                 <div className="font-medium text-gray-900">
                                   {item.username}
                                 </div>
                                 <div className="text-sm text-gray-500 mt-1">
-                                  {formatPhoneDisplay(item.phoneNumber)}
+                                  {formatPhoneDisplay(item.phoneNumber).replace(
+                                    "+998 ",
+                                    "",
+                                  )}
                                 </div>
                               </div>
                             </td>
-                            <td className="px-1 py-3 text-gray-900">
+                            <td className="px-4 py-3 text-gray-900">
                               {item.workType ? (
                                 <TruncatedTextWithTooltip
                                   text={item.workType}
@@ -261,7 +264,7 @@ export const RequestMoneyDetailModal = ({
                             </td>
                           </>
                         ) : (
-                          <td className="px-1 py-3 text-gray-900">
+                          <td className="px-4 py-3 text-gray-900 truncate whitespace-nowrap">
                             {"name" in item ? item.name : "—"}
                           </td>
                         )}
