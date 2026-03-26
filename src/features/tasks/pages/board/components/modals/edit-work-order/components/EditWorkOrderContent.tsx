@@ -39,6 +39,9 @@ export interface EditWorkOrderContentProps {
   addResourceListLoading: boolean;
   addResourceListError: string | null;
   buildingId: number | null;
+  addResourceHasNextPage?: boolean;
+  addResourceFetchNextPage?: () => void;
+  addResourceIsFetchingNextPage?: boolean;
   filteredAddResources: any[];
   addResourceQuantities: Record<number, number>;
   setAddResourceQuantities: (
@@ -202,6 +205,9 @@ export const EditWorkOrderContent = memo(function EditWorkOrderContent(
     handleAddNewResource,
     newResourceCreating,
     newResourceIdsForPlan,
+    addResourceHasNextPage,
+    addResourceFetchNextPage,
+    addResourceIsFetchingNextPage,
     handleAddResourceFromTypes,
     resourcesLoading,
     resourcesError,
@@ -397,6 +403,9 @@ export const EditWorkOrderContent = memo(function EditWorkOrderContent(
             onAddNewResource={handleAddNewResource}
             newResourceCreating={newResourceCreating}
             newResourceIdsForPlan={newResourceIdsForPlan}
+            addResourceHasNextPage={addResourceHasNextPage}
+            addResourceFetchNextPage={addResourceFetchNextPage}
+            addResourceIsFetchingNextPage={addResourceIsFetchingNextPage}
             onAddResourceFromTypes={handleAddResourceFromTypes}
             resourcesLoading={resourcesLoading}
             resourcesError={resourcesError}
