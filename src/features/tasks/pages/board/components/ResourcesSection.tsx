@@ -752,11 +752,7 @@ export const ResourcesSection = memo(function ResourcesSection({
                           )}
                           <td
                             className="py-1.5 px-2 text-gray-900 whitespace-nowrap max-w-[150px] cursor-pointer"
-                            title={
-                              getDisplayName(item.materialType) ||
-                              item.materialType ||
-                              ""
-                            }
+                            title={item.materialType || ""}
                             onClick={() =>
                               showCheckboxes &&
                               !isCheckboxDisabled &&
