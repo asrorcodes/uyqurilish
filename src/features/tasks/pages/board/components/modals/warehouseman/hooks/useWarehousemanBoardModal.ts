@@ -19,7 +19,6 @@ import {
   uploadWorkOrderDocument,
   type WorkOrderDetail,
   type WorkOrderResourceHistoryItem,
-  type ResourceSelectionItem,
   type ReturnResourceRequest,
   type CreateResourceTypeRequest,
   type Files,
