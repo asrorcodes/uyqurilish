@@ -30,7 +30,6 @@ import {
   type PrePaymentItem,
   type Files,
   type ReturnResourceRequest,
-  type ResourceSelectionItem,
   type CreateResourceTypeRequest,
 } from "../api";
 import type { BoardWorkItem } from "../types";
