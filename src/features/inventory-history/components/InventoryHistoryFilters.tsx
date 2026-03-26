@@ -43,6 +43,7 @@ export const InventoryHistoryFilters = ({
 }: InventoryHistoryFiltersProps) => {
   const { user } = useAuthStore();
   const isAdmin = user?.roles?.includes("ADMIN");
+  const isWarehouseman = user?.roles?.includes("WAREHOUSEMAN");
 
   return (
     <div className="bg-white border-b shadow-sm pb-1">
@@ -95,21 +96,23 @@ export const InventoryHistoryFilters = ({
             />
           </div>
 
-          <div className="w-[150px] flex-shrink-0">
-            <MultiSelectEditableCombobox
-              values={filterCounterPartyIds.map(String)}
-              options={counterparties.map((c) => ({
-                label: c.name,
-                value: String(c.id),
-              }))}
-              onChange={(values) =>
-                onFilterCounterPartyIdsChange(values.map(Number))
-              }
-              placeholder="Контрагент"
-              searchPlaceholder="Контрагент қидириш..."
-              allowCustomValue={false}
-            />
-          </div>
+          {!isWarehouseman && (
+            <div className="w-[150px] flex-shrink-0">
+              <MultiSelectEditableCombobox
+                values={filterCounterPartyIds.map(String)}
+                options={counterparties.map((c) => ({
+                  label: c.name,
+                  value: String(c.id),
+                }))}
+                onChange={(values) =>
+                  onFilterCounterPartyIdsChange(values.map(Number))
+                }
+                placeholder="Контрагент"
+                searchPlaceholder="Контрагент қидириш..."
+                allowCustomValue={false}
+              />
+            </div>
+          )}
 
           {hasActiveFilters && (
             <Button
@@ -137,15 +140,12 @@ export const InventoryHistoryFilters = ({
             <Button
               variant="outline"
               onClick={onExportExcelClick}
-              
               className="flex items-center gap-2 h-9 px-4 shadow-sm flex-shrink-0 text-[#107c10] border-[#107c10] hover:bg-green-50"
             >
               <Upload size={18} className="rotate-180" />
               <span className="hidden sm:inline">Excel импорт</span>
             </Button>
           )}
-
-         
         </div>
       </div>
     </div>

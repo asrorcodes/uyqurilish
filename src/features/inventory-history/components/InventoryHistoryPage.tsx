@@ -11,6 +11,7 @@ import type {
 import { useInventoryHistoryFilters } from "../hooks/useInventoryHistoryFilters";
 import { InventoryHistoryFilters } from "./InventoryHistoryFilters";
 import { useContractors } from "@/features/contractors/hooks/useContractors";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { InventoryHistoryImportExcelDialog } from "./InventoryHistoryImportExcelDialog";
 import {
   inventoryHistoryGet,
@@ -51,7 +52,12 @@ const InventoryHistoryPage = () => {
 
   const filters = useInventoryHistoryFilters();
   const { buildings } = useUserBuildings();
-  const { contractors } = useContractors({ size: 1000 });
+  const { user } = useAuthStore();
+  const isWarehouseman = user?.roles?.includes("WAREHOUSEMAN");
+  const { contractors } = useContractors(
+    { size: 1000 },
+    { enabled: !isWarehouseman },
+  );
 
   const [items, setItems] = useState<InventoryHistoryItem[]>([]);
   const [loading, setLoading] = useState(false);

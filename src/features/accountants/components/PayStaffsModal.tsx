@@ -153,15 +153,19 @@ export const PayStaffsModal = ({
 
   const handleSubmit = async () => {
     // Validate
-    const invalidAmount = rows.find(
-      (r) => !r.amount || isNaN(Number(r.amount)) || Number(r.amount) <= 0,
+    const validRows = rows.filter(
+      (r) => r.amount && !isNaN(Number(r.amount)) && Number(r.amount) > 0,
     );
-    if (invalidAmount) {
-      toast.error("Хатолик", "Барча ходимлар учун тўғри миқдор киритинг!");
+
+    if (validRows.length === 0) {
+      toast.error(
+        "Хатолик",
+        "Тўлов учун камида битта ходимга миқдор киритинг!",
+      );
       return;
     }
 
-    const items: StaffPayItem[] = rows.map((r) => {
+    const items: StaffPayItem[] = validRows.map((r) => {
       const staff = staffs.find((s) => s.id === r.id);
       return {
         id: r.id,
