@@ -89,12 +89,21 @@ export const MoneyBoardFilters = memo(function MoneyBoardFilters({
   // const { data: buildings = [], isLoading: buildingsLoading } = useRequestMoneyBuildings();
   const { buildings } = useUserBuildings();
   const { user } = useAuthStore();
-  const { data: employees = [], isLoading: employeesLoading } =
-    useRequestMoneyStaffs();
 
   const isForeman = (user?.roles ?? []).some(
     (r) => String(r).toUpperCase() === "FOREMAN",
   );
+
+  const isCounterParty = (user?.roles ?? []).some(
+    (r) =>
+      String(r).toUpperCase() === "COUNTERPARTY" ||
+      String(r).toUpperCase() === "COUNTER_PARTY",
+  );
+
+  const shouldFetchStaffs = !isForeman && !isCounterParty;
+
+  const { data: employees = [], isLoading: employeesLoading } =
+    useRequestMoneyStaffs({ enabled: shouldFetchStaffs });
 
   // Ташқаридан filters.search ўзгарганда – localSearch'ни синхронлаш
   useEffect(() => {

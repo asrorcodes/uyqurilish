@@ -9,6 +9,7 @@ import {
 import { cn } from "@/lib/utils";
 import { uploadFiles } from "../api/buildingApi";
 import type { BuildingSection } from "@/types/buildSection";
+import { useAppToast } from "@/components/common/toast";
 
 const API_BASE =
   import.meta.env.VITE_API_URL || "http://84.247.139.7:8081/api/v1";
@@ -39,6 +40,7 @@ export const BuildingSectionCard = ({
   const [api, setApi] = useState<CarouselApi>();
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const toast = useAppToast();
 
   const handleFileClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -48,6 +50,14 @@ export const BuildingSectionCard = ({
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    if (file.size > 1024 * 1024) {
+      toast.error("Хатолик", "Расм ҳажми 1 MB дан ошмаслиги керак");
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+      return;
+    }
 
     setIsUploading(true);
     try {

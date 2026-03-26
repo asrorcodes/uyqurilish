@@ -513,9 +513,7 @@ const ContractorDetailPage = () => {
                         <tr
                           className="border-b hover:bg-gray-50 cursor-pointer"
                           onClick={() => {
-                            if (!isDisabled && !isAccountant) {
-                              toggleSelect(item.id);
-                            }
+                            handleExpandRow(index, item);
                           }}
                         >
                           <td className="py-2 px-2">
@@ -539,11 +537,7 @@ const ContractorDetailPage = () => {
                               <ChevronRight
                                 size={16}
                                 strokeWidth={2.5}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleExpandRow(index, item);
-                                }}
-                                className={`shrink-0 text-gray-600 cursor-pointer hover:bg-gray-200 rounded p-0.5 ${isExpanded ? "rotate-90" : ""}`}
+                                className={`shrink-0 text-gray-600 rounded p-0.5 ${isExpanded ? "rotate-90" : ""}`}
                               />
                             </div>
                           </td>
