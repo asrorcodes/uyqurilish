@@ -1,4 +1,4 @@
-import { memo, useState, useEffect, useMemo } from "react";
+import { memo, useState, useEffect, useMemo, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { EditableCombobox } from "@/components/common/editable-combobox";
@@ -72,6 +72,9 @@ export interface ResourcesSectionProps {
   onAddNewResource?: (data: CreateResourceTypeRequest) => void | Promise<void>;
   newResourceCreating?: boolean;
   newResourceIdsForPlan?: number[];
+  addResourceHasNextPage?: boolean;
+  addResourceFetchNextPage?: () => void;
+  addResourceIsFetchingNextPage?: boolean;
   resourcesLoading: boolean;
   resourcesError: string | null;
   items: ResourceItem[];
@@ -136,6 +139,9 @@ export const ResourcesSection = memo(function ResourcesSection({
   onAddNewResource,
   newResourceCreating = false,
   newResourceIdsForPlan = [],
+  addResourceHasNextPage = false,
+  addResourceFetchNextPage,
+  addResourceIsFetchingNextPage = false,
   resourcesLoading,
   resourcesError,
   items,
@@ -221,6 +227,30 @@ export const ResourcesSection = memo(function ResourcesSection({
   const inputFinishedClass = isFinished
     ? "text-black placeholder:text-black"
     : "";
+
+  const observerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!observerRef.current) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (
+          entries[0].isIntersecting &&
+          addResourceHasNextPage &&
+          !addResourceIsFetchingNextPage
+        ) {
+          addResourceFetchNextPage?.();
+        }
+      },
+      { threshold: 0.1 },
+    );
+    observer.observe(observerRef.current);
+    return () => observer.disconnect();
+  }, [
+    addResourceHasNextPage,
+    addResourceIsFetchingNextPage,
+    addResourceFetchNextPage,
+  ]);
 
   const canShowQuantityInput =
     (canEditResources || isForeman || isWarehouseman) &&
@@ -406,6 +436,19 @@ export const ResourcesSection = memo(function ResourcesSection({
                                 </label>
                               );
                             })}
+
+                          {addResourceHasNextPage && (
+                            <div
+                              ref={observerRef}
+                              className="py-2 text-center text-sm"
+                            >
+                              {addResourceIsFetchingNextPage ? (
+                                <span className="text-gray-500">
+                                  Юкланмоқда...
+                                </span>
+                              ) : null}
+                            </div>
+                          )}
 
                           {onAddNewResource &&
                             newResourceForm &&
