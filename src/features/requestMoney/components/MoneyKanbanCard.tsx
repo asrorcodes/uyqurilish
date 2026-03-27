@@ -1,9 +1,9 @@
 import { memo, useCallback, useRef, useState } from "react";
 import { Calendar, Archive } from "lucide-react";
-import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import type { MoneyRequisitionItem } from "../types";
 import { formatCurrencyMln } from "../utils/format";
-import { TruncatedTextWithTooltip } from "@/components/common/TruncatedTextWithTooltip";
+import { TruncatedTextWithTooltip } from "@/components/common/truncated-text-with-tooltip";
 
 const formatDate = (iso: string | null | undefined) => {
   if (!iso) return "-";

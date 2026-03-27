@@ -17,8 +17,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Loader2 } from "lucide-react";
-import FormattedNumberInput from "@/components/common/inputs/FormattedNumberInput";
-import { EditableCombobox } from "@/components/common/EditableCombobox";
+import FormattedNumberInput from "@/components/common/formatted-number-input";
+import { EditableCombobox } from "@/components/common/editable-combobox";
 import type {
   BuildingItem,
   BuildingCreateRequest,

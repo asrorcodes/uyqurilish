@@ -9,7 +9,7 @@ import type {
   MoneyRequisitionItem,
   MoneyRequisitionStatus,
 } from "../types";
-import { useAppToast } from "@/components/common/Toast";
+import { useAppToast } from "@/components/common/toast";
 import { Loader2 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useStoredPermissions } from "@/shared/common/usePermissions";

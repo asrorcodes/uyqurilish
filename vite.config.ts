@@ -1,6 +1,10 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
+import { visualizer } from "rollup-plugin-visualizer";
+
+/** `npm run analyze` — bundle treemap: qaysi modul/chunk necha KB (gzip bilan) */
+const isAnalyze = process.env.ANALYZE === "true";
 
 export default ({ mode }: { mode: string; command?: string }) => {
   // Build output papkasini mode'ga qarab tanlash
@@ -10,17 +14,33 @@ export default ({ mode }: { mode: string; command?: string }) => {
     return "dist"; // production yoki default
   };
 
+  const outDir = getOutDir();
+
   return defineConfig({
     // Har doim "/" ishlatiladi, shunda PM2 bilan serve qilishda MIME type xatosi bo'lmaydi
     base: "/",
-    plugins: [react()],
+    plugins: [
+      react(),
+      ...(isAnalyze
+        ? [
+            visualizer({
+              filename: path.resolve(__dirname, outDir, "stats.html"),
+              template: "treemap",
+              gzipSize: true,
+              brotliSize: true,
+              open: true,
+              title: "ERP frontend — bundle tahlili (rollup-plugin-visualizer)",
+            }),
+          ]
+        : []),
+    ],
     resolve: {
       alias: {
         "@": path.resolve(__dirname, "./src"),
       },
     },
     build: {
-      outDir: getOutDir(),
+      outDir,
       
       // 🚀 Bundle'ni maksimal optimizatsiya qilish
       target: "es2017",

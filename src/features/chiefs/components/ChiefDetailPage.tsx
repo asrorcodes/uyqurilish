@@ -13,7 +13,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useAppToast } from "@/components/common/Toast";
+import { useAppToast } from "@/components/common/toast";
 import {
   getChiefWorks,
   getChiefInstruments,
@@ -33,7 +33,7 @@ import type {
   ChiefUpdateRequest,
   WorkTransaction,
 } from "../types";
-import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { ChiefCreateModal } from "./ChiefCreateModal";
 
 // ── helpers ──────────────────────────────────────────────

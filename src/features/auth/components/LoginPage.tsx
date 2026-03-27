@@ -4,7 +4,7 @@ import { useAuthStore } from '../store/useAuthStore';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
-import { PhoneNumberInput } from '@/components/common/inputs/PhoneNumberInput';
+import { PhoneNumberInput } from '@/components/common/phone-number-input';
 import {
   Box,
   ChartLine,

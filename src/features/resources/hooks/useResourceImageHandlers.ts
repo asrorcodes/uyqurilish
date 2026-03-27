@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import { api } from '@/shared/lib/axios';
-import { useAppToast } from '@/components/common/Toast';
+import { useAppToast } from '@/components/common/toast';
 
 interface UseResourceImageHandlersProps<T> {
   onUploaded?: () => void;

@@ -2,15 +2,15 @@ import { Plus, Trash2, Save, X } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { DataTable } from '@/components/common/DataTable';
-import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
-import { useAppToast } from '@/components/common/Toast';
-import type { DataTableConfig } from '@/components/common/DataTable/types';
+import { DataTable } from '@/components/common/data-table';
+import { ConfirmDialog } from '@/components/common/confirm-dialog';
+import { useAppToast } from '@/components/common/toast';
+import type { DataTableConfig } from '@/components/common/data-table/types';
 import { Badge } from '@/components/ui/badge';
 import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 import { type MoneyTypeItem } from '../api/moneyTypesApi';
 import { useCurrency } from '../hooks/useCurrency';
-import { TablePagination } from '@/components/common/TablePagination';
+import { TablePagination } from '@/components/common/table-pagination';
 
 const HEIGHT_OPTIONS = {
   minHeight: 400,

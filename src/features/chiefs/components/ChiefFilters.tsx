@@ -15,7 +15,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@radix-ui/react-popover";
-import { MultiSelectEditableCombobox } from "@/components/common/MultiSelectEditableCombobox";
+import { MultiSelectEditableCombobox } from "@/components/common/multi-select-editable-combobox";
 import type { ChiefsHeader } from "../types";
 
 interface ChiefFiltersProps {

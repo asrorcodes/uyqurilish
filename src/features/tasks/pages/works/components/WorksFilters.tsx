@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/select";
 import { STATUS_OPTIONS_LIST } from "./WorkStatusBadge";
 import type { Ref } from "react";
+import { WorkCategorySingleSelectFilter } from "@/components/common/work-categories";
 
 interface BossItem {
   id: number;
@@ -17,11 +18,6 @@ interface BossItem {
 }
 
 interface BuildingItem {
-  id: number;
-  name: string;
-}
-
-interface CategoryItem {
   id: number;
   name: string;
 }
@@ -39,7 +35,10 @@ interface WorksFiltersProps {
   onStatusChange: (value: string) => void;
   bosses: BossItem[];
   buildings: BuildingItem[];
-  categories: CategoryItem[];
+  categories: Array<{ id: number; name: string }>;
+  categoriesHasMore?: boolean;
+  categoriesLoadingMore?: boolean;
+  onCategoriesLoadMore?: () => void;
   onColumnSettingsClick?: () => void;
   ref?: Ref<HTMLDivElement>;
 }
@@ -58,6 +57,9 @@ export const WorksFilters = ({
   bosses,
   buildings,
   categories,
+  categoriesHasMore = false,
+  categoriesLoadingMore = false,
+  onCategoriesLoadMore,
   onColumnSettingsClick,
   ref,
 }: WorksFiltersProps) => {
@@ -126,29 +128,14 @@ export const WorksFilters = ({
           </SelectContent>
         </Select>
 
-        {/* Category Filter */}
-        <Select value={selectedCategory} onValueChange={onCategoryChange}>
-          <SelectTrigger className="h-9">
-            <div className="flex items-center gap-1.5">
-              <Filter size={14} />
-              <SelectValue placeholder="Категория" />
-            </div>
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Категория</SelectItem>
-            {categories.length > 0 ? (
-              categories.map((category) => (
-                <SelectItem key={category.id} value={String(category.id)}>
-                  {category.name}
-                </SelectItem>
-              ))
-            ) : (
-              <div className="px-2 py-1.5 text-sm text-gray-500">
-                Маълумот йўқ
-              </div>
-            )}
-          </SelectContent>
-        </Select>
+        <WorkCategorySingleSelectFilter
+          value={selectedCategory || "all"}
+          onValueChange={onCategoryChange}
+          categories={categories}
+          hasMore={Boolean(categoriesHasMore)}
+          isLoadingMore={categoriesLoadingMore ?? false}
+          onLoadMore={onCategoriesLoadMore ?? (() => {})}
+        />
 
         {/* Status Filter */}
         <Select value={selectedStatus} onValueChange={onStatusChange}>

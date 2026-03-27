@@ -14,7 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
+import { FormattedNumberInput } from "@/components/common/formatted-number-input";
 import { utils } from "../utils";
 import type { ResourceRequisitionItem } from "../types";
 import type {
@@ -26,9 +26,9 @@ import {
   CreateContractorModal,
   type CreateContractorFormData,
 } from "@/features/contractors/components/CreateContractorModal";
-import { useAppToast } from "@/components/common/Toast";
+import { useAppToast } from "@/components/common/toast";
 import { useUnits } from "@/hooks/common/useUnits";
-import { EditableCombobox } from "@/components/common/EditableCombobox";
+import { EditableCombobox } from "@/components/common/editable-combobox";
 
 interface MoveToPendingModalProps {
   open: boolean;

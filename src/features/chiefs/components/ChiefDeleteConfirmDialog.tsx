@@ -2,7 +2,7 @@
  * Brigadirni o'chirish uchun tasdiqlash dialogi.
  */
 import { memo } from 'react';
-import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
+import { ConfirmDialog } from '@/components/common/confirm-dialog';
 
 interface ChiefDeleteConfirmDialogProps {
   open: boolean;

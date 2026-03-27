@@ -10,7 +10,7 @@ import { useState, useEffect, useRef, useCallback, Fragment } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import {
   getCounterPartyRequisitions,
   getRequisitionResources,
@@ -21,7 +21,7 @@ import type {
   CounterPartyRequisitionItem,
   RequisitionResourceItem,
 } from "../api/contractorsApi";
-import { useAppToast } from "@/components/common/Toast";
+import { useAppToast } from "@/components/common/toast";
 import { useContractors } from "../hooks/useContractors";
 import { RequestMoneyModal } from "./RequestMoneyModal";
 import { GiveMoneyModal } from "./GiveMoneyModal";
@@ -146,7 +146,7 @@ const ContractorDetailPage = () => {
       setExpandedIndex(index);
       const rid = item.id;
       setLoadingResourcesId(rid);
-      getRequisitionResources(rid, { page: 0, size: 500 })
+      getRequisitionResources(rid, Number(id), { page: 0, size: 500 })
         .then((res) => {
           setResourcesByRequisitionId((prev) => ({
             ...prev,
@@ -513,9 +513,7 @@ const ContractorDetailPage = () => {
                         <tr
                           className="border-b hover:bg-gray-50 cursor-pointer"
                           onClick={() => {
-                            if (!isDisabled && !isAccountant) {
-                              toggleSelect(item.id);
-                            }
+                            handleExpandRow(index, item);
                           }}
                         >
                           <td className="py-2 px-2">
@@ -539,11 +537,7 @@ const ContractorDetailPage = () => {
                               <ChevronRight
                                 size={16}
                                 strokeWidth={2.5}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleExpandRow(index, item);
-                                }}
-                                className={`shrink-0 text-gray-600 cursor-pointer hover:bg-gray-200 rounded p-0.5 ${isExpanded ? "rotate-90" : ""}`}
+                                className={`shrink-0 text-gray-600 rounded p-0.5 ${isExpanded ? "rotate-90" : ""}`}
                               />
                             </div>
                           </td>

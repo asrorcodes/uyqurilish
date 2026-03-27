@@ -2,7 +2,7 @@
  * Tranzaksiyani o'chirish uchun tasdiqlash dialogi.
  */
 import { memo } from 'react';
-import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
+import { ConfirmDialog } from '@/components/common/confirm-dialog';
 
 interface FinanceDeleteConfirmDialogProps {
   open: boolean;

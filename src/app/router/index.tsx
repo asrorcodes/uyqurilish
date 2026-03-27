@@ -3,35 +3,37 @@ import MainLayout from "../layouts/MainLayout";
 import AuthLayout from "../layouts/AuthLayout";
 import { BoardHeaderProvider } from "@/features/tasks/pages/board/context/BoardHeaderContext";
 
+import ProtectedRoute from "@/components/common/protected-route";
+import HomeRedirect from "@/components/common/home-redirect";
 import {
-  ContractorsPage,
-  ContractorDetailPage,
-  EmployeesPage,
-  FinancePage,
-  LoginPage,
-  ObjectsPage,
-  BuildingDetailPage,
-  BuildingSectionDetailPage,
-  PermissionsPage,
-  ProtectedRoute,
-  ReportsPage,
-  ResourcesPage,
-  ResourceBoardPage,
-  RequestMoneyPage,
-  SettingsPage,
-  TasksBoardPage,
-  WorkPlan,
-  WorkTypesPage,
-  WorkCategoriesPage,
-  WorksPage,
-  ChiefsPage,
-  ChiefsDetailPage,
-  OrganizationsPage,
-  AdminsPage,
-  TariffsPage,
-  StaffsPage,
-} from "../../features/index";
-import HomeRedirect from "@/components/common/HomeRedirect";
+  RouteSuspense,
+  LazyOrganizationsPage,
+  LazyAdminsPage,
+  LazyTariffsPage,
+  LazyObjectsPage,
+  LazyBuildingDetailPage,
+  LazyBuildingSectionDetailPage,
+  LazyEmployeesPage,
+  LazyChiefsPage,
+  LazyChiefsDetailPage,
+  LazyTasksBoardPage,
+  LazyResourceBoardPage,
+  LazyRequestMoneyPage,
+  LazyWorksPage,
+  LazyWorkPlan,
+  LazyWorkTypesPage,
+  LazyWorkCategoriesPage,
+  LazyResourcesPage,
+  LazyFinancePage,
+  LazyStaffsPage,
+  LazyPermissionsPage,
+  LazyReportsPage,
+  LazyContractorsPage,
+  LazyContractorDetailPage,
+  LazySettingsPage,
+  LazyInventoryHistoryPage,
+  LazyLoginPage,
+} from "./lazyPages";
 
 // Vite avtomatik BASE_URL o'zgaruvchisini yaratadi (vite.config.ts dagi base dan)
 // Development server'da "/", build jarayonida "/dev/" yoki "/test/" bo'ladi
@@ -42,7 +44,16 @@ export const router = createBrowserRouter(
     {
       path: "/auth",
       element: <AuthLayout />,
-      children: [{ index: true, element: <LoginPage /> }],
+      children: [
+        {
+          index: true,
+          element: (
+            <RouteSuspense>
+              <LazyLoginPage />
+            </RouteSuspense>
+          ),
+        },
+      ],
     },
 
     {
@@ -60,33 +71,206 @@ export const router = createBrowserRouter(
               index: true,
               element: <HomeRedirect />,
             },
-            { path: "organizations", element: <OrganizationsPage /> },
-            { path: "admins", element: <AdminsPage /> },
-            { path: "tariffs", element: <TariffsPage /> },
-            { path: "objects", element: <ObjectsPage /> },
-            { path: "objects/:id", element: <BuildingDetailPage /> },
+            {
+              path: "organizations",
+              element: (
+                <RouteSuspense>
+                  <LazyOrganizationsPage />
+                </RouteSuspense>
+              ),
+            },
+            {
+              path: "admins",
+              element: (
+                <RouteSuspense>
+                  <LazyAdminsPage />
+                </RouteSuspense>
+              ),
+            },
+            {
+              path: "tariffs",
+              element: (
+                <RouteSuspense>
+                  <LazyTariffsPage />
+                </RouteSuspense>
+              ),
+            },
+            {
+              path: "objects",
+              element: (
+                <RouteSuspense>
+                  <LazyObjectsPage />
+                </RouteSuspense>
+              ),
+            },
+            {
+              path: "objects/:id",
+              element: (
+                <RouteSuspense>
+                  <LazyBuildingDetailPage />
+                </RouteSuspense>
+              ),
+            },
             {
               path: "objects/:id/sections/:sectionId",
-              element: <BuildingSectionDetailPage />,
+              element: (
+                <RouteSuspense>
+                  <LazyBuildingSectionDetailPage />
+                </RouteSuspense>
+              ),
             },
-            { path: "employees", element: <EmployeesPage /> },
-            { path: "chiefs", element: <ChiefsPage /> },
-            { path: "chiefs/:id", element: <ChiefsDetailPage /> },
-            { path: "tasks/board", element: <TasksBoardPage /> },
-            { path: "resource-board", element: <ResourceBoardPage /> },
-            { path: "request-money", element: <RequestMoneyPage /> },
-            { path: "tasks/works", element: <WorksPage /> },
-            { path: "tasks/work-plan", element: <WorkPlan /> },
-            { path: "tasks/work-types", element: <WorkTypesPage /> },
-            { path: "tasks/work-categories", element: <WorkCategoriesPage /> },
-            { path: "resources", element: <ResourcesPage /> },
-            { path: "finance", element: <FinancePage /> },
-            { path: "accountants", element: <StaffsPage /> },
-            { path: "permissions", element: <PermissionsPage /> },
-            { path: "reports", element: <ReportsPage /> },
-            { path: "contractors", element: <ContractorsPage /> },
-            { path: "contractors/:id", element: <ContractorDetailPage /> },
-            { path: "settings", element: <SettingsPage /> },
+            {
+              path: "employees",
+              element: (
+                <RouteSuspense>
+                  <LazyEmployeesPage />
+                </RouteSuspense>
+              ),
+            },
+            {
+              path: "chiefs",
+              element: (
+                <RouteSuspense>
+                  <LazyChiefsPage />
+                </RouteSuspense>
+              ),
+            },
+            {
+              path: "chiefs/:id",
+              element: (
+                <RouteSuspense>
+                  <LazyChiefsDetailPage />
+                </RouteSuspense>
+              ),
+            },
+            {
+              path: "tasks/board",
+              element: (
+                <RouteSuspense>
+                  <LazyTasksBoardPage />
+                </RouteSuspense>
+              ),
+            },
+            {
+              path: "resource-board",
+              element: (
+                <RouteSuspense>
+                  <LazyResourceBoardPage />
+                </RouteSuspense>
+              ),
+            },
+            {
+              path: "request-money",
+              element: (
+                <RouteSuspense>
+                  <LazyRequestMoneyPage />
+                </RouteSuspense>
+              ),
+            },
+            {
+              path: "tasks/works",
+              element: (
+                <RouteSuspense>
+                  <LazyWorksPage />
+                </RouteSuspense>
+              ),
+            },
+            {
+              path: "tasks/work-plan",
+              element: (
+                <RouteSuspense>
+                  <LazyWorkPlan />
+                </RouteSuspense>
+              ),
+            },
+            {
+              path: "tasks/work-types",
+              element: (
+                <RouteSuspense>
+                  <LazyWorkTypesPage />
+                </RouteSuspense>
+              ),
+            },
+            {
+              path: "tasks/work-categories",
+              element: (
+                <RouteSuspense>
+                  <LazyWorkCategoriesPage />
+                </RouteSuspense>
+              ),
+            },
+            {
+              path: "resources",
+              element: (
+                <RouteSuspense>
+                  <LazyResourcesPage />
+                </RouteSuspense>
+              ),
+            },
+            {
+              path: "finance",
+              element: (
+                <RouteSuspense>
+                  <LazyFinancePage />
+                </RouteSuspense>
+              ),
+            },
+            {
+              path: "accountants",
+              element: (
+                <RouteSuspense>
+                  <LazyStaffsPage />
+                </RouteSuspense>
+              ),
+            },
+            {
+              path: "permissions",
+              element: (
+                <RouteSuspense>
+                  <LazyPermissionsPage />
+                </RouteSuspense>
+              ),
+            },
+            {
+              path: "reports",
+              element: (
+                <RouteSuspense>
+                  <LazyReportsPage />
+                </RouteSuspense>
+              ),
+            },
+            {
+              path: "contractors",
+              element: (
+                <RouteSuspense>
+                  <LazyContractorsPage />
+                </RouteSuspense>
+              ),
+            },
+            {
+              path: "contractors/:id",
+              element: (
+                <RouteSuspense>
+                  <LazyContractorDetailPage />
+                </RouteSuspense>
+              ),
+            },
+            {
+              path: "settings",
+              element: (
+                <RouteSuspense>
+                  <LazySettingsPage />
+                </RouteSuspense>
+              ),
+            },
+            {
+              path: "inventory-history",
+              element: (
+                <RouteSuspense>
+                  <LazyInventoryHistoryPage />
+                </RouteSuspense>
+              ),
+            },
           ],
         },
       ],

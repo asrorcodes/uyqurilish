@@ -9,8 +9,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { FormattedNumberInput } from '@/components/common/inputs/FormattedNumberInput';
-import { useAppToast } from '@/components/common/Toast';
+import { FormattedNumberInput } from '@/components/common/formatted-number-input';
+import { useAppToast } from '@/components/common/toast';
 import { getCounterPartiesSelections, postCounterPartiesRequest } from '../api/contractorsApi';
 import type { CounterPartyItem } from '../api/contractorsApi';
 

@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { useContractors } from "../hooks/useContractors";
-import { useAppToast } from "@/components/common/Toast";
+import { useAppToast } from "@/components/common/toast";
 import { useDynamicHeight } from "@/hooks/useDynamicHeight";
 import { RequestMoneyModal } from "./RequestMoneyModal";
 import { CreateContractorModal } from "./CreateContractorModal";
@@ -449,7 +449,10 @@ const ContractorsPage = () => {
                         "-"}
                     </td>
                     <td className="py-2 px-4 text-gray-600 truncate">
-                      {formatPhoneDisplay(contractor.phone)}
+                      {formatPhoneDisplay(contractor.phone).replace(
+                        "+998 ",
+                        "",
+                      )}
                     </td>
                     <td className="py-2 px-4 tabular-nums">
                       {(contractor.total ?? 0).toLocaleString("en-US", {

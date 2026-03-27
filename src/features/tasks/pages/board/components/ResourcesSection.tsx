@@ -1,8 +1,8 @@
-import { memo, useState, useEffect, useMemo } from "react";
+import { memo, useState, useEffect, useMemo, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { EditableCombobox } from "@/components/common/EditableCombobox";
-import { useCategories } from "@/hooks/common/useCategories";
+import { EditableCombobox } from "@/components/common/editable-combobox";
+import { useWorkCategoriesResourceList } from "@/components/common/work-categories";
 import { useUnits } from "@/hooks/common/useUnits";
 import {
   Popover,
@@ -18,7 +18,7 @@ import {
   Plus,
   Undo2,
 } from "lucide-react";
-import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
+import { FormattedNumberInput } from "@/components/common/formatted-number-input";
 import {
   formatNumber,
   formatNumberWithDecimals,
@@ -72,6 +72,9 @@ export interface ResourcesSectionProps {
   onAddNewResource?: (data: CreateResourceTypeRequest) => void | Promise<void>;
   newResourceCreating?: boolean;
   newResourceIdsForPlan?: number[];
+  addResourceHasNextPage?: boolean;
+  addResourceFetchNextPage?: () => void;
+  addResourceIsFetchingNextPage?: boolean;
   resourcesLoading: boolean;
   resourcesError: string | null;
   items: ResourceItem[];
@@ -136,6 +139,9 @@ export const ResourcesSection = memo(function ResourcesSection({
   onAddNewResource,
   newResourceCreating = false,
   newResourceIdsForPlan = [],
+  addResourceHasNextPage = false,
+  addResourceFetchNextPage,
+  addResourceIsFetchingNextPage = false,
   resourcesLoading,
   resourcesError,
   items,
@@ -164,7 +170,7 @@ export const ResourcesSection = memo(function ResourcesSection({
   allSelected = false,
   toggleSelectAll,
 }: ResourcesSectionProps) {
-  const { categoriesAll } = useCategories();
+  const { categoriesAll } = useWorkCategoriesResourceList();
   const { unit: unitsList } = useUnits();
   const { user } = useAuthStore();
   const isPTO = useMemo(
@@ -221,6 +227,30 @@ export const ResourcesSection = memo(function ResourcesSection({
   const inputFinishedClass = isFinished
     ? "text-black placeholder:text-black"
     : "";
+
+  const observerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!observerRef.current) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (
+          entries[0].isIntersecting &&
+          addResourceHasNextPage &&
+          !addResourceIsFetchingNextPage
+        ) {
+          addResourceFetchNextPage?.();
+        }
+      },
+      { threshold: 0.1 },
+    );
+    observer.observe(observerRef.current);
+    return () => observer.disconnect();
+  }, [
+    addResourceHasNextPage,
+    addResourceIsFetchingNextPage,
+    addResourceFetchNextPage,
+  ]);
 
   const canShowQuantityInput =
     (canEditResources || isForeman || isWarehouseman) &&
@@ -406,6 +436,19 @@ export const ResourcesSection = memo(function ResourcesSection({
                                 </label>
                               );
                             })}
+
+                          {addResourceHasNextPage && (
+                            <div
+                              ref={observerRef}
+                              className="py-2 text-center text-sm"
+                            >
+                              {addResourceIsFetchingNextPage ? (
+                                <span className="text-gray-500">
+                                  Юкланмоқда...
+                                </span>
+                              ) : null}
+                            </div>
+                          )}
 
                           {onAddNewResource &&
                             newResourceForm &&
@@ -752,11 +795,7 @@ export const ResourcesSection = memo(function ResourcesSection({
                           )}
                           <td
                             className="py-1.5 px-2 text-gray-900 whitespace-nowrap max-w-[150px] cursor-pointer"
-                            title={
-                              getDisplayName(item.materialType) ||
-                              item.materialType ||
-                              ""
-                            }
+                            title={item.materialType || ""}
                             onClick={() =>
                               showCheckboxes &&
                               !isCheckboxDisabled &&

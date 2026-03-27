@@ -1,7 +1,7 @@
 import { useState, useMemo, useCallback, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { DataTable } from '@/components/common/DataTable';
-import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
+import { DataTable } from '@/components/common/data-table';
+import { ConfirmDialog } from '@/components/common/confirm-dialog';
 import { useAdmins } from '../hooks/useAdmins';
 import { useRoles } from '@/hooks/common/useRoles';
 import { useEmployeeHandlers } from '../hooks/useEmployeeHandlers';
@@ -10,7 +10,7 @@ import { createAdminsTableConfig } from '../config/adminsTableConfig';
 import { EmployeeFilters } from './AdminFilters';
 import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 import { EmployeeCreateModal } from './AminCreateModal';
-import { useAppToast } from '@/components/common/Toast';
+import { useAppToast } from '@/components/common/toast';
 
 const AdminsPage = () => {
   // States

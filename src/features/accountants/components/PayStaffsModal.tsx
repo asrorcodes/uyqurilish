@@ -7,8 +7,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import FormattedNumberInput from "@/components/common/inputs/FormattedNumberInput";
-import { useAppToast } from "@/components/common/Toast";
+import FormattedNumberInput from "@/components/common/formatted-number-input";
+import { useAppToast } from "@/components/common/toast";
 import { payStaffs, getSelectedStaffs } from "../api/accountantsApi";
 import type {
   StaffItem,
@@ -92,7 +92,7 @@ export const PayStaffsModal = ({
     if (open) {
       const loadSelected = async () => {
         try {
-          const ids = staffs.map((s) => s.id);
+          const ids = staffs.map((s) => ({ id: s.id, type: s.type }));
           if (ids.length === 0) {
             setSelectedStaffs([]);
             setRows([]);
@@ -120,6 +120,7 @@ export const PayStaffsModal = ({
               fullName: s.fullName,
               roles: s.roles,
               salary: s.salary ?? null,
+              job: s.job ?? null,
             })),
           );
           setRows(
@@ -152,15 +153,19 @@ export const PayStaffsModal = ({
 
   const handleSubmit = async () => {
     // Validate
-    const invalidAmount = rows.find(
-      (r) => !r.amount || isNaN(Number(r.amount)) || Number(r.amount) <= 0,
+    const validRows = rows.filter(
+      (r) => r.amount && !isNaN(Number(r.amount)) && Number(r.amount) > 0,
     );
-    if (invalidAmount) {
-      toast.error("Хатолик", "Барча ходимлар учун тўғри миқдор киритинг!");
+
+    if (validRows.length === 0) {
+      toast.error(
+        "Хатолик",
+        "Тўлов учун камида битта ходимга миқдор киритинг!",
+      );
       return;
     }
 
-    const items: StaffPayItem[] = rows.map((r) => {
+    const items: StaffPayItem[] = validRows.map((r) => {
       const staff = staffs.find((s) => s.id === r.id);
       return {
         id: r.id,
@@ -291,8 +296,6 @@ export const PayStaffsModal = ({
                     amount: "",
                     comment: "",
                   };
-                  const role = staff.roles?.[0] || "";
-                  const roleName = getRoleNameUz(role);
                   return (
                     <tr key={staff.id} className="hover:bg-gray-50/50">
                       <td className="px-2 py-1 text-sm text-gray-500 text-center">
@@ -302,7 +305,9 @@ export const PayStaffsModal = ({
                         {staff.fullName}
                       </td>
                       <td className="px-2 py-1 text-sm text-gray-600 text-start">
-                        {roleName}
+                        {staff.roles?.[0]
+                          ? getRoleNameUz(staff.roles[0])
+                          : staff.job}
                       </td>
                       <td className="px-2 py-1 text-sm text-gray-600 text-center">
                         {new Intl.NumberFormat("uz-UZ", {

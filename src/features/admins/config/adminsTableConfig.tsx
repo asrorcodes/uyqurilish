@@ -1,5 +1,5 @@
 import { Save, X, Trash2, Pencil } from 'lucide-react';
-import type { DataTableConfig } from '@/components/common/DataTable/types';
+import type { DataTableConfig } from '@/components/common/data-table/types';
 import type { AdminItem } from '../types/index';
 import {
   PhoneCell,

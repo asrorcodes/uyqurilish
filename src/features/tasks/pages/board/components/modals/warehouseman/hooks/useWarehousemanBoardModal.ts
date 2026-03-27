@@ -2,6 +2,7 @@
  * WarehousemanBoardModal uchun barcha state, effect va handlerlar.
  */
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
 import { useBuildingSection } from "@/hooks/common/useBuildingSection";
 import { useEstimateResources, type ResourceItem } from "../hooks";
@@ -18,14 +19,13 @@ import {
   uploadWorkOrderDocument,
   type WorkOrderDetail,
   type WorkOrderResourceHistoryItem,
-  type ResourceSelectionItem,
   type ReturnResourceRequest,
   type CreateResourceTypeRequest,
   type Files,
 } from "../../../../api/boardApi";
 import type { BoardWorkItem } from "../types";
-import { useAppToast } from "@/components/common/Toast";
-import { showRequisitionSuccessToast } from "@/components/common/RequisitionSuccessToastContent";
+import { useAppToast } from "@/components/common/toast";
+import { showRequisitionSuccessToast } from "@/components/common/requisition-success-toast-content";
 import { useToast } from "@/hooks/use-toast";
 import { api } from "../api";
 import { usePermissions } from "@/shared/common/usePermissions";
@@ -90,13 +90,7 @@ export function useWarehousemanBoardModal({
   const [filesOpen, setFilesOpen] = useState(false);
   const [addResourcePopoverOpen, setAddResourcePopoverOpen] = useState(false);
   const [addResourceSearch, setAddResourceSearch] = useState("");
-  const [addResourceList, setAddResourceList] = useState<
-    ResourceSelectionItem[]
-  >([]);
-  const [addResourceListLoading, setAddResourceListLoading] = useState(false);
-  const [addResourceListError, setAddResourceListError] = useState<
-    string | null
-  >(null);
+
   const [addResourceQuantities, setAddResourceQuantities] = useState<
     Record<number, number>
   >({});
@@ -183,6 +177,44 @@ export function useWarehousemanBoardModal({
     workAmount: amount || 0,
     restrictQuantityToWarehouse: true,
   });
+
+  const {
+    data: addResourceData,
+    fetchNextPage: addResourceFetchNextPage,
+    hasNextPage: addResourceHasNextPage,
+    isFetchingNextPage: addResourceIsFetchingNextPage,
+    isLoading: addResourceListLoading,
+    error: _addResourceQueryError,
+    refetch: refetchAddResourceList,
+  } = useInfiniteQuery({
+    queryKey: ["resource-selections", buildingId, tab, addResourceSearch],
+    initialPageParam: 0,
+    queryFn: async ({ pageParam = 0 }) => {
+      if (buildingId == null) return { data: [], metadata: { total: 0 } };
+      const res = await getResourceSelections(buildingId, {
+        type: tab,
+        page: pageParam as number,
+        size: 30,
+        search: addResourceSearch.trim() || undefined,
+      });
+      return res;
+    },
+    getNextPageParam: (lastPage: any, allPages: any[]) => {
+      const currentLoaded = allPages.flatMap((p) => p.data).length;
+      const total = lastPage.metadata?.total ?? 0;
+      return currentLoaded < total ? allPages.length : undefined;
+    },
+    enabled: addResourcePopoverOpen && buildingId != null,
+  });
+
+  const addResourceListError = _addResourceQueryError
+    ? ((_addResourceQueryError as Error)?.message ?? "Юкланмади")
+    : null;
+
+  const addResourceList = useMemo(() => {
+    if (!addResourceData) return [];
+    return addResourceData.pages.flatMap((page: any) => page.data);
+  }, [addResourceData]);
 
   type ResourceItemWithTab = ResourceItem & {
     tab: "MATERIAL" | "INSTRUMENT" | "TECHNIQUE";
@@ -370,40 +402,7 @@ export function useWarehousemanBoardModal({
     }
   }, [work?.id]);
 
-  // Add resource list (popover)
-  useEffect(() => {
-    if (!addResourcePopoverOpen || buildingId == null) {
-      if (!addResourcePopoverOpen) {
-        setAddResourceList([]);
-        setAddResourceListError(null);
-      }
-      return;
-    }
-    let cancelled = false;
-    setAddResourceListLoading(true);
-    setAddResourceListError(null);
-    getResourceSelections(buildingId, {
-      type: tab,
-      page: 0,
-      size: 100,
-      search: addResourceSearch.trim() || undefined,
-    })
-      .then((res: { data?: ResourceSelectionItem[] }) => {
-        if (!cancelled) setAddResourceList(res.data || []);
-      })
-      .catch((err: any) => {
-        if (!cancelled) {
-          setAddResourceListError(err?.response?.data?.message || "Юкланмади");
-          setAddResourceList([]);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setAddResourceListLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [addResourcePopoverOpen, buildingId, tab, addResourceSearch]);
+  // Add resource list (popover) managed by useInfiniteQuery
 
   const handleStatusChange = useCallback(
     async (value: "IN_PROGRESS" | "COMPLETED" | "ARCHIVED") => {
@@ -681,19 +680,7 @@ export function useWarehousemanBoardModal({
           type: "WORK",
         });
         // Refresh the list so the newly created resource appears immediately
-        if (buildingId != null) {
-          try {
-            const refreshed = await getResourceSelections(buildingId, {
-              type: tab,
-              page: 0,
-              size: 100,
-              search: addResourceSearch.trim() || undefined,
-            });
-            setAddResourceList(refreshed.data || []);
-          } catch {
-            // silently ignore refresh error
-          }
-        }
+        refetchAddResourceList();
       } catch (e: any) {
         toast.error(
           "Хатолик",
@@ -903,6 +890,9 @@ export function useWarehousemanBoardModal({
     setNewResourceForm,
     newResourceCreating,
     newResourceIdsForPlan,
+    addResourceHasNextPage,
+    addResourceFetchNextPage,
+    addResourceIsFetchingNextPage,
     // files state
     images,
     imageUploading,

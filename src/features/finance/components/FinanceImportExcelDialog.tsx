@@ -22,7 +22,7 @@ import {
   confirmExcelImport,
   type ExcelImportReadResponse,
 } from "../api/financeApi";
-import { useAppToast } from "@/components/common/Toast";
+import { useAppToast } from "@/components/common/toast";
 import {
   Table,
   TableBody,
@@ -127,7 +127,18 @@ export const FinanceImportExcelDialog = ({
         error?.response?.data?.message ||
         error.message ||
         "Файлни ўқишда хатолик юз берди";
-      toast.error("Хатолик", errorMessage);
+      const metadata = error?.response?.data?.metadata;
+
+      if (
+        error?.response?.status === 400 &&
+        metadata?.order &&
+        metadata?.columnOrder
+      ) {
+        const errorMsg = `${metadata.order}- қаторнинг ${metadata.columnOrder} - устунидаги қиймат мос келмади.`;
+        toast.error("Хатолик", errorMsg);
+      } else {
+        toast.error("Хатолик", errorMessage);
+      }
     } finally {
       setIsReading(false);
     }
@@ -149,7 +160,18 @@ export const FinanceImportExcelDialog = ({
         error?.response?.data?.message ||
         error.message ||
         "Маълумотларни тасдиқлашда хатолик юз берди";
-      toast.error("Хатолик", errorMessage);
+      const metadata = error?.response?.data?.metadata;
+
+      if (
+        error?.response?.status === 400 &&
+        metadata?.order &&
+        metadata?.columnOrder
+      ) {
+        const errorMsg = `${metadata.order}- қаторнинг ${metadata.columnOrder} - устунидаги қиймат мос келмади.`;
+        toast.error("Хатолик", errorMsg);
+      } else {
+        toast.error("Хатолик", errorMessage);
+      }
     } finally {
       setIsConfirming(false);
     }

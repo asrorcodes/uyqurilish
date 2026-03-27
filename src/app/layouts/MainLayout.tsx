@@ -22,8 +22,8 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
-import { useAppToast } from "@/components/common/Toast";
-import { showRequisitionSuccessToast } from "@/components/common/RequisitionSuccessToastContent";
+import { useAppToast } from "@/components/common/toast";
+import { showRequisitionSuccessToast } from "@/components/common/requisition-success-toast-content";
 import { useToast } from "@/hooks/use-toast";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { ResourceRequestDialog } from "@/features/resources/components/ResourceRequestDialog";
@@ -32,7 +32,7 @@ import {
   type SelectionsResourceItem,
 } from "@/features/tasks/pages/board/api/boardApi";
 import { api } from "@/shared/lib/axios";
-import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { useWebSocketNotifications } from "@/components/websocket/hooks";
 import { NotificationBell } from "@/components/websocket/NotificationBell";
 
@@ -69,6 +69,7 @@ const pageTitles: Record<string, string> = {
   "/settings?tab=tags": "Теглар",
   "/settings?tab=warehouses": "Омборхоналар",
   "/accountants": "Ишчилар",
+  "/inventory-history": "Инвентар тарихи",
 };
 
 export interface ChatMessage {

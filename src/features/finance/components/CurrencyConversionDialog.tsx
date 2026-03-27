@@ -22,8 +22,8 @@ import type {
   CurrencyExchangeRequest,
   BuildingBalance,
 } from "../api/financeApi";
-import { useAppToast } from "@/components/common/Toast";
-import { FormattedNumberInput } from "@/components/common/inputs/FormattedNumberInput";
+import { useAppToast } from "@/components/common/toast";
+import { FormattedNumberInput } from "@/components/common/formatted-number-input";
 
 interface CurrencyConversionDialogProps {
   open: boolean;

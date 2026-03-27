@@ -1,8 +1,8 @@
 import { Plus, X, Check, Trash2, Settings2 } from 'lucide-react';
 import { useState, useMemo, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { DataTable } from '@/components/common/DataTable';
-import type { DataTableConfig } from '@/components/common/DataTable/types';
+import { DataTable } from '@/components/common/data-table';
+import type { DataTableConfig } from '@/components/common/data-table/types';
 import {
   Select,
   SelectContent,
@@ -10,7 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { ColumnVisibilityDialog } from '@/components/common/ColumnVisibilityDialog';
+import { ColumnVisibilityDialog } from '@/components/common/column-visibility-dialog';
 import { usePermissions } from '../hooks/usePermissions';
 import { usePermissionsColumns } from '../hooks/usePermissionsColumns';
 import type {
@@ -19,7 +19,7 @@ import type {
   SourceType,
   RoleType,
 } from '../types/index';
-import { ConfirmDialog } from '@/components/common/AlertDialog/ConfirmDialog';
+import { ConfirmDialog } from '@/components/common/confirm-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { useDynamicHeight } from '@/hooks/useDynamicHeight';
 

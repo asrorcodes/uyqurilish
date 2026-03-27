@@ -1,18 +1,22 @@
 import { useEffect, useState } from "react";
 import {
-  workCategoriesGet,
-  workCategoryCreate,
-  workCategoryUpdate,
-  workCategoryDelete,
-  type WorkCategoriesParams,
-} from "../api/workCategoryApi";
-import type { WorkCategoryItem, WorkCategoryCreateRequest, WorkCategoryUpdateRequest } from "../types/workCategory";
+  getWorkCategories,
+  createWorkCategory as createWorkCategoryApi,
+  updateWorkCategory as updateWorkCategoryApi,
+  deleteWorkCategory as deleteWorkCategoryApi,
+  type WorkCategoriesQueryParams,
+} from "@/components/common/work-categories";
+import type {
+  WorkCategoryCreateRequest,
+  WorkCategoryItem,
+  WorkCategoryUpdateRequest,
+} from "@/types/categories";
 
 // ======================================
 // WORK CATEGORIES HOOK
 // ======================================
 
-export const useWorkCategories = (params: WorkCategoriesParams) => {
+export const useWorkCategories = (params: WorkCategoriesQueryParams) => {
   const [workCategories, setWorkCategories] = useState<WorkCategoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -26,7 +30,7 @@ export const useWorkCategories = (params: WorkCategoriesParams) => {
     setLoading(true);
     setError(null);
     try {
-      const res = await workCategoriesGet(params);
+      const res = await getWorkCategories(params);
       setWorkCategories(res.data || []);
       setMetadata(res.metadata);
     } catch (err: any) {
@@ -54,7 +58,7 @@ export const useWorkCategories = (params: WorkCategoriesParams) => {
 
   const createWorkCategory = async (data: WorkCategoryCreateRequest) => {
     try {
-      await workCategoryCreate(data);
+      await createWorkCategoryApi(data);
       await fetchWorkCategories();
       return { success: true };
     } catch (err: any) {
@@ -65,7 +69,7 @@ export const useWorkCategories = (params: WorkCategoriesParams) => {
 
   const updateWorkCategory = async (id: number, data: WorkCategoryUpdateRequest) => {
     try {
-      await workCategoryUpdate(id, data);
+      await updateWorkCategoryApi(id, data);
       await fetchWorkCategories();
       return { success: true };
     } catch (err: any) {
@@ -76,7 +80,7 @@ export const useWorkCategories = (params: WorkCategoriesParams) => {
 
   const deleteWorkCategory = async (id: number) => {
     try {
-      await workCategoryDelete(id);
+      await deleteWorkCategoryApi(id);
       await fetchWorkCategories();
       return { success: true };
     } catch (err: any) {

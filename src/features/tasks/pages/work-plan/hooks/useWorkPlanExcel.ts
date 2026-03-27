@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { useExcelImport } from "./useExcel";
-import { useAppToast } from "@/components/common/Toast";
+import { useAppToast } from "@/components/common/toast";
 
 interface UseWorkPlanExcelProps {
   selectedSection: string | null;
@@ -24,6 +24,7 @@ export function useWorkPlanExcel({
   const toast = useAppToast();
   const {
     loading: excelReadLoading,
+    uploadLoading: excelUploadLoading,
     error: excelReadError,
     cells: excelCells,
     read: readExcel,
@@ -58,7 +59,7 @@ export function useWorkPlanExcel({
     }
     try {
       await confirmExcel(Number(selectedSection));
-      toast.success("Муффақиятли", "Импорт тасдиқланди");
+      toast.success("Муффақиятли", "Смета муваффақиятли юкланди");
       onImportStep2Close();
       resetExcel();
       onFileSet(null);
@@ -92,11 +93,12 @@ export function useWorkPlanExcel({
 
   return {
     excelReadLoading,
+    excelUploadLoading,
     excelReadError,
     excelCells,
     handleContinueStep1,
     handleFileChange,
     handleConfirmExcel,
-    resetExcel, // Export qilish
-  };
+    resetExcel,
+  }; // Export qilish
 }

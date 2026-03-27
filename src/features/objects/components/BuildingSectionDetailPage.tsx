@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { Trash2, Edit, LogOut, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useAppToast } from "@/components/common/Toast";
+import { useAppToast } from "@/components/common/toast";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { buildingsGet } from "../api/buildingApi";
 import type { BuildingItem } from "../types/building";
@@ -15,7 +15,7 @@ import {
 import type { BuildingSection } from "@/types/buildSection";
 import { BuildingSectionDialog } from "./BuildingSectionDialog";
 import { useMoneyTypes } from "@/features/employees/hooks/useEmployees";
-import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
 import { useBuildingSection } from "@/hooks/common/useBuildingSection";
 import { useWorkPlanExcel } from "@/features/tasks/pages/work-plan/hooks/useWorkPlanExcel";

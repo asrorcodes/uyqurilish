@@ -19,7 +19,7 @@ import {
   FileStack,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useAppToast } from "@/components/common/Toast";
+import { useAppToast } from "@/components/common/toast";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import {
   buildingsGet,
@@ -42,7 +42,7 @@ import { BuildingSectionDialog } from "./BuildingSectionDialog";
 import { BuildingSectionCard } from "./BuildingSectionCard";
 import { BuildingDialog } from "./BuildingDialog";
 import { ImagePreviewDialog } from "@/features/resources/components/ImagePreviewDialog";
-import { ConfirmDialog } from "@/components/common/AlertDialog/ConfirmDialog";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { NotificationBell } from "@/components/websocket/NotificationBell";
 import TasksBoardPage from "@/features/tasks/pages/board/components/TasksBoardPage";
 import WorkPlan from "@/features/tasks/pages/work-plan/components/WorkPlan";
@@ -498,11 +498,13 @@ const BuildingDetailPage = () => {
                       isAccountant={isAccountant}
                       onEdit={handleEditSection}
                       onUploadSuccess={loadSections}
-                      onClick={() =>
-                        navigate(
-                          `/objects/${buildingId}/sections/${section.id}`,
-                        )
-                      }
+                      onClick={() => {
+                        if (!isAccountant) {
+                          navigate(
+                            `/objects/${buildingId}/sections/${section.id}`,
+                          );
+                        }
+                      }}
                     />
                   ))}
                 </div>

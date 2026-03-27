@@ -9,8 +9,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { EditableCombobox } from '@/components/common/EditableCombobox';
-import FormattedNumberInput from '@/components/common/inputs/FormattedNumberInput';
+import { EditableCombobox } from '@/components/common/editable-combobox';
+import FormattedNumberInput from '@/components/common/formatted-number-input';
 import type { BuildingSection } from '@/types/buildSection';
 
 interface BuildingSectionDialogProps {

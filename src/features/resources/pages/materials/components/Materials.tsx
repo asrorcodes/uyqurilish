@@ -5,7 +5,7 @@
 import { useState, useMemo, useCallback, useRef, useEffect, memo } from "react";
 import { Loader2 } from "lucide-react";
 import { updateFavorite } from "@/features/resources/api/favoritesApi";
-import { useCategories } from "@/hooks/common/useCategories";
+import { useWorkCategoriesResourceList } from "@/components/common/work-categories";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
 import { useUnits } from "@/hooks/common/useUnits";
 import type {
@@ -20,12 +20,12 @@ import {
 } from "../api/materialApi";
 import { MaterialDeleteDialog } from "./MaterialDeleteDialog";
 import { MaterialsLoadingState } from "./MaterialsLoadingState";
-import { DataTable } from "@/components/common/DataTable";
+import { DataTable } from "@/components/common/data-table";
 import { api } from "@/shared/lib/axios";
-import { useAppToast } from "@/components/common/Toast";
-import { showRequisitionSuccessToast } from "@/components/common/RequisitionSuccessToastContent";
+import { useAppToast } from "@/components/common/toast";
+import { showRequisitionSuccessToast } from "@/components/common/requisition-success-toast-content";
 import { useToast } from "@/hooks/use-toast";
-import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
+import { ColumnVisibilityDialog } from "@/components/common/column-visibility-dialog";
 import { useMaterialColumns } from "../hooks/useMaterialColumns";
 import { useMaterialTableConfig } from "../hooks/useMaterialTableConfig";
 import { useMaterialsData } from "../hooks/useMaterialsData";
@@ -97,7 +97,7 @@ const Materials = memo(function Materials({
     }
   }, [isPTO, buildingId, handleBuildingChange]);
 
-  const { categoriesAll } = useCategories();
+  const { categoriesAll } = useWorkCategoriesResourceList();
   const { buildings } = useUserBuildings();
   const { unit } = useUnits();
 

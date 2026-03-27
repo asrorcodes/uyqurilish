@@ -16,7 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { PhoneNumberInput } from '@/components/common/inputs/PhoneNumberInput';
+import { PhoneNumberInput } from '@/components/common/phone-number-input';
 import { getMoneyTypes } from '../api/contractorsApi';
 import type { CreateContractorFormData } from './CreateContractorModal';
 

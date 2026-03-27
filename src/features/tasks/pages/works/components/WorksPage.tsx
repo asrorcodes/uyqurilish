@@ -2,16 +2,16 @@ import { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import { useWorks } from "../hooks/useWorks";
 import { useBuildings } from "@/hooks/common/useBuildings";
 import { useUnits } from "@/hooks/common/useUnits";
-import { useCategories } from "@/hooks/common/useCategories";
-import { useAppToast } from "@/components/common/Toast";
-import { DataTable } from "@/components/common/DataTable";
+import { useWorkCategoriesInfiniteCommon } from "@/hooks/common/useWorkCategoriesCommon";
+import { useAppToast } from "@/components/common/toast";
+import { DataTable } from "@/components/common/data-table";
 import type { WorkItem } from "../types/works";
 import { WorksFilters } from "./WorksFilters";
 import { ErrorDisplay } from "./ErrorDisplay";
 import { useWorkColumns } from "../config/worksTableConfig";
 import { useWorkActions } from "../config/worksTableConfig";
 import { useWorkColumns as useWorkColumnVisibility } from "../hooks/useWorkColumns";
-import { ColumnVisibilityDialog } from "@/components/common/ColumnVisibilityDialog";
+import { ColumnVisibilityDialog } from "@/components/common/column-visibility-dialog";
 import { usePermissions } from "@/shared/common/usePermissions";
 import { useDynamicHeight } from "@/hooks/useDynamicHeight";
 import { useBrigadirsQuery } from "../../board/hooks/useBoardFilters";
@@ -85,7 +85,12 @@ const WorksPage = () => {
 
   const { buildings } = useBuildings();
   const { unit: units } = useUnits();
-  const { categoriesAll: categories } = useCategories();
+  const {
+    categories,
+    hasNextPage: categoriesHasMore,
+    isFetchingNextPage: categoriesLoadingMore,
+    fetchNextPage: fetchCategoriesNextPage,
+  } = useWorkCategoriesInfiniteCommon();
   const { data: brigadirsData } = useBrigadirsQuery();
   const brigadirs = brigadirsData || [];
 
@@ -278,6 +283,13 @@ const WorksPage = () => {
             bosses={uniqueBosses}
             buildings={buildings}
             categories={categories}
+            categoriesHasMore={Boolean(categoriesHasMore)}
+            categoriesLoadingMore={categoriesLoadingMore}
+            onCategoriesLoadMore={() => {
+              if (categoriesHasMore && !categoriesLoadingMore) {
+                void fetchCategoriesNextPage();
+              }
+            }}
             onColumnSettingsClick={() => setColumnVisibilityDialogOpen(true)}
           />
         </div>
