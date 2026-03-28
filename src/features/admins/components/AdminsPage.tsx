@@ -1,16 +1,15 @@
-import { useState, useMemo, useCallback, useRef } from 'react';
-import { Button } from '@/components/ui/button';
-import { DataTable } from '@/components/common/data-table';
-import { ConfirmDialog } from '@/components/common/confirm-dialog';
-import { useAdmins } from '../hooks/useAdmins';
-import { useRoles } from '@/hooks/common/useRoles';
-import { useEmployeeHandlers } from '../hooks/useEmployeeHandlers';
-import type { AdminCreateRequest, AdminItem } from '../types/index';
-import { createAdminsTableConfig } from '../config/adminsTableConfig';
-import { EmployeeFilters } from './AdminFilters';
-import { useDynamicHeight } from '@/hooks/useDynamicHeight';
-import { EmployeeCreateModal } from './AminCreateModal';
-import { useAppToast } from '@/components/common/toast';
+import { useState, useMemo, useCallback, useRef } from "react";
+import { Button } from "@/components/ui/button";
+import { DataTable } from "@/components/common/data-table";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
+import { useAdmins } from "../hooks/useAdmins";
+import { useEmployeeHandlers } from "../hooks/useEmployeeHandlers";
+import type { AdminCreateRequest, AdminItem } from "../types/index";
+import { createAdminsTableConfig } from "../config/adminsTableConfig";
+import { EmployeeFilters } from "./AdminFilters";
+import { useDynamicHeight } from "@/hooks/useDynamicHeight";
+import { EmployeeCreateModal } from "./AminCreateModal";
+import { useAppToast } from "@/components/common/toast";
 
 const AdminsPage = () => {
   // States
@@ -23,7 +22,7 @@ const AdminsPage = () => {
   const [isEditing, setEditing] = useState(false);
 
   // Filter States
-  const [searchText, setSearchText] = useState('');
+  const [searchText, setSearchText] = useState("");
 
   const toast = useAppToast();
 
@@ -31,22 +30,21 @@ const AdminsPage = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalData, setModalData] = useState<AdminCreateRequest>({
     id: null,
-    fullName: '',
-    phoneNumber: '',
-    password: '',
+    fullName: "",
+    phoneNumber: "",
+    password: "",
     buildingIds: [],
     salary: null,
     moneyTypeId: null,
     jobTitle: null,
-    roles: [],
     comment: null,
-    status: 'ACTIVE',
+    status: "ACTIVE",
     orgId: null,
   });
 
   // Sort States
   const [sorts, setSorts] = useState<
-    Array<{ field: string; direction: 'asc' | 'desc' }>
+    Array<{ field: string; direction: "asc" | "desc" }>
   >([]);
 
   const filtersRef = useRef<HTMLDivElement>(null);
@@ -55,7 +53,7 @@ const AdminsPage = () => {
     {
       minHeight: 400,
       topOffset: 0,
-    }
+    },
   );
 
   // Hooks
@@ -75,8 +73,6 @@ const AdminsPage = () => {
     search: searchText.trim() || undefined,
     sorts: sorts.length > 0 ? sorts : undefined,
   });
-  const { roles } = useRoles();
-  const appAdminRole = roles.find((role) => role.name === 'app_admin');
 
   const orgOptions = useMemo(
     () =>
@@ -84,7 +80,7 @@ const AdminsPage = () => {
         label: org.name,
         value: String(org.id),
       })),
-    [organizations]
+    [organizations],
   );
 
   // Handlers hook
@@ -106,7 +102,6 @@ const AdminsPage = () => {
     employees: admins,
     editingData,
     modifiedRows,
-    roles,
     setEditingData,
     setModifiedRows,
     createEmployee: (data: AdminCreateRequest) =>
@@ -114,6 +109,7 @@ const AdminsPage = () => {
     updateEmployee: updateAdmin,
     deleteEmployee: deleteAdmin,
     refetch,
+    roles: [],
   });
 
   // Modal handlers
@@ -121,35 +117,33 @@ const AdminsPage = () => {
     setEditing(false);
     setModalData({
       id: null,
-      fullName: '',
-      phoneNumber: '',
-      password: '',
+      fullName: "",
+      phoneNumber: "",
+      password: "",
       buildingIds: [],
       salary: null,
       moneyTypeId: null,
       jobTitle: null,
-      roles: appAdminRole ? [appAdminRole] : [],
       comment: null,
-      status: 'ACTIVE',
+      status: "ACTIVE",
       orgId: null,
     });
     setIsModalOpen(true);
-  }, [roles]);
+  }, []);
 
   const handleCloseModal = useCallback(() => {
     setIsModalOpen(false);
     setModalData({
       id: null,
-      fullName: '',
-      phoneNumber: '',
-      password: '',
+      fullName: "",
+      phoneNumber: "",
+      password: "",
       buildingIds: [],
       salary: null,
       moneyTypeId: null,
       jobTitle: null,
-      roles: appAdminRole ? [appAdminRole] : [],
       comment: null,
-      status: 'ACTIVE',
+      status: "ACTIVE",
       orgId: null,
     });
   }, []);
@@ -165,7 +159,6 @@ const AdminsPage = () => {
       salary: data.salary,
       moneyTypeId: data.moneyTypeId,
       jobTitle: data.jobTitle,
-      roles: data.roles,
       comment: data.comment,
       status: data.status,
       orgId: data.organizationId,
@@ -175,27 +168,27 @@ const AdminsPage = () => {
 
   const handleCreateSubmit = useCallback(async () => {
     if (!modalData.fullName?.trim()) {
-      toast.error('Хатолик', 'Ф.И.Ш мажбурий');
+      toast.error("Хатолик", "Ф.И.Ш мажбурий");
       return;
     }
 
     if (!modalData.phoneNumber?.trim()) {
-      toast.error('Хатолик', 'Телефон рақам мажбурий');
+      toast.error("Хатолик", "Телефон рақам мажбурий");
       return;
     }
 
     if (!/^\+998\d{9}$/.test(modalData.phoneNumber)) {
-      toast.error('Хатолик', 'Телефон рақам формати: +998XXXXXXXXX');
+      toast.error("Хатолик", "Телефон рақам формати: +998XXXXXXXXX");
       return;
     }
 
     if (!modalData.password?.trim()) {
-      toast.error('Хатолик', 'Парол мажбурий');
+      toast.error("Хатолик", "Парол мажбурий");
       return;
     }
 
     if (!modalData.orgId) {
-      toast.error('Хатолик', 'Ташкилот мажбурий');
+      toast.error("Хатолик", "Ташкилот мажбурий");
       return;
     }
     const success = isEditing
@@ -203,18 +196,18 @@ const AdminsPage = () => {
       : await createAdmin(modalData.orgId, modalData);
     if (success) {
       handleCloseModal();
-      toast.success('Муваффақиятли', 'Янги ҳодим яратилди');
+      toast.success("Муваффақиятли", "Янги ҳодим яратилди");
       refetch();
     }
   }, [modalData, createAdmin, handleCloseModal]);
 
   // Handle sort change
   const handleSortChange = useCallback(
-    (newSorts: Array<{ field: string; direction: 'asc' | 'desc' }>) => {
+    (newSorts: Array<{ field: string; direction: "asc" | "desc" }>) => {
       setSorts(newSorts);
       setPage(0);
     },
-    []
+    [],
   );
 
   // Table config
@@ -250,7 +243,7 @@ const AdminsPage = () => {
       handleDeleteClick,
       handleRowEdit,
       handleSortChange,
-    ]
+    ],
   );
 
   // Render
