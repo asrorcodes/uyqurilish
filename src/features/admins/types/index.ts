@@ -52,7 +52,6 @@ export interface AdminCreateRequest {
   salary: number | null;
   moneyTypeId: number | null;
   jobTitle: string | null;
-  roles: RoleItem[];
   comment?: string | null;
   status?: 'ACTIVE' | 'DISABLED' | 'DELETED';
   orgId: number | null;
@@ -66,7 +65,6 @@ export interface AdminUpdateRequest {
   salary: number | null;
   moneyTypeId: number | null;
   jobTitle: string | null;
-  roles: RoleItem[];
   comment?: string | null;
   status?: 'ACTIVE' | 'DISABLED' | 'DELETED';
 }

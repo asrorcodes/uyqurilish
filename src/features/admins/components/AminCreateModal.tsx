@@ -1,25 +1,25 @@
-import { Eye, EyeOff, Upload } from 'lucide-react';
-import { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+import { Eye, EyeOff, Upload } from "lucide-react";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogFooter,
-} from '@/components/ui/dialog';
+} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { PhoneNumberInput } from '@/components/common/phone-number-input';
-import type { AdminCreateRequest } from '../types';
+} from "@/components/ui/select";
+import { PhoneNumberInput } from "@/components/common/phone-number-input";
+import type { AdminCreateRequest } from "../types";
 
 interface AdminCreateModalProps {
   open: boolean;
@@ -55,7 +55,7 @@ export const EmployeeCreateModal = ({
           {/* Rasm yuklash (Optional) */}
           <div
             className={`${
-              !isEditing ? 'hidden' : ''
+              !isEditing ? "hidden" : ""
             } border-2 border-dashed border-gray-300 rounded-lg p-4 text-center opacity-50 pointer-events-none cursor-not-allowed`}
           >
             <div className="flex items-center gap-4">
@@ -110,7 +110,7 @@ export const EmployeeCreateModal = ({
             <div className="relative mt-1">
               <Input
                 id="password"
-                type={showPassword ? 'text' : 'password'}
+                type={showPassword ? "text" : "password"}
                 value={modalData.password}
                 onChange={(e) =>
                   onModalDataChange({
@@ -138,7 +138,7 @@ export const EmployeeCreateModal = ({
               onValueChange={(val) => {
                 onModalDataChange({
                   ...modalData,
-                  status: val as 'ACTIVE' | 'DISABLED',
+                  status: val as "ACTIVE" | "DISABLED",
                 });
               }}
             >
@@ -158,13 +158,7 @@ export const EmployeeCreateModal = ({
               Ташкилотлар<span className="text-red-500">*</span>
             </Label>
 
-            <div
-              className={`mt-1 ${
-                isEditing
-                  ? 'opacity-50 pointer-events-none cursor-not-allowed'
-                  : ''
-              }`}
-            >
+            <div className="mt-1">
               <Select
                 value={String(modalData.orgId)}
                 onValueChange={(val) =>
@@ -194,7 +188,7 @@ export const EmployeeCreateModal = ({
             <Label htmlFor="comment">Изоҳ</Label>
             <Textarea
               id="comment"
-              value={modalData.comment || ''}
+              value={modalData.comment || ""}
               onChange={(e) =>
                 onModalDataChange({ ...modalData, comment: e.target.value })
               }
@@ -213,7 +207,7 @@ export const EmployeeCreateModal = ({
             onClick={onCreate}
             className="bg-[#635bff] hover:bg-[#7200e0] text-white"
           >
-            {isEditing ? 'Ўзгартириш' : 'Қўшиш'}
+            {isEditing ? "Ўзгартириш" : "Қўшиш"}
           </Button>
         </DialogFooter>
       </DialogContent>

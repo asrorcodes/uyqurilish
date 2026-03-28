@@ -50,7 +50,6 @@ export const prepareCreateRequest = (
     salary: data.salary || 0,
     moneyTypeId: data.moneyTypeId || 1,
     jobTitle: data.jobTitle || "",
-    roles: data.roles!,
     comment: data.comment || null,
     orgId: data.organizationId!
   };
@@ -70,7 +69,6 @@ export const prepareUpdateRequest = (
     salary: data.salary || 0,
     moneyTypeId: data.moneyTypeId || 1,
     jobTitle: data.jobTitle || "",
-    roles: data.roles!,
     comment: data.comment || null,
     ...(editedData.password &&
       editedData.password.trim() && { password: editedData.password }),

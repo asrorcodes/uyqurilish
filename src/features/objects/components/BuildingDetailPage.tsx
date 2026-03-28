@@ -83,7 +83,7 @@ const BuildingDetailPage = () => {
 
   // PTO: URL ?tab=board yoki ?tab=resources dan active tab ni sinxronlash
   useEffect(() => {
-    if (!isPTO || !id) return;
+    if ((!isPTO && !isAccountant) || !id) return;
     const tab = searchParams.get("tab");
     if (
       tab === "board" ||
@@ -330,10 +330,10 @@ const BuildingDetailPage = () => {
             )}
           >
             <div className="flex flex-wrap items-center gap-2 flex-1">
-              {building && !isPTO && (
+              {building && !isPTO && !isAccountant && (
                 <BuildingStatsHeader building={building} className="w-full" />
               )}
-              {isPTO && (
+              {(isPTO || isAccountant) && (
                 <>
                   <Button
                     variant="outline"
@@ -381,92 +381,107 @@ const BuildingDetailPage = () => {
                     Бўлимлар
                   </Button>
 
-                  <Button
-                    variant={activePtoTab === "board" ? "default" : "outline"}
-                    size="sm"
-                    className={cn(
-                      "gap-2 font-medium transition-colors",
-                      activePtoTab === "board"
-                        ? "bg-[#635bff] text-white border-2 border-[#635bff] hover:bg-[#5548e6] hover:border-[#5548e6] hover:text-white shadow-sm"
-                        : "border-gray-200 hover:bg-gray-50 hover:border-gray-300",
-                    )}
-                    onClick={() => {
-                      setActivePtoTab("board");
-                      if (id) {
-                        navigate(`/objects/${id}?buildingId=${id}`, {
-                          replace: true,
-                        });
-                      }
-                    }}
-                  >
-                    <LayoutGrid className="size-4" />
-                    Ишлар доскаси
-                  </Button>
+                  {isPTO && (
+                    <>
+                      <Button
+                        variant={
+                          activePtoTab === "board" ? "default" : "outline"
+                        }
+                        size="sm"
+                        className={cn(
+                          "gap-2 font-medium transition-colors",
+                          activePtoTab === "board"
+                            ? "bg-[#635bff] text-white border-2 border-[#635bff] hover:bg-[#5548e6] hover:border-[#5548e6] hover:text-white shadow-sm"
+                            : "border-gray-200 hover:bg-gray-50 hover:border-gray-300",
+                        )}
+                        onClick={() => {
+                          setActivePtoTab("board");
+                          if (id) {
+                            navigate(`/objects/${id}?buildingId=${id}`, {
+                              replace: true,
+                            });
+                          }
+                        }}
+                      >
+                        <LayoutGrid className="size-4" />
+                        Ишлар доскаси
+                      </Button>
 
-                  <Button
-                    variant={
-                      activePtoTab === "work-plan" ? "default" : "outline"
-                    }
-                    size="sm"
-                    className={cn(
-                      "gap-2 font-medium transition-colors",
-                      activePtoTab === "work-plan"
-                        ? "bg-[#635bff] text-white border-2 border-[#635bff] hover:bg-[#5548e6] hover:border-[#5548e6] hover:text-white shadow-sm"
-                        : "border-gray-200 hover:bg-gray-50 hover:border-gray-300",
-                    )}
-                    onClick={() => {
-                      setActivePtoTab("work-plan");
-                      if (id) {
-                        setSearchParams({ tab: "work-plan", buildingId: id });
-                      }
-                    }}
-                  >
-                    <LayoutGrid className="size-4" />
-                    Смета
-                  </Button>
+                      <Button
+                        variant={
+                          activePtoTab === "work-plan" ? "default" : "outline"
+                        }
+                        size="sm"
+                        className={cn(
+                          "gap-2 font-medium transition-colors",
+                          activePtoTab === "work-plan"
+                            ? "bg-[#635bff] text-white border-2 border-[#635bff] hover:bg-[#5548e6] hover:border-[#5548e6] hover:text-white shadow-sm"
+                            : "border-gray-200 hover:bg-gray-50 hover:border-gray-300",
+                        )}
+                        onClick={() => {
+                          setActivePtoTab("work-plan");
+                          if (id) {
+                            setSearchParams({
+                              tab: "work-plan",
+                              buildingId: id,
+                            });
+                          }
+                        }}
+                      >
+                        <LayoutGrid className="size-4" />
+                        Смета
+                      </Button>
 
-                  <Button
-                    variant={
-                      activePtoTab === "resources" ? "default" : "outline"
-                    }
-                    size="sm"
-                    className={cn(
-                      "gap-2 font-medium transition-colors",
-                      activePtoTab === "resources"
-                        ? "bg-[#635bff] text-white border-2 border-[#635bff] hover:bg-[#5548e6] hover:border-[#5548e6] hover:text-white shadow-sm"
-                        : "border-gray-200 hover:bg-gray-50 hover:border-gray-300",
-                    )}
-                    onClick={() => {
-                      setActivePtoTab("resources");
-                      if (id) {
-                        setSearchParams({ tab: "material", buildingId: id });
-                      }
-                    }}
-                  >
-                    <Package className="size-4" />
-                    Ресурслар
-                  </Button>
+                      <Button
+                        variant={
+                          activePtoTab === "resources" ? "default" : "outline"
+                        }
+                        size="sm"
+                        className={cn(
+                          "gap-2 font-medium transition-colors",
+                          activePtoTab === "resources"
+                            ? "bg-[#635bff] text-white border-2 border-[#635bff] hover:bg-[#5548e6] hover:border-[#5548e6] hover:text-white shadow-sm"
+                            : "border-gray-200 hover:bg-gray-50 hover:border-gray-300",
+                        )}
+                        onClick={() => {
+                          setActivePtoTab("resources");
+                          if (id) {
+                            setSearchParams({
+                              tab: "material",
+                              buildingId: id,
+                            });
+                          }
+                        }}
+                      >
+                        <Package className="size-4" />
+                        Ресурслар
+                      </Button>
 
-                  <Button
-                    variant={
-                      activePtoTab === "documents" ? "default" : "outline"
-                    }
-                    size="sm"
-                    className={cn(
-                      "gap-2 font-medium transition-colors",
-                      activePtoTab === "documents"
-                        ? "bg-[#635bff] text-white border-2 border-[#635bff] hover:bg-[#5548e6] hover:border-[#5548e6] hover:text-white shadow-sm"
-                        : "border-gray-200 hover:bg-gray-50 hover:border-gray-300",
-                    )}
-                    onClick={() => {
-                      setActivePtoTab("documents");
-                      if (id)
-                        setSearchParams({ tab: "documents", buildingId: id });
-                    }}
-                  >
-                    <FileStack className="size-4" />
-                    Ҳужжатлар
-                  </Button>
+                      <Button
+                        variant={
+                          activePtoTab === "documents" ? "default" : "outline"
+                        }
+                        size="sm"
+                        className={cn(
+                          "gap-2 font-medium transition-colors",
+                          activePtoTab === "documents"
+                            ? "bg-[#635bff] text-white border-2 border-[#635bff] hover:bg-[#5548e6] hover:border-[#5548e6] hover:text-white shadow-sm"
+                            : "border-gray-200 hover:bg-gray-50 hover:border-gray-300",
+                        )}
+                        onClick={() => {
+                          setActivePtoTab("documents");
+                          if (id)
+                            setSearchParams({
+                              tab: "documents",
+                              buildingId: id,
+                            });
+                        }}
+                      >
+                        <FileStack className="size-4" />
+                        Ҳужжатлар
+                      </Button>
+                    </>
+                  )}
                 </>
               )}
             </div>
@@ -483,7 +498,8 @@ const BuildingDetailPage = () => {
           </div>
 
           {/* Sections list — only when sections tab (PTO) or not PTO */}
-          {((isPTO && activePtoTab === "sections") || !isPTO) && (
+          {(((isPTO || isAccountant) && activePtoTab === "sections") ||
+            (!isPTO && !isAccountant)) && (
             <div className="mt-4 border-t-[2px] pt-2">
               {sectionsLoading ? (
                 <div className="text-center py-8">
@@ -530,7 +546,7 @@ const BuildingDetailPage = () => {
           </div>
         )}
 
-        {isPTO && activePtoTab === "reports" && (
+        {(isPTO || isAccountant) && activePtoTab === "reports" && (
           <div className="mt-4 border-t-[2px] pt-1">
             <BuildingReportsTab building={building} buildingId={buildingId} />
           </div>
