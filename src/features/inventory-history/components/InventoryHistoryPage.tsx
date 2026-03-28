@@ -418,7 +418,9 @@ const InventoryHistoryPage = () => {
         defaultBuildingId={
           filters.filterBuildingIds.length > 0
             ? filters.filterBuildingIds[0]
-            : null
+            : buildings.length > 0
+              ? buildings[0].id
+              : null
         }
       />
     </div>
