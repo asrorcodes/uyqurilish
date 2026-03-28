@@ -103,7 +103,7 @@ export const useEmployeeHandlers = ({
   const handleCopyPhone = useCallback(
     async (phoneNumber: string, employeeId: number, password?: string) => {
       const textToCopy = password
-        ? `Телефон: ${phoneNumber}\nПарол: ${password}`
+        ? `Телефон: ${phoneNumber.replace('+998', '')}\nПарол: ${password}`
         : `Телефон: ${phoneNumber}`;
 
       const success = await copyToClipboard(textToCopy);
