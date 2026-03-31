@@ -914,7 +914,8 @@ export function useEditWorkOrderModal({
 
   useEffect(() => {
     const shouldFetch =
-      work?.id && (historyOpen || (resourcesOpen && isWarehouseman));
+      work?.id &&
+      (historyOpen || (resourcesOpen && (isWarehouseman || isAdmin)));
     if (!shouldFetch) return;
     const fetchHistory = async () => {
       try {
@@ -934,7 +935,7 @@ export function useEditWorkOrderModal({
       }
     };
     fetchHistory();
-  }, [historyOpen, resourcesOpen, isWarehouseman, work?.id]);
+  }, [historyOpen, resourcesOpen, isWarehouseman, isAdmin, work?.id]);
 
   useEffect(() => {
     if (prePaymentsOpen && work?.id) {
@@ -1283,6 +1284,7 @@ export function useEditWorkOrderModal({
   return {
     canShowAddResource,
     canRequestResource,
+    isAdmin,
     buildingId,
     setBuildingId,
     buildingSectionId,

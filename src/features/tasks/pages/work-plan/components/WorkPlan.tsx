@@ -492,21 +492,21 @@ const WorkPlan = ({
           onCategorySearchChange={setCategoryFilterSearch}
           onImportClick={() => {
             if (!ensureCanModify()) return;
-            // Agar bo'lim sahifasidan kelgan bo'lsak yoki filtrlarda бўлим allaqachon tanlangan bo'lsa,
-            // Step1 dialogni tashlab, darhol Step2 ni очamiz.
             const preselectedSectionId =
               initialSectionId ??
               (selectedSection.length > 0 ? Number(selectedSection[0]) : null);
+
+            const fallbackBuildingId =
+              buildings.length > 0 ? buildings[0].id : null;
 
             if (preselectedSectionId != null) {
               const preselectedBuildingId =
                 initialBuildingId ??
                 (selectedBuilding.length > 0
                   ? Number(selectedBuilding[0])
-                  : null);
+                  : fallbackBuildingId);
 
               if (!preselectedBuildingId) {
-                // Qurilish ID'siz import xavfli — Step1 ни очамиз.
                 modals.setOpenImportStep1(true);
                 return;
               }
@@ -515,13 +515,12 @@ const WorkPlan = ({
               setDialogSelectedSection(String(preselectedSectionId));
               modals.setOpenImportStep2(true);
             } else {
-              // Bo'lim tanlanmagan, lekin obyekt URL yoki filtrlardan ma'lum bo'lishi mumkin
               if (!dialogSelectedBuilding) {
                 const preselectedBuildingId =
                   initialBuildingId ??
                   (selectedBuilding.length > 0
                     ? Number(selectedBuilding[0])
-                    : null);
+                    : fallbackBuildingId);
 
                 if (preselectedBuildingId != null) {
                   setDialogSelectedBuilding(String(preselectedBuildingId));

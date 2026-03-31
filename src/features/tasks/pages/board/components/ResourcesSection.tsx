@@ -182,6 +182,10 @@ export const ResourcesSection = memo(function ResourcesSection({
       (user?.roles ?? []).some((r) => String(r).toUpperCase() === "ACCOUNTANT"),
     [user?.roles],
   );
+  const isAdmin = useMemo(
+    () => (user?.roles ?? []).some((r) => String(r).toUpperCase() === "ADMIN"),
+    [user?.roles],
+  );
   const categoryOptions = useMemo(
     () =>
       categoriesAll?.map((c: { name: string }) => ({
@@ -206,7 +210,8 @@ export const ResourcesSection = memo(function ResourcesSection({
     currentStatus === "COMPLETED" ||
     work?.status === "FINISHED" ||
     work?.status === "COMPLETED";
-  const showCheckboxes = (isWarehouseman || canRequestResource) && !isFinished;
+  const showCheckboxes =
+    (isWarehouseman || isAdmin || canRequestResource) && !isFinished;
   const [showNewResourceForm, setShowNewResourceForm] = useState(false);
   useEffect(() => {
     if (!addResourcePopoverOpen) setShowNewResourceForm(false);
@@ -253,12 +258,13 @@ export const ResourcesSection = memo(function ResourcesSection({
   ]);
 
   const canShowQuantityInput =
-    (canEditResources || isForeman || isWarehouseman) &&
+    (canEditResources || isForeman || isWarehouseman || isAdmin) &&
     !isFinished &&
     !isArchived &&
     !isACCOUNTANT &&
     !isPTO &&
     (isWarehouseman ||
+      isAdmin ||
       (work?.status !== "IN_PROGRESS" &&
         work?.status !== "FINISHED" &&
         work?.status !== "COMPLETED"));
@@ -633,7 +639,7 @@ export const ResourcesSection = memo(function ResourcesSection({
                     <th className="text-left py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap">
                       Номи
                     </th>
-                    {isWarehouseman && onOpenReturnModal ? (
+                    {onOpenReturnModal ? (
                       <th className="text-left py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap">
                         Қайтариш
                       </th>
@@ -804,7 +810,7 @@ export const ResourcesSection = memo(function ResourcesSection({
                           >
                             {nameDisplay}
                           </td>
-                          {isWarehouseman && onOpenReturnModal ? (
+                          {onOpenReturnModal ? (
                             <td className="py-1.5 px-2 text-gray-600 whitespace-nowrap align-middle text-center">
                               {(() => {
                                 const rowHistory = (historyItems ?? []).filter(
@@ -974,9 +980,9 @@ export const ResourcesSection = memo(function ResourcesSection({
             );
             if (displaySummaryItems.length === 0) return null;
 
-            // WAREHOUSEMAN: faqat board ustunidagi Жараёнда / Кутилмоқда
+            // WAREHOUSEMAN / ADMIN: faqat board ustunidagi Жараёнда / Кутилмоқда
             // (IN_PROGRESS / PENDING) ishlar uchun ko'rsatamiz.
-            if (isWarehouseman) {
+            if (isWarehouseman || isAdmin) {
               const columnStatus = work?.status;
               if (columnStatus === "FINISHED" || columnStatus === "ARCHIVED") {
                 return null;

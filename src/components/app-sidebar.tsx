@@ -242,7 +242,13 @@ export const AppSidebar = memo(function AppSidebar({
                         <SidebarMenuSubItem>
                           <NavLink to="/tasks/works">
                             {({ isActive }) => (
-                              <SidebarMenuSubButton asChild isActive={isActive}>
+                              <SidebarMenuSubButton
+                                asChild
+                                isActive={isActive}
+                                className={
+                                  isActive ? "!bg-gray-200 font-semibold" : ""
+                                }
+                              >
                                 <span className="flex items-center gap-2">
                                   <ClipboardList className="size-4" />
                                   <span>Ишлар</span>
@@ -254,7 +260,13 @@ export const AppSidebar = memo(function AppSidebar({
                         <SidebarMenuSubItem>
                           <NavLink to="/tasks/work-plan">
                             {({ isActive }) => (
-                              <SidebarMenuSubButton asChild isActive={isActive}>
+                              <SidebarMenuSubButton
+                                asChild
+                                isActive={isActive}
+                                className={
+                                  isActive ? "!bg-gray-200 font-semibold" : ""
+                                }
+                              >
                                 <span className="flex items-center gap-2">
                                   <CalendarCheck className="size-4" />
                                   <span>Смета</span>
@@ -266,7 +278,13 @@ export const AppSidebar = memo(function AppSidebar({
                         <SidebarMenuSubItem>
                           <NavLink to="/tasks/work-types">
                             {({ isActive }) => (
-                              <SidebarMenuSubButton asChild isActive={isActive}>
+                              <SidebarMenuSubButton
+                                asChild
+                                isActive={isActive}
+                                className={
+                                  isActive ? "!bg-gray-200 font-semibold" : ""
+                                }
+                              >
                                 <span className="flex items-center gap-2">
                                   <ListChecks className="size-4" />
                                   <span>Иш турлари рўйхати</span>
@@ -278,7 +296,13 @@ export const AppSidebar = memo(function AppSidebar({
                         <SidebarMenuSubItem>
                           <NavLink to="/tasks/work-categories">
                             {({ isActive }) => (
-                              <SidebarMenuSubButton asChild isActive={isActive}>
+                              <SidebarMenuSubButton
+                                asChild
+                                isActive={isActive}
+                                className={
+                                  isActive ? "!bg-gray-200 font-semibold" : ""
+                                }
+                              >
                                 <span className="flex items-center gap-2">
                                   <Building2 className="size-4" />
                                   <span>Иш бўлимлари</span>
@@ -328,6 +352,12 @@ export const AppSidebar = memo(function AppSidebar({
                               location.pathname === "/resources" &&
                               searchParams.get("tab") === "material"
                             }
+                            className={
+                              location.pathname === "/resources" &&
+                              searchParams.get("tab") === "material"
+                                ? "!bg-gray-200 font-semibold"
+                                : ""
+                            }
                           >
                             <NavLink
                               to="/resources?tab=material"
@@ -344,6 +374,12 @@ export const AppSidebar = memo(function AppSidebar({
                             isActive={
                               location.pathname === "/resources" &&
                               searchParams.get("tab") === "instrument"
+                            }
+                            className={
+                              location.pathname === "/resources" &&
+                              searchParams.get("tab") === "instrument"
+                                ? "!bg-gray-200 font-semibold"
+                                : ""
                             }
                           >
                             <NavLink
@@ -362,6 +398,12 @@ export const AppSidebar = memo(function AppSidebar({
                               isActive={
                                 location.pathname === "/resources" &&
                                 searchParams.get("tab") === "technique"
+                              }
+                              className={
+                                location.pathname === "/resources" &&
+                                searchParams.get("tab") === "technique"
+                                  ? "!bg-gray-200 font-semibold"
+                                  : ""
                               }
                             >
                               <NavLink
@@ -388,16 +430,15 @@ export const AppSidebar = memo(function AppSidebar({
                       asChild
                       tooltip={item.title}
                       isActive={location.pathname === item.url}
+                      className={
+                        location.pathname === item.url
+                          ? "!bg-gray-200 font-semibold"
+                          : ""
+                      }
                     >
                       <NavLink
                         to={item.url}
-                        className={({ isActive }) =>
-                          `flex items-center gap-2 rounded-md px-3 py-3 transition-colors ${
-                            isActive
-                              ? "bg-sidebar-primary/10 text-sidebar-primary"
-                              : "text-muted-foreground hover:text-foreground hover:bg-accent"
-                          }`
-                        }
+                        className="flex items-center gap-2 rounded-md px-3 py-3 transition-colors hover:bg-accent"
                       >
                         <Columns3 />
                         <span className="flex-1 text-lg font-medium">
@@ -452,6 +493,12 @@ export const AppSidebar = memo(function AppSidebar({
                                 location.pathname === "/request-money" &&
                                 searchParams.get("type") === "WORK_ORDER"
                               }
+                              className={
+                                location.pathname === "/request-money" &&
+                                searchParams.get("type") === "WORK_ORDER"
+                                  ? "!bg-gray-200 font-semibold"
+                                  : ""
+                              }
                             >
                               <NavLink
                                 to="/request-money?type=WORK_ORDER"
@@ -468,6 +515,12 @@ export const AppSidebar = memo(function AppSidebar({
                               isActive={
                                 location.pathname === "/request-money" &&
                                 searchParams.get("type") === "COUNTER_PARTY"
+                              }
+                              className={
+                                location.pathname === "/request-money" &&
+                                searchParams.get("type") === "COUNTER_PARTY"
+                                  ? "!bg-gray-200 font-semibold"
+                                  : ""
                               }
                             >
                               <NavLink
@@ -492,16 +545,15 @@ export const AppSidebar = memo(function AppSidebar({
                       asChild
                       tooltip={item.title}
                       isActive={location.pathname === item.url}
+                      className={
+                        location.pathname === item.url
+                          ? "!bg-gray-200 font-semibold"
+                          : ""
+                      }
                     >
                       <NavLink
                         to={item.url}
-                        className={({ isActive }) =>
-                          `flex items-center gap-2 rounded-md px-3 py-3 transition-colors ${
-                            isActive
-                              ? "bg-sidebar-primary/10 text-sidebar-primary"
-                              : "text-muted-foreground hover:text-foreground hover:bg-accent"
-                          }`
-                        }
+                        className="flex items-center gap-2 rounded-md px-3 py-3 transition-colors hover:bg-accent"
                       >
                         <DollarSign />
                         <span className="flex-1 text-lg font-medium">
@@ -549,6 +601,12 @@ export const AppSidebar = memo(function AppSidebar({
                               location.pathname == "/settings" &&
                               searchParams.get("tab") === "currency"
                             }
+                            className={
+                              location.pathname == "/settings" &&
+                              searchParams.get("tab") === "currency"
+                                ? "!bg-gray-200 font-semibold"
+                                : ""
+                            }
                           >
                             <NavLink to="/settings?tab=currency">
                               <DollarSign className="size-4" />
@@ -562,6 +620,12 @@ export const AppSidebar = memo(function AppSidebar({
                             isActive={
                               location.pathname == "/settings" &&
                               searchParams.get("tab") === "measurements"
+                            }
+                            className={
+                              location.pathname == "/settings" &&
+                              searchParams.get("tab") === "measurements"
+                                ? "!bg-gray-200 font-semibold"
+                                : ""
                             }
                           >
                             <NavLink to="/settings?tab=measurements">
@@ -577,6 +641,12 @@ export const AppSidebar = memo(function AppSidebar({
                               location.pathname == "/settings" &&
                               searchParams.get("tab") === "tags"
                             }
+                            className={
+                              location.pathname == "/settings" &&
+                              searchParams.get("tab") === "tags"
+                                ? "!bg-gray-200 font-semibold"
+                                : ""
+                            }
                           >
                             <NavLink to="/settings?tab=tags">
                               <Tag className="size-4" />
@@ -590,6 +660,12 @@ export const AppSidebar = memo(function AppSidebar({
                             isActive={
                               location.pathname == "/settings" &&
                               searchParams.get("tab") === "warehouses"
+                            }
+                            className={
+                              location.pathname == "/settings" &&
+                              searchParams.get("tab") === "warehouses"
+                                ? "!bg-gray-200 font-semibold"
+                                : ""
                             }
                           >
                             <NavLink to="/settings?tab=warehouses">
@@ -611,16 +687,15 @@ export const AppSidebar = memo(function AppSidebar({
                     asChild
                     tooltip={item.title}
                     isActive={location.pathname === item.url}
+                    className={
+                      location.pathname === item.url
+                        ? "!bg-gray-200 font-semibold"
+                        : ""
+                    }
                   >
                     <NavLink
                       to={item.url}
-                      className={({ isActive }) =>
-                        `flex items-center gap-2 rounded-md px-3 py-3 transition-colors ${
-                          isActive
-                            ? "bg-sidebar-primary/10 text-sidebar-primary"
-                            : "text-muted-foreground hover:text-foreground hover:bg-accent"
-                        }`
-                      }
+                      className="flex items-center gap-2 rounded-md px-3 py-3 transition-colors hover:bg-accent"
                     >
                       <Icon />
                       <span className="flex-1 text-lg font-medium">

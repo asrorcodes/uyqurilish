@@ -683,6 +683,13 @@ const FinancePage = () => {
         open={importExcelDialogOpen}
         onOpenChange={setImportExcelDialogOpen}
         buildings={buildings}
+        defaultBuildingId={
+          filters.filterBuildingIds.length > 0
+            ? filters.filterBuildingIds[0]
+            : buildings.length > 0
+              ? buildings[0].id
+              : null
+        }
         onSuccess={() => {
           refetch();
           refetchTags();

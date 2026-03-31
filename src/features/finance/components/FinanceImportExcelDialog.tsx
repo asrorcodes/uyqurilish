@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -37,6 +37,7 @@ interface FinanceImportExcelDialogProps {
   onOpenChange: (open: boolean) => void;
   buildings: Array<{ id: number; name: string }>;
   onSuccess: () => void;
+  defaultBuildingId?: number | null;
 }
 
 const EXCEL_COLUMNS = ["Тур", "Сана", "Миқдор", "Пул тури", "Изоҳ", "Манба"];
@@ -46,6 +47,7 @@ export const FinanceImportExcelDialog = ({
   onOpenChange,
   buildings,
   onSuccess,
+  defaultBuildingId,
 }: FinanceImportExcelDialogProps) => {
   const toast = useAppToast();
 
@@ -61,15 +63,25 @@ export const FinanceImportExcelDialog = ({
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Reset dialog state when opened/closed
+  // Reset/Initialize dialog state when opened/closed
   const handleOpenChange = (newOpen: boolean) => {
     if (!newOpen) {
       setFile(null);
       setSourceId(null);
       setReadResult(null);
+    } else {
+      if (defaultBuildingId && !sourceId) {
+        setSourceId(defaultBuildingId);
+      }
     }
     onOpenChange(newOpen);
   };
+
+  useEffect(() => {
+    if (open && defaultBuildingId) {
+      setSourceId(defaultBuildingId);
+    }
+  }, [open, defaultBuildingId]);
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
