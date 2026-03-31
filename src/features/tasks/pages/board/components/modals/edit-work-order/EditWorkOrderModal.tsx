@@ -59,6 +59,8 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
     skipAutoReport,
   });
 
+  const isAdmin = state.isAdmin;
+
   if (!work) return null;
 
   const footerDisabled =
@@ -172,7 +174,7 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
                     summaryItems={state.summaryItems}
                     handleSpendResources={state.handleSpendResources}
                     handleRequestResourcesClick={
-                      isWarehouseman && state.canRequestResource
+                      (isWarehouseman || isAdmin) && state.canRequestResource
                         ? state.handleRequestResourcesClick
                         : undefined
                     }
@@ -180,10 +182,12 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
                     quantityExceededId={state.quantityExceededId}
                     clearQuantityExceeded={state.clearQuantityExceeded}
                     historyItems={
-                      isWarehouseman ? state.historyItems : undefined
+                      isWarehouseman || isAdmin ? state.historyItems : undefined
                     }
                     handleOpenReturnModal={
-                      isWarehouseman ? state.handleOpenReturnModal : undefined
+                      isWarehouseman || isAdmin
+                        ? state.handleOpenReturnModal
+                        : undefined
                     }
                     prePaymentsOpen={state.prePaymentsOpen}
                     setPrePaymentsOpen={state.setPrePaymentsOpen}
@@ -282,7 +286,9 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
         setReturnAmount={state.setReturnAmount}
         handleReturnResource={state.handleReturnResource}
         returning={state.returning}
-        showResourceRequest={isWarehouseman && state.canRequestResource}
+        showResourceRequest={
+          (isWarehouseman || isAdmin) && state.canRequestResource
+        }
         requestOpen={state.requestOpen}
         handleRequestDialogClose={state.handleRequestDialogClose}
         requestSource={state.requestSource}
