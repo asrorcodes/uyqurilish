@@ -392,7 +392,8 @@ const MainLayout = memo(function MainLayout() {
         },
         path: "/resource-board/requests",
       });
-      const rawId = res.data?.data ?? (typeof res.data === "number" ? res.data : undefined);
+      const rawId =
+        res.data?.data ?? (typeof res.data === "number" ? res.data : undefined);
       const requisitionId = typeof rawId === "number" ? rawId : null;
       showRequisitionSuccessToast(toastWithNode, requisitionId);
       setResourceRequestOpen(false);
@@ -514,8 +515,8 @@ const MainLayout = memo(function MainLayout() {
                   {boardHeader.selectedStatus === "CREATED" && (
                     <>
                       {isWarehouseman &&
-                        boardHeader.selectedWorkIdsForResourceRequest
-                          ?.length > 0 && (
+                        boardHeader.selectedWorkIdsForResourceRequest?.length >
+                          0 && (
                           <Button
                             size="sm"
                             className="bg-orange-500 hover:bg-orange-600 text-white"
@@ -546,25 +547,42 @@ const MainLayout = memo(function MainLayout() {
                   {/* IN_PROGRESS (Кутилмоқда): WAREHOUSEMAN — faqat Yakunlash; boshqalar — Pul so'rash, Yakunlash */}
                   {boardHeader.selectedStatus === "IN_PROGRESS" && (
                     <>
+                      {isAdmin &&
+                        boardHeader.selectedWorkIdsForResourceRequest?.length >
+                          0 && (
+                          <Button
+                            size="sm"
+                            className="bg-orange-500 hover:bg-orange-600 text-white"
+                            onClick={() => setResourceRequestOpen(true)}
+                          >
+                            <Package className="w-4 h-4 mr-2" />
+                            Resurs so'rash (
+                            {
+                              boardHeader.selectedWorkIdsForResourceRequest
+                                .length
+                            }
+                            )
+                          </Button>
+                        )}
                       {(!isWarehouseman ||
                         ((isForeman || isAdmin) &&
                           boardHeader.hasMixedProgressFinished)) &&
                         boardHeader.onRequestMoney && (
-                        <Button
-                          size="sm"
-                          variant="default"
-                          className="bg-[#635bff] hover:bg-[#5548d9] text-white"
-                          onClick={boardHeader.onRequestMoney}
-                          disabled={boardHeader.isRequestMoneyDisabled}
-                          title={
-                            boardHeader.isRequestMoneyDisabled
-                              ? "Барча танланган ишлар 100% якунланган"
-                              : undefined
-                          }
-                        >
-                          💸 Pul so'rash
-                        </Button>
-                      )}
+                          <Button
+                            size="sm"
+                            variant="default"
+                            className="bg-[#635bff] hover:bg-[#5548d9] text-white"
+                            onClick={boardHeader.onRequestMoney}
+                            disabled={boardHeader.isRequestMoneyDisabled}
+                            title={
+                              boardHeader.isRequestMoneyDisabled
+                                ? "Барча танланган ишлар 100% якунланган"
+                                : undefined
+                            }
+                          >
+                            💸 Pul so'rash
+                          </Button>
+                        )}
                       {boardHeader.onComplete &&
                         !boardHeader.hasMixedProgressFinished && (
                           <Button
@@ -595,25 +613,22 @@ const MainLayout = memo(function MainLayout() {
 
                         return (
                           <>
-                            {showRequestMoney &&
-                              boardHeader.onRequestMoney && (
-                                <Button
-                                  size="sm"
-                                  variant="default"
-                                  className="bg-[#635bff] hover:bg-[#5548d9] text-white"
-                                  onClick={boardHeader.onRequestMoney}
-                                  disabled={
-                                    boardHeader.isRequestMoneyDisabled
-                                  }
-                                  title={
-                                    boardHeader.isRequestMoneyDisabled
-                                      ? "Барча танланган ишлар 100% якунланган"
-                                      : undefined
-                                  }
-                                >
-                                  💸 Pul so'rash
-                                </Button>
-                              )}
+                            {showRequestMoney && boardHeader.onRequestMoney && (
+                              <Button
+                                size="sm"
+                                variant="default"
+                                className="bg-[#635bff] hover:bg-[#5548d9] text-white"
+                                onClick={boardHeader.onRequestMoney}
+                                disabled={boardHeader.isRequestMoneyDisabled}
+                                title={
+                                  boardHeader.isRequestMoneyDisabled
+                                    ? "Барча танланган ишлар 100% якунланган"
+                                    : undefined
+                                }
+                              >
+                                💸 Pul so'rash
+                              </Button>
+                            )}
                             {showArxiv && boardHeader.onArchive && (
                               <Button
                                 size="sm"
@@ -656,8 +671,8 @@ const MainLayout = memo(function MainLayout() {
           <Toaster />
         </main>
 
-        {/* WAREHOUSEMAN: Resurs so'rash — faqat ochiq bo‘lganda mount (setRef/ol infinite loop oldini olish) */}
-        {isWarehouseman && resourceRequestOpen && (
+        {/* WAREHOUSEMAN / ADMIN: Resurs so'rash — faqat ochiq bo'lganda mount (setRef/ol infinite loop oldini olish) */}
+        {(isWarehouseman || isAdmin) && resourceRequestOpen && (
           <ResourceRequestDialog
             open={true}
             onOpenChange={handleResourceRequestClose}

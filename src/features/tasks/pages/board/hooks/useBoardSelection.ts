@@ -261,6 +261,12 @@ export function useBoardSelection({
     header.setHasMixedProgressFinished(hasMixedProgressFinished);
     if (selectedStatus === "CREATED" && selectedWorkIds.length > 0) {
       header.setSelectedWorkIdsForResourceRequest(selectedWorkIds);
+    } else if (
+      isAdmin &&
+      selectedStatus === "IN_PROGRESS" &&
+      selectedWorkIds.length > 0
+    ) {
+      header.setSelectedWorkIdsForResourceRequest(selectedWorkIds);
     } else {
       header.setSelectedWorkIdsForResourceRequest([]);
     }

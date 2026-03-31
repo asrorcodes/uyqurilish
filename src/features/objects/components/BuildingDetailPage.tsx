@@ -74,6 +74,7 @@ const BuildingDetailPage = () => {
   const { moneyTypes } = useMoneyTypes();
   const isPTO = user?.roles?.includes("PTO");
   const isAccountant = user?.roles?.includes("ACCOUNTANT");
+  const isAdmin = user?.roles?.includes("ADMIN");
   const [showPtoLogoutDialog, setShowPtoLogoutDialog] = useState(false);
   const [activePtoTab, setActivePtoTab] = useState<
     "sections" | "board" | "work-plan" | "resources" | "reports" | "documents"
@@ -83,7 +84,7 @@ const BuildingDetailPage = () => {
 
   // PTO: URL ?tab=board yoki ?tab=resources dan active tab ni sinxronlash
   useEffect(() => {
-    if ((!isPTO && !isAccountant) || !id) return;
+    if ((!isPTO && !isAccountant && !isAdmin) || !id) return;
     const tab = searchParams.get("tab");
     if (
       tab === "board" ||
@@ -330,10 +331,10 @@ const BuildingDetailPage = () => {
             )}
           >
             <div className="flex flex-wrap items-center gap-2 flex-1">
-              {building && !isPTO && !isAccountant && (
+              {building && !isPTO && !isAccountant && !isAdmin && (
                 <BuildingStatsHeader building={building} className="w-full" />
               )}
-              {(isPTO || isAccountant) && (
+              {(isPTO || isAccountant || isAdmin) && (
                 <>
                   <Button
                     variant="outline"
@@ -364,24 +365,26 @@ const BuildingDetailPage = () => {
                     Дашборд
                   </Button>
 
-                  <Button
-                    variant={
-                      activePtoTab === "sections" ? "default" : "outline"
-                    }
-                    size="sm"
-                    className={cn(
-                      "gap-2 font-medium transition-colors",
-                      activePtoTab === "sections"
-                        ? "bg-[#635bff] text-white border-2 border-[#635bff] hover:bg-[#5548e6] hover:border-[#5548e6] hover:text-white shadow-sm"
-                        : "border-gray-200 hover:bg-gray-50 hover:border-gray-300",
-                    )}
-                    onClick={() => setActivePtoTab("sections")}
-                  >
-                    <Folder className="size-4" />
-                    Бўлимлар
-                  </Button>
+                  {!isAdmin && (
+                    <Button
+                      variant={
+                        activePtoTab === "sections" ? "default" : "outline"
+                      }
+                      size="sm"
+                      className={cn(
+                        "gap-2 font-medium transition-colors",
+                        activePtoTab === "sections"
+                          ? "bg-[#635bff] text-white border-2 border-[#635bff] hover:bg-[#5548e6] hover:border-[#5548e6] hover:text-white shadow-sm"
+                          : "border-gray-200 hover:bg-gray-50 hover:border-gray-300",
+                      )}
+                      onClick={() => setActivePtoTab("sections")}
+                    >
+                      <Folder className="size-4" />
+                      Бўлимлар
+                    </Button>
+                  )}
 
-                  {isPTO && (
+                  {isPTO && !isAdmin && (
                     <>
                       <Button
                         variant={
@@ -546,7 +549,7 @@ const BuildingDetailPage = () => {
           </div>
         )}
 
-        {(isPTO || isAccountant) && activePtoTab === "reports" && (
+        {(isPTO || isAccountant || isAdmin) && activePtoTab === "reports" && (
           <div className="mt-4 border-t-[2px] pt-1">
             <BuildingReportsTab building={building} buildingId={buildingId} />
           </div>
