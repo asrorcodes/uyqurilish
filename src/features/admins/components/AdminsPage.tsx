@@ -12,7 +12,6 @@ import { EmployeeCreateModal } from "./AminCreateModal";
 import { useAppToast } from "@/components/common/toast";
 
 const AdminsPage = () => {
-  // States
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);
   const [modifiedRows, setModifiedRows] = useState<number[]>([]);
@@ -20,13 +19,8 @@ const AdminsPage = () => {
     Record<number, Partial<AdminItem>>
   >({});
   const [isEditing, setEditing] = useState(false);
-
-  // Filter States
   const [searchText, setSearchText] = useState("");
-
   const toast = useAppToast();
-
-  // Modal States
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalData, setModalData] = useState<AdminCreateRequest>({
     id: null,
@@ -83,7 +77,6 @@ const AdminsPage = () => {
     [organizations],
   );
 
-  // Handlers hook
   const {
     handleCellEdit,
     handleRoleChange,

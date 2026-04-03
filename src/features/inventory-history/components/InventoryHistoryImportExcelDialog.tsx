@@ -132,10 +132,18 @@ export const InventoryHistoryImportExcelDialog = ({
       setReadResult(response.data);
       toast.success("Муваффақиятли", "Файл муваффақиятли ўқилди");
     } catch (error: any) {
-      const errorMessage =
-        error?.response?.data?.message ||
-        error.message ||
-        "Файлни ўқишда хатолик юз берди";
+      let errorMessage = "Файлни ўқишда хатолик юз берди";
+      const errorData = error?.response?.data;
+
+      if (
+        errorData?.statusCode === 400 &&
+        errorData?.message === "Row didnt match"
+      ) {
+        const { order, columnOrder } = errorData.metadata || {};
+        errorMessage = `${order}- қаторнинг ${columnOrder} - устуни мос келмади`;
+      } else {
+        errorMessage = errorData?.message || error.message || errorMessage;
+      }
       toast.error("Хатолик", errorMessage);
     } finally {
       setIsReading(false);
@@ -173,8 +181,7 @@ export const InventoryHistoryImportExcelDialog = ({
         <DialogHeader>
           <DialogTitle>Excel файлни импорт қилиш</DialogTitle>
           <DialogDescription>
-            Объектни ва Excel файлни танланг, сўнг "Ўқиш" тугмасини
-            босинг.
+            Объектни ва Excel файлни танланг, сўнг "Ўқиш" тугмасини босинг.
           </DialogDescription>
         </DialogHeader>
 

@@ -663,7 +663,7 @@ export const ResourcesSection = memo(function ResourcesSection({
                           Ишлатилган
                         </th>
                         <th className="text-right py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap">
-                          Қолган
+                          Смета фарқи
                         </th>
                       </>
                     )}

@@ -15,19 +15,6 @@ import { CreateWorkerDialog } from "./CreateWorkerDialog";
 import { useStaffColumns } from "../hooks/useStaffColumns";
 import { ColumnVisibilityDialog } from "@/components/common/column-visibility-dialog";
 
-// const getRoleNameUz = (role: string): string => {
-//   const roleMap: Record<string, string> = {
-//     ADMIN: "Админ",
-//     PTO: "ПТО",
-//     ACCOUNTANT: "Бухгалтер",
-//     FOREMAN: "Прораб",
-//     SUPPLIER: "Таъминотчи",
-//     CHIEF: "Бригадир",
-//     WAREHOUSEMAN: "Омборчи",
-//   };
-//   return roleMap[role.toUpperCase()] || role;
-// };
-
 const formatCurrency = (value: number | undefined | null) => {
   if (value == null) return "0";
   return new Intl.NumberFormat("uz-UZ", { maximumFractionDigits: 0 }).format(

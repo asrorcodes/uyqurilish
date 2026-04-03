@@ -368,7 +368,7 @@ export const ViewCreatedWorkContent = ({
                                 Ишлатилган
                               </th>
                               <th className="text-right py-2 px-3 font-medium text-gray-700 whitespace-nowrap">
-                                Қолган
+                                Смета фарқи
                               </th>
                             </>
                           ) : (
