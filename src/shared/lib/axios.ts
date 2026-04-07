@@ -3,7 +3,7 @@ import type { InternalAxiosRequestConfig } from "axios";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 
 const BASE_URL =
-  import.meta.env.VITE_API_URL || "http://84.247.139.7:8081/api/v1";
+  import.meta.env.VITE_API_URL || "http://195.158.16.140:8083/api/v1";
 
 export const api = axios.create({
   baseURL: BASE_URL,
