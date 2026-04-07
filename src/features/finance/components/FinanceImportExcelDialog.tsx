@@ -134,7 +134,6 @@ export const FinanceImportExcelDialog = ({
       setReadResult(response.data);
       toast.success("Муваффақиятли", "Файл муваффақиятли ўқилди");
     } catch (error: any) {
-      console.error("Read Excel error:", error);
       const errorMessage =
         error?.response?.data?.message ||
         error.message ||

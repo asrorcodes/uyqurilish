@@ -1,4 +1,4 @@
-import { memo, useState, useEffect, useMemo, useRef } from "react";
+import { memo, useState, useEffect, useMemo, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { EditableCombobox } from "@/components/common/editable-combobox";
@@ -233,29 +233,20 @@ export const ResourcesSection = memo(function ResourcesSection({
     ? "text-black placeholder:text-black"
     : "";
 
-  const observerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!observerRef.current) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (
-          entries[0].isIntersecting &&
-          addResourceHasNextPage &&
-          !addResourceIsFetchingNextPage
-        ) {
-          addResourceFetchNextPage?.();
-        }
-      },
-      { threshold: 0.1 },
-    );
-    observer.observe(observerRef.current);
-    return () => observer.disconnect();
-  }, [
-    addResourceHasNextPage,
-    addResourceIsFetchingNextPage,
-    addResourceFetchNextPage,
-  ]);
+  const handlePopoverScroll = useCallback(
+    (e: React.UIEvent<HTMLDivElement>) => {
+      if (!addResourceHasNextPage || addResourceIsFetchingNextPage) return;
+      const el = e.currentTarget;
+      if (el.scrollTop + el.clientHeight >= el.scrollHeight - 60) {
+        addResourceFetchNextPage?.();
+      }
+    },
+    [
+      addResourceHasNextPage,
+      addResourceIsFetchingNextPage,
+      addResourceFetchNextPage,
+    ],
+  );
 
   const canShowQuantityInput =
     (canEditResources || isForeman || isWarehouseman || isAdmin) &&
@@ -382,6 +373,7 @@ export const ResourcesSection = memo(function ResourcesSection({
                       </div>
                       <div
                         className="overflow-y-auto overflow-x-hidden"
+                        onScroll={handlePopoverScroll}
                         style={{
                           maxHeight: "280px",
                           minHeight: 0,
@@ -444,10 +436,7 @@ export const ResourcesSection = memo(function ResourcesSection({
                             })}
 
                           {addResourceHasNextPage && (
-                            <div
-                              ref={observerRef}
-                              className="py-2 text-center text-sm"
-                            >
+                            <div className="py-2 text-center text-sm">
                               {addResourceIsFetchingNextPage ? (
                                 <span className="text-gray-500">
                                   Юкланмоқда...
@@ -663,7 +652,7 @@ export const ResourcesSection = memo(function ResourcesSection({
                           Ишлатилган
                         </th>
                         <th className="text-right py-2 px-2 border-b font-medium text-gray-700 whitespace-nowrap">
-                          Қолган
+                          Смета фарқи
                         </th>
                       </>
                     )}
