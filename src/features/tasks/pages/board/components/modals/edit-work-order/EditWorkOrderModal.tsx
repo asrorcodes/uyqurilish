@@ -152,6 +152,11 @@ export const EditWorkOrderModal = memo(function EditWorkOrderModal({
                     handleAddNewResource={state.handleAddNewResource}
                     newResourceCreating={state.newResourceCreating}
                     newResourceIdsForPlan={state.newResourceIdsForPlan}
+                    addResourceHasNextPage={state.addResourceHasNextPage}
+                    addResourceFetchNextPage={state.addResourceFetchNextPage}
+                    addResourceIsFetchingNextPage={
+                      state.addResourceIsFetchingNextPage
+                    }
                     handleAddResourceFromTypes={
                       state.handleAddResourceFromTypes
                     }
