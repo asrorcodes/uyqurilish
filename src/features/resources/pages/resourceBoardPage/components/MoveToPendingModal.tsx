@@ -38,6 +38,7 @@ interface MoveToPendingModalProps {
     item: ResourceRequisitionItem;
   } | null;
   selectedVendorId: number | null;
+  selectedVendorName?: string | null;
   givenAmount: number;
   unitPrice: number;
   moving: boolean;
@@ -63,6 +64,7 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
   title = "Контрагентга бириктириш",
   selectedMoveItem,
   selectedVendorId,
+  selectedVendorName,
   givenAmount,
   unitPrice,
   moving,
@@ -307,7 +309,7 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
                   <Select
                     value={selectedVendorId?.toString() || ""}
                     onValueChange={handleVendorChange}
-                    disabled={isViewMode} // ViewMode da o'chirilgan
+                    disabled={isViewMode}
                   >
                     <SelectTrigger
                       className={`flex-1 h-10 border-gray-300 focus:border-blue-400 focus:ring-blue-400 ${
@@ -321,19 +323,34 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
                         <div className="p-4 text-center text-sm text-gray-500">
                           Контрагентлар юкланмоқда...
                         </div>
-                      ) : vendors.length === 0 ? (
-                        <div className="p-4 text-center text-sm text-gray-500">
-                          Контрагентлар топилмади
-                        </div>
                       ) : (
-                        vendors.map((vendor) => (
-                          <SelectItem
-                            key={vendor.id}
-                            value={vendor.id.toString()}
-                          >
-                            {vendor.name}
-                          </SelectItem>
-                        ))
+                        <>
+                          {/* Inject known vendor as fallback if not in list */}
+                          {selectedVendorId &&
+                            selectedVendorName &&
+                            !vendors.some((v) => v.id === selectedVendorId) && (
+                              <SelectItem
+                                key={`fallback-${selectedVendorId}`}
+                                value={selectedVendorId.toString()}
+                              >
+                                {selectedVendorName}
+                              </SelectItem>
+                            )}
+                          {vendors.length === 0 && !selectedVendorId ? (
+                            <div className="p-4 text-center text-sm text-gray-500">
+                              Контрагентлар топилмади
+                            </div>
+                          ) : (
+                            vendors.map((vendor) => (
+                              <SelectItem
+                                key={vendor.id}
+                                value={vendor.id.toString()}
+                              >
+                                {vendor.name}
+                              </SelectItem>
+                            ))
+                          )}
+                        </>
                       )}
                     </SelectContent>
                   </Select>
