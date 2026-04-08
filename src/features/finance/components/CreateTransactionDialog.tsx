@@ -241,9 +241,7 @@ export const TransactionDialog = ({
         <DialogContent className="sm:max-w-[450px] max-h-[85vh] overflow-y-auto p-0">
           <DialogHeader className="px-5 py-3.5 border-b flex flex-row items-center justify-start gap-2 space-y-0">
             <DialogTitle className="text-base font-semibold m-0 leading-none">
-              {isEditMode
-                ? "Операцияни таҳрирлаш"
-                : "Операция қўшиш"}
+              {isEditMode ? "Операцияни таҳрирлаш" : "Операция қўшиш"}
             </DialogTitle>
             {initialData?.type === "INCOME" && onConvert && (
               <Button
@@ -407,7 +405,7 @@ export const TransactionDialog = ({
             {/* Tags - Multi Select */}
             <div className="max-w-[400px] space-y-1.5">
               <Label className="text-xs font-medium text-gray-600">
-                Теглар
+                Теглар<span className="text-red-500">*</span>
               </Label>
               <MultiSelectEditableCombobox
                 values={selectedTags}
@@ -483,7 +481,13 @@ export const TransactionDialog = ({
               <Button
                 type="button"
                 onClick={handleSubmit}
-                disabled={!amount || amount <= 0 || !moneyTypeId || submitting}
+                disabled={
+                  !amount ||
+                  amount <= 0 ||
+                  !moneyTypeId ||
+                  submitting ||
+                  selectedTags.length === 0
+                }
                 className="flex-1 h-8 text-sm bg-[#635bff] hover:bg-[#5248e6] text-white"
               >
                 {submitting
@@ -502,7 +506,7 @@ export const TransactionDialog = ({
           open={deleteConfirmOpen}
           onOpenChange={setDeleteConfirmOpen}
           onConfirm={handleDelete}
-            title="Операцияни ўчириш"
+          title="Операцияни ўчириш"
           description="Ростан ҳам ушбу операцияни ўчирмоқчимисиз? Бу амални қайтариб бўлмайди."
           confirmText="Ўчириш"
           cancelText="Бекор қилиш"
