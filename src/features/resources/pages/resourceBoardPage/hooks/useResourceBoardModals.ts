@@ -20,6 +20,7 @@ interface ModalState {
   open: boolean;
   selectedItem: { requisitionId: number; item: ResourceRequisitionItem } | null;
   vendorId: number | null;
+  vendorName: string | null;
   givenAmount: number;
   unitPrice: number;
   loading: boolean;
@@ -29,6 +30,7 @@ const initialModalState: ModalState = {
   open: false,
   selectedItem: null,
   vendorId: null,
+  vendorName: null,
   givenAmount: 0,
   unitPrice: 0,
   loading: false,
@@ -70,6 +72,7 @@ export const useResourceBoardModals = (
         open: true,
         selectedItem: { requisitionId, item },
         vendorId: null,
+        vendorName: null,
         givenAmount: item.requestAmount ?? 0,
         unitPrice: item.planPrice ?? 0,
         loading: true,
@@ -91,6 +94,7 @@ export const useResourceBoardModals = (
             ? { ...s.selectedItem, item: enrichedItem }
             : null,
           vendorId: detail.counterpartyId ?? null,
+          vendorName: detail.counterpartyName ?? null,
           givenAmount: detail.requestAmount || item.requestAmount || 0,
           unitPrice: detail.unitPrice || item.planPrice || 0,
           loading: false,
@@ -178,6 +182,7 @@ export const useResourceBoardModals = (
           open: true,
           selectedItem: { requisitionId, item: enrichedItem },
           vendorId: detail.counterpartyId ?? null,
+          vendorName: detail.counterpartyName ?? null,
           givenAmount: detail.madeAmount ?? detail.requestAmount,
           unitPrice: detail.unitPrice ?? 0,
           loading: false,
@@ -243,6 +248,7 @@ export const useResourceBoardModals = (
           open: true,
           selectedItem: { requisitionId, item: enrichedItem },
           vendorId: detail.counterpartyId ?? null,
+          vendorName: detail.counterpartyName ?? null,
           givenAmount: detail.madeAmount ?? detail.requestAmount,
           unitPrice: detail.unitPrice ?? 0,
           loading: false,

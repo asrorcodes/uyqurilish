@@ -402,6 +402,7 @@ const ResourceBoardPage = () => {
         title="Контрагентга бириктириш"
         selectedMoveItem={modals.moveState.selectedItem}
         selectedVendorId={modals.moveState.vendorId}
+        selectedVendorName={modals.moveState.vendorName}
         givenAmount={modals.moveState.givenAmount}
         unitPrice={modals.moveState.unitPrice}
         moving={modals.moveState.loading}
@@ -429,6 +430,7 @@ const ResourceBoardPage = () => {
         title="Контрагентни ўзгартириш"
         selectedMoveItem={modals.editState.selectedItem}
         selectedVendorId={modals.editState.vendorId}
+        selectedVendorName={modals.editState.vendorName}
         givenAmount={modals.editState.givenAmount}
         unitPrice={modals.editState.unitPrice}
         moving={modals.editState.loading}
@@ -456,6 +458,7 @@ const ResourceBoardPage = () => {
         title="Ресурс маълумотлари"
         selectedMoveItem={modals.viewState.selectedItem}
         selectedVendorId={modals.viewState.vendorId}
+        selectedVendorName={modals.viewState.vendorName}
         givenAmount={modals.viewState.givenAmount}
         unitPrice={modals.viewState.unitPrice}
         moving={false}
