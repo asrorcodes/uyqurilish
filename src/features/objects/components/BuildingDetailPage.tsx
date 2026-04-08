@@ -365,24 +365,22 @@ const BuildingDetailPage = () => {
                     Дашборд
                   </Button>
 
-                  {!isAdmin && (
-                    <Button
-                      variant={
-                        activePtoTab === "sections" ? "default" : "outline"
-                      }
-                      size="sm"
-                      className={cn(
-                        "gap-2 font-medium transition-colors",
-                        activePtoTab === "sections"
-                          ? "bg-[#635bff] text-white border-2 border-[#635bff] hover:bg-[#5548e6] hover:border-[#5548e6] hover:text-white shadow-sm"
-                          : "border-gray-200 hover:bg-gray-50 hover:border-gray-300",
-                      )}
-                      onClick={() => setActivePtoTab("sections")}
-                    >
-                      <Folder className="size-4" />
-                      Бўлимлар
-                    </Button>
-                  )}
+                  <Button
+                    variant={
+                      activePtoTab === "sections" ? "default" : "outline"
+                    }
+                    size="sm"
+                    className={cn(
+                      "gap-2 font-medium transition-colors",
+                      activePtoTab === "sections"
+                        ? "bg-[#635bff] text-white border-2 border-[#635bff] hover:bg-[#5548e6] hover:border-[#5548e6] hover:text-white shadow-sm"
+                        : "border-gray-200 hover:bg-gray-50 hover:border-gray-300",
+                    )}
+                    onClick={() => setActivePtoTab("sections")}
+                  >
+                    <Folder className="size-4" />
+                    Бўлимлар
+                  </Button>
 
                   {isPTO && !isAdmin && (
                     <>
@@ -459,31 +457,33 @@ const BuildingDetailPage = () => {
                         <Package className="size-4" />
                         Ресурслар
                       </Button>
-
-                      <Button
-                        variant={
-                          activePtoTab === "documents" ? "default" : "outline"
-                        }
-                        size="sm"
-                        className={cn(
-                          "gap-2 font-medium transition-colors",
-                          activePtoTab === "documents"
-                            ? "bg-[#635bff] text-white border-2 border-[#635bff] hover:bg-[#5548e6] hover:border-[#5548e6] hover:text-white shadow-sm"
-                            : "border-gray-200 hover:bg-gray-50 hover:border-gray-300",
-                        )}
-                        onClick={() => {
-                          setActivePtoTab("documents");
-                          if (id)
-                            setSearchParams({
-                              tab: "documents",
-                              buildingId: id,
-                            });
-                        }}
-                      >
-                        <FileStack className="size-4" />
-                        Ҳужжатлар
-                      </Button>
                     </>
+                  )}
+
+                  {(isPTO || isAdmin) && (
+                    <Button
+                      variant={
+                        activePtoTab === "documents" ? "default" : "outline"
+                      }
+                      size="sm"
+                      className={cn(
+                        "gap-2 font-medium transition-colors",
+                        activePtoTab === "documents"
+                          ? "bg-[#635bff] text-white border-2 border-[#635bff] hover:bg-[#5548e6] hover:border-[#5548e6] hover:text-white shadow-sm"
+                          : "border-gray-200 hover:bg-gray-50 hover:border-gray-300",
+                      )}
+                      onClick={() => {
+                        setActivePtoTab("documents");
+                        if (id)
+                          setSearchParams({
+                            tab: "documents",
+                            buildingId: id,
+                          });
+                      }}
+                    >
+                      <FileStack className="size-4" />
+                      Ҳужжатлар
+                    </Button>
                   )}
                 </>
               )}
@@ -501,8 +501,9 @@ const BuildingDetailPage = () => {
           </div>
 
           {/* Sections list — only when sections tab (PTO) or not PTO */}
-          {(((isPTO || isAccountant) && activePtoTab === "sections") ||
-            (!isPTO && !isAccountant)) && (
+          {(((isPTO || isAccountant || isAdmin) &&
+            activePtoTab === "sections") ||
+            (!isPTO && !isAccountant && !isAdmin)) && (
             <div className="mt-4 border-t-[2px] pt-2">
               {sectionsLoading ? (
                 <div className="text-center py-8">
@@ -555,7 +556,7 @@ const BuildingDetailPage = () => {
           </div>
         )}
 
-        {isPTO && activePtoTab === "documents" && building && (
+        {(isPTO || isAdmin) && activePtoTab === "documents" && building && (
           <div className="mt-4">
             <BuildingDocumentsTab
               buildingId={buildingId}
