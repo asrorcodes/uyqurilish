@@ -410,31 +410,6 @@ const BuildingDetailPage = () => {
 
                       <Button
                         variant={
-                          activePtoTab === "work-plan" ? "default" : "outline"
-                        }
-                        size="sm"
-                        className={cn(
-                          "gap-2 font-medium transition-colors",
-                          activePtoTab === "work-plan"
-                            ? "bg-[#635bff] text-white border-2 border-[#635bff] hover:bg-[#5548e6] hover:border-[#5548e6] hover:text-white shadow-sm"
-                            : "border-gray-200 hover:bg-gray-50 hover:border-gray-300",
-                        )}
-                        onClick={() => {
-                          setActivePtoTab("work-plan");
-                          if (id) {
-                            setSearchParams({
-                              tab: "work-plan",
-                              buildingId: id,
-                            });
-                          }
-                        }}
-                      >
-                        <LayoutGrid className="size-4" />
-                        Смета
-                      </Button>
-
-                      <Button
-                        variant={
                           activePtoTab === "resources" ? "default" : "outline"
                         }
                         size="sm"
@@ -461,29 +436,55 @@ const BuildingDetailPage = () => {
                   )}
 
                   {(isPTO || isAdmin) && (
-                    <Button
-                      variant={
-                        activePtoTab === "documents" ? "default" : "outline"
-                      }
-                      size="sm"
-                      className={cn(
-                        "gap-2 font-medium transition-colors",
-                        activePtoTab === "documents"
-                          ? "bg-[#635bff] text-white border-2 border-[#635bff] hover:bg-[#5548e6] hover:border-[#5548e6] hover:text-white shadow-sm"
-                          : "border-gray-200 hover:bg-gray-50 hover:border-gray-300",
-                      )}
-                      onClick={() => {
-                        setActivePtoTab("documents");
-                        if (id)
-                          setSearchParams({
-                            tab: "documents",
-                            buildingId: id,
-                          });
-                      }}
-                    >
-                      <FileStack className="size-4" />
-                      Ҳужжатлар
-                    </Button>
+                    <>
+                      <Button
+                        variant={
+                          activePtoTab === "work-plan" ? "default" : "outline"
+                        }
+                        size="sm"
+                        className={cn(
+                          "gap-2 font-medium transition-colors",
+                          activePtoTab === "work-plan"
+                            ? "bg-[#635bff] text-white border-2 border-[#635bff] hover:bg-[#5548e6] hover:border-[#5548e6] hover:text-white shadow-sm"
+                            : "border-gray-200 hover:bg-gray-50 hover:border-gray-300",
+                        )}
+                        onClick={() => {
+                          setActivePtoTab("work-plan");
+                          if (id) {
+                            setSearchParams({
+                              tab: "work-plan",
+                              buildingId: id,
+                            });
+                          }
+                        }}
+                      >
+                        <LayoutGrid className="size-4" />
+                        Смета
+                      </Button>
+                      <Button
+                        variant={
+                          activePtoTab === "documents" ? "default" : "outline"
+                        }
+                        size="sm"
+                        className={cn(
+                          "gap-2 font-medium transition-colors",
+                          activePtoTab === "documents"
+                            ? "bg-[#635bff] text-white border-2 border-[#635bff] hover:bg-[#5548e6] hover:border-[#5548e6] hover:text-white shadow-sm"
+                            : "border-gray-200 hover:bg-gray-50 hover:border-gray-300",
+                        )}
+                        onClick={() => {
+                          setActivePtoTab("documents");
+                          if (id)
+                            setSearchParams({
+                              tab: "documents",
+                              buildingId: id,
+                            });
+                        }}
+                      >
+                        <FileStack className="size-4" />
+                        Ҳужжатлар
+                      </Button>
+                    </>
                   )}
                 </>
               )}
@@ -544,7 +545,7 @@ const BuildingDetailPage = () => {
           </div>
         )}
 
-        {isPTO && activePtoTab === "work-plan" && id && (
+        {(isPTO || isAdmin) && activePtoTab === "work-plan" && id && (
           <div className="mt-2 border-t">
             <WorkPlan hideBuildingFilter />
           </div>

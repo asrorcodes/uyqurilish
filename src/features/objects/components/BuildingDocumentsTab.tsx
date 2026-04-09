@@ -121,6 +121,18 @@ function DocumentSectionBlock({
     const selected = e.target.files;
     if (!selected?.length || !buildingId) return;
     const fileList = Array.from(selected);
+
+    const MAX_SIZE = 1 * 1024 * 1024; // 1 MB
+    const oversized = fileList.filter((f) => f.size > MAX_SIZE);
+    if (oversized.length > 0) {
+      toast.error(
+        "Хатолик",
+        `Файл ҳажми 1 МБ дан ошмаслиги керак: ${oversized.map((f) => f.name).join(", ")}`,
+      );
+      if (inputRef.current) inputRef.current.value = "";
+      return;
+    }
+
     setUploading(true);
     try {
       const res = await uploadBuildingDocuments(buildingId, category, fileList);
@@ -215,7 +227,7 @@ function DocumentSectionBlock({
                 ) : (
                   <Upload className="w-3.5 h-3.5" />
                 )}
-                Юклаш
+                Юклаш (1 mb)
               </label>
             </div>
           )}

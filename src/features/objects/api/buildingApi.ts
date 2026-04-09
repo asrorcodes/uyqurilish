@@ -26,6 +26,18 @@ export interface ApiResponse<T> {
   time: string;
 }
 
+export interface AccountantBuildingItem {
+  name: string;
+  type: string;
+  amount: number;
+  percent: number;
+}
+
+export interface AccountantBuildingData {
+  items: AccountantBuildingItem[];
+  building: Record<string, any>;
+}
+
 // GET - Barcha obyektlarni olish
 export const buildingsGet = async (
   params: BuildingsParams,
@@ -55,6 +67,17 @@ export const buildingsGet = async (
 // GET - Barcha obyektlarni olish
 export const buildingGet = async (id: string): Promise<BuildingItem> => {
   const res = await api.get<ApiResponse<BuildingItem>>(`/pto/buildings/${id}`);
+
+  return res.data.data;
+};
+
+// GET - Obyekt accountant dashboard ma'lumotlarini olish
+export const buildingAccountantGet = async (
+  id: number,
+): Promise<AccountantBuildingData> => {
+  const res = await api.get<ApiResponse<AccountantBuildingData>>(
+    `/accountants/buildings/${id}`,
+  );
 
   return res.data.data;
 };
