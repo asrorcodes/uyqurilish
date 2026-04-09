@@ -119,7 +119,14 @@ export const createWorkPlanTableConfig = ({
               </div>
             );
           } else {
-            return <></>;
+            return (
+              <div className="text-right font-medium">
+                {row.unitPrice?.toLocaleString("en-US", {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 3,
+                })}
+              </div>
+            );
           }
         },
       },

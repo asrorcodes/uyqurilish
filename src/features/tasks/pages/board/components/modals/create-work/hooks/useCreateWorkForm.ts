@@ -1,10 +1,4 @@
-import {
-  useState,
-  useEffect,
-  useMemo,
-  useCallback,
-  useRef,
-} from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { getWorkTypes, type WorkType } from "../api";
 import { createWork, type CreateWorkRequest } from "../api";
 import { getBuildingSectionsByBuildingId } from "@/shared/common/buildingSectionApi";
@@ -18,13 +12,11 @@ import type { BuildingSection } from "../types";
 const LOOKUP_CACHE_TTL_MS = 5 * 60 * 1000;
 const WORK_TYPES_FETCH_SIZE = 10;
 
-let createWorkLookupCache:
-  | {
-      categories: Array<{ id: number; name: string }>;
-      workTypes: WorkType[];
-      fetchedAt: number;
-    }
-  | null = null;
+let createWorkLookupCache: {
+  categories: Array<{ id: number; name: string }>;
+  workTypes: WorkType[];
+  fetchedAt: number;
+} | null = null;
 
 let createWorkLookupFetchPromise: Promise<void> | null = null;
 
@@ -90,8 +82,12 @@ export function useCreateWorkForm({
   const amountInputRef = useRef<HTMLInputElement>(null);
   const unitPriceInputRef = useRef<HTMLInputElement>(null);
 
-  const [buildingSections, setBuildingSections] = useState<BuildingSection[]>([]);
-  const [categories, setCategories] = useState<Array<{ id: number; name: string }>>([]);
+  const [buildingSections, setBuildingSections] = useState<BuildingSection[]>(
+    [],
+  );
+  const [categories, setCategories] = useState<
+    Array<{ id: number; name: string }>
+  >([]);
   const [workTypes, setWorkTypes] = useState<WorkType[]>([]);
   const [tempWorkTypes, setTempWorkTypes] = useState<WorkType[]>([]);
   const [loading, setLoading] = useState(false);
@@ -167,14 +163,32 @@ export function useCreateWorkForm({
 
   useEffect(() => {
     if (open && buildingId) {
+      setBuildingSectionId("");
       getBuildingSectionsByBuildingId(Number(buildingId), 0, 1000)
-        .then((res) => setBuildingSections(res.data || []))
+        .then((res) => {
+          setBuildingSections(res.data || []);
+          if (res.data.length > 0) {
+            setBuildingSectionId(String(res.data[0].id));
+          }
+        })
         .catch(() => setBuildingSections([]));
     } else {
       setBuildingSections([]);
       setBuildingSectionId("");
     }
   }, [open, buildingId]);
+
+  useEffect(() => {
+    if (open && !buildingsLoading && buildings.length > 0 && !buildingId) {
+      setBuildingId(String(buildings[0].id));
+    }
+  }, [open, buildingsLoading, buildings, buildingId]);
+
+  useEffect(() => {
+    if (buildingId && buildingSections.length > 0 && !buildingSectionId) {
+      setBuildingSectionId(String(buildingSections[0].id));
+    }
+  }, [buildingSections, buildingId, buildingSectionId]);
 
   useEffect(() => {
     if (!open) {
@@ -213,7 +227,11 @@ export function useCreateWorkForm({
     [tempWorkTypes],
   );
   const unitOptions = useMemo(
-    () => (units as { code?: string }[]).map((u) => ({ label: u.code ?? "", value: u.code ?? "" })),
+    () =>
+      (units as { code?: string }[]).map((u) => ({
+        label: u.code ?? "",
+        value: u.code ?? "",
+      })),
     [units],
   );
 
@@ -221,7 +239,10 @@ export function useCreateWorkForm({
     return Object.values(resourcesAllSelectedItems)
       .map(({ item, tab }) => ({
         resourceTypeId: item.resourceTypeId,
-        unitPrice: (resourcesUnitPrices[item.resourceTypeId] ?? (tab === "TECHNIQUE" ? item.price ?? 0 : 0)) || null,
+        unitPrice:
+          (resourcesUnitPrices[item.resourceTypeId] ??
+            (tab === "TECHNIQUE" ? (item.price ?? 0) : 0)) ||
+          null,
         amount: resourcesQuantities[item.resourceTypeId] ?? 0,
         moneyTypeId: item.moneyTypeId || 1,
         tab,
@@ -241,10 +262,20 @@ export function useCreateWorkForm({
     if (!workCode?.trim()) next.workCode = "Иш коди мажбурий";
     if (!unit?.trim()) next.unit = "Бирлик мажбурий";
     if (!amount || amount <= 0) next.amount = "Миқдор мусбат сон бўлиши керак";
-    if (!unitPrice || unitPrice <= 0) next.unitPrice = "Бирлик нархи мусбат сон бўлиши керак";
+    if (!unitPrice || unitPrice <= 0)
+      next.unitPrice = "Бирлик нархи мусбат сон бўлиши керак";
     setErrors(next);
     return Object.keys(next).length === 0;
-  }, [buildingId, buildingSectionId, categoryName, workTypeName, workCode, unit, amount, unitPrice]);
+  }, [
+    buildingId,
+    buildingSectionId,
+    categoryName,
+    workTypeName,
+    workCode,
+    unit,
+    amount,
+    unitPrice,
+  ]);
 
   const handleSubmit = useCallback(async () => {
     if (!validate()) return;
@@ -253,7 +284,10 @@ export function useCreateWorkForm({
       const resources = selectedResources
         .filter((r) => r.amount > 0)
         .map((r) => ({
-          type: (r.tab || "MATERIAL") as "MATERIAL" | "INSTRUMENT" | "TECHNIQUE",
+          type: (r.tab || "MATERIAL") as
+            | "MATERIAL"
+            | "INSTRUMENT"
+            | "TECHNIQUE",
           resourceCode: r.code || "",
           resourceName: r.name || "",
           unit: r.unit || "",
@@ -282,7 +316,10 @@ export function useCreateWorkForm({
       onSuccess?.();
     } catch (err: unknown) {
       const e = err as { response?: { data?: { message?: string } } };
-      toast.error("Хатолик", e?.response?.data?.message || "Иш яратишда хатолик");
+      toast.error(
+        "Хатолик",
+        e?.response?.data?.message || "Иш яратишда хатолик",
+      );
     } finally {
       setSubmitting(false);
     }
