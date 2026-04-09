@@ -8,6 +8,7 @@ import { MultiSelectEditableCombobox } from "@/components/common/multi-select-ed
 import { WorkCategoryBoardMultiFilter } from "@/components/common/work-categories";
 import { useBrigadirsQuery } from "../hooks/useBoardFilters";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
+import { useBuildingSection } from "@/hooks/common/useBuildingSection";
 
 export type ViewMode = "board" | "table";
 
@@ -57,8 +58,7 @@ export const BoardFilters = memo(
       const buildingActive = (filters.buildingIds?.length ?? 0) > 0;
       const buildingSectionActive =
         (filters.buildingSectionIds?.length ?? 0) > 0;
-      const workCategoryActive =
-        (filters.workCategoryIds?.length ?? 0) > 0;
+      const workCategoryActive = (filters.workCategoryIds?.length ?? 0) > 0;
       const categoryActive = (filters.categoryIds?.length ?? 0) > 0;
       const bossActive = (filters.bossId?.length ?? 0) > 0;
       const startActive = Boolean(filters.startDate);
@@ -94,6 +94,17 @@ export const BoardFilters = memo(
     // React Query hooks
     const { buildings, loading: buildingsLoading } = useUserBuildings();
 
+    const singleBuildingId = useMemo(() => {
+      const bIds = filters.buildingIds || [];
+      if (bIds.length === 1 && bIds[0] !== "__ALL__") {
+        return Number(bIds[0]);
+      }
+      return null;
+    }, [filters.buildingIds]);
+
+    const { buildingSection: sections, loading: sectionsLoading } =
+      useBuildingSection(singleBuildingId ?? undefined);
+
     const { data: brigadirs = [] } = useBrigadirsQuery(
       undefined,
       isWarehouseman,
@@ -116,6 +127,17 @@ export const BoardFilters = memo(
         })),
       ],
       [buildings],
+    );
+
+    const sectionOptions = useMemo(
+      () => [
+        { label: "Барчаси", value: "__ALL__" },
+        ...sections.map((s: any) => ({
+          label: s.name,
+          value: String(s.id),
+        })),
+      ],
+      [sections],
     );
 
     const brigadirOptions = useMemo(
@@ -189,6 +211,49 @@ export const BoardFilters = memo(
                   updateFilter("buildingIds", vals);
                 }}
                 placeholder={buildingsLoading ? "Юкланмоқда..." : "Объект"}
+                allowCustomValue={false}
+              />
+            </div>
+          )}
+
+          {/* Bo'limlar (bir nechta tanlash mumkin) — PTO uchun yashiriladi */}
+          {!isPTO && (
+            <div className="flex flex-col w-[160px] min-w-[160px]">
+              <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                Бўлимлар
+              </label>
+              <MultiSelectEditableCombobox
+                values={
+                  !filters.buildingSectionIds ||
+                  filters.buildingSectionIds.length === 0
+                    ? ["__ALL__"]
+                    : filters.buildingSectionIds
+                }
+                options={sectionOptions}
+                onChange={(vals) => {
+                  if (!vals || vals.length === 0) {
+                    updateFilter("buildingSectionIds", []);
+                    return;
+                  }
+
+                  if (vals.includes("__ALL__")) {
+                    const hadPrev =
+                      !!filters.buildingSectionIds &&
+                      filters.buildingSectionIds.length > 0;
+
+                    if (!hadPrev) {
+                      const clean = vals.filter((v) => v !== "__ALL__");
+                      updateFilter("buildingSectionIds", clean);
+                      return;
+                    }
+
+                    updateFilter("buildingSectionIds", []);
+                    return;
+                  }
+
+                  updateFilter("buildingSectionIds", vals);
+                }}
+                placeholder={sectionsLoading ? "Юкланмоқда..." : "Бўлим"}
                 allowCustomValue={false}
               />
             </div>

@@ -2,7 +2,7 @@
  * Hisobotlar tab — obyekt bo‘yicha moliyaviy hisobot: jami kelishuv, kirim, qoldiq,
  * umumiy harajatlar jadvali va harajatlar taqsimoti (donut chart).
  */
-import { useMemo } from "react";
+import { useMemo, useState, useEffect } from "react";
 import {
   PieChart,
   Pie,
@@ -14,6 +14,10 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { BuildingItem } from "../types/building";
 import { BuildingStatsHeader } from "./BuildingStatsHeader";
+import {
+  buildingAccountantGet,
+  type AccountantBuildingItem,
+} from "../api/buildingApi";
 
 export interface BuildingReportsTabProps {
   buildingId: number | null;
@@ -33,13 +37,6 @@ export interface BuildingReportsTabProps {
   }>;
 }
 
-const defaultSummary = {
-  jamiKelishuv: 12,
-  kirim: 346_225_472,
-  qoldiq: -346_225_460,
-  jamiKelishuvPercent: 100,
-};
-
 const defaultExpenses = [
   { name: "Ойликларга", type: "naxt", summa: 397_000_000 },
   { name: "Объёмчиларга", type: "naxt", summa: 611_200_000 },
@@ -52,9 +49,33 @@ const defaultExpenses = [
 export function BuildingReportsTab({
   buildingId,
   building,
-  summary = defaultSummary,
-  expenses = defaultExpenses,
+  expenses: propExpenses,
 }: BuildingReportsTabProps) {
+  const [balances, setBalances] = useState<AccountantBuildingItem[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!buildingId) return;
+    setLoading(true);
+    buildingAccountantGet(buildingId)
+      .then((res) => {
+        setBalances(res.items || []);
+      })
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, [buildingId]);
+
+  const expenses = useMemo(() => {
+    if (propExpenses) return propExpenses;
+    if (balances.length === 0 && loading) return [];
+    if (balances.length === 0) return defaultExpenses;
+    return balances.map((b) => ({
+      name: b.name || "Номаълум",
+      type: b.type || "—",
+      summa: b.amount || 0,
+    }));
+  }, [balances, loading, propExpenses]);
+
   const jamiHarajatlar = useMemo(
     () => expenses.reduce((acc, e) => acc + e.summa, 0),
     [expenses],
@@ -85,7 +106,7 @@ export function BuildingReportsTab({
         />
       )}
 
-      {/* Moliyaviy summary jadvali */}
+      {/* Moliyaviy summary jadvali
       <div className="rounded-lg border border-gray-200 bg-white overflow-hidden">
         <table className="w-full text-sm">
           <thead>
@@ -135,7 +156,7 @@ export function BuildingReportsTab({
             </tr>
           </tbody>
         </table>
-      </div>
+      </div> */}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Umumiy harajatlar */}
