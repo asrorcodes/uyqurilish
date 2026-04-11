@@ -46,6 +46,7 @@ export interface ResourceRequisitionItem {
   unitPrice: number;
   status: ResourceRequisitionItemStatus;
   comment: string;
+  moneyType: string | null;
 }
 
 export interface ResourceRequisitionColumnPermissions {
