@@ -882,7 +882,7 @@ export function useEditWorkOrderModal({
       toast.error("Хатолик", "Миқдор киритилмади");
       return;
     }
-    if (returnAmount > selectedReturnItem.amount) {
+    if (returnAmount > selectedReturnItem.usedAmount) {
       toast.error("Хатолик", "Қайтариш миқдори жами миқдордан ошмаслиги керак");
       return;
     }
@@ -901,6 +901,7 @@ export function useEditWorkOrderModal({
         const data = await getWorkOrderResources(work.id);
         setHistoryItems(data || []);
       }
+      if (refetchResources) await refetchResources();
     } catch (error: any) {
       console.error("Error returning resource:", error);
       toast.error(
@@ -910,7 +911,7 @@ export function useEditWorkOrderModal({
     } finally {
       setReturning(false);
     }
-  }, [selectedReturnItem, returnAmount, work?.id, toast]);
+  }, [selectedReturnItem, returnAmount, work?.id, toast, refetchResources]);
 
   useEffect(() => {
     const shouldFetch =
@@ -967,13 +968,18 @@ export function useEditWorkOrderModal({
         }
       };
       fetchPrePayments();
-    } else {
+    }
+  }, [prePaymentsOpen, work?.id, workOrderDetail]);
+
+  // Handle clearing when work changes
+  useEffect(() => {
+    if (!work?.id) {
       setPrePayments([]);
       setPrePaymentsError(null);
       setPrePaymentsSum(0);
       setPrePaymentsRest(0);
     }
-  }, [prePaymentsOpen, work?.id, workOrderDetail]);
+  }, [work?.id]);
 
   const handleImageUpload = useCallback(
     async (file: File): Promise<Files | null> => {
@@ -1122,7 +1128,6 @@ export function useEditWorkOrderModal({
       });
 
       if (refetchResources) await refetchResources();
-      onSuccessRef.current?.();
     } catch (error: any) {
       console.error("Error spending resources:", error);
       toast.error(
