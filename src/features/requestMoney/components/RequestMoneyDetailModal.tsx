@@ -303,6 +303,7 @@ export const RequestMoneyDetailModal = ({
                               }
                               allowDecimals={false}
                               emptyWhenZero={true}
+                              allowNegative={false}
                             />
                           </td>
                         )}

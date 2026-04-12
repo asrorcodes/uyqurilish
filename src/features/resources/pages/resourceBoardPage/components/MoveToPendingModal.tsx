@@ -325,13 +325,12 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
                         </div>
                       ) : (
                         <>
-                          {/* Inject known vendor as fallback if not in list */}
-                          {selectedVendorId &&
-                            selectedVendorName &&
+                          {Boolean(selectedVendorId) &&
+                            Boolean(selectedVendorName) &&
                             !vendors.some((v) => v.id === selectedVendorId) && (
                               <SelectItem
                                 key={`fallback-${selectedVendorId}`}
-                                value={selectedVendorId.toString()}
+                                value={selectedVendorId!.toString()}
                               >
                                 {selectedVendorName}
                               </SelectItem>
@@ -511,7 +510,10 @@ export const MoveToPendingModal = memo(function MoveToPendingModal({
                   Жами
                 </span>
                 <span className="text-xl font-bold text-blue-700">
-                  {formattedTotalPrice.replace("$", "").trim()} сўм
+                  {formattedTotalPrice.replace("$", "").trim()}{" "}
+                  {vendors.find((v) => v.id === selectedVendorId)?.moneyType ||
+                    selectedMoveItem?.item.moneyType ||
+                    "сўм"}
                 </span>
               </div>
             </div>

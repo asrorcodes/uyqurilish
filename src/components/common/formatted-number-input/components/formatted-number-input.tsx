@@ -12,6 +12,7 @@ type FormattedNumberInputProps = {
   maxDigits?: number; // Maximum number of digits (integer part)
   /** Kasr raqamlar soni (default: 4) */
   fractionDigits?: number;
+  allowNegative?: boolean;
   onKeyDown?: (e: React.KeyboardEvent) => void;
   inputProps?: React.InputHTMLAttributes<HTMLInputElement>;
 };
@@ -24,8 +25,9 @@ const formatDisplay = (
   allowDecimals: boolean,
   maxDigits: number | undefined,
   fractionDigits: number,
+  allowNegative: boolean = true,
 ): string => {
-  const isNegative = raw.trim().startsWith("-");
+  const isNegative = allowNegative && raw.trim().startsWith("-");
   // Vergul va bo'shliqlarni olib tashlash (minglik ajratuvchilar), nuqtani saqlash
   const cleaned = raw.replace(/[^0-9.]/g, "");
 
@@ -94,6 +96,7 @@ export const FormattedNumberInput: React.FC<FormattedNumberInputProps> = ({
   disabled = false,
   maxDigits,
   fractionDigits = 4,
+  allowNegative = true,
   onKeyDown,
   inputProps,
 }) => {
@@ -121,10 +124,18 @@ export const FormattedNumberInput: React.FC<FormattedNumberInputProps> = ({
           allowDecimals,
           maxDigits,
           fractionDigits,
+          allowNegative,
         ),
       );
     }
-  }, [value, allowDecimals, emptyWhenZero, maxDigits, fractionDigits]);
+  }, [
+    value,
+    allowDecimals,
+    emptyWhenZero,
+    maxDigits,
+    fractionDigits,
+    allowNegative,
+  ]);
 
   return (
     <Input
@@ -144,6 +155,7 @@ export const FormattedNumberInput: React.FC<FormattedNumberInputProps> = ({
           allowDecimals,
           maxDigits,
           fractionDigits,
+          allowNegative,
         );
         setDisplay(nextDisplay);
 
@@ -203,6 +215,7 @@ export const FormattedNumberInput: React.FC<FormattedNumberInputProps> = ({
               allowDecimals,
               maxDigits,
               fractionDigits,
+              allowNegative,
             ),
           );
         }

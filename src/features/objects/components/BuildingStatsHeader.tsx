@@ -40,7 +40,7 @@ export const BuildingStatsHeader = ({
     <div
       className={cn("flex flex-col lg:flex-row items-center gap-6", className)}
     >
-      <div className="grid grid-cols-2 md:grid-cols-8 gap-6 lg:flex-shrink-0 w-full">
+      <div className="grid grid-cols-2 md:grid-cols-7 gap-6 lg:flex-shrink-0 w-full">
         <div>
           <p className="text-sm text-gray-600 mb-1">Бошланиш санаси</p>
           <p className="font-medium text-gray-900">
@@ -92,7 +92,7 @@ export const BuildingStatsHeader = ({
             })}
           </p>
         </div>
-        <div className="md:col-span-2 flex flex-col gap-3">
+        <div className="md:col-span-1 flex flex-col gap-3">
           <div className="flex items-center justify-between text-sm text-gray-600">
             <span className="font-medium">Битганлиги</span>
             <span className="font-semibold text-orange-600">

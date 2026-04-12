@@ -191,6 +191,10 @@ export const KanbanColumn = memo(
       const y = e.clientY;
 
       if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) {
+        if (dragOverRafRef.current !== null) {
+          cancelAnimationFrame(dragOverRafRef.current);
+          dragOverRafRef.current = null;
+        }
         lastInsertIndexRef.current = null;
         lastGhostHeightRef.current = null;
         setDragOverIndex(null);
@@ -203,6 +207,11 @@ export const KanbanColumn = memo(
       (e: React.DragEvent) => {
         e.preventDefault();
         e.stopPropagation();
+
+        if (dragOverRafRef.current !== null) {
+          cancelAnimationFrame(dragOverRafRef.current);
+          dragOverRafRef.current = null;
+        }
 
         lastInsertIndexRef.current = null;
         lastGhostHeightRef.current = null;
@@ -273,6 +282,10 @@ export const KanbanColumn = memo(
     );
 
     const handleDragEnd = useCallback((e: React.DragEvent) => {
+      if (dragOverRafRef.current !== null) {
+        cancelAnimationFrame(dragOverRafRef.current);
+        dragOverRafRef.current = null;
+      }
       lastInsertIndexRef.current = null;
       lastGhostHeightRef.current = null;
       setDragOverIndex(null);
@@ -289,6 +302,10 @@ export const KanbanColumn = memo(
 
     useEffect(() => {
       const onDocumentDragEnd = () => {
+        if (dragOverRafRef.current !== null) {
+          cancelAnimationFrame(dragOverRafRef.current);
+          dragOverRafRef.current = null;
+        }
         lastInsertIndexRef.current = null;
         lastGhostHeightRef.current = null;
         setDragOverIndex(null);
