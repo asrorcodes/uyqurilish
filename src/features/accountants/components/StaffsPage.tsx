@@ -14,6 +14,7 @@ import { PayStaffsModal } from "./PayStaffsModal";
 import { CreateWorkerDialog } from "./CreateWorkerDialog";
 import { useStaffColumns } from "../hooks/useStaffColumns";
 import { ColumnVisibilityDialog } from "@/components/common/column-visibility-dialog";
+import { formatPhoneDisplay } from "@/features/admins/utils/employeeUtils";
 
 const formatCurrency = (value: number | undefined | null) => {
   if (value == null) return "0";
@@ -76,7 +77,7 @@ export const StaffsPage = () => {
           id: "phoneNumber",
           accessor: "phoneNumber",
           label: "Телефон",
-          render: (value: any) => <div>{value}</div>,
+          render: (value: any) => <div>{formatPhoneDisplay(value)}</div>,
         },
         {
           id: "salary",
@@ -353,7 +354,10 @@ export const StaffsPage = () => {
             </Button>
           </div>
           <Button
-            onClick={() => setCreateWorkerModalOpen(true)}
+            onClick={() => {
+              setSelectedStaff(null);
+              setCreateWorkerModalOpen(true);
+            }}
             className="bg-[#635bff] hover:bg-[#7200e0] text-white"
           >
             Ишчи қўшиш

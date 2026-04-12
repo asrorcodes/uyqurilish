@@ -66,12 +66,20 @@ export const CreateWorkerDialog = ({
   const [job, setJob] = useState("");
   const [salary, setSalary] = useState<number | undefined>();
   useEffect(() => {
-    if (staff && isEdit) {
-      setFullName(staff.fullName);
-      setPhoneNumber(staff.phoneNumber);
-      setJob(staff.job);
-      setSalary(staff.salary);
-      setBuildingIds(staff.buildings.map((b) => String(b.id)));
+    if (open) {
+      if (staff && isEdit) {
+        setFullName(staff.fullName);
+        setPhoneNumber(staff.phoneNumber);
+        setJob(staff.job || "");
+        setSalary(staff.salary);
+        setBuildingIds(staff.buildings.map((b) => String(b.id)));
+      } else {
+        setBuildingIds([]);
+        setFullName("");
+        setPhoneNumber("+998");
+        setJob("");
+        setSalary(undefined);
+      }
     }
   }, [staff, isEdit, open]);
 

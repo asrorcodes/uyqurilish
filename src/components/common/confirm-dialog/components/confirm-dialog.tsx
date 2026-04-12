@@ -29,7 +29,7 @@ export function ConfirmDialog({
   title = "Ishonchingiz komilmi?",
   description = "Bu amalni qaytarib bo'lmaydi.",
   extraContent,
-  confirmText = "Tasdiqlash",
+  confirmText = "Тасдиқлаш",
   cancelText = "Бекор қилиш",
   variant = 'default',
 }: ConfirmDialogProps) {

@@ -274,7 +274,8 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
           <div className="text-xs">
             <span className="text-gray-500">Сумма:</span>
             <span className="font-semibold text-gray-900 ml-1">
-              {formatCurrencyMln(item.unitPrice * item.madeAmount)}
+              {formatCurrencyMln(item.unitPrice * item.madeAmount)}{" "}
+              {item.moneyType}
             </span>
           </div>
         )}
