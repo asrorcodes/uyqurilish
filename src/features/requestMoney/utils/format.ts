@@ -1,7 +1,4 @@
-export function formatCurrencyMln(
-  value: number,
-  moneyType: string = "UZS",
-): string {
+export function formatCurrencyMln(value: number, moneyType?: string): string {
   const sign = value < 0 ? "-" : "";
   const abs = Math.abs(value);
 
