@@ -346,7 +346,9 @@ export const RequisitionItemCard = memo(function RequisitionItemCard({
         </div>
       </div>
       {item.comment && (
-        <div className="border-t border-gray-100 text-xs text-gray-400 mt-1">{item.comment}</div>
+        <div className="border-t border-gray-100 text-xs text-gray-400 mt-1">
+          {item.comment}
+        </div>
       )}
     </div>
   );
