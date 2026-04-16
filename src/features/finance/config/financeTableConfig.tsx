@@ -214,7 +214,7 @@ export const useFinanceTableConfig = ({
       },
       {
         id: "tags",
-        label: "Теглар*",
+        label: "Теглар",
         accessor: "tags",
         width: 10,
         editable: true,

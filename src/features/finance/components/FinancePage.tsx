@@ -346,7 +346,6 @@ const FinancePage = () => {
           tags: mergedData.tags || [],
           userId: mergedData.userId || null,
           buildingId: mergedData.buildingId || null,
-          status: mergedData.status || "PENDING",
         };
 
         const result = await updateTransaction(id, updateData);

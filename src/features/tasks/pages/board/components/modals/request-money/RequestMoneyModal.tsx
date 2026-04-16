@@ -158,7 +158,7 @@ export const RequestMoneyModal = ({
                 <table className="w-full">
                   <thead className="border-b border-gray-200">
                     <tr>
-                      <th className="px-4 py-3 text-left text-sm font-semibold">
+                      <th className="px-4 py-3 text-left text-sm font-semibold w-[150px] min-w-[150px]">
                         МАСУЛ ШАХС
                       </th>
                       <th className="px-4 py-3 text-left text-sm font-semibold">
@@ -183,7 +183,15 @@ export const RequestMoneyModal = ({
                     {details.map((d) => (
                       <tr key={d.id} className="hover:bg-gray-100">
                         <td className="px-4 py-3 font-medium text-gray-900">
-                          {d.fullName || "—"}
+                          {d.fullName ? (
+                            <TruncatedTextWithTooltip
+                              text={d.fullName}
+                              className="block max-w-[130px]"
+                              side="top"
+                            />
+                          ) : (
+                            "—"
+                          )}
                         </td>
                         <td className="px-4 py-3 text-gray-900">
                           {d.workType ? (
