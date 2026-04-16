@@ -70,7 +70,6 @@ export interface TransactionUpdateRequest {
   tags: TagItem[];
   userId: number | null;
   buildingId: number | null;
-  status: "ACCEPTED" | "PENDING" | "REJECTED";
   source?: string | null;
 }
 

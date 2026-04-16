@@ -17,14 +17,7 @@
  * - Jadval ma’lumoti faqat `viewMode === "table"` bo‘lganda hisoblanadi.
  * - Notification deep link: `useBoardNotificationDeepLinks`.
  */
-import {
-  useState,
-  useMemo,
-  useCallback,
-  useRef,
-  lazy,
-  Suspense,
-} from "react";
+import { useState, useMemo, useCallback, useRef, lazy, Suspense } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { BoardFilters, type ViewMode } from "./BoardFilters";
 import { KanbanBoard } from "./KanbanBoard";
@@ -262,7 +255,7 @@ const TasksBoardPage = () => {
 
       if (isMoveToFinished || isMoveToInProgress) {
         const perm = getWorkRequestPermissions();
-        if (!perm.isUpdateChildStatus) {
+        if (!perm.isUpdateChildStatus && !isAdmin) {
           toast.error(
             "Хатолик",
             "Жараёнда <-> Якунланди ўзгартиришлар учун рухсат йўқ",
@@ -285,6 +278,7 @@ const TasksBoardPage = () => {
       openWorkModal,
       toast,
       isWarehouseman,
+      isAdmin,
     ],
   );
 
@@ -350,8 +344,7 @@ const TasksBoardPage = () => {
     >;
   }, [isWarehouseman, isForeman]);
 
-  const showWorkModalShell =
-    activeWork != null && activeWorkMode != null;
+  const showWorkModalShell = activeWork != null && activeWorkMode != null;
 
   return (
     <div className="h-full flex flex-col bg-slate-50">
