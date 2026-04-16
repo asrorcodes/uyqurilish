@@ -2,7 +2,11 @@ import { useState, useEffect, useRef, type UIEvent } from "react";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 
 interface MultiSelectEditableComboboxProps {
@@ -85,23 +89,31 @@ export function MultiSelectEditableCombobox({
             )
             .join(", ");
 
+  // Merge external options with custom selected values so they appear in the list and can be unselected
+  const allOptions = [
+    ...values
+      .filter((v) => !options.some((opt) => opt.value === v))
+      .map((v) => ({ label: v, value: v })),
+    ...options,
+  ];
+
   // Filtered options (exclude already selected ones from suggestions, but keep them in list)
   const filteredOptions = enableClientFilter
-    ? options.filter((option) =>
+    ? allOptions.filter((option) =>
         (option.label ?? "").toLowerCase().includes(searchValue.toLowerCase()),
       )
-    : options;
+    : allOptions;
 
   const handleListScroll = (e: UIEvent<HTMLDivElement>) => {
     if (!hasMore || isLoadingMore || !onLoadMore) return;
-    const target =
-      e.target instanceof HTMLElement ? e.target : e.currentTarget;
+    const target = e.target instanceof HTMLElement ? e.target : e.currentTarget;
     const thresholdPx = 24;
     const hasScrollableArea = target.scrollHeight > target.clientHeight + 1;
     if (!hasScrollableArea) return;
 
     const isNearBottom =
-      target.scrollTop + target.clientHeight >= target.scrollHeight - thresholdPx;
+      target.scrollTop + target.clientHeight >=
+      target.scrollHeight - thresholdPx;
     // Scroll hali boshlanmagan (0) holatda auto-trigger bo'lmasin
     if (!isNearBottom || target.scrollTop < 8) return;
     const now = Date.now();
@@ -219,7 +231,9 @@ export function MultiSelectEditableCombobox({
                 </div>
               )}
               {isLoadingMore && (
-                <div className="px-3 py-2 text-xs text-gray-500">Юкланмоқда...</div>
+                <div className="px-3 py-2 text-xs text-gray-500">
+                  Юкланмоқда...
+                </div>
               )}
             </div>
           </div>

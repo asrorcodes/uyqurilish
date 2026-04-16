@@ -172,6 +172,11 @@ export const TransactionDialog = ({
       return;
     }
 
+    if (transactionType === "INCOME" && !selectedSource) {
+      alert("Манбани танланг");
+      return;
+    }
+
     // Prepare payload
     const payload: any = {
       type: transactionType,
@@ -187,7 +192,7 @@ export const TransactionDialog = ({
       userId: responsiblePersonId,
       buildingId: buildingId,
       status: isConfirmed ? "ACCEPTED" : "PENDING",
-      source: selectedSource || null,
+      source: selectedSource || "",
       files: selectedFiles, // Fayllarni payload'ga qo'shamiz
     };
 
@@ -390,7 +395,12 @@ export const TransactionDialog = ({
             </div>
 
             <div className="max-w-[400px] space-y-1.5">
-              <Label className="text-xs font-medium text-gray-600">Манба</Label>
+              <Label className="text-xs font-medium text-gray-600">
+                Манба{" "}
+                {transactionType === "INCOME" && (
+                  <span className="text-red-500">*</span>
+                )}
+              </Label>
               <EditableCombobox
                 value={selectedSource}
                 options={sourceOptions}
@@ -405,7 +415,10 @@ export const TransactionDialog = ({
             {/* Tags - Multi Select */}
             <div className="max-w-[400px] space-y-1.5">
               <Label className="text-xs font-medium text-gray-600">
-                Теглар<span className="text-red-500">*</span>
+                Теглар{" "}
+                {transactionType === "EXPENSE" && (
+                  <span className="text-red-500">*</span>
+                )}
               </Label>
               <MultiSelectEditableCombobox
                 values={selectedTags}
@@ -486,7 +499,8 @@ export const TransactionDialog = ({
                   amount <= 0 ||
                   !moneyTypeId ||
                   submitting ||
-                  selectedTags.length === 0
+                  (transactionType === "EXPENSE" && selectedTags.length === 0) ||
+                  (transactionType === "INCOME" && !selectedSource)
                 }
                 className="flex-1 h-8 text-sm bg-[#635bff] hover:bg-[#5248e6] text-white"
               >

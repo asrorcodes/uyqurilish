@@ -37,15 +37,6 @@ export interface BuildingReportsTabProps {
   }>;
 }
 
-const defaultExpenses = [
-  { name: "Ойликларга", type: "naxt", summa: 397_000_000 },
-  { name: "Объёмчиларга", type: "naxt", summa: 611_200_000 },
-  { name: "Ҳисоб рақам + Солиқ", type: "schet", summa: 107_833_598 },
-  { name: "Нақтлаштириш", type: "schet", summa: 98_497_043 },
-  { name: "Бошқа харажатлар", type: "naxt", summa: 205_093_900 },
-  { name: "Инвентарлар", type: "", summa: 54_150_000 },
-];
-
 export function BuildingReportsTab({
   buildingId,
   building,
@@ -68,7 +59,7 @@ export function BuildingReportsTab({
   const expenses = useMemo(() => {
     if (propExpenses) return propExpenses;
     if (balances.length === 0 && loading) return [];
-    if (balances.length === 0) return defaultExpenses;
+    if (balances.length === 0) return [];
     return balances.map((b) => ({
       name: b.name || "Номаълум",
       type: b.type || "—",
