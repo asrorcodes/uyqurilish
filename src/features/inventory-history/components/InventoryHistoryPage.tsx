@@ -152,7 +152,7 @@ const InventoryHistoryPage = () => {
         width: 9,
         sortable: true,
         editable: false,
-        show: () => !isWarehouseman,
+        visible: !isWarehouseman,
         render: (value: number) => (
           <span className="text-sm text-gray-700 text-right block">
             {fmt(value)}
@@ -166,7 +166,7 @@ const InventoryHistoryPage = () => {
         width: 10,
         sortable: true,
         editable: false,
-        show: () => !isWarehouseman,
+        visible: !isWarehouseman,
         render: (value: number) => (
           <span className="text-sm font-semibold text-gray-900 text-right block">
             {fmt(value)}
@@ -212,7 +212,7 @@ const InventoryHistoryPage = () => {
         width: 12,
         sortable: false,
         editable: false,
-        show: () => !isWarehouseman,
+        visible: !isWarehouseman,
         render: (value: string) => (
           <div
             className="truncate max-w-[160px] text-gray-700 text-sm"
@@ -231,7 +231,7 @@ const InventoryHistoryPage = () => {
       enablePagination: false,
       onSortChange: setSorts,
     };
-  }, []);
+  }, [isWarehouseman]);
 
   const loadData = useCallback(
     async (pageNum: number, append: boolean = false) => {
