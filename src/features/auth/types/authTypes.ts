@@ -14,6 +14,7 @@ export interface AuthData {
   accessToken: string;
   refreshToken: string;
   roles: string[];
+  organizationName?: string;
   /** Backend login response da permission ham qaytadi — alohida permission so‘rovi shart emas */
   permission?: PermissionItem[];
 }

@@ -12,6 +12,7 @@ interface AuthState {
   user: {
     username: string;
     roles: string[];
+    organizationName?: string;
   } | null;
   accessToken: string | null;
   refreshToken: string | null;
@@ -49,7 +50,11 @@ export const useAuthStore = create<AuthState>()(
           savePermissionsToStorage(data.permission ?? []);
 
           set({
-            user: { username, roles: data.roles },
+            user: {
+              username,
+              roles: data.roles,
+              organizationName: data.organizationName,
+            },
             accessToken: data.accessToken,
             refreshToken: data.refreshToken,
             loading: false,
@@ -75,13 +80,20 @@ export const useAuthStore = create<AuthState>()(
           // Backend { data: { accessToken, refreshToken } } formatida javob qaytaradi
           const data = res.data;
           if (!data?.accessToken || !data?.refreshToken) {
-            console.error("Refresh token response: accessToken/refreshToken yo‘q", res);
+            console.error(
+              "Refresh token response: accessToken/refreshToken yo‘q",
+              res,
+            );
             useAuthStore.getState().logout();
             return false;
           }
 
           localStorage.setItem("token", data.accessToken);
-          if (data.permission && Array.isArray(data.permission) && data.permission.length > 0) {
+          if (
+            data.permission &&
+            Array.isArray(data.permission) &&
+            data.permission.length > 0
+          ) {
             savePermissionsToStorage(data.permission);
           }
 
@@ -92,7 +104,12 @@ export const useAuthStore = create<AuthState>()(
           return true;
         } catch (err: any) {
           const status = err?.response?.status;
-          console.error("Refresh token error:", err?.response?.data ?? err.message, "status:", status);
+          console.error(
+            "Refresh token error:",
+            err?.response?.data ?? err.message,
+            "status:",
+            status,
+          );
           // Faqat refresh token invalid/expired (401/403) bo‘lsa logout — tarmoq yoki 5xx da foydalanuvchi qoladi
           if (status === 401 || status === 403) {
             useAuthStore.getState().logout();
