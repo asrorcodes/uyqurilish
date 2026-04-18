@@ -204,9 +204,11 @@ const MainLayout = memo(function MainLayout() {
     formData.append("photo", file);
     formData.append(
       "caption",
-      `1.Telefon raqami: ${user?.username}\n2.Bo'lim nomi: ${
-        location.pathname
-      }\n3.Habar matni: ${userMessage.trim() || "Расм"}`,
+      `1.Telefon raqami: ${user?.username}\n2.Organizatsiya: ${
+        user?.organizationName || ""
+      }\n3.Bo'lim nomi: ${location.pathname}\n4.Habar matni: ${
+        userMessage.trim() || "Расм"
+      }`,
     );
     formData.append("parse_mode", "HTML");
 
@@ -247,8 +249,9 @@ const MainLayout = memo(function MainLayout() {
 
     const text = [
       `1.Telefon raqami: ${user?.username}`,
-      `2.Bo'lim nomi: ${location.pathname}`,
-      `3.Habar matni: ${userMessage.trim()}`,
+      `2.Organizatsaiya: ${user?.organizationName || ""}`,
+      `3.Bo'lim nomi: ${location.pathname}`,
+      `4.Habar matni: ${userMessage.trim()}`,
     ].join("\n");
 
     const url = `https://api.telegram.org/bot7978023711:AAHk2mBpnQ_Ngmyk8wnkA3QbdGgB1zD-IDg/sendMessage`;
