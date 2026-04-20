@@ -152,6 +152,25 @@ export const createWorkPlanTableConfig = ({
             </div>
           );
         },
+        footer: (data: TableWorkItem[]) => {
+          const totalSum = data.reduce((sum, row) => {
+            const amount = parseNumericValue(row.amount);
+            const unitPrice = parseNumericValue(row.unitPrice);
+            const totalValue =
+              typeof row.total === "number" && !Number.isNaN(row.total)
+                ? row.total
+                : amount * unitPrice;
+            return sum + totalValue;
+          }, 0);
+          return (
+            <div className="text-right font-semibold">
+              {totalSum.toLocaleString("en-US", {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 3,
+              })}
+            </div>
+          );
+        },
       },
       {
         id: "totalUsedAmount",
@@ -213,6 +232,31 @@ export const createWorkPlanTableConfig = ({
               }`}
             >
               {diff.toLocaleString("en-US", {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 3,
+              })}
+            </div>
+          );
+        },
+        footer: (data: TableWorkItem[]) => {
+          const diffTotalSum = data.reduce(
+            (sum, row) => sum + parseNumericValue(row.diffTotalPrice),
+            0,
+          );
+          const isNegative = diffTotalSum < 0;
+          const isPositive = diffTotalSum > 0;
+
+          return (
+            <div
+              className={`text-right font-semibold ${
+                isNegative
+                  ? "text-red-600"
+                  : isPositive
+                    ? "text-green-600"
+                    : "text-gray-600"
+              }`}
+            >
+              {diffTotalSum.toLocaleString("en-US", {
                 minimumFractionDigits: 0,
                 maximumFractionDigits: 3,
               })}
