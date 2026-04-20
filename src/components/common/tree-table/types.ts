@@ -8,13 +8,14 @@ export type DataTableColumn<T> = {
   maxLength?: number; // Maximum length for text inputs
   show?: (row: T) => boolean; // Qachon ko'rinsin
   sortable?: boolean; // Sort qilish mumkinmi
+  footer?: (data: T[]) => React.ReactNode; // Footer render
 };
 
 export type DataTableAction<T> = {
   label: string;
   icon?: React.ReactNode;
   onClick: (row: T) => void;
-  variant?: 'default' | 'destructive' | 'outline' | 'ghost';
+  variant?: "default" | "destructive" | "outline" | "ghost";
   show?: (row: T) => boolean; // Qachon ko'rinsin
 };
 
@@ -27,5 +28,7 @@ export type DataTableConfig<T> = {
   itemsPerPage?: number;
   emptyMessage?: string;
   onRowClick?: (row: T) => void; // Qatorni bosish
-  onSortChange?: (sorts: Array<{ field: string; direction: 'asc' | 'desc' }>) => void; // Sort o'zgarganda
+  onSortChange?: (
+    sorts: Array<{ field: string; direction: "asc" | "desc" }>,
+  ) => void; // Sort o'zgarganda
 };
