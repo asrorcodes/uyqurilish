@@ -74,7 +74,7 @@ export const CreateWorkerDialog = ({
         setSalary(staff.salary);
         setBuildingIds(staff.buildings.map((b) => String(b.id)));
       } else {
-        setBuildingIds([]);
+        setBuildingIds(buildings.length > 0 ? [String(buildings[0].id)] : []);
         setFullName("");
         setPhoneNumber("+998");
         setJob("");
@@ -86,7 +86,7 @@ export const CreateWorkerDialog = ({
   const handleOpenChange = (newOpen: boolean) => {
     if (!newOpen) {
       // Reset form
-      setBuildingIds([]);
+      setBuildingIds(buildings.length > 0 ? [String(buildings[0].id)] : []);
       setFullName("");
       setPhoneNumber("+998");
       setJob("");
@@ -102,7 +102,9 @@ export const CreateWorkerDialog = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!fullName.trim() || !phoneNumber.trim() || !job.trim()) {
+    const isStaff = staff?.type === "STAFF";
+
+    if (!fullName.trim() || !phoneNumber.trim() || (!isStaff && !job.trim())) {
       toast.error("Хатолик", "Барча мажбурий майдонларни тўлдиринг");
       return;
     }
@@ -297,7 +299,10 @@ export const CreateWorkerDialog = ({
                 <Button
                   type="submit"
                   disabled={
-                    isSubmitting || !fullName || phoneNumber.length < 13 || !job
+                    isSubmitting ||
+                    !fullName ||
+                    phoneNumber.length < 13 ||
+                    (!isEdit ? !job : staff?.type !== "STAFF" && !job)
                   }
                   className="bg-[#635bff] hover:bg-[#7200e0] text-white"
                 >

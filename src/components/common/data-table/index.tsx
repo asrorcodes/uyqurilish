@@ -21,6 +21,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableFooter,
 } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
@@ -831,6 +832,27 @@ export function DataTable<
                   })
                 )}
               </TableBody>
+              {displayColumns.some((col) => col.footer) && (
+                <TableFooter className="bg-gray-100 font-bold border-t-2 border-gray-300">
+                  <TableRow>
+                    <TableCell className="border border-gray-200 text-center font-bold" />
+                    {(enableSelection || enableFavorite) && (
+                      <TableCell className="border border-gray-200" />
+                    )}
+                    {displayColumns.map((col) => (
+                      <TableCell
+                        key={`footer-${col.id}`}
+                        className="border border-gray-200 px-3 py-2 text-left truncate"
+                      >
+                        {col.footer ? col.footer(data) : ""}
+                      </TableCell>
+                    ))}
+                    {actions.length > 0 && (
+                      <TableCell className="border border-gray-200" />
+                    )}
+                  </TableRow>
+                </TableFooter>
+              )}
             </Table>
           </div>
         </div>

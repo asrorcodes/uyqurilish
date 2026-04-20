@@ -164,6 +164,7 @@ export const StaffsPage = () => {
           accessor: "fullName",
           label: "Ф.И.О",
           render: (value: any) => <div className="font-medium">{value}</div>,
+          footer: () => <div className="font-bold text-[#1a237e]">Жами:</div>,
         },
         {
           id: "job",
@@ -178,90 +179,232 @@ export const StaffsPage = () => {
           render: (value: any) => (
             <div className="font-medium">{formatCurrency(value)}</div>
           ),
+          footer: (data: StaffItem[]) => (
+            <div className="font-bold">
+              {formatCurrency(
+                data.reduce((sum, item) => sum + (item.salary || 0), 0),
+              )}
+            </div>
+          ),
+        },
+        {
+          id: "totalGiven",
+          accessor: "totalMade",
+          label: "Берилган сумма",
+          render: (_: any, row: StaffItem) => {
+            const yearlySum =
+              (row.january || 0) +
+              (row.february || 0) +
+              (row.march || 0) +
+              (row.april || 0) +
+              (row.may || 0) +
+              (row.june || 0) +
+              (row.july || 0) +
+              (row.august || 0) +
+              (row.september || 0) +
+              (row.october || 0) +
+              (row.november || 0) +
+              (row.december || 0);
+
+            return (
+              <div className="font-medium text-blue-600">
+                {formatCurrency(yearlySum)}
+              </div>
+            );
+          },
+          footer: (data: StaffItem[]) => {
+            const totalSum = data.reduce((sum, item) => {
+              return (
+                sum +
+                (item.january || 0) +
+                (item.february || 0) +
+                (item.march || 0) +
+                (item.april || 0) +
+                (item.may || 0) +
+                (item.june || 0) +
+                (item.july || 0) +
+                (item.august || 0) +
+                (item.september || 0) +
+                (item.october || 0) +
+                (item.november || 0) +
+                (item.december || 0)
+              );
+            }, 0);
+
+            return (
+              <div className="font-bold text-blue-600">
+                {formatCurrency(totalSum)}
+              </div>
+            );
+          },
         },
         {
           id: "january",
           accessor: "january",
           label: "Январь",
-          width: 3,
+          width: 8,
           render: (value: any) => <div>{formatCurrency(value)}</div>,
+          footer: (data: StaffItem[]) => (
+            <div className="font-bold">
+              {formatCurrency(
+                data.reduce((sum, item) => sum + (item.january || 0), 0),
+              )}
+            </div>
+          ),
         },
         {
           id: "february",
           accessor: "february",
           label: "Февраль",
-          width: 3,
+          width: 8,
           render: (value: any) => <div>{formatCurrency(value)}</div>,
+          footer: (data: StaffItem[]) => (
+            <div className="font-bold">
+              {formatCurrency(
+                data.reduce((sum, item) => sum + (item.february || 0), 0),
+              )}
+            </div>
+          ),
         },
         {
           id: "march",
           accessor: "march",
           label: "Март",
-          width: 3,
+          width: 8,
           render: (value: any) => <div>{formatCurrency(value)}</div>,
+          footer: (data: StaffItem[]) => (
+            <div className="font-bold">
+              {formatCurrency(
+                data.reduce((sum, item) => sum + (item.march || 0), 0),
+              )}
+            </div>
+          ),
         },
         {
           id: "april",
           accessor: "april",
           label: "Апрель",
-          width: 3,
+          width: 8,
           render: (value: any) => <div>{formatCurrency(value)}</div>,
+          footer: (data: StaffItem[]) => (
+            <div className="font-bold">
+              {formatCurrency(
+                data.reduce((sum, item) => sum + (item.april || 0), 0),
+              )}
+            </div>
+          ),
         },
         {
           id: "may",
           accessor: "may",
           label: "Май",
-          width: 3,
+          width: 8,
           render: (value: any) => <div>{formatCurrency(value)}</div>,
+          footer: (data: StaffItem[]) => (
+            <div className="font-bold">
+              {formatCurrency(
+                data.reduce((sum, item) => sum + (item.may || 0), 0),
+              )}
+            </div>
+          ),
         },
         {
           id: "june",
           accessor: "june",
           label: "Июнь",
-          width: 3,
+          width: 8,
           render: (value: any) => <div>{formatCurrency(value)}</div>,
+          footer: (data: StaffItem[]) => (
+            <div className="font-bold">
+              {formatCurrency(
+                data.reduce((sum, item) => sum + (item.june || 0), 0),
+              )}
+            </div>
+          ),
         },
         {
           id: "july",
           accessor: "july",
           label: "Июль",
-          width: 3,
+          width: 8,
           render: (value: any) => <div>{formatCurrency(value)}</div>,
+          footer: (data: StaffItem[]) => (
+            <div className="font-bold">
+              {formatCurrency(
+                data.reduce((sum, item) => sum + (item.july || 0), 0),
+              )}
+            </div>
+          ),
         },
         {
           id: "august",
           accessor: "august",
           label: "Август",
-          width: 3,
+          width: 8,
           render: (value: any) => <div>{formatCurrency(value)}</div>,
+          footer: (data: StaffItem[]) => (
+            <div className="font-bold">
+              {formatCurrency(
+                data.reduce((sum, item) => sum + (item.august || 0), 0),
+              )}
+            </div>
+          ),
         },
         {
           id: "september",
           accessor: "september",
           label: "Сентябрь",
-          width: 3,
+          width: 8,
           render: (value: any) => <div>{formatCurrency(value)}</div>,
+          footer: (data: StaffItem[]) => (
+            <div className="font-bold">
+              {formatCurrency(
+                data.reduce((sum, item) => sum + (item.september || 0), 0),
+              )}
+            </div>
+          ),
         },
         {
           id: "october",
           accessor: "october",
           label: "Октябрь",
-          width: 3,
+          width: 8,
           render: (value: any) => <div>{formatCurrency(value)}</div>,
+          footer: (data: StaffItem[]) => (
+            <div className="font-bold">
+              {formatCurrency(
+                data.reduce((sum, item) => sum + (item.october || 0), 0),
+              )}
+            </div>
+          ),
         },
         {
           id: "november",
           accessor: "november",
           label: "Ноябрь",
-          width: 3,
+          width: 8,
           render: (value: any) => <div>{formatCurrency(value)}</div>,
+          footer: (data: StaffItem[]) => (
+            <div className="font-bold">
+              {formatCurrency(
+                data.reduce((sum, item) => sum + (item.november || 0), 0),
+              )}
+            </div>
+          ),
         },
         {
           id: "december",
           accessor: "december",
           label: "Декабрь",
-          width: 3,
+          width: 8,
           render: (value: any) => <div>{formatCurrency(value)}</div>,
+          footer: (data: StaffItem[]) => (
+            <div className="font-bold">
+              {formatCurrency(
+                data.reduce((sum, item) => sum + (item.december || 0), 0),
+              )}
+            </div>
+          ),
         },
       ],
       enableSelection: false,

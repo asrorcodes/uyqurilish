@@ -10,6 +10,7 @@ export type DataTableColumn<T> = {
   visible?: boolean;
   sortable?: boolean; // Sort qilish mumkinmi
   resizable?: boolean; // Ustun kengligini o'zgartirish mumkinmi
+  footer?: (data: T[]) => React.ReactNode; // Footer render
 };
 
 export type DataTableAction<T> = {
