@@ -149,7 +149,7 @@ const WorkPlan = ({
   // Hooks
   const toast = useAppToast();
   const { buildings } = useUserBuildings();
-  const { buildingSection } = useBuildingSection(
+  const { buildingSection, refetch: refetchMainSections } = useBuildingSection(
     selectedBuilding.length > 0 ? Number(selectedBuilding[0]) : null,
   );
   const {
@@ -642,7 +642,10 @@ const WorkPlan = ({
           onContinue={handleContinueStep1}
           buildings={buildings}
           buildingSection={dialogBuildingSection}
-          onRefetchSections={refetchDialogSections}
+          onRefetchSections={async () => {
+            await refetchDialogSections();
+            await refetchMainSections();
+          }}
           hideBuildingSelect={hideBuildingFilter}
         />
       </Suspense>

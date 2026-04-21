@@ -587,7 +587,8 @@ const MainLayout = memo(function MainLayout() {
                           </Button>
                         )}
                       {boardHeader.onComplete &&
-                        !boardHeader.hasMixedProgressFinished && (
+                        !boardHeader.hasMixedProgressFinished &&
+                        !isForeman && (
                           <Button
                             size="sm"
                             variant="default"

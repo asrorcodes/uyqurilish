@@ -9,7 +9,7 @@
  * - BuildingDeleteConfirmDialog: o'chirish tasdiqlash
  */
 import { Plus, Folder, LogOut } from "lucide-react";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAppToast } from "@/components/common/toast";
@@ -17,7 +17,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { useBuildings } from "../hooks/useBuildings";
-import { useBuildingSectionsCounts } from "../hooks/useBuildingSectionsCounts";
+
 import { BuildingDialog } from "./BuildingDialog";
 import { ObjectCard } from "./ObjectCard";
 import { ObjectsPageLoadingState } from "./ObjectsPageLoadingState";
@@ -47,6 +47,12 @@ const ObjectsPage = () => {
 
   // ========== Qidiruv ==========
   const [searchText, setSearchText] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(searchText), 400);
+    return () => clearTimeout(t);
+  }, [searchText]);
 
   // ========== Dialog state ==========
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -64,12 +70,11 @@ const ObjectsPage = () => {
   const { buildings, loading, error, metadata, refetch } = useBuildings({
     page,
     size,
-    search: searchText.trim() || undefined,
+    search: debouncedSearch.trim() || undefined,
   });
   const { refetch: refetchUserBuildings } = useUserBuildings();
 
   const { data: moneyTypes = [] } = useMoneyTypesQuery();
-  const sectionsCounts = useBuildingSectionsCounts(buildings);
 
   // ========== Handlers ==========
   const handleAddNew = useCallback(() => {
@@ -144,8 +149,14 @@ const ObjectsPage = () => {
     [editingBuilding, toast, refetch, refetchUserBuildings],
   );
 
+  // ========== İlk yuklash state ==========
+  const [isFirstLoad, setIsFirstLoad] = useState(true);
+  useEffect(() => {
+    if (!loading) setIsFirstLoad(false);
+  }, [loading]);
+
   // ========== Early return: loading / error ==========
-  if (loading && buildings.length === 0) {
+  if (isFirstLoad && loading && buildings.length === 0) {
     return <ObjectsPageLoadingState />;
   }
 
@@ -224,7 +235,6 @@ const ObjectsPage = () => {
             <ObjectCard
               key={building.id}
               building={building}
-              sectionsCount={sectionsCounts[building.id] ?? 0}
               onCardClick={handleCardClick}
               onEdit={handleEdit}
               onDelete={handleDelete}
@@ -236,6 +246,13 @@ const ObjectsPage = () => {
           <div className="text-center py-12">
             <Folder className="text-gray-400 mx-auto mb-4" size={48} />
             <p className="text-gray-500">Объектлар топилмади</p>
+          </div>
+        )}
+
+        {loading && !isFirstLoad && (
+          <div className="text-center py-12">
+            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600 mb-4" />
+            <p className="text-gray-500">Юкланмоқда...</p>
           </div>
         )}
       </div>

@@ -55,7 +55,8 @@ const BuildingSectionDetailPage = () => {
   );
 
   const { buildings } = useUserBuildings();
-  const { buildingSection: allBuildingSections } = useBuildingSection(buildingId);
+  const { buildingSection: allBuildingSections } =
+    useBuildingSection(buildingId);
 
   const refetchAfterImport = useCallback(() => {
     if (!buildingId || !sectionIdNum) return;
@@ -146,20 +147,16 @@ const BuildingSectionDetailPage = () => {
   const confirmDeleteSection = async () => {
     if (!section || !sectionIdNum) return;
 
-    if (
-      window.confirm(`"${section.name}" bo'limini o'chirishni tasdiqlaysizmi?`)
-    ) {
-      try {
-        await deleteBuildingSection(sectionIdNum);
-        toast.success("Муваффақиятли", "Бўлим ўчирилди");
-        navigate(`/objects/${buildingId}`);
-      } catch (error: any) {
-        console.error("Section delete error:", error);
-        toast.error(
-          "Хатолик",
-          error?.response?.data?.message || "Ўчиришда хатолик",
-        );
-      }
+    try {
+      await deleteBuildingSection(sectionIdNum);
+      toast.success("Муваффақиятли", "Бўлим ўчирилди");
+      navigate(`/objects/${buildingId}?tab=sections`);
+    } catch (error: any) {
+      console.error("Section delete error:", error);
+      toast.error(
+        "Хатолик",
+        error?.response?.data?.message || "Ўчиришда хатолик",
+      );
     }
   };
 

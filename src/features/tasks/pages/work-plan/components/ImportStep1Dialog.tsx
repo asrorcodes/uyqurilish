@@ -52,12 +52,6 @@ export const ImportStep1Dialog = ({
   const [isSubmittingSection, setIsSubmittingSection] = useState(false);
 
   useEffect(() => {
-    if (hideBuildingSelect && buildingSection?.length > 0 && !selectedSection) {
-      onSectionChange(buildingSection[0].id.toString());
-    }
-  }, [hideBuildingSelect, buildingSection, onSectionChange, selectedSection]);
-
-  useEffect(() => {
     if (!open) {
       setNewSectionName("");
     }
@@ -69,6 +63,12 @@ export const ImportStep1Dialog = ({
         (section) => section.buildingId?.toString() === selectedBuilding,
       )
     : [];
+
+  useEffect(() => {
+    if (filteredSections?.length > 0 && !selectedSection) {
+      onSectionChange(filteredSections[0].id.toString());
+    }
+  }, [filteredSections, onSectionChange, selectedSection]);
 
   const handleAddSection = async () => {
     if (!selectedBuilding || !newSectionName.trim()) return;
