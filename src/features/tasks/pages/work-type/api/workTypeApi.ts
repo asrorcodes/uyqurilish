@@ -89,9 +89,10 @@ export const workTypeDelete = async (id: number): Promise<void> => {
 // UNITS API
 // ======================================
 
-export const getUnits = async (size: number = 10): Promise<UnitsResponse> => {
+export const getUnits = async (size: number = 10, type?: string): Promise<UnitsResponse> => {
+  const typeQuery = type ? `&type=${type}` : "";
   const res = await api.get<UnitsResponse>(
-    `/resources/units?page=0&size=${size}`,
+    `/resources/units?page=0&size=${size}${typeQuery}`,
   );
   return res.data;
 };

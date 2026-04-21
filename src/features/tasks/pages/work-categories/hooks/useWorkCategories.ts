@@ -19,38 +19,51 @@ import type {
 export const useWorkCategories = (params: WorkCategoriesQueryParams) => {
   const [workCategories, setWorkCategories] = useState<WorkCategoryItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [metadata, setMetadata] = useState({
     page: 0,
-    size: 10,
+    size: 20,
     total: 0,
   });
 
   const fetchWorkCategories = async () => {
-    setLoading(true);
+    const isLoadMore = params.page !== undefined && params.page > 0;
+    if (isLoadMore) {
+      setLoadingMore(true);
+    } else {
+      setLoading(true);
+    }
     setError(null);
     try {
       const res = await getWorkCategories(params);
-      setWorkCategories(res.data || []);
+      if (isLoadMore) {
+        setWorkCategories((prev) => {
+          const newItems = res.data || [];
+          // Deduplicate if necessary based on id
+          const existingIds = new Set(prev.map((p) => p.id));
+          return [...prev, ...newItems.filter((n) => !existingIds.has(n.id))];
+        });
+      } else {
+        setWorkCategories(res.data || []);
+      }
       setMetadata(res.metadata);
     } catch (err: any) {
       console.error("API Error:", err);
       setError(err.message || "Маълумот юклашда хатолик юз берди");
-      setWorkCategories([]);
+      if (!isLoadMore) {
+        setWorkCategories([]);
+      }
     } finally {
       setLoading(false);
+      setLoadingMore(false);
     }
   };
 
   useEffect(() => {
     fetchWorkCategories();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    params.page,
-    params.size,
-    params.search,
-    params.sorts,
-  ]);
+  }, [params.page, params.size, params.search, params.sorts]);
 
   // ======================================
   // CRUD OPERATIONS
@@ -67,7 +80,10 @@ export const useWorkCategories = (params: WorkCategoriesQueryParams) => {
     }
   };
 
-  const updateWorkCategory = async (id: number, data: WorkCategoryUpdateRequest) => {
+  const updateWorkCategory = async (
+    id: number,
+    data: WorkCategoryUpdateRequest,
+  ) => {
     try {
       await updateWorkCategoryApi(id, data);
       await fetchWorkCategories();
@@ -92,6 +108,7 @@ export const useWorkCategories = (params: WorkCategoriesQueryParams) => {
   return {
     workCategories,
     loading,
+    loadingMore,
     error,
     metadata,
     // CRUD
@@ -101,4 +118,3 @@ export const useWorkCategories = (params: WorkCategoriesQueryParams) => {
     refetch: fetchWorkCategories,
   };
 };
-

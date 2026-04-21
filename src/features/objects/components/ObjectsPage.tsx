@@ -35,6 +35,7 @@ import type {
   BuildingCreateRequest,
   BuildingUpdateRequest,
 } from "../types/building";
+import { useUserBuildings } from "@/hooks/common/useBuildings";
 
 const ObjectsPage = () => {
   const toast = useAppToast();
@@ -65,6 +66,7 @@ const ObjectsPage = () => {
     size,
     search: searchText.trim() || undefined,
   });
+  const { refetch: refetchUserBuildings } = useUserBuildings();
 
   const { data: moneyTypes = [] } = useMoneyTypesQuery();
   const sectionsCounts = useBuildingSectionsCounts(buildings);
@@ -99,16 +101,14 @@ const ObjectsPage = () => {
       await buildingDelete(deletingBuilding.id);
       toast.success("Муваффақиятли", "Объект ўчирилди");
       await refetch();
+      await refetchUserBuildings();
     } catch (err: unknown) {
       const e = err as { response?: { data?: { message?: string } } };
-      toast.error(
-        "Хатолик",
-        e?.response?.data?.message ?? "Ўчиришда хатолик",
-      );
+      toast.error("Хатолик", e?.response?.data?.message ?? "Ўчиришда хатолик");
     } finally {
       setDeletingBuilding(null);
     }
-  }, [deletingBuilding, toast, refetch]);
+  }, [deletingBuilding, toast, refetch, refetchUserBuildings]);
 
   const handleCardClick = useCallback(
     (buildingId: number) => navigate(`/objects/${buildingId}`),
@@ -127,6 +127,7 @@ const ObjectsPage = () => {
         if (result) {
           toast.success("Муваффақиятли", "Объект янгиланди");
           await refetch();
+          await refetchUserBuildings();
           return { success: true };
         }
         return { success: false, error: "Янгилашда хатолик" };
@@ -135,11 +136,12 @@ const ObjectsPage = () => {
       if (result) {
         toast.success("Муваффақиятли", "Объект қўшилди");
         await refetch();
+        await refetchUserBuildings();
         return { success: true };
       }
       return { success: false, error: "Қўшишда хатолик" };
     },
-    [editingBuilding, toast, refetch],
+    [editingBuilding, toast, refetch, refetchUserBuildings],
   );
 
   // ========== Early return: loading / error ==========

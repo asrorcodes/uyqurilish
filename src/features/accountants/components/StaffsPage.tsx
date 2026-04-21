@@ -15,6 +15,13 @@ import { CreateWorkerDialog } from "./CreateWorkerDialog";
 import { useStaffColumns } from "../hooks/useStaffColumns";
 import { ColumnVisibilityDialog } from "@/components/common/column-visibility-dialog";
 import { formatPhoneDisplay } from "@/features/admins/utils/employeeUtils";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const formatCurrency = (value: number | undefined | null) => {
   if (value == null) return "0";
@@ -26,6 +33,7 @@ const formatCurrency = (value: number | undefined | null) => {
 export const StaffsPage = () => {
   const [search, setSearch] = useState("");
   const [buildingIds, setBuildingIds] = useState<string[]>([]);
+  const [year, setYear] = useState<string>(new Date().getFullYear().toString());
 
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
   const [selectedStaff, setSelectedStaff] = useState<StaffItem | null>(null);
@@ -58,11 +66,12 @@ export const StaffsPage = () => {
     size: 20,
     search: search || undefined,
     buildingId: buildingIds.length > 0 ? buildingIds.join(",") : undefined,
+    year,
   });
 
   useEffect(() => {
     refetch();
-  }, [search, buildingIds, refetch]);
+  }, [search, buildingIds, year, refetch]);
 
   const config = useMemo<DataTableConfig<StaffItem>>(
     () => ({
@@ -484,8 +493,25 @@ export const StaffsPage = () => {
               onChange={(e) => {
                 setSearch(e.target.value);
               }}
-              className="w-64 max-w-sm"
+              className="w-48 max-w-sm"
             />
+            <div className="w-24">
+              <Select value={year} onValueChange={setYear}>
+                <SelectTrigger className="h-10">
+                  <SelectValue placeholder="Йил" />
+                </SelectTrigger>
+                <SelectContent>
+                  {Array.from(
+                    { length: new Date().getFullYear() - 2024 + 2 },
+                    (_, i) => 2024 + i,
+                  ).map((y) => (
+                    <SelectItem key={y} value={String(y)}>
+                      {y}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
             <Button
               variant="outline"
               size="sm"

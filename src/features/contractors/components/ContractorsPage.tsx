@@ -1,11 +1,11 @@
-import { Plus, Search, Eye } from "lucide-react";
-import { useState, useMemo, useRef } from "react";
+import { Loader2, Plus, Search, Eye } from "lucide-react";
+import { useState, useMemo, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
-import { useContractors } from "../hooks/useContractors";
+import { useContractorsInfinite } from "../hooks/useContractors";
 import { useAppToast } from "@/components/common/toast";
 import { useDynamicHeight } from "@/hooks/useDynamicHeight";
 import { RequestMoneyModal } from "./RequestMoneyModal";
@@ -21,11 +21,36 @@ const ContractorsPage = () => {
   const isAdmin = user?.roles?.includes("ADMIN");
   const isSupplier = user?.roles?.includes("SUPPLIER");
 
-  const [page] = useState(0);
   const [size] = useState(20);
 
-  const { contractors, loading, error, createContractor, metadata } =
-    useContractors({ page, size }, { enabled: !isWarehouseman });
+  const {
+    contractors,
+    loading,
+    loadingMore,
+    hasMore,
+    loadMore,
+    error,
+    createContractor,
+    metadata,
+  } = useContractorsInfinite({ size }, { enabled: !isWarehouseman });
+
+  const observerTarget = useRef<HTMLTableRowElement>(null);
+
+  useEffect(() => {
+    if (!hasMore || loading || loadingMore || contractors.length === 0) return;
+    const el = observerTarget.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) {
+          loadMore();
+        }
+      },
+      { threshold: 0.1 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasMore, loading, loadingMore, contractors.length, loadMore]);
 
   const other = metadata?.other ?? {};
   const totalAmount = other.totalMade != null ? Number(other.totalMade) : 0;
@@ -501,6 +526,24 @@ const ContractorsPage = () => {
                     )}
                   </tr>
                 ))
+              )}
+              {hasMore && !loadingMore && filteredContractors.length > 0 && (
+                <tr ref={observerTarget} className="h-4 border-0">
+                  <td colSpan={tableColumns.length + 1}></td>
+                </tr>
+              )}
+              {loadingMore && (
+                <tr>
+                  <td
+                    colSpan={tableColumns.length + 1}
+                    className="py-8 text-center text-gray-500"
+                  >
+                    <div className="flex items-center justify-center">
+                      <Loader2 className="animate-spin h-6 w-6 text-[#635bff] mr-3" />
+                      Юкланмоқда...
+                    </div>
+                  </td>
+                </tr>
               )}
             </tbody>
           </table>

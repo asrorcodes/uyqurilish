@@ -1,7 +1,7 @@
 import { units } from "@/shared/common/unitsApi";
 import { useEffect, useState } from "react";
 
-export const useUnits = () => {
+export const useUnits = (type?: string) => {
   const [unit, setUnit] = useState<
     { id: number; name: string; code: string }[]
   >([]);
@@ -11,7 +11,7 @@ export const useUnits = () => {
   useEffect(() => {
     const fetchUnits = async () => {
       try {
-        const res = await units();
+        const res = await units(1000, type);
         setUnit(res.data);
       } catch (err: any) {
         setError(err.message || "Хатолик юз берди");
@@ -21,7 +21,7 @@ export const useUnits = () => {
     };
 
     fetchUnits();
-  }, []);
+  }, [type]);
 
   return { unit, loading, error };
 };
