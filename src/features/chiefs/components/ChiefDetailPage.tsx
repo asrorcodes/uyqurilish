@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+
 import {
   ArrowLeft,
   Edit,
@@ -60,6 +62,7 @@ const ChiefDetailPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useAppToast();
+  const queryClient = useQueryClient();
 
   const chiefId = id ? parseInt(id) : null;
 
@@ -197,8 +200,7 @@ const ChiefDetailPage = () => {
         if (res.data?.header) setHeader(res.data.header);
       })
       .catch(() => {
-        if (!cancelled)
-          toast.error("Хатолик", "Асбобларни юклашда хатолик");
+        if (!cancelled) toast.error("Хатолик", "Асбобларни юклашда хатолик");
       })
       .finally(() => {
         if (!cancelled) setInstrLoading(false);
@@ -253,6 +255,7 @@ const ChiefDetailPage = () => {
         status: modalData.status,
       };
       await chiefUpdate(chiefId, updateData);
+      queryClient.invalidateQueries({ queryKey: ["chiefs"] });
       toast.success("Муваффақиятли", "Биргадир янгиланди");
       setEditModalOpen(false);
       navigate(`/chiefs/${chiefId}`, {
@@ -276,6 +279,7 @@ const ChiefDetailPage = () => {
     if (!chiefId) return;
     try {
       await chiefDelete(chiefId);
+      queryClient.invalidateQueries({ queryKey: ["chiefs"] });
       toast.success("Муваффақиятли", "Биргадир ўчирилди");
       navigate("/chiefs");
     } catch (err: any) {

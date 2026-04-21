@@ -165,7 +165,7 @@ export const WarehousemanBoardContent = ({
                 <div>
                   <div className="text-xs text-gray-600 mb-1">Иш миқдори</div>
                   <div className="text-sm font-medium text-gray-900">
-                    {formatNumber(planAmount)} {unit || work.unit || ""}
+                    {formatNumber(work.amount)} {unit || work.unit || ""}
                   </div>
                 </div>
                 <div>

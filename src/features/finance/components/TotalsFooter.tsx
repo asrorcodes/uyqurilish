@@ -52,7 +52,7 @@ export const TotalsFooter = ({
           );
         })
       ) : (
-        <span className="text-gray-400 italic">Маъluмот йўқ</span>
+        <span className="text-gray-400 italic">Маълумот йўқ</span>
       )}
 
       {totalCount !== undefined && (
