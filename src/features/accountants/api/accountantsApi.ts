@@ -10,6 +10,7 @@ export const getAccountantStaffs = async (params: {
   size: number;
   search?: string;
   buildingId?: string | number;
+  year?: number | string;
 }): Promise<StaffsResponse> => {
   const { data } = await api.get("/accountants/staffs", { params });
   return data;

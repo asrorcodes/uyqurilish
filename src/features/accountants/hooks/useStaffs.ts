@@ -7,14 +7,20 @@ interface UseStaffsParams {
   size: number;
   search?: string;
   buildingId?: string | number;
+  year?: number | string;
 }
 
-export const useStaffs = ({ size, search, buildingId }: UseStaffsParams) => {
+export const useStaffs = ({
+  size,
+  search,
+  buildingId,
+  year,
+}: UseStaffsParams) => {
   const observerRef = useRef<HTMLDivElement | null>(null);
 
   const queryKey = useMemo(
-    () => ["accountant-staffs", { size, search, buildingId }],
-    [size, search, buildingId],
+    () => ["accountant-staffs", { size, search, buildingId, year }],
+    [size, search, buildingId, year],
   );
 
   const {
@@ -33,6 +39,7 @@ export const useStaffs = ({ size, search, buildingId }: UseStaffsParams) => {
         size,
         search,
         buildingId,
+        year,
       }),
     initialPageParam: 0,
     getNextPageParam: (lastPage, allPages) => {
