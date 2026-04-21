@@ -92,12 +92,16 @@ const WorkPlan = ({
   );
   const observerTarget = useRef<HTMLDivElement>(null);
   const [selectedSection, setSelectedSection] = useState<string[]>([]);
+  const [dialogSelectedBuilding, setDialogSelectedBuilding] = useState<
+    string | null
+  >(null);
 
   // Obyekt/объект detail sahifasidan yoki bo‘lim sahifasidan kelganda URL dagi filterni qo‘llash
   useEffect(() => {
     if (urlBuildingId && urlSectionId) {
       setSelectedBuilding([urlBuildingId]);
       setSelectedSection([urlSectionId]);
+      setDialogSelectedBuilding(urlBuildingId);
     } else if (urlBuildingId) {
       setSelectedBuilding([urlBuildingId]);
       setSelectedSection([]);
@@ -129,9 +133,7 @@ const WorkPlan = ({
   const [dateFrom, setDateFrom] = useState<string>("");
   const [dateTo, setDateTo] = useState<string>("");
   // Dialog uchun alohida state'lar (sahifadagi filterlarga ta'sir qilmasligi uchun)
-  const [dialogSelectedBuilding, setDialogSelectedBuilding] = useState<
-    string | null
-  >(null);
+
   const [dialogSelectedSection, setDialogSelectedSection] = useState<
     string | null
   >(null);
@@ -150,7 +152,10 @@ const WorkPlan = ({
   const { buildingSection } = useBuildingSection(
     selectedBuilding.length > 0 ? Number(selectedBuilding[0]) : null,
   );
-  const { buildingSection: dialogBuildingSection } = useBuildingSection(
+  const {
+    buildingSection: dialogBuildingSection,
+    refetch: refetchDialogSections,
+  } = useBuildingSection(
     dialogSelectedBuilding ? Number(dialogSelectedBuilding) : null,
   );
   const {
@@ -637,6 +642,8 @@ const WorkPlan = ({
           onContinue={handleContinueStep1}
           buildings={buildings}
           buildingSection={dialogBuildingSection}
+          onRefetchSections={refetchDialogSections}
+          hideBuildingSelect={hideBuildingFilter}
         />
       </Suspense>
 

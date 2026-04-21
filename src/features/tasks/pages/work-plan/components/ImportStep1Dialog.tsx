@@ -6,15 +6,20 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import { Button } from '@/components/ui/button';
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
+} from "@/components/ui/select";
+import { useEffect, useState } from "react";
+import { useAppToast } from "@/components/common/toast";
+import { createBuildingSection } from "@/shared/common/buildingSectionApi";
+
 interface ImportStep1DialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -26,6 +31,7 @@ interface ImportStep1DialogProps {
   onContinue: () => void;
   buildings: Array<{ id: number; name: string }>;
   buildingSection: Array<{ id: number; name: string; buildingId?: number }>;
+  onRefetchSections?: () => Promise<void> | void;
 }
 
 export const ImportStep1Dialog = ({
@@ -39,13 +45,65 @@ export const ImportStep1Dialog = ({
   onContinue,
   buildings,
   buildingSection,
+  onRefetchSections,
 }: ImportStep1DialogProps) => {
+  const toast = useAppToast();
+  const [newSectionName, setNewSectionName] = useState("");
+  const [isSubmittingSection, setIsSubmittingSection] = useState(false);
+
+  useEffect(() => {
+    if (hideBuildingSelect && buildingSection?.length > 0 && !selectedSection) {
+      onSectionChange(buildingSection[0].id.toString());
+    }
+  }, [hideBuildingSelect, buildingSection, onSectionChange, selectedSection]);
+
+  useEffect(() => {
+    if (!open) {
+      setNewSectionName("");
+    }
+  }, [open]);
+
   // Tanlangan obyektning bo'limlarini filtrlash
   const filteredSections = selectedBuilding
     ? buildingSection.filter(
-        (section) => section.buildingId?.toString() === selectedBuilding
+        (section) => section.buildingId?.toString() === selectedBuilding,
       )
     : [];
+
+  const handleAddSection = async () => {
+    if (!selectedBuilding || !newSectionName.trim()) return;
+    try {
+      setIsSubmittingSection(true);
+      const res = await createBuildingSection({
+        name: newSectionName.trim(),
+        buildingId: Number(selectedBuilding),
+        totalValue: null,
+        moneyTypeId: null,
+        contractNumber: null,
+        startedDate: null,
+        endedDate: null,
+      });
+      toast.success("Муваффақиятли", "Янги бўлим қўшилди");
+      setNewSectionName("");
+
+      if (onRefetchSections) {
+        await onRefetchSections();
+      }
+
+      // Handle different API response structures (direct object vs wrapped in data)
+      const newId = res?.id || (res as any)?.data?.id;
+      if (newId) {
+        onSectionChange(newId.toString());
+      }
+    } catch (err: any) {
+      toast.error(
+        "Хатолик",
+        err?.response?.data?.message || "Бўлим қўшишда хатолик",
+      );
+    } finally {
+      setIsSubmittingSection(false);
+    }
+  };
 
   return (
     <AlertDialog
@@ -69,11 +127,11 @@ export const ImportStep1Dialog = ({
           <div className="mt-3">
             <label className="text-sm font-medium">Объект</label>
             <Select
-              value={selectedBuilding ?? ''}
+              value={selectedBuilding ?? ""}
               onValueChange={(value) => {
                 onBuildingChange(value);
                 // Obyekt o'zgarganda bo'lim tanlovini tozalash
-                onSectionChange('');
+                onSectionChange("");
               }}
             >
               <SelectTrigger className="mt-2">
@@ -92,8 +150,9 @@ export const ImportStep1Dialog = ({
 
         <div className="mt-4">
           <label className="text-sm font-medium">Объект бўлими</label>
+
           <Select
-            value={selectedSection ?? ''}
+            value={selectedSection ?? ""}
             onValueChange={onSectionChange}
             disabled={!selectedBuilding || filteredSections.length === 0}
           >
@@ -101,10 +160,10 @@ export const ImportStep1Dialog = ({
               <SelectValue
                 placeholder={
                   !selectedBuilding
-                    ? 'Аввал объектни танланг'
+                    ? "Аввал объектни танланг"
                     : filteredSections.length === 0
-                    ? 'Бўлим топилмади'
-                    : 'Бўлимни танланг'
+                      ? "Бўлим топилмади"
+                      : "Бўлимни танланг"
                 }
               />
             </SelectTrigger>
@@ -116,6 +175,30 @@ export const ImportStep1Dialog = ({
               ))}
             </SelectContent>
           </Select>
+
+          {selectedBuilding && (
+            <div className="mt-4 flex flex-col gap-2">
+              <p className="text-sm text-gray-500">
+                {filteredSections.length === 0
+                  ? "Ушбу объектда бўлимлар мавжуд эмас. Янги бўлим қўшинг:"
+                  : "Ёки янги бўлим қўшинг:"}
+              </p>
+              <div className="flex gap-2">
+                <Input
+                  placeholder="Бўлим номини киритинг"
+                  value={newSectionName}
+                  onChange={(e) => setNewSectionName(e.target.value)}
+                  disabled={isSubmittingSection}
+                />
+                <Button
+                  onClick={handleAddSection}
+                  disabled={!newSectionName.trim() || isSubmittingSection}
+                >
+                  Қўшиш
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
 
         <p className="text-gray-600 text-sm mt-4">

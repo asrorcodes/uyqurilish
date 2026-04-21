@@ -5,6 +5,7 @@ import type { SubResource, TaskPayload, WorkPlanData } from "../types/workPlan";
 import { EditableCombobox } from "@/components/common/editable-combobox";
 import FormattedNumberInput from "@/components/common/formatted-number-input";
 import { getResourceTypes, type ResourceType } from "../api/workplanApi";
+import { units as getUnitsApi } from "@/shared/common/unitsApi";
 
 interface CreateWorkPlanDialogProps {
   isOpen: boolean;
@@ -70,18 +71,36 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
   const [resourcesCache, setResourcesCache] = useState<
     Record<string, ResourceType[]>
   >({});
+  const [unitsTypeCache, setUnitsTypeCache] = useState<
+    Record<string, { label: string; value: string }[]>
+  >({});
 
   const fetchResourcesForType = async (type: string) => {
-    if (resourcesCache[type]) return;
-    try {
-      const res = await getResourceTypes({
-        type: type as any,
-        page: 0,
-        size: 500,
-      });
-      setResourcesCache((prev) => ({ ...prev, [type]: res }));
-    } catch (error) {
-      console.error("Resources fetch error:", error);
+    if (!resourcesCache[type]) {
+      try {
+        const res = await getResourceTypes({
+          type: type as any,
+          page: 0,
+          size: 500,
+        });
+        setResourcesCache((prev) => ({ ...prev, [type]: res }));
+      } catch (error) {
+        console.error("Resources fetch error:", error);
+      }
+    }
+    if (!unitsTypeCache[type]) {
+      try {
+        const res = await getUnitsApi(100, type);
+        setUnitsTypeCache((prev) => ({
+          ...prev,
+          [type]: (res.data || []).map((u: any) => ({
+            label: u.code,
+            value: u.code,
+          })),
+        }));
+      } catch (error) {
+        console.error("Units fetch error:", error);
+      }
     }
   };
 
@@ -294,9 +313,7 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
                 </label>
                 <select
                   value={buildingSectionId}
-                  onChange={(e) =>
-                    setBuildingSectionId(Number(e.target.value))
-                  }
+                  onChange={(e) => setBuildingSectionId(Number(e.target.value))}
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
                 >
                   <option value={0}>Бўлим танланг</option>
@@ -497,7 +514,7 @@ const CreateWorkPlanDialog: React.FC<CreateWorkPlanDialogProps> = ({
                         <td className="px-3 py-2">
                           <EditableCombobox
                             value={resource.unit}
-                            options={units}
+                            options={unitsTypeCache[resource.type] || []}
                             onChange={(val) =>
                               handleResourceChange(resource.id, "unit", val)
                             }

@@ -80,7 +80,7 @@ const WorkTypesPage = () => {
     sorts: sorts.length > 0 ? sorts : undefined,
   });
 
-  const { units } = useUnits();
+  const { units } = useUnits("WORK");
   const { categories } = useCategories();
 
   // ======================================

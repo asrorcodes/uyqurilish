@@ -156,14 +156,7 @@ const BuildingDetailPage = () => {
     loadBuilding();
   }, [loadBuilding]);
 
-  // Load sections
-  useEffect(() => {
-    if (buildingId) {
-      loadSections();
-    }
-  }, [buildingId]);
-
-  const loadSections = async () => {
+  const loadSections = useCallback(async () => {
     if (!buildingId) return;
     setSectionsLoading(true);
     try {
@@ -175,7 +168,22 @@ const BuildingDetailPage = () => {
     } finally {
       setSectionsLoading(false);
     }
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [buildingId]);
+
+  // Load sections
+  useEffect(() => {
+    if (buildingId) {
+      loadSections();
+    }
+  }, [buildingId, loadSections]);
+
+  // Reload sections when returning to the sections tab
+  useEffect(() => {
+    if (activePtoTab === "sections" && buildingId) {
+      loadSections();
+    }
+  }, [activePtoTab, buildingId, loadSections]);
 
   const handleAddSection = () => {
     setEditingSection(null);

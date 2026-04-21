@@ -83,7 +83,7 @@ const Instruments = ({ hideBuildingFilter = false }: InstrumentsProps = {}) => {
 
   const { categoriesAll } = useWorkCategoriesResourceList();
   const { buildings } = useUserBuildings();
-  const { unit } = useUnits();
+  const { unit } = useUnits("INSTRUMENT");
 
   const [canCreate, setCanCreate] = useState(false);
   const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =
