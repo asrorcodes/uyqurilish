@@ -38,7 +38,7 @@ export const useStaffs = ({
         page: pageParam as number,
         size,
         search,
-        buildingId,
+        buildingIds: buildingId,
         year,
       }),
     initialPageParam: 0,
