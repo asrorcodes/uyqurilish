@@ -298,6 +298,8 @@ export const useEstimateResources = ({
     if (isSelected) {
       setSelectedIds((prev) => prev.filter((x) => x !== id));
       setAllSelectedItems((prev) => {
+        // Only remove from summary if quantity is 0 or undefined
+        if ((quantities[id] ?? 0) > 0) return prev;
         const newState = { ...prev };
         delete newState[id];
         return newState;
@@ -320,7 +322,12 @@ export const useEstimateResources = ({
       );
       setAllSelectedItems((prev) => {
         const newState = { ...prev };
-        currentPageIds.forEach((id) => delete newState[id]);
+        currentPageIds.forEach((id) => {
+          // Only remove if quantity is 0 or undefined
+          if ((quantities[id] ?? 0) <= 0) {
+            delete newState[id];
+          }
+        });
         return newState;
       });
     } else {
@@ -410,6 +417,8 @@ export const useEstimateResources = ({
 
   const removeItemFromSummary = (id: number) => {
     setAllSelectedItems((prev) => {
+      // If item is still selected via checkbox, keep it in the summary state
+      if (selectedIds.includes(id)) return prev;
       const next = { ...prev };
       delete next[id];
       return next;

@@ -13,6 +13,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableFooter,
   TableHead,
   TableHeader,
   TableRow,
@@ -659,6 +660,7 @@ export function DataTree<
     >
       <div className="border border-gray-200 rounded-md w-full overflow-x-auto">
         <div
+          data-role="tree-table-scroll-container"
           className={
             scrollHeight != null
               ? "overflow-y-auto overflow-x-auto min-h-0"
@@ -919,6 +921,28 @@ export function DataTree<
                   })
                 )}
               </TableBody>
+              {displayColumns.some((col) => col.footer) && (
+                <TableFooter className="bg-white">
+                  <TableRow className="bg-gray-100 font-bold hover:bg-gray-100">
+                    <TableCell className="border border-gray-200 text-center text-gray-900 border-t-2">
+                      Жами
+                    </TableCell>
+                    {displayColumns.map((col) => (
+                      <TableCell
+                        key={`footer-${col.id}`}
+                        className="border border-gray-200 overflow-hidden relative font-bold text-gray-900 border-t-2"
+                      >
+                        <div className="w-full">
+                          {col.footer ? col.footer(data) : null}
+                        </div>
+                      </TableCell>
+                    ))}
+                    {actions.length > 0 && (
+                      <TableCell className="border border-gray-200 border-t-2" />
+                    )}
+                  </TableRow>
+                </TableFooter>
+              )}
             </Table>
             {footer}
           </div>

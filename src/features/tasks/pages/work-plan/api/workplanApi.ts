@@ -272,7 +272,7 @@ export interface UnitResponse {
 
 export const getWorkTypeUnits = async (): Promise<UnitResponse> => {
   const res = await api.get<UnitResponse>(
-    "/resources/units?page=0&size=100&unitType=WORK",
+    "/resources/units?page=0&size=100&type=WORK",
   );
   return res.data;
 };

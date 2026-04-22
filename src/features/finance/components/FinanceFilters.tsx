@@ -240,7 +240,7 @@ export const FinanceFilters = ({
           </div>
 
           {/* Tags Filter */}
-          <div className="w-[180px] flex-shrink-0">
+          <div className="w-[130px] flex-shrink-0">
             <MultiSelectEditableCombobox
               values={filterTagIds.map(String)}
               options={tags
@@ -320,7 +320,7 @@ export const FinanceFilters = ({
               className="flex items-center gap-2 bg-[#635bff] hover:bg-[#7200e0] text-white h-9 px-4 shadow-sm flex-shrink-0"
             >
               <Plus size={18} />
-              <span className="hidden sm:inline">Янги қўшиш</span>
+              <span className="hidden sm:inline">Қўшиш</span>
               <span className="sm:hidden">Қўшиш</span>
             </Button>
           )}
@@ -333,7 +333,7 @@ export const FinanceFilters = ({
               className="flex items-center gap-2 h-9 px-4 shadow-sm flex-shrink-0 text-[#635bff] border-[#635bff] hover:bg-blue-50"
             >
               <Upload size={18} />
-              <span className="hidden sm:inline">Excel импорт</span>
+              <span className="hidden sm:inline">Импорт</span>
             </Button>
           )}
 
@@ -345,7 +345,7 @@ export const FinanceFilters = ({
               className="flex items-center gap-2 h-9 px-4 shadow-sm flex-shrink-0 text-[#107c10] border-[#107c10] hover:bg-green-50"
             >
               <Upload size={18} className="rotate-180" />
-              <span className="hidden sm:inline">Excel экспорт</span>
+              <span className="hidden sm:inline">Экспорт</span>
             </Button>
           )}
         </div>

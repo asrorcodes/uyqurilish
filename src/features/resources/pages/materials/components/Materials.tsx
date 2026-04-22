@@ -99,7 +99,7 @@ const Materials = memo(function Materials({
 
   const { categoriesAll } = useWorkCategoriesResourceList();
   const { buildings } = useUserBuildings();
-  const { unit } = useUnits();
+  const { unit } = useUnits("MATERIAL");
 
   const [canCreate, setCanCreate] = useState(false);
   const [columnVisibilityDialogOpen, setColumnVisibilityDialogOpen] =

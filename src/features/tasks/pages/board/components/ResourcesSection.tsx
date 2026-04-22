@@ -171,7 +171,7 @@ export const ResourcesSection = memo(function ResourcesSection({
   toggleSelectAll,
 }: ResourcesSectionProps) {
   const { categoriesAll } = useWorkCategoriesResourceList();
-  const { unit: unitsList } = useUnits();
+  const { unit: unitsList } = useUnits(tab);
   const { user } = useAuthStore();
   const isPTO = useMemo(
     () => (user?.roles ?? []).some((r) => String(r).toUpperCase() === "PTO"),

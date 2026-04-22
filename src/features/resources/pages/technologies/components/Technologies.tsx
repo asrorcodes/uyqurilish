@@ -74,7 +74,7 @@ const Technologies = ({
 
   const { categoriesAll } = useWorkCategoriesResourceList();
   const { buildings } = useUserBuildings();
-  const { unit } = useUnits();
+  const { unit } = useUnits("TECHNIQUE");
 
   const buildingOptions = useMemo(
     () =>

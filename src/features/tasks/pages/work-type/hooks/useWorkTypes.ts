@@ -146,7 +146,7 @@ export const useWorkTypes = (params: WorkTypesParams) => {
 // UNITS HOOK
 // ======================================
 
-export const useUnits = () => {
+export const useUnits = (type?: string) => {
   const [units, setUnits] = useState<UnitItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -156,7 +156,7 @@ export const useUnits = () => {
       setLoading(true);
       setError(null);
       try {
-        const res = await getUnits(1000);
+        const res = await getUnits(1000, type);
         setUnits(res.data || []);
       } catch (err: any) {
         console.error("Units API Error:", err);
@@ -168,7 +168,7 @@ export const useUnits = () => {
     };
 
     fetchUnits();
-  }, []);
+  }, [type]);
 
   return { units, loading, error };
 };
