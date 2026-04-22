@@ -41,7 +41,7 @@ export const FinanceEmptyState = memo(function FinanceEmptyState({
         <div className="mt-6">
           <Button
             onClick={onAddNew}
-            className="bg-[#635bff] hover:bg-[#7200e0]"
+            className="bg-[#635bff] hover:bg-[#7200e0] text-white"
           >
             <Plus size={18} className="mr-2" />
             Янги қўшиш

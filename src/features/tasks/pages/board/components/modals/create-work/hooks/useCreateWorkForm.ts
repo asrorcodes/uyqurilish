@@ -93,7 +93,7 @@ export function useCreateWorkForm({
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const { data: units = [] } = useUnitsQuery();
+  const { data: units = [] } = useUnitsQuery("WORK");
   const { buildings, loading: buildingsLoading } = useUserBuildings();
 
   const resourcePool = useWorkOrderResourcePoolingForRequest({

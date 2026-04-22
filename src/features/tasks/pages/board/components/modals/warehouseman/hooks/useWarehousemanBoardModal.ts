@@ -441,7 +441,8 @@ export function useWarehousemanBoardModal({
       const itemsMap = list.map((row: any) => {
         const planAmount = row.planAmount || 0;
         const usedAmount = row.usedAmount || 0;
-        const planRestAmount = Math.max(0, planAmount - usedAmount);
+        const available = row.amount || 0;
+        const planRestAmount = Math.max(0, planAmount - usedAmount - available);
 
         return {
           id: row.resourceTypeId,
@@ -453,13 +454,15 @@ export function useWarehousemanBoardModal({
           planAmount: planAmount,
           usedAmount: usedAmount,
           planRestAmount: planRestAmount,
+          amount: row.amount,
         };
       });
       const qty: Record<number, number> = {};
       list.forEach((row: any) => {
         const planAmount = row.planAmount || 0;
         const usedAmount = row.usedAmount || 0;
-        const planRestAmount = Math.max(0, planAmount - usedAmount);
+        const available = row.amount || 0;
+        const planRestAmount = Math.max(0, planAmount - usedAmount - available);
 
         qty[row.resourceTypeId] =
           quantities[row.resourceTypeId] ?? planRestAmount;

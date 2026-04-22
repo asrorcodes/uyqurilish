@@ -46,6 +46,13 @@ interface RequestItem {
   planRestAmount?: number;
 }
 
+const getDefaultQty = (item: RequestItem) => {
+  const totalPlan = item.planAmount || 0;
+  const give = item.usedAmount || 0;
+  const available = item.amount || 0;
+  return Math.max(0, totalPlan - give - available);
+};
+
 interface ResourceRequestDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -124,12 +131,11 @@ export const ResourceRequestDialog = memo(
           );
 
           if (requestQty[key] === undefined) {
-            const defaultQty = Math.max(0, item.planRestAmount ?? 0);
-            onQtyChange(key, defaultQty);
+            onQtyChange(key, getDefaultQty(item));
           }
         });
       }
-    }, [open, requestItems]);
+    }, [open, requestItems, onQtyChange]);
 
     const handleQtyChange = useCallback(
       (key: number) => (value: number) => {
@@ -154,8 +160,7 @@ export const ResourceRequestDialog = memo(
           const key = Number(
             item.id ?? item.resourceTypeId ?? item.resourceId ?? 0,
           );
-          const defaultQty = Math.max(0, item.planRestAmount ?? 0);
-          onQtyChange(key, defaultQty);
+          onQtyChange(key, getDefaultQty(item));
         });
       } else {
         requestItems.forEach((item) => {
@@ -241,9 +246,9 @@ export const ResourceRequestDialog = memo(
         const give = item.usedAmount || 0;
         const totalPlan = item.planAmount || 0;
         const restPlan = item.planRestAmount ?? 0;
-        const available = item.available ?? item.amount ?? 0;
+        const available = item.amount ?? 0;
         const rawQty =
-          requestQty[key] !== undefined ? requestQty[key] : item.planRestAmount;
+          requestQty[key] !== undefined ? requestQty[key] : getDefaultQty(item);
         const currentQty = Math.max(0, rawQty ?? 0);
 
         if (step === 2 && currentQty === 0) {
@@ -317,7 +322,7 @@ export const ResourceRequestDialog = memo(
                       if (currentQty > 0) {
                         onQtyChange(key, 0);
                       } else {
-                        onQtyChange(key, Math.max(0, restPlan));
+                        onQtyChange(key, getDefaultQty(item));
                       }
                     }}
                     title={currentQty > 0 ? "0 га тушириш" : "Қайта тиклаш"}

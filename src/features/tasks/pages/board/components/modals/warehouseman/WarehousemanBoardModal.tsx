@@ -73,19 +73,6 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
                     <span className="text-gray-500">({state.unit})</span>
                   )}
                 </div>
-                <div className="flex items-center gap-2 flex-shrink-0">
-                  {state.status === "PENDING" && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => state.handleStatusChange("COMPLETED")}
-                      disabled={state.statusChanging}
-                      className="h-8 px-3 text-sm font-medium rounded-md border bg-green-100 text-green-700 hover:bg-green-200 hover:border-green-200 border-green-200"
-                    >
-                      {state.statusChanging ? "..." : "Якунлаш"}
-                    </Button>
-                  )}
-                </div>
               </div>
             </DialogTitle>
           </DialogHeader>
@@ -109,6 +96,16 @@ export const WarehousemanBoardModal = memo(function WarehousemanBoardModal({
                 <Button variant="outline" onClick={() => onOpenChange(false)}>
                   Ёпиш
                 </Button>
+                {state.status === "PENDING" && (
+                  <Button
+                    variant="outline"
+                    onClick={() => state.handleStatusChange("COMPLETED")}
+                    disabled={state.statusChanging}
+                    className="bg-[#635bff] hover:bg-[#5548d9] text-white hover:text-white"
+                  >
+                    {state.statusChanging ? "..." : "Якунлаш"}
+                  </Button>
+                )}
               </div>
             </>
           )}

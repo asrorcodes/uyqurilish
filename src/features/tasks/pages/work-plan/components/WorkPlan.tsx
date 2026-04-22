@@ -8,9 +8,10 @@ import {
   useRef,
 } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Loader2 } from "lucide-react";
+import { Loader2, ArrowUp } from "lucide-react";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { DataTree } from "@/components/common/tree-table";
+import { Button } from "@/components/ui/button";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
 import { useBuildingSection } from "@/hooks/common/useBuildingSection";
 import { useWorkCategoriesInfiniteCommon } from "@/hooks/common/useWorkCategoriesCommon";
@@ -91,12 +92,16 @@ const WorkPlan = ({
   );
   const observerTarget = useRef<HTMLDivElement>(null);
   const [selectedSection, setSelectedSection] = useState<string[]>([]);
+  const [dialogSelectedBuilding, setDialogSelectedBuilding] = useState<
+    string | null
+  >(null);
 
   // Obyekt/объект detail sahifasidan yoki bo‘lim sahifasidan kelganda URL dagi filterni qo‘llash
   useEffect(() => {
     if (urlBuildingId && urlSectionId) {
       setSelectedBuilding([urlBuildingId]);
       setSelectedSection([urlSectionId]);
+      setDialogSelectedBuilding(urlBuildingId);
     } else if (urlBuildingId) {
       setSelectedBuilding([urlBuildingId]);
       setSelectedSection([]);
@@ -128,9 +133,7 @@ const WorkPlan = ({
   const [dateFrom, setDateFrom] = useState<string>("");
   const [dateTo, setDateTo] = useState<string>("");
   // Dialog uchun alohida state'lar (sahifadagi filterlarga ta'sir qilmasligi uchun)
-  const [dialogSelectedBuilding, setDialogSelectedBuilding] = useState<
-    string | null
-  >(null);
+
   const [dialogSelectedSection, setDialogSelectedSection] = useState<
     string | null
   >(null);
@@ -146,10 +149,13 @@ const WorkPlan = ({
   // Hooks
   const toast = useAppToast();
   const { buildings } = useUserBuildings();
-  const { buildingSection } = useBuildingSection(
+  const { buildingSection, refetch: refetchMainSections } = useBuildingSection(
     selectedBuilding.length > 0 ? Number(selectedBuilding[0]) : null,
   );
-  const { buildingSection: dialogBuildingSection } = useBuildingSection(
+  const {
+    buildingSection: dialogBuildingSection,
+    refetch: refetchDialogSections,
+  } = useBuildingSection(
     dialogSelectedBuilding ? Number(dialogSelectedBuilding) : null,
   );
   const {
@@ -567,19 +573,35 @@ const WorkPlan = ({
           scrollHeight={tableHeight}
           optimizeOffscreenRows
           footer={
-            infiniteFooterVisible ? (
-              <div
-                ref={observerTarget}
-                className="flex items-center justify-center py-4 min-h-[60px]"
-              >
-                {loadingMore && (
-                  <div className="flex items-center gap-2">
-                    <Loader2 className="h-4 w-4 animate-spin text-[#635bff]" />
-                    <span className="text-sm text-gray-600">Юкланмоқда...</span>
-                  </div>
-                )}
-              </div>
-            ) : undefined
+            <div className="flex flex-col items-center justify-center py-4 min-h-[60px] gap-2">
+              {infiniteFooterVisible && loadingMore && (
+                <div className="flex items-center gap-2">
+                  <Loader2 className="h-4 w-4 animate-spin text-[#635bff]" />
+                  <span className="text-sm text-gray-600">Юкланмоқда...</span>
+                </div>
+              )}
+              {infiniteFooterVisible && <div ref={observerTarget} />}
+              {!hasMore && works.length > 0 && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    const scrollContainer = document.querySelector(
+                      '[data-role="tree-table-scroll-container"]',
+                    );
+                    if (scrollContainer) {
+                      scrollContainer.scrollTo({ top: 0, behavior: "smooth" });
+                    } else {
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }
+                  }}
+                  className="flex items-center gap-2 mt-4 bg-[#635bff] text-white hover:text-white hover:bg-[#5248d1]"
+                >
+                  <ArrowUp size={26} />
+                  Биринчига чиқиш
+                </Button>
+              )}
+            </div>
           }
         />
       </div>
@@ -620,6 +642,11 @@ const WorkPlan = ({
           onContinue={handleContinueStep1}
           buildings={buildings}
           buildingSection={dialogBuildingSection}
+          onRefetchSections={async () => {
+            await refetchDialogSections();
+            await refetchMainSections();
+          }}
+          hideBuildingSelect={hideBuildingFilter}
         />
       </Suspense>
 

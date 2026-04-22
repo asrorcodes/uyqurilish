@@ -11,7 +11,6 @@ import { useAuthStore } from "@/features/auth/store/useAuthStore";
 
 interface ObjectCardProps {
   building: BuildingItem;
-  sectionsCount: number;
   onCardClick: (buildingId: number) => void;
   onEdit: (building: BuildingItem, e: React.MouseEvent) => void;
   onDelete: (building: BuildingItem, e: React.MouseEvent) => void;
@@ -20,7 +19,6 @@ interface ObjectCardProps {
 export const ObjectCard = memo(
   ({
     building,
-    sectionsCount,
     onCardClick,
     onEdit,
     onDelete,
@@ -65,12 +63,7 @@ export const ObjectCard = memo(
           </div>
           <div className="flex-1 min-w-0">
             <h3 className="font-semibold text-gray-900 text-base mb-1 leading-tight">
-              {building.name ?? "-"}{" "}
-              <span className="text-sm">
-                {"("}
-                {sectionsCount}
-                {")"}
-              </span>
+              {building.name ?? "-"}
             </h3>
             <p className="text-sm text-gray-500">
               Жами: {formatCurrencyMln(building.totalValue, moneyType)} • Қолган{" "}

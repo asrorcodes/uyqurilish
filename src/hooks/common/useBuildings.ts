@@ -48,6 +48,7 @@ export const useUserBuildings = () => {
     data: buildings = [],
     isLoading: loading,
     error: queryError,
+    refetch,
   } = useUserBuildingsQuery();
   return {
     buildings,
@@ -55,5 +56,6 @@ export const useUserBuildings = () => {
     error: queryError
       ? ((queryError as Error)?.message ?? "Хатолик юз берди")
       : null,
+    refetch,
   };
 };

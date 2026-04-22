@@ -1,28 +1,35 @@
-import { Plus, Trash2, Save, X, Search, Settings2 } from 'lucide-react';
-import { useState, useMemo, useCallback, useRef } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { DataTable } from '@/components/common/data-table';
-import { ConfirmDialog } from '@/components/common/confirm-dialog';
-import { useAppToast } from '@/components/common/toast';
-import { useWorkCategories } from '../hooks/useWorkCategories';
-import { useWorkCategoryColumns } from '../hooks/useWorkCategoryColumns';
+import {
+  Loader2,
+  Plus,
+  Trash2,
+  Save,
+  X,
+  Search,
+  Settings2,
+} from "lucide-react";
+import { useState, useMemo, useCallback, useRef, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { DataTable } from "@/components/common/data-table";
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
+import { useAppToast } from "@/components/common/toast";
+import { useWorkCategories } from "../hooks/useWorkCategories";
+import { useWorkCategoryColumns } from "../hooks/useWorkCategoryColumns";
 import type {
   WorkCategoryItem,
   WorkCategoryUpdateRequest,
-} from '@/types/categories';
-import type { DataTableConfig } from '@/components/common/data-table/types';
-import { TablePagination } from '@/components/common/table-pagination';
-import { ColumnVisibilityDialog } from '@/components/common/column-visibility-dialog';
-import { useDynamicHeight } from '@/hooks/useDynamicHeight';
+} from "@/types/categories";
+import type { DataTableConfig } from "@/components/common/data-table/types";
+import { ColumnVisibilityDialog } from "@/components/common/column-visibility-dialog";
+import { useDynamicHeight } from "@/hooks/useDynamicHeight";
 
 const WorkCategoriesPage = () => {
   const toast = useAppToast();
 
   // States
   const [page, setPage] = useState(0);
-  const [size, setSize] = useState(10);
-  const [searchQuery, setSearchQuery] = useState('');
+  const size = 20;
+  const [searchQuery, setSearchQuery] = useState("");
   const [modifiedRows, setModifiedRows] = useState<number[]>([]);
   const [editingData, setEditingData] = useState<
     Record<number, Partial<WorkCategoryItem>>
@@ -36,13 +43,14 @@ const WorkCategoriesPage = () => {
 
   // Sort States
   const [sorts, setSorts] = useState<
-    Array<{ field: string; direction: 'asc' | 'desc' }>
+    Array<{ field: string; direction: "asc" | "desc" }>
   >([]);
 
   // Hooks
   const {
     workCategories,
     loading,
+    loadingMore,
     error,
     metadata,
     createWorkCategory,
@@ -56,6 +64,26 @@ const WorkCategoriesPage = () => {
     sorts: sorts.length > 0 ? sorts : undefined,
   });
 
+  const hasMore = (page + 1) * size < metadata.total;
+  const observerTarget = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!hasMore || loading || loadingMore || workCategories.length === 0)
+      return;
+    const el = observerTarget.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) {
+          setPage((prev) => prev + 1);
+        }
+      },
+      { threshold: 0.1 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasMore, loading, loadingMore, workCategories.length]);
+
   // ======================================
   // HANDLERS
   // ======================================
@@ -64,22 +92,19 @@ const WorkCategoriesPage = () => {
     const newId = Math.min(...workCategories.map((wc) => wc.id), 0) - 1;
     const newWorkCategory: WorkCategoryItem = {
       id: newId,
-      name: '',
+      name: "",
       createdAt: new Date().toISOString(),
       comment: null,
     };
 
     setEditingData((prev) => ({ ...prev, [newId]: newWorkCategory }));
     setModifiedRows((prev) => [...prev, newId]);
-    toast.success(
-      "Янги қатор қўшилди",
-      "Маълумотларни тўлдиринг ва сақланг"
-    );
+    toast.success("Янги қатор қўшилди", "Маълумотларни тўлдиринг ва сақланг");
   }, [workCategories, toast]);
 
   const handleCellEdit = useCallback(
     (id: number | string, field: keyof WorkCategoryItem, value: any) => {
-      const numId = typeof id === 'string' ? parseInt(id) : id;
+      const numId = typeof id === "string" ? parseInt(id) : id;
 
       setEditingData((prev) => ({
         ...prev,
@@ -93,7 +118,7 @@ const WorkCategoriesPage = () => {
         setModifiedRows((prev) => [...prev, numId]);
       }
     },
-    [modifiedRows]
+    [modifiedRows],
   );
 
   const handleSaveRow = useCallback(
@@ -102,7 +127,7 @@ const WorkCategoriesPage = () => {
       const originalWorkCategory = workCategories.find((wc) => wc.id === id);
 
       if (!editedData) {
-        toast.error('Хатолик', "Ўзгаришлар топилмади");
+        toast.error("Хатолик", "Ўзгаришлар топилмади");
         return;
       }
 
@@ -110,7 +135,7 @@ const WorkCategoriesPage = () => {
 
       // Validation
       if (!mergedData.name?.trim()) {
-        toast.error('Хатолик', "Бўлим номи мажбурий");
+        toast.error("Хатолик", "Бўлим номи мажбурий");
         return;
       }
 
@@ -124,7 +149,7 @@ const WorkCategoriesPage = () => {
 
         const result = await createWorkCategory(createData);
         if (result.success) {
-          toast.success('Муваффақиятли', "Иш бўлими қўшилди");
+          toast.success("Муваффақиятли", "Иш бўлими қўшилди");
           setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
           setEditingData((prev) => {
             const newData = { ...prev };
@@ -132,7 +157,7 @@ const WorkCategoriesPage = () => {
             return newData;
           });
         } else {
-          toast.error('Хатолик', result.error || "Қўшишда хатолик");
+          toast.error("Хатолик", result.error || "Қўшишда хатолик");
         }
       } else {
         // Update existing work category
@@ -143,7 +168,7 @@ const WorkCategoriesPage = () => {
 
         const result = await updateWorkCategory(id, updateData);
         if (result.success) {
-          toast.success('Муваффақиятли', "Иш бўлими янгиланди");
+          toast.success("Муваффақиятли", "Иш бўлими янгиланди");
           setModifiedRows((prev) => prev.filter((rowId) => rowId !== id));
           setEditingData((prev) => {
             const newData = { ...prev };
@@ -151,11 +176,17 @@ const WorkCategoriesPage = () => {
             return newData;
           });
         } else {
-          toast.error('Хатолик', result.error || 'Янгилашда хатолик');
+          toast.error("Хатолик", result.error || "Янгилашда хатолик");
         }
       }
     },
-    [editingData, workCategories, createWorkCategory, updateWorkCategory, toast]
+    [
+      editingData,
+      workCategories,
+      createWorkCategory,
+      updateWorkCategory,
+      toast,
+    ],
   );
 
   const handleCancelEdit = useCallback(
@@ -171,54 +202,32 @@ const WorkCategoriesPage = () => {
         refetch();
       }
     },
-    [refetch]
+    [refetch],
   );
 
   const handleDeleteClick = useCallback(
     (id: number) => {
       if (id < 0) {
         handleCancelEdit(id);
-        toast.success("Ўчирилди", 'Янги қатор бекор қилинди');
+        toast.success("Ўчирилди", "Янги қатор бекор қилинди");
         return;
       }
       setDeleteDialog({ open: true, id });
     },
-    [handleCancelEdit, toast]
+    [handleCancelEdit, toast],
   );
 
   const confirmDelete = useCallback(async () => {
     if (deleteDialog.id) {
       const result = await deleteWorkCategory(deleteDialog.id);
       if (result.success) {
-        toast.success('Muvaffaqiyatli', `Ish bo'limi o'chirildi`);
+        toast.success("Muvaffaqiyatli", `Ish bo'limi o'chirildi`);
       } else {
-        toast.error('Хатолик', result.error || "Ўчиришда хатолик");
+        toast.error("Хатолик", result.error || "Ўчиришда хатолик");
       }
     }
     setDeleteDialog({ open: false });
   }, [deleteDialog.id, deleteWorkCategory, toast]);
-
-  //   const handleRowClick = useCallback(
-  //     (row: WorkCategoryItem) => {
-  //       // Agar row allaqachon edit mode'da bo'lsa, hech narsa qilma
-  //       if (modifiedRows.includes(row.id)) {
-  //         return;
-  //       }
-
-  //       // Agar yangi qator bo'lsa (id < 0), hech narsa qilma
-  //       if (row.id < 0) {
-  //         return;
-  //       }
-
-  //       // Qatorni edit mode'ga o'tkazish
-  //       setEditingData((prev) => ({
-  //         ...prev,
-  //         [row.id]: { ...row },
-  //       }));
-  //       setModifiedRows((prev) => [...prev, row.id]);
-  //     },
-  //     [modifiedRows]
-  //   );
 
   const handleRowClick = useCallback((row: WorkCategoryItem) => {
     setEditingData({
@@ -229,11 +238,11 @@ const WorkCategoriesPage = () => {
   }, []);
 
   const handleSortChange = useCallback(
-    (newSorts: Array<{ field: string; direction: 'asc' | 'desc' }>) => {
+    (newSorts: Array<{ field: string; direction: "asc" | "desc" }>) => {
       setSorts(newSorts);
       setPage(0); // Reset to first page when sorting changes
     },
-    []
+    [],
   );
 
   // Get display data
@@ -243,20 +252,20 @@ const WorkCategoriesPage = () => {
         const edited = editingData[workCategory.id];
         return edited ? { ...workCategory, ...edited } : workCategory;
       }),
-    [workCategories, editingData]
+    [workCategories, editingData],
   );
 
   const newRows = useMemo(
     () =>
       Object.entries(editingData)
         .filter(([id]) => Number(id) < 0)
-        .map(([id, data]) => ({ id: Number(id), ...data } as WorkCategoryItem)),
-    [editingData]
+        .map(([id, data]) => ({ id: Number(id), ...data }) as WorkCategoryItem),
+    [editingData],
   );
 
   const allDisplayData = useMemo(
     () => [...newRows, ...displayData],
-    [newRows, displayData]
+    [newRows, displayData],
   );
 
   // ======================================
@@ -267,38 +276,38 @@ const WorkCategoriesPage = () => {
     () => ({
       columns: [
         {
-          id: 'name',
-          label: 'Бўлим номи',
-          accessor: 'name',
+          id: "name",
+          label: "Бўлим номи",
+          accessor: "name",
           width: 30,
           editable: true,
           maxLength: 500,
           sortable: true,
         },
         {
-          id: 'createdAt',
-          label: 'Яратилган сана',
-          accessor: 'createdAt',
+          id: "createdAt",
+          label: "Яратилган сана",
+          accessor: "createdAt",
           width: 20,
           sortable: true,
           render: (value) => {
-            if (!value) return '-';
+            if (!value) return "-";
             const date = new Date(value);
             return (
               <span className="text-xs text-gray-600">
-                {date.toLocaleDateString('uz-UZ')}{' '}
-                {date.toLocaleTimeString('uz-UZ', {
-                  hour: '2-digit',
-                  minute: '2-digit',
+                {date.toLocaleDateString("uz-UZ")}{" "}
+                {date.toLocaleTimeString("uz-UZ", {
+                  hour: "2-digit",
+                  minute: "2-digit",
                 })}
               </span>
             );
           },
         },
         {
-          id: 'comment',
-          label: 'Изоҳ',
-          accessor: 'comment',
+          id: "comment",
+          label: "Изоҳ",
+          accessor: "comment",
           width: 40,
           editable: true,
           maxLength: 1000,
@@ -307,29 +316,29 @@ const WorkCategoriesPage = () => {
       ],
       actions: [
         {
-          label: 'Сақлаш',
+          label: "Сақлаш",
           icon: <Save size={16} className="text-green-600" />,
-          variant: 'default',
+          variant: "default",
           onClick: (row) => handleSaveRow(row.id),
           show: (row) => modifiedRows.includes(row.id),
         },
         {
-          label: 'Бекор қилиш',
+          label: "Бекор қилиш",
           icon: <X size={16} className="text-red-600" />,
-          variant: 'outline',
+          variant: "outline",
           onClick: (row) => handleCancelEdit(row.id),
           show: (row) => modifiedRows.includes(row.id),
         },
         {
           label: "Ўчириш",
           icon: <Trash2 size={16} className="text-red-600" />,
-          variant: 'destructive',
+          variant: "destructive",
           onClick: (row) => handleDeleteClick(row.id),
           show: (row) => !modifiedRows.includes(row.id),
         },
       ],
       enableSelection: false,
-      enablePagination: true,
+      enablePagination: false,
       itemsPerPage: size,
       onRowClick: handleRowClick,
       onSortChange: handleSortChange,
@@ -342,7 +351,7 @@ const WorkCategoriesPage = () => {
       handleRowClick,
       handleSortChange,
       size,
-    ]
+    ],
   );
 
   // Column visibility and order
@@ -360,7 +369,7 @@ const WorkCategoriesPage = () => {
     {
       minHeight: 400,
       topOffset: 0,
-    }
+    },
   );
 
   // ======================================
@@ -412,7 +421,10 @@ const WorkCategoriesPage = () => {
                 type="text"
                 placeholder="Қидириш..."
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setPage(0);
+                }}
                 className="pl-10 w-full"
               />
             </div>
@@ -438,17 +450,6 @@ const WorkCategoriesPage = () => {
               <Settings2 size={16} />
               Устунлар
             </Button>
-
-            <TablePagination
-              page={page}
-              size={size}
-              total={metadata.total}
-              onPageChange={setPage}
-              onSizeChange={(newSize) => {
-                setSize(newSize);
-                setPage(0);
-              }}
-            />
           </div>
         </div>
       </div>
@@ -472,6 +473,14 @@ const WorkCategoriesPage = () => {
           onColumnOrderChange={onColumnOrderChange}
           currentSorts={sorts}
         />
+        <div className="flex justify-center p-4">
+          {loadingMore && (
+            <Loader2 className="animate-spin h-6 w-6 text-[#635bff]" />
+          )}
+          {hasMore && !loadingMore && (
+            <div ref={observerTarget} className="h-4 w-full" />
+          )}
+        </div>
       </div>
 
       {visibleColumns.length > 0 && columnOrder.length > 0 && (
