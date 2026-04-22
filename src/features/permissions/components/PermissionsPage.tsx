@@ -79,7 +79,6 @@ const roles: RoleType[] = [
   'PTO',
   'ACCOUNTANT',
   'FOREMAN',
-  'CHIEF',
   'SUPPLIER',
   'WAREHOUSEMAN',
 ];
