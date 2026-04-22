@@ -2,9 +2,16 @@ import { useState, useEffect, useMemo, useRef } from "react";
 
 export function useInstrumentColumns(columns: Array<{ id: string }>) {
   const storageKey = "instruments-table-columns";
-  
+
   // Column IDs ni string sifatida saqlash (optimizatsiya uchun)
-  const columnIds = useMemo(() => columns.map((col) => col.id).sort().join(","), [columns]);
+  const columnIds = useMemo(
+    () =>
+      columns
+        .map((col) => col.id)
+        .sort()
+        .join(","),
+    [columns],
+  );
   const columnIdsRef = useRef<string>(columnIds);
 
   // Initial state ni to'g'ridan-to'g'ri localStorage dan yuklash
@@ -19,15 +26,21 @@ export function useInstrumentColumns(columns: Array<{ id: string }>) {
 
         // Faqat mavjud column ID'larni qabul qilamiz
         const validVisibleColumns = visibleColumns.filter((id) =>
-          columns.some((col) => col.id === id)
+          columns.some((col) => col.id === id),
         );
         const validColumnOrder = columnOrder.filter((id) =>
-          columns.some((col) => col.id === id)
+          columns.some((col) => col.id === id),
         );
 
         return {
-          visibleColumns: validVisibleColumns.length > 0 ? validVisibleColumns : columns.map((col) => col.id),
-          columnOrder: validColumnOrder.length > 0 ? validColumnOrder : columns.map((col) => col.id),
+          visibleColumns:
+            validVisibleColumns.length > 0
+              ? validVisibleColumns
+              : columns.map((col) => col.id),
+          columnOrder:
+            validColumnOrder.length > 0
+              ? validColumnOrder
+              : columns.map((col) => col.id),
         };
       }
     } catch (error) {
@@ -42,32 +55,43 @@ export function useInstrumentColumns(columns: Array<{ id: string }>) {
   };
 
   const initialState = getInitialState();
-  const [visibleColumns, setVisibleColumns] = useState<string[]>(initialState.visibleColumns);
-  const [columnOrder, setColumnOrder] = useState<string[]>(initialState.columnOrder);
+  const [visibleColumns, setVisibleColumns] = useState<string[]>(
+    initialState.visibleColumns,
+  );
+  const [columnOrder, setColumnOrder] = useState<string[]>(
+    initialState.columnOrder,
+  );
 
   // Column IDs o'zgarganda yoki saqlangan tartibda yetishmayotgan ustunlar bo'lsa state'ni yangilash
   useEffect(() => {
     const currentColumnIds = columns.map((col) => col.id);
-    const newVisibleColumns = visibleColumns.filter((id) =>
-      currentColumnIds.includes(id)
-    );
-    const newColumnOrder = columnOrder.filter((id) =>
-      currentColumnIds.includes(id)
-    );
-    const missingInVisible = currentColumnIds.filter(
-      (id) => !newVisibleColumns.includes(id)
-    );
+
+    // 1. Yangi ustunlarni aniqlash (State'da yo'q lekin prop'da bor)
     const missingInOrder = currentColumnIds.filter(
-      (id) => !newColumnOrder.includes(id)
+      (id) => !columnOrder.includes(id),
     );
 
-    if (missingInVisible.length > 0 || missingInOrder.length > 0) {
+    // 2. O'chirilgan ustunlarni aniqlash (State'da bor lekin prop'da yo'q)
+    const removedFromProp = columnOrder.filter(
+      (id) => !currentColumnIds.includes(id),
+    );
+
+    if (missingInOrder.length > 0 || removedFromProp.length > 0) {
       if (columnIds !== columnIdsRef.current) {
         columnIdsRef.current = columnIds;
       }
-      const updatedVisibleColumns = [...newVisibleColumns, ...missingInVisible];
-      const updatedColumnOrder =
-        missingInOrder.length > 0 ? currentColumnIds : newColumnOrder;
+
+      // Yangi tartibni shakllantirish
+      const updatedColumnOrder = [
+        ...columnOrder.filter((id) => currentColumnIds.includes(id)),
+        ...missingInOrder,
+      ];
+
+      // Visibility ni ham yangilaymiz
+      const updatedVisibleColumns = [
+        ...visibleColumns.filter((id) => currentColumnIds.includes(id)),
+        ...missingInOrder,
+      ];
 
       setVisibleColumns(updatedVisibleColumns);
       setColumnOrder(updatedColumnOrder);
@@ -75,11 +99,11 @@ export function useInstrumentColumns(columns: Array<{ id: string }>) {
       try {
         localStorage.setItem(
           `${storageKey}-visibility`,
-          JSON.stringify(updatedVisibleColumns)
+          JSON.stringify(updatedVisibleColumns),
         );
         localStorage.setItem(
           `${storageKey}-order`,
-          JSON.stringify(updatedColumnOrder)
+          JSON.stringify(updatedColumnOrder),
         );
       } catch (error) {
         console.error("Error saving column settings:", error);
@@ -91,34 +115,33 @@ export function useInstrumentColumns(columns: Array<{ id: string }>) {
 
   const handleVisibleColumnsChange = (newVisibleColumns: string[]) => {
     setVisibleColumns(newVisibleColumns);
-    
-    // Column order'ni ham yangilash - faqat visible column'larni saqlaymiz
-    // va ularning original pozitsiyalarini saqlaymiz
-    const originalOrder = columns.map((col) => col.id);
-    
-    // Har bir yangi visible column uchun uning original pozitsiyasini topamiz
-    const finalOrder: string[] = [];
-    const usedIds = new Set<string>();
-    
-    // Avval original order bo'yicha visible column'larni qo'shamiz
-    originalOrder.forEach((id) => {
-      if (newVisibleColumns.includes(id) && !usedIds.has(id)) {
-        finalOrder.push(id);
-        usedIds.add(id);
+
+    // Visibility o'zgarganda column order'ni o'zgartirmaymiz,
+    // chunki order barcha (yashirin va ko'rinadigan) ustunlarni o'z ichiga olishi kerak.
+    const currentColumnIds = columns.map((c) => c.id);
+    const missingInOrder = newVisibleColumns.filter(
+      (id) => !columnOrder.includes(id) && currentColumnIds.includes(id),
+    );
+
+    if (missingInOrder.length > 0) {
+      const updatedOrder = [...columnOrder, ...missingInOrder];
+      setColumnOrder(updatedOrder);
+
+      try {
+        localStorage.setItem(
+          `${storageKey}-order`,
+          JSON.stringify(updatedOrder),
+        );
+      } catch (e) {
+        console.error("Error saving order:", e);
       }
-    });
-    
-    setColumnOrder(finalOrder);
-    
+    }
+
     // localStorage ga saqlash
     try {
       localStorage.setItem(
         `${storageKey}-visibility`,
-        JSON.stringify(newVisibleColumns)
-      );
-      localStorage.setItem(
-        `${storageKey}-order`,
-        JSON.stringify(finalOrder)
+        JSON.stringify(newVisibleColumns),
       );
     } catch (error) {
       console.error("Error saving column settings:", error);
@@ -126,14 +149,19 @@ export function useInstrumentColumns(columns: Array<{ id: string }>) {
   };
 
   const handleColumnOrderChange = (newOrder: string[]) => {
-    setColumnOrder(newOrder);
-    
+    // Column Visibility dialogidan kelayotgan newOrder barcha ustunlarni o'z ichiga olmaydi (faqat visible bo'lganlarni yuborishi mumkin)
+    // Shuning uchun biz mavjud butun orderni saqlab qolgan holda, faqat ko'rinadiganlar tartibini yangilaymiz
+    const currentColumnIds = columns.map((c) => c.id);
+    const missingInNewOrder = currentColumnIds.filter(
+      (id) => !newOrder.includes(id),
+    );
+
+    const fullOrder = [...newOrder, ...missingInNewOrder];
+    setColumnOrder(fullOrder);
+
     // localStorage ga saqlash
     try {
-      localStorage.setItem(
-        `${storageKey}-order`,
-        JSON.stringify(newOrder)
-      );
+      localStorage.setItem(`${storageKey}-order`, JSON.stringify(fullOrder));
     } catch (error) {
       console.error("Error saving column order:", error);
     }
@@ -146,4 +174,3 @@ export function useInstrumentColumns(columns: Array<{ id: string }>) {
     onColumnOrderChange: handleColumnOrderChange,
   };
 }
-
