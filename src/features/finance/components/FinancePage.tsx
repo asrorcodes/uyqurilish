@@ -720,7 +720,12 @@ const FinancePage = () => {
           }
         }}
         onDelete={async (id) => {
-          await deleteTransaction(id);
+          const result = await deleteTransaction(id);
+          if (result.success) {
+            toast.success("Муваффақиятли", "Транзакция ўчирилди");
+          } else {
+            toast.error("Хатолик", result.error || "Ўчиришda хатолик юз берди");
+          }
           refetch();
         }}
         buildings={buildings}
@@ -744,6 +749,11 @@ const FinancePage = () => {
               if (refetchTags) {
                 refetchTags();
               }
+            } else {
+              toast.error(
+                "Хатолик",
+                result.error || "Янгиlashda xatolik yuz berdi",
+              );
             }
           } else {
             const result = await createTransaction(payload);
@@ -752,6 +762,11 @@ const FinancePage = () => {
               refetch();
               refetchTags();
               refetchSources();
+            } else {
+              toast.error(
+                "Хатолик",
+                result.error || "Qo'shishda xatolik yuz berdi",
+              );
             }
           }
         }}
