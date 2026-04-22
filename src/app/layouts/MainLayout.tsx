@@ -319,7 +319,10 @@ const MainLayout = memo(function MainLayout() {
         if (cancelled) return;
         const list = res.data ?? [];
         const planRest = (row: SelectionsResourceItem) =>
-          (row.planAmount ?? 0) - (row.usedAmount ?? 0);
+          Math.max(
+            0,
+            (row.planAmount ?? 0) - (row.usedAmount ?? 0) - (row.amount ?? 0),
+          );
         const items = list.map((row) => ({
           id: row.resourceTypeId,
           resourceTypeId: row.resourceTypeId,
