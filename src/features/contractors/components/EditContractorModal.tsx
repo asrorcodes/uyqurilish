@@ -1,29 +1,29 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery } from "@tanstack/react-query";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogFooter,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { PhoneNumberInput } from '@/components/common/phone-number-input';
-import { getMoneyTypes } from '../api/contractorsApi';
-import type { CreateContractorFormData } from './CreateContractorModal';
+} from "@/components/ui/select";
+import { PhoneNumberInput } from "@/components/common/phone-number-input";
+import { getMoneyTypes } from "../api/contractorsApi";
+import type { CreateContractorFormData } from "./CreateContractorModal";
 
 const EMPTY_FORM: CreateContractorFormData = {
-  name: '',
-  responsiblePerson: '',
-  phone: '',
+  name: "",
+  responsiblePerson: "",
+  phone: "",
   moneyTypeId: null,
 };
 
@@ -43,7 +43,7 @@ export const EditContractorModal = ({
   onSave,
 }: EditContractorModalProps) => {
   const { data: moneyTypesData } = useQuery({
-    queryKey: ['moneys/types'],
+    queryKey: ["moneys/types"],
     queryFn: getMoneyTypes,
     enabled: open,
   });
@@ -81,7 +81,7 @@ export const EditContractorModal = ({
             />
           </div>
           <div>
-            <Label htmlFor="edit-responsiblePerson">Контакт шахс</Label>
+            <Label htmlFor="edit-responsiblePerson">Контакт шахс *</Label>
             <Input
               id="edit-responsiblePerson"
               value={formData.responsiblePerson}
@@ -96,20 +96,22 @@ export const EditContractorModal = ({
             />
           </div>
           <div>
-            <Label htmlFor="edit-phone">Телефон</Label>
+            <Label htmlFor="edit-phone">Телефон *</Label>
             <PhoneNumberInput
               value={formData.phone}
               onChange={(value) =>
                 onFormDataChange({ ...formData, phone: value })
               }
               className="mt-1"
-              inputProps={{ placeholder: '+998 ...' }}
+              inputProps={{ placeholder: "+998 ..." }}
             />
           </div>
           <div>
             <Label htmlFor="edit-moneyTypeId">Пул тури *</Label>
             <Select
-              value={formData.moneyTypeId != null ? String(formData.moneyTypeId) : ''}
+              value={
+                formData.moneyTypeId != null ? String(formData.moneyTypeId) : ""
+              }
               onValueChange={(value) =>
                 onFormDataChange({
                   ...formData,
@@ -136,6 +138,12 @@ export const EditContractorModal = ({
           </Button>
           <Button
             onClick={onSave}
+            disabled={
+              !formData.name ||
+              !formData.responsiblePerson ||
+              !formData.phone ||
+              !formData.moneyTypeId
+            }
             className="bg-[#635bff] hover:bg-[#7200e0] text-white"
           >
             Сақлаш

@@ -421,7 +421,14 @@ export const BuildingDialog = ({
             </Button>
             <Button
               type="submit"
-              disabled={loading}
+              disabled={
+                loading ||
+                !formData.name ||
+                !formData.contractNumber ||
+                !formData.startDate ||
+                !formData.totalAmount ||
+                !formData.color
+              }
               className="bg-[#635bff] hover:bg-[#7200e0] text-white"
             >
               {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

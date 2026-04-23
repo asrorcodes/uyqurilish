@@ -286,7 +286,7 @@ export function MaterialDialog({
           </Button>
           <Button
             onClick={handleSubmit}
-            disabled={loading}
+            disabled={loading || !values.name || !values.code || !values.category || !values.unit}
             className="bg-[#635bff] text-white"
           >
             {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

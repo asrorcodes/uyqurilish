@@ -10,7 +10,7 @@ import { useAppToast } from "@/components/common/toast";
 import type { BuildingSection } from "../types";
 
 const LOOKUP_CACHE_TTL_MS = 5 * 60 * 1000;
-const WORK_TYPES_FETCH_SIZE = 10;
+const WORK_TYPES_FETCH_SIZE = 1000;
 
 let createWorkLookupCache: {
   categories: Array<{ id: number; name: string }>;
@@ -158,7 +158,11 @@ export function useCreateWorkForm({
   }, [open]);
 
   useEffect(() => {
-    setTempWorkTypes(workTypes.filter((w) => w.category_id === categoryId));
+    if (categoryId === undefined) {
+      setTempWorkTypes(workTypes);
+    } else {
+      setTempWorkTypes(workTypes.filter((w) => w.category_id === categoryId));
+    }
   }, [categoryId, workTypes]);
 
   useEffect(() => {

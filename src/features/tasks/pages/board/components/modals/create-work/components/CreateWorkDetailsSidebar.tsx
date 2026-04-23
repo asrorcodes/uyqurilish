@@ -32,7 +32,14 @@ export interface CreateWorkDetailsSidebarForm {
   workTypeOptions: { label: string; value: string }[];
   unitOptions: { label: string; value: string }[];
   categories: Array<{ id: number; name: string }>;
-  workTypes: Array<{ id: number; name: string; code: string; unit: string }>;
+  workTypes: Array<{
+    id: number;
+    name: string;
+    code: string;
+    unit: string;
+    category?: string;
+    category_id?: number;
+  }>;
   formatNumber: (v: number | null | undefined) => string;
   formatNumberDisplay: (v: number) => string;
   amountInputRef: React.RefObject<HTMLInputElement | null>;
@@ -173,6 +180,9 @@ export const CreateWorkDetailsSidebar = memo(function CreateWorkDetailsSidebar({
                 setWorkTypeName(wt.name);
                 setWorkCode(wt.code);
                 setUnit(wt.unit);
+                // Avtokategoriyalash
+                if (wt.category_id) setCategoryId(wt.category_id);
+                if (wt.category) setCategoryName(wt.category);
               } else {
                 setWorkTypeName(value);
               }
