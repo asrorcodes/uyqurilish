@@ -51,7 +51,7 @@ export const createEmployeesTableConfig = ({
         id: "fullName",
         label: "Ф.И.О",
         accessor: "fullName",
-        width: 15,
+        width: 25,
         editable: true,
         maxLength: 100,
         render: (value, row) => (
