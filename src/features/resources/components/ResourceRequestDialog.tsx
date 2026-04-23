@@ -270,7 +270,7 @@ export const ResourceRequestDialog = memo(
               <div
                 className={`text-xs text-gray-500 ${currentQty == 0 && "text-red-500"}`}
               >
-                {code}
+                {code.slice(0, 15)}
               </div>
             </td>
             <td

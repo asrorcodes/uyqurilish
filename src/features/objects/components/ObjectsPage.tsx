@@ -156,7 +156,7 @@ const ObjectsPage = () => {
   }, [loading]);
 
   // ========== Early return: loading / error ==========
-  if (isFirstLoad && loading && buildings.length === 0) {
+  if (isFirstLoad && loading && !buildings.length) {
     return <ObjectsPageLoadingState />;
   }
 
