@@ -202,6 +202,11 @@ const ChiefCreateModalComponent = ({
           <Button
             onClick={onCreate}
             className="bg-[#635bff] hover:bg-[#7200e0] text-white"
+            disabled={
+              !modalData.fullName ||
+              !modalData.phoneNumber ||
+              !modalData.jobTitle
+            }
           >
             {isEditing ? "Ўзгартириш" : "Қўшиш"}
           </Button>

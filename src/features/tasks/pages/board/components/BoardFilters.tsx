@@ -8,7 +8,7 @@ import { MultiSelectEditableCombobox } from "@/components/common/multi-select-ed
 import { WorkCategoryBoardMultiFilter } from "@/components/common/work-categories";
 import { useBrigadirsQuery } from "../hooks/useBoardFilters";
 import { useUserBuildings } from "@/hooks/common/useBuildings";
-import { useBuildingSection } from "@/hooks/common/useBuildingSection";
+import { useBuildingSectionV1 } from "@/hooks/common/useBuildingSection";
 
 export type ViewMode = "board" | "table";
 
@@ -103,7 +103,7 @@ export const BoardFilters = memo(
     }, [filters.buildingIds]);
 
     const { buildingSection: sections, loading: sectionsLoading } =
-      useBuildingSection(singleBuildingId ?? undefined);
+      useBuildingSectionV1(singleBuildingId ?? undefined);
 
     const { data: brigadirs = [] } = useBrigadirsQuery(
       undefined,

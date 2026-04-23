@@ -227,7 +227,8 @@ export const RequestMoneyDetailModal = ({
                       </th>
                       {!hidePayments && (
                         <th className="w-[160px] py-1 pe-2 text-center text-sm font-semibold">
-                          БЕРИЛАДИГАН СУММА
+                          БЕРИЛАДИГАН СУММА{" "}
+                          <label className="text-red-500">*</label>
                         </th>
                       )}
                     </tr>
@@ -375,7 +376,12 @@ export const RequestMoneyDetailModal = ({
               <Button
                 variant="default"
                 onClick={handleSavePayments}
-                disabled={saving || items.length === 0 || disableSave}
+                disabled={
+                  saving ||
+                  items.length === 0 ||
+                  disableSave ||
+                  Object.values(payments).every((v) => v === 0)
+                }
                 className="flex items-center text-white gap-2 bg-[#635bff] hover:bg-[#5548d9]"
               >
                 Сақлаш
