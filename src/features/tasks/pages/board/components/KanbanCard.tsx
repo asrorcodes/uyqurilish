@@ -153,7 +153,7 @@ export const KanbanCard = memo(
 
     return (
       <div
-        className={`group relative rounded-xl border border-transparent border-b-2 shadow-sm p-3 cursor-pointer transition-all hover:shadow-md hover:-translate-y-0.5 data-[dragging=true]:opacity-100 data-[dragging=true]:shadow-lg data-[dragging=true]:-translate-y-0.5 flex flex-col
+        className={`group relative rounded-xl border border-transparent border-b-2 shadow-sm p-3 cursor-pointer transition-all hover:shadow-md data-[dragging=true]:opacity-100 data-[dragging=true]:shadow-lg data-[dragging=true]:-translate-y-0.5 flex flex-col
           ${
             isCompleted
               ? "bg-green-50 border-b-green-300 hover:border-green-300"
