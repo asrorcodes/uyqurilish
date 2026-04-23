@@ -9,6 +9,7 @@ export type DataTableColumn<T> = {
   show?: (row: T) => boolean; // Qachon ko'rinsin
   sortable?: boolean; // Sort qilish mumkinmi
   footer?: (data: T[]) => React.ReactNode; // Footer render
+  resizable?: boolean;
 };
 
 export type DataTableAction<T> = {

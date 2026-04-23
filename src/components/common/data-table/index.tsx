@@ -194,40 +194,31 @@ export function DataTable<
   }, [columns, storageKey, externalVisibleColumns, externalColumnOrder]);
 
   // Get visible and ordered columns
-  // Faqat visibleColumns da bor column'larni ko'rsatamiz
   const displayColumns = useMemo(() => {
-    // Avval visible=false column'larni filter qilamiz
     const visibleConfigColumns = columns.filter((col) => col.visible !== false);
 
-    // Agar external visibleColumns berilgan bo'lsa, faqat ularni ko'rsatamiz
     if (externalVisibleColumns && externalVisibleColumns.length > 0) {
-      // Agar columnOrder ham berilgan bo'lsa, order bo'yicha ko'rsatamiz
       if (externalColumnOrder && externalColumnOrder.length > 0) {
         return externalColumnOrder
           .filter((id) => externalVisibleColumns.includes(id))
           .map((id) => visibleConfigColumns.find((col) => col.id === id))
           .filter((col): col is (typeof columns)[0] => col !== undefined);
       }
-      // Agar faqat visibleColumns berilgan bo'lsa, ularni ko'rsatamiz
       return visibleConfigColumns.filter((col) =>
         externalVisibleColumns.includes(col.id),
       );
     }
 
-    // Agar external state berilmagan bo'lsa, internal state'dan foydalanamiz
     if (!visibleColumns || visibleColumns.length === 0) {
-      // Agar visibleColumns bo'sh bo'lsa, barcha visible column'larni ko'rsatamiz
       return visibleConfigColumns;
     }
 
     if (!columnOrder || columnOrder.length === 0) {
-      // Agar columnOrder bo'sh bo'lsa, faqat visible column'larni ko'rsatamiz
       return visibleConfigColumns.filter((col) =>
         visibleColumns.includes(col.id),
       );
     }
 
-    // Faqat visible column'larni order bo'yicha ko'rsatamiz
     return columnOrder
       .filter((id) => visibleColumns.includes(id))
       .map((id) => visibleConfigColumns.find((col) => col.id === id))
@@ -240,49 +231,42 @@ export function DataTable<
     externalColumnOrder,
   ]);
 
-  // Initialize column widths - barcha column'lar uchun (yashirilganlar ham)
+  // Initialize column widths
   useEffect(() => {
     const saved = localStorage.getItem(storageKey);
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        // Saqlangan width'larni yuklaymiz, lekin yangi column'lar uchun default qo'shamiz
         const initialWidths: Record<string, number> = {};
         columns.forEach((col) => {
           if (parsed[col.id]) {
-            // Agar localStorage'da bor bo'lsa, uni ishlatamiz
             initialWidths[col.id] = parsed[col.id];
           } else {
-            // Agar localStorage'da yo'q bo'lsa, column'ning default width'ini ishlatamiz
-            // Agar column'da width berilgan bo'lsa, uni px ga convert qilamiz
-            // Agar width berilmagan bo'lsa, 150px default
             if (col.width) {
-              initialWidths[col.id] = (col.width / 100) * 1000; // Convert % to px
+              initialWidths[col.id] = (col.width / 100) * 1000;
             } else {
-              initialWidths[col.id] = 150; // Default 150px
+              initialWidths[col.id] = 150;
             }
           }
         });
         setColumnWidths(initialWidths);
         return;
       } catch (e) {
-        // Failed to parse saved widths, use defaults
+        // Failed to parse saved widths
       }
     }
 
-    // Agar localStorage'da yo'q bo'lsa, default widthlarni set qilamiz
     const initialWidths: Record<string, number> = {};
     columns.forEach((col) => {
       if (col.width) {
-        initialWidths[col.id] = (col.width / 100) * 1000; // Convert % to px
+        initialWidths[col.id] = (col.width / 100) * 1000;
       } else {
-        initialWidths[col.id] = 150; // Default 150px
+        initialWidths[col.id] = 150;
       }
     });
     setColumnWidths(initialWidths);
   }, [storageKey, columns]);
 
-  // Save widths - barcha column'lar uchun (yashirilganlar ham)
   const saveWidths = useCallback(
     (updates: Record<string, number>) => {
       setColumnWidths((prev) => {
@@ -294,7 +278,6 @@ export function DataTable<
     [storageKey],
   );
 
-  // Mouse move handler - must be defined before handleResizeStart
   const handleMouseMove = useCallback((e: MouseEvent) => {
     if (!resizingRef.current) return;
 
@@ -302,11 +285,8 @@ export function DataTable<
     const diff = e.clientX - startX;
     const MIN_WIDTH = 40;
 
-    // Yangi kenglik kamida 40px bo'lishini ta'minlaymiz
     const newWidth = Math.max(MIN_WIDTH, startWidth + diff);
 
-    // React state'ni o'zgartirmasdan, to'g'ridan-to'g'ri DOM'ni o'zgartiramiz
-    // Bu jadval qayta render bo'lishini va qotishni (lag) oldini oladi
     requestAnimationFrame(() => {
       if (!resizingRef.current) return;
       resizingRef.current.currentWidth = newWidth;
@@ -321,17 +301,18 @@ export function DataTable<
         ) as HTMLElement;
         if (col) col.style.width = `${newWidth}px`;
         if (th) th.style.width = `${newWidth}px`;
+
+        // Jadvalning umumiy kengligi style obyektida minWidth bilan boshqarilgani
+        // sababli to'g'ridan to'g'ri o'zgartirish shart emas.
       }
     });
   }, []);
 
-  // Mouse up handler - must be defined before handleResizeStart
   const handleMouseUp = useCallback(() => {
     if (resizingRef.current) {
       const { columnId, currentWidth } = resizingRef.current;
 
       if (currentWidth !== undefined) {
-        // State'ni faqat drag tugaganda bir marta yangilaymiz
         saveWidths({ [columnId]: currentWidth });
       }
       resizingRef.current = null;
@@ -341,13 +322,11 @@ export function DataTable<
     document.removeEventListener("mouseup", handleMouseUp);
   }, [handleMouseMove, saveWidths]);
 
-  // Start resize
   const handleResizeStart = useCallback(
     (e: React.MouseEvent, columnId: string) => {
       e.preventDefault();
       e.stopPropagation();
 
-      // Get current width or default from column config
       const column = columns.find((col) => col.id === columnId);
       const defaultWidth = column?.width ? (column.width / 100) * 1000 : 150;
       const currentWidth = columnWidths[columnId] || defaultWidth;
@@ -364,7 +343,6 @@ export function DataTable<
     [columns, columnWidths, handleMouseMove, handleMouseUp],
   );
 
-  // Cleanup
   useEffect(() => {
     return () => {
       document.removeEventListener("mousemove", handleMouseMove);
@@ -372,7 +350,6 @@ export function DataTable<
     };
   }, [handleMouseMove, handleMouseUp]);
 
-  // Window resize handler with throttling
   useEffect(() => {
     let timeoutId: ReturnType<typeof setTimeout>;
     const handleResize = () => {
@@ -381,7 +358,7 @@ export function DataTable<
         startTransition(() => {
           setWindowWidth(window.innerWidth);
         });
-      }, 150); // Throttle to 150ms
+      }, 150);
     };
 
     window.addEventListener("resize", handleResize, { passive: true });
@@ -391,7 +368,6 @@ export function DataTable<
     };
   }, []);
 
-  // Pagination - memoized
   const totalPages = useMemo(
     () => Math.ceil(data.length / itemsPerPage),
     [data.length, itemsPerPage],
@@ -444,7 +420,6 @@ export function DataTable<
     setEditingCell(null);
   }, []);
 
-  // Handle column sort
   const handleSort = useCallback(
     (columnId: string) => {
       if (!onSortChange) return;
@@ -458,17 +433,14 @@ export function DataTable<
       let newSorts: Array<{ field: string; direction: "asc" | "desc" }>;
 
       if (currentSort) {
-        // Toggle direction
         if (currentSort.direction === "asc") {
           newSorts = currentSorts.map((s) =>
             s.field === accessor ? { ...s, direction: "desc" as const } : s,
           );
         } else {
-          // Remove sort if clicking on desc
           newSorts = currentSorts.filter((s) => s.field !== accessor);
         }
       } else {
-        // Add new sort (asc by default)
         newSorts = [...currentSorts, { field: accessor, direction: "asc" }];
       }
 
@@ -479,7 +451,6 @@ export function DataTable<
     [columns, currentSorts, onSortChange],
   );
 
-  // Get sort icon for column
   const getSortIcon = (columnId: string) => {
     const column = columns.find((col) => col.id === columnId);
     if (!column || column.sortable === false) return null;
@@ -498,14 +469,10 @@ export function DataTable<
     return <ArrowDown size={14} className="text-blue-500" />;
   };
 
-  // Sidebar holatiga qarab table kengligini aniqlash - joriy ekran o'lchamiga moslashtirish
   const calculateMaxWidth = () => {
     if (fullWidth) return "100%";
-    // Sidebar kengligini hisoblaymiz (taxminiy)
     const sidebarWidth = sidebarState === "collapsed" ? 12 : 256;
-    // Joriy ekran kengligidan sidebar va padding ni ayiramiz
     const availableWidth = windowWidth - sidebarWidth;
-    // Minimum va maximum chegaralar
     const minWidth = 800;
     const maxCalculatedWidth = Math.max(
       minWidth,
@@ -520,19 +487,36 @@ export function DataTable<
         className="space-y-4 w-full"
         style={{ maxWidth: windowWidth >= 1600 ? calculateMaxWidth() : "100%" }}
       >
-        <div className="w-full rounded-md overflow-hidden">
+        <div className="w-full rounded-md overflow-x-auto">
           <div className="w-full align-middle">
             <Table
               ref={tableRef}
-              className="border-collapse w-full"
-              style={{ tableLayout: "fixed", width: "100%" }}
+              className="border-collapse"
+              style={{
+                tableLayout: "fixed",
+                width: "100%", // Jadval har doim 100% ni egallaydi
+                minWidth: (() => {
+                  // minWidth avvalgi qattiq width o'rniga ishlatiladi
+                  let total = 20; // # ustun
+                  if (enableSelection || enableFavorite) total += 40;
+                  displayColumns.forEach((col) => {
+                    const defaultWidth = col.width
+                      ? (col.width / 100) * 1000
+                      : 150;
+                    total += columnWidths[col.id] || defaultWidth;
+                  });
+                  if (actions.length > 0) total += 120;
+                  return `${total}px`;
+                })(),
+              }}
             >
               <colgroup>
                 <col style={{ width: "20px" }} />
                 {(enableSelection || enableFavorite) && (
                   <col style={{ width: "40px" }} />
                 )}
-                {displayColumns.map((col) => {
+                {displayColumns.map((col, index) => {
+                  const isLastDataCol = index === displayColumns.length - 1;
                   const defaultWidth = col.width
                     ? (col.width / 100) * 1000
                     : 150;
@@ -541,7 +525,10 @@ export function DataTable<
                       key={col.id}
                       data-col-id={col.id}
                       style={{
-                        width: `${columnWidths[col.id] || defaultWidth}px`,
+                        // Oxirgi ma'lumot ustuniga auto beramiz
+                        width: isLastDataCol
+                          ? "auto"
+                          : `${columnWidths[col.id] || defaultWidth}px`,
                       }}
                     />
                   );
@@ -570,7 +557,8 @@ export function DataTable<
                     </TableHead>
                   )}
 
-                  {displayColumns.map((col, _index) => {
+                  {displayColumns.map((col, index) => {
+                    const isLastDataCol = index === displayColumns.length - 1;
                     const defaultWidth = col.width
                       ? (col.width / 100) * 1000
                       : 150;
@@ -579,7 +567,10 @@ export function DataTable<
                         key={col.id}
                         className="border border-gray-200 font-bold text-left pl-3 relative select-none"
                         style={{
-                          width: `${columnWidths[col.id] || defaultWidth}px`,
+                          // Oxirgi ma'lumot ustuniga auto beramiz
+                          width: isLastDataCol
+                            ? "auto"
+                            : `${columnWidths[col.id] || defaultWidth}px`,
                         }}
                         title={col.label}
                       >
@@ -598,7 +589,8 @@ export function DataTable<
                               </button>
                             )}
                           </div>
-                          {col.resizable !== false && (
+                          {/* Oxirgi ustunda resizer ni yashiramiz */}
+                          {col.resizable !== false && !isLastDataCol && (
                             <div
                               onMouseDown={(e) => handleResizeStart(e, col.id)}
                               className="absolute right-0 top-0 bottom-0 flex items-center justify-center cursor-col-resize hover:bg-blue-100 transition-colors z-20 group"
@@ -644,7 +636,6 @@ export function DataTable<
                   </TableRow>
                 ) : (
                   currentData.map((row, index) => {
-                    // Optimize className calculation
                     const isModified = modifiedRows.includes(row.id);
                     const isSelected = selectedRows.includes(row.id);
                     const baseRowClassName =

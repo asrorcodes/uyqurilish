@@ -31,7 +31,7 @@ type DataTableProps<
   selectedRows?: (number | string)[];
   onToggleFavorite?: (id: number | string) => void;
   onCellEdit?: (id: number | string, field: keyof T, value: any) => void;
-  onExpand?: (id: number | string) => Promise<void> | void; // FIXED: Allow Promise<void>
+  onExpand?: (id: number | string) => Promise<void> | void;
   modifiedRows?: (number | string)[];
   className?: string;
   getChildRows?: (parentRow: T) => T[];
@@ -46,16 +46,11 @@ type DataTableProps<
   fullWidth?: boolean;
   onRowClick?: (row: T) => void;
   loading?: boolean;
-  /** Vertikal scroll balandligi — berilsa sarlavha (thead) scroll paytida qotib turadi */
   scrollHeight?: number | string;
-  /** Scroll ichidagi pastki kontent (masalan infinite scroll trigger) */
   footer?: React.ReactNode;
-  /**
-   * Katta ro‘yxat: brauzer off-screen qatorlarni kechiktiradi (content-visibility).
-   * To‘liq virtualizatsiya emas — kengaytirilgan qatorlar bilan ham ishlaydi.
-   */
   optimizeOffscreenRows?: boolean;
 };
+
 function findRowById<T extends { id: number | string; children?: T[] }>(
   data: T[],
   id: number | string,
@@ -105,11 +100,10 @@ export function DataTree<
     const sidebar = useSidebar();
     sidebarState = sidebar.state;
   } catch {
-    // useSidebar hook'i mavjud bo'lmasa (SidebarProvider ichida emas), default expanded
     sidebarState = "expanded";
   }
 
-  const [currentPage] = useState(1); // setCurrentPage is not used (pagination is disabled)
+  const [currentPage] = useState(1);
   const [editingCell, setEditingCell] = useState<{
     rowId: number | string;
     field: keyof T;
@@ -121,13 +115,11 @@ export function DataTree<
   );
   const tableRef = useRef<HTMLTableElement>(null);
 
-  // Column visibility and order state
   const [internalVisibleColumns, setInternalVisibleColumns] = useState<
     string[]
   >([]);
   const [internalColumnOrder, setInternalColumnOrder] = useState<string[]>([]);
 
-  // Use external state if provided, otherwise use internal state
   const visibleColumns = externalVisibleColumns ?? internalVisibleColumns;
   const columnOrder = externalColumnOrder ?? internalColumnOrder;
   const resizingRef = useRef<{
@@ -159,7 +151,6 @@ export function DataTree<
   useEffect(() => {
     const allColumnIds = columns.map((col) => col.id);
 
-    // Load from localStorage if available
     if (!externalVisibleColumns && !externalColumnOrder) {
       try {
         const savedVisibility = localStorage.getItem(
@@ -169,7 +160,6 @@ export function DataTree<
 
         if (savedVisibility) {
           const parsed = JSON.parse(savedVisibility);
-          // Filter to only include existing columns
           const validVisible = parsed.filter((id: string) =>
             allColumnIds.includes(id),
           );
@@ -182,7 +172,6 @@ export function DataTree<
 
         if (savedOrder) {
           const parsed = JSON.parse(savedOrder);
-          // Filter to only include existing columns
           const validOrder = parsed.filter((id: string) =>
             allColumnIds.includes(id),
           );
@@ -198,7 +187,6 @@ export function DataTree<
         setInternalColumnOrder(allColumnIds);
       }
     } else {
-      // If external state is provided, initialize internal state with defaults
       if (!externalVisibleColumns) {
         setInternalVisibleColumns(allColumnIds);
       }
@@ -210,16 +198,12 @@ export function DataTree<
 
   // Get visible and ordered columns
   const displayColumns = useMemo(() => {
-    // Agar external visibleColumns berilgan bo'lsa, faqat ularni ko'rsatamiz
     if (externalVisibleColumns && externalVisibleColumns.length > 0) {
-      // Faqat visibleColumns da bor column'larni olamiz
       const visible = columns.filter((col) =>
         externalVisibleColumns.includes(col.id),
       );
 
-      // Agar external columnOrder berilgan bo'lsa, shu tartibda ko'rsatamiz
       if (externalColumnOrder && externalColumnOrder.length > 0) {
-        // columnOrder tartibida visible column'larni qaytaramiz
         const ordered: typeof columns = [];
         externalColumnOrder.forEach((id) => {
           const col = visible.find((c) => c.id === id);
@@ -231,7 +215,6 @@ export function DataTree<
       return visible;
     }
 
-    // Agar external state berilmagan bo'lsa, internal state ishlatamiz
     if (visibleColumns.length > 0) {
       const visible = columns.filter((col) => visibleColumns.includes(col.id));
 
@@ -247,7 +230,6 @@ export function DataTree<
       return visible;
     }
 
-    // Default: barcha column'larni ko'rsatamiz
     return columns;
   }, [
     columns,
@@ -262,7 +244,6 @@ export function DataTree<
     const initialWidths: Record<string, number> = {};
     displayColumns.forEach((col) => {
       const defaultWidth = col.width ? col.width : 150;
-      // Load from localStorage if available
       try {
         const saved = localStorage.getItem(`${storageKey}-${col.id}`);
         if (saved) {
@@ -327,7 +308,6 @@ export function DataTree<
       const { columnId, currentWidth } = resizingRef.current;
 
       if (currentWidth !== undefined) {
-        // State'ni faqat drag tugaganda bir marta yangilaymiz
         setColumnWidths((prev) => {
           const newWidths = { ...prev, [columnId]: currentWidth };
           try {
@@ -389,12 +369,11 @@ export function DataTree<
 
   const toggleRowExpand = async (rowId: number | string) => {
     const row = findRowById(data, rowId);
-    if (row?.isResource) return; // YANGI: Resurslar uchun ochilishni bloklash
+    if (row?.isResource) return;
 
     setExpandedRows((prev) => {
       const isExpanded = prev.includes(rowId);
       if (!isExpanded && row && row.children === undefined) {
-        // onExpand async bo'lishi mumkin, lekin biz state'ni darhol yangilaymiz
         Promise.resolve(onExpand?.(rowId)).catch((err) => {
           console.error("Error expanding row:", err);
         });
@@ -414,13 +393,10 @@ export function DataTree<
     let newSorts: Array<{ field: string; direction: "asc" | "desc" }>;
 
     if (!existingSort) {
-      // Add new sort (ascending)
       newSorts = [{ field: accessor, direction: "asc" }];
     } else if (existingSort.direction === "asc") {
-      // Change to descending
       newSorts = [{ field: accessor, direction: "desc" }];
     } else {
-      // Remove sort
       newSorts = [];
     }
 
@@ -452,7 +428,7 @@ export function DataTree<
     parentIndex = 0,
   ): React.ReactElement[] | null => {
     const childRows = parentRow.children || [];
-    const hasPotentialChildren = !parentRow.isResource; // YANGI: Faqat isResource bo'lmaganlarda children bo'ladi
+    const hasPotentialChildren = !parentRow.isResource;
 
     if (
       expandedRows.includes(parentRow.id) &&
@@ -471,7 +447,6 @@ export function DataTree<
       ];
     }
 
-    // Agar sections yuklangan lekin bo'sh bo'lsa
     if (
       expandedRows.includes(parentRow.id) &&
       parentRow.children !== undefined &&
@@ -493,7 +468,7 @@ export function DataTree<
 
     return childRows.map((childRow, childIndex) => {
       const isExpanded = expandedRows.includes(childRow.id);
-      const hasChildren = !childRow.isResource; // YANGI: Resurslarda children yo'q
+      const hasChildren = !childRow.isResource;
       const isModified = modifiedRows.includes(childRow.id);
 
       return (
@@ -506,9 +481,6 @@ export function DataTree<
             } ${selectedRows.includes(childRow.id) ? "bg-blue-100" : ""} ${
               childRow.isFavorite ? "bg-amber-50" : ""
             }`}
-            style={{
-              backgroundColor: level > 0 ? undefined : undefined,
-            }}
           >
             <TableCell className="border border-gray-200 text-center font-medium">
               <div className="flex items-center justify-center">
@@ -534,11 +506,8 @@ export function DataTree<
             </TableCell>
 
             {displayColumns.map((col) => {
-              // Check if column should be shown for this row
               // @ts-ignore
-              if (col.show && !col.show(childRow)) {
-                return null;
-              }
+              if (col.show && !col.show(childRow)) return null;
 
               const cellValue = String(childRow[col.accessor] || "");
               const maxLength = col.maxLength || 50;
@@ -633,15 +602,10 @@ export function DataTree<
     });
   };
 
-  // Sidebar holatiga qarab table kengligini aniqlash - joriy ekran o'lchamiga moslashtirish
   const calculateMaxWidth = () => {
     if (fullWidth) return "100%";
-
-    // Sidebar kengligini hisoblaymiz (taxminiy)
     const sidebarWidth = sidebarState === "collapsed" ? 12 : 256;
-    // Joriy ekran kengligidan sidebar va padding ni ayiramiz
     const availableWidth = windowWidth - sidebarWidth;
-    // Minimum va maximum chegaralar
     const minWidth = 800;
     const maxCalculatedWidth = Math.max(
       minWidth,
@@ -673,18 +637,34 @@ export function DataTree<
               ref={tableRef}
               noWrapper={scrollHeight != null}
               className="border-collapse w-full overflow-x-auto"
-              style={{ tableLayout: "fixed", minWidth: "100%" }}
+              style={{
+                tableLayout: "fixed",
+                width: "100%", // Jadval 100% ni egallashi uchun
+                minWidth: (() => {
+                  let total = 60; // "#" ustunining kengligi
+                  displayColumns.forEach((col) => {
+                    const defaultWidth = col.width ? col.width : 150;
+                    total += columnWidths[col.id] || defaultWidth;
+                  });
+                  if (actions.length > 0) total += 120;
+                  return `${total}px`;
+                })(),
+              }}
             >
               <colgroup>
                 <col style={{ width: "60px" }} />
-                {displayColumns.map((col) => {
+                {displayColumns.map((col, index) => {
+                  const isLastDataCol = index === displayColumns.length - 1;
                   const defaultWidth = col.width ? col.width : 150;
                   return (
                     <col
                       key={col.id}
                       data-col-id={col.id}
                       style={{
-                        width: `${columnWidths[col.id] || defaultWidth}px`,
+                        // Oxirgi ma'lumot ustuni moslashuvchan bo'ladi
+                        width: isLastDataCol
+                          ? "auto"
+                          : `${columnWidths[col.id] || defaultWidth}px`,
                       }}
                     />
                   );
@@ -696,7 +676,8 @@ export function DataTree<
                   <TableHead className="border border-gray-200 text-center text-black font-bold ">
                     #
                   </TableHead>
-                  {displayColumns.map((col, _index) => {
+                  {displayColumns.map((col, index) => {
+                    const isLastDataCol = index === displayColumns.length - 1;
                     const defaultWidth = col.width ? col.width : 150;
                     return (
                       <TableHead
@@ -704,15 +685,17 @@ export function DataTree<
                         data-col-id={col.id}
                         className="border border-gray-200 font-bold text-black text-left pl-3 relative select-none"
                         style={{
-                          width: `${columnWidths[col.id] || defaultWidth}px`,
+                          // Oxirgi ma'lumot ustuni moslashuvchan bo'ladi
+                          width: isLastDataCol
+                            ? "auto"
+                            : `${columnWidths[col.id] || defaultWidth}px`,
                         }}
                       >
                         <div className="flex items-center justify-between pr-2">
                           <div className="flex items-center gap-2 flex-1 min-w-0">
                             <span className="truncate" title={col.label}>
                               {col.label}
-                            </span>{" "}
-                            {/* title qo'shish */}
+                            </span>
                             {col.sortable !== false && onSortChange && (
                               <button
                                 onClick={() => handleSort(col.id)}
@@ -723,16 +706,19 @@ export function DataTree<
                               </button>
                             )}
                           </div>
-                          <div
-                            onMouseDown={(e) => handleResizeStart(e, col.id)}
-                            className="absolute right-0 top-0 bottom-0 flex items-center justify-center w-3 cursor-col-resize hover:bg-blue-100 transition-colors z-10"
-                            style={{ userSelect: "none" }}
-                          >
-                            <GripVertical
-                              size={14}
-                              className="text-gray-400 hover:text-blue-500 transition-colors"
-                            />
-                          </div>
+                          {/* Oxirgi ustunda o'lcham o'zgartirgichni yashiramiz */}
+                          {col.resizable !== false && !isLastDataCol && (
+                            <div
+                              onMouseDown={(e) => handleResizeStart(e, col.id)}
+                              className="absolute right-0 top-0 bottom-0 flex items-center justify-center w-3 cursor-col-resize hover:bg-blue-100 transition-colors z-10"
+                              style={{ userSelect: "none" }}
+                            >
+                              <GripVertical
+                                size={14}
+                                className="text-gray-400 hover:text-blue-500 transition-colors"
+                              />
+                            </div>
+                          )}
                         </div>
                       </TableHead>
                     );
@@ -773,18 +759,19 @@ export function DataTree<
                 ) : (
                   currentData.map((row, index) => {
                     const isExpanded = expandedRows.includes(row.id);
-                    const hasPotentialChildren = !row.isResource; // YANGI: Faqat isResource bo'lmaganlarda children bo'ladi
+                    const hasPotentialChildren = !row.isResource;
                     const isModified = modifiedRows.includes(row.id);
 
                     return (
                       <React.Fragment key={row.id}>
                         <TableRow
                           className={`hover:bg-blue-50/50 border-b border-gray-200 font-semibold text-gray-900 bg-blue-50/30 ${
-                            // O'ZGARTIRILDI: bg-white dan bg-blue-50/30 ga
                             isModified ? "bg-yellow-50 hover:bg-yellow-100" : ""
                           } ${
                             selectedRows.includes(row.id) ? "bg-blue-50" : ""
-                          } ${(row as any).isFavorite ? "bg-amber-50" : ""} ${onRowClick ? "cursor-pointer" : ""}`}
+                          } ${(row as any).isFavorite ? "bg-amber-50" : ""} ${
+                            onRowClick ? "cursor-pointer" : ""
+                          }`}
                           onClick={() => onRowClick?.(row)}
                           style={
                             optimizeOffscreenRows
@@ -817,11 +804,8 @@ export function DataTree<
                           </TableCell>
 
                           {displayColumns.map((col) => {
-                            // Check if column should be shown for this row
                             // @ts-ignore
-                            if (col.show && !col.show(row)) {
-                              return null;
-                            }
+                            if (col.show && !col.show(row)) return null;
 
                             const cellValue = String(row[col.accessor] || "");
                             const maxLength = col.maxLength || 50;
@@ -901,7 +885,10 @@ export function DataTree<
                                       key={idx}
                                       size="sm"
                                       variant="ghost"
-                                      onClick={() => action.onClick(row)}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        action.onClick(row);
+                                      }}
                                       title={action.label}
                                       className="bg-transparent hover:bg-transparent text-black hover:text-blue-600 p-1"
                                     >
