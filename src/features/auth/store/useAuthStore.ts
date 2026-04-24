@@ -2,6 +2,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { authApi } from "../api/authApi";
+import { resetAuthRedirecting } from "@/shared/lib/axios";
 import { queryClient } from "@/lib/queryClient";
 import {
   clearPermissions,
@@ -60,6 +61,9 @@ export const useAuthStore = create<AuthState>()(
             loading: false,
             error: null,
           });
+
+          // Login muvaffaqiyatli — auth redirect flagini tozalash
+          resetAuthRedirecting();
         } catch (err: any) {
           console.error("Login error:", err);
           set({

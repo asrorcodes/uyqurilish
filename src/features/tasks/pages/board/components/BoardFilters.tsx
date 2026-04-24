@@ -53,6 +53,12 @@ export const BoardFilters = memo(
       return () => clearTimeout(timer);
     }, [localSearch, filters, onFiltersChange]);
 
+    const maxDate = useMemo(() => {
+      const date = new Date();
+      date.setMonth(date.getMonth() + 6);
+      return date.toISOString().split("T")[0];
+    }, []);
+
     const hasActiveFilters = useMemo(() => {
       const searchActive = localSearch.trim().length > 0;
       const buildingActive = (filters.buildingIds?.length ?? 0) > 0;
@@ -321,6 +327,7 @@ export const BoardFilters = memo(
             <Input
               type="date"
               value={filters.startDate || ""}
+              max={filters.endDate || maxDate}
               onChange={(e) =>
                 updateFilter("startDate", e.target.value || null)
               }
@@ -336,6 +343,7 @@ export const BoardFilters = memo(
             <Input
               type="date"
               value={filters.endDate || ""}
+              max={maxDate}
               onChange={(e) => updateFilter("endDate", e.target.value || null)}
               className="h-9 text-sm"
             />

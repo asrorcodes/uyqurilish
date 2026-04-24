@@ -91,6 +91,9 @@ const InventoryHistoryPage = () => {
             {fmtDate(value)}
           </span>
         ),
+        footer: (_data: InventoryHistoryItem[]) => (
+          <div className="font-bold">Жами:</div>
+        ),
       },
       {
         id: "resourceType",
@@ -171,6 +174,11 @@ const InventoryHistoryPage = () => {
           <span className="text-sm font-semibold text-gray-900 text-right block">
             {fmt(value)}
           </span>
+        ),
+        footer: (data: InventoryHistoryItem[]) => (
+          <div className="font-bold" title={fmt(data.reduce((sum, item) => sum + (item.total || 0), 0))}>
+            {fmt(data.reduce((sum, item) => sum + (item.total || 0), 0))}
+          </div>
         ),
       },
       {

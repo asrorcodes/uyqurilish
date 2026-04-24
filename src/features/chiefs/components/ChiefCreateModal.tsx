@@ -102,7 +102,9 @@ const ChiefCreateModalComponent = ({
           <div className="grid grid-cols-1 gap-4">
             {/* Объектлар */}
             <div>
-              <Label htmlFor="buildings">Объектлар</Label>
+              <Label htmlFor="buildings">
+                Объектлар <span className="text-red-500">*</span>
+              </Label>
               <div className="mt-1">
                 <MultiSelectEditableCombobox
                   values={modalData.buildingIds.map((id) => String(id))}
@@ -205,7 +207,8 @@ const ChiefCreateModalComponent = ({
             disabled={
               !modalData.fullName ||
               !modalData.phoneNumber ||
-              !modalData.jobTitle
+              !modalData.jobTitle ||
+              !modalData.buildingIds.length
             }
           >
             {isEditing ? "Ўзгартириш" : "Қўшиш"}
