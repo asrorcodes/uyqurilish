@@ -78,24 +78,72 @@ const BuildingDetailPage = () => {
   const [showPtoLogoutDialog, setShowPtoLogoutDialog] = useState(false);
   const [activePtoTab, setActivePtoTab] = useState<
     "sections" | "board" | "work-plan" | "resources" | "reports" | "documents"
-  >("reports");
+  >(() => {
+    const validTabs = [
+      "board",
+      "resources",
+      "sections",
+      "work-plan",
+      "reports",
+      "documents",
+    ];
+    const resourceSubTabs = ["material", "instrument", "technique"];
+
+    // 1. URL dan o'qish
+    const tab = new URLSearchParams(window.location.search).get("tab");
+    const mappedFromUrl = resourceSubTabs.includes(tab ?? "")
+      ? "resources"
+      : tab;
+    if (mappedFromUrl && validTabs.includes(mappedFromUrl))
+      return mappedFromUrl as
+        | "sections"
+        | "board"
+        | "work-plan"
+        | "resources"
+        | "reports"
+        | "documents";
+
+    // 2. sessionStorage dan o'qish
+    const saved = sessionStorage.getItem(
+      `building-active-tab-${new URLSearchParams(window.location.search).get("buildingId") || id}`,
+    );
+    if (saved && validTabs.includes(saved))
+      return saved as
+        | "sections"
+        | "board"
+        | "work-plan"
+        | "resources"
+        | "reports"
+        | "documents";
+
+    return "reports";
+  });
 
   const buildingId = id ? parseInt(id) : null;
 
-  // PTO: URL ?tab=board yoki ?tab=resources dan active tab ni sinxronlash
+  // Faol tabni sessionStorage ga saqlash
+  useEffect(() => {
+    if (id) {
+      sessionStorage.setItem(`building-active-tab-${id}`, activePtoTab);
+    }
+  }, [activePtoTab, id]);
+
+  // PTO: URL ?tab= dan active tab ni sinxronlash (faqat to'g'ridan-to'g'ri URL o'tishda)
   useEffect(() => {
     if ((!isPTO && !isAccountant && !isAdmin) || !id) return;
     const tab = searchParams.get("tab");
+    const resourceSubTabs = ["material", "instrument", "technique"];
+    const mapped = resourceSubTabs.includes(tab ?? "") ? "resources" : tab;
     if (
-      tab === "board" ||
-      tab === "resources" ||
-      tab === "sections" ||
-      tab === "work-plan" ||
-      tab === "reports" ||
-      tab === "documents"
+      mapped === "board" ||
+      mapped === "resources" ||
+      mapped === "sections" ||
+      mapped === "work-plan" ||
+      mapped === "reports" ||
+      mapped === "documents"
     ) {
       setActivePtoTab(
-        tab as
+        mapped as
           | "sections"
           | "board"
           | "work-plan"
@@ -104,7 +152,7 @@ const BuildingDetailPage = () => {
           | "documents",
       );
     }
-  }, [isPTO, id, searchParams]);
+  }, [isPTO, isAccountant, isAdmin, id, searchParams]);
 
   // States
   const [sections, setSections] = useState<BuildingSection[]>([]);
@@ -384,7 +432,11 @@ const BuildingDetailPage = () => {
                         ? "bg-[#635bff] text-white border-2 border-[#635bff] hover:bg-[#5548e6] hover:border-[#5548e6] hover:text-white shadow-sm"
                         : "border-gray-200 hover:bg-gray-50 hover:border-gray-300",
                     )}
-                    onClick={() => setActivePtoTab("sections")}
+                    onClick={() => {
+                      setActivePtoTab("sections");
+                      if (id)
+                        setSearchParams({ tab: "sections", buildingId: id });
+                    }}
                   >
                     <Folder className="size-4" />
                     Бўлимлар
@@ -406,9 +458,7 @@ const BuildingDetailPage = () => {
                         onClick={() => {
                           setActivePtoTab("board");
                           if (id) {
-                            navigate(`/objects/${id}?buildingId=${id}`, {
-                              replace: true,
-                            });
+                            setSearchParams({ tab: "board", buildingId: id });
                           }
                         }}
                       >
