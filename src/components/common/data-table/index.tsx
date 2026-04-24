@@ -497,7 +497,7 @@ export function DataTable<
                 width: "100%", // Jadval har doim 100% ni egallaydi
                 minWidth: (() => {
                   // minWidth avvalgi qattiq width o'rniga ishlatiladi
-                  let total = 20; // # ustun
+                  let total = 48; // # ustun
                   if (enableSelection || enableFavorite) total += 40;
                   displayColumns.forEach((col) => {
                     const defaultWidth = col.width
@@ -511,7 +511,7 @@ export function DataTable<
               }}
             >
               <colgroup>
-                <col style={{ width: "20px" }} />
+                <col style={{ width: "48px" }} />
                 {(enableSelection || enableFavorite) && (
                   <col style={{ width: "40px" }} />
                 )}
@@ -537,7 +537,7 @@ export function DataTable<
               </colgroup>
               <TableHeader>
                 <TableRow className="bg-gray-100">
-                  <TableHead className="border border-gray-200 text-center font-bold text-black">
+                  <TableHead className="w-12 border border-gray-200 text-center font-bold text-black">
                     #
                   </TableHead>
 
@@ -662,7 +662,7 @@ export function DataTable<
                         }}
                         className={finalRowClassName}
                       >
-                        <TableCell className="border border-gray-200 text-center font-medium">
+                        <TableCell className="w-12 border border-gray-200 text-center font-medium">
                           {(currentPage - 1) * itemsPerPage + index + 1}
                         </TableCell>
 
