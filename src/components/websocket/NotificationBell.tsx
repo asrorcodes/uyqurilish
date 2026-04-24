@@ -143,7 +143,30 @@ export const NotificationBell = memo(function NotificationBell() {
           {tab === "unread" && unreadCount > 0 && (
             <button
               type="button"
-              onClick={markAllRead}
+              onClick={async () => {
+                await markAllRead();
+                // History cache dagi barcha notificationlarni read: true qilish
+                queryClient.setQueryData(
+                  ["notifications", "history"],
+                  (old: any) => {
+                    if (!old?.pages) return old;
+                    return {
+                      ...old,
+                      pages: old.pages.map((page: any) => ({
+                        ...page,
+                        data: (page.data ?? []).map((n: any) => ({
+                          ...n,
+                          read: true,
+                        })),
+                      })),
+                    };
+                  },
+                );
+                // History tabni yangilash uchun qayta yuklash
+                void queryClient.invalidateQueries({
+                  queryKey: ["notifications", "history"],
+                });
+              }}
               className="text-xs text-blue-600 hover:underline"
             >
               Ҳаммаси ўқилган
