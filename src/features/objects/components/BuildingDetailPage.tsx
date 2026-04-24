@@ -1,4 +1,11 @@
-import { useState, useEffect, useCallback, lazy, Suspense } from "react";
+import {
+  useState,
+  useEffect,
+  useCallback,
+  lazy,
+  Suspense,
+  useRef,
+} from "react";
 import {
   useParams,
   useNavigate,
@@ -33,6 +40,7 @@ import {
   getBuildingSectionsByBuildingId,
   createBuildingSection,
   updateBuildingSection,
+  deleteBuildingSection,
   type BuildingSectionCreateRequest,
   type BuildingSectionUpdateRequest,
 } from "@/shared/common/buildingSectionApi";
@@ -157,6 +165,9 @@ const BuildingDetailPage = () => {
   // States
   const [sections, setSections] = useState<BuildingSection[]>([]);
   const [sectionsLoading, setSectionsLoading] = useState(false);
+  const observerRef = useRef<IntersectionObserver | null>(null);
+  const [page, setPage] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
   const [sectionDialogOpen, setSectionDialogOpen] = useState(false);
   const [editingSection, setEditingSection] = useState<BuildingSection | null>(
     null,
@@ -204,34 +215,72 @@ const BuildingDetailPage = () => {
     loadBuilding();
   }, [loadBuilding]);
 
-  const loadSections = useCallback(async () => {
-    if (!buildingId) return;
-    setSectionsLoading(true);
-    try {
-      const response = await getBuildingSectionsByBuildingId(buildingId);
-      setSections(response.data || []);
-    } catch (error) {
-      console.error("Error loading sections:", error);
-      toast.error("Хатолик", "Бўлимларни юклашда хатолик");
-    } finally {
-      setSectionsLoading(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [buildingId]);
+  const loadSections = useCallback(
+    async (resetFlag: any = false) => {
+      if (!buildingId) return;
+      const reset = resetFlag === true;
+      const targetPage = reset ? 0 : page;
+
+      if (reset) setSectionsLoading(true);
+
+      try {
+        const response = await getBuildingSectionsByBuildingId(
+          buildingId,
+          targetPage,
+          10,
+        );
+        const resData = response.data || [];
+
+        if (reset) {
+          setSections(resData);
+        } else {
+          setSections((prev) => [...prev, ...resData]);
+        }
+
+        setHasMore(resData.length === 10);
+        setPage(targetPage + 1);
+      } catch (error) {
+        console.error("Error loading sections:", error);
+        toast.error("Хатолик", "Бўлимларни юклашда хатолик");
+      } finally {
+        if (reset) setSectionsLoading(false);
+      }
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    },
+    [buildingId, page],
+  );
+
+  const lastElementRef = useCallback(
+    (node: HTMLDivElement) => {
+      if (sectionsLoading) return;
+      if (observerRef.current) observerRef.current.disconnect();
+
+      observerRef.current = new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting && hasMore) {
+          loadSections(false);
+        }
+      });
+
+      if (node) observerRef.current.observe(node);
+    },
+    [sectionsLoading, hasMore, loadSections],
+  );
 
   // Load sections
   useEffect(() => {
     if (buildingId) {
-      loadSections();
+      loadSections(true);
     }
-  }, [buildingId, loadSections]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [buildingId]);
 
   // Reload sections when returning to the sections tab
   useEffect(() => {
     if (activePtoTab === "sections" && buildingId) {
-      loadSections();
+      loadSections(true);
     }
-  }, [activePtoTab, buildingId, loadSections]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activePtoTab, buildingId]);
 
   const handleAddSection = () => {
     setEditingSection(null);
@@ -569,24 +618,45 @@ const BuildingDetailPage = () => {
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
                 </div>
               ) : sections.length > 0 ? (
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-                  {sections.map((section) => (
-                    <BuildingSectionCard
-                      key={section.id}
-                      section={section}
-                      isAccountant={isAccountant}
-                      onEdit={handleEditSection}
-                      onUploadSuccess={loadSections}
-                      onClick={() => {
-                        if (!isAccountant) {
-                          navigate(
-                            `/objects/${buildingId}/sections/${section.id}`,
-                          );
-                        }
-                      }}
-                    />
-                  ))}
-                </div>
+                <>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                    {sections.map((section, index) => {
+                      const CardComponent = (
+                        <BuildingSectionCard
+                          section={section}
+                          isAccountant={isAccountant}
+                          onEdit={handleEditSection}
+                          onUploadSuccess={() => loadSections(true)}
+                          onPreviewImage={(url, name) => {
+                            setPreviewImage(url);
+                            setPreviewImageName(name);
+                          }}
+                          onClick={() => {
+                            if (!isAccountant) {
+                              navigate(
+                                `/objects/${buildingId}/sections/${section.id}`,
+                              );
+                            }
+                          }}
+                        />
+                      );
+
+                      if (sections.length === index + 1) {
+                        return (
+                          <div ref={lastElementRef} key={section.id}>
+                            {CardComponent}
+                          </div>
+                        );
+                      }
+                      return <div key={section.id}>{CardComponent}</div>;
+                    })}
+                  </div>
+                  {!sectionsLoading && hasMore && sections.length > 0 && (
+                    <div className="text-center py-4">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+                    </div>
+                  )}
+                </>
               ) : (
                 <div className="text-center py-8 text-gray-500">
                   Бўлимлар топилмади
@@ -725,6 +795,20 @@ const BuildingDetailPage = () => {
           setSectionDialogOpen(false);
           setEditingSection(null);
         }}
+        onDelete={async (sectionId) => {
+          try {
+            await deleteBuildingSection(sectionId);
+            toast.success("Муваффақиятли", "Бўлим ўчирилди");
+            await loadSections(true);
+            return { success: true };
+          } catch (error: any) {
+            toast.error(
+              "Хатолик",
+              error?.response?.data?.message || "Ўчиришда хатолик",
+            );
+            return { success: false, error: error?.response?.data?.message };
+          }
+        }}
         onSubmit={async (data) => {
           if (!buildingId)
             return { success: false, error: "Building ID топилмади" };
@@ -757,7 +841,7 @@ const BuildingDetailPage = () => {
               await createBuildingSection(createData);
               toast.success("Муваффақиятли", "Bo'lim qo'shildi");
             }
-            await loadSections();
+            await loadSections(true);
             return { success: true };
           } catch (error: any) {
             console.error("Section save error:", error);
