@@ -32,6 +32,7 @@ import type {
 import type { DataTableConfig } from "@/components/common/data-table/types";
 import { ColumnVisibilityDialog } from "@/components/common/column-visibility-dialog";
 import { useDynamicHeight } from "@/hooks/useDynamicHeight";
+import { useDebounce } from "@/hooks/useDebounce";
 
 const WorkTypesPage = () => {
   const toast = useAppToast();
@@ -39,6 +40,7 @@ const WorkTypesPage = () => {
   // States
   const size = 20;
   const [searchQuery, setSearchQuery] = useState("");
+  const debouncedSearchQuery = useDebounce(searchQuery, 500);
   const [filterCategoryId, setFilterCategoryId] = useState<number | undefined>(
     undefined,
   );
@@ -76,7 +78,7 @@ const WorkTypesPage = () => {
     type: "WORK",
     categoryId: filterCategoryId,
     unitIds: filterUnitIds.length > 0 ? filterUnitIds : undefined,
-    search: searchQuery || undefined,
+    search: debouncedSearchQuery || undefined,
     sorts: sorts.length > 0 ? sorts : undefined,
   });
 
@@ -568,30 +570,8 @@ const WorkTypesPage = () => {
   // RENDER
   // ======================================
 
-  if (loading && workTypes.length === 0) {
-    return (
-      <div className="w-full h-96 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Юкланмоқда...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="w-full h-96 flex items-center justify-center">
-        <div className="text-center text-red-600">
-          <p className="text-lg font-semibold mb-2">Хатолик юз берди</p>
-          <p>{error}</p>
-          <Button onClick={refetch} className="mt-4">
-            Қайта юклаш
-          </Button>
-        </div>
-      </div>
-    );
-  }
+  //   );
+  // }
 
   return (
     <div className="w-full flex flex-col">
@@ -625,10 +605,10 @@ const WorkTypesPage = () => {
             }}
           >
             <SelectTrigger>
-              <SelectValue placeholder="Барча бўлимлар" />
+              <SelectValue placeholder="Категориялар" />
             </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Барча бўлимлар</SelectItem>
+            <SelectContent className="max-h-[400px] overflow-y-auto">
+              <SelectItem value="all">Категориялар</SelectItem>
               {categories.map((category) => (
                 <SelectItem key={category.id} value={String(category.id)}>
                   {category.name}
@@ -675,7 +655,23 @@ const WorkTypesPage = () => {
         className="overflow-y-auto overflow-x-hidden flex-shrink-0"
         style={{ height: tableHeight }}
       >
-        <div className="overflow-auto border rounded-md h-full">
+        <div className="overflow-auto border rounded-md h-full relative">
+          {loading && workTypes.length === 0 ? (
+            <div className="absolute inset-0 flex items-center justify-center bg-white bg-opacity-80 z-20">
+              <div className="text-center">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+                <p className="text-gray-600">Юкланмоқда...</p>
+              </div>
+            </div>
+          ) : error ? (
+            <div className="absolute inset-0 flex items-center justify-center bg-white z-20">
+              <div className="text-center text-red-600 p-4">
+                <p className="text-lg font-semibold mb-2">Хатолик юз берди</p>
+                <p className="mb-4">{error}</p>
+                <Button onClick={refetch}>Қайта юклаш</Button>
+              </div>
+            </div>
+          ) : null}
           <DataTable
             data={allDisplayData}
             config={tableConfig}

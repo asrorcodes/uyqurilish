@@ -90,6 +90,11 @@ const WorkPlanFiltersInner = ({
   hideSectionFilter = false,
 }: WorkPlanFiltersProps) => {
   const [dateRangeOpen, setDateRangeOpen] = useState(false);
+  const maxDate = useMemo(() => {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    return tomorrow.toISOString().split("T")[0];
+  }, []);
 
   // Date range display text
   const dateRangeDisplay = useMemo(() => {
@@ -213,6 +218,7 @@ const WorkPlanFiltersInner = ({
                   <Input
                     type="date"
                     value={filterFrom}
+                    max={filterTo || maxDate}
                     onChange={(e) => onFilterFromChange(e.target.value)}
                     className="h-9 text-xs w-[150px]"
                   />
@@ -223,6 +229,7 @@ const WorkPlanFiltersInner = ({
                   <Input
                     type="date"
                     value={filterTo}
+                    max={maxDate}
                     onChange={(e) => onFilterToChange(e.target.value)}
                     className="h-9 text-xs w-[150px]"
                   />

@@ -74,6 +74,11 @@ const ChiefFiltersComponent = forwardRef<HTMLDivElement, ChiefFiltersProps>(
     ref,
   ) => {
     const [dateRangeOpen, setDateRangeOpen] = useState(false);
+    const maxDate = useMemo(() => {
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      return tomorrow.toISOString().split("T")[0];
+    }, []);
     const dateRangeDisplay = useMemo(() => {
       if (filterFrom && filterTo) return `${filterFrom} - ${filterTo}`;
       if (filterFrom) return `${filterFrom} дан`;
@@ -174,6 +179,7 @@ const ChiefFiltersComponent = forwardRef<HTMLDivElement, ChiefFiltersProps>(
                       <Input
                         type="date"
                         value={filterFrom}
+                        max={filterTo || maxDate}
                         onChange={(e) => onFilterFromChange(e.target.value)}
                         className="h-9 text-xs w-[150px]"
                       />
@@ -184,6 +190,7 @@ const ChiefFiltersComponent = forwardRef<HTMLDivElement, ChiefFiltersProps>(
                       <Input
                         type="date"
                         value={filterTo}
+                        max={maxDate}
                         onChange={(e) => onFilterToChange(e.target.value)}
                         className="h-9 text-xs w-[150px]"
                       />

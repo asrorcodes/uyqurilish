@@ -11,23 +11,13 @@ export const BuildingStatsHeader = ({
   building,
   className,
 }: BuildingStatsHeaderProps) => {
-  const formatCurrency = (amount: number, moneyType: string) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: moneyType === "USD" ? "USD" : "UZS",
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(amount);
-  };
-
   const formatDate = (dateString: string) => {
     if (!dateString) return "";
     const date = new Date(dateString);
-    return date.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    });
+    const day = date.getDate();
+    const year = date.getFullYear();
+    const month = date.toLocaleDateString("ru-RU", { month: "long" });
+    return `${day}-${month} ${year}`;
   };
 
   const safeCompletionPercent = useMemo(() => {
@@ -56,10 +46,11 @@ export const BuildingStatsHeader = ({
         <div>
           <p className="text-sm text-gray-600 mb-1">Жами</p>
           <p className="font-medium text-gray-900">
-            {formatCurrency(
-              building.totalValue || 0,
-              building.totalAmountMoney || "UZS",
-            )}
+            {(building.totalValue || 0).toLocaleString("en-US", {
+              minimumFractionDigits: 0,
+              maximumFractionDigits: 0,
+            })}{" "}
+            {building.totalAmountMoney || "UZS"}
           </p>
         </div>
         <div>
