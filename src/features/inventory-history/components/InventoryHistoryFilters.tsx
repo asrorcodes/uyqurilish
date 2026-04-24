@@ -1,6 +1,7 @@
 import { Search, X, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useMemo } from "react";
 import { MultiSelectEditableCombobox } from "@/components/common/multi-select-editable-combobox";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 
@@ -44,6 +45,11 @@ export const InventoryHistoryFilters = ({
   const { user } = useAuthStore();
   const isAdmin = user?.roles?.includes("ADMIN");
   const isWarehouseman = user?.roles?.includes("WAREHOUSEMAN");
+  const maxDate = useMemo(() => {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    return tomorrow.toISOString().split("T")[0];
+  }, []);
 
   return (
     <div className="bg-white border-b shadow-sm pb-1">
@@ -66,6 +72,7 @@ export const InventoryHistoryFilters = ({
             <Input
               type="date"
               value={filterFrom}
+              max={filterTo || maxDate}
               onChange={(e) => onFilterFromChange(e.target.value)}
               className="h-9 text-xs w-[140px]"
               title="Дан"
@@ -74,6 +81,7 @@ export const InventoryHistoryFilters = ({
             <Input
               type="date"
               value={filterTo}
+              max={maxDate}
               onChange={(e) => onFilterToChange(e.target.value)}
               className="h-9 text-xs w-[140px]"
               title="Гача"

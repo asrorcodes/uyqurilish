@@ -24,7 +24,7 @@ import {
 import { TablePagination } from "@/components/common/table-pagination";
 import { MultiSelectEditableCombobox } from "@/components/common/multi-select-editable-combobox";
 import type { TagItem } from "../types/index";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 
 interface FinanceFiltersProps {
   search: string;
@@ -93,6 +93,11 @@ export const FinanceFilters = ({
   onExportExcelClick,
 }: FinanceFiltersProps) => {
   const [dateRangeOpen, setDateRangeOpen] = useState(false);
+  const maxDate = useMemo(() => {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    return tomorrow.toISOString().split("T")[0];
+  }, []);
 
   const formatDate = (dateString: string) => {
     if (!dateString) return "";
@@ -152,6 +157,7 @@ export const FinanceFilters = ({
                     <Input
                       type="date"
                       value={filterFrom}
+                      max={filterTo || maxDate}
                       onChange={(e) => onFilterFromChange(e.target.value)}
                       className="h-9 text-xs w-[150px]"
                     />
@@ -162,6 +168,7 @@ export const FinanceFilters = ({
                     <Input
                       type="date"
                       value={filterTo}
+                      max={maxDate}
                       onChange={(e) => onFilterToChange(e.target.value)}
                       className="h-9 text-xs w-[150px]"
                     />

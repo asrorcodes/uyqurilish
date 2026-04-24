@@ -605,10 +605,10 @@ const WorkTypesPage = () => {
             }}
           >
             <SelectTrigger>
-              <SelectValue placeholder="Барча бўлимлар" />
+              <SelectValue placeholder="Категориялар" />
             </SelectTrigger>
             <SelectContent className="max-h-[400px] overflow-y-auto">
-              <SelectItem value="all">Барча бўлимлар</SelectItem>
+              <SelectItem value="all">Категориялар</SelectItem>
               {categories.map((category) => (
                 <SelectItem key={category.id} value={String(category.id)}>
                   {category.name}
