@@ -422,7 +422,7 @@ export const ResourcesSection = memo(function ResourcesSection({
                                     }
                                     className="size-4 rounded border-gray-300 text-[#635bff] focus:ring-[#635bff] cursor-pointer shrink-0"
                                   />
-                                  <div className="flex-1 min-w-0">
+                                  <div className="flex-1 min-w-0" title={item.materialType}>
                                     <div className="text-sm font-medium truncate">
                                       {item.materialType || "—"}
                                     </div>
