@@ -112,6 +112,9 @@ export const StaffHistoryModal = ({
                     Миқдор
                   </th>
                   <th className="px-4 py-3.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                    Сана
+                  </th>
+                  <th className="px-4 py-3.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
                     Изоҳ
                   </th>
                 </tr>
@@ -154,7 +157,10 @@ export const StaffHistoryModal = ({
                         {formatAmount(p.amount)}
                       </td>
                       <td className="px-4 py-3.5 text-sm text-gray-700">
-                        {p.comment || "—"}
+                        {p.month} {p.year}
+                      </td>
+                      <td className="px-4 py-3.5 text-sm text-gray-700">
+                        {p.comment || "Изоҳ йўқ"}
                       </td>
                     </tr>
                   ))

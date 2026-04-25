@@ -50,7 +50,7 @@ export const BuildingStatsHeader = ({
               minimumFractionDigits: 0,
               maximumFractionDigits: 0,
             })}{" "}
-            {building.totalAmountMoney || "UZS"}
+            {building.moneyType || "UZS"}
           </p>
         </div>
         <div>
