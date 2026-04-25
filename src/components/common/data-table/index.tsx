@@ -740,16 +740,17 @@ export function DataTable<
                               className="border border-gray-200 overflow-hidden relative"
                               style={{ maxWidth: "0px" }}
                             >
-                              {col.render ? (
-                                <div className="w-full overflow-hidden truncate">
-                                  {col.render(row[col.accessor], row)}
-                                </div>
-                              ) : editingCell?.rowId === row.id &&
-                                editingCell?.field === col.accessor &&
-                                isEditable ? (
+                              {editingCell?.rowId === row.id &&
+                              editingCell?.field === col.accessor &&
+                              isEditable ? (
                                 <input
                                   type="text"
-                                  value={String(row[col.accessor]) || ""}
+                                  value={
+                                    row[col.accessor] === null ||
+                                    row[col.accessor] === undefined
+                                      ? ""
+                                      : String(row[col.accessor])
+                                  }
                                   onChange={(e) =>
                                     handleInputChange(
                                       row.id,
@@ -761,6 +762,20 @@ export function DataTable<
                                   className="w-full px-2 py-1 border border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-500 text-sm"
                                   autoFocus
                                 />
+                              ) : col.render ? (
+                                <div
+                                  onClick={() =>
+                                    handleCellClick(
+                                      row.id,
+                                      col.accessor,
+                                      col.editable,
+                                      row,
+                                    )
+                                  }
+                                  className={`w-full overflow-hidden truncate ${isEditable ? "cursor-text hover:bg-blue-50" : ""}`}
+                                >
+                                  {col.render(row[col.accessor], row)}
+                                </div>
                               ) : (
                                 <div
                                   onClick={() =>
@@ -771,14 +786,23 @@ export function DataTable<
                                       row,
                                     )
                                   }
-                                  title={String(row[col.accessor]) || ""}
+                                  title={
+                                    row[col.accessor] === null ||
+                                    row[col.accessor] === undefined
+                                      ? ""
+                                      : String(row[col.accessor])
+                                  }
                                   className={`px-2 py-1 min-h-[10px] flex items-center truncate ${
                                     isEditable
                                       ? "cursor-text hover:bg-blue-50"
                                       : ""
                                   }`}
                                 >
-                                  {String(row[col.accessor]).slice(0, 25) || (
+                                  {row[col.accessor] !== null &&
+                                  row[col.accessor] !== undefined &&
+                                  String(row[col.accessor]).trim() !== "" ? (
+                                    String(row[col.accessor]).slice(0, 25)
+                                  ) : (
                                     <span className="text-gray-400 italic">
                                       Bo'sh
                                     </span>
