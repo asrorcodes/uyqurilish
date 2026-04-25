@@ -20,7 +20,6 @@ import {
   DollarSign,
   Ruler,
   Tag,
-  Warehouse,
   LayoutDashboard,
   UserCog,
   Columns3,
@@ -654,7 +653,7 @@ export const AppSidebar = memo(function AppSidebar({
                             </NavLink>
                           </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
-                        <SidebarMenuSubItem>
+                        {/* <SidebarMenuSubItem>
                           <SidebarMenuSubButton
                             asChild
                             isActive={
@@ -673,7 +672,7 @@ export const AppSidebar = memo(function AppSidebar({
                               <span>Омборхоналар</span>
                             </NavLink>
                           </SidebarMenuSubButton>
-                        </SidebarMenuSubItem>
+                        </SidebarMenuSubItem> */}
                       </SidebarMenuSub>
                     )}
                   </SidebarMenuItem>

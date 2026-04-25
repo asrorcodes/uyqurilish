@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
-import { getWorkTypes, type WorkType } from "../api";
+import { getWorkCategoryTypes, type WorkType } from "../api";
 import { createWork, type CreateWorkRequest } from "../api";
 import { getBuildingSectionsByBuildingId } from "@/shared/common/buildingSectionApi";
 import { getAllWorkCategories } from "@/components/common/work-categories";
@@ -36,7 +36,7 @@ export const prefetchCreateWorkLookup = async (): Promise<void> => {
   createWorkLookupFetchPromise = (async () => {
     const [catRes, wtRes] = await Promise.all([
       getAllWorkCategories(),
-      getWorkTypes({ size: WORK_TYPES_FETCH_SIZE }),
+      getWorkCategoryTypes({ size: WORK_TYPES_FETCH_SIZE }),
     ]);
 
     createWorkLookupCache = {
@@ -158,11 +158,24 @@ export function useCreateWorkForm({
   }, [open]);
 
   useEffect(() => {
+    let active = true;
     if (categoryId === undefined) {
       setTempWorkTypes(workTypes);
     } else {
-      setTempWorkTypes(workTypes.filter((w) => w.category_id === categoryId));
+      getWorkCategoryTypes({ categoryId, size: 1000 })
+        .then((res) => {
+          if (active) setTempWorkTypes(res.data || []);
+        })
+        .catch(() => {
+          if (active)
+            setTempWorkTypes(
+              workTypes.filter((w) => w.category_id === categoryId),
+            );
+        });
     }
+    return () => {
+      active = false;
+    };
   }, [categoryId, workTypes]);
 
   useEffect(() => {
