@@ -20,6 +20,7 @@ import { Loader2 } from "lucide-react";
 import { FormattedNumberInput } from "@/components/common/formatted-number-input";
 import type { StaffItem, UpdateWorkerPayload } from "../types";
 import PhoneNumberInput from "@/components/common/phone-number-input";
+import { ConfirmDialog } from "@/components/common/confirm-dialog/components/confirm-dialog";
 
 interface CreateWorkerDialogProps {
   open: boolean;
@@ -59,6 +60,7 @@ export const CreateWorkerDialog = ({
 }: CreateWorkerDialogProps) => {
   const toast = useAppToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const [buildingIds, setBuildingIds] = useState<string[]>([]);
   const [fullName, setFullName] = useState("");
@@ -182,6 +184,7 @@ export const CreateWorkerDialog = ({
         toast.error("Хатолик", errorMessage);
       } finally {
         setIsSubmitting(false);
+        setShowDeleteConfirm(false);
       }
     }
   };
@@ -280,7 +283,7 @@ export const CreateWorkerDialog = ({
                   variant="outline"
                   className="bg-red-500 hover:bg-red-600 text-white hover:text-white"
                   onClick={() => {
-                    handleDelete();
+                    setShowDeleteConfirm(true);
                   }}
                   disabled={isSubmitting}
                 >
@@ -322,6 +325,18 @@ export const CreateWorkerDialog = ({
           </DialogFooter>
         </form>
       </DialogContent>
+      {showDeleteConfirm && (
+        <ConfirmDialog
+          open={showDeleteConfirm}
+          onOpenChange={setShowDeleteConfirm}
+          onConfirm={handleDelete}
+          title="Ўчиришни тасдиқланг"
+          description="Сиз ростдан ҳам ушбу ишчини ўчирмоқчимисиз? Ушбу амални ортга қайтариб бўлмайди."
+          confirmText="Ўчириш"
+          cancelText="Бекор қилиш"
+          variant="destructive"
+        />
+      )}
     </Dialog>
   );
 };

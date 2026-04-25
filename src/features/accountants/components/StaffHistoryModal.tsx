@@ -80,6 +80,24 @@ export const StaffHistoryModal = ({
     };
   }, [open, staffId]);
 
+  const months = (month : string) => {
+    switch (month) {
+    case "JANUARY": return "Январь";
+    case "FEBRUARY": return "Февраль";
+    case "MARCH": return "Март";
+    case "APRIL": return "Апрель";
+    case "MAY": return "Май";
+    case "JUNE": return "Июнь";
+    case "JULY": return "Июль";
+    case "AUGUST": return "Август";
+    case "SEPTEMBER": return "Сентябрь";
+    case "OCTOBER": return "Октябрь";
+    case "NOVEMBER": return "Ноябрь";
+    case "DECEMBER": return "Декабрь";
+    default: return month;
+  };
+}
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[85vh] overflow-hidden flex flex-col p-0 gap-0 sm:rounded-xl">
@@ -106,13 +124,16 @@ export const StaffHistoryModal = ({
               <thead className="bg-gray-50">
                 <tr>
                   <th className="px-4 py-3.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                    Сана
+                    Йил
                   </th>
                   <th className="px-4 py-3.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                    Миқдор
+                    Ой
                   </th>
                   <th className="px-4 py-3.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                    Сана
+                    Сумма
+                  </th>
+                  <th className="px-4 py-3.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                    Берилган сана
                   </th>
                   <th className="px-4 py-3.5 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
                     Изоҳ
@@ -122,7 +143,7 @@ export const StaffHistoryModal = ({
               <tbody className="divide-y divide-gray-100 bg-white">
                 {loading ? (
                   <tr>
-                    <td colSpan={3} className="px-4 py-12 text-center">
+                    <td colSpan={5} className="px-4 py-12 text-center">
                       <div className="flex flex-col items-center gap-2 text-gray-500">
                         <Loader2 className="size-8 animate-spin text-blue-500" />
                         <span className="text-sm">Юкланмоқда...</span>
@@ -132,7 +153,7 @@ export const StaffHistoryModal = ({
                 ) : error ? (
                   <tr>
                     <td
-                      colSpan={3}
+                      colSpan={5}
                       className="px-4 py-8 text-center text-red-600 text-sm"
                     >
                       {error}
@@ -141,7 +162,7 @@ export const StaffHistoryModal = ({
                 ) : payments.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={3}
+                      colSpan={5}
                       className="px-4 py-8 text-center text-gray-500"
                     >
                       Тарих топилмади
@@ -151,13 +172,16 @@ export const StaffHistoryModal = ({
                   payments.map((p, index) => (
                     <tr key={index} className="hover:bg-gray-50/80">
                       <td className="px-4 py-3.5 text-sm text-gray-900 whitespace-nowrap">
-                        {formatDate(p.createdAt)}
+                        {p.year}
+                      </td>
+                      <td className="px-4 py-3.5 text-sm text-left text-gray-900 tabular-nums whitespace-nowrap">
+                        {months(p.month.toUpperCase())}
                       </td>
                       <td className="px-4 py-3.5 text-sm text-left text-gray-900 tabular-nums whitespace-nowrap">
                         {formatAmount(p.amount)}
                       </td>
                       <td className="px-4 py-3.5 text-sm text-gray-700">
-                        {p.month} {p.year}
+                        {formatDate(p.createdAt)}
                       </td>
                       <td className="px-4 py-3.5 text-sm text-gray-700">
                         {p.comment || "Изоҳ йўқ"}
