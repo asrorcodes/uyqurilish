@@ -165,6 +165,16 @@ export const StaffsPage = () => {
     [],
   );
 
+  const roleMap: Record<string, string> = {
+    ADMIN: "Админ",
+    PTO: "ПТО инжинер",
+    ACCOUNTANT: "Бухгалтер",
+    FOREMAN: "Прораб",
+    CHIEF: "Бригадир",
+    SUPPLIER: "Таъминотчи",
+    WAREHOUSEMAN: "Омборчи",
+  };
+
   const paymentHistoryConfig = useMemo<DataTableConfig<StaffItem>>(
     () => ({
       columns: [
@@ -178,8 +188,12 @@ export const StaffsPage = () => {
         {
           id: "job",
           accessor: "job",
-          label: "Иш",
-          render: (value: any) => <div>{value || "-"}</div>,
+          label: "Лавозим",
+          render: (value: any, row: StaffItem) => (
+            <div>
+              {value || row.roles.map((role: any) => roleMap[role]).join(", ")}
+            </div>
+          ),
         },
         {
           id: "salary",

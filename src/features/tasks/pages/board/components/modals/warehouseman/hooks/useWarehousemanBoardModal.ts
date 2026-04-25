@@ -464,8 +464,7 @@ export function useWarehousemanBoardModal({
         const available = row.amount || 0;
         const planRestAmount = Math.max(0, planAmount - usedAmount - available);
 
-        qty[row.resourceTypeId] =
-          quantities[row.resourceTypeId] ?? planRestAmount;
+        qty[row.resourceTypeId] = planRestAmount;
       });
       setRequestItems(itemsMap);
       setRequestQty(qty);
@@ -556,19 +555,31 @@ export function useWarehousemanBoardModal({
     }
     setSpendResourcesLoading(true);
     try {
-      const payload = selectedResources.map((item: ResourceItemWithTab) => {
-        const isTechnique = item.tab === "TECHNIQUE";
-        const unitPriceValue = isTechnique
-          ? (unitPrices[item.resourceTypeId] ?? item.price ?? 0)
-          : 0;
-        return {
-          resourceTypeId: item.resourceTypeId,
-          unitPrice: typeof unitPriceValue === "number" ? unitPriceValue : 0,
-          amount: quantities[item.resourceTypeId] ?? 0,
-          moneyTypeId: 1,
-          workOrderId: work.id,
-        };
-      });
+      const payload = selectedResources
+        .map((item: ResourceItemWithTab) => {
+          const isTechnique = item.tab === "TECHNIQUE";
+          const unitPriceValue = isTechnique
+            ? (unitPrices[item.resourceTypeId] ?? item.price ?? 0)
+            : 0;
+          return {
+            resourceTypeId: item.resourceTypeId,
+            unitPrice: typeof unitPriceValue === "number" ? unitPriceValue : 0,
+            amount: quantities[item.resourceTypeId] ?? 0,
+            moneyTypeId: 1,
+            workOrderId: work.id,
+          };
+        })
+        .filter((p) => p.amount > 0);
+
+      if (payload.length === 0) {
+        toast.error(
+          "Хатолик",
+          "Сарфлаш учун камида битта ресурсга миқдор киритинг",
+        );
+        setSpendResourcesLoading(false);
+        return;
+      }
+
       await consumeResourcesToWorkOrder(payload);
       toastRef.current.success("Муваффақиятли", "Ресурслар сарфланди");
       selectedResources.forEach((item: ResourceItemWithTab) => {
