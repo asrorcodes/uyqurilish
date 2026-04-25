@@ -222,7 +222,11 @@ export const PayStaffsModal = ({
           </DialogTitle>
           <div className="flex gap-2">
             <div className="w-32">
-              <Select value={selectedYear} onValueChange={setSelectedYear}>
+              <Select value={selectedYear} onValueChange={(value) => {
+                const currentMonth = new Date().getMonth();
+                setSelectedMonth(currentMonth.toString())
+                setSelectedYear(value)
+              }}>
                 <SelectTrigger className="w-full bg-gray-50 border-gray-200">
                   <SelectValue placeholder="Yil" />
                 </SelectTrigger>

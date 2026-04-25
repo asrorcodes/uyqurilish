@@ -533,8 +533,7 @@ export function useEditWorkOrderModal({
         const available = row.amount || 0;
         const planRestAmount = Math.max(0, planAmount - usedAmount - available);
 
-        qty[row.resourceTypeId] =
-          quantities[row.resourceTypeId] ?? planRestAmount;
+        qty[row.resourceTypeId] = planRestAmount;
       });
       setRequestItems(itemsList);
       setRequestQty(qty);
@@ -1108,19 +1107,30 @@ export function useEditWorkOrderModal({
 
     setLoading(true);
     try {
-      const payload = selectedResources.map((item) => {
-        const isTechnique = item.tab === "TECHNIQUE";
-        const unitPriceValue = isTechnique
-          ? unitPrices[item.resourceTypeId] || item.price || 0
-          : 0;
-        return {
-          resourceTypeId: item.resourceTypeId,
-          unitPrice: typeof unitPriceValue === "number" ? unitPriceValue : 0,
-          amount: quantities[item.resourceTypeId] || 0,
-          moneyTypeId: moneyTypeId || 1,
-          workOrderId: work.id,
-        };
-      });
+      const payload = selectedResources
+        .map((item) => {
+          const isTechnique = item.tab === "TECHNIQUE";
+          const unitPriceValue = isTechnique
+            ? unitPrices[item.resourceTypeId] || item.price || 0
+            : 0;
+          return {
+            resourceTypeId: item.resourceTypeId,
+            unitPrice: typeof unitPriceValue === "number" ? unitPriceValue : 0,
+            amount: quantities[item.resourceTypeId] || 0,
+            moneyTypeId: moneyTypeId || 1,
+            workOrderId: work.id,
+          };
+        })
+        .filter((p) => p.amount > 0);
+
+      if (payload.length === 0) {
+        toast.error(
+          "Хатолик",
+          "Сарфлаш учун камида битта ресурсга миқдор киритинг",
+        );
+        setLoading(false);
+        return;
+      }
 
       await consumeResourcesToWorkOrder(payload);
       toast.success("Муваффақиятли", "Ресурслар сарфланди");
