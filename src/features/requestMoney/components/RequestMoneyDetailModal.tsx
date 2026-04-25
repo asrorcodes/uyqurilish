@@ -89,10 +89,7 @@ export const RequestMoneyDetailModal = ({
           setRequestComment(response.data?.requestComment ?? null);
           const initialPayments: Record<number, number> = {};
           loadedItems.forEach((item) => {
-            const req = item.requestAmount ?? 0;
-            if (req > 0) {
-              initialPayments[item.id] = req;
-            }
+            initialPayments[item.id] = 0;
           });
           setPayments(initialPayments);
         } catch (error: unknown) {
@@ -121,7 +118,6 @@ export const RequestMoneyDetailModal = ({
     }
   }, [open, requestMoneyId]);
 
-  // Input'dan келган қийматни фақат рақамларга тозалаш ва state'га ёзиш
   const handlePaymentChange = (itemId: number, value: number) => {
     if (!value) {
       setPayments((prev) => {
@@ -384,7 +380,7 @@ export const RequestMoneyDetailModal = ({
                 }
                 className="flex items-center text-white gap-2 bg-[#635bff] hover:bg-[#5548d9]"
               >
-                Сақлаш
+                Пул бериш
               </Button>
             </div>
           )}
